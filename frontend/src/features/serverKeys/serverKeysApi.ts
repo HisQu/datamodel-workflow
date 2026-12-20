@@ -103,7 +103,12 @@ export function readServerKeys(signal?: AbortSignal): Promise<ServerKeysOverview
 }
 
 export function readProviderSpend(signal?: AbortSignal): Promise<ProviderSpendOverview> {
-  return requestJson({ method: "GET", path: "/server-keys/provider-spend", signal, decodeResponse: decodeProviderSpend });
+  return requestJson({
+    method: "GET",
+    path: "/server-keys/provider-spend",
+    signal,
+    decodeResponse: decodeProviderSpend,
+  });
 }
 
 export function addServerKey(key: NewServerKey): Promise<ServerKey> {
@@ -161,7 +166,9 @@ export function decodeOverview(body: unknown): ServerKeysOverview {
 export function decodeProviderSpend(body: unknown): ProviderSpendOverview {
   const overview = readObject(body, "provider spend");
   return {
-    configured: readArray(overview["configured"], "configured", (provider) => readOneOf({ provider }, "provider", SPEND_PROVIDERS)),
+    configured: readArray(overview["configured"], "configured", (provider) =>
+      readOneOf({ provider }, "provider", SPEND_PROVIDERS),
+    ),
     providers: readArray(overview["providers"], "providers", (item) => {
       const spend = readObject(item, "provider spend");
       return {

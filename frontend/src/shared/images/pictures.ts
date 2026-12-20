@@ -31,8 +31,12 @@ export function useDecodedPicture(file: File): DecodedPicture {
     const url = URL.createObjectURL(file);
     let current = true;
     decoded(url).then(
-      (image) => { if (current) setLoaded({ status: "ready", image, size: sizeOf(image) }); },
-      () => { if (current) setLoaded({ status: "failed" }); },
+      (image) => {
+        if (current) setLoaded({ status: "ready", image, size: sizeOf(image) });
+      },
+      () => {
+        if (current) setLoaded({ status: "failed" });
+      },
     );
     return () => {
       current = false;
@@ -49,7 +53,10 @@ export async function fittedPicture(file: Blob, longestSide: number): Promise<Bl
     const image = await decoded(url);
     const size = sizeOf(image);
     const scale = Math.min(1, longestSide / Math.max(size.width, size.height));
-    const output = { width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)) };
+    const output = {
+      width: Math.max(1, Math.round(size.width * scale)),
+      height: Math.max(1, Math.round(size.height * scale)),
+    };
     return await drawnPicture(image, { left: 0, top: 0, ...size }, output);
   } finally {
     URL.revokeObjectURL(url);
@@ -68,7 +75,14 @@ export function drawnPicture(image: HTMLImageElement, area: PictureArea, output:
   context.imageSmoothingQuality = "high";
   context.drawImage(image, area.left, area.top, area.width, area.height, 0, 0, output.width, output.height);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => { if (blob === null) reject(new Error("This browser cannot encode the picture.")); else resolve(blob); }, "image/webp", 0.9);
+    canvas.toBlob(
+      (blob) => {
+        if (blob === null) reject(new Error("This browser cannot encode the picture."));
+        else resolve(blob);
+      },
+      "image/webp",
+      0.9,
+    );
   });
 }
 

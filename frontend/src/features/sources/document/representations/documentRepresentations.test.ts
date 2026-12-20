@@ -17,5 +17,8 @@ describe("the representation a document opens with", () => {
 });
 
 it("lists what a document has in one fixed order", () => {
-  expect(availableRepresentations({ questions: true, annotations: true, statements: false })).toEqual(["annotations", "questions"]);
+  expect(availableRepresentations({ questions: true, annotations: true, statements: false })).toEqual([
+    "annotations",
+    "questions",
+  ]);
 });

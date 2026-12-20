@@ -14,7 +14,12 @@ function node(id: string): GraphNode {
 }
 
 function words(card: GraphNode, header: number, chips: number[], names: Record<string, number> = {}): CardWords {
-  return { header, chips, chevron: true, ports: new Map(card.ports.map((port) => [port.id, names[port.id] ?? port.name.length])) };
+  return {
+    header,
+    chips,
+    chevron: true,
+    ports: new Map(card.ports.map((port) => [port.id, names[port.id] ?? port.name.length])),
+  };
 }
 
 describe("cardGeometry's outputs in the vertical layout", () => {
@@ -23,17 +28,27 @@ describe("cardGeometry's outputs in the vertical layout", () => {
   // a wired output's name must stay on its own card.
   it("names every output of a pipeline card in a row inside it, wired or not, its dot on the bottom edge; horizontal as it was", () => {
     const cards = graph.nodes.filter((candidate) => candidate.band === "main");
-    const outputs = cards.flatMap((card) => card.ports.filter((port) => port.direction === "output" && port.side === "right"));
+    const outputs = cards.flatMap((card) =>
+      card.ports.filter((port) => port.direction === "output" && port.side === "right"),
+    );
     expect(outputs.some((port) => port.connected)).toBe(true);
-    expect(cards.some((card) => card.kind !== "step" && card.ports.some((port) => port.direction === "output" && port.connected))).toBe(true);
+    expect(
+      cards.some(
+        (card) => card.kind !== "step" && card.ports.some((port) => port.direction === "output" && port.connected),
+      ),
+    ).toBe(true);
     for (const card of cards) {
       const vertical = cardGeometry(card, { density: "standard", open: false, orientation: "vertical" });
       const horizontal = cardGeometry(card, { density: "standard", open: false });
-      const own = card.ports.filter((port) => port.direction === "output" && port.side === "right").map((port) => port.id);
+      const own = card.ports
+        .filter((port) => port.direction === "output" && port.side === "right")
+        .map((port) => port.id);
       expect(vertical.right.map((row) => row.port.id)).toEqual(own);
       expect(vertical.right.map(({ port, y, width }) => ({ port, y, width }))).toEqual(horizontal.right);
       for (const row of vertical.right) {
-        expect(vertical.anchors.get(row.port.id)?.y, `${row.port.id}'s dot is on the bottom edge`).toBe(vertical.height);
+        expect(vertical.anchors.get(row.port.id)?.y, `${row.port.id}'s dot is on the bottom edge`).toBe(
+          vertical.height,
+        );
       }
       expect(horizontal.right.every((row) => row.dot === undefined)).toBe(true);
     }
@@ -41,21 +56,24 @@ describe("cardGeometry's outputs in the vertical layout", () => {
 });
 
 describe("cardGeometry's words", () => {
-
   it("widens a card so that its kind and chips are not cut, and its anchors move with its edge", () => {
     const assess = node("assess");
     // "6 Agent step" with an "On request" chip and the chevron.
     const geometry = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 12, [10]) });
     const { characterWidth, chipCharacterWidth, chip, chevron } = CARD.words;
     expect(geometry.width).toBeGreaterThan(CARD.mainWidth);
-    expect(geometry.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 12 * characterWidth + 10 * chipCharacterWidth + chip + chevron - 1);
+    expect(geometry.width).toBeGreaterThanOrEqual(
+      2 * CARD.paddingX + 12 * characterWidth + 10 * chipCharacterWidth + chip + chevron - 1,
+    );
     for (const row of geometry.right) {
       expect(geometry.anchors.get(row.port.id)?.x).toBe(geometry.width);
     }
     // keeps the base width when the words fit.
     {
       const review = node("review_annotations");
-      expect(cardGeometry(review, { density: "standard", open: false, words: words(review, 13, []) }).width).toBe(CARD.mainWidth);
+      expect(cardGeometry(review, { density: "standard", open: false, words: words(review, 13, []) }).width).toBe(
+        CARD.mainWidth,
+      );
     }
     // Spec: WD-1+3's finding at 1280 px, German: "Agentenschritt" was cut beside its icon and the raised hand. The kind
     // mark's icons share the header row, so a card is wide enough for them too.
@@ -63,10 +81,16 @@ describe("cardGeometry's words", () => {
     {
       const assess = node("assess");
       // "6 Agentenschritt", its icon and the raised hand, Edit and the chevron.
-      const withIcons = cardGeometry(assess, { density: "standard", open: false, words: { ...words(assess, 16, []), icons: 2, edit: true } });
+      const withIcons = cardGeometry(assess, {
+        density: "standard",
+        open: false,
+        words: { ...words(assess, 16, []), icons: 2, edit: true },
+      });
       const { characterWidth, chevron, icon } = CARD.words;
       expect(withIcons.headerLines).toBe(1);
-      expect(withIcons.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1);
+      expect(withIcons.width).toBeGreaterThanOrEqual(
+        2 * CARD.paddingX + 16 * characterWidth + 2 * icon + 2 * chevron - 1,
+      );
     }
   });
 
@@ -75,8 +99,16 @@ describe("cardGeometry's words", () => {
   // card grows down, never wider, so a narrow pane beside the Run still frames it.
   it("gives a run graph card's long line a third line at the card's own width", () => {
     const review = node("review_annotations");
-    const short = cardGeometry(review, { density: "standard", open: false, words: { ...words(review, 13, []), line: "Done.".length } });
-    const long = cardGeometry(review, { density: "standard", open: false, words: { ...words(review, 13, []), line: "Waits for an answer from someone who may write in this Run.".length } });
+    const short = cardGeometry(review, {
+      density: "standard",
+      open: false,
+      words: { ...words(review, 13, []), line: "Done.".length },
+    });
+    const long = cardGeometry(review, {
+      density: "standard",
+      open: false,
+      words: { ...words(review, 13, []), line: "Waits for an answer from someone who may write in this Run.".length },
+    });
     expect([short.factShown, long.factShown]).toEqual([2, 3]);
     expect(long.width).toBe(short.width);
     expect(long.height - short.height).toBe(CARD.factLine);
@@ -103,12 +135,20 @@ describe("cardGeometry's words", () => {
     const into = propose.ports.find((port) => port.side === "left")?.id ?? "";
     // 24 characters of input words beside 14 of output: half the capped card would cut the
     // input; a share by need holds both (F40: a port's type is shown whole).
-    const long = cardGeometry(propose, { density: "standard", open: false, words: words(propose, 14, [], { [into]: 24, [out]: 14 }) });
+    const long = cardGeometry(propose, {
+      density: "standard",
+      open: false,
+      words: words(propose, 14, [], { [into]: 24, [out]: 14 }),
+    });
     const [input, output] = [long.left[0], long.right[0]];
     expect(input?.width).toBeGreaterThanOrEqual(24 * CARD.words.characterWidth + CARD.paddingX);
     expect(output?.width).toBeGreaterThanOrEqual(14 * CARD.words.characterWidth + CARD.paddingX);
     expect((input?.width ?? 0) + (output?.width ?? 0) + CARD.words.rowGap).toBeCloseTo(long.width);
-    const endless = cardGeometry(propose, { density: "standard", open: false, words: words(propose, 14, [], { [out]: 200 }) });
+    const endless = cardGeometry(propose, {
+      density: "standard",
+      open: false,
+      words: words(propose, 14, [], { [out]: 200 }),
+    });
     expect(endless.width).toBe(CARD.mainWidth + CARD.words.maxWiden);
   });
 });

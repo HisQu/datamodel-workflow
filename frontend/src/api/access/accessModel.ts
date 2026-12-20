@@ -1,6 +1,15 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readStringList } from "../content/contentDecoders";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 
 /**
  * Groups as permission sets (accounts.md "Groups as permission sets", GS-1 to GS-6): a scope's
@@ -45,11 +54,19 @@ export const SYSTEM_GROUPS = enumMembers<SystemGroup>({
 
 export const BLOCKS = enumMembers<Block>({ project_not_active: true, not_deletable: true, dmw_core: true });
 
-export const ALLOWED_BY = enumMembers<AllowedBy>({ every_signed_in_person: true, administrators: true, item_curator: true });
+export const ALLOWED_BY = enumMembers<AllowedBy>({
+  every_signed_in_person: true,
+  administrators: true,
+  item_curator: true,
+});
 
 export type KeptMember = ApiSchema<"KeptMember">;
 
-const KEPT_MEMBERS = enumMembers<KeptMember>({ installation_account: true, last_administrator: true, last_project_administrator: true });
+const KEPT_MEMBERS = enumMembers<KeptMember>({
+  installation_account: true,
+  last_administrator: true,
+  last_project_administrator: true,
+});
 
 /** One thing a group lets its people do: a permission, and for Curate one item kind. */
 export interface Grant {
@@ -193,13 +210,17 @@ export function decodeAccessList(body: unknown): AccessList {
     groups: readArray(list["groups"], "groups", (item) => decodeListedGroup(readObject(item, "group"))),
     people: readArray(list["people"], "people", (item) => decodeListedPerson(readObject(item, "person"))),
     includableGroupIds: readStringList(list, "includable_group_ids"),
-    givable: new Set(readArray(list["givable"], "givable", (permission) => readOneOf({ permission }, "permission", PERMISSIONS))),
+    givable: new Set(
+      readArray(list["givable"], "givable", (permission) => readOneOf({ permission }, "permission", PERMISSIONS)),
+    ),
     itemKinds: readStringList(list, "item_kinds"),
     namedGroups: decodeNamedGroups(list),
-    namedPeople: new Map(readArray(list["named_people"], "named people", (item) => {
-      const person = decodeAccessPerson(readObject(item, "person"));
-      return [person.userId, person] as const;
-    })),
+    namedPeople: new Map(
+      readArray(list["named_people"], "named people", (item) => {
+        const person = decodeAccessPerson(readObject(item, "person"));
+        return [person.userId, person] as const;
+      }),
+    ),
   };
 }
 
@@ -209,7 +230,9 @@ export function decodePersonPanel(body: unknown): PersonPanel {
     person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
     groupChanges: decodeGroupChanges(readObject(panel["group_changes"], "group changes")),
-    managers: readArray(panel["managers"], "managers", (item) => readNullableString(readObject(item, "manager"), "display_name")),
+    managers: readArray(panel["managers"], "managers", (item) =>
+      readNullableString(readObject(item, "manager"), "display_name"),
+    ),
     namedGroups: decodeNamedGroups(panel),
   };
 }
@@ -247,7 +270,9 @@ function decodeListedPerson(person: JsonObject): ListedPerson {
       const curation = readObject(item, "item curation");
       return { itemKind: readString(curation, "item_kind"), itemId: readString(curation, "item_id") };
     }),
-    paths: readArray(person["paths"], "paths", (path) => readArray(path, "path", (groupId) => readString({ groupId }, "groupId"))),
+    paths: readArray(person["paths"], "paths", (path) =>
+      readArray(path, "path", (groupId) => readString({ groupId }, "groupId")),
+    ),
   };
 }
 
@@ -261,7 +286,11 @@ function decodeLine(line: JsonObject): PanelLine {
     refusal: refusal === null ? null : decodeRefusal(readObject(refusal, "refusal")),
     sources: readArray(line["sources"], "sources", (item) => {
       const source = readObject(item, "source");
-      return { groupId: readString(source, "group_id"), path: readStringList(source, "path"), here: readBoolean(source, "here") };
+      return {
+        groupId: readString(source, "group_id"),
+        path: readStringList(source, "path"),
+        here: readBoolean(source, "here"),
+      };
     }),
     withIt: readStringList(line, "with_it"),
   };
@@ -271,10 +300,12 @@ function decodeGroupChanges(changes: JsonObject): PersonGroupChanges {
   return {
     addable: readStringList(changes, "addable_group_ids"),
     removable: readStringList(changes, "removable_group_ids"),
-    kept: new Map(readArray(changes["kept"], "kept", (item) => {
-      const kept = readObject(item, "kept group");
-      return [readString(kept, "group_id"), readOneOf(kept, "reason", KEPT_MEMBERS)] as const;
-    })),
+    kept: new Map(
+      readArray(changes["kept"], "kept", (item) => {
+        const kept = readObject(item, "kept group");
+        return [readString(kept, "group_id"), readOneOf(kept, "reason", KEPT_MEMBERS)] as const;
+      }),
+    ),
   };
 }
 
@@ -296,10 +327,12 @@ function decodeGrant(grant: JsonObject): Grant {
 }
 
 function decodeNamedGroups(object: JsonObject): ReadonlyMap<string, NamedGroup> {
-  return new Map(readArray(object["named_groups"], "named groups", (item) => {
-    const group = decodeNamedGroup(readObject(item, "group"));
-    return [group.groupId, group] as const;
-  }));
+  return new Map(
+    readArray(object["named_groups"], "named groups", (item) => {
+      const group = decodeNamedGroup(readObject(item, "group"));
+      return [group.groupId, group] as const;
+    }),
+  );
 }
 
 function decodeNamedGroup(group: JsonObject): NamedGroup {
@@ -337,6 +370,10 @@ export function decodeAccessPerson(person: JsonObject): AccessPerson {
 export function decodeSuggestions(body: unknown): readonly AccountSuggestion[] {
   return readArray(body, "suggestions", (item) => {
     const suggestion = readObject(item, "suggestion");
-    return { userId: readString(suggestion, "user_id"), displayName: readString(suggestion, "display_name"), emailHint: readString(suggestion, "email_hint") };
+    return {
+      userId: readString(suggestion, "user_id"),
+      displayName: readString(suggestion, "display_name"),
+      emailHint: readString(suggestion, "email_hint"),
+    };
   });
 }

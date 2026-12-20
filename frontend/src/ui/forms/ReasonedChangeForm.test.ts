@@ -14,16 +14,37 @@ const onSave = vi.fn<(draft: string, reason: string) => Promise<void>>();
 
 /** The fields: one text input, editable when the form passes `onChange`. */
 const field = (value: string, onChange?: (value: string) => void) =>
-  createElement("input", { "aria-label": "Fictional setting", value, readOnly: onChange === undefined, onChange: (event: { target: { value: string } }) => { onChange?.(event.target.value); } });
+  createElement("input", {
+    "aria-label": "Fictional setting",
+    value,
+    readOnly: onChange === undefined,
+    onChange: (event: { target: { value: string } }) => {
+      onChange?.(event.target.value);
+    },
+  });
 
-const CHANGE_RULES = refused({ needs: "change_rules", holders: [{ name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva"], canRequest: false }, "fictional-project");
+const CHANGE_RULES = refused(
+  {
+    needs: "change_rules",
+    holders: [{ name: "Administrators", system: "project_administrators" }],
+    deciders: ["Ada Fiktiva"],
+    canRequest: false,
+  },
+  "fictional-project",
+);
 
 /** The form with the decision on changing it; none: whoever sees it may change it. */
 const show = (requires?: Decision) =>
   act(async () => {
     await Promise.resolve();
     // A refusal leads to the project's Access page, a link inside the app's router.
-    root.render(createElement(MemoryRouter, null, createElement(ReasonedChangeForm<string>, { value: "fictional value", requires, onSave, children: field })));
+    root.render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(ReasonedChangeForm<string>, { value: "fictional value", requires, onSave, children: field }),
+      ),
+    );
   });
 
 beforeEach(async () => {
@@ -35,7 +56,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -48,8 +72,13 @@ const change = (text: string) =>
     element.dispatchEvent(new Event("input", { bubbles: true }));
     await Promise.resolve();
   });
-const button = (name: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
-const click = (name: string) => act(async () => { await Promise.resolve(); button(name)?.click(); });
+const button = (name: string) =>
+  [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+const click = (name: string) =>
+  act(async () => {
+    await Promise.resolve();
+    button(name)?.click();
+  });
 const typeReason = (text: string) =>
   act(async () => {
     await Promise.resolve();
@@ -79,8 +108,13 @@ describe("ReasonedChangeForm", () => {
     await show();
     await change("fictional draft");
     await typeReason("  A fictional reason.  ");
-    await act(async () => { await Promise.resolve(); container.querySelector("form")?.requestSubmit(); });
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+      container.querySelector("form")?.requestSubmit();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     expect(onSave).toHaveBeenCalledWith("fictional draft", "A fictional reason.");
     expect(container.querySelector("textarea")).toBeNull();

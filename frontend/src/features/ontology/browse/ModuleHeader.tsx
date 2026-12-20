@@ -14,9 +14,13 @@ export default function ModuleHeader({ module }: { module: OntologyModule }) {
   const description = orderedLabels(header.descriptions, language)[0]?.value;
   const missing = new Set(module.missingImports);
   return (
-    <section aria-label={t("ontologyViewer.modules.header.label", { name: module.name })} className="space-y-0.5 text-sm">
+    <section
+      aria-label={t("ontologyViewer.modules.header.label", { name: module.name })}
+      className="space-y-0.5 text-sm"
+    >
       <p>
-        <span className="font-semibold">{title}</span> <code className="app-text-muted break-all text-xs">{header.iri}</code>
+        <span className="font-semibold">{title}</span>{" "}
+        <code className="app-text-muted break-all text-xs">{header.iri}</code>
       </p>
       {description === undefined ? null : <p className="app-text-muted">{description}</p>}
       <dl className="app-text-muted flex flex-wrap gap-x-4 text-xs">
@@ -30,7 +34,8 @@ export default function ModuleHeader({ module }: { module: OntologyModule }) {
         )}
         {header.licence === null ? null : (
           <div>
-            <dt className="inline">{t("ontologyViewer.modules.header.licence")}</dt> <dd className="inline">{header.licence}</dd>
+            <dt className="inline">{t("ontologyViewer.modules.header.licence")}</dt>{" "}
+            <dd className="inline">{header.licence}</dd>
           </div>
         )}
         {header.imports.length === 0 ? null : (

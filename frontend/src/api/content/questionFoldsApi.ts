@@ -24,9 +24,15 @@ export interface QuestionFoldRequest {
 }
 
 /** Every competency question at `commit` of the project content, such as a change set's head. */
-export async function questionsAt(projectId: string, commit: string, signal?: AbortSignal): Promise<readonly ListedQuestion[]> {
+export async function questionsAt(
+  projectId: string,
+  commit: string,
+  signal?: AbortSignal,
+): Promise<readonly ListedQuestion[]> {
   const items = await readItemListing(projectId, signal, commit);
-  return [...items].filter(([, item]) => item.kind === "competency_question").map(([itemId, item]) => ({ itemId, question: item.name }));
+  return [...items]
+    .filter(([, item]) => item.kind === "competency_question")
+    .map(([itemId, item]) => ({ itemId, question: item.name }));
 }
 
 /** Fold on exactly the head the curator saw; the change set's new head. */

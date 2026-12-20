@@ -14,7 +14,10 @@ export function rememberClosed(tabs: readonly ClosedTab[], tab: ClosedTab): read
 }
 
 /** Taking an entry removes only that occurrence, even when several tabs shared its route. */
-export function takeClosed(tabs: readonly ClosedTab[], index: number): readonly [ClosedTab | undefined, readonly ClosedTab[]] {
+export function takeClosed(
+  tabs: readonly ClosedTab[],
+  index: number,
+): readonly [ClosedTab | undefined, readonly ClosedTab[]] {
   const tab = tabs[index];
   return [tab, tab === undefined ? tabs : tabs.filter((_, entry) => entry !== index)];
 }
@@ -24,12 +27,22 @@ export function readRecentlyClosed(saved: string | null): readonly ClosedTab[] {
   if (saved === null) return [];
   try {
     const value: unknown = JSON.parse(saved);
-    const closed: unknown = typeof value === "object" && value !== null && "recentlyClosed" in value ? value.recentlyClosed : null;
-    return Array.isArray(closed) ? closed.filter(
-      (entry: unknown): entry is ClosedTab => typeof entry === "object" && entry !== null
-        && "route" in entry && typeof entry.route === "string" && isAppPath(entry.route)
-        && "name" in entry && typeof entry.name === "string",
-    ).slice(0, RECENTLY_CLOSED_LIMIT) : [];
+    const closed: unknown =
+      typeof value === "object" && value !== null && "recentlyClosed" in value ? value.recentlyClosed : null;
+    return Array.isArray(closed)
+      ? closed
+          .filter(
+            (entry: unknown): entry is ClosedTab =>
+              typeof entry === "object" &&
+              entry !== null &&
+              "route" in entry &&
+              typeof entry.route === "string" &&
+              isAppPath(entry.route) &&
+              "name" in entry &&
+              typeof entry.name === "string",
+          )
+          .slice(0, RECENTLY_CLOSED_LIMIT)
+      : [];
   } catch {
     return [];
   }

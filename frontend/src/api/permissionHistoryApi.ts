@@ -114,18 +114,22 @@ function decodeEvent(event: JsonObject): PermissionEvent {
       changedRules === null || changedRules === undefined
         ? null
         : {
-            changed: readArray(changedRules, "changed rules", (name) => readOneOf({ name }, "name", PROJECT_RULE_NAMES)),
+            changed: readArray(changedRules, "changed rules", (name) =>
+              readOneOf({ name }, "name", PROJECT_RULE_NAMES),
+            ),
             reason: readNullableString(event, "reason") ?? "",
             ...decodeRuleChangeValues(event),
           },
     reason: readNullableString(event, "reason"),
     group: decodeGroup(event["group"]),
-    curatedKinds: event["curated_kinds"] === null || event["curated_kinds"] === undefined ? null : readStringList(event, "curated_kinds"),
+    curatedKinds:
+      event["curated_kinds"] === null || event["curated_kinds"] === undefined
+        ? null
+        : readStringList(event, "curated_kinds"),
     joinLinkId: event["join_link_id"] === undefined ? null : readNullableString(event, "join_link_id"),
     newMembersJoinReaders: event["new_members_join_readers"] === true,
   };
 }
-
 
 function decodeGroup(value: unknown): PermissionEvent["group"] {
   if (value === null || value === undefined) return null;

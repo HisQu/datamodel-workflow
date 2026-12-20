@@ -35,7 +35,11 @@ interface AnnotationSetEditProps {
  */
 export default function AnnotationSetEdit({ projectId, reference, name, set, onClose }: AnnotationSetEditProps) {
   const { t } = useTranslation();
-  const step = useStepBeforeThread({ projectId, title: t("threads.prepare.author.editTitle", { name }), edited: { kind: "item", reference } });
+  const step = useStepBeforeThread({
+    projectId,
+    title: t("threads.prepare.author.editTitle", { name }),
+    edited: { kind: "item", reference },
+  });
   const defaultTitle = t("threads.prepare.author.editTitle", { name });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: defaultTitle });
   // The picker says why where proposing is refused; Propose waits on the same decision (GS-8).
@@ -50,15 +54,34 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
     if (item.content?.kind !== "artifact") throw new Error("The annotation set is no longer an artifact.");
     const artifact = { ...item.content.definition, content: annotationSetContent(edited) };
     const target = replacingTargetOf({ itemId: item.itemId, reference });
-    setSaved(await step.save(projectId, choice, [async (head) => [await itemEditAt(projectId, head, target, artifact)]]));
+    setSaved(
+      await step.save(projectId, choice, [async (head) => [await itemEditAt(projectId, head, target, artifact)]]),
+    );
     setBaseline(edited);
   });
   const shown = session.stagedOf(EDITED_SET)?.edit ?? baseline;
   return (
     <div className="space-y-3">
-      <AppButton size="xs" variant="ghost" onClick={() => { session.requestClose(onClose); }}>{t("sources.document.added.stopEditing")}</AppButton>
-      <EditableAnnotationSet set={shown} onChange={(next) => { session.stage(EDITED_SET, next); }} />
-      <EditSessionBar session={session} saveLabel={t("sources.document.added.proposeEdits")} saveDisabled={refused || (choice.kind === "new" && choice.title.trim() === "")}>
+      <AppButton
+        size="xs"
+        variant="ghost"
+        onClick={() => {
+          session.requestClose(onClose);
+        }}
+      >
+        {t("sources.document.added.stopEditing")}
+      </AppButton>
+      <EditableAnnotationSet
+        set={shown}
+        onChange={(next) => {
+          session.stage(EDITED_SET, next);
+        }}
+      />
+      <EditSessionBar
+        session={session}
+        saveLabel={t("sources.document.added.proposeEdits")}
+        saveDisabled={refused || (choice.kind === "new" && choice.title.trim() === "")}
+      >
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
       </EditSessionBar>
       {saved !== null ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}

@@ -98,7 +98,11 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
   } catch (error) {
     if (error instanceof JsonContractError) {
       console.error(`Response of ${request.method} ${request.path} breaks the API contract.`, error);
-      throw await outOfStepChecked({ kind: "unexpectedResponse", status: response.status, reason: "contractViolation" });
+      throw await outOfStepChecked({
+        kind: "unexpectedResponse",
+        status: response.status,
+        reason: "contractViolation",
+      });
     }
     throw error;
   }
@@ -110,7 +114,11 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
 const SESSION_TAG_REQUIRED = "session_tag_required";
 
 /** Answers that mean the request or the answer doesn't fit the API this tab was built for. */
-const CONTRACT_PROBLEM_CODES: ReadonlySet<string> = new Set(["route_not_found", "request_validation_failed", "malformed_request"]);
+const CONTRACT_PROBLEM_CODES: ReadonlySet<string> = new Set([
+  "route_not_found",
+  "request_validation_failed",
+  "malformed_request",
+]);
 
 /**
  * A failure that a tab on an older build would meet. When a newer build of the app is served,

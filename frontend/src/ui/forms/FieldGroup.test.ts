@@ -20,18 +20,25 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 it("names a group by its legend alone and keeps the explanation as its mark's description", async () => {
   const option = createElement("input", { type: "checkbox", "aria-label": "reader" });
   await act(async () => {
-    root.render(createElement(FieldGroup, { legend: "Who may make releases", explanation: EXPLANATION, children: option }));
+    root.render(
+      createElement(FieldGroup, { legend: "Who may make releases", explanation: EXPLANATION, children: option }),
+    );
     await Promise.resolve();
   });
   const group = container.querySelector("fieldset");
-  expect(document.getElementById(group?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Who may make releases");
+  expect(document.getElementById(group?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(
+    "Who may make releases",
+  );
   const mark = group?.querySelector("button");
   expect(mark?.getAttribute("aria-label")).toBe("About Who may make releases");
   expect(document.getElementById(mark?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(EXPLANATION);

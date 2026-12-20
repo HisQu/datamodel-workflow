@@ -27,23 +27,42 @@ interface PersonGroupsProps {
 export default function PersonGroups({ list, person, namer, offers, changes }: PersonGroupsProps) {
   const { t } = useTranslation();
   const reaching = list.people.find((listed) => listed.userId === person.userId)?.groupIds ?? [];
-  const installationGroups = new Set(list.groups.filter((group) => group.projectId === null).map((group) => group.groupId));
+  const installationGroups = new Set(
+    list.groups.filter((group) => group.projectId === null).map((group) => group.groupId),
+  );
   const named = (groupId: string) => ({ groupId, name: namer.name(groupId) });
   const addItem = (groupId: string): MenuItem => ({
     id: groupId,
     label: namer.name(groupId),
-    action: { kind: "select", onSelect: () => { changes.run(memberAdded(t, named(groupId), person)); } },
+    action: {
+      kind: "select",
+      onSelect: () => {
+        changes.run(memberAdded(t, named(groupId), person));
+      },
+    },
   });
   const removable = new Set(offers.removable);
   const takeOut = (groupId: string) => {
     const label = t("access.takeOut", { name: person.name, group: namer.name(groupId) });
     const kept = offers.kept.get(groupId);
     if (kept !== undefined) {
-      return <AppButton variant="ghost" size="sm" aria-label={label} unavailable={t(`access.kept.${kept}`)}><XMarkIcon className="h-4 w-4" aria-hidden="true" /></AppButton>;
+      return (
+        <AppButton variant="ghost" size="sm" aria-label={label} unavailable={t(`access.kept.${kept}`)}>
+          <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+        </AppButton>
+      );
     }
     if (!removable.has(groupId)) return null;
     return (
-      <AppButton variant="ghost" size="sm" aria-label={label} disabled={changes.busy} onClick={() => { changes.run(memberRemoved(t, named(groupId), person)); }}>
+      <AppButton
+        variant="ghost"
+        size="sm"
+        aria-label={label}
+        disabled={changes.busy}
+        onClick={() => {
+          changes.run(memberRemoved(t, named(groupId), person));
+        }}
+      >
         <XMarkIcon className="h-4 w-4" aria-hidden="true" />
       </AppButton>
     );
@@ -57,10 +76,16 @@ export default function PersonGroups({ list, person, namer, offers, changes }: P
           align="right"
           sections={[
             { id: "project", items: offers.addable.filter((groupId) => !installationGroups.has(groupId)).map(addItem) },
-            { id: "installation", heading: t("access.installationGroups"), items: offers.addable.filter((groupId) => installationGroups.has(groupId)).map(addItem) },
+            {
+              id: "installation",
+              heading: t("access.installationGroups"),
+              items: offers.addable.filter((groupId) => installationGroups.has(groupId)).map(addItem),
+            },
           ]}
           renderTrigger={(trigger) => (
-            <AppButton {...trigger} variant="secondary" size="sm" disabled={changes.busy}>{t("access.panel.addToGroup")}</AppButton>
+            <AppButton {...trigger} variant="secondary" size="sm" disabled={changes.busy}>
+              {t("access.panel.addToGroup")}
+            </AppButton>
           )}
         />
       </div>

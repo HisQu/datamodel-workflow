@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chooseTestedProgram, openConnectorPage, startAgentSignIn, type ConnectorPageOutcome, type ConnectorPageSection } from "../../../api/connectorsApi";
+import {
+  chooseTestedProgram,
+  openConnectorPage,
+  startAgentSignIn,
+  type ConnectorPageOutcome,
+  type ConnectorPageSection,
+} from "../../../api/connectorsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -53,7 +59,16 @@ interface OpenOnPcProps {
  * here live. The browser never guesses which PC it runs on, and no app link is involved. Once a
  * sign-in or the page is open there, the page that lists the PCs follows them (F161).
  */
-export default function OpenOnPc({ connectorId, pc, section, signInAgent, testedProgramAgent, label, command, variant = "primary" }: OpenOnPcProps) {
+export default function OpenOnPc({
+  connectorId,
+  pc,
+  section,
+  signInAgent,
+  testedProgramAgent,
+  label,
+  command,
+  variant = "primary",
+}: OpenOnPcProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -79,9 +94,17 @@ export default function OpenOnPc({ connectorId, pc, section, signInAgent, tested
       </AppButton>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div role="status" aria-live="polite" className="space-y-1">
-        {state.status === "submitting" ? <p className="app-text-muted text-xs">{t("connectors.pcPage.asking", { pc })}</p> : null}
-        {text === null ? null : <p className="app-text text-xs">{t(`connectors.pcPage.answers.${text.key}`, { pc })}</p>}
-        {text?.withCommand ? <CommandFold><ConnectorCommandLine command={command} /></CommandFold> : null}
+        {state.status === "submitting" ? (
+          <p className="app-text-muted text-xs">{t("connectors.pcPage.asking", { pc })}</p>
+        ) : null}
+        {text === null ? null : (
+          <p className="app-text text-xs">{t(`connectors.pcPage.answers.${text.key}`, { pc })}</p>
+        )}
+        {text?.withCommand ? (
+          <CommandFold>
+            <ConnectorCommandLine command={command} />
+          </CommandFold>
+        ) : null}
       </div>
     </div>
   );

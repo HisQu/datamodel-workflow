@@ -19,7 +19,13 @@ const PLAN: VersionPlan = {
   head: "h1",
   whole: subject({}),
   items: [
-    subject({ itemId: "prompt", current: "2.0.1", proposed: "2.1.0", reasons: ["prompt_text_changed"], mayChangeMethod: true }),
+    subject({
+      itemId: "prompt",
+      current: "2.0.1",
+      proposed: "2.1.0",
+      reasons: ["prompt_text_changed"],
+      mayChangeMethod: true,
+    }),
     subject({ itemId: "new-step", current: null, proposed: null, bump: null, reasons: [] }),
     subject({ itemId: "old-tool", proposed: null, bump: null, reasons: [], removed: true }),
   ],
@@ -46,7 +52,10 @@ describe("confirming version labels at merge (ADR-0033 D3)", () => {
     const choices = withChoice(withChoice(NO_CHANGED_BUMPS, prompt, "major"), whole, "patch");
     expect(chosenBump(prompt, choices)).toBe("major");
     expect(chosenBump(newStep, withChoice(choices, newStep, "major"))).toBeNull();
-    expect(confirmedBumps(PLAN, withChoice(choices, newStep, "major"))).toEqual({ versionBump: "patch", itemBumps: { prompt: "major" } });
+    expect(confirmedBumps(PLAN, withChoice(choices, newStep, "major"))).toEqual({
+      versionBump: "patch",
+      itemBumps: { prompt: "major" },
+    });
   });
 
   it("drops a choice for an item the reloaded plan no longer changes", () => {

@@ -25,7 +25,7 @@ export default function HelpCenterPage() {
   const { hash } = location;
   const state: unknown = location.state;
   const pageId = pageParameter === undefined ? HELP_START_PAGE : pageParameter;
-  const page = isHelpPageId(pageId) ? helpContent(helpLanguageOf(i18n.resolvedLanguage)).get(pageId) ?? null : null;
+  const page = isHelpPageId(pageId) ? (helpContent(helpLanguageOf(i18n.resolvedLanguage)).get(pageId) ?? null) : null;
 
   useEffect(() => {
     document.title = `${page?.title ?? t("help.notFound.title")} · ${t("help.title")}`;
@@ -48,16 +48,29 @@ export default function HelpCenterPage() {
             <div className="app-markdown prose max-w-3xl">
               <h1>{t("help.notFound.title")}</h1>
               <p>
-                {t("help.notFound.text")} <Link to={ROUTE_PATTERNS.help} state={state}>{t("help.notFound.start")}</Link>
+                {t("help.notFound.text")}{" "}
+                <Link to={ROUTE_PATTERNS.help} state={state}>
+                  {t("help.notFound.start")}
+                </Link>
               </p>
             </div>
           ) : (
             <div className="mx-auto max-w-3xl">
               <nav aria-label={t("help.breadcrumbs")} className="app-text-muted mb-4 text-sm">
                 <ol className="flex flex-wrap gap-1">
-                  <li><Link to={ROUTE_PATTERNS.help} state={state} className="app-link">{t("help.title")}</Link><span aria-hidden="true"> ›</span></li>
-                  <li>{t(`help.groups.${helpGroupOf(page.id)}`)}<span aria-hidden="true"> ›</span></li>
-                  <li aria-current="page" className="app-text">{page.title}</li>
+                  <li>
+                    <Link to={ROUTE_PATTERNS.help} state={state} className="app-link">
+                      {t("help.title")}
+                    </Link>
+                    <span aria-hidden="true"> ›</span>
+                  </li>
+                  <li>
+                    {t(`help.groups.${helpGroupOf(page.id)}`)}
+                    <span aria-hidden="true"> ›</span>
+                  </li>
+                  <li aria-current="page" className="app-text">
+                    {page.title}
+                  </li>
                 </ol>
               </nav>
               <HelpArticle markdown={page.markdown} />

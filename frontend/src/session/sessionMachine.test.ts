@@ -28,7 +28,6 @@ const SESSION: BrowserSession = {
 const SIGNED_IN: SessionState = { status: "signedIn", session: SESSION };
 
 describe("session state machine", () => {
-
   it("starts by checking for a session", () => {
     expect(INITIAL_SESSION_STATE).toEqual({ status: "checking" });
   });

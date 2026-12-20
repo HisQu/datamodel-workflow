@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { listThreadPlacements, orderPinnedThreads, placeThread, type PersonPlacementEvent, type ThreadPlacement } from "../../../api/threads/placementsApi";
+import {
+  listThreadPlacements,
+  orderPinnedThreads,
+  placeThread,
+  type PersonPlacementEvent,
+  type ThreadPlacement,
+} from "../../../api/threads/placementsApi";
 import { closeThread } from "../../../api/threads/threadHostingApi";
 import { THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
@@ -31,7 +37,10 @@ export interface SettleFailure {
 }
 
 /** Settle each Thread in turn, past any the server refuses; the refused ones, in order. */
-export async function settleEach(threadIds: readonly string[], settle: (threadId: string) => Promise<unknown>): Promise<readonly SettleFailure[]> {
+export async function settleEach(
+  threadIds: readonly string[],
+  settle: (threadId: string) => Promise<unknown>,
+): Promise<readonly SettleFailure[]> {
   const failures: SettleFailure[] = [];
   for (const threadId of threadIds) {
     try {
@@ -69,7 +78,10 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<UiError | null>(null);
   const byThread = useMemo(
-    () => new Map(state.status === "loaded" ? state.value.map((placement) => [placement.threadId, placement] as const) : []),
+    () =>
+      new Map(
+        state.status === "loaded" ? state.value.map((placement) => [placement.threadId, placement] as const) : [],
+      ),
     [state],
   );
 
@@ -85,14 +97,23 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
       if (event.key === null || event.key === changedStorageKeyOf(projectId)) refresh();
     };
     window.addEventListener("storage", onStorage);
-    return () => { window.removeEventListener("storage", onStorage); };
+    return () => {
+      window.removeEventListener("storage", onStorage);
+    };
   }, [projectId, refresh]);
 
   const wakeAt = nextWakeAt(byThread.values(), now);
   useEffect(() => {
     if (wakeAt === null) return undefined;
-    const timer = window.setTimeout(() => { setNow(Date.now()); }, Math.max(0, wakeAt - Date.now()));
-    return () => { window.clearTimeout(timer); };
+    const timer = window.setTimeout(
+      () => {
+        setNow(Date.now());
+      },
+      Math.max(0, wakeAt - Date.now()),
+    );
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [wakeAt]);
 
   const changed = useCallback(() => {
@@ -126,7 +147,11 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   );
   const place = useCallback(
     (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, ends = false) => {
-      write(() => (event === "settle" ? settleRun(threadId, ends) : placeThread(threadId, event, snoozedUntil?.toISOString() ?? null)));
+      write(() =>
+        event === "settle"
+          ? settleRun(threadId, ends)
+          : placeThread(threadId, event, snoozedUntil?.toISOString() ?? null),
+      );
     },
     [write],
   );
@@ -134,7 +159,8 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
     (plan: DropPlan, ending: ReadonlySet<string>) => {
       if (plan.changes.length === 0 && plan.pinOrder === null) return;
       write(async () => {
-        for (const { threadId, event } of plan.changes) await (event === "settle" ? settleRun(threadId, ending.has(threadId)) : placeThread(threadId, event));
+        for (const { threadId, event } of plan.changes)
+          await (event === "settle" ? settleRun(threadId, ending.has(threadId)) : placeThread(threadId, event));
         if (plan.pinOrder !== null) await orderPinnedThreads(projectId, plan.pinOrder);
       });
     },

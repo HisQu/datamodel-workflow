@@ -53,25 +53,50 @@ export interface SourceUpload extends ImportedSource {
 
 /** Why a source update's Run can never start by itself, so a person asks for it again. */
 export type UpdateFailure = ApiSchema<"UpdateFailure">;
-export const UPDATE_FAILURES = enumMembers<UpdateFailure>({ workflow_unavailable: true, corpus_missing: true, source_commit_missing: true, host_may_not_release: true });
+export const UPDATE_FAILURES = enumMembers<UpdateFailure>({
+  workflow_unavailable: true,
+  corpus_missing: true,
+  source_commit_missing: true,
+  host_may_not_release: true,
+});
 
 /** A connection's state as the server serves it: its update, or while none is pending or runs, its source's fetch. */
 export type ConnectionState = ApiSchema<"ConnectionState">;
-export const CONNECTION_STATES = enumMembers<ConnectionState>({ up_to_date: true, update_available: true, update_pending: true, update_running: true, update_failed: true, fetching: true, fetch_failed: true });
+export const CONNECTION_STATES = enumMembers<ConnectionState>({
+  up_to_date: true,
+  update_available: true,
+  update_pending: true,
+  update_running: true,
+  update_failed: true,
+  fetching: true,
+  fetch_failed: true,
+});
 
 const TAR_MEDIA_TYPE = "application/x-tar";
 
 function readImportedSource(value: unknown): ImportedSource {
   const body = readObject(value, "imported source");
   const source = readObject(body["source"], "source");
-  return { sourceId: readString(source, "repository_id"), sourceName: readString(source, "name"), connectionId: readString(body, "connection_id") };
+  return {
+    sourceId: readString(source, "repository_id"),
+    sourceName: readString(source, "name"),
+    connectionId: readString(body, "connection_id"),
+  };
 }
 
 export function importFromCloud(projectId: string, input: CloudImportInput): Promise<ImportedSource> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/source-imports`,
-    body: jsonBody({ remote: input.remote, corpus_id: input.corpusId, policy: input.policy, branch: input.branch, interval_seconds: input.intervalSeconds, workflow: input.workflow, external_connection_id: input.externalConnectionId }),
+    body: jsonBody({
+      remote: input.remote,
+      corpus_id: input.corpusId,
+      policy: input.policy,
+      branch: input.branch,
+      interval_seconds: input.intervalSeconds,
+      workflow: input.workflow,
+      external_connection_id: input.externalConnectionId,
+    }),
     decodeResponse: readImportedSource,
   });
 }
@@ -94,10 +119,16 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
     body: { kind: "file", content: archive, contentType: TAR_MEDIA_TYPE },
     decodeResponse: (value) => {
       const body = readObject(value, "upload");
-      return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"),
-        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", CONNECTION_STATES), fileCount: readInteger(body, "file_count"),
-        threadId: readNullableString(body, "thread_id"), runFailure: body["run_failure"] == null ? null : readOneOf(body, "run_failure", UPDATE_FAILURES),
-        importCommit: readNullableString(body, "import_commit") };
+      return {
+        ...readImportedSource(body),
+        createdSource: readBoolean(body, "created_source"),
+        commit: readNullableString(body, "commit"),
+        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", CONNECTION_STATES),
+        fileCount: readInteger(body, "file_count"),
+        threadId: readNullableString(body, "thread_id"),
+        runFailure: body["run_failure"] == null ? null : readOneOf(body, "run_failure", UPDATE_FAILURES),
+        importCommit: readNullableString(body, "import_commit"),
+      };
     },
   });
 }

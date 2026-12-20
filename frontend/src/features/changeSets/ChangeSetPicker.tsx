@@ -25,7 +25,10 @@ async function editableChangeSets(
   includeOthers: boolean,
   signal: AbortSignal,
 ): Promise<{ readonly own: readonly ChangeSetSummary[]; readonly others: readonly ChangeSetSummary[] }> {
-  const [open, sentBack] = await Promise.all([listChangeSets(projectId, "open", signal), listChangeSets(projectId, "sent_back", signal)]);
+  const [open, sentBack] = await Promise.all([
+    listChangeSets(projectId, "open", signal),
+    listChangeSets(projectId, "sent_back", signal),
+  ]);
   const all = [...open, ...sentBack];
   return {
     own: all.filter((changeSet) => changeSet.openedBy === userId),
@@ -51,7 +54,10 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const proposing = servedProjectDecision(projects, projectId, "propose_change");
   const mayPropose = proposing !== null && isAllowed(proposing);
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
-  const load = useCallback((signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, signal), [projectId, userId, mayPropose]);
+  const load = useCallback(
+    (signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, signal),
+    [projectId, userId, mayPropose],
+  );
   const { state, reload } = useLoad(load);
   const own = state.status === "loaded" ? state.value.own : [];
   const others = state.status === "loaded" ? state.value.others : [];

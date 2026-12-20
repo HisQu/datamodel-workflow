@@ -11,9 +11,13 @@ import { systemGroupName } from "../../access";
 export function offerLine(t: TFunction, offer: InvitationOffer): string {
   const parts = [
     offer.invitedBy === "" ? null : t("administration.invitations.by", { name: offer.invitedBy }),
-    offer.accountRole === "administrator" ? t("administration.invitations.joins", { groups: systemGroupName(t, "administrators") }) : null,
+    offer.accountRole === "administrator"
+      ? t("administration.invitations.joins", { groups: systemGroupName(t, "administrators") })
+      : null,
     offer.projectName === null ? null : t("administration.invitations.into", { project: offer.projectName }),
-    offer.groupNames.length === 0 ? null : t("administration.invitations.joins", { groups: offer.groupNames.join(", ") }),
+    offer.groupNames.length === 0
+      ? null
+      : t("administration.invitations.joins", { groups: offer.groupNames.join(", ") }),
   ];
   return parts.filter((part) => part !== null).join(" · ");
 }

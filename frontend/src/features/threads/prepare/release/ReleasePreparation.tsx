@@ -40,9 +40,14 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
   const workflow = ordered.find((candidate) => candidate.reference === picked) ?? ordered[0];
   const bindings = useMemo(() => (loaded === null ? null : contentBindings(loaded.version)), [loaded]);
   const hold = useStartHold(projectId);
-  const startDecision = withHold(useStartCheck(projectId, bindings, workflow?.reference ?? null), hold.state, hold.reload);
+  const startDecision = withHold(
+    useStartCheck(projectId, bindings, workflow?.reference ?? null),
+    hold.state,
+    hold.reload,
+  );
 
-  if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
+  if (listing.status !== "loaded")
+    return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   if (listing.value === null) {
     return (
       <StatusMessage tone="info" title={t("threads.prepare.release.noContentTitle")}>
@@ -85,18 +90,32 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
             key={candidate.reference}
             name={`${requestKey}-workflow`}
             checked={workflow?.reference === candidate.reference}
-            onChoose={() => { setPicked(candidate.reference); }}
+            onChoose={() => {
+              setPicked(candidate.reference);
+            }}
             title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
             description={candidate.description}
-            aside={<WorkspaceLink route={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>}
+            aside={
+              <WorkspaceLink route={appPaths.workflow(candidate.reference)} className="app-link text-xs">
+                {t("threads.prepare.run.openWorkflow")}
+              </WorkspaceLink>
+            }
           />
         ))}
       </FieldGroup>
       {startDecision.status === "refused" ? <BlockedState decision={startDecision.decision} /> : null}
-      {startDecision.status === "failed" ? <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} /> : null}
+      {startDecision.status === "failed" ? (
+        <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} />
+      ) : null}
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || startDecision.status !== "clear"} unavailable={startDecision.status === "held" ? t("threads.prepare.hold.start") : undefined}>
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={start}
+          disabled={starting || startDecision.status !== "clear"}
+          unavailable={startDecision.status === "held" ? t("threads.prepare.hold.start") : undefined}
+        >
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

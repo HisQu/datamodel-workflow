@@ -31,7 +31,7 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
   const { search } = useLocation();
   const resolved = resolveModelVersion(versions, chosenVersion);
   const projectId = useProjects().selectedProjectId;
-  const pinned = useContentVersionName(projectId, resolved?.listed === undefined ? resolved?.commit ?? null : null);
+  const pinned = useContentVersionName(projectId, resolved?.listed === undefined ? (resolved?.commit ?? null) : null);
   if (resolved === null) return null;
   return (
     <div className="flex w-full max-w-sm items-end gap-2">
@@ -42,7 +42,12 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
         options={[
           ...versions.map((version, index) => ({
             value: version.commit,
-            label: modelVersionText(labelOf(labels, version.reference), version, index === 0 ? [t("ontologyViewer.latestVersion")] : [], i18n.resolvedLanguage),
+            label: modelVersionText(
+              labelOf(labels, version.reference),
+              version,
+              index === 0 ? [t("ontologyViewer.latestVersion")] : [],
+              i18n.resolvedLanguage,
+            ),
           })),
           // A pinned version older than the listed page stays choosable.
           ...(resolved.listed === undefined ? [{ value: resolved.commit, label: pinned.name }] : []),
@@ -53,7 +58,11 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
         }}
         placeholder={t("ontologyViewer.chooseVersion")}
       />
-      {resolved.isLatest ? null : <Chip tone="warning" className="shrink-0">{t("ontologyViewer.olderVersion")}</Chip>}
+      {resolved.isLatest ? null : (
+        <Chip tone="warning" className="shrink-0">
+          {t("ontologyViewer.olderVersion")}
+        </Chip>
+      )}
     </div>
   );
 }

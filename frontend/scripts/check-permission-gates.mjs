@@ -29,7 +29,9 @@ function sourceFiles(directory = SOURCE) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) return entry.name === "generated" ? [] : sourceFiles(full);
-    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path.relative(SOURCE, full).split(path.sep).join("/")] : [];
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+      ? [path.relative(SOURCE, full).split(path.sep).join("/")]
+      : [];
   });
 }
 
@@ -51,12 +53,15 @@ for (const [file, entry] of Object.entries(baseline)) {
     problems.push(`${file}: a baseline entry needs a whole count of at least 1 and a reason.`);
   }
   const now = found.get(file) ?? 0;
-  if (Number.isInteger(count) && now < count) problems.push(`${file}: ${now} permission gates now, baseline ${count}. Lower or remove its entry.`);
+  if (Number.isInteger(count) && now < count)
+    problems.push(`${file}: ${now} permission gates now, baseline ${count}. Lower or remove its entry.`);
 }
 for (const [file, count] of found) {
   const allowed = baseline[file]?.count ?? 0;
   if (count > allowed) {
-    problems.push(`${file}: ${count} permission gates (baseline ${allowed}). Give the control the decision (\`requires\`) or show it with BlockedState.`);
+    problems.push(
+      `${file}: ${count} permission gates (baseline ${allowed}). Give the control the decision (\`requires\`) or show it with BlockedState.`,
+    );
   }
 }
 if (problems.length > 0) {

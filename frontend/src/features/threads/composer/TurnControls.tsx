@@ -32,7 +32,10 @@ export default function TurnControls() {
   const waitsForSlot = openTurn?.displayState === "slot";
   const target = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null, waitsForSlot);
   const hostPc = target?.pc ?? t("threads.toolApproval.hostPc");
-  const agentLimit = waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number" ? target.agentsAtOnce : null;
+  const agentLimit =
+    waitsForSlot && openTurn.executor === "agent" && typeof target?.agentsAtOnce === "number"
+      ? target.agentsAtOnce
+      : null;
   // A tool's latest count of its work and the model bytes it fetched first (V-4), from its own live progress (M4 P3).
   const progress = useTurnProgress(threadId, openTurn?.turnId ?? null);
   const modelBytes = progress?.modelBytes ?? null;
@@ -68,18 +71,24 @@ export default function TurnControls() {
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
         {/* Turning only while C says it queues or runs: never while it waits, nor once its record ended (Sol code review c2, I1). */}
-        {openTurn.displayState === "running" || openTurn.displayState === "queued" ? <SpinnerIcon className="h-3.5 w-3.5" /> : null}
+        {openTurn.displayState === "running" || openTurn.displayState === "queued" ? (
+          <SpinnerIcon className="h-3.5 w-3.5" />
+        ) : null}
         <span className="app-text min-w-0 flex-1">
           {t(turnActivityKey({ ...openTurn, modelBytes }), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
         {modelBytes === null ? null : (
-          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.modelReceived", { megabytes: Math.round(modelBytes / 1_000_000) })}</span>
+          <span className="app-text-muted tabular-nums">
+            {t("threads.turnActivity.modelReceived", { megabytes: Math.round(modelBytes / 1_000_000) })}
+          </span>
         )}
         {work === null ? null : (
           <span className="flex items-center gap-2">
             <ProgressBar value={(work.done / work.total) * 100} className="w-32" />
-            <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: work.done, total: work.total })}</span>
+            <span className="app-text-muted tabular-nums">
+              {t("threads.turnActivity.workDone", { done: work.done, total: work.total })}
+            </span>
           </span>
         )}
         <Elapsed since={openTurn.waitingForSlotSince ?? openTurn.requestedAt} />

@@ -12,12 +12,20 @@ import { patchOfTermEdit, targetModuleOf, type TermEdit, type TriplePatch } from
  * change set takes each patch on the module version shown; an existing one on the module
  * version at its head, so earlier edits there stay.
  */
-export function termEditCommit(projectId: string, details: TermDetails, edits: readonly TermEdit[], ownModules: ReadonlySet<string>): CommitBuilder {
+export function termEditCommit(
+  projectId: string,
+  details: TermDetails,
+  edits: readonly TermEdit[],
+  ownModules: ReadonlySet<string>,
+): CommitBuilder {
   const byModule = patchesByModule(details, edits, ownModules);
   return async (head) => {
     const patches = [];
     for (const { module, patch } of byModule.values()) {
-      const basedOn = head === null ? module.version : ((await moduleVersionAt(projectId, head, module.documentId)) ?? module.version);
+      const basedOn =
+        head === null
+          ? module.version
+          : ((await moduleVersionAt(projectId, head, module.documentId)) ?? module.version);
       patches.push(rdfPatchEdit({ itemId: module.documentId, basedOn, ...patch }));
     }
     return patches;
@@ -55,7 +63,10 @@ function patchesByModule(
     const earlier = byModule.get(target)?.patch;
     byModule.set(target, {
       module,
-      patch: earlier === undefined ? patch : { addTurtle: earlier.addTurtle + patch.addTurtle, removeTurtle: earlier.removeTurtle + patch.removeTurtle },
+      patch:
+        earlier === undefined
+          ? patch
+          : { addTurtle: earlier.addTurtle + patch.addTurtle, removeTurtle: earlier.removeTurtle + patch.removeTurtle },
     });
   }
   return byModule;

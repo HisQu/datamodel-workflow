@@ -48,7 +48,13 @@ interface StoreState {
   readonly error: UiError | null;
 }
 
-const INITIAL_STATE: StoreState = { userId: null, status: "idle", confirmed: DEFAULT_USER_PREFERENCES, pending: [], error: null };
+const INITIAL_STATE: StoreState = {
+  userId: null,
+  status: "idle",
+  confirmed: DEFAULT_USER_PREFERENCES,
+  pending: [],
+  error: null,
+};
 const INITIAL: PreferencesSnapshot = snapshotOf(INITIAL_STATE);
 
 /** The requests of one session for one account, in the order made. A new line leaves the old one's answers unread. */
@@ -98,7 +104,11 @@ onSessionChange(() => {
 });
 
 /** Sends `request` after every earlier one of `of`; `apply` runs only while `of` is still the line. */
-function inLine(of: RequestLine, request: () => Promise<UserPreferences>, apply: (outcome: Outcome) => void): Promise<void> {
+function inLine(
+  of: RequestLine,
+  request: () => Promise<UserPreferences>,
+  apply: (outcome: Outcome) => void,
+): Promise<void> {
   const run = of.tail.then(async () => {
     if (line !== of) return;
     let outcome: Outcome;
@@ -126,10 +136,15 @@ export function loadPreferences(userId: string): void {
   }
   const of = state.userId === userId ? line : startOver(userId);
   update({ ...state, status: "loading" });
-  void inLine(of, () => readUserPreferences(), (outcome) => {
-    if (outcome.kind === "answered") update({ ...state, status: "loaded", confirmed: outcome.preferences, error: null });
-    if (outcome.kind === "failed") update({ ...state, status: "failed", error: outcome.error });
-  });
+  void inLine(
+    of,
+    () => readUserPreferences(),
+    (outcome) => {
+      if (outcome.kind === "answered")
+        update({ ...state, status: "loaded", confirmed: outcome.preferences, error: null });
+      if (outcome.kind === "failed") update({ ...state, status: "failed", error: outcome.error });
+    },
+  );
 }
 
 /**
@@ -140,11 +155,16 @@ export function loadPreferences(userId: string): void {
 export function changePreferences(change: UserPreferencesChange): Promise<void> {
   if (state.userId === null) return Promise.resolve();
   update({ ...state, pending: [...state.pending, change] });
-  return inLine(line, () => changeUserPreferences(change), (outcome) => {
-    const pending = state.pending.slice(1);
-    if (outcome.kind === "answered") update({ ...state, status: "loaded", confirmed: outcome.preferences, pending, error: null });
-    else update({ ...state, pending, error: outcome.kind === "failed" ? outcome.error : state.error });
-  });
+  return inLine(
+    line,
+    () => changeUserPreferences(change),
+    (outcome) => {
+      const pending = state.pending.slice(1);
+      if (outcome.kind === "answered")
+        update({ ...state, status: "loaded", confirmed: outcome.preferences, pending, error: null });
+      else update({ ...state, pending, error: outcome.kind === "failed" ? outcome.error : state.error });
+    },
+  );
 }
 
 /** The settings as they read once `change` is kept: a star is added to or taken from the others, one agent's level set or cleared. */
@@ -153,10 +173,18 @@ function changed(preferences: UserPreferences, change: UserPreferencesChange): U
   const favouriteWorkflows = new Set(preferences.favouriteWorkflows);
   if (favouriteWorkflow?.favourite === true) favouriteWorkflows.add(favouriteWorkflow.workflow);
   if (favouriteWorkflow?.favourite === false) favouriteWorkflows.delete(favouriteWorkflow.workflow);
-  const others = starredLlm === undefined ? preferences.starredLlms : preferences.starredLlms.filter((star) => !sameStarredLlm(star, starredLlm.llm));
+  const others =
+    starredLlm === undefined
+      ? preferences.starredLlms
+      : preferences.starredLlms.filter((star) => !sameStarredLlm(star, starredLlm.llm));
   const starredLlms = starredLlm?.starred === true ? [...others, starredLlm.llm] : others;
-  const otherLevels = Object.entries(preferences.reasoningLevels).filter(([agentId]) => agentId !== reasoningLevel?.agentId);
-  const reasoningLevels = reasoningLevel?.effortId == null ? Object.fromEntries(otherLevels) : { ...Object.fromEntries(otherLevels), [reasoningLevel.agentId]: reasoningLevel.effortId };
+  const otherLevels = Object.entries(preferences.reasoningLevels).filter(
+    ([agentId]) => agentId !== reasoningLevel?.agentId,
+  );
+  const reasoningLevels =
+    reasoningLevel?.effortId == null
+      ? Object.fromEntries(otherLevels)
+      : { ...Object.fromEntries(otherLevels), [reasoningLevel.agentId]: reasoningLevel.effortId };
   return { ...preferences, ...settings, favouriteWorkflows, starredLlms, reasoningLevels };
 }
 
@@ -169,7 +197,11 @@ export function useUserPreferences(): PreferencesSnapshot {
       loadPreferences(userId);
     }
   }, [userId]);
-  const current = useSyncExternalStore(subscribe, () => snapshot, () => INITIAL);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => snapshot,
+    () => INITIAL,
+  );
   // Another account's settings never show, even for the moment before the new read starts.
   return current.userId === userId ? current : { ...INITIAL, userId };
 }

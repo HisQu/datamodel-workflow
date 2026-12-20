@@ -26,11 +26,15 @@ export default function ThreadPreparationPage() {
   const workspace = useWorkspace();
   const address = readPreparationAddress(query);
   // The tab names what is prepared, the item by its name where there is one (F116), not the section.
-  useTabTitle(address === null ? null : {
-    kind: "preparation",
-    heading: t(`threads.prepare.titles.${address.intent.kind}`),
-    name: "name" in address.intent ? address.intent.name : "",
-  });
+  useTabTitle(
+    address === null
+      ? null
+      : {
+          kind: "preparation",
+          heading: t(`threads.prepare.titles.${address.intent.kind}`),
+          name: "name" in address.intent ? address.intent.name : "",
+        },
+  );
 
   if (address === null) {
     return (
@@ -61,10 +65,16 @@ export default function ThreadPreparationPage() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          {intent.kind === "edit" ? <EditHeading intent={intent} /> : <h2 className="app-title text-lg font-semibold">{t(`threads.prepare.titles.${intent.kind}`)}</h2>}
+          {intent.kind === "edit" ? (
+            <EditHeading intent={intent} />
+          ) : (
+            <h2 className="app-title text-lg font-semibold">{t(`threads.prepare.titles.${intent.kind}`)}</h2>
+          )}
         </div>
         {/* The one control that leaves a preparation cancels it (F87, W-11). */}
-        <AppButton variant="secondary" size="sm" onClick={close}>{t("common.cancel")}</AppButton>
+        <AppButton variant="secondary" size="sm" onClick={close}>
+          {t("common.cancel")}
+        </AppButton>
       </header>
       {/* A second preparation in this pane starts fresh: its state belongs to its request. */}
       <PreparationOf key={requestKey} intent={intent} requestKey={requestKey} onStarted={opened} />
@@ -72,7 +82,15 @@ export default function ThreadPreparationPage() {
   );
 }
 
-function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent; requestKey: string; onStarted: (threadId: string, connectorId?: string) => void }) {
+function PreparationOf({
+  intent,
+  requestKey,
+  onStarted,
+}: {
+  intent: ThreadIntent;
+  requestKey: string;
+  onStarted: (threadId: string, connectorId?: string) => void;
+}) {
   switch (intent.kind) {
     case "run":
       return <RunPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
@@ -97,5 +115,11 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
 function EditHeading({ intent }: { intent: EditIntent }) {
   const { t } = useTranslation();
   const copyIn = useCopyDestination(intent.projectId, intent.item);
-  return <h2 className="app-title text-lg font-semibold">{copyIn !== null ? t("threads.prepare.titles.editCopy", { project: copyIn, name: intent.name }) : t("threads.prepare.titles.editNamed", { name: intent.name })}</h2>;
+  return (
+    <h2 className="app-title text-lg font-semibold">
+      {copyIn !== null
+        ? t("threads.prepare.titles.editCopy", { project: copyIn, name: intent.name })
+        : t("threads.prepare.titles.editNamed", { name: intent.name })}
+    </h2>
+  );
 }

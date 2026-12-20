@@ -78,7 +78,9 @@ export class SharedReads<V> {
       () => {
         entry.settled = true;
         this.trim(null);
-        this.loadedListeners.get(key)?.forEach((listener) => { listener(); });
+        this.loadedListeners.get(key)?.forEach((listener) => {
+          listener();
+        });
       },
       () => {
         entry.settled = true;
@@ -127,5 +129,7 @@ function untilAborted<T>(pending: Promise<T>, signal: AbortSignal, leave: () => 
       signal.addEventListener("abort", stopWaiting, { once: true });
     }
   });
-  return Promise.race([pending, aborted]).finally(() => { signal.removeEventListener("abort", stopWaiting); });
+  return Promise.race([pending, aborted]).finally(() => {
+    signal.removeEventListener("abort", stopWaiting);
+  });
 }

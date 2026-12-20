@@ -32,7 +32,16 @@ interface ConfirmActionProps {
  * dialog shows it pending, keeps a second press from running it twice, and shows a failure
  * where it happened.
  */
-export default function ConfirmAction({ title, children, confirmLabel, tone = "primary", typedConfirmation, unavailable, onConfirm, onClose }: ConfirmActionProps) {
+export default function ConfirmAction({
+  title,
+  children,
+  confirmLabel,
+  tone = "primary",
+  typedConfirmation,
+  unavailable,
+  onConfirm,
+  onClose,
+}: ConfirmActionProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [typed, setTyped] = useState("");
@@ -47,7 +56,9 @@ export default function ConfirmAction({ title, children, confirmLabel, tone = "p
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t("common.cancel")}</AppButton>
+          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
           <AppButton
             variant={tone}
             size="sm"
@@ -70,8 +81,17 @@ export default function ConfirmAction({ title, children, confirmLabel, tone = "p
         {typedConfirmation === undefined ? null : (
           <Field label={t("common.typeToConfirm", { text: typedConfirmation })}>
             {(control) => (
-              <input {...control} className={FORM_CONTROL_CLASS} value={typed} autoComplete="off" spellCheck={false} disabled={pending}
-                onChange={(event) => { setTyped(event.target.value); }} />
+              <input
+                {...control}
+                className={FORM_CONTROL_CLASS}
+                value={typed}
+                autoComplete="off"
+                spellCheck={false}
+                disabled={pending}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                }}
+              />
             )}
           </Field>
         )}

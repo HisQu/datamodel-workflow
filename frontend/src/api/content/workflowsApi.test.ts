@@ -18,8 +18,22 @@ const LISTING = {
       step_kind: "agent",
       library: null,
       inputs: [
-        { name: "candidate_claims", accepts: [{ type: STRING }, { type: `${P}Annotation`, many: true }], required: true, default: null, label: "Candidate claims", description: "The claims to check." },
-        { name: "guideline", accepts: [{ type: `${P}CuratedFile` }, { type: `${P}Segment`, segment_type: "entry" }], required: false, default: { item: "fictional-guideline" }, label: "Guideline", description: "" },
+        {
+          name: "candidate_claims",
+          accepts: [{ type: STRING }, { type: `${P}Annotation`, many: true }],
+          required: true,
+          default: null,
+          label: "Candidate claims",
+          description: "The claims to check.",
+        },
+        {
+          name: "guideline",
+          accepts: [{ type: `${P}CuratedFile` }, { type: `${P}Segment`, segment_type: "entry" }],
+          required: false,
+          default: { item: "fictional-guideline" },
+          label: "Guideline",
+          description: "",
+        },
       ],
       outputs: [{ name: "result", produces: [{ type: `${P}ChangeSet`, holds: [`${P}Prompt`] }] }],
     },
@@ -37,7 +51,6 @@ const LISTING = {
 };
 
 describe("decodeStepListing", () => {
-
   it("reads each step with its kind, source library, typed inputs and outputs", () => {
     const listing = decodeStepListing(LISTING);
     expect(listing.version).toBe("c0ffee1");
@@ -70,16 +83,19 @@ describe("decodeStepListing", () => {
         description: "",
       },
     ]);
-    expect(listing.steps[0]?.outputs).toEqual([{ name: "result", produces: [{ type: `${P}ChangeSet`, many: false, segmentType: null, holds: [`${P}Prompt`] }] }]);
+    expect(listing.steps[0]?.outputs).toEqual([
+      { name: "result", produces: [{ type: `${P}ChangeSet`, many: false, segmentType: null, holds: [`${P}Prompt`] }] },
+    ]);
   });
 
   it("refuses a step kind outside the contract", () => {
-    expect(() => decodeStepListing({ ...LISTING, steps: [{ ...LISTING.steps[1], step_kind: "robot" }] })).toThrow(JsonContractError);
+    expect(() => decodeStepListing({ ...LISTING, steps: [{ ...LISTING.steps[1], step_kind: "robot" }] })).toThrow(
+      JsonContractError,
+    );
   });
 });
 
 describe("decodeWorkflowListing", () => {
-
   it("reads each Workflow's class and the general Workflow it is a kind of, in the shape the server sends", () => {
     const listing = decodeWorkflowListing({
       version: "c0ffee1",
@@ -92,10 +108,18 @@ describe("decodeWorkflowListing", () => {
           reads_source_version: false,
           runs_in_project: true,
           abstract: false,
-          lifecycle: { state: "retired", reason: "Fictional: merged.", replaced_by: "0192f0e2-aaaa-7000-8000-00000000000d" },
+          lifecycle: {
+            state: "retired",
+            reason: "Fictional: merged.",
+            replaced_by: "0192f0e2-aaaa-7000-8000-00000000000d",
+          },
           starts_new_work: false,
           inputs: [],
-          outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }, { name: "summary", produces: [{ type: STRING }] }],
+          outputs: [
+            { name: "release", produces: [{ type: `${P}Release` }] },
+            { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] },
+            { name: "summary", produces: [{ type: STRING }] },
+          ],
           purpose: null,
           kind_class: `${P}Workflow`,
           search_text: "Fictional release",
@@ -124,8 +148,23 @@ describe("decodeWorkflowListing", () => {
 
   // Spec: ADR-0043 D1, the listing says which Workflows leave a required step for the nesting Workflow to bind.
   it("reads whether a Workflow is abstract, and refuses a listing that does not say", () => {
-    const workflow = { reference: "0192f0e2-aaaa-7000-8000-00000000000e@b10b0005", name: "Develop a result", description: "", step_count: 4, reads_source_version: false, runs_in_project: false, starts_new_work: true, inputs: [], purpose: null, kind_class: `${P}Workflow`, search_text: "" };
-    expect(decodeWorkflowListing({ version: "c0ffee1", workflows: [{ ...workflow, abstract: true }] }).workflows[0]?.abstract).toBe(true);
+    const workflow = {
+      reference: "0192f0e2-aaaa-7000-8000-00000000000e@b10b0005",
+      name: "Develop a result",
+      description: "",
+      step_count: 4,
+      reads_source_version: false,
+      runs_in_project: false,
+      starts_new_work: true,
+      inputs: [],
+      purpose: null,
+      kind_class: `${P}Workflow`,
+      search_text: "",
+    };
+    expect(
+      decodeWorkflowListing({ version: "c0ffee1", workflows: [{ ...workflow, abstract: true }] }).workflows[0]
+        ?.abstract,
+    ).toBe(true);
     expect(() => decodeWorkflowListing({ version: "c0ffee1", workflows: [workflow] })).toThrow(JsonContractError);
   });
 });

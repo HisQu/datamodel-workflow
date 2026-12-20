@@ -24,7 +24,14 @@ import type { ItemKind } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import ToolRunForm from "./ToolRunForm";
-import { messageWithReferences, ReferenceChips, removeFromChat, takeFromChat, useChatDestination, useChatReferences } from "../../chatReferences";
+import {
+  messageWithReferences,
+  ReferenceChips,
+  removeFromChat,
+  takeFromChat,
+  useChatDestination,
+  useChatReferences,
+} from "../../chatReferences";
 import TextArea from "../../../ui/forms/TextArea";
 
 /** What Add… finds: library items `@` also inserts, by the same reference. */
@@ -108,13 +115,22 @@ export default function Composer({ facts, onFork, onSent }: ComposerProps) {
     const why = t(`threads.composer.cannotWrite.${outlook.availability.reason}`);
     return (
       <div className="app-surface space-y-2 rounded border p-3">
-        {outlook.availability.reason === "missingPermission"
-          ? <BlockedState decision={asDecision(facts.posting, projectId)} />
-          : <p className="app-text text-sm">{offersFork ? `${why} ${t("threads.composer.cannotWrite.forkToContinue")}` : why}</p>}
+        {outlook.availability.reason === "missingPermission" ? (
+          <BlockedState decision={asDecision(facts.posting, projectId)} />
+        ) : (
+          <p className="app-text text-sm">
+            {offersFork ? `${why} ${t("threads.composer.cannotWrite.forkToContinue")}` : why}
+          </p>
+        )}
         {/* What was sent to the chat stays in view: it goes with a fork's first message (TR-B3-01). */}
         {references.length === 0 ? null : (
           <>
-            <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
+            <ReferenceChips
+              references={references}
+              onRemove={(reference) => {
+                removeFromChat(projectId, reference);
+              }}
+            />
             <p className="app-text-muted text-xs">{t("chatReferences.withFork")}</p>
           </>
         )}
@@ -159,11 +175,23 @@ export default function Composer({ facts, onFork, onSent }: ComposerProps) {
 
   return (
     // A question chosen with "Ask a question" is outlined until it is sent (Bärbel's session, 26 Nov).
-    <div className={classNames("app-surface space-y-2 rounded border p-3", references.length > 0 && "app-chosen-action")}>
+    <div
+      className={classNames("app-surface space-y-2 rounded border p-3", references.length > 0 && "app-chosen-action")}
+    >
       {outlook.agentBusy ? <TurnControls /> : null}
-      <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
+      <ReferenceChips
+        references={references}
+        onRemove={(reference) => {
+          removeFromChat(projectId, reference);
+        }}
+      />
       <div className="relative">
-        <ComposerSuggestionList id={suggestionListId} suggestions={suggestions} activeIndex={activeIndex} onChoose={choose} />
+        <ComposerSuggestionList
+          id={suggestionListId}
+          suggestions={suggestions}
+          activeIndex={activeIndex}
+          onChoose={choose}
+        />
         <Field labelHidden label={t("threads.composer.label")}>
           {(control) => (
             <TextArea
@@ -174,33 +202,58 @@ export default function Composer({ facts, onFork, onSent }: ComposerProps) {
               className={FORM_CONTROL_CLASS}
               aria-autocomplete="list"
               aria-controls={suggestions.length > 0 ? suggestionListId : undefined}
-              aria-activedescendant={suggestions.length > 0 ? suggestionOptionId(suggestionListId, activeIndex) : undefined}
+              aria-activedescendant={
+                suggestions.length > 0 ? suggestionOptionId(suggestionListId, activeIndex) : undefined
+              }
               value={text}
               placeholder={t("threads.composer.placeholder")}
               onChange={(event) => {
                 setText(event.target.value);
                 setCaret(event.target.selectionStart);
               }}
-              onSelect={(event) => { setCaret(event.currentTarget.selectionStart); }}
+              onSelect={(event) => {
+                setCaret(event.currentTarget.selectionStart);
+              }}
               onKeyDown={onKeyDown}
             />
           )}
         </Field>
-        {someFailed ? <p className="app-text-muted mt-1 text-xs">{t("threads.composer.suggestions.someFailed")}</p> : null}
+        {someFailed ? (
+          <p className="app-text-muted mt-1 text-xs">{t("threads.composer.suggestions.someFailed")}</p>
+        ) : null}
       </div>
       {toolsStillIn(text, pickedTools).map((tool) => (
         <div key={tool.reference} className="space-y-2">
-          <AppButton variant="secondary" size="sm" aria-expanded={runningTool === tool.reference} onClick={() => { setRunningTool(runningTool === tool.reference ? null : tool.reference); }}>
+          <AppButton
+            variant="secondary"
+            size="sm"
+            aria-expanded={runningTool === tool.reference}
+            onClick={() => {
+              setRunningTool(runningTool === tool.reference ? null : tool.reference);
+            }}
+          >
             {t("threads.composer.toolRun.open", { tool: tool.name })}
           </AppButton>
-          {runningTool === tool.reference ? <ToolRunForm tool={tool} canRun={!outlook.agentBusy} onRequested={() => { setRunningTool(null); }} /> : null}
+          {runningTool === tool.reference ? (
+            <ToolRunForm
+              tool={tool}
+              canRun={!outlook.agentBusy}
+              onRequested={() => {
+                setRunningTool(null);
+              }}
+            />
+          ) : null}
         </div>
       ))}
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {/* Its own row once the buttons leave it less than 12rem (380 px: it wrapped to eight lines, image review of 28 Nov). */}
         <p className="app-text-muted min-w-0 flex-[1_1_12rem] text-xs" aria-live="polite">
-          {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : outlookWords(outlook.agentOutlook, t)}
+          {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? (
+            <ChooseAgent />
+          ) : (
+            outlookWords(outlook.agentOutlook, t)
+          )}
         </p>
         <LibraryPicker
           projectId={projectId}
@@ -208,9 +261,16 @@ export default function Composer({ facts, onFork, onSent }: ComposerProps) {
           buttonLabel={t("threads.composer.add")}
           searchLabel={t("threads.composer.addSearch")}
           align="right"
-          onPick={(item) => { insertReference(insertReferenceAt(text, caret, item.reference), item); }}
+          onPick={(item) => {
+            insertReference(insertReferenceAt(text, caret, item.reference), item);
+          }}
         />
-        <AppButton variant="primary" size="sm" onClick={send} disabled={(text.trim() === "" && references.length === 0) || sending.status === "submitting"}>
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={send}
+          disabled={(text.trim() === "" && references.length === 0) || sending.status === "submitting"}
+        >
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />
           {outlook.agentBusy ? t("threads.composer.queue") : t("threads.composer.send")}
         </AppButton>

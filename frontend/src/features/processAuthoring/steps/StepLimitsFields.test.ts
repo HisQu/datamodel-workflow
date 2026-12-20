@@ -6,7 +6,9 @@ import type { AgentStepDefinition } from "../../../api/content/authoring/stepDec
 import { newStepDefinition } from "./stepDefinitions";
 import StepLimitsFields from "./StepLimitsFields";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
 
 const STEP = newStepDefinition("agent", "Extract") as AgentStepDefinition;
 
@@ -19,7 +21,10 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
   vi.unstubAllGlobals();
 });
@@ -39,7 +44,14 @@ describe("an agent step's own limits", () => {
   it("sets the step's limits once all three are whole numbers, and goes back to the defaults when all are cleared", async () => {
     const drafts: AgentStepDefinition[] = [];
     await act(async () => {
-      root.render(createElement(StepLimitsFields, { step: STEP, onChange: (next: AgentStepDefinition) => { drafts.push(next); } }));
+      root.render(
+        createElement(StepLimitsFields, {
+          step: STEP,
+          onChange: (next: AgentStepDefinition) => {
+            drafts.push(next);
+          },
+        }),
+      );
       await Promise.resolve();
     });
     const [timeout, rounds, runs] = [...container.querySelectorAll("input")];
@@ -62,9 +74,20 @@ describe("an agent step's own limits", () => {
   // incomplete, also after valid ones, and saves nothing until they are whole again.
   it("tells the form while the limits are incomplete, also after valid ones were set", async () => {
     const incomplete: boolean[] = [];
-    const limited: AgentStepDefinition = { ...STEP, limits: { timeout_seconds: 900, maximum_tool_rounds: 12, maximum_tool_runs: 0 } };
+    const limited: AgentStepDefinition = {
+      ...STEP,
+      limits: { timeout_seconds: 900, maximum_tool_rounds: 12, maximum_tool_runs: 0 },
+    };
     await act(async () => {
-      root.render(createElement(StepLimitsFields, { step: limited, onChange: () => undefined, onIncomplete: (value: boolean) => { incomplete.push(value); } }));
+      root.render(
+        createElement(StepLimitsFields, {
+          step: limited,
+          onChange: () => undefined,
+          onIncomplete: (value: boolean) => {
+            incomplete.push(value);
+          },
+        }),
+      );
       await Promise.resolve();
     });
     const [, rounds] = [...container.querySelectorAll("input")];

@@ -1,4 +1,10 @@
-import { ArchiveBoxArrowDownIcon, ArrowUturnUpIcon, BellAlertIcon, ClockIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxArrowDownIcon,
+  ArrowUturnUpIcon,
+  BellAlertIcon,
+  ClockIcon,
+  PencilSquareIcon,
+} from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
@@ -42,22 +48,56 @@ const BUTTON_CLASS = "h-5 w-5 p-0.5";
  * un-settles it.
  * Its host renames it here too (F68).
  */
-export default function ThreadRowActions({ title, place, pinned, canSettle, canSnooze, waitsForInput, endsOnSettle, onPlace, rename }: ThreadRowActionsProps) {
+export default function ThreadRowActions({
+  title,
+  place,
+  pinned,
+  canSettle,
+  canSnooze,
+  waitsForInput,
+  endsOnSettle,
+  onPlace,
+  rename,
+}: ThreadRowActionsProps) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const renameButton =
     rename === null ? null : (
       <>
-        <IconButton label={t("threads.rename.title")} title={t("threads.rename.title")} onClick={() => { setRenaming(true); }} className={BUTTON_CLASS}>
+        <IconButton
+          label={t("threads.rename.title")}
+          title={t("threads.rename.title")}
+          onClick={() => {
+            setRenaming(true);
+          }}
+          className={BUTTON_CLASS}
+        >
           <PencilSquareIcon className={ICON_CLASS} />
         </IconButton>
-        {renaming ? <RenameThreadDialog threadId={rename.threadId} title={title} lastEntryNumber={rename.lastEntryNumber} onClose={() => { setRenaming(false); }} /> : null}
+        {renaming ? (
+          <RenameThreadDialog
+            threadId={rename.threadId}
+            title={title}
+            lastEntryNumber={rename.lastEntryNumber}
+            onClose={() => {
+              setRenaming(false);
+            }}
+          />
+        ) : null}
       </>
     );
   const pinLabel = t(pinned ? "threads.list.placement.unpin" : "threads.list.placement.pin");
   const pin = (
-    <IconButton label={pinLabel} title={pinLabel} aria-pressed={pinned} onClick={() => { onPlace(pinned ? "unpin" : "pin"); }} className={BUTTON_CLASS}>
+    <IconButton
+      label={pinLabel}
+      title={pinLabel}
+      aria-pressed={pinned}
+      onClick={() => {
+        onPlace(pinned ? "unpin" : "pin");
+      }}
+      className={BUTTON_CLASS}
+    >
       <PinIcon className={ICON_CLASS} filled={pinned} />
     </IconButton>
   );
@@ -67,7 +107,14 @@ export default function ThreadRowActions({ title, place, pinned, canSettle, canS
       <>
         {renameButton}
         {pin}
-        <IconButton label={t("threads.list.placement.unsettle")} title={t("threads.list.placement.unsettle")} onClick={() => { onPlace("unsettle"); }} className={BUTTON_CLASS}>
+        <IconButton
+          label={t("threads.list.placement.unsettle")}
+          title={t("threads.list.placement.unsettle")}
+          onClick={() => {
+            onPlace("unsettle");
+          }}
+          className={BUTTON_CLASS}
+        >
           <ArrowUturnUpIcon className={ICON_CLASS} />
         </IconButton>
       </>
@@ -78,24 +125,56 @@ export default function ThreadRowActions({ title, place, pinned, canSettle, canS
       {renameButton}
       {pin}
       {place === "snoozed" ? (
-        <IconButton label={t("threads.list.placement.wake")} title={t("threads.list.placement.wake")} onClick={() => { onPlace("wake"); }} className={BUTTON_CLASS}>
+        <IconButton
+          label={t("threads.list.placement.wake")}
+          title={t("threads.list.placement.wake")}
+          onClick={() => {
+            onPlace("wake");
+          }}
+          className={BUTTON_CLASS}
+        >
           <BellAlertIcon className={ICON_CLASS} />
         </IconButton>
       ) : canSnooze ? (
-        <IconButton label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} onClick={() => { setChoosing(true); }} className={BUTTON_CLASS}>
+        <IconButton
+          label={t("threads.list.placement.snoozeMenu", { title })}
+          title={t("threads.list.placement.snooze")}
+          onClick={() => {
+            setChoosing(true);
+          }}
+          className={BUTTON_CLASS}
+        >
           <ClockIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}
       {canSettle ? (
-        <IconButton label={t("threads.list.placement.settle")} title={t(endsOnSettle ? "threads.list.placement.settleEndsTitle" : waitsForInput ? "threads.list.placement.settleWaitingTitle" : "threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className={BUTTON_CLASS}>
+        <IconButton
+          label={t("threads.list.placement.settle")}
+          title={t(
+            endsOnSettle
+              ? "threads.list.placement.settleEndsTitle"
+              : waitsForInput
+                ? "threads.list.placement.settleWaitingTitle"
+                : "threads.list.placement.settleTitle",
+          )}
+          onClick={() => {
+            onPlace("settle");
+          }}
+          className={BUTTON_CLASS}
+        >
           <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}
       {choosing ? (
         <SnoozeDialog
           title={title}
-          onSnooze={(until) => { setChoosing(false); onPlace("snooze", until); }}
-          onClose={() => { setChoosing(false); }}
+          onSnooze={(until) => {
+            setChoosing(false);
+            onPlace("snooze", until);
+          }}
+          onClose={() => {
+            setChoosing(false);
+          }}
         />
       ) : null}
     </>
@@ -107,15 +186,30 @@ export default function ThreadRowActions({ title, place, pinned, canSettle, canS
  * server refuses others). A relative choice counts from the click, however long the dialog
  * stayed open.
  */
-function SnoozeDialog({ title, onSnooze, onClose }: { title: string; onSnooze: (until: Date) => void; onClose: () => void }) {
+function SnoozeDialog({
+  title,
+  onSnooze,
+  onClose,
+}: {
+  title: string;
+  onSnooze: (until: Date) => void;
+  onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const [opened] = useState(() => new Date());
   const presets = snoozePresets(opened);
-  const [value, setValue] = useState(() => localInputValue(presets.find((preset) => preset.key === "tomorrow")?.until ?? opened));
+  const [value, setValue] = useState(() =>
+    localInputValue(presets.find((preset) => preset.key === "tomorrow")?.until ?? opened),
+  );
   const until = new Date(value);
   const valid = !Number.isNaN(until.getTime()) && until > opened;
   return (
-    <ModalShell title={t("threads.list.placement.snoozeMenu", { title })} onClose={onClose} closeOnOutsideClick size="md">
+    <ModalShell
+      title={t("threads.list.placement.snoozeMenu", { title })}
+      onClose={onClose}
+      closeOnOutsideClick
+      size="md"
+    >
       <div className="space-y-4">
         <div className="grid gap-2">
           {presets.map((preset) => (
@@ -123,10 +217,14 @@ function SnoozeDialog({ title, onSnooze, onClose }: { title: string; onSnooze: (
               key={preset.key}
               variant="secondary"
               className="justify-between"
-              onClick={() => { onSnooze(snoozePresets(new Date()).find((fresh) => fresh.key === preset.key)?.until ?? preset.until); }}
+              onClick={() => {
+                onSnooze(snoozePresets(new Date()).find((fresh) => fresh.key === preset.key)?.until ?? preset.until);
+              }}
             >
               <span>{t(`threads.list.placement.presets.${preset.key}`)}</span>
-              <span className="app-text-muted text-xs">{formatWeekdayTime(preset.until.toISOString(), i18n.resolvedLanguage)}</span>
+              <span className="app-text-muted text-xs">
+                {formatWeekdayTime(preset.until.toISOString(), i18n.resolvedLanguage)}
+              </span>
             </AppButton>
           ))}
         </div>
@@ -139,10 +237,21 @@ function SnoozeDialog({ title, onSnooze, onClose }: { title: string; onSnooze: (
         >
           <Field label={t("threads.list.placement.custom")} className="min-w-0 flex-1">
             {(control) => (
-              <input {...control} type="datetime-local" value={value} min={localInputValue(opened)} onChange={(event) => { setValue(event.target.value); }} className={FORM_CONTROL_CLASS} />
+              <input
+                {...control}
+                type="datetime-local"
+                value={value}
+                min={localInputValue(opened)}
+                onChange={(event) => {
+                  setValue(event.target.value);
+                }}
+                className={FORM_CONTROL_CLASS}
+              />
             )}
           </Field>
-          <AppButton type="submit" variant="primary" disabled={!valid}>{t("threads.list.placement.snooze")}</AppButton>
+          <AppButton type="submit" variant="primary" disabled={!valid}>
+            {t("threads.list.placement.snooze")}
+          </AppButton>
         </form>
       </div>
     </ModalShell>

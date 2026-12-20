@@ -11,7 +11,9 @@ import { IssueReportContext, type OpenIssueReport } from "../../errors/issueRepo
 export default function IssueReportProvider({ children }: { children: ReactNode }) {
   const workspace = useWorkspace();
   const open = useCallback<OpenIssueReport>(
-    (prefill = {}) => { workspace.open(appPaths.issueReport(prefill.reference ?? null), { placement: "content" }); },
+    (prefill = {}) => {
+      workspace.open(appPaths.issueReport(prefill.reference ?? null), { placement: "content" });
+    },
     [workspace],
   );
   return <IssueReportContext.Provider value={open}>{children}</IssueReportContext.Provider>;

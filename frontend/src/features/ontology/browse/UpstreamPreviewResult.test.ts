@@ -12,7 +12,9 @@ import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import UpstreamPreviewResult from "./UpstreamPreviewResult";
 
-beforeEach(async () => { await i18n.changeLanguage("en"); });
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 const CORE = "https://example.invalid/fictional/core#";
 const SKILL_ID = "019a0000-0000-7000-8000-000000000289";
@@ -20,18 +22,42 @@ const SKILL_ID = "019a0000-0000-7000-8000-000000000289";
 const preview: UpstreamPreview = {
   current: false,
   commit: "c".repeat(40),
-  moduleUpdates: [{ module: "core-id", name: "Fictional core", itemVersion: null, repository: "https://example.invalid/fictional/ontology", oldRef: "main", ref: "main", oldCommit: "a".repeat(40), newCommit: "c".repeat(40), oldRelease: "0.12.1", newRelease: "0.13.0", oldLicence: null, licence: null }],
+  moduleUpdates: [
+    {
+      module: "core-id",
+      name: "Fictional core",
+      itemVersion: null,
+      repository: "https://example.invalid/fictional/ontology",
+      oldRef: "main",
+      ref: "main",
+      oldCommit: "a".repeat(40),
+      newCommit: "c".repeat(40),
+      oldRelease: "0.12.1",
+      newRelease: "0.13.0",
+      oldLicence: null,
+      licence: null,
+    },
+  ],
   termChanges: [
     { iri: `${CORE}attests`, kinds: ["removed"], labels: [{ text: "attests entity", language: "en" }] },
     { iri: `${CORE}Proxy`, kinds: ["removed", "renamed"], labels: [{ text: "Entity proxy", language: "en" }] },
     { iri: `${CORE}Chapter`, kinds: ["added"], labels: [] },
   ],
-  broken: [{ item: { kind: "skill", itemId: SKILL_ID, name: "Extracting an entry", reference: `${SKILL_ID}@b289` }, terms: [`${CORE}attests`, `${CORE}Proxy`], renamedTo: [null, `${CORE}Attestation`] }],
+  broken: [
+    {
+      item: { kind: "skill", itemId: SKILL_ID, name: "Extracting an entry", reference: `${SKILL_ID}@b289` },
+      terms: [`${CORE}attests`, `${CORE}Proxy`],
+      renamedTo: [null, `${CORE}Attestation`],
+    },
+  ],
   otherUses: 3,
   documentView: [{ field: "abox_view.mention_path.1", term: `${CORE}attests`, role: "property" }],
 };
 
-const render = (shown: UpstreamPreview) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(UpstreamPreviewResult, { preview: shown }))));
+const render = (shown: UpstreamPreview) =>
+  renderToStaticMarkup(
+    withWorkspace(createElement(MemoryRouter, null, createElement(UpstreamPreviewResult, { preview: shown }))),
+  );
 
 it("says what the import would change, what it breaks and what its merge would refuse, before it starts", () => {
   const markup = render(preview);
@@ -49,6 +75,8 @@ it("says what the import would change, what it breaks and what its merge would r
 });
 
 it("says when nothing breaks, and when the modules have the version already", () => {
-  expect(render({ ...preview, broken: [], documentView: [], otherUses: 0 })).toContain("Nothing in the project names a term it removes.");
+  expect(render({ ...preview, broken: [], documentView: [], otherUses: 0 })).toContain(
+    "Nothing in the project names a term it removes.",
+  );
   expect(render({ current: true })).toContain("there is nothing to import");
 });

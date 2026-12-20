@@ -30,8 +30,17 @@ export default function ToolDetails({ item }: { item: ItemVersion }) {
       <p className="text-sm">{item.description ?? tool.description}</p>
       <ToolDeclaration tool={tool} texts={item.toolTexts ?? null} environment={item.environment ?? null} />
       <ToolOnMyPcs itemId={item.itemId} name={tool.name} />
-      <SourceView label={t("authoring.toolPage.codeOf", { tool: tool.name })} language={toolLanguage(tool.runtime)} value={tool.code} presentation="full" />
-      <StoredFile reference={item.reference} fileName={toolFileName(tool.name, tool.runtime)} language={toolLanguage(tool.runtime)} />
+      <SourceView
+        label={t("authoring.toolPage.codeOf", { tool: tool.name })}
+        language={toolLanguage(tool.runtime)}
+        value={tool.code}
+        presentation="full"
+      />
+      <StoredFile
+        reference={item.reference}
+        fileName={toolFileName(tool.name, tool.runtime)}
+        language={toolLanguage(tool.runtime)}
+      />
     </div>
   );
 }
@@ -43,7 +52,14 @@ function StoredFile(props: StoredFileProps) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   return (
-    <ExpandableSection title={t("authoring.toolPage.storedFile")} expanded={shown} onToggle={() => { setShown((open) => !open); }} persistAfterFirstExpand>
+    <ExpandableSection
+      title={t("authoring.toolPage.storedFile")}
+      expanded={shown}
+      onToggle={() => {
+        setShown((open) => !open);
+      }}
+      persistAfterFirstExpand
+    >
       <StoredFileBody {...props} />
     </ExpandableSection>
   );
@@ -63,7 +79,13 @@ function StoredFileBody({ reference, fileName, language }: StoredFileProps) {
       actions={
         <>
           <CopyReference value={reference} />
-          <AppButton size="xs" variant="ghost" onClick={() => { downloadText(fileName, state.value, "text/plain"); }}>
+          <AppButton
+            size="xs"
+            variant="ghost"
+            onClick={() => {
+              downloadText(fileName, state.value, "text/plain");
+            }}
+          >
             <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {t("authoring.toolPage.download", { file: fileName })}
           </AppButton>

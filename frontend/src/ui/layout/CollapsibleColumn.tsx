@@ -72,7 +72,9 @@ export default function CollapsibleColumn({
           aria-controls={contentId}
           aria-label={t("shell.column.show", { column: label })}
           title={t("shell.column.show", { column: label })}
-          onClick={() => { toggle(true); }}
+          onClick={() => {
+            toggle(true);
+          }}
         >
           <AwayFromEdge className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className={railLabelClassName}>{label}</span>
@@ -88,7 +90,9 @@ export default function CollapsibleColumn({
             aria-expanded={true}
             aria-controls={contentId}
             className="h-7 w-7 shrink-0 p-1"
-            onClick={() => { toggle(false); }}
+            onClick={() => {
+              toggle(false);
+            }}
           >
             <TowardsEdge className="h-4 w-4" />
           </IconButton>

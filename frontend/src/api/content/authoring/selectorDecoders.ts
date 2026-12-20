@@ -63,7 +63,11 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
 });
 
 const SUBJECT_RENDERINGS = enumMembers<ApiSchema<"SubjectRendering">>({ plain: true, numbered_segments: true });
-const EXAMPLE_INCLUSIONS = enumMembers<ApiSchema<"ExampleInclusion">>({ all: true, matching_subject: true, none: true });
+const EXAMPLE_INCLUSIONS = enumMembers<ApiSchema<"ExampleInclusion">>({
+  all: true,
+  matching_subject: true,
+  none: true,
+});
 const TERM_KINDS = enumMembers<ApiSchema<"OntologyTermKind">>({
   class: true,
   object_property: true,
@@ -96,7 +100,16 @@ export function decodeSelector(value: unknown): Selector {
     case "source_version": {
       if (version !== 1) throw new JsonContractError("Unknown source_version version.");
       const paths = selector["paths"] === undefined ? [] : readStrings(selector["paths"], "source paths");
-      if (paths.length > 100 || paths.some((path) => path.length > 1000 || /[\\:]/.test(path) || Array.from(path).some((character) => character.charCodeAt(0) < 32) || path.split("/").some((segment) => segment === "" || segment === "." || segment === ".."))) {
+      if (
+        paths.length > 100 ||
+        paths.some(
+          (path) =>
+            path.length > 1000 ||
+            /[\\:]/.test(path) ||
+            Array.from(path).some((character) => character.charCodeAt(0) < 32) ||
+            path.split("/").some((segment) => segment === "" || segment === "." || segment === ".."),
+        )
+      ) {
         throw new JsonContractError("Expected at most 100 plain relative source paths, each at most 1000 characters.");
       }
       return { kind, version, paths };
@@ -112,7 +125,12 @@ export function decodeSelector(value: unknown): Selector {
       return { kind, version };
     case "derived_records":
       if (version !== 1) throw new JsonContractError("Unknown derived_records version.");
-      return { kind, version, record_kind: readRecordKind(selector, "record_kind"), documents_of: readString(selector, "documents_of") };
+      return {
+        kind,
+        version,
+        record_kind: readRecordKind(selector, "record_kind"),
+        documents_of: readString(selector, "documents_of"),
+      };
     case "corpus_documents":
       if (version !== 1) throw new JsonContractError("Unknown corpus_documents version.");
       return {
@@ -125,7 +143,12 @@ export function decodeSelector(value: unknown): Selector {
       if (version !== 1) throw new JsonContractError("Unknown source_scope version.");
       return { kind, version, scope: decodeSourceScope(selector["scope"]) };
     case "subject_text":
-      return { kind, version, scope: decodeScope(selector["scope"]), render: readOneOf(selector, "render", SUBJECT_RENDERINGS) };
+      return {
+        kind,
+        version,
+        scope: decodeScope(selector["scope"]),
+        render: readOneOf(selector, "render", SUBJECT_RENDERINGS),
+      };
     case "label_list":
       return {
         kind,
@@ -142,13 +165,26 @@ export function decodeSelector(value: unknown): Selector {
         modules: readArray(selector["modules"], "modules", (module) => decodeItemSelector(module, "module")),
         filter: readOneOf(selector, "filter", TERM_FILTERS),
         render: readOneOf(selector, "render", TERM_RENDERINGS),
-        annotation_properties: selector["annotation_properties"] === undefined ? [] : readStrings(selector["annotation_properties"], "annotation properties"),
+        annotation_properties:
+          selector["annotation_properties"] === undefined
+            ? []
+            : readStrings(selector["annotation_properties"], "annotation properties"),
         ...(selector["annotation_properties_from"] == null
           ? {}
-          : { annotation_properties_from: decodeItemSelector(selector["annotation_properties_from"], "annotation properties artifact") }),
+          : {
+              annotation_properties_from: decodeItemSelector(
+                selector["annotation_properties_from"],
+                "annotation properties artifact",
+              ),
+            }),
       };
     case "competency_questions":
-      return { kind, version, tags: readStrings(selector["tags"], "tags"), include_sparql: readBoolean(selector, "include_sparql") };
+      return {
+        kind,
+        version,
+        tags: readStrings(selector["tags"], "tags"),
+        include_sparql: readBoolean(selector, "include_sparql"),
+      };
     case "item":
       return { kind, version, item: decodeItemSelector(selector["item"], "item") };
     case "few_shot_examples":
@@ -196,7 +232,10 @@ export function decodePlaceholderSource(value: unknown): PlaceholderSource {
 
 export function decodeInputSlot(value: unknown): InputSlot {
   const slot = readObject(value, "input slot");
-  return { accepts: readArray(slot["accepts"], "accepts", (kind) => oneOf(kind, VALUE_KINDS, "value kind")), required: readBoolean(slot, "required") };
+  return {
+    accepts: readArray(slot["accepts"], "accepts", (kind) => oneOf(kind, VALUE_KINDS, "value kind")),
+    required: readBoolean(slot, "required"),
+  };
 }
 
 /** A JSON object whose members are each decoded by `decode`, such as `placeholders`. */

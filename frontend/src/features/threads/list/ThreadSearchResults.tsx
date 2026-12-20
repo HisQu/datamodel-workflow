@@ -19,7 +19,8 @@ export default function ThreadSearchResults({ query, nameOf }: ThreadSearchResul
   const load = useCallback((signal: AbortSignal) => searchThreads(query, signal), [query]);
   const { state, reload } = useLoad(load);
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.search.searching")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("threads.search.searching")} onRetry={reload} compact />;
   if (state.value.length === 0) {
     return <p className="app-text-muted px-2 py-3 text-xs">{t("threads.search.none", { query })}</p>;
   }
@@ -29,12 +30,16 @@ export default function ThreadSearchResults({ query, nameOf }: ThreadSearchResul
         const entry = hit.entry === null ? null : parseThreadEntryRef(hit.entry);
         return (
           <li key={hit.entry ?? `title:${hit.threadId}`}>
-            <WorkspaceLink route={appPaths.thread(hit.threadId, entry?.number ?? null)} className="app-nav-item block space-y-0.5 px-2.5 py-2 text-xs">
+            <WorkspaceLink
+              route={appPaths.thread(hit.threadId, entry?.number ?? null)}
+              className="app-nav-item block space-y-0.5 px-2.5 py-2 text-xs"
+            >
               <span className="app-text block truncate text-sm font-medium">{hit.threadTitle}</span>
               <span className="app-text-muted line-clamp-2 block">{hit.snippet}</span>
               <span className="app-text-muted block text-[11px]">
                 {entry === null ? t("threads.search.titleMatch") : t("threads.search.entry", { number: entry.number })}
-                {hit.authorUserId === null ? null : ` · ${nameOf(hit.authorUserId)}`} · {formatTimeAgo(hit.at, i18n.resolvedLanguage)}
+                {hit.authorUserId === null ? null : ` · ${nameOf(hit.authorUserId)}`} ·{" "}
+                {formatTimeAgo(hit.at, i18n.resolvedLanguage)}
               </span>
             </WorkspaceLink>
           </li>

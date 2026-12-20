@@ -17,12 +17,21 @@ async function render(): Promise<{ container: HTMLElement; unmount: () => Promis
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
-  const router = createMemoryRouter([{ path: "/", element: createElement(ReplacementLine, { projectId: "fictional-project", itemId: ITEM_ID }) }]);
+  const router = createMemoryRouter([
+    { path: "/", element: createElement(ReplacementLine, { projectId: "fictional-project", itemId: ITEM_ID }) },
+  ]);
   await act(async () => {
     root.render(withWorkspace(createElement(RouterProvider, { router }), router));
     await Promise.resolve();
   });
-  return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
+  return {
+    container,
+    unmount: () =>
+      act(async () => {
+        root.unmount();
+        await Promise.resolve();
+      }),
+  };
 }
 
 /** The text a reader sees: without tooltips and screen-reader descriptions, where the exact

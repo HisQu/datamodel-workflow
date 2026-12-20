@@ -28,19 +28,29 @@ const PAGE_SIZE = 100;
  * time ("Load more"), each with what is attached to it (F88) and its key's short form (F136).
  * The server filters; the list never narrows a page itself (W-02).
  */
-export function useDocumentList(corpusVersion: CollectionVersionRef, filters: SearchFilters, order: DocumentOrder): DocumentListHandle {
+export function useDocumentList(
+  corpusVersion: CollectionVersionRef,
+  filters: SearchFilters,
+  order: DocumentOrder,
+): DocumentListHandle {
   const { collectionId, commit } = corpusVersion;
   const { attached } = filters;
   const segmentType = labelSegmentType(filters);
   const loadFirstPage = useCallback(
     (signal: AbortSignal) =>
-      listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, segmentType, order, offset: 0, limit: PAGE_SIZE }, signal),
+      listSourceDocuments(
+        { corpusVersion: { collectionId, commit }, attached, segmentType, order, offset: 0, limit: PAGE_SIZE },
+        signal,
+      ),
     [collectionId, commit, attached, segmentType, order],
   );
   const { state: firstPage, reload: reloadFirstPage } = useLoad(loadFirstPage);
   // Pages belong to one version, filter and order; any change starts the list again.
   const listing = `${commit} ${order} ${JSON.stringify(filters)}`;
-  const [furtherPages, setFurtherPages] = useState<{ readonly listing: string; readonly documents: readonly SourceDocumentSummary[] } | null>(null);
+  const [furtherPages, setFurtherPages] = useState<{
+    readonly listing: string;
+    readonly documents: readonly SourceDocumentSummary[];
+  } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<UiError | null>(null);
 
@@ -55,7 +65,14 @@ export function useDocumentList(corpusVersion: CollectionVersionRef, filters: Se
     }
     setLoadingMore(true);
     setLoadMoreError(null);
-    listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, segmentType, order, offset: documents.length, limit: PAGE_SIZE }).then(
+    listSourceDocuments({
+      corpusVersion: { collectionId, commit },
+      attached,
+      segmentType,
+      order,
+      offset: documents.length,
+      limit: PAGE_SIZE,
+    }).then(
       (page) => {
         setFurtherPages((previous) => ({
           listing,

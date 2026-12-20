@@ -26,14 +26,26 @@ export interface ActionDecision {
 const NOT_LISTED: ActionDecision = { allowed: false, refusal: null, concern: null, remedy: null, source: null };
 
 function listed(viewer: ThreadViewer, action: ViewerActionName, target: string | null): ViewerAction | undefined {
-  return (viewer.actions ?? []).find((candidate) => candidate.action === action && (target === null || candidate.target === target));
+  return (viewer.actions ?? []).find(
+    (candidate) => candidate.action === action && (target === null || candidate.target === target),
+  );
 }
 
-export function actionDecision(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): ActionDecision {
+export function actionDecision(
+  viewer: ThreadViewer,
+  action: ViewerActionName,
+  target: string | null = null,
+): ActionDecision {
   const found = listed(viewer, action, target);
   if (found === undefined) return NOT_LISTED;
   const refusal = found.refusal ?? null;
-  return { allowed: refusal === null, refusal, concern: found.concern ?? null, remedy: readRemedy(found.remedy), source: found.permission_source ?? null };
+  return {
+    allowed: refusal === null,
+    refusal,
+    concern: found.concern ?? null,
+    remedy: readRemedy(found.remedy),
+    source: found.permission_source ?? null,
+  };
 }
 
 export function allows(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): boolean {
@@ -134,7 +146,11 @@ export interface ActionOffer {
 /** The action as the screen offers it; `null` when it isn't shown. Module C says what a refusal is about (P-B): one
  * about who the viewer is, or about what must happen first, keeps the action in view with its reason; one about where
  * the Run is now leaves it out. */
-export function actionOffer(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): ActionOffer | null {
+export function actionOffer(
+  viewer: ThreadViewer,
+  action: ViewerActionName,
+  target: string | null = null,
+): ActionOffer | null {
   const found = listed(viewer, action, target);
   if (found === undefined) return null;
   const refusal = found.refusal ?? null;

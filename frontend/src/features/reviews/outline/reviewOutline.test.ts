@@ -28,11 +28,37 @@ function termUnit(name: string, termKind: TermKind): ReviewUnit {
 }
 
 const UNITS: readonly ReviewUnit[] = [
-  { key: "conversation", kind: "conversation", digest: "c", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
+  {
+    key: "conversation",
+    kind: "conversation",
+    digest: "c",
+    items: [],
+    change: null,
+    term: null,
+    termKind: null,
+    addedTriples: [],
+    removedTriples: [],
+    addedCount: 0,
+    removedCount: 0,
+    bulkRefusal: null,
+  },
   termUnit("Abbey", "class"),
   termUnit("Monk", "class"),
   termUnit("livesIn", "object_property"),
-  { key: "affected:example", kind: "affected", digest: "a", items: [], change: null, term: null, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null },
+  {
+    key: "affected:example",
+    kind: "affected",
+    digest: "a",
+    items: [],
+    change: null,
+    term: null,
+    termKind: null,
+    addedTriples: [],
+    removedTriples: [],
+    addedCount: 0,
+    removedCount: 0,
+    bulkRefusal: null,
+  },
 ];
 
 const ABBEY_CANDIDATE = {
@@ -41,7 +67,17 @@ const ABBEY_CANDIDATE = {
 } as unknown as CandidateView;
 
 function inputs(marks: readonly ReviewMark[] = []) {
-  return { review: fictionalReview(), units: UNITS, marks, candidates: [ABBEY_CANDIDATE], viewer: "ada", viewerCanEdit: true, language: "en", termNames: {}, unnamedTerm: UNNAMED };
+  return {
+    review: fictionalReview(),
+    units: UNITS,
+    marks,
+    candidates: [ABBEY_CANDIDATE],
+    viewer: "ada",
+    viewerCanEdit: true,
+    language: "en",
+    termNames: {},
+    unnamedTerm: UNNAMED,
+  };
 }
 
 describe("reviewOutline", () => {
@@ -59,12 +95,22 @@ describe("reviewOutline", () => {
     expect(open.some((row) => row.needsMe)).toBe(true);
     const review = fictionalReview();
     const merged = { ...inputs(), review: { ...review, changeSet: { ...review.changeSet, state: "merged" as const } } };
-    expect(reviewOutline(merged).flatMap((group) => group.rows).some((row) => row.needsMe)).toBe(false);
+    expect(
+      reviewOutline(merged)
+        .flatMap((group) => group.rows)
+        .some((row) => row.needsMe),
+    ).toBe(false);
   });
 
   it("filters to possible duplicates and by text, keeping the conversation", () => {
-    expect(reviewOutline(inputs(), "duplicates").flatMap((group) => group.rows.map((row) => row.key))).toEqual(["conversation", `term:${EX}Abbey`]);
-    expect(reviewOutline(inputs(), "all", "lives").flatMap((group) => group.rows.map((row) => row.key))).toEqual(["conversation", `term:${EX}livesIn`]);
+    expect(reviewOutline(inputs(), "duplicates").flatMap((group) => group.rows.map((row) => row.key))).toEqual([
+      "conversation",
+      `term:${EX}Abbey`,
+    ]);
+    expect(reviewOutline(inputs(), "all", "lives").flatMap((group) => group.rows.map((row) => row.key))).toEqual([
+      "conversation",
+      `term:${EX}livesIn`,
+    ]);
   });
 
   // Spec: #180 and Johannes, 13 Nov 19:58 ("6. Yes": explicit bulk acceptance, an uncertain change stays unresolved).
@@ -79,12 +125,22 @@ describe("reviewOutline", () => {
     });
 
     it("filters to the changes module B leaves out of a bulk decision, keeping the conversation", () => {
-      const keys = reviewOutline({ ...inputs(), units: uncertain }, "uncertain").flatMap((group) => group.rows.map((row) => row.key));
+      const keys = reviewOutline({ ...inputs(), units: uncertain }, "uncertain").flatMap((group) =>
+        group.rows.map((row) => row.key),
+      );
       expect(keys).toEqual(["conversation", `term:${EX}Monk`, `term:${EX}Abbey`]);
     });
 
     it("keeps the uncertain changes unresolved once the certain rest is marked", () => {
-      const certainMarked: ReviewMark = { reviewer: "ada", unitKey: `term:${EX}livesIn`, verdict: "ok", commentId: null, head: "h1", current: true, at: "t" };
+      const certainMarked: ReviewMark = {
+        reviewer: "ada",
+        unitKey: `term:${EX}livesIn`,
+        verdict: "ok",
+        commentId: null,
+        head: "h1",
+        current: true,
+        at: "t",
+      };
       const rows = outlineRows({ ...inputs([certainMarked]), units: uncertain });
       // Abbey: its open proposal; Monk: unmarked, with its finding. livesIn is decided.
       expect(nextUnresolved(rows, null)).toBe(`term:${EX}Monk`);
@@ -95,7 +151,16 @@ describe("reviewOutline", () => {
     const review = fictionalReview();
     const check = review.conflictCheck;
     if (check === null) throw new Error("the fixture has a conflict check");
-    const result: DependentFinding = { level: "conflict", module: "data", kind: "result", identifier: "thread#7", document: "doc@1", term: `${EX}livesIn`, termChangeKinds: ["removed"], renamedTo: null };
+    const result: DependentFinding = {
+      level: "conflict",
+      module: "data",
+      kind: "result",
+      identifier: "thread#7",
+      document: "doc@1",
+      term: `${EX}livesIn`,
+      termChangeKinds: ["removed"],
+      renamedTo: null,
+    };
     const withResult = { ...review, conflictCheck: { ...check, dependents: [result] } };
     const rows = outlineRows({ ...inputs(), review: withResult });
     expect(rows.find((row) => row.key === `term:${EX}livesIn`)?.level).toBe("conflict");
@@ -137,11 +202,18 @@ describe("unitName", () => {
   };
   const checked = (labels: readonly TermLabel[]) => {
     const review = fictionalReview();
-    return { ...review, conflictCheck: review.conflictCheck === null ? null : { ...review.conflictCheck, termLabels: { [`${EX}Monk`]: labels } } };
+    return {
+      ...review,
+      conflictCheck:
+        review.conflictCheck === null ? null : { ...review.conflictCheck, termLabels: { [`${EX}Monk`]: labels } },
+    };
   };
 
   it("takes the conflict check's label in the reader's language, then English", () => {
-    const review = checked([{ text: "Mönch", language: "de" }, { text: "Monk", language: "en" }]);
+    const review = checked([
+      { text: "Mönch", language: "de" },
+      { text: "Monk", language: "en" },
+    ]);
     expect(unitName(monk, named(review, "en"))).toBe("Monk");
     expect(unitName(monk, named(review, "de"))).toBe("Mönch");
     expect(unitName(monk, named(review, "fr"))).toBe("Monk");
@@ -152,7 +224,10 @@ describe("unitName", () => {
     expect(unitName(monk, named(review, "en"))).toBe("Monk");
     expect(unitName(monk, named(review, "de"))).toBe("Mönch");
     // Sol S2: an added label is read by the one N-Triples parser, escapes included.
-    const abbey: ReviewUnit = { ...termUnit("Abbey", "class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
+    const abbey: ReviewUnit = {
+      ...termUnit("Abbey", "class"),
+      addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`],
+    };
     expect(unitName(abbey, named({ ...fictionalReview(), conflictCheck: null }, "de"))).toBe('Abtei "Nord"');
   });
 });
@@ -175,14 +250,22 @@ describe("a term without a label in the conflict check", () => {
   // The orchestrator, 4 Nov: a project's terms can carry their labels in its pinned core modules, not in the change
   // set; the review's term names hold the data model's label at the change set's model version.
   it("is named by the data model's label the review's term names hold", () => {
-    expect(unitName(removed([]), named(unchecked, "en", { [`${EX}trigger_bearer`]: "Holder trigger" }))).toBe("Holder trigger");
+    expect(unitName(removed([]), named(unchecked, "en", { [`${EX}trigger_bearer`]: "Holder trigger" }))).toBe(
+      "Holder trigger",
+    );
     // Else by a label among its removed triples, any label property.
-    expect(unitName(removed([`<${EX}trigger_bearer> ${PREFERRED} "Pfründeninhaber"@de .`]), named(unchecked, "de"))).toBe("Pfründeninhaber");
+    expect(
+      unitName(removed([`<${EX}trigger_bearer> ${PREFERRED} "Pfründeninhaber"@de .`]), named(unchecked, "de")),
+    ).toBe("Pfründeninhaber");
   });
 
   it("is named by the start of its definition, never its IRI's end", () => {
-    const definition = "The trigger that names who holds the benefice before the petition, as the register's formulas give it.";
-    const name = unitName(removed([`<${EX}trigger_bearer> ${DEFINITION} "${definition}"@en .`]), named(unchecked, "en"));
+    const definition =
+      "The trigger that names who holds the benefice before the petition, as the register's formulas give it.";
+    const name = unitName(
+      removed([`<${EX}trigger_bearer> ${DEFINITION} "${definition}"@en .`]),
+      named(unchecked, "en"),
+    );
     expect(name.startsWith("The trigger that names who holds the benefice")).toBe(true);
     expect(name.endsWith("…")).toBe(true);
     expect(name).not.toContain("trigger_bearer");
@@ -203,6 +286,8 @@ it("groups a term by its kind in the data model, not by the types in its changed
   };
   const groups = reviewOutline({ ...inputs(), units: [widened] });
 
-  expect(groups.find((group) => group.key === "properties")?.rows.map((row) => row.key)).toEqual([`term:${EX}estimatedValue`]);
+  expect(groups.find((group) => group.key === "properties")?.rows.map((row) => row.key)).toEqual([
+    `term:${EX}estimatedValue`,
+  ]);
   expect(groups.some((group) => group.key === "classes")).toBe(false);
 });

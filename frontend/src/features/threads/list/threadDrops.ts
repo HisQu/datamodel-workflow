@@ -33,7 +33,10 @@ export interface DropPlan {
 
 export const NO_DROP: DropPlan = { changes: [], pinOrder: null };
 
-function sectionOf(sections: ThreadSections, threadId: string): { section: ThreadSection; thread: PlacedThread } | null {
+function sectionOf(
+  sections: ThreadSections,
+  threadId: string,
+): { section: ThreadSection; thread: PlacedThread } | null {
   for (const section of Object.keys(sections) as ThreadSection[]) {
     const thread = sections[section].find((candidate) => candidate.summary.threadId === threadId);
     if (thread !== undefined) return { section, thread };
@@ -50,7 +53,9 @@ export function planThreadDrop(sections: ThreadSections, threadId: string, targe
   const { section, thread } = found;
   switch (target.section) {
     case "settled":
-      return section === "settled" || !thread.canSettle ? NO_DROP : { changes: [{ threadId, event: "settle" }], pinOrder: null };
+      return section === "settled" || !thread.canSettle
+        ? NO_DROP
+        : { changes: [{ threadId, event: "settle" }], pinOrder: null };
     case "active":
       return { changes: backToActive(section, threadId, thread.placement?.pinnedAt != null), pinOrder: null };
     case "pinned": {
@@ -67,7 +72,11 @@ export function planThreadDrop(sections: ThreadSections, threadId: string, targe
 }
 
 /** Onto Active: a pinned, settled or snoozed Thread comes back; Active itself keeps its order. */
-function backToActive(section: Exclude<ThreadSection, "working">, threadId: string, pinned: boolean): readonly PlacementChange[] {
+function backToActive(
+  section: Exclude<ThreadSection, "working">,
+  threadId: string,
+  pinned: boolean,
+): readonly PlacementChange[] {
   switch (section) {
     case "pinned":
       return [{ threadId, event: "unpin" }];
@@ -97,11 +106,18 @@ export function pinRowTarget(sections: ThreadSections, rowThreadId: string, uppe
  * Alt+↑ / Alt+↓ on a pin: the same as dragging it past the pin above or below that the list
  * shows (`shownPins`), for keyboard reordering.
  */
-export function planPinMove(sections: ThreadSections, shownPins: readonly string[], threadId: string, direction: "up" | "down"): DropPlan {
+export function planPinMove(
+  sections: ThreadSections,
+  shownPins: readonly string[],
+  threadId: string,
+  direction: "up" | "down",
+): DropPlan {
   const index = shownPins.indexOf(threadId);
   if (index === -1) return NO_DROP;
   if (direction === "up") {
-    return index === 0 ? NO_DROP : planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: shownPins[index - 1] ?? null });
+    return index === 0
+      ? NO_DROP
+      : planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: shownPins[index - 1] ?? null });
   }
   const below = shownPins[index + 1];
   return below === undefined ? NO_DROP : planThreadDrop(sections, threadId, pinRowTarget(sections, below, false));

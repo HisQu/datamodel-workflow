@@ -32,11 +32,20 @@ export function replacedStatement(request: TermEditRequest): TermStatement | nul
 }
 
 /** The edit a draft stands for, and whether it can be proposed. */
-export function readDraft(request: TermEditRequest, draft: TermEditDraft, termIri: string, taken: ReadonlySet<string>): ReadDraft {
+export function readDraft(
+  request: TermEditRequest,
+  draft: TermEditDraft,
+  termIri: string,
+  taken: ReadonlySet<string>,
+): ReadDraft {
   const text = draft.text.trim();
   const language = draft.language.trim() === "" ? null : draft.language.trim();
   const subclassIri = draft.iri ?? suggestedTermIri(termIri, text, taken);
-  return { edit: editOf(request, text, language, subclassIri), problem: problemOf(request, text, language, subclassIri, taken), subclassIri };
+  return {
+    edit: editOf(request, text, language, subclassIri),
+    problem: problemOf(request, text, language, subclassIri, taken),
+    subclassIri,
+  };
 }
 
 function editOf(request: TermEditRequest, text: string, language: string | null, subclassIri: string): TermEdit {

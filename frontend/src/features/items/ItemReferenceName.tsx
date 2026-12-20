@@ -33,8 +33,15 @@ export default function ItemReferenceName({
   knownName,
 }: ItemReferenceNameProps) {
   const cache = useItemNames();
-  const [resolved, setResolved] = useState<{ cache: ItemNameCache; reference: string; name: string | null } | null>(null);
-  const name = knownName !== undefined ? knownName : resolved?.cache === cache && resolved.reference === reference ? resolved.name : null;
+  const [resolved, setResolved] = useState<{ cache: ItemNameCache; reference: string; name: string | null } | null>(
+    null,
+  );
+  const name =
+    knownName !== undefined
+      ? knownName
+      : resolved?.cache === cache && resolved.reference === reference
+        ? resolved.name
+        : null;
   useEffect(() => {
     if (knownName !== undefined) {
       return;

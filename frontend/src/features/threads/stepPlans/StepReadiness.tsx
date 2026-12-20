@@ -48,14 +48,25 @@ interface StepReadinessProps {
  * passes the rest on. Module B decides all of it (ADR-0032 D7); this words it. Where the
  * steps asked for are on the same form, the asked inputs point to their one field there.
  */
-export default function StepReadiness({ plan, plans, stepName, values, onChange, keyOf = (input) => input.destination, asked = "editors", stateOf = () => null }: StepReadinessProps) {
+export default function StepReadiness({
+  plan,
+  plans,
+  stepName,
+  values,
+  onChange,
+  keyOf = (input) => input.destination,
+  asked = "editors",
+  stateOf = () => null,
+}: StepReadinessProps) {
   const { t } = useTranslation();
   const labelOf = (name: string) => plannedInputLabel(plan, name);
   const byStep = groupByStep(plan.asked);
   return (
     <div className="space-y-1.5">
       {plan.reasons.length === 0 ? null : (
-        <p className={FORM_HELP_TEXT_CLASS}>{plan.reasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>
+        <p className={FORM_HELP_TEXT_CLASS}>
+          {plan.reasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.
+        </p>
       )}
       {plan.waitsFor.length === 0 ? null : (
         <div className={FORM_HELP_TEXT_CLASS}>
@@ -71,26 +82,38 @@ export default function StepReadiness({ plan, plans, stepName, values, onChange,
       {asked === "reference"
         ? [...byStep].map(([stepKey, inputs]) => (
             <p key={stepKey} className={FORM_HELP_TEXT_CLASS}>
-              {t("threads.plan.askedAt", { step: stepName(stepKey), inputs: namesText(inputs.map((input) => input.label), t) })}
+              {t("threads.plan.askedAt", {
+                step: stepName(stepKey),
+                inputs: namesText(
+                  inputs.map((input) => input.label),
+                  t,
+                ),
+              })}
             </p>
           ))
         : [...byStep].map(([stepKey, inputs]) => (
-        <section key={stepKey} className="space-y-1">
-          <h4 className="text-xs font-semibold">{t("threads.plan.askedFor", { step: stepName(stepKey) })}</h4>
-          <PlannedInputsList
-            inputs={inputs}
-            stepName={stepName}
-            values={values}
-            onChange={onChange}
-            keyOf={keyOf}
-          />
-        </section>
-      ))}
+            <section key={stepKey} className="space-y-1">
+              <h4 className="text-xs font-semibold">{t("threads.plan.askedFor", { step: stepName(stepKey) })}</h4>
+              <PlannedInputsList
+                inputs={inputs}
+                stepName={stepName}
+                values={values}
+                onChange={onChange}
+                keyOf={keyOf}
+              />
+            </section>
+          ))}
     </div>
   );
 }
 
-function producerText(producer: StepPlan | undefined, state: StepDisplayState | null, key: string, t: ReturnType<typeof useTranslation>["t"], stepName: StepNameOf): string {
+function producerText(
+  producer: StepPlan | undefined,
+  state: StepDisplayState | null,
+  key: string,
+  t: ReturnType<typeof useTranslation>["t"],
+  stepName: StepNameOf,
+): string {
   const step = stepName(key);
   const said = state === null ? undefined : PRODUCER_WORD[state];
   if (said !== undefined) return t(`threads.plan.producer.${said}`, { step });

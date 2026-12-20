@@ -10,13 +10,21 @@ let root: Root;
 
 function Probe({ buttonShown = true, hoverShown = true }: { buttonShown?: boolean; hoverShown?: boolean }) {
   const tooltip = useAnchoredTooltip<string>();
-  return createElement("div", null,
+  return createElement(
+    "div",
+    null,
     buttonShown ? createElement("button", { id: "focused", ...tooltip.focusProps("focused note") }) : null,
     createElement("button", { id: "second", ...tooltip.focusProps("second note") }),
     hoverShown ? createElement("span", { id: "hovered", ...tooltip.hoverProps("hovered note") }) : null,
     createElement("span", { id: "lower", ...tooltip.hoverProps("lower note") }),
     createElement("output", null, tooltip.shown?.content ?? "none"),
-    tooltip.shown === null ? null : createElement(AnchoredTooltip, { anchor: tooltip.shown.anchor, children: createElement("span", { id: "tooltip-text" }, tooltip.shown.content) }));
+    tooltip.shown === null
+      ? null
+      : createElement(AnchoredTooltip, {
+          anchor: tooltip.shown.anchor,
+          children: createElement("span", { id: "tooltip-text" }, tooltip.shown.content),
+        }),
+  );
 }
 const shown = () => host.querySelector("output")?.textContent;
 const element = (id: string) => {
@@ -24,7 +32,12 @@ const element = (id: string) => {
   if (found === null) throw new Error(`Missing #${id}`);
   return found;
 };
-const step = async (action: () => void) => { await act(async () => { action(); await Promise.resolve(); }); };
+const step = async (action: () => void) => {
+  await act(async () => {
+    action();
+    await Promise.resolve();
+  });
+};
 const tooltipElement = () => {
   const found = document.querySelector<HTMLElement>(".app-anchored-tooltip");
   if (found === null) throw new Error("Missing tooltip");
@@ -43,7 +56,13 @@ const move = async (from: Element, to: Element, point = { clientX: 0, clientY: 0
 const track = async (target: Element, point: { clientX: number; clientY: number }) => {
   await step(() => {
     target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, ...point }));
-    target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: Math.floor(point.clientX), clientY: Math.floor(point.clientY) }));
+    target.dispatchEvent(
+      new MouseEvent("mousemove", {
+        bubbles: true,
+        clientX: Math.floor(point.clientX),
+        clientY: Math.floor(point.clientY),
+      }),
+    );
   });
 };
 
@@ -52,18 +71,26 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await step(() => { root.render(createElement(Probe)); });
+  await step(() => {
+    root.render(createElement(Probe));
+  });
 });
 afterEach(async () => {
-  await step(() => { root.unmount(); });
+  await step(() => {
+    root.unmount();
+  });
   host.remove();
   vi.unstubAllGlobals();
 });
 
 it("shows hover over focus, and keeps the focused note when the pointer leaves", async () => {
-  await step(() => { element("focused").focus(); });
+  await step(() => {
+    element("focused").focus();
+  });
   expect(shown()).toBe("focused note");
-  await step(() => { element("hovered").dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+  await step(() => {
+    element("hovered").dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  });
   expect(shown()).toBe("hovered note");
   await move(element("hovered"), document.body);
   expect(shown()).toBe("focused note");
@@ -77,8 +104,12 @@ it("shows no note for focus a press gave, and shows it for keyboard focus after 
     element("focused").focus();
   });
   expect(shown()).toBe("none");
-  await step(() => { element("focused").blur(); });
-  await step(() => { element("focused").focus(); });
+  await step(() => {
+    element("focused").blur();
+  });
+  await step(() => {
+    element("focused").focus();
+  });
   expect(shown()).toBe("focused note");
   // Pressing another control while this one has the focus (Sol r1 S7): that one's press counts too.
   await step(() => {
@@ -89,14 +120,22 @@ it("shows no note for focus a press gave, and shows it for keyboard focus after 
 });
 
 it("stays with its element when a pane scrolls, as focusing scrolls it into view", async () => {
-  await step(() => { element("focused").focus(); });
-  await step(() => { host.dispatchEvent(new Event("scroll")); });
+  await step(() => {
+    element("focused").focus();
+  });
+  await step(() => {
+    host.dispatchEvent(new Event("scroll"));
+  });
   expect(shown()).toBe("focused note");
 });
 
 it("closes on Escape", async () => {
-  await step(() => { element("focused").focus(); });
-  await step(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+  await step(() => {
+    element("focused").focus();
+  });
+  await step(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
   expect(shown()).toBe("none");
 });
 
@@ -104,11 +143,15 @@ it("closes on Escape", async () => {
 // focus on its element, the keys scroll that text and the tooltip stays (WCAG 2.1.1, 1.4.13: the
 // focus never has to move into it, which would close it). A text that fits leaves the keys alone.
 it("scrolls a long text by key while its element has the focus, and stays open", async () => {
-  await step(() => { element("focused").focus(); });
+  await step(() => {
+    element("focused").focus();
+  });
   const surface = tooltipElement().firstElementChild as HTMLElement;
   const press = async (key: string) => {
     const event = new KeyboardEvent("keydown", { key, cancelable: true });
-    await step(() => { window.dispatchEvent(event); });
+    await step(() => {
+      window.dispatchEvent(event);
+    });
     return event.defaultPrevented;
   };
   expect(await press("ArrowDown")).toBe(false);
@@ -156,8 +199,12 @@ it("keeps a tooltip's width within the window's room across from its element", a
 });
 
 it("goes with its element when a render removes it", async () => {
-  await step(() => { element("focused").focus(); });
-  await step(() => { root.render(createElement(Probe, { buttonShown: false })); });
+  await step(() => {
+    element("focused").focus();
+  });
+  await step(() => {
+    root.render(createElement(Probe, { buttonShown: false }));
+  });
   expect(shown()).toBe("none");
 });
 
@@ -189,7 +236,9 @@ it("dismisses a hovered tooltip with Escape, consumes the key and stays closed",
   await move(element("hovered"), tooltip);
   expect(tooltip.isConnected).toBe(true);
   const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-  await step(() => { window.dispatchEvent(escape); });
+  await step(() => {
+    window.dispatchEvent(escape);
+  });
   expect(escape.defaultPrevented).toBe(true);
   expect(shown()).toBe("none");
   await move(tooltip, document.body);
@@ -201,7 +250,9 @@ it("removes a hovered tooltip when its anchor is removed", async () => {
   await move(document.body, element("hovered"));
   await move(element("hovered"), tooltipElement());
   expect(shown()).toBe("hovered note");
-  await step(() => { root.render(createElement(Probe, { hoverShown: false })); });
+  await step(() => {
+    root.render(createElement(Probe, { hoverShown: false }));
+  });
   expect(shown()).toBe("none");
   expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
 });

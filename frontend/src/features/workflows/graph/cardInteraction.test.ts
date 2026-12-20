@@ -1,4 +1,3 @@
-
 import { describe, expect, it, vi } from "vitest";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "../model/processFixtures";
 import { workflowGraph, type GraphNode } from "../model/workflowGraph";
@@ -42,12 +41,16 @@ describe("cardInteraction", () => {
       connectable: false,
       draggable: false,
     });
-    expect(cardInteraction(annotate, "Annotate", undefined, { stepLinkInThread: null, edits: false })).toMatchObject({ stateLink: null, edit: null });
+    expect(cardInteraction(annotate, "Annotate", undefined, { stepLinkInThread: null, edits: false })).toMatchObject({
+      stateLink: null,
+      edit: null,
+    });
   });
 
   // F51: every card, steps and inputs alike, edits its own item; a card that names none has no Edit.
   it("gives inputs an Edit of their own item, and a card without one none", () => {
-    const edit = (input: GraphNode) => cardInteraction(input, "Input", undefined, { stepLinkInThread: null, edits: true }).edit;
+    const edit = (input: GraphNode) =>
+      cardInteraction(input, "Input", undefined, { stepLinkInThread: null, edits: true }).edit;
     const subWorkflow = node("prepare_subject");
     const artifact = node(`artifact:${GUIDELINE_ITEM}`);
     const unnamed = graph.nodes.find((candidate) => candidate.kind === "selection" && candidate.item === null);
@@ -61,19 +64,47 @@ describe("cardInteraction", () => {
 
   it("lets the editor's own steps select themselves, carry its marks, bind and move along the pipeline", () => {
     const onSelect = vi.fn();
-    const own = cardInteraction(node("annotate"), "", editing({ selectedKey: "annotate", onSelect, problemsByKey: new Map([["annotate", 2]]), changedKeys: new Set(["annotate"]) }), { stepLinkInThread: null, edits: true });
-    expect(own).toMatchObject({ canOpen: false, stateLink: null, edit: null, connectable: true, draggable: true, marks: { selected: true, problemCount: 2, changed: true } });
+    const own = cardInteraction(
+      node("annotate"),
+      "",
+      editing({
+        selectedKey: "annotate",
+        onSelect,
+        problemsByKey: new Map([["annotate", 2]]),
+        changedKeys: new Set(["annotate"]),
+      }),
+      { stepLinkInThread: null, edits: true },
+    );
+    expect(own).toMatchObject({
+      canOpen: false,
+      stateLink: null,
+      edit: null,
+      connectable: true,
+      draggable: true,
+      marks: { selected: true, problemCount: 2, changed: true },
+    });
     if (own.name.kind !== "select") {
       throw new Error("an own step's name selects it");
     }
     own.name.select();
     expect(onSelect).toHaveBeenCalledWith("annotate");
     // A sub-workflow is on the main line (F61): it binds and moves along it.
-    expect(cardInteraction(node("prepare_subject"), "", editing(), { stepLinkInThread: null, edits: true })).toMatchObject({ connectable: true, draggable: true, marks: { selected: false, problemCount: 0, changed: false } });
+    expect(
+      cardInteraction(node("prepare_subject"), "", editing(), { stepLinkInThread: null, edits: true }),
+    ).toMatchObject({
+      connectable: true,
+      draggable: true,
+      marks: { selected: false, problemCount: 0, changed: false },
+    });
   });
 
   it("keeps every other card in the editor plain, so that nothing leaves it with the draft unsaved", () => {
-    expect(cardInteraction(node("selection:label_list:role:label_list"), "", editing(), { stepLinkInThread: () => "/fictional", edits: true })).toEqual({
+    expect(
+      cardInteraction(node("selection:label_list:role:label_list"), "", editing(), {
+        stepLinkInThread: () => "/fictional",
+        edits: true,
+      }),
+    ).toEqual({
       name: { kind: "label" },
       canOpen: false,
       marks: null,

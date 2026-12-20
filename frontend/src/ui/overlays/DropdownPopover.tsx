@@ -25,7 +25,10 @@ const WIDTH_CLASS: Record<DropdownWidth, string> = {
   full: "app-dropdown-popover-full",
 };
 
-interface Span { readonly left: number; readonly right: number }
+interface Span {
+  readonly left: number;
+  readonly right: number;
+}
 
 /** The `overflow-x` values that cut off what reaches past an element's edge. */
 const CLIPPING: ReadonlySet<string> = new Set(["hidden", "clip", "auto", "scroll"]);
@@ -75,7 +78,9 @@ export default function DropdownPopover({
     };
     place();
     window.addEventListener("resize", place);
-    return () => { window.removeEventListener("resize", place); };
+    return () => {
+      window.removeEventListener("resize", place);
+    };
   });
 
   if (!open) {
@@ -90,7 +95,7 @@ export default function DropdownPopover({
         align === "right" ? "app-dropdown-popover-right" : "app-dropdown-popover-left",
         WIDTH_CLASS[width],
         side === "above" && "app-dropdown-popover-above",
-        className
+        className,
       )}
     >
       <div className="app-dropdown-panel">{children}</div>

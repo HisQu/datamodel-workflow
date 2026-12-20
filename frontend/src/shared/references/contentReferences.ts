@@ -68,7 +68,9 @@ export function formatCollectionVersionRef(reference: CollectionVersionRef): str
 }
 
 export function formatDocumentAddress(address: DocumentAddress): string {
-  return address.version === null ? address.documentId : formatDocumentVersionRef({ ...address, version: address.version });
+  return address.version === null
+    ? address.documentId
+    : formatDocumentVersionRef({ ...address, version: address.version });
 }
 
 export function formatDocumentVersionRef(reference: DocumentVersionRef): string {

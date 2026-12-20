@@ -21,7 +21,11 @@ export function readStartHold(projectId: string, signal?: AbortSignal): Promise<
     decodeResponse: (body) => {
       if (body === null) return null;
       const hold = readObject(body, "start hold");
-      return { waitsForCurators: readBoolean(hold, "waits_for_curators"), items: readString(hold, "items"), changeSetId: readNullableString(hold, "change_set_id") };
+      return {
+        waitsForCurators: readBoolean(hold, "waits_for_curators"),
+        items: readString(hold, "items"),
+        changeSetId: readNullableString(hold, "change_set_id"),
+      };
     },
   });
 }

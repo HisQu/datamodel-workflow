@@ -42,20 +42,28 @@ export default function ResizableSplitPane({
   rightPaneClassName,
 }: ResizableSplitPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [leftWidth, setLeftWidth] = useStoredSize(storageKey, { initial: defaultLeftWidth, min: minLeftWidth, max: maxLeftWidth });
+  const [leftWidth, setLeftWidth] = useStoredSize(storageKey, {
+    initial: defaultLeftWidth,
+    min: minLeftWidth,
+    max: maxLeftWidth,
+  });
   const single = !rightShown;
-  const widthAt = useCallback((clientX: number) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    return rect === undefined || rect.width === 0 ? leftWidth : ((clientX - rect.left) / rect.width) * 100;
-  }, [leftWidth]);
+  const widthAt = useCallback(
+    (clientX: number) => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      return rect === undefined || rect.width === 0 ? leftWidth : ((clientX - rect.left) / rect.width) * 100;
+    },
+    [leftWidth],
+  );
 
   return (
     <div
       ref={containerRef}
       className={classNames(
         "grid",
-        !single && "gap-4 lg:grid-cols-[minmax(var(--split-left-min),var(--split-left-width))_12px_minmax(0,1fr)] lg:gap-0",
-        className
+        !single &&
+          "gap-4 lg:grid-cols-[minmax(var(--split-left-min),var(--split-left-width))_12px_minmax(0,1fr)] lg:gap-0",
+        className,
       )}
       style={
         {

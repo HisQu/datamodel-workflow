@@ -67,7 +67,12 @@ export function useSubmission(): SubmissionHandle {
       },
     );
   }, []);
-  const submit = useCallback((action: () => Promise<void>) => { void run(action); }, [run]);
+  const submit = useCallback(
+    (action: () => Promise<void>) => {
+      void run(action);
+    },
+    [run],
+  );
 
   const reset = useCallback(() => {
     dispatch({ type: "reset" });

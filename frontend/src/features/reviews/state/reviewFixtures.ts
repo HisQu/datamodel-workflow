@@ -17,9 +17,26 @@ const CONCERNS: Readonly<Record<ReviewRefusal, RefusalConcern>> = {
 };
 
 /** Module B's decisions as the server serves them: open, but for the refusals named; resubmit waits for a send-back. */
-export function servedActions(refusals: Partial<Record<ReviewActionName, ReviewRefusal | null>> = {}): readonly ReviewAction[] {
-  const refused: Partial<Record<ReviewActionName, ReviewRefusal | null>> = { resubmit: "change_set_state", ...refusals };
-  return (["approve", "request_changes", "scrap", "merge", "resubmit", "edit", "request_review", "propose_candidate", "rerun_conflict_check"] as const).map((action) => {
+export function servedActions(
+  refusals: Partial<Record<ReviewActionName, ReviewRefusal | null>> = {},
+): readonly ReviewAction[] {
+  const refused: Partial<Record<ReviewActionName, ReviewRefusal | null>> = {
+    resubmit: "change_set_state",
+    ...refusals,
+  };
+  return (
+    [
+      "approve",
+      "request_changes",
+      "scrap",
+      "merge",
+      "resubmit",
+      "edit",
+      "request_review",
+      "propose_candidate",
+      "rerun_conflict_check",
+    ] as const
+  ).map((action) => {
     const refusal = refused[action] ?? null;
     return { action, refusal, concern: refusal === null ? null : CONCERNS[refusal], remedy: null };
   });
@@ -79,7 +96,13 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       termLabels: {},
     },
     decisions: [],
-    summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "ontology_module", itemId: "core" }], callerCovered: [{ kind: "ontology_module", itemId: "core" }], callerOwnWork: [] },
+    summary: {
+      coverage: [],
+      uncovered: [],
+      callerCurates: [{ kind: "ontology_module", itemId: "core" }],
+      callerCovered: [{ kind: "ontology_module", itemId: "core" }],
+      callerOwnWork: [],
+    },
     openFindings: {
       checkRunMissing: false,
       failingCheckIds: [],
@@ -91,7 +114,18 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       needsAcknowledgement: true,
     },
     maximumCommentCharacters: 10000,
-    mergeBlocks: { blocked: false, unchecked: false, inconsistencyCheckIds: [], contradictingItems: [], shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null, documentView: [], documentViewUpdate: null },
+    mergeBlocks: {
+      blocked: false,
+      unchecked: false,
+      inconsistencyCheckIds: [],
+      contradictingItems: [],
+      shapeViolations: { ...NO_FINDINGS, nonBlocking: NO_FINDINGS },
+      maintainedItems: [],
+      maintainedCycle: [],
+      maintainedRebuild: null,
+      documentView: [],
+      documentViewUpdate: null,
+    },
     actions: servedActions(),
     moduleUpdates: [],
     upstreamChanges: [],
@@ -104,24 +138,33 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
 /** R-3: a new violation blocks; the base's violation is retained separately. */
 export function fictionalBlockedReview(): Review {
   const violation = {
-    checkId: "shapes@b", checkTitle: "Fictional shapes",
+    checkId: "shapes@b",
+    checkTitle: "Fictional shapes",
     finding: { message: "Name a diocese.", focus: `<${EX}Benefice>`, rule: null, severity: "violation" as const },
   };
-  return fictionalReview({ actions: servedActions({ merge: "merge_blocked" }), openDecisions: { nextStep: "blocked", approvalItems: [] }, mergeBlocks: {
-    blocked: true, unchecked: false, inconsistencyCheckIds: ["consistency"],
-    contradictingItems: [],
-    shapeViolations: {
-      introduced: [violation],
-      preExisting: [{ ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } }],
-      upstream: [],
-      unlistedIntroduced: 2,
-      uncomparedCheckIds: [],
-      nonBlocking: NO_FINDINGS,
+  return fictionalReview({
+    actions: servedActions({ merge: "merge_blocked" }),
+    openDecisions: { nextStep: "blocked", approvalItems: [] },
+    mergeBlocks: {
+      blocked: true,
+      unchecked: false,
+      inconsistencyCheckIds: ["consistency"],
+      contradictingItems: [],
+      shapeViolations: {
+        introduced: [violation],
+        preExisting: [
+          { ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } },
+        ],
+        upstream: [],
+        unlistedIntroduced: 2,
+        uncomparedCheckIds: [],
+        nonBlocking: NO_FINDINGS,
+      },
+      maintainedItems: [],
+      maintainedCycle: [],
+      maintainedRebuild: null,
+      documentView: [],
+      documentViewUpdate: null,
     },
-    maintainedItems: [],
-    maintainedCycle: [],
-    maintainedRebuild: null,
-    documentView: [],
-    documentViewUpdate: null,
-  } });
+  });
 }

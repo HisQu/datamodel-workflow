@@ -25,16 +25,53 @@ interface ChangeStepMenuProps {
  * skip it, edit it, swap it for another, add a new one, or run again from an earlier step.
  * Each edit opens a Thread (F51, ADR-0031 D2); none opens the Workflow editor.
  */
-export default function ChangeStepMenu({ failed, busy, skip, hostChanges, earlier, stepName, onSkip, onEdit, onSwap, onNewStep, onRunAgainFrom }: ChangeStepMenuProps) {
+export default function ChangeStepMenu({
+  failed,
+  busy,
+  skip,
+  hostChanges,
+  earlier,
+  stepName,
+  onSkip,
+  onEdit,
+  onSwap,
+  onNewStep,
+  onRunAgainFrom,
+}: ChangeStepMenuProps) {
   const { t } = useTranslation();
   const items: ActionMenuItem[] = [
-    ...(skip === null ? [] : [{ id: "skip", label: t("threads.current.skip"), onSelect: onSkip, disabled: busy, unavailable: skip.unavailable }]),
+    ...(skip === null
+      ? []
+      : [
+          {
+            id: "skip",
+            label: t("threads.current.skip"),
+            onSelect: onSkip,
+            disabled: busy,
+            unavailable: skip.unavailable,
+          },
+        ]),
     ...(hostChanges === null
       ? []
       : [
-          { id: "edit", label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"), onSelect: onEdit, unavailable: hostChanges.unavailable },
-          { id: "swap", label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"), onSelect: onSwap, unavailable: hostChanges.unavailable },
-          { id: "newStep", label: t("threads.current.newStep"), onSelect: onNewStep, unavailable: hostChanges.unavailable },
+          {
+            id: "edit",
+            label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"),
+            onSelect: onEdit,
+            unavailable: hostChanges.unavailable,
+          },
+          {
+            id: "swap",
+            label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"),
+            onSelect: onSwap,
+            unavailable: hostChanges.unavailable,
+          },
+          {
+            id: "newStep",
+            label: t("threads.current.newStep"),
+            onSelect: onNewStep,
+            unavailable: hostChanges.unavailable,
+          },
         ]),
     ...runAgainItems(earlier, stepName, busy, onRunAgainFrom, t),
   ];
@@ -51,10 +88,28 @@ interface RunAgainMenuProps {
 /** Earlier steps to run again from, on their own once no step is current, as when the Workflow is done. */
 export function RunAgainMenu({ earlier, stepName, busy, onRunAgainFrom }: RunAgainMenuProps) {
   const { t } = useTranslation();
-  return <ActionMenu label={t("threads.current.runAgain")} items={runAgainItems(earlier, stepName, busy, onRunAgainFrom, t)} />;
+  return (
+    <ActionMenu
+      label={t("threads.current.runAgain")}
+      items={runAgainItems(earlier, stepName, busy, onRunAgainFrom, t)}
+    />
+  );
 }
 
 /** "Run again from ‹step›" for each earlier step. */
-function runAgainItems(earlier: readonly string[], stepName: (stepKey: string) => string, busy: boolean, onRunAgainFrom: (stepKey: string) => void, t: TFunction): ActionMenuItem[] {
-  return earlier.map((stepKey) => ({ id: `again:${stepKey}`, label: t("threads.current.runAgainFrom", { step: stepName(stepKey) }), onSelect: () => { onRunAgainFrom(stepKey); }, disabled: busy }));
+function runAgainItems(
+  earlier: readonly string[],
+  stepName: (stepKey: string) => string,
+  busy: boolean,
+  onRunAgainFrom: (stepKey: string) => void,
+  t: TFunction,
+): ActionMenuItem[] {
+  return earlier.map((stepKey) => ({
+    id: `again:${stepKey}`,
+    label: t("threads.current.runAgainFrom", { step: stepName(stepKey) }),
+    onSelect: () => {
+      onRunAgainFrom(stepKey);
+    },
+    disabled: busy,
+  }));
 }

@@ -34,14 +34,14 @@ export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
 }
 
 /**
- * 
- * @param text the text to validate the annotation span against 
+ *
+ * @param text the text to validate the annotation span against
  * @param entity the referred annotation entity to validate
  * @returns true if the annotation entity has valid start and end indices and the text slice matches the entity value, false otherwise
  */
 export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
   text: string,
-  entity: T
+  entity: T,
 ): entity is SpannedAnnotationEntity<T> {
   if (
     typeof entity.start !== "number" ||
@@ -60,9 +60,8 @@ export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
   );
 }
 
-
 /**
- * 
+ *
  * @param text the text that should be split into segments based on the provided annotation spans
  * @param annotations the annotation spans that should be used to split the text into segments
  * @param extraBoundaries further offsets to split at, such as where evidence for a statement starts and ends
@@ -71,13 +70,17 @@ export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
 export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   text: string,
   annotations: readonly SpannedAnnotationEntity<T>[],
-  extraBoundaries: readonly number[] = []
+  extraBoundaries: readonly number[] = [],
 ): Array<AnnotationTextSegment<T>> {
   if (!text) {
     return [];
   }
 
-  const boundaries = new Set<number>([0, text.length, ...extraBoundaries.filter((offset) => offset > 0 && offset < text.length)]);
+  const boundaries = new Set<number>([
+    0,
+    text.length,
+    ...extraBoundaries.filter((offset) => offset > 0 && offset < text.length),
+  ]);
   annotations.forEach((annotation) => {
     boundaries.add(annotation.start);
     boundaries.add(annotation.end);
@@ -97,9 +100,7 @@ export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
       start,
       end,
       text: text.slice(start, end),
-      annotations: annotations.filter(
-        (annotation) => annotation.start < end && annotation.end > start
-      ),
+      annotations: annotations.filter((annotation) => annotation.start < end && annotation.end > start),
     });
   }
 
@@ -120,19 +121,23 @@ function reachOf(piece: { left: number; right: number; chip: number; shift?: num
  * line reaches where it reaches, its whole chip included, so no chip covers another.
  */
 export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
-  pieces: readonly Omit<AnnotationSpanLane<T>, "lane">[]
+  pieces: readonly Omit<AnnotationSpanLane<T>, "lane">[],
 ): Array<AnnotationSpanLane<T>> {
   const placed: Array<AnnotationSpanLane<T>> = [];
-  for (const piece of [...pieces].sort((a, b) =>
-    (a.right - a.left) - (b.right - b.left)
-    || a.left - b.left || a.annotation.type.localeCompare(b.annotation.type))) {
+  for (const piece of [...pieces].sort(
+    (a, b) =>
+      a.right - a.left - (b.right - b.left) || a.left - b.left || a.annotation.type.localeCompare(b.annotation.type),
+  )) {
     const [left, right] = reachOf(piece);
     let lane = 0;
-    while (placed.some((other) => {
-      if (Math.abs(other.top - piece.top) >= 2 || other.lane !== lane) return false;
-      const [otherLeft, otherRight] = reachOf(other);
-      return otherLeft < right + MARK_GAP_PX && left < otherRight + MARK_GAP_PX;
-    })) lane++;
+    while (
+      placed.some((other) => {
+        if (Math.abs(other.top - piece.top) >= 2 || other.lane !== lane) return false;
+        const [otherLeft, otherRight] = reachOf(other);
+        return otherLeft < right + MARK_GAP_PX && left < otherRight + MARK_GAP_PX;
+      })
+    )
+      lane++;
     placed.push({ ...piece, lane });
   }
   return placed;

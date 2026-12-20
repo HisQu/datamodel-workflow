@@ -10,9 +10,21 @@ import { defaultGroupForNewMembers } from "../model/newMembers";
  * link is made from, so Add people and a new join link start at the least powerful group
  * `offered`. One line; nothing where `asked` is offered or nothing is.
  */
-export default function StartsElsewhere({ asked, offered, namer }: { asked: string | undefined; offered: readonly ListedGroup[]; namer: GroupNamer }) {
+export default function StartsElsewhere({
+  asked,
+  offered,
+  namer,
+}: {
+  asked: string | undefined;
+  offered: readonly ListedGroup[];
+  namer: GroupNamer;
+}) {
   const { t } = useTranslation();
   const start = defaultGroupForNewMembers(offered, asked);
   if (asked === undefined || start === undefined || start.groupId === asked) return null;
-  return <p className={FORM_HELP_TEXT_CLASS}>{t("access.newMembers.startsElsewhere", { group: namer.name(asked), start: namer.name(start.groupId) })}</p>;
+  return (
+    <p className={FORM_HELP_TEXT_CLASS}>
+      {t("access.newMembers.startsElsewhere", { group: namer.name(asked), start: namer.name(start.groupId) })}
+    </p>
+  );
 }

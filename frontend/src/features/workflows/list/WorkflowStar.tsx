@@ -27,7 +27,11 @@ export default function WorkflowStar({ reference, name }: { reference: string; n
         void changePreferences({ favouriteWorkflow: { workflow: item, favourite: !favourite } });
       }}
     >
-      {favourite ? <StarredIcon className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <StarIcon className="h-4 w-4" aria-hidden="true" />}
+      {favourite ? (
+        <StarredIcon className="h-4 w-4 text-amber-500" aria-hidden="true" />
+      ) : (
+        <StarIcon className="h-4 w-4" aria-hidden="true" />
+      )}
     </IconButton>
   );
 }

@@ -4,7 +4,11 @@ import SliceLink from "./SliceLink";
 import { useTranslation } from "react-i18next";
 import { builtInToolName } from "../../../api/content/processDefinitions";
 import type { CheckReport, CheckStatus } from "../../../api/content/reviewDecoders";
-import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
+import type {
+  ToolTurnFinishedPayload,
+  ToolTurnRequestedPayload,
+  ToolValueOutput,
+} from "../../../api/threads/liveMessages";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { appPaths } from "../../../shared/routing/appPaths";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -15,7 +19,14 @@ import { findingParts, severityCounts } from "../../reviews/checks/checkRollup";
 import { useThreadContext } from "../page/threadPageContext";
 import { htmlPageUrl } from "../../../api/threads/htmlPagesApi";
 import RecordedProblemNotice from "./RecordedProblemNotice";
-import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
+import {
+  checkCounts,
+  formatDuration,
+  hasUsage,
+  runDurationMilliseconds,
+  valuePreview,
+  type RankedResult,
+} from "./toolValues";
 import { CostLine, UsageLine } from "./VersionsUsedList";
 import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
@@ -26,7 +37,11 @@ import LongTextFold from "./LongTextFold";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import { useSegmentNamer } from "../../sources/document/useSegmentNamer";
 import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
-import { formatDocumentAddress, parseCollectionVersionRef, parseContentAddress } from "../../../shared/references/contentReferences";
+import {
+  formatDocumentAddress,
+  parseCollectionVersionRef,
+  parseContentAddress,
+} from "../../../shared/references/contentReferences";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -41,18 +56,27 @@ function ToolName({ tool, name }: { tool: string; name: string }) {
   if (builtIn !== null) {
     return <span className="font-mono">{t("workflows.node.builtInTool", { tool: builtIn })}</span>;
   }
-  return <WorkspaceLink route={appPaths.item(tool)} className="app-link app-link-cue-away font-mono underline">{name}</WorkspaceLink>;
+  return (
+    <WorkspaceLink route={appPaths.item(tool)} className="app-link app-link-cue-away font-mono underline">
+      {name}
+    </WorkspaceLink>
+  );
 }
 
 export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedPayload }) {
   const { t } = useTranslation();
   const { stepName } = useThreadContext();
-  const route = payload.route.kind === "built_in" ? t("threads.toolTurn.onServer") : t("threads.toolTurn.onRuntime", { runtime: payload.route.runtime });
+  const route =
+    payload.route.kind === "built_in"
+      ? t("threads.toolTurn.onServer")
+      : t("threads.toolTurn.onRuntime", { runtime: payload.route.runtime });
   const inputUses = new Map(payload.versions_used.inputs.map((use) => [use.input, use]));
   return (
     <>
       <span>
-        {payload.step_key === null ? t("threads.toolTurn.requestedWithoutStep", { route }) : t("threads.toolTurn.requested", { step: stepName(payload.step_key, payload.step), route })}{" "}
+        {payload.step_key === null
+          ? t("threads.toolTurn.requestedWithoutStep", { route })
+          : t("threads.toolTurn.requested", { step: stepName(payload.step_key, payload.step), route })}{" "}
         <ToolName tool={payload.run.tool} name={payload.run.tool_name} />
       </span>
       <details className="mt-1">
@@ -60,13 +84,20 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
         <div className="mt-2 space-y-3 text-xs">
           {payload.permission_profile === null ? null : (
             <dl>
-              <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
+              <DefinitionListItem term={t("threads.turn.permissionProfile")}>
+                {payload.permission_profile}
+              </DefinitionListItem>
             </dl>
           )}
           {Object.keys(payload.run.parameters).length === 0 ? null : (
             <div>
               <p className="app-text-muted text-[11px] font-semibold">{t("threads.toolTurn.parameters")}</p>
-              <SourceView label={t("threads.toolTurn.parameters")} language="json" value={readableJsonText(payload.run.parameters, { sortKeys: false })} className="mt-1" />
+              <SourceView
+                label={t("threads.toolTurn.parameters")}
+                language="json"
+                value={readableJsonText(payload.run.parameters, { sortKeys: false })}
+                className="mt-1"
+              />
             </div>
           )}
           <ul className="space-y-1">
@@ -76,7 +107,9 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
                 <li key={name}>
                   <span className="font-mono">{name}</span>{" "}
                   <Chip size="compact">{t(`threads.toolTurn.valueKinds.${value.kind}`)}</Chip>
-                  {use === undefined || use.input_entry === null ? null : <span className="app-text-muted"> · {t("threads.log.entry", { entry: use.input_entry })}</span>}
+                  {use === undefined || use.input_entry === null ? null : (
+                    <span className="app-text-muted"> · {t("threads.log.entry", { entry: use.input_entry })}</span>
+                  )}
                 </li>
               );
             })}
@@ -88,7 +121,13 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
 }
 
 /** A finished tool run; `onItsStep`: drawn under its step's block, which already says its problem and outcome (#209 2.3). */
-export function ToolTurnFinishedBody({ payload, onItsStep = false }: { payload: ToolTurnFinishedPayload; onItsStep?: boolean }) {
+export function ToolTurnFinishedBody({
+  payload,
+  onItsStep = false,
+}: {
+  payload: ToolTurnFinishedPayload;
+  onItsStep?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const duration = runDurationMilliseconds(payload.started_at, payload.finished_at);
   return (
@@ -109,13 +148,25 @@ export function ToolTurnFinishedBody({ payload, onItsStep = false }: { payload: 
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">
-          <DefinitionListItem term={t("threads.turn.outcome")}>{t(`threads.turn.outcomes.${payload.outcome}`)}</DefinitionListItem>
-          {duration === null ? null : <DefinitionListItem term={t("threads.toolTurn.duration")}>{formatDuration(duration, i18n.resolvedLanguage)}</DefinitionListItem>}
+          <DefinitionListItem term={t("threads.turn.outcome")}>
+            {t(`threads.turn.outcomes.${payload.outcome}`)}
+          </DefinitionListItem>
+          {duration === null ? null : (
+            <DefinitionListItem term={t("threads.toolTurn.duration")}>
+              {formatDuration(duration, i18n.resolvedLanguage)}
+            </DefinitionListItem>
+          )}
           {hasUsage(payload.usage) ? (
-            <DefinitionListItem term={t("threads.usage.title")}><UsageLine usage={payload.usage} /></DefinitionListItem>
+            <DefinitionListItem term={t("threads.usage.title")}>
+              <UsageLine usage={payload.usage} />
+            </DefinitionListItem>
           ) : null}
           {Object.entries(payload.input_files ?? {}).map(([input, file]) => (
-            <DefinitionListItem key={input} term={t("threads.toolTurn.inputFileLabel", { input })} valueClassName="break-all">
+            <DefinitionListItem
+              key={input}
+              term={t("threads.toolTurn.inputFileLabel", { input })}
+              valueClassName="break-all"
+            >
               {file.path}
             </DefinitionListItem>
           ))}
@@ -154,14 +205,19 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
   return (
     <ol className="list-decimal space-y-1 pl-5 text-xs">
       {results.map((result) => {
-        const name = result.label ?? (result.href === null ? <RankedTermName iri={result.reference} /> : result.reference);
+        const name =
+          result.label ?? (result.href === null ? <RankedTermName iri={result.reference} /> : result.reference);
         return (
           <li key={result.reference}>
-            <Chip size="compact" className="mr-1 font-mono">{t("threads.toolTurn.score", { score: score.format(result.score) })}</Chip>
+            <Chip size="compact" className="mr-1 font-mono">
+              {t("threads.toolTurn.score", { score: score.format(result.score) })}
+            </Chip>
             {result.href === null ? (
               <span className="break-all">{name}</span>
             ) : (
-              <WorkspaceLink route={result.href} className="app-link app-link-cue-away break-all underline">{name}</WorkspaceLink>
+              <WorkspaceLink route={result.href} className="app-link app-link-cue-away break-all underline">
+                {name}
+              </WorkspaceLink>
             )}
             {result.snippet === null ? null : <p className="app-text-muted whitespace-pre-wrap">{result.snippet}</p>}
           </li>
@@ -182,7 +238,17 @@ function RankedTermName({ iri }: { iri: string }) {
 }
 
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */
-export function ToolValueBody({ part, output, entry, entryThread }: { part: string; output: ToolValueOutput; entry?: number; entryThread?: string }) {
+export function ToolValueBody({
+  part,
+  output,
+  entry,
+  entryThread,
+}: {
+  part: string;
+  output: ToolValueOutput;
+  entry?: number;
+  entryThread?: string;
+}) {
   const { t } = useTranslation();
   return (
     <div className="space-y-1 text-sm">
@@ -193,7 +259,12 @@ export function ToolValueBody({ part, output, entry, entryThread }: { part: stri
       <ToolValuePreview output={output} entry={entry} entryThread={entryThread} />
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
-        <SourceView label={t("threads.toolTurn.value")} language="json" value={readableJsonText(output.value, { sortKeys: false })} className="mt-1" />
+        <SourceView
+          label={t("threads.toolTurn.value")}
+          language="json"
+          value={readableJsonText(output.value, { sortKeys: false })}
+          className="mt-1"
+        />
         <p className="app-text-muted mt-1 break-all font-mono text-[10px]">{output.digest}</p>
       </details>
     </div>
@@ -205,35 +276,60 @@ export function ToolValueBody({ part, output, entry, entryThread }: { part: stri
  * the checks that didn't pass; the output entry lists every check. Ontology terms recorded as
  * the output `entry` open as a lens on the Data model.
  */
-export function ToolValuePreview({ output, summary = false, entry, entryThread }: { output: ToolValueOutput; summary?: boolean; entry?: number; entryThread?: string }) {
+export function ToolValuePreview({
+  output,
+  summary = false,
+  entry,
+  entryThread,
+}: {
+  output: ToolValueOutput;
+  summary?: boolean;
+  entry?: number;
+  entryThread?: string;
+}) {
   const { t } = useTranslation();
   const segmentDisplayName = useSegmentNamer();
   const preview = valuePreview(output.value_kind, output.value);
   return (
     <>
-      {preview.kind === "text" && output.value_kind === "text" ? <LongTextFold text={preview.text} show={(text) => <RunMarkdown content={text} className="app-markdown text-xs" />} /> : null}
-      {preview.kind === "text" && output.value_kind !== "text" ? <LongTextFold text={preview.text} show={(text) => <p className="whitespace-pre-wrap text-xs">{text}</p>} /> : null}
-      {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
+      {preview.kind === "text" && output.value_kind === "text" ? (
+        <LongTextFold
+          text={preview.text}
+          show={(text) => <RunMarkdown content={text} className="app-markdown text-xs" />}
+        />
+      ) : null}
+      {preview.kind === "text" && output.value_kind !== "text" ? (
+        <LongTextFold text={preview.text} show={(text) => <p className="whitespace-pre-wrap text-xs">{text}</p>} />
+      ) : null}
+      {preview.kind === "documents" ? (
+        <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p>
+      ) : null}
       {preview.kind === "page" ? <RecordedPage title={preview.title} entry={entry} entryThread={entryThread} /> : null}
       {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
-      {output.value_kind === "term_cards" && entry !== undefined ? <SliceLink value={output.value} entry={entry} /> : null}
+      {output.value_kind === "term_cards" && entry !== undefined ? (
+        <SliceLink value={output.value} entry={entry} />
+      ) : null}
       {preview.kind === "units" ? (
         <ul className="space-y-0.5 text-xs">
           {preview.units.map((unit) => {
             const address = parseContentAddress(unit.reference);
             return (
               <li key={unit.reference}>
-                {address === null ? <span className="break-all font-mono text-[10px]">{unit.reference}</span> : (
+                {address === null ? (
+                  <span className="break-all font-mono text-[10px]">{unit.reference}</span>
+                ) : (
                   <>
                     <DocumentVersionName reference={formatDocumentAddress(address.document)} />
                     {address.segmentPath === null ? null : ` · ${segmentDisplayName(address.segmentPath)}`}
                   </>
-                )}
-                {" "}{unit.text}
+                )}{" "}
+                {unit.text}
               </li>
             );
           })}
-          {preview.more === 0 ? null : <li className="app-text-muted">{t("threads.toolTurn.more", { count: preview.more })}</li>}
+          {preview.more === 0 ? null : (
+            <li className="app-text-muted">{t("threads.toolTurn.more", { count: preview.more })}</li>
+          )}
         </ul>
       ) : null}
       {preview.kind === "ranked" ? <RankedResultList results={preview.results} more={preview.more} /> : null}
@@ -243,7 +339,9 @@ export function ToolValuePreview({ output, summary = false, entry, entryThread }
             t("threads.toolTurn.newItem", { kind: preview.itemKind ?? "" })
           ) : (
             <>
-              <WorkspaceLink route={appPaths.item(preview.reference)} className="app-link app-link-cue-away underline">{t("threads.toolTurn.openItem")}</WorkspaceLink>
+              <WorkspaceLink route={appPaths.item(preview.reference)} className="app-link app-link-cue-away underline">
+                {t("threads.toolTurn.openItem")}
+              </WorkspaceLink>
               <CopyReference value={preview.reference} className="ml-1 inline-flex align-middle" />
             </>
           )}
@@ -277,7 +375,12 @@ function CheckSummary({ run }: { run: CheckReport }) {
   return (
     <div className="space-y-1">
       <p className="text-sm">
-        {[checkCounts(results.filter((result) => result.answer === null)).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...findingParts(severityCounts(results), t)].join(" · ")}
+        {[
+          checkCounts(results.filter((result) => result.answer === null))
+            .map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count }))
+            .join(", "),
+          ...findingParts(severityCounts(results), t),
+        ].join(" · ")}
       </p>
       {worthListing.length === 0 ? null : <CheckResultList results={worthListing} />}
     </div>
@@ -297,8 +400,25 @@ const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
  * stored with the Run the entry is stored in (`entryThread`), a fork's parent for an entry it
  * inherited. Without the entry, its title.
  */
-function RecordedPage({ title, entry, entryThread }: { title: string; entry: number | undefined; entryThread: string | undefined }) {
+function RecordedPage({
+  title,
+  entry,
+  entryThread,
+}: {
+  title: string;
+  entry: number | undefined;
+  entryThread: string | undefined;
+}) {
   const { threadId } = useThreadContext();
   if (entry === undefined) return <p className="text-xs">{title}</p>;
-  return <a className="app-link text-xs" href={htmlPageUrl({ threadId: entryThread ?? threadId, entryNumber: entry })} target="_blank" rel="noopener noreferrer">{title}</a>;
+  return (
+    <a
+      className="app-link text-xs"
+      href={htmlPageUrl({ threadId: entryThread ?? threadId, entryNumber: entry })}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {title}
+    </a>
+  );
 }

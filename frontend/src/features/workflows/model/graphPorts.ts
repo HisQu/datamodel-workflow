@@ -1,8 +1,24 @@
 import type { InputFill } from "../../../api/content/authoring/processAuthoringApi";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { boundPlacement, selectorVersionKey, type BoundDefinitions, type OutputPartReference, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import {
+  boundPlacement,
+  selectorVersionKey,
+  type BoundDefinitions,
+  type OutputPartReference,
+  type ProcessCatalogue,
+  type StepSummary,
+  type WorkflowDefinition,
+} from "../../../api/content/processDefinitions";
 import { sourceItemKind } from "./graphSources";
-import { isPlacementNode, isSourceNode, type GraphEdge, type GraphNode, type GraphPort, type PortNeed, type PortSide } from "./workflowGraph";
+import {
+  isPlacementNode,
+  isSourceNode,
+  type GraphEdge,
+  type GraphNode,
+  type GraphPort,
+  type PortNeed,
+  type PortSide,
+} from "./workflowGraph";
 import type { Binding } from "./workflowDraft";
 
 /**
@@ -34,10 +50,14 @@ export interface DrawnConnection {
 }
 
 /** The binding a drawn line asks for: input `slot` of step `key` from `from`; `null` if it joins no output to an input. */
-export function bindingOfConnection(connection: DrawnConnection): { readonly key: string; readonly slot: string; readonly from: Binding } | null {
+export function bindingOfConnection(
+  connection: DrawnConnection,
+): { readonly key: string; readonly slot: string; readonly from: Binding } | null {
   const part = portOfHandle(connection.sourceHandle, "out");
   const slot = portOfHandle(connection.targetHandle, "in");
-  return part === null || slot === null ? null : { key: connection.target, slot, from: { from_step: connection.source, part } };
+  return part === null || slot === null
+    ? null
+    : { key: connection.target, slot, from: { from_step: connection.source, part } };
 }
 
 /** The one output of a source (an artifact, a selection, ontology terms, an item). */
@@ -83,7 +103,12 @@ export function nodePorts(
   const ports = new Map<string, readonly GraphPort[]>();
   for (const node of nodes) {
     const read = (edge: GraphEdge | undefined) => (edge === undefined ? null : (sources.get(edge.source) ?? null));
-    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs, read, (slot) => fillOf(node, slot)));
+    ports.set(
+      node.id,
+      portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs, read, (slot) =>
+        fillOf(node, slot),
+      ),
+    );
   }
   return ports;
 }
@@ -108,13 +133,35 @@ function portsOf(
     const id = portHandle.input(input.name);
     const edge = incoming.find((candidate) => candidate.targetPort === id);
     if (!input.read || edge !== undefined) {
-      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, need: input.need, connected: edge !== undefined, filledBy: fillOf(input.name), reads: read(edge), bindable: !input.read });
+      add({
+        id,
+        direction: "input",
+        name: input.name,
+        side: inputSide(edge),
+        kinds: input.kinds,
+        need: input.need,
+        connected: edge !== undefined,
+        filledBy: fillOf(input.name),
+        reads: read(edge),
+        bindable: !input.read,
+      });
     }
   }
   for (const edge of incoming) {
     if (edge.targetPort !== null) {
       const name = portOfHandle(edge.targetPort, "in") ?? edge.targetPort;
-      add({ id: edge.targetPort, direction: "input", name, side: inputSide(edge), kinds: [], need: "undeclared", connected: true, filledBy: fillOf(name), reads: read(edge), bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
+      add({
+        id: edge.targetPort,
+        direction: "input",
+        name,
+        side: inputSide(edge),
+        kinds: [],
+        need: "undeclared",
+        connected: true,
+        filledBy: fillOf(name),
+        reads: read(edge),
+        bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT),
+      });
     }
   }
   const outputSide: PortSide = node.band === "main" ? "right" : "bottom";
@@ -124,12 +171,34 @@ function portsOf(
     const id = portHandle.output(output.name);
     const connected = outgoing.some((edge) => edge.sourcePort === id);
     if (connected || allOutputs || !SHOWN_WHEN_USED.has(output.name)) {
-      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, need: null, connected, filledBy: null, reads: holds, bindable: isStep });
+      add({
+        id,
+        direction: "output",
+        name: output.name,
+        side: outputSide,
+        kinds: output.kinds,
+        need: null,
+        connected,
+        filledBy: null,
+        reads: holds,
+        bindable: isStep,
+      });
     }
   }
   for (const edge of outgoing) {
     if (edge.sourcePort !== null) {
-      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], need: null, connected: true, filledBy: null, reads: null, bindable: isStep });
+      add({
+        id: edge.sourcePort,
+        direction: "output",
+        name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort,
+        side: outputSide,
+        kinds: [],
+        need: null,
+        connected: true,
+        filledBy: null,
+        reads: null,
+        bindable: isStep,
+      });
     }
   }
   return ports;
@@ -143,15 +212,29 @@ function portsOf(
  * names no such version.
  */
 function inputOrder(step: StepSummary, catalogue: ProcessCatalogue): Declared[] {
-  const slots = Object.entries(step.ports?.inputs ?? {}).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, need: slot.required ? "required" : "optional", read: false }));
-  const reads = new Map(step.selectorReads.map((read) => [read.input, catalogue.selectorValueKinds.get(selectorVersionKey(read.selector))] as const));
+  const slots = Object.entries(step.ports?.inputs ?? {}).map(([name, slot]): Declared => ({
+    name,
+    kinds: slot.accepts,
+    need: slot.required ? "required" : "optional",
+    read: false,
+  }));
+  const reads = new Map(
+    step.selectorReads.map(
+      (read) => [read.input, catalogue.selectorValueKinds.get(selectorVersionKey(read.selector))] as const,
+    ),
+  );
   const definition = step.definition;
-  const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
+  const sources =
+    definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
   const ordered: Declared[] = [];
   for (const [name, source] of Object.entries(sources)) {
     const slot = source.source === "input" ? slots.find((candidate) => candidate.name === source.input) : undefined;
     const read = reads.get(name);
-    const port: Declared | undefined = slot ?? (reads.has(name) ? { name, kinds: read === undefined ? [] : [read ?? "text"], need: "required", read: true } : undefined);
+    const port: Declared | undefined =
+      slot ??
+      (reads.has(name)
+        ? { name, kinds: read === undefined ? [] : [read ?? "text"], need: "required", read: true }
+        : undefined);
     if (port !== undefined && !ordered.some((existing) => existing.name === port.name)) {
       ordered.push(port);
     }
@@ -168,11 +251,23 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
       }
       const outputs = Object.entries(node.step.ports?.outputs ?? {});
       const isResult = ([name]: readonly [string, unknown]) => name === "result" || name === "choice";
-      return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({ name, kinds, need: "optional", read: false }));
+      return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({
+        name,
+        kinds,
+        need: "optional",
+        read: false,
+      }));
     }
     case "sub_workflow": {
       const inner = node.workflow;
-      return node.expanded || inner === null ? [] : Object.entries(inner.exports).map(([name, exported]) => ({ name, kinds: exportedKinds(inner, node.bound, exported, catalogue), need: "optional", read: false }));
+      return node.expanded || inner === null
+        ? []
+        : Object.entries(inner.exports).map(([name, exported]) => ({
+            name,
+            kinds: exportedKinds(inner, node.bound, exported, catalogue),
+            need: "optional",
+            read: false,
+          }));
     }
     case "abstract_step":
       // No definition, so no declared parts: what later steps read of it is drawn from their edges.
@@ -191,13 +286,22 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
  * them (P-13, ADR-0043 D5). A pin names one exact version, so the chain ends; a Workflow already on
  * it gives nothing rather than loop. An unbound abstract step gives nothing known.
  */
-function exportedKinds(inner: WorkflowDefinition, bound: BoundDefinitions, exported: OutputPartReference, catalogue: ProcessCatalogue, seen: ReadonlySet<string> = new Set([inner.reference])): readonly ValueKind[] {
+function exportedKinds(
+  inner: WorkflowDefinition,
+  bound: BoundDefinitions,
+  exported: OutputPartReference,
+  catalogue: ProcessCatalogue,
+  seen: ReadonlySet<string> = new Set([inner.reference]),
+): readonly ValueKind[] {
   const placed = inner.steps.find((candidate) => candidate.key === exported.fromStep);
-  const use = placed === undefined ? undefined : boundPlacement(placed, bound, (reference) => catalogue.workflows.has(reference));
+  const use =
+    placed === undefined ? undefined : boundPlacement(placed, bound, (reference) => catalogue.workflows.has(reference));
   if (use?.kind === "workflow") {
     const nested = catalogue.workflows.get(use.workflow);
     const next = nested?.exports[exported.part];
-    return nested === undefined || next === undefined || seen.has(nested.reference) ? [] : exportedKinds(nested, use.definitions, next, catalogue, new Set([...seen, nested.reference]));
+    return nested === undefined || next === undefined || seen.has(nested.reference)
+      ? []
+      : exportedKinds(nested, use.definitions, next, catalogue, new Set([...seen, nested.reference]));
   }
   const step = use?.kind === "step" ? catalogue.steps.get(use.step) : undefined;
   return step?.ports?.outputs?.[exported.part] ?? [];

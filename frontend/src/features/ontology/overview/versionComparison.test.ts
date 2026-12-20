@@ -3,7 +3,12 @@ import type { ListedProjectItem } from "../../../api/content/authoring/processAu
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { changedItems, compareModules, compareVersions, itemsByKind, releaseMoved } from "./versionComparison";
 
-const item = (itemId: string, kind: ListedProjectItem["kind"], blob: string, name = itemId): ListedProjectItem => ({ itemId, kind, name, reference: `${itemId}@${blob}` });
+const item = (itemId: string, kind: ListedProjectItem["kind"], blob: string, name = itemId): ListedProjectItem => ({
+  itemId,
+  kind,
+  name,
+  reference: `${itemId}@${blob}`,
+});
 const module = (itemId: string, blob: string, release: string | null): OntologyModule => ({
   reference: `${itemId}@${blob}`,
   itemId,
@@ -29,7 +34,9 @@ describe("what a version holds against the version before (issue #247)", () => {
       ["removed", "dock"],
     ]);
     // compares nothing for a version with none listed before it.
-    expect(compareVersions([item("quay", "workflow", "a")], null)).toEqual([{ change: "unchanged", current: item("quay", "workflow", "a"), previous: null }]);
+    expect(compareVersions([item("quay", "workflow", "a")], null)).toEqual([
+      { change: "unchanged", current: item("quay", "workflow", "a"), previous: null },
+    ]);
   });
 
   it("lists changed items without the modules, which the overview compares on their own", () => {
@@ -42,7 +49,10 @@ describe("what a version holds against the version before (issue #247)", () => {
 
   it("shows a module's release as moved only when its own file names another one", () => {
     const [moved] = compareVersions([module("harbour-core", "b", "0.8.1")], [module("harbour-core", "a", "0.8.0")]);
-    const [edited] = compareVersions([module("harbour-extension", "b", "1.0.0")], [module("harbour-extension", "a", "1.0.0")]);
+    const [edited] = compareVersions(
+      [module("harbour-extension", "b", "1.0.0")],
+      [module("harbour-extension", "a", "1.0.0")],
+    );
 
     expect(moved !== undefined && releaseMoved(moved)).toBe(true);
     expect(edited !== undefined && releaseMoved(edited)).toBe(false);
@@ -51,10 +61,23 @@ describe("what a version holds against the version before (issue #247)", () => {
   it("marks a module changed when only its pin moved to another upstream commit", () => {
     const pinned = (commit: string): OntologyModule => ({
       ...module("harbour-core", "a", "0.8.0"),
-      upstream: { repository: "https://example.invalid/harbour/ontology", commit, path: "src/core.ttl", licence: null, modified: false, shareable: true, permission: null, fileLink: null },
+      upstream: {
+        repository: "https://example.invalid/harbour/ontology",
+        commit,
+        path: "src/core.ttl",
+        licence: null,
+        modified: false,
+        shareable: true,
+        permission: null,
+        fileLink: null,
+      },
     });
 
-    expect(compareModules([pinned("2".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual(["changed"]);
-    expect(compareModules([pinned("1".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual(["unchanged"]);
+    expect(compareModules([pinned("2".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual([
+      "changed",
+    ]);
+    expect(compareModules([pinned("1".repeat(40))], [pinned("1".repeat(40))]).map(({ change }) => change)).toEqual([
+      "unchanged",
+    ]);
   });
 });

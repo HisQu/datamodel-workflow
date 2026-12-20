@@ -9,10 +9,19 @@ import OlderPins from "./OlderPins";
 /** #282: an open change lists the items that still run an older version of what it changes, and whoever may edit it
  * moves them on the head they read. Fictional data only. */
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { names?: string }) => `${key}${values?.names === undefined ? "" : ` ${values.names}`}` }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { names?: string }) => `${key}${values?.names === undefined ? "" : ` ${values.names}`}`,
+  }),
+}));
 vi.mock("../../../api/content/changeSetsApi", () => ({ readChangeSetDependents: vi.fn(), commitItemEdits: vi.fn() }));
 
-const EDIT: ItemEdit = { operation: "replace", item_id: "step", based_on: "old", content: { kind: "prompt", name: "Fictional", text: "Say it." } };
+const EDIT: ItemEdit = {
+  operation: "replace",
+  item_id: "step",
+  based_on: "old",
+  content: { kind: "prompt", name: "Fictional", text: "Say it." },
+};
 
 let host: HTMLDivElement;
 let root: Root;
@@ -23,7 +32,9 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   host.remove();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -43,8 +54,12 @@ it("names the items that still run an older version and moves them on the head i
   vi.mocked(commitItemEdits).mockResolvedValue(undefined);
   await show(["Extract the entry", "Extraction with the profile"], true, onChanged);
 
-  expect(host.textContent).toContain("reviews.firstLines.dependents.olderPins Extract the entry, Extraction with the profile");
-  const button = [...host.querySelectorAll("button")].find((element) => element.textContent === "reviews.firstLines.dependents.moveOlderPins");
+  expect(host.textContent).toContain(
+    "reviews.firstLines.dependents.olderPins Extract the entry, Extraction with the profile",
+  );
+  const button = [...host.querySelectorAll("button")].find(
+    (element) => element.textContent === "reviews.firstLines.dependents.moveOlderPins",
+  );
   expect(button).toBeDefined();
   await act(async () => {
     button?.click();

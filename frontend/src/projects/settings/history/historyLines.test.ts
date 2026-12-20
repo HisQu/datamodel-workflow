@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 import type { PermissionEvent } from "../../../api/permissionHistoryApi";
 import { historyLines, type HistoryLine } from "./historyLines";
 
-const shape = (lines: readonly HistoryLine[]) => lines.map((line) => (line.itemKinds === null ? "event" : "kindCurations"));
+const shape = (lines: readonly HistoryLine[]) =>
+  lines.map((line) => (line.itemKinds === null ? "event" : "kindCurations"));
 
 const CORA = { userId: "cora", displayName: "Cora Fictional" };
 const BEN = { userId: "ben", displayName: "Ben Fictional" };
 
-function event(id: string, change: PermissionEvent["change"], at: string, overrides: Partial<PermissionEvent> = {}): PermissionEvent {
+function event(
+  id: string,
+  change: PermissionEvent["change"],
+  at: string,
+  overrides: Partial<PermissionEvent> = {},
+): PermissionEvent {
   return {
     eventId: id,
     change,

@@ -9,7 +9,10 @@ import { useProjectName } from "../../../projects/projectContext";
  * server's where it gave one, so a member of the pinning project sees it too; `null` asks the
  * person's projects list.
  */
-export type ItemHome = { readonly kind: "project" } | { readonly kind: "basis" } | { readonly kind: "library"; readonly projectId: string; readonly name: string | null };
+export type ItemHome =
+  | { readonly kind: "project" }
+  | { readonly kind: "basis" }
+  | { readonly kind: "library"; readonly projectId: string; readonly name: string | null };
 
 /** The home of a listed item: the server names its library project and whether that is the DMW basis. */
 export function itemHomeOf(listed: { readonly library: string | null; readonly fromBasis: boolean }): ItemHome {
@@ -20,7 +23,9 @@ export function itemHomeOf(listed: { readonly library: string | null; readonly f
 /** The home of an item the server read, as the project `shownIn` sees it. */
 export function itemHomeOfHolder(holder: ItemHolder, shownIn: string): ItemHome {
   if (holder.basis) return { kind: "basis" };
-  return holder.projectId === shownIn ? { kind: "project" } : { kind: "library", projectId: holder.projectId, name: holder.projectName };
+  return holder.projectId === shownIn
+    ? { kind: "project" }
+    : { kind: "library", projectId: holder.projectId, name: holder.projectName };
 }
 
 /** The one wording of a home, in every list, picker and page. */

@@ -10,26 +10,47 @@ const CAPPED = {
   content_version: "01a00000-0000-7000-8000-000000000001@" + "b".repeat(40),
   status: "fail",
   members: [
-    { extraction: "01a00000-0000-7000-8000-000000000002#7", written_against: null, status: "fail", terms: "pass", shapes: "fail", problems: [{ statement: null, reason: "Shapes violation: A person needs a name." }] },
-    { extraction: "01a00000-0000-7000-8000-000000000002#17", written_against: null, status: "not_determined", terms: "pass", shapes: "not_determined", problems: [] },
+    {
+      extraction: "01a00000-0000-7000-8000-000000000002#7",
+      written_against: null,
+      status: "fail",
+      terms: "pass",
+      shapes: "fail",
+      problems: [{ statement: null, reason: "Shapes violation: A person needs a name." }],
+    },
+    {
+      extraction: "01a00000-0000-7000-8000-000000000002#17",
+      written_against: null,
+      status: "not_determined",
+      terms: "pass",
+      shapes: "not_determined",
+      problems: [],
+    },
   ],
   shapes: {
     engine: "fictional engine",
     asserted_triple_count: 800,
     inferred_triple_count: null,
-    results: [{
-      check_id: "01a00000-0000-7000-8000-000000000003@" + "c".repeat(40), kind: "shapes", status: "fail",
-      summary: "400 violations of the shapes.", finding_count: 400,
-      findings: Array.from({ length: 100 }, () => ({ message: "A person needs a name." })),
-    }],
+    results: [
+      {
+        check_id: "01a00000-0000-7000-8000-000000000003@" + "c".repeat(40),
+        kind: "shapes",
+        status: "fail",
+        summary: "400 violations of the shapes.",
+        finding_count: 400,
+        findings: Array.from({ length: 100 }, () => ({ message: "A person needs a name." })),
+      },
+    ],
   },
   consistency: { engine: "fictional engine", asserted_triple_count: 800, inferred_triple_count: 900, results: [] },
   attribution_complete: false,
   shortened: false,
 };
 
-const rendered = () => renderToStaticMarkup(createElement(ReleaseChecksPanel, { checks: readReleaseChecks(CAPPED) }))
-  .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const rendered = () =>
+  renderToStaticMarkup(createElement(ReleaseChecksPanel, { checks: readReleaseChecks(CAPPED) }))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");

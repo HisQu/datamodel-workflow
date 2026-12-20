@@ -16,8 +16,13 @@ export default function ShownCorporaChoice({ corpora }: { corpora: readonly Corp
     <FieldGroup legend={t("sources.corpus.shown")} className="px-1">
       {corpora.map((corpus) => (
         <OptionLabel key={corpus.corpusId} size="small">
-          <input type="checkbox" checked={!hiddenCorpusIds.has(corpus.corpusId)}
-            onChange={(event) => { showCorpus(corpus.corpusId, event.target.checked); }} />
+          <input
+            type="checkbox"
+            checked={!hiddenCorpusIds.has(corpus.corpusId)}
+            onChange={(event) => {
+              showCorpus(corpus.corpusId, event.target.checked);
+            }}
+          />
           <span className="truncate">{corpus.name}</span>
         </OptionLabel>
       ))}

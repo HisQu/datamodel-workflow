@@ -36,7 +36,9 @@ function termCardsAt(projectId: string, commit: string): Promise<TermCards> {
   if (cards === undefined) {
     cards = listOntologyTerms(projectId, commit, null).then(termCardsOf);
     // A failed read is tried again by the next page that asks.
-    cards.catch(() => { read.delete(key); });
+    cards.catch(() => {
+      read.delete(key);
+    });
     read.set(key, cards);
   }
   return cards;
@@ -59,10 +61,16 @@ export function useProjectTermCards(projectId: string | null, commit: string | n
     if (projectId === null || commit === null) return;
     let current = true;
     termCardsAt(projectId, commit).then(
-      (cards) => { if (current) setLoaded({ key: `${projectId} ${commit}`, cards }); },
-      () => { /* The term's own name stands in (the neutral fallback, F102 CP-02). */ },
+      (cards) => {
+        if (current) setLoaded({ key: `${projectId} ${commit}`, cards });
+      },
+      () => {
+        /* The term's own name stands in (the neutral fallback, F102 CP-02). */
+      },
     );
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [projectId, commit]);
   return loaded !== null && loaded.key === key ? loaded.cards : null;
 }
@@ -73,10 +81,15 @@ export function useProjectTermCards(projectId: string | null, commit: string | n
  * `null` for a version whose terms could not be read, as without a project (the neutral fallback);
  * one still loading is missing.
  */
-export function useTermCardsByCommit(projectId: string | null, commits: readonly string[]): ReadonlyMap<string, TermCards | null> {
+export function useTermCardsByCommit(
+  projectId: string | null,
+  commits: readonly string[],
+): ReadonlyMap<string, TermCards | null> {
   const versions = [...new Set(commits)].join(" ");
   const key = `${projectId ?? ""} ${versions}`;
-  const [loaded, setLoaded] = useState<{ readonly key: string; readonly cards: ReadonlyMap<string, TermCards | null> }>({ key: "", cards: new Map() });
+  const [loaded, setLoaded] = useState<{ readonly key: string; readonly cards: ReadonlyMap<string, TermCards | null> }>(
+    { key: "", cards: new Map() },
+  );
   useEffect(() => {
     const [project = "", ...wanted] = key.split(" ");
     if (project === "") return;
@@ -86,10 +99,29 @@ export function useTermCardsByCommit(projectId: string | null, commits: readonly
       found.set(commit, cards);
       if (current) setLoaded({ key, cards: new Map(found) });
     };
-    for (const commit of wanted.filter((each) => each !== "")) termCardsAt(project, commit).then((cards) => { settle(commit, cards); }, () => { settle(commit, null); });
-    return () => { current = false; };
+    for (const commit of wanted.filter((each) => each !== ""))
+      termCardsAt(project, commit).then(
+        (cards) => {
+          settle(commit, cards);
+        },
+        () => {
+          settle(commit, null);
+        },
+      );
+    return () => {
+      current = false;
+    };
   }, [key]);
-  const unreadable = useMemo(() => new Map(versions.split(" ").filter((each) => each !== "").map((commit) => [commit, null] as const)), [versions]);
+  const unreadable = useMemo(
+    () =>
+      new Map(
+        versions
+          .split(" ")
+          .filter((each) => each !== "")
+          .map((commit) => [commit, null] as const),
+      ),
+    [versions],
+  );
   if (projectId === null) return unreadable;
   return loaded.key === key ? loaded.cards : NO_TERM_CARDS;
 }
@@ -98,7 +130,11 @@ const NO_TERM_CARDS: ReadonlyMap<string, TermCards | null> = new Map();
 
 /** A term's name: its label in the reader's language from the data model, else the end of its IRI. */
 /** `cards` need only name their terms: the shared regest view hands its own (`vendor/regest-view`). */
-export function termName(iri: string, cards: ReadonlyMap<string, Pick<TermCard, "labels">> | null, language: string): string {
+export function termName(
+  iri: string,
+  cards: ReadonlyMap<string, Pick<TermCard, "labels">> | null,
+  language: string,
+): string {
   const labels = cards?.get(iri)?.labels ?? [];
   return orderedLabels(labels, language)[0]?.value ?? iriLocalName(iri);
 }

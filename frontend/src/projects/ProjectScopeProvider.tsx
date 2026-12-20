@@ -24,20 +24,26 @@ interface ProjectScopeProviderProps {
  */
 export default function ProjectScopeProvider({ projectId, outOfReach, children }: ProjectScopeProviderProps) {
   const list = useProjectList();
-  const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged, projectRefused, readOverview } = list;
+  const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged, projectRefused, readOverview } =
+    list;
   const revision = projectId === null ? 0 : decisionsRevision(projectId);
   const seenRevision = useRef(revision);
   // One read for every scope of the project in the window (the top bar's and its tabs').
   const loadProject = useCallback(
-    (signal: AbortSignal): Promise<ProjectOverview | null> => (projectId === null ? noProject() : readOverview(projectId, seenRevision.current, signal)),
+    (signal: AbortSignal): Promise<ProjectOverview | null> =>
+      projectId === null ? noProject() : readOverview(projectId, seenRevision.current, signal),
     [projectId, readOverview],
   );
   const { state, refresh } = useLoad(loadProject);
   // The server's own answer wins over a list read before access ended: the project is gone, or no longer the person's.
-  const refused = state.status === "failed" && (isProblemWithCode(state.error, "resource_not_found") || isProblemWithCode(state.error, "permission_denied"));
+  const refused =
+    state.status === "failed" &&
+    (isProblemWithCode(state.error, "resource_not_found") || isProblemWithCode(state.error, "permission_denied"));
   const reach = refused ? "outOfReach" : projectReach(list, projectId);
   // The window's one verdict: no chip, title or chooser names it any longer.
-  useEffect(() => { if (refused && projectId !== null) projectRefused(projectId); }, [refused, projectId, projectRefused]);
+  useEffect(() => {
+    if (refused && projectId !== null) projectRefused(projectId);
+  }, [refused, projectId, projectRefused]);
   // Who may do what changed in this project, here or in another tab: read it again, keeping the current meanwhile.
   useEffect(() => {
     if (revision === seenRevision.current) return;
@@ -45,21 +51,40 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
     refresh();
   }, [revision, refresh]);
 
-  const refreshSelectedProject = useCallback(() => { if (projectId !== null) decisionsChanged(projectId); }, [projectId, decisionsChanged]);
+  const refreshSelectedProject = useCallback(() => {
+    if (projectId !== null) decisionsChanged(projectId);
+  }, [projectId, decisionsChanged]);
   const value = useMemo<ProjectContextValue>(() => {
     let selectedProject: ProjectContextValue["selectedProject"] = null;
     if (projectId !== null) {
-      selectedProject = state.status !== "loaded" ? state : state.value === null ? null : { status: "loaded", value: state.value };
+      selectedProject =
+        state.status !== "loaded" ? state : state.value === null ? null : { status: "loaded", value: state.value };
     }
-    return { projects, selectedProjectId: projectId, selectedProject, mayChoose, reloadProjects, refreshSelectedProject };
+    return {
+      projects,
+      selectedProjectId: projectId,
+      selectedProject,
+      mayChoose,
+      reloadProjects,
+      refreshSelectedProject,
+    };
   }, [projects, projectId, state, mayChoose, reloadProjects, refreshSelectedProject]);
 
-  return <ProjectContext.Provider value={value}>{reach === "outOfReach" && outOfReach !== null ? outOfReach : children}</ProjectContext.Provider>;
+  return (
+    <ProjectContext.Provider value={value}>
+      {reach === "outOfReach" && outOfReach !== null ? outOfReach : children}
+    </ProjectContext.Provider>
+  );
 }
 
 /** Whether the person can open `projectId`, by the projects they can see. */
-function projectReach(list: Pick<ReturnType<typeof useProjectList>, "projects" | "mayChoose">, projectId: string | null): ProjectReach {
+function projectReach(
+  list: Pick<ReturnType<typeof useProjectList>, "projects" | "mayChoose">,
+  projectId: string | null,
+): ProjectReach {
   if (projectId === null) return "open";
   if (list.projects.status !== "loaded") return "unknown";
-  return list.projects.value.some((project) => project.projectId === projectId && list.mayChoose(project)) ? "open" : "outOfReach";
+  return list.projects.value.some((project) => project.projectId === projectId && list.mayChoose(project))
+    ? "open"
+    : "outOfReach";
 }

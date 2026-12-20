@@ -22,10 +22,18 @@ export default function CopyButton({ value, children, variant = "secondary", siz
   const outcome = status === "idle" ? "" : t(`common.copyReference.${status}`);
   return (
     <>
-      <AppButton variant={variant} size={size} onClick={() => { copy(value); }}>
+      <AppButton
+        variant={variant}
+        size={size}
+        onClick={() => {
+          copy(value);
+        }}
+      >
         {outcome === "" ? children : outcome}
       </AppButton>
-      <span className="sr-only" aria-live="polite">{outcome}</span>
+      <span className="sr-only" aria-live="polite">
+        {outcome}
+      </span>
     </>
   );
 }

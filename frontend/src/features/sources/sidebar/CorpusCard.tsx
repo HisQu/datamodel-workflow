@@ -43,9 +43,14 @@ export default function CorpusCard({ corpus, documentCount, order, onOrderChange
           aria-expanded={unfolded}
           aria-controls={detailsId}
           className="h-6 w-6 shrink-0 p-1"
-          onClick={() => { setUnfolded(!unfolded); }}
+          onClick={() => {
+            setUnfolded(!unfolded);
+          }}
         >
-          <ChevronDownIcon className={classNames("h-4 w-4 transition-transform", !unfolded && "-rotate-90")} aria-hidden="true" />
+          <ChevronDownIcon
+            className={classNames("h-4 w-4 transition-transform", !unfolded && "-rotate-90")}
+            aria-hidden="true"
+          />
         </IconButton>
       </div>
       {unfolded ? (
@@ -69,7 +74,13 @@ function ShortKeysChoice() {
   const keyForm = useKeyForm();
   return (
     <OptionLabel size="small">
-      <input type="checkbox" checked={keyForm === "short"} onChange={(event) => { setKeyForm(event.target.checked ? "short" : "full"); }} />
+      <input
+        type="checkbox"
+        checked={keyForm === "short"}
+        onChange={(event) => {
+          setKeyForm(event.target.checked ? "short" : "full");
+        }}
+      />
       {t("sources.corpus.shortKeys")}
     </OptionLabel>
   );
@@ -84,7 +95,10 @@ function LatestCorpusVersion({ corpus }: { corpus: CorpusSummary }) {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId ?? "";
   const reference = formatCollectionVersionRef(corpus.latestVersion);
-  const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: projectId === "" ? [] : [reference] });
+  const labels = useVersionLabels(projectId, {
+    itemVersions: [],
+    collectionVersions: projectId === "" ? [] : [reference],
+  });
   const label = labelOf(labels, reference);
   return (
     <p className="flex items-center gap-1">

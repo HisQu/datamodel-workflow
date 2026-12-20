@@ -14,9 +14,29 @@ beforeEach(async () => {
 
 const finding = termUsedFinding("example", "conflict");
 const reliesOn = (terms: readonly { iri: string; renamedTo: string | null }[]): ConflictRow =>
-  ({ kind: "item_relies_on", level: "conflict", item: finding.item, terms, changeKinds: ["removed"], via: [] }) as unknown as ConflictRow;
+  ({
+    kind: "item_relies_on",
+    level: "conflict",
+    item: finding.item,
+    terms,
+    changeKinds: ["removed"],
+    via: [],
+  }) as unknown as ConflictRow;
 const text = (row: ConflictRow, labels: Readonly<Record<string, string>>) =>
-  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ConflictRowView, { row, labels, changedItemIds: new Set<string>(), onFocusItem: () => undefined }))))
+  renderToStaticMarkup(
+    withWorkspace(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(ConflictRowView, {
+          row,
+          labels,
+          changedItemIds: new Set<string>(),
+          onFocusItem: () => undefined,
+        }),
+      ),
+    ),
+  )
     .replace(/<[^>]+>/gu, " ")
     .replace(/\s+/gu, " ");
 

@@ -25,19 +25,25 @@ interface ReadChoices {
  * owner. A list that can't be read leaves its labels named by their keys; a term without a label,
  * or until the model's terms arrive, is named by the end of its IRI.
  */
-export function useAttachedChoices(projectId: string): { readonly state: LoadState<AttachedFilterChoices>; readonly reload: () => void } {
+export function useAttachedChoices(projectId: string): {
+  readonly state: LoadState<AttachedFilterChoices>;
+  readonly reload: () => void;
+} {
   const { i18n } = useTranslation();
-  const load = useCallback(async (signal: AbortSignal): Promise<ReadChoices> => {
-    const choices = await readAttachedChoices(projectId, signal);
-    const lists = [...new Set(choices.labels.map((label) => label.labelList))];
-    const read = await Promise.all(lists.map((list) => readAuthoredItem(list, signal).catch(() => null)));
-    const labelNames = new Map<string, string>();
-    for (const item of read) {
-      if (item?.content?.kind !== "label_list") continue;
-      for (const label of item.content.definition.labels) labelNames.set(`${item.itemId}#${label.key}`, label.name);
-    }
-    return { choices, labelNames };
-  }, [projectId]);
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<ReadChoices> => {
+      const choices = await readAttachedChoices(projectId, signal);
+      const lists = [...new Set(choices.labels.map((label) => label.labelList))];
+      const read = await Promise.all(lists.map((list) => readAuthoredItem(list, signal).catch(() => null)));
+      const labelNames = new Map<string, string>();
+      for (const item of read) {
+        if (item?.content?.kind !== "label_list") continue;
+        for (const label of item.content.definition.labels) labelNames.set(`${item.itemId}#${label.key}`, label.name);
+      }
+      return { choices, labelNames };
+    },
+    [projectId],
+  );
   const { state, reload } = useLoad(load);
   const read = state.status === "loaded" ? state.value : null;
   const cards = useProjectTermCards(projectId, read?.choices.termsNamedAt?.commit ?? null);

@@ -20,7 +20,10 @@ beforeEach(async () => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -40,20 +43,32 @@ function shown(): { label: string; explanation: string } {
 // that it got no answer in time: not "checking" for ever or the last verdict, never an unreachable
 // server, and never one known to run, since a large import may hold a healthy one.
 it("says a readiness check that gets no answer before the next check got no answer in time, in English and German", async () => {
-  vi.mocked(readServerReadiness).mockImplementation((signal) => new Promise((_resolve, reject) => {
-    signal?.addEventListener("abort", () => { reject(new DOMException("Aborted", "AbortError")); });
-  }));
-  await act(async () => { root.render(createElement(ConnectionIndicator)); await Promise.resolve(); });
+  vi.mocked(readServerReadiness).mockImplementation(
+    (signal) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      }),
+  );
+  await act(async () => {
+    root.render(createElement(ConnectionIndicator));
+    await Promise.resolve();
+  });
   expect(shown().label).toContain("Checking");
 
-  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(30_000);
+  });
 
   const english = shown();
   expect(english.label).toContain("No answer in time");
   expect(english.explanation).toBe(
     "DMW's check of the server got no answer in time. The server may be busy, for example with a large import, or out of reach; DMW keeps checking. If this goes on, please report it.",
   );
-  await act(async () => { await i18n.changeLanguage("de"); });
+  await act(async () => {
+    await i18n.changeLanguage("de");
+  });
   const german = shown();
   expect(german.label).toContain("Keine rechtzeitige Antwort");
   expect(german.explanation).toBe(

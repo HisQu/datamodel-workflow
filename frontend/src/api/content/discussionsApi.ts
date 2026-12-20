@@ -1,7 +1,15 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { browserApiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  readStringRecord,
+} from "../http/jsonDecoding";
 
 /**
  * Comments and issues on any item (FR-VERSION-6, `docs/components/reviews.md` R-7). A
@@ -103,7 +111,11 @@ function readDiscussion(value: unknown): Discussion {
 
 const projectPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}`;
 
-export function getDiscussion(projectId: string, subject: DiscussionSubject, signal?: AbortSignal): Promise<Discussion> {
+export function getDiscussion(
+  projectId: string,
+  subject: DiscussionSubject,
+  signal?: AbortSignal,
+): Promise<Discussion> {
   return requestJson({
     method: "GET",
     path: withQuery(`${projectPath(projectId)}/discussion`, { subject_kind: subject.kind, subject: subject.value }),

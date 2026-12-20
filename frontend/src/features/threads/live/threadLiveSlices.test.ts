@@ -14,7 +14,9 @@ function openClient() {
   const listeners = new Map<string, ((event: unknown) => void)[]>();
   const socket = {
     readyState: 0,
-    addEventListener: (type: string, listener: (event: unknown) => void) => { listeners.set(type, [...(listeners.get(type) ?? []), listener]); },
+    addEventListener: (type: string, listener: (event: unknown) => void) => {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    },
     close: () => undefined,
     send: () => undefined,
   };
@@ -30,11 +32,20 @@ function openClient() {
   });
   client.watch(RUN, 0);
   fire("open");
-  return { client, receive: (message: TurnProgressMessage) => { fire("message", JSON.stringify(message)); } };
+  return {
+    client,
+    receive: (message: TurnProgressMessage) => {
+      fire("message", JSON.stringify(message));
+    },
+  };
 }
 
 const work = (turnId: string, sequence: number, done: number): TurnProgressMessage => ({
-  type: "turn_progress", thread_id: RUN, turn_id: turnId, progress_sequence: sequence, events: [{ kind: "work_progress", done, total: 70 }],
+  type: "turn_progress",
+  thread_id: RUN,
+  turn_id: turnId,
+  progress_sequence: sequence,
+  events: [{ kind: "work_progress", done, total: 70 }],
 });
 
 it("keeps the entries and the run facts when a turn's progress moves", () => {

@@ -45,7 +45,27 @@ const FISCAL_YEAR: TypeLineage = {
 };
 
 function planned(changes: Partial<PlannedInput>): PlannedInput {
-  return { name: "report", label: "Report", description: "", accepts: [ref(`${EX}AnnualReport`)], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: false, takesItem: false, takesAnnotationSet: false, lineages: [ANNUAL_REPORT], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, ...changes };
+  return {
+    name: "report",
+    label: "Report",
+    description: "",
+    accepts: [ref(`${EX}AnnualReport`)],
+    required: true,
+    source: "missing",
+    value: null,
+    default: null,
+    wiredFrom: null,
+    made: null,
+    takesValue: false,
+    takesItem: false,
+    takesAnnotationSet: false,
+    lineages: [ANNUAL_REPORT],
+    itemKinds: [],
+    asksPerson: false,
+    asksEntry: false,
+    domain: OPEN_DOMAIN,
+    ...changes,
+  };
 }
 
 let container: HTMLDivElement;
@@ -60,7 +80,9 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -78,7 +100,15 @@ describe("parent-type views (ADR-0032 D8)", () => {
 
   it("enters a fiscal year, a subtype of xsd:integer, in a whole-number field", () => {
     act(() => {
-      root.render(createElement(ValueEditor, { label: "Year", accepts: [ref(`${EX}FiscalYear`)], lineages: [FISCAL_YEAR], value: 2025, onChange: () => undefined }));
+      root.render(
+        createElement(ValueEditor, {
+          label: "Year",
+          accepts: [ref(`${EX}FiscalYear`)],
+          lineages: [FISCAL_YEAR],
+          value: 2025,
+          onChange: () => undefined,
+        }),
+      );
     });
     const field = container.querySelector("input");
     expect(field?.type).toBe("number");
@@ -87,7 +117,14 @@ describe("parent-type views (ADR-0032 D8)", () => {
 
   it("enters a type with no view in one line that wraps, as text", () => {
     act(() => {
-      root.render(createElement(ValueEditor, { label: "Note", accepts: [ref(`${EX}Unknown`)], value: "x", onChange: () => undefined }));
+      root.render(
+        createElement(ValueEditor, {
+          label: "Note",
+          accepts: [ref(`${EX}Unknown`)],
+          value: "x",
+          onChange: () => undefined,
+        }),
+      );
     });
     const field = container.querySelector("textarea");
     expect(field?.value).toBe("x");
@@ -95,7 +132,17 @@ describe("parent-type views (ADR-0032 D8)", () => {
   });
 
   it("keeps a Workflow's lifecycle, declared inputs and purpose, which the graph editor does not edit", () => {
-    const declared = [{ name: "subject", accepts: [{ type: `${EX}AnnualReport` }], required: true, default: null, label: "Subject", description: "", destination: "read.subject" }];
+    const declared = [
+      {
+        name: "subject",
+        accepts: [{ type: `${EX}AnnualReport` }],
+        required: true,
+        default: null,
+        label: "Subject",
+        description: "",
+        destination: "read.subject",
+      },
+    ];
     const content = decodeWorkflowContent({
       kind: "workflow",
       name: "Fictional review",

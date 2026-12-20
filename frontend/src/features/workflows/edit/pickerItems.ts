@@ -29,34 +29,55 @@ export interface PickerItems {
   readonly workflows: readonly PickerWorkflow[];
 }
 
-export async function loadPickerItems(projectId: string, userId: string | null, signal: AbortSignal): Promise<PickerItems> {
+export async function loadPickerItems(
+  projectId: string,
+  userId: string | null,
+  signal: AbortSignal,
+): Promise<PickerItems> {
   const [steps, workflows, open, sentBack] = await Promise.all([
     listSteps(projectId, null, null, signal),
     listWorkflows(projectId, null, signal),
     listChangeSets(projectId, "open", signal),
     listChangeSets(projectId, "sent_back", signal),
   ]);
-  const latest = new Set([...steps.steps.map((step) => step.reference), ...workflows.workflows.map((workflow) => workflow.reference)]);
+  const latest = new Set([
+    ...steps.steps.map((step) => step.reference),
+    ...workflows.workflows.map((workflow) => workflow.reference),
+  ]);
   const own = [...open, ...sentBack].filter((changeSet) => changeSet.openedBy === userId);
   const proposed = await Promise.all(
     own.map(async (changeSet) => {
       const { head, edited } = await readChangeSetEdits(changeSet.changeSetId, signal);
-      const [stepsThere, workflowsThere] = await Promise.all([listSteps(projectId, head, null, signal), listWorkflows(projectId, head, signal)]);
+      const [stepsThere, workflowsThere] = await Promise.all([
+        listSteps(projectId, head, null, signal),
+        listWorkflows(projectId, head, signal),
+      ]);
       const proposedIn = { changeSetId: changeSet.changeSetId, title: changeSet.title };
       const its = (reference: string) => edited.has(reference) && !latest.has(reference);
       return {
         steps: stepsThere.steps.filter((step) => its(step.reference)).map((step) => ({ ...step, proposedIn })),
-        workflows: workflowsThere.workflows.filter((workflow) => its(workflow.reference)).map((workflow) => ({ ...workflow, proposedIn })),
+        workflows: workflowsThere.workflows
+          .filter((workflow) => its(workflow.reference))
+          .map((workflow) => ({ ...workflow, proposedIn })),
       };
     }),
   );
   return {
-    steps: [...steps.steps.map((step) => ({ ...step, proposedIn: null })), ...proposed.flatMap((change) => change.steps)],
-    workflows: [...workflows.workflows.map((workflow) => ({ ...workflow, proposedIn: null })), ...proposed.flatMap((change) => change.workflows)],
+    steps: [
+      ...steps.steps.map((step) => ({ ...step, proposedIn: null })),
+      ...proposed.flatMap((change) => change.steps),
+    ],
+    workflows: [
+      ...workflows.workflows.map((workflow) => ({ ...workflow, proposedIn: null })),
+      ...proposed.flatMap((change) => change.workflows),
+    ],
   };
 }
 
-export function usePickerItems(projectId: string): { readonly state: LoadState<PickerItems>; readonly reload: () => void } {
+export function usePickerItems(projectId: string): {
+  readonly state: LoadState<PickerItems>;
+  readonly reload: () => void;
+} {
   const { session } = useSession();
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback((signal: AbortSignal) => loadPickerItems(projectId, userId, signal), [projectId, userId]);

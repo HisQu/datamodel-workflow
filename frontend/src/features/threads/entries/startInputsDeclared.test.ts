@@ -12,11 +12,24 @@ const STARTED_WITH = `${ITEM}@${"1".repeat(40)}`;
 const NEWER = `${ITEM}@${"2".repeat(40)}`;
 
 const listed = (reference: string, label: string): WorkflowSummary =>
-  ({ reference, inputs: [{ name: "intent", destination: "propose.intent", label, accepts: [{ type: literalType("string") }], required: true }] }) as unknown as WorkflowSummary;
+  ({
+    reference,
+    inputs: [
+      {
+        name: "intent",
+        destination: "propose.intent",
+        label,
+        accepts: [{ type: literalType("string") }],
+        required: true,
+      },
+    ],
+  }) as unknown as WorkflowSummary;
 
 it("labels a start's text by the Workflow version the start named", () => {
   const declared = startInputsDeclared([listed(STARTED_WITH, "Forschungsanliegen")], STARTED_WITH);
-  expect(startTextInputs({ "propose.intent": "Which persons…" }, declared)).toEqual([{ destination: "propose.intent", label: "Forschungsanliegen", text: "Which persons…" }]);
+  expect(startTextInputs({ "propose.intent": "Which persons…" }, declared)).toEqual([
+    { destination: "propose.intent", label: "Forschungsanliegen", text: "Which persons…" },
+  ]);
 });
 
 it("never labels a start by another version of its Workflow, such as a fork's newer one", () => {
@@ -28,11 +41,20 @@ it("never labels a start by another version of its Workflow, such as a fork's ne
 it("adds the text a person gave a later step's own input at the start, under that input's label", () => {
   const declared = startInputsDeclared([listed(STARTED_WITH, "Forschungsanliegen")], STARTED_WITH);
   const stepInput = (destination: string) =>
-    destination === "review.notes" ? { label: "Hinweise für die Prüfung", accepts: [{ type: literalType("string") }] }
-    : destination === "review.limit" ? { label: "Höchstzahl", accepts: [{ type: literalType("integer") }] }
-    : null;
+    destination === "review.notes"
+      ? { label: "Hinweise für die Prüfung", accepts: [{ type: literalType("string") }] }
+      : destination === "review.limit"
+        ? { label: "Höchstzahl", accepts: [{ type: literalType("integer") }] }
+        : null;
 
-  const said = startTextInputs({ "review.notes": "Check the dates.", "propose.intent": "Which persons…", "review.limit": 3, "review.other": "?" }, declared, stepInput);
+  const said = startTextInputs(
+    { "review.notes": "Check the dates.", "propose.intent": "Which persons…", "review.limit": 3, "review.other": "?" },
+    declared,
+    stepInput,
+  );
 
-  expect(said.map((input) => [input.label, input.text])).toEqual([["Forschungsanliegen", "Which persons…"], ["Hinweise für die Prüfung", "Check the dates."]]);
+  expect(said.map((input) => [input.label, input.text])).toEqual([
+    ["Forschungsanliegen", "Which persons…"],
+    ["Hinweise für die Prüfung", "Check the dates."],
+  ]);
 });

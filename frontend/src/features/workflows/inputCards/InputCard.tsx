@@ -25,7 +25,15 @@ interface InputCardProps {
  * when it names an item, and its value below. The Workflow graph draws the same facts on its
  * own fixed-size cards (`nodeText`).
  */
-export default function InputCard({ title, facts, need = null, description, onEdit, className, children }: InputCardProps) {
+export default function InputCard({
+  title,
+  facts,
+  need = null,
+  description,
+  onEdit,
+  className,
+  children,
+}: InputCardProps) {
   const { t } = useTranslation();
   const meta = inputCardMeta(facts, t);
   const { edit } = facts;

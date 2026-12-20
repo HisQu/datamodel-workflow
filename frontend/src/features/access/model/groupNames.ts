@@ -20,12 +20,22 @@ export interface GroupNamer {
 }
 
 /** Names from a scope's list, with any further groups a panel names. */
-export function groupNamer(t: TFunction, list: AccessList, more: ReadonlyMap<string, NamedGroup> = new Map()): GroupNamer {
-  const systems = new Map(list.groups.flatMap((group) => (group.system === null ? [] : [[group.groupId, group.system] as const])));
+export function groupNamer(
+  t: TFunction,
+  list: AccessList,
+  more: ReadonlyMap<string, NamedGroup> = new Map(),
+): GroupNamer {
+  const systems = new Map(
+    list.groups.flatMap((group) => (group.system === null ? [] : [[group.groupId, group.system] as const])),
+  );
   const name = (groupId: string, served?: string) => {
     const system = systems.get(groupId);
     if (system !== undefined) return systemGroupName(t, system);
-    return list.namedGroups.get(groupId)?.name ?? more.get(groupId)?.name ?? (served === undefined || served === "" ? t("access.removedGroup") : served);
+    return (
+      list.namedGroups.get(groupId)?.name ??
+      more.get(groupId)?.name ??
+      (served === undefined || served === "" ? t("access.removedGroup") : served)
+    );
   };
   const recorded = (groupId: string, then: string) => {
     const system = systems.get(groupId);

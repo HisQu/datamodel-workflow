@@ -23,20 +23,34 @@ export function slicePath(commit: string, address: SliceAddress): string {
 /** The IRIs of a `term_cards` value; empty for any other. */
 export function termCardIris(value: unknown): readonly string[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((card: unknown) => (typeof card === "object" && card !== null && "iri" in card && typeof card.iri === "string" ? [card.iri] : []));
+  return value.flatMap((card: unknown) =>
+    typeof card === "object" && card !== null && "iri" in card && typeof card.iri === "string" ? [card.iri] : [],
+  );
 }
 
 /**
  * The slice's terms and the newest change set proposed after it, with the head it was
  * proposed at, from the entries that follow the slice. Pure.
  */
-export function sliceOfEntries(address: SliceAddress, entries: readonly ThreadEntry[]): Pick<SliceLens, "iris" | "proposed"> | null {
+export function sliceOfEntries(
+  address: SliceAddress,
+  entries: readonly ThreadEntry[],
+): Pick<SliceLens, "iris" | "proposed"> | null {
   const slice = entries.find((entry) => entry.number === address.entry);
   const payload = slice?.payload;
-  if (payload?.kind !== "step_output" || payload.output.output_kind !== "value" || payload.output.value_kind !== "term_cards") return null;
+  if (
+    payload?.kind !== "step_output" ||
+    payload.output.output_kind !== "value" ||
+    payload.output.value_kind !== "term_cards"
+  )
+    return null;
   // The newest proposal: a rerun of Propose replaces the earlier one.
   const proposal = entries.findLast(
-    (entry) => entry.number > address.entry && entry.payload.kind === "step_output" && entry.payload.output.output_kind === "change_set" && entry.payload.output.collection !== "corpus",
+    (entry) =>
+      entry.number > address.entry &&
+      entry.payload.kind === "step_output" &&
+      entry.payload.output.output_kind === "change_set" &&
+      entry.payload.output.collection !== "corpus",
   );
   const output = proposal?.payload.kind === "step_output" ? proposal.payload.output : null;
   return {
@@ -63,6 +77,15 @@ export async function readSliceLens(address: SliceAddress, signal: AbortSignal):
   const slice = sliceOfEntries(address, entries);
   if (slice === null) return null;
   // Edits in its review move the change set's head: "As proposed" shows it as it is now.
-  const proposed = slice.proposed === null ? null : { ...slice.proposed, head: await readChangeSetHead(slice.proposed.changeSetId, signal) };
-  return { ...address, iris: slice.iris, proposed, title: thread.title, baseCommit: parseCollectionVersionRef(thread.bindings.content_version)?.commit ?? null };
+  const proposed =
+    slice.proposed === null
+      ? null
+      : { ...slice.proposed, head: await readChangeSetHead(slice.proposed.changeSetId, signal) };
+  return {
+    ...address,
+    iris: slice.iris,
+    proposed,
+    title: thread.title,
+    baseCommit: parseCollectionVersionRef(thread.bindings.content_version)?.commit ?? null,
+  };
 }

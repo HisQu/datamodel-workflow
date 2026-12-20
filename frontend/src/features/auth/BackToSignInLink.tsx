@@ -9,7 +9,11 @@ export default function BackToSignInLink() {
   const location = useLocation();
 
   return (
-    <Link to={appPaths.login()} state={returnAfterSignInOf(location.state)} className="app-link mt-4 inline-block text-sm underline">
+    <Link
+      to={appPaths.login()}
+      state={returnAfterSignInOf(location.state)}
+      className="app-link mt-4 inline-block text-sm underline"
+    >
       {t("newAccount.backToLogin")}
     </Link>
   );

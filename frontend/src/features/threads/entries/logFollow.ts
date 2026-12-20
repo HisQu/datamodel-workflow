@@ -53,7 +53,12 @@ function logEndOffset(pane: HTMLElement, end: HTMLElement | null, cover: number)
 }
 
 /** Whether the view is at the end following keeps, within T3 Code's band: the pane's own, or the log's (`logEndOffset`). */
-export function atFollowedEnd(pane: HTMLElement, end: HTMLElement | null, place: LogFollowPlace, cover: number): boolean {
+export function atFollowedEnd(
+  pane: HTMLElement,
+  end: HTMLElement | null,
+  place: LogFollowPlace,
+  cover: number,
+): boolean {
   if (place !== "newestEntry") return atEndOf(pane);
   const offset = logEndOffset(pane, end, cover);
   return offset !== null && Math.abs(offset) <= END_BAND_PX;
@@ -95,12 +100,23 @@ const UP_KEYS = new Set(["PageUp", "Home", "ArrowUp"]);
  * key, unless a box inside the pane takes it because it can still scroll up itself, or the key is typed into a field.
  */
 export function startsMoveUp(event: Event, pane: HTMLElement): boolean {
-  const up = event instanceof WheelEvent
-    ? event.deltaY < 0 && !event.ctrlKey
-    : event instanceof KeyboardEvent && UP_KEYS.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+  const up =
+    event instanceof WheelEvent
+      ? event.deltaY < 0 && !event.ctrlKey
+      : event instanceof KeyboardEvent &&
+        UP_KEYS.has(event.key) &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey;
   if (!up || pane.scrollTop <= 0) return false;
-  for (let node = event.target instanceof HTMLElement ? event.target : null; node !== null && node !== pane; node = node.parentElement) {
-    if (node.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(node.tagName) || node.scrollTop > 0) return false;
+  for (
+    let node = event.target instanceof HTMLElement ? event.target : null;
+    node !== null && node !== pane;
+    node = node.parentElement
+  ) {
+    if (node.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(node.tagName) || node.scrollTop > 0)
+      return false;
   }
   return true;
 }

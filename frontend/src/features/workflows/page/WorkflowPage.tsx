@@ -28,7 +28,9 @@ export default function WorkflowPage() {
   const { workflowAddress = "" } = useParams();
   // A Workflow is always one exact version (FR-WF-2); the form is the same as a document's.
   if (parseDocumentVersionRef(workflowAddress) === null) {
-    return <ErrorNotice error={{ kind: "invalidAddress", address: appPaths.workflow(workflowAddress) }} className="py-6" />;
+    return (
+      <ErrorNotice error={{ kind: "invalidAddress", address: appPaths.workflow(workflowAddress) }} className="py-6" />
+    );
   }
   return <WorkflowVersion key={workflowAddress} reference={workflowAddress} />;
 }
@@ -49,7 +51,9 @@ function WorkflowVersion({ reference }: { reference: string }) {
 /** The Workflow view's old address of a Run (F103): the run graph is that Run's own page now (WD-4). */
 function RunGraphRedirect({ threadId }: { threadId: string }) {
   const redirect = usePaneRedirect();
-  useEffect(() => { redirect(appPaths.runGraph(threadId)); }, [redirect, threadId]);
+  useEffect(() => {
+    redirect(appPaths.runGraph(threadId));
+  }, [redirect, threadId]);
   return null;
 }
 
@@ -72,11 +76,17 @@ function WorkflowViewOf({ reference }: { reference: string }) {
               <WorkflowStar reference={reference} name={state.value.workflow.name} />
             </div>
             {projectId === null ? null : <ItemOrigin projectId={projectId} reference={reference} />}
-            {state.value.workflow.description === "" ? null : <p className="app-text-muted max-w-3xl text-sm">{state.value.workflow.description}</p>}
+            {state.value.workflow.description === "" ? null : (
+              <p className="app-text-muted max-w-3xl text-sm">{state.value.workflow.description}</p>
+            )}
             <p className="app-text-muted flex items-center gap-1 text-xs">
-              <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">{t("workflows.view.definition")}</WorkspaceLink>
+              <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">
+                {t("workflows.view.definition")}
+              </WorkspaceLink>
               <CopyReference value={reference} />
-              {projectId === null ? null : <WorkflowRunsLink projectId={projectId} workflow={reference} className="app-link ml-2 underline" />}
+              {projectId === null ? null : (
+                <WorkflowRunsLink projectId={projectId} workflow={reference} className="app-link ml-2 underline" />
+              )}
             </p>
             {/* Retired or deprecated now, it says so and links what replaces it, also at an older version's address (#251, PG-6). */}
             {projectId === null ? null : <CurrentItemLifecycle projectId={projectId} reference={reference} />}

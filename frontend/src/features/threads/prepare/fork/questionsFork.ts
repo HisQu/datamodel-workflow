@@ -18,5 +18,7 @@ export function holdsReviewedAnnotations(entry: ThreadEntry | undefined): boolea
 /** The fork onto the shipped "Draft competency questions" at the newest model version; `null` if the project pins no library that ships it. */
 export function forkOntoQuestions(current: ForkVersions, latest: WorkflowListing): ForkVersions | null {
   const questions = shippedWorkflowOf(latest.workflows, "draft_questions");
-  return questions === null ? null : { bindings: { ...current.bindings, content_version: latest.version }, workflow: questions.reference };
+  return questions === null
+    ? null
+    : { bindings: { ...current.bindings, content_version: latest.version }, workflow: questions.reference };
 }

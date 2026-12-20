@@ -22,8 +22,11 @@ export function pickedFromInput(list: FileList | null): PickedFiles | null {
   if (files.length === 0) return null;
   const relative = files.map((file) => file.webkitRelativePath || file.name);
   const folder = commonFolder(relative);
-  const picked = files.map((file, index) => ({ path: folder === null ? relative[index] ?? file.name : (relative[index] ?? file.name).slice(folder.length + 1), file }));
-  return { name: folder ?? (files.length === 1 ? files[0]?.name ?? null : null), files: sortedByPath(picked) };
+  const picked = files.map((file, index) => ({
+    path: folder === null ? (relative[index] ?? file.name) : (relative[index] ?? file.name).slice(folder.length + 1),
+    file,
+  }));
+  return { name: folder ?? (files.length === 1 ? (files[0]?.name ?? null) : null), files: sortedByPath(picked) };
 }
 
 /** Files and folders dropped on a drop zone, read through the File System entries API. */
@@ -31,12 +34,21 @@ export async function pickedFromDrop(transfer: DataTransfer): Promise<PickedFile
   const entries = [...transfer.items].map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
   if (entries.length === 0) return pickedFromInput(transfer.files);
   const only = entries.length === 1 ? entries[0] : undefined;
-  if (only !== undefined && isDirectory(only)) return { name: only.name, files: sortedByPath(await filesBelow(only, "")) };
+  if (only !== undefined && isDirectory(only))
+    return { name: only.name, files: sortedByPath(await filesBelow(only, "")) };
   const files: PickedFile[] = [];
   for (const entry of entries) {
-    files.push(...(isDirectory(entry) ? await filesBelow(entry, `${entry.name}/`) : isFile(entry) ? [{ path: entry.name, file: await fileOf(entry) }] : []));
+    files.push(
+      ...(isDirectory(entry)
+        ? await filesBelow(entry, `${entry.name}/`)
+        : isFile(entry)
+          ? [{ path: entry.name, file: await fileOf(entry) }]
+          : []),
+    );
   }
-  return files.length === 0 ? null : { name: files.length === 1 ? files[0]?.path ?? null : null, files: sortedByPath(files) };
+  return files.length === 0
+    ? null
+    : { name: files.length === 1 ? (files[0]?.path ?? null) : null, files: sortedByPath(files) };
 }
 
 function commonFolder(paths: readonly string[]): string | null {
@@ -51,7 +63,7 @@ function sortedByPath(files: readonly PickedFile[]): PickedFile[] {
 async function filesBelow(directory: FileSystemDirectoryEntry, prefix: string): Promise<PickedFile[]> {
   const files: PickedFile[] = [];
   for (const entry of await allEntries(directory)) {
-    if (isDirectory(entry)) files.push(...await filesBelow(entry, `${prefix}${entry.name}/`));
+    if (isDirectory(entry)) files.push(...(await filesBelow(entry, `${prefix}${entry.name}/`)));
     else if (isFile(entry)) files.push({ path: `${prefix}${entry.name}`, file: await fileOf(entry) });
   }
   return files;
@@ -62,14 +74,18 @@ async function allEntries(directory: FileSystemDirectoryEntry): Promise<FileSyst
   const reader = directory.createReader();
   const entries: FileSystemEntry[] = [];
   for (;;) {
-    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => { reader.readEntries(resolve, reject); });
+    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => {
+      reader.readEntries(resolve, reject);
+    });
     if (batch.length === 0) return entries;
     entries.push(...batch);
   }
 }
 
 function fileOf(entry: FileSystemFileEntry): Promise<File> {
-  return new Promise((resolve, reject) => { entry.file(resolve, reject); });
+  return new Promise((resolve, reject) => {
+    entry.file(resolve, reject);
+  });
 }
 
 function isDirectory(entry: FileSystemEntry): entry is FileSystemDirectoryEntry {

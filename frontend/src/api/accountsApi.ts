@@ -84,7 +84,11 @@ export function setUpFirstAdministrator(setup: FirstAdministratorSetup): Promise
 /** What an account that isn't active yet waits for, as the server says (F133). */
 export type AccountWait = ApiSchema<"AccountWait">;
 
-export const ACCOUNT_WAITS = enumMembers<AccountWait>({ confirm_email: true, confirm_email_then_approval: true, approval: true });
+export const ACCOUNT_WAITS = enumMembers<AccountWait>({
+  confirm_email: true,
+  confirm_email_then_approval: true,
+  approval: true,
+});
 
 /** Accept an invitation: creates the account (and its project membership), and says what it
  * waits for; `null`: it is active, its owner signs in. */
@@ -126,7 +130,10 @@ export function startSession(credentials: SignInCredentials): Promise<BrowserSes
  * The session the browser holds, or null. With `handedOn`, the session a browser entry handed this page on to: the check
  * names it, and the server refuses another (null here), so the page never takes over another tab's account.
  */
-export async function readCurrentSession(signal?: AbortSignal, handedOn: string | null = null): Promise<BrowserSession | null> {
+export async function readCurrentSession(
+  signal?: AbortSignal,
+  handedOn: string | null = null,
+): Promise<BrowserSession | null> {
   try {
     return await requestJson({
       method: "GET",
@@ -225,7 +232,8 @@ export function confirmEmailVerification(token: string): Promise<AccountState> {
     method: "POST",
     path: "/accounts/email-verifications/confirmation",
     body: jsonBody(body),
-    decodeResponse: (response) => readOneOf(readObject(response, "email verification"), "account_state", ACCOUNT_STATES),
+    decodeResponse: (response) =>
+      readOneOf(readObject(response, "email verification"), "account_state", ACCOUNT_STATES),
   });
 }
 
@@ -237,7 +245,11 @@ export function requestPasswordReset(email: string): Promise<void> {
 /** Set a new password with the link of a reset mail, once. Every session of the account ends. */
 export function confirmPasswordReset(token: string, newPassword: string): Promise<void> {
   const body = { token, new_password: newPassword } satisfies ApiSchema<"PasswordResetConfirmationBody">;
-  return requestWithoutContent({ method: "POST", path: "/accounts/password-resets/confirmation", body: jsonBody(body) });
+  return requestWithoutContent({
+    method: "POST",
+    path: "/accounts/password-resets/confirmation",
+    body: jsonBody(body),
+  });
 }
 
 function requestAccepted(path: `/${string}`, body: object): Promise<void> {

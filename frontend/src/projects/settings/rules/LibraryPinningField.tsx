@@ -24,7 +24,9 @@ export default function LibraryPinningField({ pinningProjects, choices, onChange
   const visible = new Set(choices?.map((project) => project.projectId));
   const rows = [
     ...(choices ?? []).map((project) => ({ id: project.projectId, name: project.name, hidden: false })),
-    ...[...listed].filter((id) => !visible.has(id)).map((id) => ({ id, name: t("projects.settings.rules.pinningProjectOther"), hidden: true })),
+    ...[...listed]
+      .filter((id) => !visible.has(id))
+      .map((id) => ({ id, name: t("projects.settings.rules.pinningProjectOther"), hidden: true })),
   ];
   const setListed = (id: string, on: boolean) => {
     const next = new Set(listed);
@@ -38,12 +40,22 @@ export default function LibraryPinningField({ pinningProjects, choices, onChange
       <p className="app-label flex items-center gap-1">
         {ruleName(t, "pinning_projects")}
         <HoverHint name={ruleName(t, "pinning_projects")}>
-          {t(choices === undefined ? "projects.settings.rules.pinningProjectsDefaultsHint" : "projects.settings.rules.pinningProjectsHint")}
+          {t(
+            choices === undefined
+              ? "projects.settings.rules.pinningProjectsDefaultsHint"
+              : "projects.settings.rules.pinningProjectsHint",
+          )}
         </HoverHint>
       </p>
       <OptionLabel>
-        <input type="checkbox" checked={pinningProjects !== null} disabled={onChange === undefined}
-          onChange={(event) => { onChange?.(event.target.checked ? [] : null); }} />
+        <input
+          type="checkbox"
+          checked={pinningProjects !== null}
+          disabled={onChange === undefined}
+          onChange={(event) => {
+            onChange?.(event.target.checked ? [] : null);
+          }}
+        />
         {t("projects.settings.rules.pinningProjectsOnly")}
       </OptionLabel>
       {pinningProjects !== null && choices !== undefined ? (
@@ -51,8 +63,14 @@ export default function LibraryPinningField({ pinningProjects, choices, onChange
           {rows.map((row) => (
             <li key={row.id} title={row.hidden ? row.id : undefined}>
               <OptionLabel>
-                <input type="checkbox" checked={listed.has(row.id)} disabled={onChange === undefined}
-                  onChange={(event) => { setListed(row.id, event.target.checked); }} />
+                <input
+                  type="checkbox"
+                  checked={listed.has(row.id)}
+                  disabled={onChange === undefined}
+                  onChange={(event) => {
+                    setListed(row.id, event.target.checked);
+                  }}
+                />
                 {row.name}
               </OptionLabel>
             </li>

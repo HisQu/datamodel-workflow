@@ -4,7 +4,12 @@ import { readArray, readNullableString, readObject, readOneOf, readString } from
 import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectPeople } from "../../../api/access/accessApi";
 import { readStringList } from "../../../api/content/contentDecoders";
-import { CONNECTION_STATES, UPDATE_FAILURES, type ConnectionState, type UpdateFailure } from "../../../api/content/hostingApi";
+import {
+  CONNECTION_STATES,
+  UPDATE_FAILURES,
+  type ConnectionState,
+  type UpdateFailure,
+} from "../../../api/content/hostingApi";
 import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { latestUpdateRequest, type UpdateThread } from "./connectionState";
@@ -42,9 +47,15 @@ export interface SourceConnection {
 
 export type FetchFailure = ApiSchema<"FetchFailure">;
 export const FETCH_FAILURES = enumMembers<FetchFailure>({
-  deadline: true, stalled: true, unreachable: true, not_found: true, access_withdrawn: true, not_configured: true, history_rewritten: true, other: true,
+  deadline: true,
+  stalled: true,
+  unreachable: true,
+  not_found: true,
+  access_withdrawn: true,
+  not_configured: true,
+  history_rewritten: true,
+  other: true,
 });
-
 
 export interface ConnectionStatusView {
   readonly connection: SourceConnection;
@@ -55,45 +66,78 @@ function connectionPath(sourceId: string) {
   return `/sources/${encodeURIComponent(sourceId)}/connections` as const;
 }
 
-export async function listSourceConnections(projectId: string, signal: AbortSignal): Promise<readonly ConnectionStatusView[]> {
-  const [sources, members] = await Promise.all([requestJson({
-    method: "GET", path: `/projects/${encodeURIComponent(projectId)}/sources`, signal,
-    decodeResponse: (body) => readArray(body, "sources", (value) => {
-      const source = readObject(value, "source");
-      return { id: readString(source, "repository_id"), name: readString(source, "name"), remote: readNullableString(source, "upstream_remote") };
+export async function listSourceConnections(
+  projectId: string,
+  signal: AbortSignal,
+): Promise<readonly ConnectionStatusView[]> {
+  const [sources, members] = await Promise.all([
+    requestJson({
+      method: "GET",
+      path: `/projects/${encodeURIComponent(projectId)}/sources`,
+      signal,
+      decodeResponse: (body) =>
+        readArray(body, "sources", (value) => {
+          const source = readObject(value, "source");
+          return {
+            id: readString(source, "repository_id"),
+            name: readString(source, "name"),
+            remote: readNullableString(source, "upstream_remote"),
+          };
+        }),
     }),
-  }), listProjectPeople(projectId, signal)]);
-  const lists = await Promise.all(sources.map(async (source) => {
-    const connections = await requestJson({
-      method: "GET", path: connectionPath(source.id), signal,
-      decodeResponse: (body) => readArray(body, "source connections", (value): SourceConnection => {
-        const item = readObject(value, "connection");
-        return {
-          connectionId: readString(item, "connection_id"), sourceId: source.id, sourceName: source.name, sourceRemote: source.remote,
-          corpusId: readString(item, "corpus_id"), branch: readString(item, "branch"), host: readString(item, "host"),
-          hostName: members.find((member) => member.userId === readString(item, "host"))?.displayName ?? readString(item, "host"),
-          policy: readOneOf(item, "policy", ["automatic", "on_demand"]),
-          upstream: readNullableString(item, "upstream"), upstreamAt: readNullableString(item, "upstream_at"),
-          imported: readNullableString(item, "imported"), importedAt: readNullableString(item, "imported_at"),
-          importedSelection: item["imported_selection"] == null ? null : readStringList(item, "imported_selection"),
-          available: readNullableString(item, "available"),
-          state: readOneOf(item, "state", CONNECTION_STATES),
-          fetchFailure: item["fetch_failure"] == null ? null : readOneOf(item, "fetch_failure", FETCH_FAILURES),
-          requests: readArray(item["requests"], "update requests", (value) => {
-            const request = readObject(value, "update request");
-            return { newCommit: readString(request, "new_commit"), thread: readNullableString(request, "thread"),
-              state: readOneOf(request, "state", ["pending", "started", "proposed", "failed"]),
-              failure: request["failure"] == null ? null : readOneOf(request, "failure", UPDATE_FAILURES) };
+    listProjectPeople(projectId, signal),
+  ]);
+  const lists = await Promise.all(
+    sources.map(async (source) => {
+      const connections = await requestJson({
+        method: "GET",
+        path: connectionPath(source.id),
+        signal,
+        decodeResponse: (body) =>
+          readArray(body, "source connections", (value): SourceConnection => {
+            const item = readObject(value, "connection");
+            return {
+              connectionId: readString(item, "connection_id"),
+              sourceId: source.id,
+              sourceName: source.name,
+              sourceRemote: source.remote,
+              corpusId: readString(item, "corpus_id"),
+              branch: readString(item, "branch"),
+              host: readString(item, "host"),
+              hostName:
+                members.find((member) => member.userId === readString(item, "host"))?.displayName ??
+                readString(item, "host"),
+              policy: readOneOf(item, "policy", ["automatic", "on_demand"]),
+              upstream: readNullableString(item, "upstream"),
+              upstreamAt: readNullableString(item, "upstream_at"),
+              imported: readNullableString(item, "imported"),
+              importedAt: readNullableString(item, "imported_at"),
+              importedSelection: item["imported_selection"] == null ? null : readStringList(item, "imported_selection"),
+              available: readNullableString(item, "available"),
+              state: readOneOf(item, "state", CONNECTION_STATES),
+              fetchFailure: item["fetch_failure"] == null ? null : readOneOf(item, "fetch_failure", FETCH_FAILURES),
+              requests: readArray(item["requests"], "update requests", (value) => {
+                const request = readObject(value, "update request");
+                return {
+                  newCommit: readString(request, "new_commit"),
+                  thread: readNullableString(request, "thread"),
+                  state: readOneOf(request, "state", ["pending", "started", "proposed", "failed"]),
+                  failure: request["failure"] == null ? null : readOneOf(request, "failure", UPDATE_FAILURES),
+                };
+              }),
+            };
           }),
-        };
-      }),
-    });
-    return Promise.all(connections.map(async (connection): Promise<ConnectionStatusView> => {
-      const request = latestUpdateRequest(connection);
-      const thread = request?.state === "started" && request.thread !== null ? await updateThread(request.thread, signal) : null;
-      return { connection, thread };
-    }));
-  }));
+      });
+      return Promise.all(
+        connections.map(async (connection): Promise<ConnectionStatusView> => {
+          const request = latestUpdateRequest(connection);
+          const thread =
+            request?.state === "started" && request.thread !== null ? await updateThread(request.thread, signal) : null;
+          return { connection, thread };
+        }),
+      );
+    }),
+  );
   return lists.flat();
 }
 
@@ -118,9 +162,14 @@ function updateThreadOf(overview: ThreadOverview): UpdateThread {
 }
 
 /** Ask the connection to import its newest commit now: the update of an `on_demand` connection, a first import, or a failed update again. */
-export async function requestSourceUpdate(connection: Pick<SourceConnection, "sourceId" | "connectionId">): Promise<void> {
+export async function requestSourceUpdate(
+  connection: Pick<SourceConnection, "sourceId" | "connectionId">,
+): Promise<void> {
   await requestJson({
-    method: "POST", path: `${connectionPath(connection.sourceId)}/${encodeURIComponent(connection.connectionId)}/update`,
-    decodeResponse: (body) => { readObject(body, "requested source update"); },
+    method: "POST",
+    path: `${connectionPath(connection.sourceId)}/${encodeURIComponent(connection.connectionId)}/update`,
+    decodeResponse: (body) => {
+      readObject(body, "requested source update");
+    },
   });
 }

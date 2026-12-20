@@ -13,7 +13,13 @@ export default function CurrentStepLink({ purpose }: { purpose: CurrentStepLinkP
   const { t } = useTranslation();
   const { currentStep } = useThreadContext();
   return (
-    <button type="button" className="app-link app-link-cue-down text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>
+    <button
+      type="button"
+      className="app-link app-link-cue-down text-xs underline"
+      onClick={() => {
+        showCurrentStep(currentStep);
+      }}
+    >
       {t(purpose === "answer" ? "threads.current.answerThere" : "threads.current.goTo")}
     </button>
   );

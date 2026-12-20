@@ -106,7 +106,8 @@ export function canonicalAddress(path: string): string {
  */
 export function addressFrom(tabProject: string | null, route: string): string {
   const address = canonicalAddress(route);
-  if (tabProject === null || projectAddressOf(address) !== null || isOutsideProjects(pathnameOf(address))) return address;
+  if (tabProject === null || projectAddressOf(address) !== null || isOutsideProjects(pathnameOf(address)))
+    return address;
   return placeAddress(tabProject, address);
 }
 
@@ -127,6 +128,8 @@ export function placeIn(address: AppPath): AppPath {
 export function startInAnotherProject(pathname: string): AppPath {
   const section = APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname));
   if (section !== undefined) return section.path;
-  const projectPage = [ROUTE_PATTERNS.projectSettings, ROUTE_PATTERNS.projectIssues].find((page) => pathname === page || pathname.startsWith(`${page}/`));
+  const projectPage = [ROUTE_PATTERNS.projectSettings, ROUTE_PATTERNS.projectIssues].find(
+    (page) => pathname === page || pathname.startsWith(`${page}/`),
+  );
   return projectPage ?? HOME_PATH;
 }

@@ -29,7 +29,15 @@ const KEY_STEP = 8;
  * a square with a round mask; drag it, or use the arrow keys, and zoom with the slider. The
  * browser crops and scales the square, then uploads it.
  */
-export default function AvatarCropEditor({ file, onSaved, onCancel }: { file: File; onSaved: (version: string) => void; onCancel: () => void }) {
+export default function AvatarCropEditor({
+  file,
+  onSaved,
+  onCancel,
+}: {
+  file: File;
+  onSaved: (version: string) => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const loaded = useDecodedPicture(file);
   const [frame, setFrame] = useState<CropFrame | null>(null);
@@ -37,13 +45,19 @@ export default function AvatarCropEditor({ file, onSaved, onCancel }: { file: Fi
   const saving = useSubmission();
 
   if (loaded.status === "loading") {
-    return <p className="app-text-muted text-sm" role="status">{t("profile.avatar.loading")}</p>;
+    return (
+      <p className="app-text-muted text-sm" role="status">
+        {t("profile.avatar.loading")}
+      </p>
+    );
   }
   if (loaded.status === "failed") {
     return (
       <div className="space-y-2">
         <StatusMessage tone="error">{t("profile.avatar.unreadable")}</StatusMessage>
-        <AppButton size="sm" onClick={onCancel}>{t("profile.avatar.cancel")}</AppButton>
+        <AppButton size="sm" onClick={onCancel}>
+          {t("profile.avatar.cancel")}
+        </AppButton>
       </div>
     );
   }
@@ -76,8 +90,12 @@ export default function AvatarCropEditor({ file, onSaved, onCancel }: { file: Fi
           move(event.clientX - drag.current.x, event.clientY - drag.current.y);
           drag.current = { x: event.clientX, y: event.clientY };
         }}
-        onPointerUp={() => { drag.current = null; }}
-        onPointerCancel={() => { drag.current = null; }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
         onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
           const step = ARROW_STEPS[event.key];
           if (step === undefined) return;
@@ -102,15 +120,21 @@ export default function AvatarCropEditor({ file, onSaved, onCancel }: { file: Fi
             max={MAXIMUM_ZOOM}
             step={0.01}
             value={current.zoom}
-            onChange={(event) => { setFrame(zoomedFrame(current, size, VIEWPORT, Number(event.target.value))); }}
+            onChange={(event) => {
+              setFrame(zoomedFrame(current, size, VIEWPORT, Number(event.target.value)));
+            }}
           />
         )}
       </Field>
       <p className="app-help-text">{t("profile.avatar.cropHint")}</p>
       {saving.state.status === "failed" ? <ErrorNotice error={saving.state.error} compact /> : null}
       <div className="flex gap-2">
-        <AppButton size="sm" variant="primary" onClick={save} disabled={saving.state.status === "submitting"}>{t("profile.avatar.save")}</AppButton>
-        <AppButton size="sm" onClick={onCancel} disabled={saving.state.status === "submitting"}>{t("profile.avatar.cancel")}</AppButton>
+        <AppButton size="sm" variant="primary" onClick={save} disabled={saving.state.status === "submitting"}>
+          {t("profile.avatar.save")}
+        </AppButton>
+        <AppButton size="sm" onClick={onCancel} disabled={saving.state.status === "submitting"}>
+          {t("profile.avatar.cancel")}
+        </AppButton>
       </div>
     </div>
   );
@@ -126,5 +150,9 @@ const ARROW_STEPS: Readonly<Partial<Record<string, readonly [number, number]>>> 
 /** The kept square, scaled to `OUTPUT_SIZE`, as WebP where the browser writes it and PNG otherwise. */
 function croppedSquare(image: HTMLImageElement, frame: CropFrame, size: PictureSize): Promise<Blob> {
   const square = sourceSquare(frame, size, VIEWPORT);
-  return drawnPicture(image, { left: square.left, top: square.top, width: square.size, height: square.size }, { width: OUTPUT_SIZE, height: OUTPUT_SIZE });
+  return drawnPicture(
+    image,
+    { left: square.left, top: square.top, width: square.size, height: square.size },
+    { width: OUTPUT_SIZE, height: OUTPUT_SIZE },
+  );
 }

@@ -33,7 +33,10 @@ function useLiveSlice<T>(read: (client: ThreadLiveClient) => T): T {
  */
 export function useWatchThread(threadId: string, startAfter: number | null): void {
   const client = useThreadLiveClient();
-  useEffect(() => (startAfter === null ? undefined : client.watch(threadId, startAfter)), [client, threadId, startAfter]);
+  useEffect(
+    () => (startAfter === null ? undefined : client.watch(threadId, startAfter)),
+    [client, threadId, startAfter],
+  );
 }
 
 /** A watched Thread's log and its delivery; `undefined` while it is not watched. */

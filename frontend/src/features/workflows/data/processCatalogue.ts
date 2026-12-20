@@ -76,7 +76,10 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
   const declaredProducers = await findDeclaredProducers(catalogue, reader);
   const readsSelectors = [...catalogue.steps.values()].some((step) => step.selectorReads.length > 0);
   // The input cards show the items read by their readable version (F61, ADR-0033).
-  const read = [...[...catalogue.artifacts.values()].map((artifact) => artifact.reference), ...[...catalogue.namedItems.values()].map((item) => item.reference)];
+  const read = [
+    ...[...catalogue.artifacts.values()].map((artifact) => artifact.reference),
+    ...[...catalogue.namedItems.values()].map((item) => item.reference),
+  ];
   const [tools, itemCounts, selectorValueKinds, versions, bindings] = await Promise.all([
     readTools(catalogue, reader),
     counts,
@@ -102,7 +105,9 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
 }
 
 /** A process item to read, or an item a selector names, stored under its `targetKey`. */
-type Wanted = { readonly kind: "process"; readonly reference: string } | { readonly kind: "target"; readonly key: string; readonly target: ItemTarget };
+type Wanted =
+  | { readonly kind: "process"; readonly reference: string }
+  | { readonly kind: "target"; readonly key: string; readonly target: ItemTarget };
 
 /** A read to make: `key` is set for a selector's item. */
 interface Pending {
@@ -143,12 +148,17 @@ class CatalogueReader {
 
   /** Reads each item not read before, as far as `MAXIMUM_PROCESS_READS` admits. */
   async readItems(wave: readonly Pending[]) {
-    const fresh = [...new Map(wave.map((pending) => [requestKey(pending), pending])).entries()].filter(([key]) => !this.requested.has(key));
+    const fresh = [...new Map(wave.map((pending) => [requestKey(pending), pending])).entries()].filter(
+      ([key]) => !this.requested.has(key),
+    );
     const admitted = fresh.slice(0, Math.max(0, MAXIMUM_PROCESS_READS - this.requested.size));
     for (const [key] of admitted) {
       this.requested.add(key);
     }
-    return readWave(admitted.map(([, pending]) => pending), this.reader);
+    return readWave(
+      admitted.map(([, pending]) => pending),
+      this.reader,
+    );
   }
 
   /** The item a target names, as an ID: a role through the project's bindings. */
@@ -212,7 +222,12 @@ class CatalogueReader {
       if (listed?.kind === "artifact" || listed?.kind === "label_list") {
         pending.push({ reference: listed.reference, key });
       } else if (listed !== undefined) {
-        this.namedItems.set(key, { reference: listed.reference, name: listed.name, kind: listed.kind, labelCount: null });
+        this.namedItems.set(key, {
+          reference: listed.reference,
+          name: listed.name,
+          kind: listed.kind,
+          labelCount: null,
+        });
       }
     }
     return pending;
@@ -249,11 +264,15 @@ function requestKey(pending: Pending): string {
 
 function followWorkflow(workflow: WorkflowDefinition): Wanted[] {
   // A use's bound definitions are read too, so its abstract steps draw what fills them (ADR-0043 D2).
-  return workflow.steps.flatMap((step) => pinnedReferences(step).map((reference): Wanted => ({ kind: "process", reference })));
+  return workflow.steps.flatMap((step) =>
+    pinnedReferences(step).map((reference): Wanted => ({ kind: "process", reference })),
+  );
 }
 
 function followStep(step: StepSummary): Wanted[] {
-  return step.selectorReads.flatMap((read) => read.targets.map((target): Wanted => ({ kind: "target", key: targetKey(target), target })));
+  return step.selectorReads.flatMap((read) =>
+    read.targets.map((target): Wanted => ({ kind: "target", key: targetKey(target), target })),
+  );
 }
 
 /**
@@ -261,8 +280,15 @@ function followStep(step: StepSummary): Wanted[] {
  * Workflow with a step that proposes it, read like any other input so that it opens in
  * place. The first in the project's listing wins.
  */
-async function findDeclaredProducers(catalogue: CatalogueReader, reader: ProcessReader): Promise<ReadonlyMap<string, string>> {
-  const unmade = new Set([...catalogue.artifacts.values()].filter((artifact) => artifact.madeBy === null).map((artifact) => itemIdOf(artifact.reference)));
+async function findDeclaredProducers(
+  catalogue: CatalogueReader,
+  reader: ProcessReader,
+): Promise<ReadonlyMap<string, string>> {
+  const unmade = new Set(
+    [...catalogue.artifacts.values()]
+      .filter((artifact) => artifact.madeBy === null)
+      .map((artifact) => itemIdOf(artifact.reference)),
+  );
   if (unmade.size === 0) {
     return new Map();
   }
@@ -281,7 +307,9 @@ async function findDeclaredProducers(catalogue: CatalogueReader, reader: Process
       }
     }
   }
-  const producerSteps = [...new Set(producers.values())].flatMap((reference) => catalogue.workflows.get(reference)?.steps ?? []);
+  const producerSteps = [...new Set(producers.values())].flatMap(
+    (reference) => catalogue.workflows.get(reference)?.steps ?? [],
+  );
   await catalogue.read(
     producerSteps.flatMap((use) => {
       const step = use.kind === "step" ? catalogue.steps.get(use.step) : undefined;
@@ -302,7 +330,9 @@ async function readTools(catalogue: CatalogueReader, reader: ProcessReader): Pro
   }
   const [builtIn, items] = await Promise.all([
     [...references].some(isBuiltIn) ? orNothing(reader.readBuiltInTools()) : Promise.resolve(null),
-    catalogue.readItems([...references].filter((reference) => !isBuiltIn(reference)).map((reference) => ({ reference, key: null }))),
+    catalogue.readItems(
+      [...references].filter((reference) => !isBuiltIn(reference)).map((reference) => ({ reference, key: null })),
+    ),
   ]);
   const tools = new Map<string, ToolSummary>();
   for (const reference of references) {
@@ -320,8 +350,13 @@ async function readTools(catalogue: CatalogueReader, reader: ProcessReader): Pro
 }
 
 /** The project's item counts, read only for a step whose selector reads a kind as a whole. */
-async function countsIfNeeded(steps: ReadonlyMap<string, StepSummary>, reader: ProcessReader): Promise<ReadonlyMap<string, number> | null> {
-  const needed = [...steps.values()].some((step) => step.selectorReads.some((read) => read.selector.kind === "competency_questions"));
+async function countsIfNeeded(
+  steps: ReadonlyMap<string, StepSummary>,
+  reader: ProcessReader,
+): Promise<ReadonlyMap<string, number> | null> {
+  const needed = [...steps.values()].some((step) =>
+    step.selectorReads.some((read) => read.selector.kind === "competency_questions"),
+  );
   return needed ? orNothing(reader.countItemsByKind()) : null;
 }
 

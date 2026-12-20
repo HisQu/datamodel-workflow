@@ -89,7 +89,8 @@ export function listInvitations(signal?: AbortSignal): Promise<readonly Invitati
     method: "GET",
     path: "/accounts/invitations",
     signal,
-    decodeResponse: (body) => readArray(body, "invitations", (item) => decodeInvitationOffer(readObject(item, "invitation"))),
+    decodeResponse: (body) =>
+      readArray(body, "invitations", (item) => decodeInvitationOffer(readObject(item, "invitation"))),
   });
 }
 
@@ -143,7 +144,11 @@ function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
 }
 
 export function decodeOfferedHolding(holding: JsonObject): OfferedHolding {
-  const granted = new Set(readArray(holding["grants"], "offered grants", (item) => readOneOf(readObject(item, "offered grant"), "permission", PERMISSIONS)));
+  const granted = new Set(
+    readArray(holding["grants"], "offered grants", (item) =>
+      readOneOf(readObject(item, "offered grant"), "permission", PERMISSIONS),
+    ),
+  );
   return {
     permissions: PERMISSIONS.filter((permission) => permission !== "curate" && granted.has(permission)),
     curatedKinds: readStringList(holding, "curated_kinds"),

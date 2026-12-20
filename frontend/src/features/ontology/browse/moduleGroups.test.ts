@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { moduleGroups, moduleShowing } from "./moduleGroups";
 
-const module = (itemId: string, graph: OntologyModule["graph"], library: string | null, core = false): OntologyModule => ({
+const module = (
+  itemId: string,
+  graph: OntologyModule["graph"],
+  library: string | null,
+  core = false,
+): OntologyModule => ({
   reference: `${itemId}@1`,
   itemId,
   name: itemId,
@@ -26,7 +31,9 @@ describe("the modules a version sees (D-08, H-09)", () => {
     ]);
 
     expect(own.map((entry) => entry.itemId)).toEqual(["draft"]);
-    expect(inherited.map((group) => [group.libraryProjectId, group.isDmwBasis, group.modules.map((entry) => entry.itemId)])).toEqual([
+    expect(
+      inherited.map((group) => [group.libraryProjectId, group.isDmwBasis, group.modules.map((entry) => entry.itemId)]),
+    ).toEqual([
       ["dmw", true, ["process", "terms"]],
       ["fictional-library", false, ["fictional-module"]],
     ]);

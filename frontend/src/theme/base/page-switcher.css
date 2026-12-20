@@ -6,7 +6,11 @@
 .app-page-switcher-button {
   border: 2px solid var(--app-border-strong);
   font-weight: 600;
-  transition: transform var(--app-transition), border-color var(--app-transition), color var(--app-transition), background var(--app-transition);
+  transition:
+    transform var(--app-transition),
+    border-color var(--app-transition),
+    color var(--app-transition),
+    background var(--app-transition);
 }
 
 .app-auth-switcher-compact {
@@ -20,7 +24,6 @@
   border-color: var(--app-accent);
   color: var(--app-accent);
 }
-
 
 /* An option that can't be chosen looks it, as a disabled button does; a chosen one keeps its fill. */
 .app-page-switcher-button:disabled {

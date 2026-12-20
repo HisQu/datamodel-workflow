@@ -25,7 +25,10 @@ export function historyLines(events: readonly PermissionEvent[]): HistoryLine[] 
     if (event.rules !== null && shownOf(event.rules.changed).length === 0) continue;
     const previous = lines.at(-1);
     if (previous !== undefined && event.itemKind !== null && joinsAct(previous.first, event)) {
-      lines[lines.length - 1] = { first: previous.first, itemKinds: [...(previous.itemKinds ?? [previous.first.itemKind ?? ""]), event.itemKind] };
+      lines[lines.length - 1] = {
+        first: previous.first,
+        itemKinds: [...(previous.itemKinds ?? [previous.first.itemKind ?? ""]), event.itemKind],
+      };
     } else {
       lines.push({ first: event, itemKinds: null });
     }
@@ -45,5 +48,7 @@ function joinsAct(first: PermissionEvent, event: PermissionEvent): boolean {
 }
 
 function isKindWideGrant(event: PermissionEvent): boolean {
-  return event.change === "curation_granted" && event.itemKind !== null && event.itemId === null && event.person !== null;
+  return (
+    event.change === "curation_granted" && event.itemKind !== null && event.itemId === null && event.person !== null
+  );
 }

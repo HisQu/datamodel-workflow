@@ -16,7 +16,9 @@ export default function AccessRemedy({ decision }: { decision: Decision }) {
   return (
     <>
       {decision.projectId === null ? null : <AccessPageLink projectId={decision.projectId} />}
-      {decision.remedy.canRequest ? <AskForAccess projectId={decision.projectId} needs={decision.remedy.needs} /> : null}
+      {decision.remedy.canRequest ? (
+        <AskForAccess projectId={decision.projectId} needs={decision.remedy.needs} />
+      ) : null}
     </>
   );
 }
@@ -26,5 +28,11 @@ function AccessPageLink({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   // The refusal's project's Access page, wherever the refusal shows (Q-37).
-  return pathname === appPaths.projectSettingsAccess() ? null : <p><Link className="app-link" to={placeAddress(projectId, appPaths.projectSettingsAccess())}>{t("refusals.blocked.accessPage")}</Link></p>;
+  return pathname === appPaths.projectSettingsAccess() ? null : (
+    <p>
+      <Link className="app-link" to={placeAddress(projectId, appPaths.projectSettingsAccess())}>
+        {t("refusals.blocked.accessPage")}
+      </Link>
+    </p>
+  );
 }

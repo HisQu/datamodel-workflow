@@ -21,7 +21,9 @@ export function keepTabsWhole(root: HTMLElement, model: Model): () => void {
       resized.observe(outer);
     });
   };
-  const schedule = () => { frame ??= requestAnimationFrame(fit); };
+  const schedule = () => {
+    frame ??= requestAnimationFrame(fit);
+  };
   const resized = new ResizeObserver(schedule);
   resized.observe(root);
   model.addChangeListener(schedule);
@@ -35,17 +37,23 @@ export function keepTabsWhole(root: HTMLElement, model: Model): () => void {
 
 function fitStrip(outer: HTMLElement): void {
   // A phone's strip shows only the tab worked in; the hidden ones take no room.
-  const tabs = [...outer.querySelectorAll<HTMLElement>(".flexlayout__tab_button")].filter((tab) => tab.getClientRects().length > 0);
+  const tabs = [...outer.querySelectorAll<HTMLElement>(".flexlayout__tab_button")].filter(
+    (tab) => tab.getClientRects().length > 0,
+  );
   const minimum = tabs.length === 0 ? 0 : Number.parseFloat(getComputedStyle(tabs[0] as HTMLElement).minWidth);
   const buttons = buttonsWidth(outer);
   // The button bar's own padding, beside the buttons.
   const toolbar = outer.querySelector(".flexlayout__tab_toolbar");
   const toolbarStyle = toolbar === null ? null : getComputedStyle(toolbar);
-  const toolbarPadding = toolbarStyle === null ? 0 : Number.parseFloat(toolbarStyle.paddingLeft) + Number.parseFloat(toolbarStyle.paddingRight);
+  const toolbarPadding =
+    toolbarStyle === null
+      ? 0
+      : Number.parseFloat(toolbarStyle.paddingLeft) + Number.parseFloat(toolbarStyle.paddingRight);
   // FlexLayout puts a divider between tabs: a tab and its divider are one step of the row.
   const divider = outer.querySelector(".flexlayout__tabset_tab_divider")?.getBoundingClientRect().width ?? 0;
   const step = minimum + divider;
-  const crowded = minimum > 0 && tabs.length * step - divider > outer.clientWidth - buttons - toolbarPadding - CONTAINER_PADDING_PX;
+  const crowded =
+    minimum > 0 && tabs.length * step - divider > outer.clientWidth - buttons - toolbarPadding - CONTAINER_PADDING_PX;
   if (!crowded) {
     outer.removeAttribute("data-crowded");
     outer.style.removeProperty("--app-strip-width");
@@ -70,5 +78,7 @@ function buttonsWidth(outer: HTMLElement): number {
   const group = outer.querySelector<HTMLElement>(".app-tab-strip-buttons");
   if (group === null) return 0;
   const style = getComputedStyle(group);
-  return group.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight);
+  return (
+    group.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight)
+  );
 }

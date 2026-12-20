@@ -23,7 +23,9 @@ export function memberName(
   people: { readonly currentUserId: string | null; readonly names: ReadonlyMap<string, string> },
   t: TFunction,
 ): string {
-  return userId === people.currentUserId ? t("threads.people.you") : (people.names.get(userId) ?? t("threads.people.unknown"));
+  return userId === people.currentUserId
+    ? t("threads.people.you")
+    : (people.names.get(userId) ?? t("threads.people.unknown"));
 }
 
 /**

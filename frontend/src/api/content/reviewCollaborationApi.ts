@@ -1,5 +1,13 @@
 import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+} from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { readCandidateListing, readUnitsAndMarks, type CandidateListing, type UnitsAndMarks } from "./curationApi";
 import { readReviewListEntry, type ReviewListEntry } from "./reviewDecoders";
@@ -23,7 +31,12 @@ export interface ReviewRequest {
   readonly note: string;
   readonly state: ReviewRequestState;
   readonly at: string;
-  readonly history: readonly { readonly state: ReviewRequestState; readonly actor: string; readonly at: string; readonly reason: string }[];
+  readonly history: readonly {
+    readonly state: ReviewRequestState;
+    readonly actor: string;
+    readonly at: string;
+    readonly reason: string;
+  }[];
 }
 
 export interface InboxEntry {
@@ -50,7 +63,10 @@ export interface KnowledgeInboxEntry {
   readonly newerPendingCount: number;
 }
 export type Inbox = Readonly<Record<InboxSection, readonly InboxEntry[]>> & {
-  readonly knowledgeData: { readonly waitingForMe: readonly KnowledgeInboxEntry[]; readonly myProposals: readonly KnowledgeInboxEntry[] };
+  readonly knowledgeData: {
+    readonly waitingForMe: readonly KnowledgeInboxEntry[];
+    readonly myProposals: readonly KnowledgeInboxEntry[];
+  };
 };
 
 export interface PresentPerson {
@@ -98,17 +114,33 @@ function readInboxEntry(value: unknown): InboxEntry {
     toApprove: readBoolean(body, "to_approve"),
     requests: readArray(body["requests"], "requests", readReviewRequest),
     openCandidateCount: readInteger(body, "open_candidate_count"),
-    sentBack: sentBack === null ? null : { actor: readString(sentBack, "actor"), at: readString(sentBack, "at"), reason: readString(sentBack, "reason") },
+    sentBack:
+      sentBack === null
+        ? null
+        : {
+            actor: readString(sentBack, "actor"),
+            at: readString(sentBack, "at"),
+            reason: readString(sentBack, "reason"),
+          },
   };
 }
 
 export function readInbox(value: unknown): Inbox {
   const body = readObject(value, "inbox");
   const knowledge = readObject(body["knowledge_data"], "knowledge inbox");
-  const knowledgeSection = (key: string) => readArray(knowledge[key], key, (value) => {
-    const entry = readObject(value, "knowledge proposal");
-    return { source: readString(entry, "source"), iri: readString(entry, "iri"), document: readString(entry, "document"), statements: readInteger(entry, "statements"), by: readString(entry, "by"), recordedAt: readString(entry, "recorded_at"), newerPendingCount: readInteger(entry, "newer_pending_count") };
-  });
+  const knowledgeSection = (key: string) =>
+    readArray(knowledge[key], key, (value) => {
+      const entry = readObject(value, "knowledge proposal");
+      return {
+        source: readString(entry, "source"),
+        iri: readString(entry, "iri"),
+        document: readString(entry, "document"),
+        statements: readInteger(entry, "statements"),
+        by: readString(entry, "by"),
+        recordedAt: readString(entry, "recorded_at"),
+        newerPendingCount: readInteger(entry, "newer_pending_count"),
+      };
+    });
   const section = (key: string) => readArray(body[key], key, readInboxEntry);
   return {
     knowledgeData: { waitingForMe: knowledgeSection("waiting_for_me"), myProposals: knowledgeSection("my_proposals") },
@@ -125,7 +157,11 @@ export function readReviewPresence(value: unknown): ReviewPresence {
     activity: readString(body, "activity"),
     present: readArray(body["present"], "present", (item) => {
       const person = readObject(item, "present person");
-      return { userId: readString(person, "user_id"), unitKey: readNullableString(person, "unit_key"), since: readString(person, "since") };
+      return {
+        userId: readString(person, "user_id"),
+        unitKey: readNullableString(person, "unit_key"),
+        since: readString(person, "since"),
+      };
     }),
   };
 }
@@ -134,12 +170,27 @@ const changeSetPath = (changeSetId: string): `/${string}` => `/content/change-se
 const requestPath = (requestId: string): `/${string}` => `/content/review-requests/${encodeURIComponent(requestId)}`;
 
 export function getInbox(projectId: string, signal?: AbortSignal): Promise<Inbox> {
-  return requestJson({ method: "GET", path: withQuery(`/projects/${encodeURIComponent(projectId)}/reviews/inbox`, { limit: 50 }), signal, decodeResponse: readInbox });
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/reviews/inbox`, { limit: 50 }),
+    signal,
+    decodeResponse: readInbox,
+  });
 }
 
 /** The heartbeat of an open review: who is here, the head, and an activity stamp. */
-export function beatPresence(changeSetId: string, unitKey: string | null, signal?: AbortSignal): Promise<ReviewPresence> {
-  return requestJson({ method: "PUT", path: `${changeSetPath(changeSetId)}/presence`, body: jsonBody({ unit_key: unitKey }), signal, decodeResponse: readReviewPresence });
+export function beatPresence(
+  changeSetId: string,
+  unitKey: string | null,
+  signal?: AbortSignal,
+): Promise<ReviewPresence> {
+  return requestJson({
+    method: "PUT",
+    path: `${changeSetPath(changeSetId)}/presence`,
+    body: jsonBody({ unit_key: unitKey }),
+    signal,
+    decodeResponse: readReviewPresence,
+  });
 }
 
 export function leaveReview(changeSetId: string): Promise<void> {
@@ -155,7 +206,10 @@ export function listReviewRequests(changeSetId: string, signal?: AbortSignal): P
   });
 }
 
-export function askForReview(changeSetId: string, request: { readonly asked: string; readonly unitKeys: readonly string[]; readonly note: string }): Promise<ReviewRequest> {
+export function askForReview(
+  changeSetId: string,
+  request: { readonly asked: string; readonly unitKeys: readonly string[]; readonly note: string },
+): Promise<ReviewRequest> {
   return requestJson({
     method: "POST",
     path: `${changeSetPath(changeSetId)}/review-requests`,
@@ -165,7 +219,12 @@ export function askForReview(changeSetId: string, request: { readonly asked: str
 }
 
 export function declineReviewRequest(requestId: string, reason: string): Promise<ReviewRequest> {
-  return requestJson({ method: "POST", path: `${requestPath(requestId)}/decline`, body: jsonBody({ reason }), decodeResponse: readReviewRequest });
+  return requestJson({
+    method: "POST",
+    path: `${requestPath(requestId)}/decline`,
+    body: jsonBody({ reason }),
+    decodeResponse: readReviewRequest,
+  });
 }
 
 export function withdrawReviewRequest(requestId: string): Promise<ReviewRequest> {
@@ -173,7 +232,12 @@ export function withdrawReviewRequest(requestId: string): Promise<ReviewRequest>
 }
 
 /** Mark the units OK at `head`; the server refuses the whole selection if one is not safe. */
-export function markUnitsOk(changeSetId: string, head: string, unitKeys: readonly string[], withFindings: boolean): Promise<UnitsAndMarks> {
+export function markUnitsOk(
+  changeSetId: string,
+  head: string,
+  unitKeys: readonly string[],
+  withFindings: boolean,
+): Promise<UnitsAndMarks> {
   return requestJson({
     method: "POST",
     path: `${changeSetPath(changeSetId)}/marks/bulk-ok`,
@@ -183,7 +247,12 @@ export function markUnitsOk(changeSetId: string, head: string, unitKeys: readonl
 }
 
 /** Keep the new terms of low-scored proposals: one resolution each, no commit. */
-export function keepNewTerms(changeSetId: string, expectedHead: string, candidateIds: readonly string[], reason: string): Promise<CandidateListing> {
+export function keepNewTerms(
+  changeSetId: string,
+  expectedHead: string,
+  candidateIds: readonly string[],
+  reason: string,
+): Promise<CandidateListing> {
   return requestJson({
     method: "POST",
     path: `${changeSetPath(changeSetId)}/candidates/bulk-keep`,
@@ -191,4 +260,3 @@ export function keepNewTerms(changeSetId: string, expectedHead: string, candidat
     decodeResponse: readCandidateListing,
   });
 }
-

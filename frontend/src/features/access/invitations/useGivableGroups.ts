@@ -11,11 +11,14 @@ import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
  * preset; the server checks each change again. Without the list yet, none.
  */
 export function useGivableGroups(projectId: string, list: AccessList | null): LoadHandle<readonly ListedGroup[]> {
-  const load = useCallback(async (signal: AbortSignal) => {
-    if (list === null) return [];
-    const givable = new Set((await listInvitationGroups(projectId, signal)).map((group) => group.groupId));
-    return list.groups.filter((group) => group.projectId === projectId && givable.has(group.groupId));
-  }, [projectId, list]);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      if (list === null) return [];
+      const givable = new Set((await listInvitationGroups(projectId, signal)).map((group) => group.groupId));
+      return list.groups.filter((group) => group.projectId === projectId && givable.has(group.groupId));
+    },
+    [projectId, list],
+  );
   return useLoad(load);
 }
 
@@ -33,15 +36,21 @@ export interface NoGroupReason {
  */
 export function useNoGroupReason(projectId: string, needed: boolean): NoGroupReason {
   const { t, i18n } = useTranslation();
-  const { state } = useLoad(useCallback(
-    (signal: AbortSignal) => (needed ? listGivers(projectId, signal) : Promise.resolve([])),
-    [projectId, needed],
-  ));
+  const { state } = useLoad(
+    useCallback(
+      (signal: AbortSignal) => (needed ? listGivers(projectId, signal) : Promise.resolve([])),
+      [projectId, needed],
+    ),
+  );
   const need = t("access.addPeopleNoGroup");
   if (state.status !== "loaded") return { need, who: "" };
   const names = state.value;
-  const who = names.length === 0
-    ? t("access.giversNone")
-    : t("access.givers", { count: names.length, names: new Intl.ListFormat(i18n.resolvedLanguage, { type: "disjunction" }).format(names) });
+  const who =
+    names.length === 0
+      ? t("access.giversNone")
+      : t("access.givers", {
+          count: names.length,
+          names: new Intl.ListFormat(i18n.resolvedLanguage, { type: "disjunction" }).format(names),
+        });
   return { need, who };
 }

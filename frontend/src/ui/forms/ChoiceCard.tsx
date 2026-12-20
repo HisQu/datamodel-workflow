@@ -19,13 +19,37 @@ interface ChoiceCardProps {
  * Choosing the chosen option again also tells the host, as a list that closes on a choice
  * needs to close again when the same option is kept.
  */
-export default function ChoiceCard({ name, checked, onChoose, title, description, aside, compact = false }: ChoiceCardProps) {
+export default function ChoiceCard({
+  name,
+  checked,
+  onChoose,
+  title,
+  description,
+  aside,
+  compact = false,
+}: ChoiceCardProps) {
   return (
-    <label className={classNames(compact ? "flex cursor-pointer items-baseline gap-2 rounded border border-transparent px-2 py-0.5" : "app-choice-card flex cursor-pointer items-start gap-3 p-3", checked && "app-choice-card-selected")}>
-      <input type="radio" name={name} className={classNames("app-choice-input", !compact && "mt-1")} checked={checked} onChange={onChoose} onClick={checked ? onChoose : undefined} />
+    <label
+      className={classNames(
+        compact
+          ? "flex cursor-pointer items-baseline gap-2 rounded border border-transparent px-2 py-0.5"
+          : "app-choice-card flex cursor-pointer items-start gap-3 p-3",
+        checked && "app-choice-card-selected",
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        className={classNames("app-choice-input", !compact && "mt-1")}
+        checked={checked}
+        onChange={onChoose}
+        onClick={checked ? onChoose : undefined}
+      />
       <span className={classNames("min-w-0", !compact && "space-y-0.5")}>
         <span className="app-choice-title block text-sm">{title}</span>
-        {description === undefined || description === "" ? null : <span className="app-choice-description block text-xs">{description}</span>}
+        {description === undefined || description === "" ? null : (
+          <span className="app-choice-description block text-xs">{description}</span>
+        )}
       </span>
       {aside === undefined ? null : <span className="ml-auto shrink-0">{aside}</span>}
     </label>

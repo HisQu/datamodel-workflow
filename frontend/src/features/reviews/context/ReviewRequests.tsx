@@ -1,7 +1,12 @@
 import { useId, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewUnit } from "../../../api/content/curationApi";
-import { askForReview, declineReviewRequest, withdrawReviewRequest, type ReviewRequest } from "../../../api/content/reviewCollaborationApi";
+import {
+  askForReview,
+  declineReviewRequest,
+  withdrawReviewRequest,
+  type ReviewRequest,
+} from "../../../api/content/reviewCollaborationApi";
 import { listItemReviewers } from "../../../api/access/accessApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
@@ -57,19 +62,20 @@ export default function ReviewRequests({
   const [asking, setAsking] = useState(false);
   const shown = orderedRequests(requestsForUnit(requests, unit));
   if (shown.length === 0 && !canAsk) return null;
-  const ask = canAsk && !asking ? (
-    // Left-aligned like the context column's other controls, so a label that wraps (German) reads as text (14 Dec, N55).
-    <AppButton
-      size="xs"
-      variant="ghost"
-      className="text-left"
-      onClick={() => {
-        setAsking(true);
-      }}
-    >
-      {t("reviews.collaboration.requests.ask")}
-    </AppButton>
-  ) : null;
+  const ask =
+    canAsk && !asking ? (
+      // Left-aligned like the context column's other controls, so a label that wraps (German) reads as text (14 Dec, N55).
+      <AppButton
+        size="xs"
+        variant="ghost"
+        className="text-left"
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
+        {t("reviews.collaboration.requests.ask")}
+      </AppButton>
+    ) : null;
   // Without requests, only the way to ask: no heading over an empty list (F145, usability round 4).
   if (shown.length === 0 && !asking) return <div>{ask}</div>;
   return (
@@ -105,18 +111,35 @@ export default function ReviewRequests({
   );
 }
 
-function RequestRow({ request, people, onChanged }: { request: ReviewRequest; people: MemberNames; onChanged: () => void }) {
+function RequestRow({
+  request,
+  people,
+  onChanged,
+}: {
+  request: ReviewRequest;
+  people: MemberNames;
+  onChanged: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const [reason, setReason] = useState<string | null>(null);
   const answer = useSubmission();
   const mine = request.askedBy === people.currentUserId;
   const toMe = request.asked === people.currentUserId;
   const last = request.history.at(-1);
-  const scope = request.unitKeys.length === 0 ? t("reviews.collaboration.requests.whole") : t("reviews.collaboration.requests.units", { count: request.unitKeys.length });
+  const scope =
+    request.unitKeys.length === 0
+      ? t("reviews.collaboration.requests.whole")
+      : t("reviews.collaboration.requests.units", { count: request.unitKeys.length });
   return (
     <li className="app-card space-y-1 p-2 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium">{t("reviews.collaboration.requests.asked", { from: people.nameOf(request.askedBy), to: people.nameOf(request.asked), context: mine ? "you" : undefined })}</span>
+        <span className="font-medium">
+          {t("reviews.collaboration.requests.asked", {
+            from: people.nameOf(request.askedBy),
+            to: people.nameOf(request.asked),
+            context: mine ? "you" : undefined,
+          })}
+        </span>
         <Chip tone={STATE_TONE[request.state]}>{t(`reviews.collaboration.requests.states.${request.state}`)}</Chip>
       </p>
       <p className="whitespace-pre-wrap">{request.note}</p>
@@ -207,7 +230,14 @@ function AskForm({
   // Who may review each of the unit's items, as the server's permission check answers it (one call per item).
   const loadReviewers = useCallback(
     async (signal: AbortSignal): Promise<ItemReviewers> =>
-      new Map(await Promise.all(unit.items.map(async (item) => [item.itemId, (await listItemReviewers(projectId, item, signal)).map((person) => person.userId)] as const))),
+      new Map(
+        await Promise.all(
+          unit.items.map(
+            async (item) =>
+              [item.itemId, (await listItemReviewers(projectId, item, signal)).map((person) => person.userId)] as const,
+          ),
+        ),
+      ),
     [projectId, unit.items],
   );
   const reviewers = useLoad(loadReviewers);
@@ -217,7 +247,9 @@ function AskForm({
   const [note, setNote] = useState("");
   const sending = useSubmission();
   const curated = (userId: string) =>
-    reviewers.state.status === "loaded" ? reviewableItemIds(reviewers.state.value, userId, unit.items).map(itemName) : [];
+    reviewers.state.status === "loaded"
+      ? reviewableItemIds(reviewers.state.value, userId, unit.items).map(itemName)
+      : [];
   return (
     <form
       className="app-card space-y-2 p-2 text-sm"
@@ -245,7 +277,9 @@ function AskForm({
               const items = curated(member.userId);
               return (
                 <option key={member.userId} value={member.userId}>
-                  {items.length > 0 ? t("reviews.collaboration.requests.curates", { name: member.displayName, items: items.join(", ") }) : member.displayName}
+                  {items.length > 0
+                    ? t("reviews.collaboration.requests.curates", { name: member.displayName, items: items.join(", ") })
+                    : member.displayName}
                 </option>
               );
             })}
@@ -292,9 +326,15 @@ function AskForm({
           />
         )}
       </Field>
-      {candidates.length === 0 ? <EmptyState size="small">{t("reviews.collaboration.requests.nobody")}</EmptyState> : null}
+      {candidates.length === 0 ? (
+        <EmptyState size="small">{t("reviews.collaboration.requests.nobody")}</EmptyState>
+      ) : null}
       <div className="flex gap-2">
-        <AppButton size="xs" type="submit" disabled={asked === "" || note.trim() === "" || sending.state.status === "submitting"}>
+        <AppButton
+          size="xs"
+          type="submit"
+          disabled={asked === "" || note.trim() === "" || sending.state.status === "submitting"}
+        >
           {t("reviews.collaboration.requests.send")}
         </AppButton>
         <AppButton

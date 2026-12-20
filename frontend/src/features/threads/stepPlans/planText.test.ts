@@ -19,11 +19,13 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     wiredFrom: null,
     made: null,
     takesValue: true,
-    takesItem: false, takesAnnotationSet: false,
+    takesItem: false,
+    takesAnnotationSet: false,
     lineages: [],
     itemKinds: [],
     asksPerson: true,
-    asksEntry: false, domain: OPEN_DOMAIN,
+    asksEntry: false,
+    domain: OPEN_DOMAIN,
     ...changes,
   };
 }
@@ -36,13 +38,21 @@ describe("a planned input's source in words (Johannes, 27 Oct, point 8)", () => 
   const t = i18n.t.bind(i18n);
 
   it("names the step that fills a wired input when it runs, and the default it falls back to", () => {
-    const pending = input({ source: "wired_pending", wiredFrom: { stepKey: "outline", part: "result" }, default: "Keep it short." });
+    const pending = input({
+      source: "wired_pending",
+      wiredFrom: { stepKey: "outline", part: "result" },
+      default: "Keep it short.",
+    });
     expect(sourceText(pending, t, stepName)).toBe("Filled by “Outline the notes” when it runs");
     expect(sourceNote(pending, t, stepName)).toBe("If it gives nothing: Keep it short.");
   });
 
   it("says a wired step gave nothing when its default fills the input", () => {
-    const filled = input({ source: "workflow_default", value: "Keep it short.", wiredFrom: { stepKey: "draft", part: "result" } });
+    const filled = input({
+      source: "workflow_default",
+      value: "Keep it short.",
+      wiredFrom: { stepKey: "draft", part: "result" },
+    });
     expect(sourceText(filled, t, stepName)).toBe("The process schema’s default");
     expect(sourceNote(filled, t, stepName)).toBe("“Draft the text” gave nothing, so the default applies");
     expect(sourceNote(input({ source: "step_default" }), t, stepName)).toBeNull();

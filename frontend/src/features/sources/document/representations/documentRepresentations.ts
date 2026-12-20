@@ -23,7 +23,11 @@ export function availableRepresentations(has: Readonly<Record<Representation, bo
  * one, each only where this document has it; else statements or annotations, the first available; `null`: the text
  * on its own. Questions open only when chosen. A remembered choice this document lacks is skipped, not forgotten.
  */
-export function openingRepresentation(available: readonly Representation[], addressed: Representation | null, remembered: Representation | null): Representation | null {
+export function openingRepresentation(
+  available: readonly Representation[],
+  addressed: Representation | null,
+  remembered: Representation | null,
+): Representation | null {
   for (const wanted of [addressed, remembered]) {
     if (wanted !== null && available.includes(wanted)) return wanted;
   }

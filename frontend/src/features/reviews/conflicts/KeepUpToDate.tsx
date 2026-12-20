@@ -12,11 +12,21 @@ import { allows } from "../state/decisionRules";
  * 09:42: tool-built parts rebuild with the ontology change, in the same change set): one click keeps it up to date
  * from now on, and its rebuild joins this change set. Where that step can't, it says why (P-B).
  */
-export default function KeepUpToDate({ review, offer, onChanged }: { review: Review; offer: MaintainOffer; onChanged: () => void }) {
+export default function KeepUpToDate({
+  review,
+  offer,
+  onChanged,
+}: {
+  review: Review;
+  offer: MaintainOffer;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const keep = useSubmission();
   if (offer.problem !== null) {
-    return <p className="app-text-muted text-xs">{t("reviews.conflicts.cannotKeepUpToDate", { problem: offer.problem })}</p>;
+    return (
+      <p className="app-text-muted text-xs">{t("reviews.conflicts.cannotKeepUpToDate", { problem: offer.problem })}</p>
+    );
   }
   if (!allows(review, "edit")) return null;
   return (

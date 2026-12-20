@@ -2,7 +2,12 @@ import type { CollectionVersionRef } from "../../shared/references/contentRefere
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
 import { readArray, readObject, readString, type JsonObject } from "../http/jsonDecoding";
-import { readCollectionVersionRef, readCollectionVersionSummary, readStringList, type CollectionVersionSummary } from "./contentDecoders";
+import {
+  readCollectionVersionRef,
+  readCollectionVersionSummary,
+  readStringList,
+  type CollectionVersionSummary,
+} from "./contentDecoders";
 
 /**
  * Corpora of a project: list and create them (FR-CORPUS-1 to 3; `docs/components/content.md`
@@ -52,12 +57,16 @@ export function readCorpusProject(corpusId: string, signal?: AbortSignal): Promi
 }
 
 /** A corpus's versions, newest first. */
-export function listCorpusVersions(corpusId: string, signal?: AbortSignal): Promise<readonly CollectionVersionSummary[]> {
+export function listCorpusVersions(
+  corpusId: string,
+  signal?: AbortSignal,
+): Promise<readonly CollectionVersionSummary[]> {
   return requestJson({
     method: "GET",
     path: `/corpora/${encodeURIComponent(corpusId)}/versions`,
     signal,
-    decodeResponse: (body) => readArray(body, "corpus versions", (item) => readCollectionVersionSummary(item, "corpus version")),
+    decodeResponse: (body) =>
+      readArray(body, "corpus versions", (item) => readCollectionVersionSummary(item, "corpus version")),
   });
 }
 
@@ -67,10 +76,11 @@ export function createCorpus(
   name: string,
   segmentation: SegmentationConfigurationInput,
 ): Promise<CorpusSummary> {
-  const body: Omit<ApiSchema<"CorpusCreationBody">, "segmentation"> & { segmentation: SegmentationConfigurationInput } = {
-    name,
-    segmentation,
-  };
+  const body: Omit<ApiSchema<"CorpusCreationBody">, "segmentation"> & { segmentation: SegmentationConfigurationInput } =
+    {
+      name,
+      segmentation,
+    };
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/corpora`,
@@ -98,11 +108,15 @@ function segmentLabelsOf(segmentation: JsonObject): Record<string, Record<string
   const declared = segmentation["segment_labels"];
   if (declared === undefined) return {};
   const byType = readObject(declared, "segment_labels");
-  return Object.fromEntries(Object.keys(byType).map((segmentType) => [
-    segmentType,
-    Object.fromEntries(readArray(byType[segmentType], segmentType, (label) => {
-      const named = readObject(label, "segment label");
-      return [readString(named, "language"), readString(named, "text")] as const;
-    })),
-  ]));
+  return Object.fromEntries(
+    Object.keys(byType).map((segmentType) => [
+      segmentType,
+      Object.fromEntries(
+        readArray(byType[segmentType], segmentType, (label) => {
+          const named = readObject(label, "segment label");
+          return [readString(named, "language"), readString(named, "text")] as const;
+        }),
+      ),
+    ]),
+  );
 }

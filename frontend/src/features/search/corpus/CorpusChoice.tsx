@@ -23,11 +23,17 @@ export default function CorpusChoice({ corpora, excluded, onExcludedChange }: Co
     <FieldGroup legend={t("search.corpora.legend")} hint={excluded.size === 0 ? t("search.corpora.all") : undefined}>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {corpora.map((corpus) => (
-        <OptionLabel key={corpus.corpusId}>
-          <input type="checkbox" checked={!excluded.has(corpus.corpusId)} onChange={(event) => { toggle(corpus.corpusId, event.target.checked); }} />
-          {corpus.name}
-        </OptionLabel>
-      ))}
+          <OptionLabel key={corpus.corpusId}>
+            <input
+              type="checkbox"
+              checked={!excluded.has(corpus.corpusId)}
+              onChange={(event) => {
+                toggle(corpus.corpusId, event.target.checked);
+              }}
+            />
+            {corpus.name}
+          </OptionLabel>
+        ))}
       </div>
     </FieldGroup>
   );

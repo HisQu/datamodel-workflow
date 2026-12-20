@@ -27,7 +27,8 @@ import { kindAxesWords, type StepDefinitionKind } from "./stepKind";
  */
 
 /** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`; a step kind has a meaning only. */
-type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "startInput" | "portLabel" | "unused";
+type SampleKey =
+  "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "startInput" | "portLabel" | "unused";
 
 /** One entry: its mark with its name, and what it means; a secondary one waits for the opened list in a narrow view. */
 interface LegendEntry {
@@ -49,32 +50,72 @@ export default function GraphLegend() {
   const [open, setOpen] = useState(false);
   const sampled = (key: SampleKey, sample: ReactNode): LegendEntry => ({
     key,
-    mark: <>{sample}{t(`workflows.legend.samples.${key}`)}</>,
+    mark: (
+      <>
+        {sample}
+        {t(`workflows.legend.samples.${key}`)}
+      </>
+    ),
     meaning: t(`workflows.legend.meanings.${key}`),
     secondary: true,
   });
   const entries: readonly LegendEntry[] = [
-    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: kindMeaning(helpSection(language, "glossary", `step-${kind}`).body, kindAxesWords(kind, t)), secondary: false })),
-    { key: "personInput", mark: <><PersonInputMark words={t("workflows.axes.needsPerson")} />{t("workflows.axes.needsPerson")}</>, meaning: t("workflows.legend.meanings.personInput"), secondary: false },
+    ...STEP_KINDS.map((kind) => ({
+      key: kind,
+      mark: <StepKindMark kind={kind} />,
+      meaning: kindMeaning(helpSection(language, "glossary", `step-${kind}`).body, kindAxesWords(kind, t)),
+      secondary: false,
+    })),
+    {
+      key: "personInput",
+      mark: (
+        <>
+          <PersonInputMark words={t("workflows.axes.needsPerson")} />
+          {t("workflows.axes.needsPerson")}
+        </>
+      ),
+      meaning: t("workflows.legend.meanings.personInput"),
+      secondary: false,
+    },
     ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
     sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
-    sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
+    sampled(
+      "inputNeed",
+      <>
+        <PortMark mark={{ direction: "input", need: "required" }} />
+        <PortMark mark={{ direction: "input", need: "optional" }} />
+      </>,
+    ),
     sampled("startInput", <StartMark text={t("workflows.node.port.start")} />),
     sampled("portLabel", <PortType text={t("workflows.legend.portSample")} />),
     sampled("unused", <PortMark mark={{ direction: "output", used: false, read: false }} />),
   ];
   return (
     <div className="app-flow-legend-block">
-      <ul className={open ? "app-flow-legend app-flow-legend-open" : "app-flow-legend"} aria-label={t("workflows.legend.label")}>
+      <ul
+        className={open ? "app-flow-legend app-flow-legend-open" : "app-flow-legend"}
+        aria-label={t("workflows.legend.label")}
+      >
         {entries.map(({ key, mark, meaning, secondary }) => (
-          <li key={key} title={open ? undefined : meaning} className={secondary ? "app-flow-legend-secondary" : undefined}>
+          <li
+            key={key}
+            title={open ? undefined : meaning}
+            className={secondary ? "app-flow-legend-secondary" : undefined}
+          >
             <span className="app-flow-legend-mark">{mark}</span>
             {open ? <span className="app-flow-legend-meaning">{meaning}</span> : null}
           </li>
         ))}
       </ul>
       {open ? <p className="app-flow-legend-rule">{t("workflows.legend.rule")}</p> : null}
-      <button type="button" className="app-link app-flow-legend-toggle" aria-expanded={open} onClick={() => { setOpen(!open); }}>
+      <button
+        type="button"
+        className="app-link app-flow-legend-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
         {t("workflows.legend.help")}
       </button>
     </div>
@@ -100,8 +141,12 @@ function LineSample({ kind, waitsForRun }: { kind: GraphEdgeKind; waitsForRun: b
     case "step_result":
       ends = (
         <>
-          <Placed x={from} y={middle}><PortMark mark={{ direction: "output", used: true, read: false }} /></Placed>
-          <Placed x={to} y={middle}><PortMark mark={{ direction: "input", need: "required" }} /></Placed>
+          <Placed x={from} y={middle}>
+            <PortMark mark={{ direction: "output", used: true, read: false }} />
+          </Placed>
+          <Placed x={to} y={middle}>
+            <PortMark mark={{ direction: "input", need: "required" }} />
+          </Placed>
         </>
       );
       // From the output's centre to just outside the input's circle, as `cardGeometry` anchors it.
@@ -110,7 +155,9 @@ function LineSample({ kind, waitsForRun }: { kind: GraphEdgeKind; waitsForRun: b
     case "read":
       ends = (
         <>
-          <Placed x={from} y={4}><PortMark mark={{ direction: "output", used: true, read: true }} /></Placed>
+          <Placed x={from} y={4}>
+            <PortMark mark={{ direction: "output", used: true, read: true }} />
+          </Placed>
           <InputTab need="required" style={{ left: to - 9, top: height - 9, width: 18, height: 9 }} />
         </>
       );

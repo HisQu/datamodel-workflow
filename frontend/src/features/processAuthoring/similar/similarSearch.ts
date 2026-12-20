@@ -9,6 +9,11 @@ export function similarQuery(name: string, description: string): string {
 }
 
 /** Search once typing pauses; the returned stop cancels it. */
-export function watchSimilarItems(projectId: string, query: string, kinds: readonly SearchKind[], receive: (state: SimilarSearchState) => void): () => void {
+export function watchSimilarItems(
+  projectId: string,
+  query: string,
+  kinds: readonly SearchKind[],
+  receive: (state: SimilarSearchState) => void,
+): () => void {
   return loadAfterTypingPause((signal) => searchProcessItems(projectId, query, kinds, signal), receive);
 }

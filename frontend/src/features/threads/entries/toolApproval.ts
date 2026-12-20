@@ -36,17 +36,37 @@ interface ApprovedTool {
   readonly name: string;
 }
 
-function toolApproval(tool: ApprovedTool, serverOrigin: string, answerable: AnswerableRequest | null, stepKey: string | null): ToolApproval {
-  return { toolName: tool.name, stepKey, toolReference: tool.reference, connectorCommand: `dmw-connector tools approve --server ${serverOrigin}`, answerable };
+function toolApproval(
+  tool: ApprovedTool,
+  serverOrigin: string,
+  answerable: AnswerableRequest | null,
+  stepKey: string | null,
+): ToolApproval {
+  return {
+    toolName: tool.name,
+    stepKey,
+    toolReference: tool.reference,
+    connectorCommand: `dmw-connector tools approve --server ${serverOrigin}`,
+    answerable,
+  };
 }
 
 /** What the screen calls the run that waits: its step's reviewed name, or `agentsTool` for an agent's own run of a tool (VF0-J1-01). */
-export function approvalName(approval: ToolApproval, stepName: (stepKey: string) => string, agentsTool: string): string {
+export function approvalName(
+  approval: ToolApproval,
+  stepName: (stepKey: string) => string,
+  agentsTool: string,
+): string {
   return approval.stepKey === null ? agentsTool : stepName(approval.stepKey);
 }
 
 /** What the host's PC must approve before the step can run, for a refusal of this kind (a run that failed before TR-B1-01). */
-export function toolApprovalOf(problemCode: string, tool: ApprovedTool, serverOrigin: string, stepKey: string | null): ToolApproval | null {
+export function toolApprovalOf(
+  problemCode: string,
+  tool: ApprovedTool,
+  serverOrigin: string,
+  stepKey: string | null,
+): ToolApproval | null {
   return problemCode === TOOL_CONSENT_REQUIRED ? toolApproval(tool, serverOrigin, null, stepKey) : null;
 }
 
@@ -54,7 +74,12 @@ export function toolApprovalOf(problemCode: string, tool: ApprovedTool, serverOr
 export function awaitedToolApproval(wait: ProjectedWait, threadId: string, serverOrigin: string): ToolApproval | null {
   if (wait.tool == null) return null;
   const pending = wait.approval ?? null;
-  return toolApproval(wait.tool, serverOrigin, pending === null ? null : { threadId, turnId: wait.turn_id, pending }, wait.step_key ?? null);
+  return toolApproval(
+    wait.tool,
+    serverOrigin,
+    pending === null ? null : { threadId, turnId: wait.turn_id, pending },
+    wait.step_key ?? null,
+  );
 }
 
 /** Who vouches for the version, as the PC's own page words it: its author, and reviewers other than the author. */

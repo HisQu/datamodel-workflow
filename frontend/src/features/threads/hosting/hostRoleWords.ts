@@ -1,7 +1,17 @@
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 
 /** The host role's texts that say where the Run would run, by what they are for. */
-type HostRoleText = "offerTitle" | "offerExplanation" | "accept" | "takeOver" | "askTitle" | "askExplanation" | "requestFrom" | "handOffTitle" | "handOffDescription" | "nonePaired";
+type HostRoleText =
+  | "offerTitle"
+  | "offerExplanation"
+  | "accept"
+  | "takeOver"
+  | "askTitle"
+  | "askExplanation"
+  | "requestFrom"
+  | "handOffTitle"
+  | "handOffDescription"
+  | "nonePaired";
 
 /** On a Run whose agent runs on a DMW Connector, the role is running it on one's PC, with one's subscription. */
 const AGENT_ON_A_PC: Readonly<Record<HostRoleText, string>> = {

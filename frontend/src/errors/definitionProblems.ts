@@ -22,5 +22,7 @@ export function definitionProblemText(problem: DefinitionProblem, t: TFunction):
   if (problem.check === null) return problem.message;
   const worded = WORDED_CHECKS[problem.check];
   if (worded === undefined || (worded === "bounded" && problem.limit === null)) return t("errors.definition.invalid");
-  return worded === "bounded" ? t(`errors.definition.${problem.check}`, { count: problem.limit }) : t(`errors.definition.${problem.check}`);
+  return worded === "bounded"
+    ? t(`errors.definition.${problem.check}`, { count: problem.limit })
+    : t(`errors.definition.${problem.check}`);
 }

@@ -20,23 +20,44 @@ interface ToggleSwitchProps {
  * (WAI-ARIA APG "Switch"): a button with `role="switch"`; Space and Enter flip it.
  */
 export default function ToggleSwitch({ requires, ...props }: ToggleSwitchProps) {
-  return requires === undefined || requires.refusal === null ? <Switch {...props} /> : <RefusedSwitch decision={requires} {...props} />;
+  return requires === undefined || requires.refusal === null ? (
+    <Switch {...props} />
+  ) : (
+    <RefusedSwitch decision={requires} {...props} />
+  );
 }
 
-function RefusedSwitch({ decision, describedBy, ...props }: Omit<ToggleSwitchProps, "requires"> & { decision: Decision }) {
+function RefusedSwitch({
+  decision,
+  describedBy,
+  ...props
+}: Omit<ToggleSwitchProps, "requires"> & { decision: Decision }) {
   const { t } = useTranslation();
   const reasonId = useId();
   const requirement = requirementOf(t, decision);
   if (!requirement.shown) return null;
   return (
     <span title={requirement.reason ?? undefined}>
-      <Switch {...props} disabled={true} describedBy={describedBy === undefined ? reasonId : `${describedBy} ${reasonId}`} />
-      <span id={reasonId} className="sr-only">{requirement.reason}</span>
+      <Switch
+        {...props}
+        disabled={true}
+        describedBy={describedBy === undefined ? reasonId : `${describedBy} ${reasonId}`}
+      />
+      <span id={reasonId} className="sr-only">
+        {requirement.reason}
+      </span>
     </span>
   );
 }
 
-function Switch({ checked, label, labelledBy, describedBy, disabled = false, onChange }: Omit<ToggleSwitchProps, "requires">) {
+function Switch({
+  checked,
+  label,
+  labelledBy,
+  describedBy,
+  disabled = false,
+  onChange,
+}: Omit<ToggleSwitchProps, "requires">) {
   return (
     <button
       type="button"

@@ -11,7 +11,9 @@ const CURATOR = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9d";
 /** A fictional result as the server sends it: one annotation of an invented register. */
 const body = {
   lineage: { accepted_head: null, pending: [] },
-  working_state_of: null, superseded: [], skipped: [],
+  working_state_of: null,
+  superseded: [],
+  skipped: [],
   source: `${THREAD}#7`,
   iri: `http://dmw.example.invalid/id/extractions/${THREAD}/7`,
   provenance_graph: `http://dmw.example.invalid/id/extractions/${THREAD}/7/provenance`,
@@ -69,7 +71,15 @@ const body = {
       note: "",
     },
   ],
-  decisions: [{ decision_id: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8ba3", kind: "accept", curator: CURATOR, comment: "", at: "2026-10-19T10:00:00.000Z" }],
+  decisions: [
+    {
+      decision_id: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8ba3",
+      kind: "accept",
+      curator: CURATOR,
+      comment: "",
+      at: "2026-10-19T10:00:00.000Z",
+    },
+  ],
   mapping_version: "dmw-provenance@1",
   assertion_digest: `sha256:${"b".repeat(64)}`,
   provenance_digest: `sha256:${"c".repeat(64)}`,
@@ -84,9 +94,16 @@ describe("resultProvenance", () => {
     // 10:58): names and links instead of raw IDs, the raw IDs under "Technische Details" only.
     const byKey = new Map(resultProvenance(extraction).map((row) => [row.key, row]));
 
-    expect(byKey.get("threadEntry")).toEqual({ key: "threadEntry", shown: { kind: "entry", threadId: THREAD, entry: 7 }, recorded: `${THREAD}#7` });
+    expect(byKey.get("threadEntry")).toEqual({
+      key: "threadEntry",
+      shown: { kind: "entry", threadId: THREAD, entry: 7 },
+      recorded: `${THREAD}#7`,
+    });
     expect(byKey.get("step")?.shown).toEqual({ kind: "item", reference: body.facts.generation.step });
-    expect(byKey.get("contentVersion")?.shown).toEqual({ kind: "modelVersion", reference: body.facts.generation.content_version });
+    expect(byKey.get("contentVersion")?.shown).toEqual({
+      kind: "modelVersion",
+      reference: body.facts.generation.content_version,
+    });
     expect(byKey.get("model")?.shown).toEqual({ kind: "text", text: "fictional-model-1" });
     expect(byKey.get("host")?.shown).toEqual({ kind: "pc", host: HOST });
     expect(byKey.get("curator")?.shown).toEqual({ kind: "curation", curator: CURATOR, decision: "accept" });
@@ -103,8 +120,11 @@ describe("resultProvenance", () => {
     const generation = body.facts.generation;
     const route = { ...generation.route, requested_model: "requested-llm" };
     const rowsFor = (ran: typeof generation.ran | null) =>
-      new Map(resultProvenance(readExtraction({ ...body, facts: { ...body.facts, generation: { ...generation, route, ran } } }))
-        .map((row) => [row.key, row.shown]));
+      new Map(
+        resultProvenance(
+          readExtraction({ ...body, facts: { ...body.facts, generation: { ...generation, route, ran } } }),
+        ).map((row) => [row.key, row.shown]),
+      );
 
     const unreported = rowsFor(null);
     expect(unreported.has("model")).toBe(false);
@@ -115,11 +135,21 @@ describe("resultProvenance", () => {
   });
 
   it("names a review by its reviewer once, and links the reviewed output of a carried revision to its output entry", () => {
-    const generation = { kind: "human_review", step_request_entry: 9, step_key: "review", step: body.facts.generation.step, reviewer: CURATOR, reviewed_output: `${THREAD}#7/r1` };
+    const generation = {
+      kind: "human_review",
+      step_request_entry: 9,
+      step_key: "review",
+      step: body.facts.generation.step,
+      reviewer: CURATOR,
+      reviewed_output: `${THREAD}#7/r1`,
+    };
     const rows = resultProvenance(readExtraction({ ...body, facts: { ...body.facts, generation } }));
 
     expect(rows.find((row) => row.key === "generatedBy")?.shown).toEqual({ kind: "review", reviewer: CURATOR });
     expect(rows.map((row) => row.key)).not.toContain("reviewer");
-    expect(rows.find((row) => row.key === "reviewedOutput")).toMatchObject({ shown: { kind: "entry", threadId: THREAD, entry: 7 }, recorded: `${THREAD}#7/r1` });
+    expect(rows.find((row) => row.key === "reviewedOutput")).toMatchObject({
+      shown: { kind: "entry", threadId: THREAD, entry: 7 },
+      recorded: `${THREAD}#7/r1`,
+    });
   });
 });

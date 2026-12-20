@@ -57,7 +57,4 @@ for (const entry of duplicates.slice(0, 12)) {
   console.log(`  files: ${uniqueFiles.slice(0, 5).join(", ")}`);
 }
 
-console.warn(
-  `\nDetected ${duplicates.length} repeated UI patterns. Review top entries for extraction opportunities.`
-);
-
+console.warn(`\nDetected ${duplicates.length} repeated UI patterns. Review top entries for extraction opportunities.`);

@@ -38,7 +38,16 @@ interface LibraryPickerProps {
  * and Down move, Enter takes, Escape closes; a click outside closes it too. Nothing is chosen
  * until an item is taken. It reads the server's library search only.
  */
-export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAccessibleName, searchLabel, onPick, disabled = false, align = "left" }: LibraryPickerProps) {
+export default function LibraryPicker({
+  projectId,
+  kinds,
+  buttonLabel,
+  buttonAccessibleName,
+  searchLabel,
+  onPick,
+  disabled = false,
+  align = "left",
+}: LibraryPickerProps) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"below" | "above">("below");
   const panelId = useId();
@@ -49,7 +58,9 @@ export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAcc
       if (event.target instanceof Node && anchor.current?.contains(event.target) !== true) setOpen(false);
     };
     document.addEventListener("mousedown", closeOutside);
-    return () => { document.removeEventListener("mousedown", closeOutside); };
+    return () => {
+      document.removeEventListener("mousedown", closeOutside);
+    };
   }, [open]);
   const close = () => {
     setOpen(false);
@@ -74,7 +85,16 @@ export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAcc
       </AppButton>
       <DropdownPopover open={open} align={align} width="lg" side={side}>
         <div id={panelId} role="group" aria-label={searchLabel} className="space-y-2 p-2">
-          <PickerPanel projectId={projectId} kinds={kinds} searchLabel={searchLabel} onPick={(item) => { onPick(item); close(); }} onClose={close} />
+          <PickerPanel
+            projectId={projectId}
+            kinds={kinds}
+            searchLabel={searchLabel}
+            onPick={(item) => {
+              onPick(item);
+              close();
+            }}
+            onClose={close}
+          />
         </div>
       </DropdownPopover>
     </span>
@@ -83,9 +103,20 @@ export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAcc
 
 const NO_ITEMS: readonly LibrarySearchItem[] = [];
 
-
 /** The panel's content, mounted while open: each opening starts a fresh search. */
-function PickerPanel({ projectId, kinds, searchLabel, onPick, onClose }: { projectId: string; kinds: readonly ItemKind[]; searchLabel: string; onPick: (item: LibrarySearchItem) => void; onClose: () => void }) {
+function PickerPanel({
+  projectId,
+  kinds,
+  searchLabel,
+  onPick,
+  onClose,
+}: {
+  projectId: string;
+  kinds: readonly ItemKind[];
+  searchLabel: string;
+  onPick: (item: LibrarySearchItem) => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const listId = useId();
   const search = useLibrarySearch(projectId, kinds, true);
@@ -117,10 +148,19 @@ function PickerPanel({ projectId, kinds, searchLabel, onPick, onClose }: { proje
       <LibrarySearchControls
         search={search}
         label={searchLabel}
-        combobox={{ listId, activeOptionId: items.length === 0 ? undefined : suggestionOptionId(listId, active), onKeyDown }}
+        combobox={{
+          listId,
+          activeOptionId: items.length === 0 ? undefined : suggestionOptionId(listId, active),
+          onKeyDown,
+        }}
       />
       {search.results.status !== "loaded" ? (
-        <LoadStatus state={search.results} loadingLabel={t("search.searching")} onRetry={search.reload} compact={true} />
+        <LoadStatus
+          state={search.results}
+          loadingLabel={t("search.searching")}
+          onRetry={search.reload}
+          compact={true}
+        />
       ) : items.length === 0 ? (
         <EmptyState size="small">{t("search.noHits")}</EmptyState>
       ) : (

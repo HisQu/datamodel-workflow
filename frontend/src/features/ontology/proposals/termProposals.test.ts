@@ -9,7 +9,18 @@ vi.mock("../../../api/content/itemsApi", () => ({ getItemVersionById: vi.fn() })
 const TERM = "https://example.invalid/fictional#Letter";
 const DETAILS: TermDetails = {
   version: "content@1",
-  term: { iri: TERM, kind: "class", labels: [], definitions: [], parents: [], domain: [], range: [], module: "own@shown", deprecated: false, replacedBy: [] },
+  term: {
+    iri: TERM,
+    kind: "class",
+    labels: [],
+    definitions: [],
+    parents: [],
+    domain: [],
+    range: [],
+    module: "own@shown",
+    deprecated: false,
+    replacedBy: [],
+  },
   declaredIn: ["own@shown"],
   labels: [],
   definitions: [],
@@ -35,7 +46,16 @@ describe("term edits added to an open change set (content.md D-17)", () => {
   });
 
   it("apply to the module as the change set's head holds it, so its earlier edits stay", async () => {
-    vi.mocked(getItemVersionById).mockResolvedValue({ reference: "own@at-head", itemId: "own", kind: "ontology_module", name: "Own", text: "", textIsTurtle: true, definition: null, markdown: null });
+    vi.mocked(getItemVersionById).mockResolvedValue({
+      reference: "own@at-head",
+      itemId: "own",
+      kind: "ontology_module",
+      name: "Own",
+      text: "",
+      textIsTurtle: true,
+      definition: null,
+      markdown: null,
+    });
     expect(await basedOn("head-commit")).toBe("at-head");
     expect(getItemVersionById).toHaveBeenCalledWith("fictional", "own", "head-commit");
   });
@@ -44,7 +64,16 @@ describe("term edits added to an open change set (content.md D-17)", () => {
     vi.mocked(getItemVersionById).mockRejectedValue(
       new UiErrorException({
         kind: "problem",
-        problem: { type: "urn:dmw:error:resource_not_found", title: "", status: 404, detail: "", instance: "/", code: "resource_not_found", requestId: "", details: { resource_kind: "item" } },
+        problem: {
+          type: "urn:dmw:error:resource_not_found",
+          title: "",
+          status: 404,
+          detail: "",
+          instance: "/",
+          code: "resource_not_found",
+          requestId: "",
+          details: { resource_kind: "item" },
+        },
       }),
     );
     expect(await basedOn("head-commit")).toBe("shown");

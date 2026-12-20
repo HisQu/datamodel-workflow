@@ -19,9 +19,11 @@ export function versionCheckSummary(checks: ModelVersionChecks): VersionCheckSum
   const counted = (status: CheckStatus) => results.filter((result) => result.status === status).length;
   const failing = counted("fail");
   if (failing > 0) return { tone: CHECK_STATUS_TONE.fail, key: "fail", count: failing };
-  if (counted("cannot_run") > 0) return { tone: CHECK_STATUS_TONE.cannot_run, key: "notRun", count: counted("cannot_run") };
+  if (counted("cannot_run") > 0)
+    return { tone: CHECK_STATUS_TONE.cannot_run, key: "notRun", count: counted("cannot_run") };
   const questions = counted("not_checked");
-  if (questions === results.length && questions > 0) return { tone: CHECK_STATUS_TONE.not_checked, key: "questions", count: questions };
+  if (questions === results.length && questions > 0)
+    return { tone: CHECK_STATUS_TONE.not_checked, key: "questions", count: questions };
   return { tone: CHECK_STATUS_TONE.pass, key: questions > 0 ? "passWithQuestions" : "pass", count: questions };
 }
 
@@ -34,10 +36,16 @@ export interface ReadinessVerdict {
   readonly total: number;
 }
 
-const VERDICT_KEY = { fail: "fail", cannot_run: "cannotRun", not_checked: "notShown", pass: "ready" } as const satisfies Record<CheckStatus, string>;
+const VERDICT_KEY = {
+  fail: "fail",
+  cannot_run: "cannotRun",
+  not_checked: "notShown",
+  pass: "ready",
+} as const satisfies Record<CheckStatus, string>;
 
 export function readinessVerdict(readiness: DataModelReadiness): ReadinessVerdict {
   const total = readiness.cases.length;
-  const count = readiness.status === "pass" ? total : readiness.cases.filter((c) => c.status === readiness.status).length;
+  const count =
+    readiness.status === "pass" ? total : readiness.cases.filter((c) => c.status === readiness.status).length;
   return { key: VERDICT_KEY[readiness.status], count, total };
 }

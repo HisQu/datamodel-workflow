@@ -36,7 +36,10 @@ export default function WorkflowOutline({ graph, run, axes }: WorkflowOutlinePro
 
 function useTitles(graph: WorkflowGraph, run: GraphRun | null) {
   const { t } = useTranslation();
-  return useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, run?.get(node.id)?.state ?? null, t)])), [graph, run, t]);
+  return useMemo(
+    () => new Map(graph.nodes.map((node) => [node.id, nodeText(node, run?.get(node.id)?.state ?? null, t)])),
+    [graph, run, t],
+  );
 }
 
 interface LevelProps {
@@ -53,7 +56,8 @@ function OutlineLevel({ parentId, levels, run, axes, titles }: LevelProps) {
   const inputs = nodes.filter((node) => node.band === "input");
   const pipeline = nodes.filter((node) => node.band === "main");
   const edges = levels.edgesAt(parentId);
-  const feedsOf = (id: string) => edges.filter(([source]) => source === id).map(([, target]) => titles.get(target)?.title ?? target);
+  const feedsOf = (id: string) =>
+    edges.filter(([source]) => source === id).map(([, target]) => titles.get(target)?.title ?? target);
   return (
     <div className="space-y-3">
       {inputs.length === 0 ? null : (
@@ -61,7 +65,15 @@ function OutlineLevel({ parentId, levels, run, axes, titles }: LevelProps) {
           <h4 className="app-text-muted text-xs font-semibold">{t("workflows.outline.inputs")}</h4>
           <ul className="mt-1 space-y-2">
             {inputs.map((node) => (
-              <OutlineItem key={node.id} node={node} feeds={feedsOf(node.id)} levels={levels} run={run} axes={axes} titles={titles} />
+              <OutlineItem
+                key={node.id}
+                node={node}
+                feeds={feedsOf(node.id)}
+                levels={levels}
+                run={run}
+                axes={axes}
+                titles={titles}
+              />
             ))}
           </ul>
         </section>
@@ -78,7 +90,14 @@ function OutlineLevel({ parentId, levels, run, axes, titles }: LevelProps) {
   );
 }
 
-function OutlineItem({ node, feeds, levels, run, axes, titles }: { node: GraphNode; feeds: readonly string[] } & Omit<LevelProps, "parentId">) {
+function OutlineItem({
+  node,
+  feeds,
+  levels,
+  run,
+  axes,
+  titles,
+}: { node: GraphNode; feeds: readonly string[] } & Omit<LevelProps, "parentId">) {
   const { t } = useTranslation();
   const text = titles.get(node.id);
   const state = run?.get(node.id)?.state ?? null;
@@ -88,16 +107,34 @@ function OutlineItem({ node, feeds, levels, run, axes, titles }: { node: GraphNo
     return null;
   }
   return (
-    <li className={classNames("space-y-0.5 text-sm", stepKind === null ? "" : `app-step-strip app-step-kind-${stepKind} pl-2`, text.optional === null ? "" : "app-step-optional")}>
+    <li
+      className={classNames(
+        "space-y-0.5 text-sm",
+        stepKind === null ? "" : `app-step-strip app-step-kind-${stepKind} pl-2`,
+        text.optional === null ? "" : "app-step-optional",
+      )}
+    >
       <span className="flex flex-wrap items-baseline gap-2">
         {text.number === null ? null : <StepNumber number={text.number} />}
-        {definitionKind === null ? <span className="app-text-muted text-xs">{text.kind}</span> : <StepKindMark kind={definitionKind} needsPerson={axes.get(node.id)?.needsPerson === true} className="self-center" />}
+        {definitionKind === null ? (
+          <span className="app-text-muted text-xs">{text.kind}</span>
+        ) : (
+          <StepKindMark
+            kind={definitionKind}
+            needsPerson={axes.get(node.id)?.needsPerson === true}
+            className="self-center"
+          />
+        )}
         <NodeTitle node={node} title={text.title} className="underline" />
         {text.optional === null ? null : <OptionalChip text={text.optional} />}
         {state === null ? null : <StepStateChip state={state} />}
       </span>
       {text.fact === null ? null : <span className="app-text-muted block text-xs">{text.fact}</span>}
-      {feeds.length === 0 ? null : <span className="app-text-muted block text-xs">{t("workflows.outline.feeds", { steps: feeds.join(", ") })}</span>}
+      {feeds.length === 0 ? null : (
+        <span className="app-text-muted block text-xs">
+          {t("workflows.outline.feeds", { steps: feeds.join(", ") })}
+        </span>
+      )}
       <NodeControls node={node} title={text.title} />
       {node.kind !== "step" && node.expanded ? (
         <div className="app-flow-outline-nested mt-2 pl-3">

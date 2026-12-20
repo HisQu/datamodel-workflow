@@ -4,8 +4,18 @@
  * resources. Kept only for `appPaths.workflows(tab)` and the authoring pages' breadcrumb,
  * outside this feature, until their owners drop them; `?tab=` no longer selects anything.
  */
-export type LibraryTab = "workflows" | "steps" | "prompts" | "tools" | "skills" | "artifacts" | "capabilities" | "labelLists";
+export type LibraryTab =
+  "workflows" | "steps" | "prompts" | "tools" | "skills" | "artifacts" | "capabilities" | "labelLists";
 
-export const LIBRARY_TABS: readonly LibraryTab[] = ["workflows", "steps", "prompts", "tools", "skills", "artifacts", "capabilities", "labelLists"];
+export const LIBRARY_TABS: readonly LibraryTab[] = [
+  "workflows",
+  "steps",
+  "prompts",
+  "tools",
+  "skills",
+  "artifacts",
+  "capabilities",
+  "labelLists",
+];
 
 export const LIBRARY_TAB_PARAMETER = "tab";

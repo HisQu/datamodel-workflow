@@ -6,7 +6,11 @@ import type { WorkflowRole } from "../model/workflowDraft";
 import type { PaletteItem } from "./paletteDrag";
 
 /** Resolve the pinned handoff, never replace it with the library's newer version. */
-export async function carriedItem(reference: string, selfItemId: string, signal: AbortSignal): Promise<PaletteItem | null> {
+export async function carriedItem(
+  reference: string,
+  selfItemId: string,
+  signal: AbortSignal,
+): Promise<PaletteItem | null> {
   if (parseDocumentVersionRef(reference) === null) return null;
   const item = await readAuthoredItem(reference, signal);
   if (item.itemId === selfItemId || (item.kind !== "step" && item.kind !== "workflow")) return null;
@@ -14,7 +18,12 @@ export async function carriedItem(reference: string, selfItemId: string, signal:
 }
 
 /** Add the item "Use in a Workflow" carried (`reference`, the edit's `carry`) to the draft once, as the editor opens. Nothing is committed here. */
-export function useCarriedItem(reference: string | null, selfItemId: string, add: (item: PaletteItem, role: WorkflowRole) => void, invalid: () => void): void {
+export function useCarriedItem(
+  reference: string | null,
+  selfItemId: string,
+  add: (item: PaletteItem, role: WorkflowRole) => void,
+  invalid: () => void,
+): void {
   const consumed = useRef<string | null>(null);
   useEffect(() => {
     if (reference === null || consumed.current === reference) return;
@@ -26,8 +35,12 @@ export function useCarriedItem(reference: string | null, selfItemId: string, add
         if (item === null) invalid();
         else add(item, "main");
       },
-      (caught: unknown) => { if (!controller.signal.aborted) reportUiError(toUiError(caught)); },
+      (caught: unknown) => {
+        if (!controller.signal.aborted) reportUiError(toUiError(caught));
+      },
     );
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [reference, selfItemId, add, invalid]);
 }

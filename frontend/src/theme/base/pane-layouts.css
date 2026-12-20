@@ -72,7 +72,6 @@
   display: none;
 }
 
-
 @container bilingual (min-width: 30rem) {
   .app-choice-row {
     grid-template-columns: minmax(6rem, 9rem) repeat(2, minmax(0, 1fr)) auto;

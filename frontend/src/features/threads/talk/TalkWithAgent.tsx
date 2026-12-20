@@ -33,7 +33,16 @@ interface TalkWithAgentProps {
  * The prompt says so before sending (TR-B1b-04): sending renews the review, also for a question.
  * Begun from a statement (`opening`), it opens in view with the cursor after the statement's name.
  */
-export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result, disabled, unavailable, onSent, opening }: TalkWithAgentProps) {
+export default function TalkWithAgent({
+  threadId,
+  reviewEntry,
+  reviewed,
+  result,
+  disabled,
+  unavailable,
+  onSent,
+  opening,
+}: TalkWithAgentProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(opening !== undefined);
   const [request, setRequest] = useState(opening ?? "");
@@ -49,7 +58,15 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
 
   if (!open) {
     return (
-      <AppButton variant="secondary" size="sm" disabled={disabled} unavailable={unavailable} onClick={() => { setOpen(true); }}>
+      <AppButton
+        variant="secondary"
+        size="sm"
+        disabled={disabled}
+        unavailable={unavailable}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         {t("threads.talk.open")}
       </AppButton>
     );
@@ -63,17 +80,42 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
   return (
     // The chosen action, outlined so it is easy to see (Bärbel's session, 26 Nov).
     <div ref={form} className="app-chosen-action space-y-2 rounded p-2">
-      <Field label={t(opening === undefined ? "threads.talk.request" : "threads.talk.correction")} hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}>
+      <Field
+        label={t(opening === undefined ? "threads.talk.request" : "threads.talk.correction")}
+        hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}
+      >
         {(control) => (
-          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={request} disabled={settled} onChange={(event) => { setRequest(event.target.value); }} />
+          <TextArea
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            rows={2}
+            value={request}
+            disabled={settled}
+            onChange={(event) => {
+              setRequest(event.target.value);
+            }}
+          />
         )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <AppButton variant="primary" size="sm" disabled={disabled || settled || request.trim() === ""} unavailable={unavailable} onClick={send}>
+        <AppButton
+          variant="primary"
+          size="sm"
+          disabled={disabled || settled || request.trim() === ""}
+          unavailable={unavailable}
+          onClick={send}
+        >
           {t("threads.talk.send")}
         </AppButton>
-        <AppButton variant="ghost" size="sm" disabled={settled} onClick={() => { setOpen(false); }}>
+        <AppButton
+          variant="ghost"
+          size="sm"
+          disabled={settled}
+          onClick={() => {
+            setOpen(false);
+          }}
+        >
           {t("threads.talk.cancel")}
         </AppButton>
       </div>

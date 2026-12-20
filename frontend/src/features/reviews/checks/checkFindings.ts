@@ -40,7 +40,12 @@ export function shownFindings(findings: readonly ResultFinding[]): readonly Resu
   for (const finding of findings) {
     const focus = isRdfNode(finding.focus) ? finding.focus : undefined;
     const key = `${finding.severity ?? ""}:${focus ?? ""}:${finding.message}`;
-    if (!lines.has(key)) lines.set(key, { message: finding.message, severity: finding.severity, ...(focus === undefined ? {} : { focus }) });
+    if (!lines.has(key))
+      lines.set(key, {
+        message: finding.message,
+        severity: finding.severity,
+        ...(focus === undefined ? {} : { focus }),
+      });
   }
   return [...lines.values()];
 }
@@ -59,7 +64,10 @@ export interface CheckSplit {
  */
 export function splitByCheck(shapes: ShapeViolations): ReadonlyMap<string, CheckSplit> {
   const uncompared = new Set([...shapes.uncomparedCheckIds, ...shapes.nonBlocking.uncomparedCheckIds]);
-  const split = new Map<string, { introduced: ShapeViolation[]; preExisting: ShapeViolation[]; upstream: ShapeViolation[] }>();
+  const split = new Map<
+    string,
+    { introduced: ShapeViolation[]; preExisting: ShapeViolation[]; upstream: ShapeViolation[] }
+  >();
   const add = (entries: readonly ShapeViolation[], side: keyof CheckSplit) => {
     for (const entry of entries) {
       if (uncompared.has(entry.checkId)) continue;
@@ -81,7 +89,10 @@ export function itemVersionReference(focus: string | null): string | null {
 }
 
 /** The focus IRIs of item versions the review's own items do not name, with their references: names the item name cache can read. */
-export function unnamedItemVersions(items: readonly ItemChange[], violations: readonly ShapeViolation[]): readonly { readonly iri: string; readonly reference: string }[] {
+export function unnamedItemVersions(
+  items: readonly ItemChange[],
+  violations: readonly ShapeViolation[],
+): readonly { readonly iri: string; readonly reference: string }[] {
   const known = new Set(items.map((item) => item.itemId));
   return violations.flatMap((violation) => {
     const reference = itemVersionReference(violation.finding.focus);
@@ -94,7 +105,11 @@ export function unnamedItemVersions(items: readonly ItemChange[], violations: re
  * `labels` with the names of the review's items for the item versions shapes found (R-3):
  * a process shapes violation's focus is an item version, which no term label names.
  */
-export function withItemNames(labels: Readonly<Record<string, string>>, items: readonly ItemChange[], violations: readonly ShapeViolation[]): Readonly<Record<string, string>> {
+export function withItemNames(
+  labels: Readonly<Record<string, string>>,
+  items: readonly ItemChange[],
+  violations: readonly ShapeViolation[],
+): Readonly<Record<string, string>> {
   const names = new Map(items.map((item) => [item.itemId, item.name]));
   const named = violations.flatMap((violation) => {
     const iri = violation.finding.focus?.replace(/^<(.*)>$/, "$1");
@@ -107,18 +122,26 @@ export function withItemNames(labels: Readonly<Record<string, string>>, items: r
 /** A check's focus is an N3 term. Reuse the review's RDF parser and term names. */
 export function findingFocus(focus: string | null, labels: Readonly<Record<string, string>>): PlainTerm | null {
   if (focus === null) return null;
-  const term = plainTriple(`${focus} <urn:dmw:focus> <urn:dmw:focus> .`, labels)?.subject
-    ?? { kind: "text", text: focus, language: null };
+  const term = plainTriple(`${focus} <urn:dmw:focus> <urn:dmw:focus> .`, labels)?.subject ?? {
+    kind: "text",
+    text: focus,
+    language: null,
+  };
   // An item version's local name is a hash: its item's name says which it is.
-  return term.kind === "term" && term.label !== null && ITEM_VERSION.test(term.iri) ? { ...term, name: term.label } : term;
+  return term.kind === "term" && term.label !== null && ITEM_VERSION.test(term.iri)
+    ? { ...term, name: term.label }
+    : term;
 }
 
 /** The same focus in a plain-text comment, without HTML or technical IRIs. */
 export function findingFocusName(focus: PlainTerm | null, t: TFunction): string {
   if (focus === null) return t("reviews.mergeBlocks.noFocus");
   switch (focus.kind) {
-    case "term": return focus.label ?? focus.name;
-    case "axiom": return t("reviews.item.axiom");
-    case "text": return focus.text;
+    case "term":
+      return focus.label ?? focus.name;
+    case "axiom":
+      return t("reviews.item.axiom");
+    case "text":
+      return focus.text;
   }
 }

@@ -3,8 +3,20 @@ import { searchProcessItems } from "./processSearchApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
 import { similarQuery, watchSimilarItems } from "./similarSearch";
 
-const ITEM = { kind: "step", item_id: "fictional-step", name: "Annotate letters", description: "Find named people.", version: "a".repeat(40), reference: `fictional-step@${"a".repeat(40)}`, details: { inputs: { corpus: "text" } }, score: 0.8 };
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+const ITEM = {
+  kind: "step",
+  item_id: "fictional-step",
+  name: "Annotate letters",
+  description: "Find named people.",
+  version: "a".repeat(40),
+  reference: `fictional-step@${"a".repeat(40)}`,
+  details: { inputs: { corpus: "text" } },
+  score: 0.8,
+};
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("similar item requests", () => {
   it("encodes project/query and repeated kinds, retaining the exact reference and details", async () => {
@@ -55,7 +67,15 @@ describe("similar item requests", () => {
   it("ignores an older success even when fetch ignores cancellation", async () => {
     vi.useFakeTimers();
     let finish: ((response: Response) => void) | undefined;
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
+      ),
+    );
     const receive = vi.fn();
     const stop = watchSimilarItems("project", "old", ["skill"], receive);
     await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
@@ -67,7 +87,15 @@ describe("similar item requests", () => {
     {
       vi.useFakeTimers();
       let fail: ((error: Error) => void) | undefined;
-      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise<Response>((_resolve, reject) => { fail = reject; })));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation(
+          () =>
+            new Promise<Response>((_resolve, reject) => {
+              fail = reject;
+            }),
+        ),
+      );
       const receive = vi.fn();
       const stop = watchSimilarItems("project", "letters", ["artifact"], receive);
       await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);

@@ -55,7 +55,10 @@ export default function ProjectAccessPage() {
   const personId = params.get(ACCESS_PERSON_PARAMETER);
   const load = useCallback((signal: AbortSignal) => readAccessList(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  const changed = useCallback(() => { refresh(); permissionsChanged(); }, [refresh, permissionsChanged]);
+  const changed = useCallback(() => {
+    refresh();
+    permissionsChanged();
+  }, [refresh, permissionsChanged]);
   const changes = useAccessChanges(changed, state);
   // On a narrow screen one column shows: People whenever a person's panel is open, by a click or by the address.
   const [narrowView, setNarrowView] = useState<"groups" | "people">(personId === null ? "groups" : "people");
@@ -71,14 +74,20 @@ export default function ProjectAccessPage() {
   const loaded = state.status === "loaded" ? state.value : null;
   const { state: givable } = useGivableGroups(projectId, loaded);
   // Every group whose members the server lets the viewer change: the project's own, then the installation groups it includes.
-  const addable = loaded === null ? [] : [...loaded.groups.filter((group) => group.projectId !== null), ...loaded.groups.filter((group) => group.projectId === null)]
-    .filter((group) => group.membersManageable);
+  const addable =
+    loaded === null
+      ? []
+      : [
+          ...loaded.groups.filter((group) => group.projectId !== null),
+          ...loaded.groups.filter((group) => group.projectId === null),
+        ].filter((group) => group.membersManageable);
   const givesNone = loaded !== null && givable.status === "loaded" && givable.value.length === 0;
   const addsNone = givesNone && addable.every((group) => group.projectId !== null);
   const noGroup = useNoGroupReason(projectId, givesNone);
   const noGroupLine = `${noGroup.need} ${noGroup.who}`.trim();
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
   const namer = groupNamer(t, list);
   const mayManage = managesPeople(list);
@@ -87,15 +96,32 @@ export default function ProjectAccessPage() {
     setParams(userId === null ? {} : { [ACCESS_PERSON_PARAMETER]: userId });
   };
   // One rule for both ways in: Add people and a new join link start at the project's new-member group.
-  const preset = newMemberGroupId(list.groups.filter((group) => group.projectId === projectId), settings.rules.newMemberGroup);
+  const preset = newMemberGroupId(
+    list.groups.filter((group) => group.projectId === projectId),
+    settings.rules.newMemberGroup,
+  );
 
   return (
     <div className="space-y-4">
       <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
       {/* Change rules is its own permission, apart from Manage people: the rule shows to all, editable by its decision. */}
-      <NewMemberGroupSetting projectId={projectId} rules={settings.rules} list={list} namer={namer}
-        changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />
-      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} unavailable={givesNone ? noGroupLine : undefined} /> : null}
+      <NewMemberGroupSetting
+        projectId={projectId}
+        rules={settings.rules}
+        list={list}
+        namer={namer}
+        changing={overviewDecision(overview, "manage_project_settings")}
+        onChanged={settingsChanged}
+      />
+      {mayManage ? (
+        <JoinLinks
+          projectId={projectId}
+          list={list}
+          namer={namer}
+          preset={preset}
+          unavailable={givesNone ? noGroupLine : undefined}
+        />
+      ) : null}
       {/* Said once, on the page, for both unavailable buttons (walk 7 of 18 Nov: only their hover said it). */}
       {mayManage && givesNone ? <RefusalWords need={noGroup.need} who={noGroup.who} /> : null}
       <SegmentedControl<"groups" | "people">
@@ -103,7 +129,10 @@ export default function ProjectAccessPage() {
         label={t("access.view")}
         fill={true}
         selected={narrowView}
-        options={[{ key: "groups", label: t("access.groups") }, { key: "people", label: t("access.people") }]}
+        options={[
+          { key: "groups", label: t("access.groups") },
+          { key: "people", label: t("access.people") },
+        ]}
         onSelect={setNarrowView}
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -113,37 +142,118 @@ export default function ProjectAccessPage() {
             namer={namer}
             groupPath={(groupId) => appPaths.projectSettingsGroup(groupId)}
             changes={changes}
-            action={mayManage ? <NewGroupButton list={list} namer={namer} changes={changes} onNew={() => { setCreating(true); }} /> : undefined}
-            menuItems={(group) => removalItems(t, group, list, namer, () => { setDeleting(group); }, (item) => { changes.run(item); })}
+            action={
+              mayManage ? (
+                <NewGroupButton
+                  list={list}
+                  namer={namer}
+                  changes={changes}
+                  onNew={() => {
+                    setCreating(true);
+                  }}
+                />
+              ) : undefined
+            }
+            menuItems={(group) =>
+              removalItems(
+                t,
+                group,
+                list,
+                namer,
+                () => {
+                  setDeleting(group);
+                },
+                (item) => {
+                  changes.run(item);
+                },
+              )
+            }
           />
         </div>
         <div className={classNames(narrowView === "groups" && "hidden lg:block")}>
           {personId === null ? (
-            <PeopleList list={list} namer={namer} onOpen={openPerson}
-              action={addable.length > 0 ? (
-                <AppButton variant={addsNone ? "secondary" : "primary"} size="sm" aria-expanded={adding} unavailable={addsNone ? noGroupLine : undefined}
-                  onClick={() => { setAdding(!adding); }}>{t("access.addPeople")}</AppButton>
-              ) : undefined}>
+            <PeopleList
+              list={list}
+              namer={namer}
+              onOpen={openPerson}
+              action={
+                addable.length > 0 ? (
+                  <AppButton
+                    variant={addsNone ? "secondary" : "primary"}
+                    size="sm"
+                    aria-expanded={adding}
+                    unavailable={addsNone ? noGroupLine : undefined}
+                    onClick={() => {
+                      setAdding(!adding);
+                    }}
+                  >
+                    {t("access.addPeople")}
+                  </AppButton>
+                ) : undefined
+              }
+            >
               {adding ? (
                 <div className="px-4 pb-3">
-                  <AddPeopleField givable={givable} namer={namer} addable={addable} preset={preset}
-                    onAdd={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }} />
+                  <AddPeopleField
+                    givable={givable}
+                    namer={namer}
+                    addable={addable}
+                    preset={preset}
+                    onAdd={(groupId, person) => {
+                      changes.run(
+                        memberAdded(
+                          t,
+                          { groupId, name: namer.name(groupId) },
+                          { userId: person.userId, name: person.displayName },
+                        ),
+                      );
+                    }}
+                  />
                 </div>
               ) : null}
             </PeopleList>
           ) : (
-            <PersonPanel key={personId} projectId={projectId} userId={personId} list={list} changes={changes} onClose={() => { openPerson(null); }} />
+            <PersonPanel
+              key={personId}
+              projectId={projectId}
+              userId={personId}
+              list={list}
+              changes={changes}
+              onClose={() => {
+                openPerson(null);
+              }}
+            />
           )}
         </div>
       </div>
       {changes.feedback}
       {creating ? (
-        <NewGroupDialog list={list} namer={namer} onClose={() => { setCreating(false); }}
-          onCreated={(groupId) => { changed(); void navigate(appPaths.projectSettingsGroup(groupId)); }} />
+        <NewGroupDialog
+          list={list}
+          namer={namer}
+          onClose={() => {
+            setCreating(false);
+          }}
+          onCreated={(groupId) => {
+            changed();
+            void navigate(appPaths.projectSettingsGroup(groupId));
+          }}
+        />
       ) : null}
       {deleting === null ? null : (
-        <ConfirmAction title={t("access.deleteTitle", { group: namer.name(deleting.groupId) })} confirmLabel={t("access.delete")} tone="danger"
-          onConfirm={async () => { await deleteGroup(deleting.groupId); changed(); settingsChanged(); }} onClose={() => { setDeleting(null); }}>
+        <ConfirmAction
+          title={t("access.deleteTitle", { group: namer.name(deleting.groupId) })}
+          confirmLabel={t("access.delete")}
+          tone="danger"
+          onConfirm={async () => {
+            await deleteGroup(deleting.groupId);
+            changed();
+            settingsChanged();
+          }}
+          onClose={() => {
+            setDeleting(null);
+          }}
+        >
           <GroupDeletionWords groupId={deleting.groupId} newMemberGroup={settings.rules.newMemberGroup} />
         </ConfirmAction>
       )}
@@ -179,7 +289,11 @@ function AddPeopleField({ givable, namer, addable, preset, onAdd }: AddPeopleFie
   return (
     <>
       <AddMemberField
-        groups={groups.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
+        groups={groups.map((group) => ({
+          groupId: group.groupId,
+          name: namer.name(group.groupId),
+          installation: group.projectId === null,
+        }))}
         defaultGroupId={defaultGroupForNewMembers(offered, preset)?.groupId ?? ""}
         onAddToGroup={onAdd}
       />
@@ -202,7 +316,18 @@ function removalItems(
     const projectId = list.projectId;
     const included = { groupId: group.groupId, name: namer.name(group.groupId), grants: group.grants };
     const order = list.groups.map((listed) => listed.groupId);
-    return [{ id: "exclude", label: t("access.removeHere"), action: { kind: "select", onSelect: () => { run(exclusionChange(t, projectId, included, group.overrides, order)); } } }];
+    return [
+      {
+        id: "exclude",
+        label: t("access.removeHere"),
+        action: {
+          kind: "select",
+          onSelect: () => {
+            run(exclusionChange(t, projectId, included, group.overrides, order));
+          },
+        },
+      },
+    ];
   }
   return [{ id: "delete", label: t("access.delete"), action: { kind: "select", onSelect: onDelete } }];
 }

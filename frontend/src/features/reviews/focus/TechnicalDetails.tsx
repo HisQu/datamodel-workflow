@@ -20,9 +20,18 @@ export default function TechnicalDetails({
   const hidden = addedCount + removedCount - added.length - removed.length;
   return (
     <section aria-labelledby={headingId} className="space-y-1">
-      <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.technical")}</h4>
-      <SourceDiff label={t("reviews.curation.technical")} language="turtle" original={removed.join("\n")} modified={added.join("\n")} />
-      {hidden > 0 ? <p className="app-text-muted text-xs">{t("reviews.curation.technicalMore", { count: hidden })}</p> : null}
+      <h4 id={headingId} className="app-subsection-title text-sm">
+        {t("reviews.curation.technical")}
+      </h4>
+      <SourceDiff
+        label={t("reviews.curation.technical")}
+        language="turtle"
+        original={removed.join("\n")}
+        modified={added.join("\n")}
+      />
+      {hidden > 0 ? (
+        <p className="app-text-muted text-xs">{t("reviews.curation.technicalMore", { count: hidden })}</p>
+      ) : null}
     </section>
   );
 }

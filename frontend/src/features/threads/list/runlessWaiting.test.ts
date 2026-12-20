@@ -8,10 +8,20 @@ import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWai
 // The orchestrator, 5 Nov 08:32, on two doubled rows on live: an item whose Run is listed is that Run's row; only what no Run
 // row in view owns keeps a row of its own, and waiting work is never folded away (4 Nov 23:27). Fictional data.
 
-function review(changeSetId: string, subject: string | null, { origins = [], state = "open" }: { origins?: readonly string[]; state?: string } = {}): InboxEntry {
+function review(
+  changeSetId: string,
+  subject: string | null,
+  { origins = [], state = "open" }: { origins?: readonly string[]; state?: string } = {},
+): InboxEntry {
   return {
     review: {
-      changeSet: { changeSetId, title: `Fictional change ${changeSetId}`, state, openedAt: "2026-11-04T20:00:00Z", originThreadEntries: origins },
+      changeSet: {
+        changeSetId,
+        title: `Fictional change ${changeSetId}`,
+        state,
+        openedAt: "2026-11-04T20:00:00Z",
+        originThreadEntries: origins,
+      },
       lastDecisionAt: null,
       reviewSubject: subject === null ? null : { threadId: subject, stepKey: "review" },
     },
@@ -19,11 +29,29 @@ function review(changeSetId: string, subject: string | null, { origins = [], sta
 }
 
 function result(source: string): KnowledgeInboxEntry {
-  return { source, iri: "https://example.invalid/result", document: "fictional-doc@0123", statements: 3, by: "ada", recordedAt: "2026-11-04T21:00:00Z", newerPendingCount: 0 };
+  return {
+    source,
+    iri: "https://example.invalid/result",
+    document: "fictional-doc@0123",
+    statements: 3,
+    by: "ada",
+    recordedAt: "2026-11-04T21:00:00Z",
+    newerPendingCount: 0,
+  };
 }
 
-function inbox(waiting: readonly InboxEntry[], knowledge: readonly KnowledgeInboxEntry[] = [], mine: readonly InboxEntry[] = [], sentBack: readonly InboxEntry[] = []): Inbox {
-  return { waitingForMe: waiting, sentBackToMe: sentBack, myOpenProposals: mine, knowledgeData: { waitingForMe: knowledge, myProposals: [] } };
+function inbox(
+  waiting: readonly InboxEntry[],
+  knowledge: readonly KnowledgeInboxEntry[] = [],
+  mine: readonly InboxEntry[] = [],
+  sentBack: readonly InboxEntry[] = [],
+): Inbox {
+  return {
+    waitingForMe: waiting,
+    sentBackToMe: sentBack,
+    myOpenProposals: mine,
+    knowledgeData: { waitingForMe: knowledge, myProposals: [] },
+  };
 }
 
 it("lists nothing of its own for a review its deciding Run's row in view shows: the Run appears once", () => {
@@ -33,7 +61,12 @@ it("lists nothing of its own for a review its deciding Run's row in view shows: 
   // lists nothing of its own for a sent-back change set or a result whose Run's row is in view.
   {
     const items = runlessWaiting(
-      inbox([], [result("run-extract#12")], [], [review("cs-questions", null, { origins: ["run-model#40"], state: "sent_back" })]),
+      inbox(
+        [],
+        [result("run-extract#12")],
+        [],
+        [review("cs-questions", null, { origins: ["run-model#40"], state: "sent_back" })],
+      ),
       new Set(["run-model", "run-extract"]),
     );
     expect(items).toEqual([]);
@@ -44,7 +77,10 @@ it("lists nothing of its own for a review its deciding Run's row in view shows: 
 });
 
 it("keeps a waiting item no Run row in view owns, as a row that opens the decision", () => {
-  const items = runlessWaiting(inbox([review("cs-hand-made", null), review("cs-3", "run-elsewhere")], [result("run-elsewhere#4")]), new Set());
+  const items = runlessWaiting(
+    inbox([review("cs-hand-made", null), review("cs-3", "run-elsewhere")], [result("run-elsewhere#4")]),
+    new Set(),
+  );
   expect(items.map((item) => [item.key, item.href])).toEqual([
     ["cs-hand-made", appPaths.review("cs-hand-made")],
     ["cs-3", appPaths.threadStep("run-elsewhere", "review")],
@@ -58,7 +94,14 @@ it("keeps a waiting item no Run row in view owns, as a row that opens the decisi
 // came from, decided by a Run not in view, keeps its row (Sol, 1 Dec).
 it("keeps a row for what waits on a Run whose row is folded away, not for what a settled Run decides", () => {
   const items = runlessWaiting(
-    inbox([review("cs-working", "run-working"), review("cs-settled", "run-settled"), review("cs-elsewhere", "run-unlisted", { origins: ["run-settled#3"] })], [result("run-snoozed#2"), result("run-settled#4")]),
+    inbox(
+      [
+        review("cs-working", "run-working"),
+        review("cs-settled", "run-settled"),
+        review("cs-elsewhere", "run-unlisted", { origins: ["run-settled#3"] }),
+      ],
+      [result("run-snoozed#2"), result("run-settled#4")],
+    ),
     new Set(["run-active"]),
     new Set(["run-settled"]),
   );
@@ -67,13 +110,18 @@ it("keeps a row for what waits on a Run whose row is folded away, not for what a
 
 // Spec: P4, 5 Nov 15:35: shared Runs cover their waiting work inside their host's group.
 it("identifies every Run a waiting review or result belongs to", () => {
-  const runs = runsWaitingForMe(inbox([review("cs-1", "run-1"), review("cs-made", null, { origins: ["run-2#3"] })], [result("run-3#5")]));
+  const runs = runsWaitingForMe(
+    inbox([review("cs-1", "run-1"), review("cs-made", null, { origins: ["run-2#3"] })], [result("run-3#5")]),
+  );
   expect([...runs].sort()).toEqual(["run-1", "run-2", "run-3"]);
 });
 
 // Spec: the orchestrator's decision, 4 Nov 23:17 and 23:27: the person's own open proposals with no Run behind them go in
 // a folded shelf, in the same row style, so nothing is lost; a proposal a listed Run made is that Run's row.
 it("keeps the person's own proposal no listed Run made, and leaves one a listed Run made to its row", () => {
-  const items = runlessProposals(inbox([], [], [review("cs-mine-by-hand", null), review("cs-mine-from-run", "run-1")]), new Set(["run-1"]));
+  const items = runlessProposals(
+    inbox([], [], [review("cs-mine-by-hand", null), review("cs-mine-from-run", "run-1")]),
+    new Set(["run-1"]),
+  );
   expect(items.map((item) => [item.key, item.href])).toEqual([["cs-mine-by-hand", appPaths.review("cs-mine-by-hand")]]);
 });

@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import type { TurnProgressMessage, TurnSnapshotMessage } from "../../../api/threads/liveMessages";
-import { applyTurnProgress, applyTurnSnapshot, NO_PROGRESS, retiredTurns, withTurnProgress, withTurnSnapshot } from "./turnProgress";
+import {
+  applyTurnProgress,
+  applyTurnSnapshot,
+  NO_PROGRESS,
+  retiredTurns,
+  withTurnProgress,
+  withTurnSnapshot,
+} from "./turnProgress";
 
 const TURN = "0192f0c6-2222-7000-8000-000000000001";
 
 function workProgress(sequence: number, done: number, total: number): TurnProgressMessage {
-  return { type: "turn_progress", thread_id: "0192f0c6-3333-7000-8000-000000000001", turn_id: TURN, progress_sequence: sequence, events: [{ kind: "work_progress", done, total }] };
+  return {
+    type: "turn_progress",
+    thread_id: "0192f0c6-3333-7000-8000-000000000001",
+    turn_id: TURN,
+    progress_sequence: sequence,
+    events: [{ kind: "work_progress", done, total }],
+  };
 }
 
 describe("a tool's count of its work (F67)", () => {
@@ -64,7 +77,13 @@ describe("the embedding model a tool's run fetches before its work (V-4)", () =>
 describe("the progress of several open turns", () => {
   const AGENT = "0192f0c6-2222-7000-8000-00000000000a";
   const thread = "0192f0c6-3333-7000-8000-000000000001";
-  const said: TurnProgressMessage = { type: "turn_progress", thread_id: thread, turn_id: AGENT, progress_sequence: 1, events: [{ kind: "message_delta", message_index: 0, text: "Reading the entry" }] };
+  const said: TurnProgressMessage = {
+    type: "turn_progress",
+    thread_id: thread,
+    turn_id: AGENT,
+    progress_sequence: 1,
+    events: [{ kind: "message_delta", message_index: 0, text: "Reading the entry" }],
+  };
   const fetched: TurnSnapshotMessage = {
     type: "turn_snapshot",
     thread_id: thread,

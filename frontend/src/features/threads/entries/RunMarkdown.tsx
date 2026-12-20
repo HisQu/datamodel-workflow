@@ -17,23 +17,50 @@ import { isVersionReference, ItemReferenceName } from "../../items";
  * stays plain, copyable text with the link's words, never a link that may lead nowhere; any other
  * address is a link, bare or not. Outside a Run, every link stays a link.
  */
-function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
+function RunLink({
+  href = "",
+  children,
+  node: _node,
+  ...anchorProps
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
   const thread = useContext(ThreadContext);
-  const commit = thread === null ? null : (parseCollectionVersionRef(thread.overview.bindings.content_version)?.commit ?? null);
-  const cards = useTermCardsByCommit(thread?.overview.projectId ?? null, commit === null ? [] : [commit]).get(commit ?? "") ?? null;
+  const commit =
+    thread === null ? null : (parseCollectionVersionRef(thread.overview.bindings.content_version)?.commit ?? null);
+  const cards =
+    useTermCardsByCommit(thread?.overview.projectId ?? null, commit === null ? [] : [commit]).get(commit ?? "") ?? null;
   // The address as written: the parser percent-encodes what isn't ASCII, so a term is looked up, and shown, decoded.
   const address = decoded(href);
   // An address written bare, autolinked: its words are the address itself, as the parser rewrites it (Sol round 2, S5).
   const words = Children.toArray(children);
   const text = words.length === 1 && typeof words[0] === "string" ? words[0] : null;
-  const bare = text !== null && [text, `http://${text}`, `mailto:${text}`].some((written) => written === href || written === address);
-  switch (commit === null ? "web" : runLinkKind(address, cards, cards === null ? new Set<string>() : declaredNamespaces(cards))) {
+  const bare =
+    text !== null &&
+    [text, `http://${text}`, `mailto:${text}`].some((written) => written === href || written === address);
+  switch (
+    commit === null
+      ? "web"
+      : runLinkKind(address, cards, cards === null ? new Set<string>() : declaredNamespaces(cards))
+  ) {
     case "term":
-      return <TermLink iri={address} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
+      return (
+        <TermLink iri={address} commit={commit} cards={cards}>
+          {bare ? undefined : children}
+        </TermLink>
+      );
     case "unvouched":
-      return bare ? <span className="break-all">{text}</span> : <span>{children} (<span className="break-all">{address}</span>)</span>;
+      return bare ? (
+        <span className="break-all">{text}</span>
+      ) : (
+        <span>
+          {children} (<span className="break-all">{address}</span>)
+        </span>
+      );
     case "web":
-      return <a {...anchorProps} href={href}>{children}</a>;
+      return (
+        <a {...anchorProps} href={href}>
+          {children}
+        </a>
+      );
   }
 }
 
@@ -62,7 +89,11 @@ export function RunTextValue({ text, className }: { text: string; className?: st
   const { t } = useTranslation();
   const reference = text.trim();
   if (isVersionReference(reference)) {
-    return <p className="text-sm"><ItemReferenceName reference={reference} showVersion={false} fallback={t("threads.entry.item")} /></p>;
+    return (
+      <p className="text-sm">
+        <ItemReferenceName reference={reference} showVersion={false} fallback={t("threads.entry.item")} />
+      </p>
+    );
   }
   return <RunMarkdown content={text} className={className} />;
 }

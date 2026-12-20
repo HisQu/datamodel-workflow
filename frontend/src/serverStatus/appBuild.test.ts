@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { boundedBuildCheck, buildIdOf, isOtherBuild, READ_AGAIN_AFTER_MILLISECONDS } from "./appBuild";
 
 describe("a tab on an older build of the app (F89)", () => {
-
   it("never reads a reload into what it couldn't read, nor into development, where there is no build", () => {
     // The single-page fallback answers index.html's text, not a build file.
     expect(isOtherBuild("2026-10-28T10:00:00.000Z", buildIdOf("<!doctype html>"))).toBe(false);
@@ -23,7 +22,14 @@ describe("the bounded look for a newer build", () => {
     const read = vi.fn(served);
     const onFound = vi.fn();
     const isNewer = boundedBuildCheck({ running: "2026-11-17T09:00:00.000Z", read, now: () => clock, onFound });
-    return { isNewer, read, onFound, advance: (milliseconds: number) => { clock += milliseconds; } };
+    return {
+      isNewer,
+      read,
+      onFound,
+      advance: (milliseconds: number) => {
+        clock += milliseconds;
+      },
+    };
   };
 
   it("reads once for many unreadable messages, and again only after the interval", async () => {

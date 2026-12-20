@@ -1,6 +1,14 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
-import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "./http/jsonDecoding";
 import { decodePerson, type HistoryPerson } from "./people";
 
 /**
@@ -54,7 +62,8 @@ export function listDeletedProjects(signal?: AbortSignal): Promise<readonly Dele
     method: "GET",
     path: DELETED_PROJECTS_PATH,
     signal,
-    decodeResponse: (body) => readArray(body, "deleted projects", (item) => decodeDeletedProject(readObject(item, "deleted project"))),
+    decodeResponse: (body) =>
+      readArray(body, "deleted projects", (item) => decodeDeletedProject(readObject(item, "deleted project"))),
   });
 }
 

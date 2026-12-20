@@ -17,6 +17,9 @@ export function newMemberGroupId(groups: readonly ListedGroup[], setting: string
  * offered; else the least powerful group offered, the lowest in the list's order. Never the most
  * powerful by default. `offered` runs in the list's order, the most powerful first.
  */
-export function defaultGroupForNewMembers(offered: readonly ListedGroup[], asked: string | undefined): ListedGroup | undefined {
+export function defaultGroupForNewMembers(
+  offered: readonly ListedGroup[],
+  asked: string | undefined,
+): ListedGroup | undefined {
   return offered.find((group) => group.groupId === asked) ?? offered.at(-1);
 }

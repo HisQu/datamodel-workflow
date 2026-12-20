@@ -7,5 +7,11 @@ export interface UpstreamLink {
 
 export function upstreamLink(remote: string): UpstreamLink | null {
   if (!remote.startsWith("https://")) return null;
-  return { href: remote, label: remote.slice("https://".length).replace(/\.git\/?$/, "").replace(/\/$/, "") };
+  return {
+    href: remote,
+    label: remote
+      .slice("https://".length)
+      .replace(/\.git\/?$/, "")
+      .replace(/\/$/, ""),
+  };
 }

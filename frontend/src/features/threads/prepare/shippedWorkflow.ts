@@ -10,7 +10,10 @@ export interface ShippedWorkflow {
 }
 
 /** The Workflow for one shipped job among `workflows`: one the project runs first; `null` for none. */
-export function shippedWorkflowOf(workflows: readonly WorkflowSummary[], purpose: WorkflowPurpose): WorkflowSummary | null {
+export function shippedWorkflowOf(
+  workflows: readonly WorkflowSummary[],
+  purpose: WorkflowPurpose,
+): WorkflowSummary | null {
   const matching = workflows.filter((candidate) => candidate.purpose === purpose);
   return matching.find((candidate) => candidate.runsInProject) ?? matching[0] ?? null;
 }
@@ -20,13 +23,20 @@ export function shippedWorkflowOf(workflows: readonly WorkflowSummary[], purpose
  * ADR-0031): found by the purpose the library marks it with (D3), never by name or ID. A
  * Workflow the project runs comes first.
  */
-export async function readShippedWorkflow(projectId: string, purpose: WorkflowPurpose, signal?: AbortSignal): Promise<ShippedWorkflow> {
+export async function readShippedWorkflow(
+  projectId: string,
+  purpose: WorkflowPurpose,
+  signal?: AbortSignal,
+): Promise<ShippedWorkflow> {
   const listing = await listWorkflows(projectId, null, signal);
   return { workflow: shippedWorkflowOf(listing.workflows, purpose), contentVersion: listing.version };
 }
 
 /** `readShippedWorkflow`, loaded with the view. */
 export function useShippedWorkflow(projectId: string, purpose: WorkflowPurpose): LoadHandle<ShippedWorkflow> {
-  const load = useCallback((signal: AbortSignal) => readShippedWorkflow(projectId, purpose, signal), [projectId, purpose]);
+  const load = useCallback(
+    (signal: AbortSignal) => readShippedWorkflow(projectId, purpose, signal),
+    [projectId, purpose],
+  );
   return useLoad(load);
 }

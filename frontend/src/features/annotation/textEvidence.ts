@@ -81,7 +81,8 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
   const marks = evidence?.marks ?? NO_MARKS;
   const boundaries = useMemo(() => marks.flatMap((mark) => [mark.start, mark.end]), [marks]);
   const under = (target: EventTarget) => {
-    const at = target instanceof Element ? target.closest("[data-evidence-at]")?.getAttribute("data-evidence-at") : null;
+    const at =
+      target instanceof Element ? target.closest("[data-evidence-at]")?.getAttribute("data-evidence-at") : null;
     return at == null ? null : evidenceKeysAt(marks, Number(at));
   };
   return {
@@ -90,7 +91,11 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
       const keys = evidenceKeysAt(marks, start);
       if (keys.length === 0 || evidence === undefined) return {};
       const highlighted = keys.some((key) => evidence.highlighted.has(key));
-      const drawn = { "data-evidence-at": start, "data-evidence-keys": keys.join(" "), className: classNames("app-evidence cursor-pointer rounded-sm", highlighted && "app-evidence-highlighted") };
+      const drawn = {
+        "data-evidence-at": start,
+        "data-evidence-keys": keys.join(" "),
+        className: classNames("app-evidence cursor-pointer rounded-sm", highlighted && "app-evidence-highlighted"),
+      };
       // A piece of evidence split by spans is one stop for the keyboard, at its start.
       if (!marks.some((mark) => mark.start === start)) return drawn;
       return {
@@ -103,14 +108,25 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
           event.preventDefault();
           evidence.onSelect(keys);
         },
-        onFocus: () => { evidence.onPoint(keys); },
-        onBlur: () => { evidence.onPoint(null); },
+        onFocus: () => {
+          evidence.onPoint(keys);
+        },
+        onBlur: () => {
+          evidence.onPoint(null);
+        },
       };
     },
-    followProps: evidence === undefined ? {} : {
-      onMouseOver: (event) => { evidence.onPoint(under(event.target)); },
-      onMouseLeave: () => { evidence.onPoint(null); },
-    },
+    followProps:
+      evidence === undefined
+        ? {}
+        : {
+            onMouseOver: (event) => {
+              evidence.onPoint(under(event.target));
+            },
+            onMouseLeave: () => {
+              evidence.onPoint(null);
+            },
+          },
     select: (target) => {
       const keys = under(target);
       if (keys !== null) evidence?.onSelect(keys);

@@ -17,11 +17,15 @@ export interface MergeAcknowledgement {
   readonly note: string;
 }
 
-const changeSetPath = (changeSetId: string): `/${string}` =>
-  `/content/change-sets/${encodeURIComponent(changeSetId)}`;
+const changeSetPath = (changeSetId: string): `/${string}` => `/content/change-sets/${encodeURIComponent(changeSetId)}`;
 
 export function getReview(changeSetId: string, signal?: AbortSignal): Promise<Review> {
-  return requestJson({ method: "GET", path: `${changeSetPath(changeSetId)}/review`, signal, decodeResponse: readReview });
+  return requestJson({
+    method: "GET",
+    path: `${changeSetPath(changeSetId)}/review`,
+    signal,
+    decodeResponse: readReview,
+  });
 }
 
 export function decideOnReview(
@@ -93,4 +97,3 @@ export function resubmitChangeSet(changeSetId: string, reason: string): Promise<
     decodeResponse: () => undefined,
   });
 }
-

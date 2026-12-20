@@ -18,7 +18,13 @@ export default function ChooseAgent() {
     return <span>{t("threads.composer.hostChoosesAgent", { name: nameOf(overview.host) })}</span>;
   }
   return (
-    <AppButton variant="primary" size="xs" onClick={() => { runDefault?.open(); }}>
+    <AppButton
+      variant="primary"
+      size="xs"
+      onClick={() => {
+        runDefault?.open();
+      }}
+    >
       {t(overview.settings.route === null ? "threads.llm.chooseUnderRunsWith" : "threads.header.change")}
     </AppButton>
   );

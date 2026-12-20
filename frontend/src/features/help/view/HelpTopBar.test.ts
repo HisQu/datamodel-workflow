@@ -15,7 +15,9 @@ const probe = { address: "" };
 
 function HelpPage() {
   const location = useLocation();
-  useEffect(() => { probe.address = location.pathname; });
+  useEffect(() => {
+    probe.address = location.pathname;
+  });
   return createElement(HelpTopBar);
 }
 
@@ -27,23 +29,35 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 const click = async (element: Element | null) => {
   if (!(element instanceof HTMLElement)) throw new Error("Missing the control");
-  await act(async () => { element.click(); await Promise.resolve(); });
+  await act(async () => {
+    element.click();
+    await Promise.resolve();
+  });
 };
 
 // Spec: web-app.md WA-6: "?" in the help goes back to the page help was opened from, wherever one went in the help.
 describe("the help's top bar", () => {
   it("keeps the page help was opened from when going to the help's start", async () => {
     const router = createMemoryRouter(
-      [{ path: "/help/:page", element: createElement(HelpPage) }, { path: "*", element: null }],
+      [
+        { path: "/help/:page", element: createElement(HelpPage) },
+        { path: "*", element: null },
+      ],
       { initialEntries: [{ pathname: "/help/threads", state: { helpReturnTo: "/threads/t-1" } }] },
     );
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(RouterProvider, { router }));
+      await Promise.resolve();
+    });
     await click(container.querySelector("header a[href='/help/start']"));
     expect(probe.address).toBe("/help/start");
     await click(container.querySelector("button[aria-pressed=true]"));

@@ -35,7 +35,10 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
   const { t } = useTranslation();
   const { tabProjects } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const { projects } = useProjectList();
-  const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
+  const projectName = (projectId: string | null) =>
+    projectId === null || projects.status !== "loaded"
+      ? null
+      : (projects.value.find((project) => project.projectId === projectId)?.name ?? null);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
@@ -58,10 +61,28 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         ...(layout === null ? {} : { container: layout }),
         onClose: () => undefined,
         items: [
-          { key: "beside", label: t("shell.tabs.moveBeside"), onSelect: () => { controller.moveBeside(id); } },
+          {
+            key: "beside",
+            label: t("shell.tabs.moveBeside"),
+            onSelect: () => {
+              controller.moveBeside(id);
+            },
+          },
           { type: "divider", key: "divider" },
-          { key: "close", label: t("shell.tabs.close"), onSelect: () => { controller.close(id); } },
-          { key: "closeOthers", label: t("shell.tabs.closeOthers"), onSelect: () => { controller.closeOthers(id); } },
+          {
+            key: "close",
+            label: t("shell.tabs.close"),
+            onSelect: () => {
+              controller.close(id);
+            },
+          },
+          {
+            key: "closeOthers",
+            label: t("shell.tabs.closeOthers"),
+            onSelect: () => {
+              controller.closeOthers(id);
+            },
+          },
         ],
       });
     },
@@ -69,68 +90,91 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
   );
   return (
     <>
-    <Layout
-      ref={(layout) => {
-        const root = layout?.getRootDiv();
-        if (root == null) return;
-        const focusTab = (event: FocusEvent) => {
-          // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).
-          if (!(event.target instanceof HTMLElement) || !event.target.matches('[role="tab"]') || event.target.closest('[role="tabpanel"]') !== null) return;
-          const focus = tooltip.focusProps(event.target.getAttribute("aria-label") ?? "");
-          event.target.setAttribute("data-tooltip-owner", focus["data-tooltip-owner"]);
-          focus.onFocus({ currentTarget: event.target });
-        };
-        const blurTab = tooltip.focusProps("").onBlur;
-        root.addEventListener("focusin", focusTab);
-        root.addEventListener("focusout", blurTab);
-        const stopFitting = keepTabsWhole(root, controller.model);
-        return () => {
-          stopFitting();
-          root.removeEventListener("focusin", focusTab);
-          root.removeEventListener("focusout", blurTab);
-        };
-      }}
-      model={controller.model}
-      factory={factory}
-      onAction={controller.intercept}
-      onContextMenu={showTabMenu}
-      i18nTranslator={translate}
-      icons={ICONS}
-      onRenderTab={(node, values) => {
-        const Icon = routeIcon(tabPlace(node)?.route ?? "");
-        const title = layoutString(node.getName(), t);
-        // Two projects in two tabs (Q-37): the hover names each tab's project; the title names what it shows.
-        const project = tabProjects[node.getId()] ?? null;
-        const inProject = projectName(project);
-        const hover = inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
-        values.leading = <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
-        values.content = (
-          <span className="flex min-w-0 items-center gap-1.5" {...tooltip.hoverProps(hover)}>
-            <span className="truncate">{title}</span>
-          </span>
-        );
-      }}
-      onRenderTabSet={(group, values) => {
-        const from = group.getSelectedNode();
-        if (!(from instanceof TabNode)) return;
-        // In the button bar, which follows the tab row (workspace-tabs.css): + and x sit right after the last tab, and
-        // stay in view when the tabs fill the strip (Johannes, 30 Nov 14:47). The hidden-tabs count comes after them.
-        values.buttons.push(
-          <div key="new-tab" className="app-tab-strip-buttons flex items-center">
-            <IconButton label={t("shell.tabs.newTab")} onClick={() => { controller.open(from.getId(), newTabAddress(tabProjects[from.getId()] ?? null), "newTab"); }}>
-              <PlusIcon className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-            <IconButton label={t("shell.tabs.closePane")} title={t("shell.tabs.closePane")} onClick={() => { controller.closePane(group.getId()); }}>
-              <XMarkIcon className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-          </div>,
-        );
-        values.overflowPosition = values.buttons.length;
-      }}
-      invalidateTabContentOnParentRender={false}
-    />
-    {/* A tab's hover card sits under its whole strip: every row of tabs and the strip's buttons stay visible. */}
-    {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor} clearOf={tooltip.shown.anchor.closest(".flexlayout__tabset_tabbar_outer")}>{tooltip.shown.content}</AnchoredTooltip>}
+      <Layout
+        ref={(layout) => {
+          const root = layout?.getRootDiv();
+          if (root == null) return;
+          const focusTab = (event: FocusEvent) => {
+            // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).
+            if (
+              !(event.target instanceof HTMLElement) ||
+              !event.target.matches('[role="tab"]') ||
+              event.target.closest('[role="tabpanel"]') !== null
+            )
+              return;
+            const focus = tooltip.focusProps(event.target.getAttribute("aria-label") ?? "");
+            event.target.setAttribute("data-tooltip-owner", focus["data-tooltip-owner"]);
+            focus.onFocus({ currentTarget: event.target });
+          };
+          const blurTab = tooltip.focusProps("").onBlur;
+          root.addEventListener("focusin", focusTab);
+          root.addEventListener("focusout", blurTab);
+          const stopFitting = keepTabsWhole(root, controller.model);
+          return () => {
+            stopFitting();
+            root.removeEventListener("focusin", focusTab);
+            root.removeEventListener("focusout", blurTab);
+          };
+        }}
+        model={controller.model}
+        factory={factory}
+        onAction={controller.intercept}
+        onContextMenu={showTabMenu}
+        i18nTranslator={translate}
+        icons={ICONS}
+        onRenderTab={(node, values) => {
+          const Icon = routeIcon(tabPlace(node)?.route ?? "");
+          const title = layoutString(node.getName(), t);
+          // Two projects in two tabs (Q-37): the hover names each tab's project; the title names what it shows.
+          const project = tabProjects[node.getId()] ?? null;
+          const inProject = projectName(project);
+          const hover = inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
+          values.leading = <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
+          values.content = (
+            <span className="flex min-w-0 items-center gap-1.5" {...tooltip.hoverProps(hover)}>
+              <span className="truncate">{title}</span>
+            </span>
+          );
+        }}
+        onRenderTabSet={(group, values) => {
+          const from = group.getSelectedNode();
+          if (!(from instanceof TabNode)) return;
+          // In the button bar, which follows the tab row (workspace-tabs.css): + and x sit right after the last tab, and
+          // stay in view when the tabs fill the strip (Johannes, 30 Nov 14:47). The hidden-tabs count comes after them.
+          values.buttons.push(
+            <div key="new-tab" className="app-tab-strip-buttons flex items-center">
+              <IconButton
+                label={t("shell.tabs.newTab")}
+                onClick={() => {
+                  controller.open(from.getId(), newTabAddress(tabProjects[from.getId()] ?? null), "newTab");
+                }}
+              >
+                <PlusIcon className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+              <IconButton
+                label={t("shell.tabs.closePane")}
+                title={t("shell.tabs.closePane")}
+                onClick={() => {
+                  controller.closePane(group.getId());
+                }}
+              >
+                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            </div>,
+          );
+          values.overflowPosition = values.buttons.length;
+        }}
+        invalidateTabContentOnParentRender={false}
+      />
+      {/* A tab's hover card sits under its whole strip: every row of tabs and the strip's buttons stay visible. */}
+      {tooltip.shown === null ? null : (
+        <AnchoredTooltip
+          anchor={tooltip.shown.anchor}
+          clearOf={tooltip.shown.anchor.closest(".flexlayout__tabset_tabbar_outer")}
+        >
+          {tooltip.shown.content}
+        </AnchoredTooltip>
+      )}
     </>
   );
 }

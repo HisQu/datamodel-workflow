@@ -16,7 +16,8 @@ export function useWorkflowPlans(reference: string, scope: ProcessScope | null):
   const projectId = scope?.projectId ?? selectedProjectId;
   const commit = scope?.commit ?? null;
   const load = useCallback(
-    (signal: AbortSignal) => (projectId === null ? Promise.resolve(NO_PLANS) : readWorkflowPlans(projectId, reference, commit, signal)),
+    (signal: AbortSignal) =>
+      projectId === null ? Promise.resolve(NO_PLANS) : readWorkflowPlans(projectId, reference, commit, signal),
     [projectId, reference, commit],
   );
   const { state } = useLoad(load);

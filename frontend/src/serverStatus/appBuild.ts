@@ -25,7 +25,9 @@ const listeners = new Set<() => void>();
 /** Called once the served build is found to differ; it stays found until the page reloads. */
 export function onNewerBuild(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** After an answer, the shortest time before the served build is read again: a burst of answers or
@@ -82,9 +84,14 @@ export function boundedBuildCheck({ running, read, now, onFound }: BuildCheckSou
 export const servedBuildIsNewer = boundedBuildCheck({
   running: RUNNING_BUILD,
   read: async () => {
-    const response = await fetch(`${import.meta.env.BASE_URL}build.json`, { cache: "no-store", credentials: "same-origin" });
+    const response = await fetch(`${import.meta.env.BASE_URL}build.json`, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
     return response.ok ? buildIdOf(await response.json()) : null;
   },
   now: () => Date.now(),
-  onFound: () => { for (const listener of listeners) listener(); },
+  onFound: () => {
+    for (const listener of listeners) listener();
+  },
 });

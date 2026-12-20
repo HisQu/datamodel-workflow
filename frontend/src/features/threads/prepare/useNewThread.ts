@@ -44,12 +44,15 @@ export function useNewThread(projectId: string | null): NewThread {
       : chosen.status === "failed"
         ? "failed"
         : chosen.value.project.installationOwned
-        ? "coreReadOnly"
-        : isAllowed(decision)
-          ? "may"
-          : "notPermitted";
+          ? "coreReadOnly"
+          : isAllowed(decision)
+            ? "may"
+            : "notPermitted";
   return useMemo(() => {
-    const intent = (returnTo: string | null): RunIntent | null => (projectId === null ? null : { kind: "run", projectId, returnTo, workflow: null, entries: [], corpusVersion: null });
+    const intent = (returnTo: string | null): RunIntent | null =>
+      projectId === null
+        ? null
+        : { kind: "run", projectId, returnTo, workflow: null, entries: [], corpusVersion: null };
     return {
       status,
       decision,

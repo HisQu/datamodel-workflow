@@ -19,7 +19,11 @@ export default function ReasoningLevelCards({ disabled }: { disabled: boolean })
         label={t("profile.reasoningLevel", { agent: agent.title })}
         value={own ?? STANDARD_LEVEL}
         options={levelChoices(agent, preferences.installationReasoningLevels[agent.agentId], own, t)}
-        onChange={(level) => void changePreferences({ reasoningLevel: { agentId: agent.agentId, effortId: level === STANDARD_LEVEL ? null : level } })}
+        onChange={(level) =>
+          void changePreferences({
+            reasoningLevel: { agentId: agent.agentId, effortId: level === STANDARD_LEVEL ? null : level },
+          })
+        }
         disabled={disabled}
       />
     );

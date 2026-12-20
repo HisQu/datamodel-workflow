@@ -1,10 +1,6 @@
 import { iriLocalName } from "../../../shared/references/shortReferences";
 export type OntologyEntityType =
-  | "classes"
-  | "objectProperties"
-  | "dataProperties"
-  | "annotationProperties"
-  | "individuals";
+  "classes" | "objectProperties" | "dataProperties" | "annotationProperties" | "individuals";
 
 export type OntologyDisplayMode = "structured" | "raw";
 
@@ -50,10 +46,7 @@ export const ONTOLOGY_ENTITY_TYPES: OntologyEntityType[] = [
   "individuals",
 ];
 
-export const ONTOLOGY_VIEWER_PANES: OntologyViewerPane[] = [
-  ...ONTOLOGY_ENTITY_TYPES,
-  "relations",
-];
+export const ONTOLOGY_VIEWER_PANES: OntologyViewerPane[] = [...ONTOLOGY_ENTITY_TYPES, "relations"];
 
 /** The root of each tree. The class and property roots are OWL's own; the annotation
  * property and individual roots only group their entries. */
@@ -78,7 +71,10 @@ const ROOT_NAMES: Record<string, string> = {
  * without a parent. The root itself is no row: the chosen kind already names the tree, and
  * OWL's roots carry nothing to read (F77).
  */
-export function topLevelEntities(entities: readonly OntologyEntity[], entityType: OntologyEntityType): OntologyEntity[] {
+export function topLevelEntities(
+  entities: readonly OntologyEntity[],
+  entityType: OntologyEntityType,
+): OntologyEntity[] {
   const rootIri = ONTOLOGY_ROOT_IRIS[entityType];
   const root = entities.find((entity) => entity.iri === rootIri);
   const byIri = new Map(entities.map((entity) => [entity.iri, entity]));

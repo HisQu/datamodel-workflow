@@ -1,7 +1,25 @@
-import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
+import {
+  formatCollectionVersionRef,
+  parseCollectionVersionRef,
+  parseContentAddress,
+  type CollectionVersionRef,
+  type DocumentVersionRef,
+} from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readBoolean, readInteger, readIntegerRecord, readNullableInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  JsonContractError,
+  readArray,
+  readBoolean,
+  readInteger,
+  readIntegerRecord,
+  readNullableInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
@@ -60,7 +78,9 @@ export type AttachedWithFilter = Extract<AttachedFilter, { readonly kind: "with"
 export const ANY_ATTACHED: AttachedWithFilter = { kind: "with", kinds: [], labels: [], terms: [], acceptedOnly: false };
 
 /** The filter as the search and the document lists take it in their query. */
-export function attachedFilterQuery(filter: AttachedFilter): Readonly<Record<string, readonly string[] | string | null>> {
+export function attachedFilterQuery(
+  filter: AttachedFilter,
+): Readonly<Record<string, readonly string[] | string | null>> {
   const acceptedOnly = filter.acceptedOnly ? "true" : null;
   if (filter.kind === "nothing") {
     return { attached: [NOTHING_ATTACHED], label: [], term: [], accepted_only: acceptedOnly };
@@ -242,7 +262,11 @@ export function readSearchEngine(signal?: AbortSignal): Promise<SearchEngine> {
   });
 }
 
-export function searchCorpora(projectId: string, request: CorpusSearchRequest, signal?: AbortSignal): Promise<CorpusSearchResult> {
+export function searchCorpora(
+  projectId: string,
+  request: CorpusSearchRequest,
+  signal?: AbortSignal,
+): Promise<CorpusSearchResult> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/search`, {
@@ -274,7 +298,11 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
   });
 }
 
-export function searchLibrary(projectId: string, request: LibrarySearchRequest, signal?: AbortSignal): Promise<readonly LibrarySearchItem[]> {
+export function searchLibrary(
+  projectId: string,
+  request: LibrarySearchRequest,
+  signal?: AbortSignal,
+): Promise<readonly LibrarySearchItem[]> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/library/search`, {
@@ -284,16 +312,17 @@ export function searchLibrary(projectId: string, request: LibrarySearchRequest, 
       limit: request.limit,
     }),
     signal,
-    decodeResponse: (body) => readArray(readObject(body, "library search")["items"], "library items", (value) => {
-      const item = readObject(value, "library item");
-      return {
-        kind: readOneOf(item, "kind", ITEM_KINDS),
-        reference: readString(item, "reference"),
-        name: readString(item, "name"),
-        contentType: readNullableString(item, "schema"),
-        snippet: item["snippet"] === null ? null : readSearchSnippet(item["snippet"]),
-      };
-    }),
+    decodeResponse: (body) =>
+      readArray(readObject(body, "library search")["items"], "library items", (value) => {
+        const item = readObject(value, "library item");
+        return {
+          kind: readOneOf(item, "kind", ITEM_KINDS),
+          reference: readString(item, "reference"),
+          name: readString(item, "name"),
+          contentType: readNullableString(item, "schema"),
+          snippet: item["snippet"] === null ? null : readSearchSnippet(item["snippet"]),
+        };
+      }),
   });
 }
 
@@ -332,10 +361,12 @@ export function readSearchSnippet(value: unknown): SearchSnippet {
   const inUnits = (offset: number | undefined) => (offset === undefined ? undefined : unitsBefore[offset]);
   const matches = readArray(snippet["matches"], "snippet matches", (span) => {
     const [start, end] = readArray(span, "match span", (offset) => {
-      if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) throw new JsonContractError("Expected a match offset.");
+      if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0)
+        throw new JsonContractError("Expected a match offset.");
       return offset;
     }).map(inUnits);
-    if (start === undefined || end === undefined || end <= start) throw new JsonContractError("Expected a match span within the snippet.");
+    if (start === undefined || end === undefined || end <= start)
+      throw new JsonContractError("Expected a match span within the snippet.");
     return [start, end] as const;
   });
   return { text, matches };

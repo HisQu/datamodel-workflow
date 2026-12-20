@@ -8,7 +8,8 @@ import { AVATAR_PATTERNS } from "./avatarPatterns";
 import GeneratedAvatar from "./GeneratedAvatar";
 import { generateAvatar } from "./generateAvatar";
 
-const accountId = (index: number) => `0192f3a1-7c00-7000-8000-${(0x1000 + index * 7919).toString(16).padStart(12, "0")}`;
+const accountId = (index: number) =>
+  `0192f3a1-7c00-7000-8000-${(0x1000 + index * 7919).toString(16).padStart(12, "0")}`;
 
 function luminance(hex: string): number {
   const [red, green, blue] = [1, 3, 5].map((start) => {
@@ -30,7 +31,11 @@ function contrast(one: string, other: string): number {
 function themeBackgrounds(): { theme: string; colour: string }[] {
   const folder = join(__dirname, "../../../theme/themes");
   return readdirSync(folder).flatMap((file) =>
-    [...readFileSync(join(folder, file), "utf8").matchAll(/--app-(?:bg|surface(?:-muted|-elevated)?|text-inverse):\s*(#[0-9a-f]{6})/gi)].map((match) => ({ theme: file, colour: match[1] ?? "" })),
+    [
+      ...readFileSync(join(folder, file), "utf8").matchAll(
+        /--app-(?:bg|surface(?:-muted|-elevated)?|text-inverse):\s*(#[0-9a-f]{6})/gi,
+      ),
+    ].map((match) => ({ theme: file, colour: match[1] ?? "" })),
   );
 }
 
@@ -47,7 +52,9 @@ describe("generated avatars", () => {
     const arts = Array.from({ length: 300 }, (_, index) => generateAvatar(accountId(index)));
     expect(new Set(arts.map((art) => JSON.stringify(art))).size).toBe(arts.length);
     expect(new Set(arts.map((art) => art.pattern))).toEqual(new Set(AVATAR_PATTERNS.map((pattern) => pattern.name)));
-    expect(new Set(arts.map((art) => art.palette.name))).toEqual(new Set(AVATAR_PALETTES.map((palette) => palette.name)));
+    expect(new Set(arts.map((art) => art.palette.name))).toEqual(
+      new Set(AVATAR_PALETTES.map((palette) => palette.name)),
+    );
   });
 
   it("ring the disc in a colour at least 3:1 against every theme's pages, surfaces and top-bar ring", () => {
@@ -55,7 +62,10 @@ describe("generated avatars", () => {
     expect(new Set(backgrounds.map((background) => background.theme)).size).toBeGreaterThanOrEqual(4);
     for (const palette of AVATAR_PALETTES) {
       for (const background of backgrounds) {
-        expect(contrast(palette.ground, background.colour), `${palette.name} on ${background.theme} ${background.colour}`).toBeGreaterThanOrEqual(3);
+        expect(
+          contrast(palette.ground, background.colour),
+          `${palette.name} on ${background.theme} ${background.colour}`,
+        ).toBeGreaterThanOrEqual(3);
       }
     }
   });

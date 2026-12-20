@@ -21,8 +21,23 @@ const ABBEY: ReviewUnit = {
   removedCount: 0,
 };
 
-function request(id: string, unitKeys: readonly string[], state: ReviewRequest["state"] = "open", at = "2026-10-21T09:00:00Z"): ReviewRequest {
-  return { requestId: id, changeSetId: "cs", askedBy: "ada", asked: "cy", unitKeys, note: "Look", state, at, history: [] };
+function request(
+  id: string,
+  unitKeys: readonly string[],
+  state: ReviewRequest["state"] = "open",
+  at = "2026-10-21T09:00:00Z",
+): ReviewRequest {
+  return {
+    requestId: id,
+    changeSetId: "cs",
+    askedBy: "ada",
+    asked: "cy",
+    unitKeys,
+    note: "Look",
+    state,
+    at,
+    history: [],
+  };
 }
 
 describe("review requests", () => {
@@ -48,7 +63,11 @@ describe("review requests", () => {
   });
 
   it("puts open requests first, newest first", () => {
-    const ordered = orderedRequests([request("old", [], "open", "2026-10-20T09:00:00Z"), request("done", [], "done", "2026-10-21T10:00:00Z"), request("new", [], "open", "2026-10-21T08:00:00Z")]);
+    const ordered = orderedRequests([
+      request("old", [], "open", "2026-10-20T09:00:00Z"),
+      request("done", [], "done", "2026-10-21T10:00:00Z"),
+      request("new", [], "open", "2026-10-21T08:00:00Z"),
+    ]);
 
     expect(ordered.map((entry) => entry.requestId)).toEqual(["new", "old", "done"]);
   });

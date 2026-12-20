@@ -12,14 +12,17 @@ export default function MyMemoriesPage() {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
-  const projectName = projects.selectedProject?.status === "loaded" ? projects.selectedProject.value.project.name : null;
+  const projectName =
+    projects.selectedProject?.status === "loaded" ? projects.selectedProject.value.project.name : null;
 
   return (
     <div className="w-full max-w-3xl space-y-4">
       <header className="space-y-1">
         <h1 className="app-title text-xl font-semibold">{t("memories.mine.title")}</h1>
         <p className="app-text-muted max-w-prose text-sm">
-          {projectName === null ? t("memories.mine.explanation") : t("memories.mine.explanationInProject", { project: projectName })}
+          {projectName === null
+            ? t("memories.mine.explanation")
+            : t("memories.mine.explanationInProject", { project: projectName })}
         </p>
       </header>
       {projectId === null ? null : <MemoryCatalogue key={projectId} projectId={projectId} />}

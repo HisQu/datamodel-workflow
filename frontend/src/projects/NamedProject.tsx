@@ -11,7 +11,16 @@ import { ProjectContext } from "./projectContext";
  */
 export default function NamedProject({ projectId }: { projectId: string }) {
   const context = useContext(ProjectContext);
-  const listed = context?.projects.status === "loaded" ? context.projects.value.find((candidate) => candidate.projectId === projectId) : undefined;
+  const listed =
+    context?.projects.status === "loaded"
+      ? context.projects.value.find((candidate) => candidate.projectId === projectId)
+      : undefined;
   if (context === null || listed === undefined) return <AnotherProject />;
-  return context.mayChoose(listed) ? <Link to={placeAddress(listed.projectId, appPaths.projectSettings())} className="app-link">{listed.name}</Link> : <span>{listed.name}</span>;
+  return context.mayChoose(listed) ? (
+    <Link to={placeAddress(listed.projectId, appPaths.projectSettings())} className="app-link">
+      {listed.name}
+    </Link>
+  ) : (
+    <span>{listed.name}</span>
+  );
 }

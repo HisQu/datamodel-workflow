@@ -10,7 +10,8 @@ export class ItemNameCache {
   constructor(
     readonly sessionKey: string | null,
     readonly projectId: string | null,
-    private readonly load: (reference: string) => Promise<string> = (reference) => getItemVersion(reference).then((item) => item.name),
+    private readonly load: (reference: string) => Promise<string> = (reference) =>
+      getItemVersion(reference).then((item) => item.name),
     readonly language?: string,
   ) {}
 

@@ -75,7 +75,9 @@ export function chosenBump(row: PlanRow, choices: BumpChoices): VersionBump | nu
 }
 
 export function withChoice(choices: BumpChoices, row: PlanRow, bump: VersionBump): BumpChoices {
-  return row.itemId === null ? { ...choices, whole: bump } : { ...choices, items: { ...choices.items, [row.itemId]: bump } };
+  return row.itemId === null
+    ? { ...choices, whole: bump }
+    : { ...choices, items: { ...choices.items, [row.itemId]: bump } };
 }
 
 /**

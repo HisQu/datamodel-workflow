@@ -23,14 +23,37 @@ export function toolRequested(number: number, turnId: string, stepKey = "check")
     based_on_entry: number - 1,
     route: { kind: "built_in" },
     permission_profile: null,
-    run: { tool: "builtin:run_checks@1", tool_name: "run_checks", model_use: "none", parameters: {}, inputs: {}, outputs: {}, limits: null, run_digest: "sha256:run" },
-    versions_used: { workflow: null, step: `${stepKey}-step@v1`, tool: "builtin:run_checks@1", content_version: "content@v1", corpus_version: null, subject: null, inputs: [], server_version: "0.1.0" },
+    run: {
+      tool: "builtin:run_checks@1",
+      tool_name: "run_checks",
+      model_use: "none",
+      parameters: {},
+      inputs: {},
+      outputs: {},
+      limits: null,
+      run_digest: "sha256:run",
+    },
+    versions_used: {
+      workflow: null,
+      step: `${stepKey}-step@v1`,
+      tool: "builtin:run_checks@1",
+      content_version: "content@v1",
+      corpus_version: null,
+      subject: null,
+      inputs: [],
+      server_version: "0.1.0",
+    },
     proposes: null,
     requested_by: null,
   });
 }
 
-export function checkOutput(number: number, turnId: string, statuses: readonly ("pass" | "fail" | "cannot_run")[], changeSetId: string | null = "change-set-1"): ThreadEntry {
+export function checkOutput(
+  number: number,
+  turnId: string,
+  statuses: readonly ("pass" | "fail" | "cannot_run")[],
+  changeSetId: string | null = "change-set-1",
+): ThreadEntry {
   return entry(number, {
     kind: "step_output",
     turn_id: turnId,
@@ -65,7 +88,12 @@ export function changeSetOutput(number: number, turnId: string): ThreadEntry {
   });
 }
 
-export function toolFinished(number: number, turnId: string, outcome: ToolTurnFinishedPayload["outcome"] = "completed", outputs: readonly number[] = []): ThreadEntry {
+export function toolFinished(
+  number: number,
+  turnId: string,
+  outcome: ToolTurnFinishedPayload["outcome"] = "completed",
+  outputs: readonly number[] = [],
+): ThreadEntry {
   return entry(number, {
     kind: "tool_turn_finished",
     turn_id: turnId,

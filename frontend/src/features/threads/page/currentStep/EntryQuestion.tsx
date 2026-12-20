@@ -23,11 +23,19 @@ export default function EntryQuestion({ input }: { input: PlannedInput }) {
   // Module C's decision (W-22 slice 4): the entry is the Run's settings, the host's.
   const choosing = allows(overview.viewer, "change_settings");
   const { state, submit } = useSubmission();
-  const corpus = overview.bindings.corpus_version === null ? null : parseCollectionVersionRef(overview.bindings.corpus_version);
+  const corpus =
+    overview.bindings.corpus_version === null ? null : parseCollectionVersionRef(overview.bindings.corpus_version);
   return (
-    <InputCard title={t("threads.current.entry.question")} facts={plannedCardFacts(input, null, t)} description={input.description} onEdit={null}>
+    <InputCard
+      title={t("threads.current.entry.question")}
+      facts={plannedCardFacts(input, null, t)}
+      description={input.description}
+      onEdit={null}
+    >
       {!choosing || corpus === null ? (
-        <p className={FORM_HELP_TEXT_CLASS}>{t(choosing ? "threads.current.entry.noCorpus" : "threads.current.entry.hostChooses")}</p>
+        <p className={FORM_HELP_TEXT_CLASS}>
+          {t(choosing ? "threads.current.entry.noCorpus" : "threads.current.entry.hostChooses")}
+        </p>
       ) : (
         <DocumentSetField
           projectId={overview.projectId}
@@ -38,7 +46,12 @@ export default function EntryQuestion({ input }: { input: PlannedInput }) {
           oneRun={true}
           onChange={([entry]) => {
             if (entry === undefined) return;
-            submit(() => changeThreadSettings(overview, ({ settings, bindings }) => ({ settings, bindings: { ...bindings, subject: entryReference(entry) } })));
+            submit(() =>
+              changeThreadSettings(overview, ({ settings, bindings }) => ({
+                settings,
+                bindings: { ...bindings, subject: entryReference(entry) },
+              })),
+            );
           }}
         />
       )}

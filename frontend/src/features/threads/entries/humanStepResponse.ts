@@ -18,7 +18,10 @@ export type RequestTranslation = NonNullable<HumanStepRequestedPayload["translat
  * from its pinned definition (W-22, T-1b): that language's translation, else its primary
  * language's (`de` for `de-AT`); `null` for the definition's own text.
  */
-export function requestTranslation(payload: HumanStepRequestedPayload, language: string | undefined): RequestTranslation | null {
+export function requestTranslation(
+  payload: HumanStepRequestedPayload,
+  language: string | undefined,
+): RequestTranslation | null {
   return inLanguage(payload.translations, language) ?? null;
 }
 
@@ -55,7 +58,9 @@ export type ResponseDefinition =
 
 /** A review's common part; `null` for a step that reviews nothing. */
 export function reviewPartOf(definition: ResponseDefinition): ReviewPart | null {
-  return "talk" in definition ? { input: definition.input, commentRequired: definition.commentRequired, talk: definition.talk } : null;
+  return "talk" in definition
+    ? { input: definition.input, commentRequired: definition.commentRequired, talk: definition.talk }
+    : null;
 }
 
 function isReviewKind(kind: unknown): kind is ReviewKind {
@@ -74,13 +79,24 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     return { kind: "choice", options };
   }
   if (isReviewKind(kind) && typeof response["input"] === "string") {
-    return { kind, input: response["input"], commentRequired: response["comment"] === "required", talk: typeof response["talk"] === "string" };
+    return {
+      kind,
+      input: response["input"],
+      commentRequired: response["comment"] === "required",
+      talk: typeof response["talk"] === "string",
+    };
   }
   if (kind === "release_part" && isReleasePart(response["part"])) {
-    return { kind: "release_part", part: response["part"], input: typeof response["input"] === "string" ? response["input"] : null };
+    return {
+      kind: "release_part",
+      part: response["part"],
+      input: typeof response["input"] === "string" ? response["input"] : null,
+    };
   }
   if (kind === "workspace_file") {
-    const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
+    const suffixes = Array.isArray(response["suffixes"])
+      ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string")
+      : [];
     return { kind: "workspace_file", suffixes };
   }
   if (kind === "propose_change" || kind === "keep_memory") {
@@ -118,11 +134,14 @@ export function decidedResultOf(payload: HumanStepRequestedPayload): DecidedResu
   const input = payload.inputs.find((candidate) => candidate.slot === definition.input);
   const value = input?.value;
   const kind = value?.output_kind;
-  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return { entry: input.from_entry };
+  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null)
+    return { entry: input.from_entry };
   if (value?.output_kind === "value" && value.value_kind === "item") {
     // An item is decided only as an assembled vita (the server's `decided_assembly`).
     const artifact = isJsonObject(value.value) ? value.value["content"] : undefined;
-    return isJsonObject(artifact) && artifact["schema"] === ASSEMBLED_VITA_SCHEMA ? { assembly: decodeVitaAssembly(artifact["content"]) } : null;
+    return isJsonObject(artifact) && artifact["schema"] === ASSEMBLED_VITA_SCHEMA
+      ? { assembly: decodeVitaAssembly(artifact["content"]) }
+      : null;
   }
   const key = inputText(payload, definition.input);
   return key === null ? null : { key };
@@ -163,4 +182,3 @@ export function reviewedMemoryOf(payload: HumanStepRequestedPayload): string | n
   const definition = responseDefinition(payload.response);
   return definition.kind === "review_memory" ? inputText(payload, definition.input) : null;
 }
-

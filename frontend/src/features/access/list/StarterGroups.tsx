@@ -14,7 +14,8 @@ export default function StarterGroups({ itemKinds }: { itemKinds: readonly strin
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readStarterGroups(signal), []);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
   return (
     <ul className="space-y-1">
       {state.value.map((group) => (

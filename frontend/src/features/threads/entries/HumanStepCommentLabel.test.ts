@@ -8,11 +8,20 @@ import i18n from "../../../i18n";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
 
-vi.mock("../../../api/threads/threadsApi", () => ({ answerHumanStep: vi.fn(() => Promise.resolve()), newClientKey: () => "fictional-key" }));
+vi.mock("../../../api/threads/threadsApi", () => ({
+  answerHumanStep: vi.fn(() => Promise.resolve()),
+  newClientKey: () => "fictional-key",
+}));
 
 const entry = { number: 3 } as ThreadEntry;
 const request = (response: Record<string, unknown>) =>
-  ({ kind: "human_step_requested", step_key: "intent", instructions: "Describe the fictional research intent.", response, inputs: [] }) as unknown as HumanStepRequestedPayload;
+  ({
+    kind: "human_step_requested",
+    step_key: "intent",
+    instructions: "Describe the fictional research intent.",
+    response,
+    inputs: [],
+  }) as unknown as HumanStepRequestedPayload;
 
 let container: HTMLDivElement;
 let root: Root;
@@ -25,14 +34,28 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
 });
 
 const show = async (payload: HumanStepRequestedPayload) => {
-  const context = { threadId: "fictional-thread", overview: { projectId: "fictional-project", viewer: { actions: [] } }, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = {
+    threadId: "fictional-thread",
+    overview: { projectId: "fictional-project", viewer: { actions: [] } },
+    nameOf: () => "",
+    supersededRequests: new Set(),
+  } as unknown as ThreadContextValue;
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry, payload }))));
+    root.render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry, payload })),
+      ),
+    );
     await Promise.resolve();
   });
 };

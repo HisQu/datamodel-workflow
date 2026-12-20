@@ -67,9 +67,7 @@ export default function LandingPage() {
       <section className={`${PAGE_CONTAINER_CLASS} py-16`}>
         <div className="grid items-center gap-10 md:grid-cols-2">
           <div>
-            <h2 className="app-title mb-4 text-4xl font-bold leading-tight md:text-5xl">
-              {t("landing.hero.title")}
-            </h2>
+            <h2 className="app-title mb-4 text-4xl font-bold leading-tight md:text-5xl">{t("landing.hero.title")}</h2>
             <div className="flex flex-wrap gap-3">
               <AppButton onClick={navigateToLogin} variant="primary">
                 {t("landing.hero.start")}
@@ -131,7 +129,6 @@ export default function LandingPage() {
           </AppButton>
         </div>
       </section>
-
     </div>
   );
 }

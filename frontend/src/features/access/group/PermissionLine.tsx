@@ -15,12 +15,20 @@ interface PermissionLineProps {
 }
 
 /** One permission of a group's screen: its name, a lock where it can't change, and its control. */
-export default function PermissionLine({ permission, hint = null, locked = false, stacked = false, children }: PermissionLineProps) {
+export default function PermissionLine({
+  permission,
+  hint = null,
+  locked = false,
+  stacked = false,
+  children,
+}: PermissionLineProps) {
   const { t } = useTranslation();
   const labelId = useId();
   const name = (
     <span className="min-w-0 flex-1">
-      <span id={labelId} className="block text-sm">{t(`access.permissions.${permission}`)}</span>
+      <span id={labelId} className="block text-sm">
+        {t(`access.permissions.${permission}`)}
+      </span>
       {hint === null ? null : <span className="app-text-muted block text-xs">{hint}</span>}
     </span>
   );

@@ -51,9 +51,17 @@ interface OutcomeMessage {
 function outcomeMessage(state: FinishedPairingState): OutcomeMessage {
   switch (state.status) {
     case "approved":
-      return { tone: "success", titleKey: "connectors.pairing.approvedTitle", messageKey: "connectors.pairing.approvedMessage" };
+      return {
+        tone: "success",
+        titleKey: "connectors.pairing.approvedTitle",
+        messageKey: "connectors.pairing.approvedMessage",
+      };
     case "denied":
-      return { tone: "info", titleKey: "connectors.pairing.deniedTitle", messageKey: "connectors.pairing.deniedMessage" };
+      return {
+        tone: "info",
+        titleKey: "connectors.pairing.deniedTitle",
+        messageKey: "connectors.pairing.deniedMessage",
+      };
     case "alreadyClosed":
       return {
         tone: state.closedState === "approved" ? "info" : "warning",

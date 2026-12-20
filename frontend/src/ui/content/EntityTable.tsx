@@ -100,7 +100,9 @@ export default function EntityTable<T extends EntityRow>({
                     <input
                       type="text"
                       value={editingType}
-                      onChange={(event) => { onEditingTypeChange(event.target.value); }}
+                      onChange={(event) => {
+                        onEditingTypeChange(event.target.value);
+                      }}
                       className={styles.input}
                     />
                   ) : (
@@ -112,7 +114,9 @@ export default function EntityTable<T extends EntityRow>({
                     <input
                       type="text"
                       value={editingValue}
-                      onChange={(event) => { onEditingValueChange(event.target.value); }}
+                      onChange={(event) => {
+                        onEditingValueChange(event.target.value);
+                      }}
                       className={styles.input}
                     />
                   ) : (
@@ -124,7 +128,14 @@ export default function EntityTable<T extends EntityRow>({
                     <div className="flex items-center gap-2">
                       {rowIsEditing && onSaveEdit ? (
                         <>
-                          <AppButton type="button" size="xs" variant="primary" onClick={() => { onSaveEdit(entity); }}>
+                          <AppButton
+                            type="button"
+                            size="xs"
+                            variant="primary"
+                            onClick={() => {
+                              onSaveEdit(entity);
+                            }}
+                          >
                             {saveLabel}
                           </AppButton>
                           {onCancelEdit ? (
@@ -138,7 +149,9 @@ export default function EntityTable<T extends EntityRow>({
                           {onEdit ? (
                             <IconButton
                               type="button"
-                              onClick={() => { onEdit(entity); }}
+                              onClick={() => {
+                                onEdit(entity);
+                              }}
                               className="app-action-link-muted"
                               title={editLabel}
                               label={editLabel}
@@ -149,7 +162,9 @@ export default function EntityTable<T extends EntityRow>({
                           {onDelete ? (
                             <IconButton
                               type="button"
-                              onClick={() => { onDelete(entity); }}
+                              onClick={() => {
+                                onDelete(entity);
+                              }}
                               className="app-action-link-danger"
                               title={deleteLabel}
                               label={deleteLabel}

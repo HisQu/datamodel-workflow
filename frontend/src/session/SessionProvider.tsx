@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as accountsApi from "../api/accountsApi";
 import { isAbortError } from "../api/http/httpClient";
-import { dropHandedOnSessionTag, handedOnSessionTag, listenForEndedSession, rememberSession } from "../api/http/sessionCredentials";
+import {
+  dropHandedOnSessionTag,
+  handedOnSessionTag,
+  listenForEndedSession,
+  rememberSession,
+} from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
@@ -58,7 +63,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       // A request that named no session comes from a tab that doesn't know its own: loading
       // the page again asks the server which session the browser holds. Bounded across loads:
       // when the page already did, the person signs in again instead.
-      if (reason === "untagged" && mayReloadOutOfStep(() => window.sessionStorage, Date.now())) window.location.reload();
+      if (reason === "untagged" && mayReloadOutOfStep(() => window.sessionStorage, Date.now()))
+        window.location.reload();
       else apply({ type: "sessionEnded" });
     });
     return () => {
@@ -70,11 +76,14 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   // answer can't sign the new session out.
   const pendingSignOut = useRef<Promise<unknown>>(Promise.resolve());
 
-  const signIn = useCallback(async (credentials: accountsApi.SignInCredentials) => {
-    await pendingSignOut.current;
-    const started = await accountsApi.startSession(credentials);
-    apply({ type: "signedIn", session: started });
-  }, [apply]);
+  const signIn = useCallback(
+    async (credentials: accountsApi.SignInCredentials) => {
+      await pendingSignOut.current;
+      const started = await accountsApi.startSession(credentials);
+      apply({ type: "signedIn", session: started });
+    },
+    [apply],
+  );
 
   const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {

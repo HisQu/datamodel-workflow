@@ -45,8 +45,17 @@ export default function ToolApprovalNotice({ approval, waiting, hostConnectorId 
   const answerable = waiting && target !== null ? approval.answerable : null;
   return (
     <div role="alert">
-      <StatusMessage tone="warning" title={answerable === null ? t("threads.toolApproval.title", { tool }) : t("threads.toolApproval.wantsToRun", { tool, pc })}>
-        {target?.elsewhere === true ? <p className="font-semibold">{t("threads.toolApproval.notThisPc", { pc })}</p> : null}
+      <StatusMessage
+        tone="warning"
+        title={
+          answerable === null
+            ? t("threads.toolApproval.title", { tool })
+            : t("threads.toolApproval.wantsToRun", { tool, pc })
+        }
+      >
+        {target?.elsewhere === true ? (
+          <p className="font-semibold">{t("threads.toolApproval.notThisPc", { pc })}</p>
+        ) : null}
         {answerable !== null ? (
           <>
             <ToolAbout tool={approval.toolReference} />
@@ -74,7 +83,10 @@ export default function ToolApprovalNotice({ approval, waiting, hostConnectorId 
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer">{t("threads.toolApproval.useCommand")}</summary>
           <p className="mt-2 flex flex-wrap items-center gap-1">
-            {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
+            {t("threads.toolApproval.version", {
+              tool: approval.toolName,
+              version: shortReference("version", approval.toolReference),
+            })}
             <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
           </p>
           <p className="mt-2">{t("threads.toolApproval.inTerminal")}</p>

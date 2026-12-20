@@ -45,7 +45,12 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const named = useQueryAfterTypingPause(text);
-  const { state } = useLoad(useCallback((signal: AbortSignal) => readUpstreamVersion(projectId, commit, named, signal), [projectId, commit, named]));
+  const { state } = useLoad(
+    useCallback(
+      (signal: AbortSignal) => readUpstreamVersion(projectId, commit, named, signal),
+      [projectId, commit, named],
+    ),
+  );
   const shipped = useShippedWorkflow(projectId, "import_upstream");
   const preparation = useThreadPreparation();
   const here = useHerePath();
@@ -54,30 +59,98 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
   const current = named === text.trim();
   const understood = current && state.status === "loaded" ? state.value : null;
   const [asked, setAsked] = useState<string | null>(null);
-  const preview = useLoad(useCallback((signal: AbortSignal) => (asked === null ? Promise.resolve(null) : previewUpstreamImport(projectId, commit, asked, signal)), [projectId, commit, asked]));
+  const preview = useLoad(
+    useCallback(
+      (signal: AbortSignal) =>
+        asked === null ? Promise.resolve(null) : previewUpstreamImport(projectId, commit, asked, signal),
+      [projectId, commit, asked],
+    ),
+  );
   const previewShown = asked === named && current ? preview.state : null;
   const workflow = shipped.state.status === "loaded" ? (shipped.state.value.workflow?.reference ?? null) : undefined;
   const prepare = () => {
     if (workflow == null) return;
-    preparation.prepare({ kind: "run", projectId, returnTo: here, workflow, contentVersion, entries: [], corpusVersion: null, inputValues: { [VERSION_INPUT]: named } }, { placement: "newTab" });
+    preparation.prepare(
+      {
+        kind: "run",
+        projectId,
+        returnTo: here,
+        workflow,
+        contentVersion,
+        entries: [],
+        corpusVersion: null,
+        inputValues: { [VERSION_INPUT]: named },
+      },
+      { placement: "newTab" },
+    );
   };
   return (
     <div className="min-w-0 max-w-full space-y-1">
       <WaitingImports projectId={projectId} />
       <div className="flex flex-wrap items-end gap-2">
-        <Field label={t("ontologyViewer.upstream.version")} explanation={t("ontologyViewer.upstream.versionHint")} className="w-80 max-w-full">
-          {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("ontologyViewer.upstream.versionExample")} value={text} onChange={(event) => { setText(event.target.value); }} />}
+        <Field
+          label={t("ontologyViewer.upstream.version")}
+          explanation={t("ontologyViewer.upstream.versionHint")}
+          className="w-80 max-w-full"
+        >
+          {(control) => (
+            <input
+              {...control}
+              className={FORM_COMPACT_CONTROL_CLASS}
+              placeholder={t("ontologyViewer.upstream.versionExample")}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          )}
         </Field>
-        <AppButton size="sm" requires={starting} disabled={understood === null || workflow == null} onClick={prepare}>{t("ontologyViewer.upstream.check")}</AppButton>
-        <AppButton size="sm" requires={starting} disabled={understood === null || previewShown?.status === "loading"} onClick={() => { if (asked === named) preview.reload(); else setAsked(named); }}>{t("ontologyViewer.upstream.preview.ask")}</AppButton>
+        <AppButton size="sm" requires={starting} disabled={understood === null || workflow == null} onClick={prepare}>
+          {t("ontologyViewer.upstream.check")}
+        </AppButton>
+        <AppButton
+          size="sm"
+          requires={starting}
+          disabled={understood === null || previewShown?.status === "loading"}
+          onClick={() => {
+            if (asked === named) preview.reload();
+            else setAsked(named);
+          }}
+        >
+          {t("ontologyViewer.upstream.preview.ask")}
+        </AppButton>
       </div>
-      {previewShown?.status === "loading" ? <p className="app-text-muted text-xs">{t("ontologyViewer.upstream.preview.reading")}</p> : null}
-      {previewShown?.status === "failed" ? <ErrorNotice error={previewShown.error} compact={true} onRetry={preview.reload} className="max-w-prose text-xs" /> : null}
-      {previewShown?.status === "loaded" && previewShown.value !== null ? <UpstreamPreviewResult preview={previewShown.value} /> : null}
-      {current && state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="max-w-prose text-xs" /> : null}
-      {shipped.state.status === "failed" ? <ErrorNotice error={shipped.state.error} compact={true} onRetry={shipped.reload} className="max-w-prose text-xs" /> : null}
+      {previewShown?.status === "loading" ? (
+        <p className="app-text-muted text-xs">{t("ontologyViewer.upstream.preview.reading")}</p>
+      ) : null}
+      {previewShown?.status === "failed" ? (
+        <ErrorNotice
+          error={previewShown.error}
+          compact={true}
+          onRetry={preview.reload}
+          className="max-w-prose text-xs"
+        />
+      ) : null}
+      {previewShown?.status === "loaded" && previewShown.value !== null ? (
+        <UpstreamPreviewResult preview={previewShown.value} />
+      ) : null}
+      {current && state.status === "failed" ? (
+        <ErrorNotice error={state.error} compact={true} className="max-w-prose text-xs" />
+      ) : null}
+      {shipped.state.status === "failed" ? (
+        <ErrorNotice
+          error={shipped.state.error}
+          compact={true}
+          onRetry={shipped.reload}
+          className="max-w-prose text-xs"
+        />
+      ) : null}
       {workflow === null ? (
-        <StatusMessage tone="warning" title={t("ontologyViewer.upstream.noWorkflowTitle")} className="max-w-prose text-xs">
+        <StatusMessage
+          tone="warning"
+          title={t("ontologyViewer.upstream.noWorkflowTitle")}
+          className="max-w-prose text-xs"
+        >
           <p>{t("ontologyViewer.upstream.noWorkflowBody")}</p>
         </StatusMessage>
       ) : null}
@@ -96,7 +169,13 @@ function Understood({ understood }: { readonly understood: UpstreamVersion }) {
     <p className="app-text-muted break-all text-xs">
       {t("ontologyViewer.upstream.understoodRepository")} <RepositoryLink repository={understood.repository} />
       {", "}
-      {commit ? <>{t("ontologyViewer.upstream.understoodCommit")} <ReferenceDisplay kind="gitObject" value={ref} copy={false} /></> : t("ontologyViewer.upstream.understoodRef", { ref })}
+      {commit ? (
+        <>
+          {t("ontologyViewer.upstream.understoodCommit")} <ReferenceDisplay kind="gitObject" value={ref} copy={false} />
+        </>
+      ) : (
+        t("ontologyViewer.upstream.understoodRef", { ref })
+      )}
     </p>
   );
 }
@@ -107,12 +186,23 @@ function Pinned({ repositories }: { readonly repositories: readonly UpstreamRepo
   return (
     <p className="app-text-muted break-all text-xs">
       {t("ontologyViewer.upstream.pinned")}{" "}
-      {repositories.map((pinned, index) => <span key={pinned.repository}>{index === 0 ? null : ", "}<RepositoryLink repository={pinned.repository} /></span>)}
+      {repositories.map((pinned, index) => (
+        <span key={pinned.repository}>
+          {index === 0 ? null : ", "}
+          <RepositoryLink repository={pinned.repository} />
+        </span>
+      ))}
     </p>
   );
 }
 
 function RepositoryLink({ repository }: { readonly repository: string }) {
   const link = upstreamLink(repository);
-  return link === null ? <>{repository}</> : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>;
+  return link === null ? (
+    <>{repository}</>
+  ) : (
+    <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">
+      {link.label}
+    </a>
+  );
 }

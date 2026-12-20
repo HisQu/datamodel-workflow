@@ -48,8 +48,19 @@ export interface ComposerFacts {
  */
 export type ComposerCollapse = "chosen" | "review";
 
-export function composerCollapse({ request, agentAnswers, last, asked, keptCollapsed }: ComposerFacts): ComposerCollapse | null {
-  if (!agentAnswers || (last?.by === "ask" && asked) || (last !== null && "request" in last && last.request === (request?.number ?? null))) return null;
+export function composerCollapse({
+  request,
+  agentAnswers,
+  last,
+  asked,
+  keptCollapsed,
+}: ComposerFacts): ComposerCollapse | null {
+  if (
+    !agentAnswers ||
+    (last?.by === "ask" && asked) ||
+    (last !== null && "request" in last && last.request === (request?.number ?? null))
+  )
+    return null;
   if (keptCollapsed) return "chosen";
   return collapsesFor(request, agentAnswers) && !asked ? "review" : null;
 }
@@ -61,7 +72,10 @@ function collapsesFor(request: ThreadEntry | null, agentAnswers: boolean): reque
 
 /** A waiting step that reviews something: its response has the reviews' common part. */
 function isReview(request: ThreadEntry): boolean {
-  return request.payload.kind === "human_step_requested" && reviewPartOf(responseDefinition(request.payload.response)) !== null;
+  return (
+    request.payload.kind === "human_step_requested" &&
+    reviewPartOf(responseDefinition(request.payload.response)) !== null
+  );
 }
 
 /** How long after the reader's own scrolling input a scroll still counts as theirs. */
@@ -80,7 +94,13 @@ const PASSAGE_GAP_PX = 8;
  * (`open("correction")`) opens it. Each act moves the view or the cursor once. `toggle` is the chevron's: collapsing
  * keeps the box collapsed by the person's choice and closes it in every Run of this window; opening it ends that choice.
  */
-export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boolean, projectId: string, page: HTMLElement | null, composer: HTMLElement | null) {
+export function useReviewComposer(
+  request: ThreadEntry | null,
+  agentAnswers: boolean,
+  projectId: string,
+  page: HTMLElement | null,
+  composer: HTMLElement | null,
+) {
   const [last, setLast] = useState<ComposerAct | null>(null);
   const asked = useChatReferences(projectId).length;
   // From none: what the chat already holds when the Run opens, asked about elsewhere, counts as newly asked.
@@ -103,9 +123,12 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
   if (next !== last) setLast(next);
   const collapse = composerCollapse({ request, agentAnswers, last: next, asked: asked > 0, keptCollapsed });
   const shown = collapse === null;
-  const open = useCallback((by: "end" | "correction" | "selection") => {
-    setLast({ by, request: number });
-  }, [number]);
+  const open = useCallback(
+    (by: "end" | "correction" | "selection") => {
+      setLast({ by, request: number });
+    },
+    [number],
+  );
   const toggle = useCallback(() => {
     if (shown) {
       keepComposerCollapsed();
@@ -118,7 +141,9 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
   useEffect(() => {
     const pane = page === null ? null : scrollPaneOf(page);
     if (page === null || pane === null || collapse !== "review") return undefined;
-    const onSelection = () => { open("selection"); };
+    const onSelection = () => {
+      open("selection");
+    };
     // The reader's own input that scrolls: a wheel or key down, a touch, a press on the scrollbar while held.
     let readerAt = -Infinity;
     let pressed = false;
@@ -127,8 +152,13 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
       if (event instanceof WheelEvent && event.deltaY <= 0) return;
       readerAt = performance.now();
     };
-    const onPress = () => { pressed = true; readerAt = performance.now(); };
-    const onRelease = () => { pressed = false; };
+    const onPress = () => {
+      pressed = true;
+      readerAt = performance.now();
+    };
+    const onRelease = () => {
+      pressed = false;
+    };
     const onScroll = () => {
       const byReader = pressed || performance.now() - readerAt < READER_SCROLL_MS;
       if (byReader && atEndOf(pane)) open("end");
@@ -162,7 +192,8 @@ export function useReviewComposer(request: ThreadEntry | null, agentAnswers: boo
       pane.scrollTo({ top: pane.scrollHeight });
     } else {
       // Opened for a selected passage, or grown by what was asked about it: the passage's item stays above the box.
-      if ((last.by === "selection" || last.by === "ask") && page !== null && composer !== null) keepSelectionAbove(page, composer);
+      if ((last.by === "selection" || last.by === "ask") && page !== null && composer !== null)
+        keepSelectionAbove(page, composer);
       if (last.by === "button" || (last.by === "ask" && last.focus)) {
         const field = composer?.querySelector("textarea");
         if (field === null || field === undefined) return;
@@ -187,7 +218,8 @@ function keepSelectionAbove(page: HTMLElement, composer: HTMLElement): void {
   const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
   const item = start?.closest(`[${CHAT_SELECTION_ITEM}]`) ?? null;
   const passage = range.getBoundingClientRect();
-  const hidden = (item?.getBoundingClientRect() ?? passage).bottom + PASSAGE_GAP_PX - composer.getBoundingClientRect().top;
+  const hidden =
+    (item?.getBoundingClientRect() ?? passage).bottom + PASSAGE_GAP_PX - composer.getBoundingClientRect().top;
   const room = passage.top - pane.getBoundingClientRect().top - PASSAGE_GAP_PX;
   const by = Math.min(hidden, room);
   if (by > 0) pane.scrollBy({ top: by });
@@ -195,5 +227,8 @@ function keepSelectionAbove(page: HTMLElement, composer: HTMLElement): void {
 
 /** A key typed into a field, which moves its caret, not the view. */
 function typedInField(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+  );
 }

@@ -2,7 +2,10 @@ import type { Placement } from "./workspaceTypes";
 
 /** Content opens (Johannes, 5 Nov 17:51): one account choice, explicit commands unchanged. */
 export class ContentOpeningPreference {
-  constructor(private inNewTab: boolean, private readonly changed: () => void) {}
+  constructor(
+    private inNewTab: boolean,
+    private readonly changed: () => void,
+  ) {}
 
   get placement(): "newTab" | "active" {
     return this.inNewTab ? "newTab" : "active";

@@ -17,8 +17,15 @@ import { toolCall } from "./toolCallFixtures";
 import { toolCallLinks } from "./toolCallLinks";
 import { ToolTurnFinishedBody } from "./ToolTurnEntries";
 
-const context = { threadId: THREAD, stepName: (key: string) => key, overview: { projectId: "fictional-project" } } as unknown as ThreadContextValue;
-const inRun = (element: ReactNode) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, element)));
+const context = {
+  threadId: THREAD,
+  stepName: (key: string) => key,
+  overview: { projectId: "fictional-project" },
+} as unknown as ThreadContextValue;
+const inRun = (element: ReactNode) =>
+  renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, element)),
+  );
 /** What a reader sees: the markup's text, without its attributes. */
 const textOf = (markup: string) => markup.replace(/<[^>]*>/gu, "");
 
@@ -28,7 +35,13 @@ beforeAll(async () => {
 
 describe("references to entries of this Run", () => {
   it("says which entry an answer answers, as a link up to it", () => {
-    const answer = { kind: "human_input", answers_entry: 68, comment: null, choice: null, result: null } as unknown as HumanInputPayload;
+    const answer = {
+      kind: "human_input",
+      answers_entry: 68,
+      comment: null,
+      choice: null,
+      result: null,
+    } as unknown as HumanInputPayload;
     const markup = inRun(createElement(HumanInputBody, { payload: answer }));
 
     expect(textOf(markup)).toContain("Antwortet auf Eintrag 68");

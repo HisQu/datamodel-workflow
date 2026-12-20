@@ -18,7 +18,9 @@ const readers = new Set<() => void>();
 
 function subscribe(reader: () => void): () => void {
   readers.add(reader);
-  return () => { readers.delete(reader); };
+  return () => {
+    readers.delete(reader);
+  };
 }
 
 export interface ComposerChoice {
@@ -29,7 +31,14 @@ export interface ComposerChoice {
 
 export function useComposerChoice(): ComposerChoice {
   const keptCollapsed = useStoredString(STORAGE_KEY) === COLLAPSED;
-  return { keptCollapsed, collapses: useSyncExternalStore(subscribe, () => collapses, () => 0) };
+  return {
+    keptCollapsed,
+    collapses: useSyncExternalStore(
+      subscribe,
+      () => collapses,
+      () => 0,
+    ),
+  };
 }
 
 export function keepComposerCollapsed(): void {

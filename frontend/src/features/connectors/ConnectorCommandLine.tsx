@@ -15,13 +15,21 @@ export interface ConnectorCommand {
  * address is unknown it shows nothing; without one configured, it says so instead of a command that
  * could reach another server.
  */
-export default function ConnectorCommandLine({ command, className }: { command: ConnectorCommand; className?: string }) {
+export default function ConnectorCommandLine({
+  command,
+  className,
+}: {
+  command: ConnectorCommand;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const server = useConnectorServerAddress();
   if (!command.aboutServer) return <CommandLine command={`dmw-connector ${command.args}`} className={className} />;
   if (server.kind === "loading") return null;
   if (server.kind === "not_configured") {
-    return <p className={classNames("app-text-muted text-xs", className)}>{t("connectors.pairCommand.notConfigured")}</p>;
+    return (
+      <p className={classNames("app-text-muted text-xs", className)}>{t("connectors.pairCommand.notConfigured")}</p>
+    );
   }
   return <CommandLine command={`dmw-connector ${command.args} --server ${server.address}`} className={className} />;
 }

@@ -29,5 +29,7 @@ export default function ReleaseMade({ value }: { value: unknown }) {
 function readRelease(value: unknown): { datasetId: string; version: number; title: string } | null {
   if (!isJsonObject(value)) return null;
   const { dataset_id: datasetId, version, title } = value;
-  return typeof datasetId === "string" && typeof version === "number" && typeof title === "string" ? { datasetId, version, title } : null;
+  return typeof datasetId === "string" && typeof version === "number" && typeof title === "string"
+    ? { datasetId, version, title }
+    : null;
 }

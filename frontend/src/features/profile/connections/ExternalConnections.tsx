@@ -1,6 +1,11 @@
 import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { disconnect, listExternalConnections, type ProviderStatus, type RemoteRevocation } from "../../../api/externalConnectionsApi";
+import {
+  disconnect,
+  listExternalConnections,
+  type ProviderStatus,
+  type RemoteRevocation,
+} from "../../../api/externalConnectionsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -34,17 +39,24 @@ export default function ExternalConnections() {
   // The section, not the row, keeps what the last disconnect reported: the rows go when the
   // list fails to load again, and the warning to withdraw access by hand must stay.
   const [report, setReport] = useState<DisconnectReport | null>(null);
-  const disconnected = (next: DisconnectReport) => { setReport(next); refresh(); };
+  const disconnected = (next: DisconnectReport) => {
+    setReport(next);
+    refresh();
+  };
   return (
     <section aria-labelledby={headingId} className="mt-8 border-t pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id={headingId} className="app-title text-lg font-semibold">{t("profile.connections.title")}</h2>
+        <h2 id={headingId} className="app-title text-lg font-semibold">
+          {t("profile.connections.title")}
+        </h2>
         <HelpArticleLink article="githubConnection" />
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} className="mt-3" /> : null}
       {state.status === "loaded" ? (
         <ul className="app-divide-y mt-2">
-          {state.value.map((status) => <ProviderRow key={status.provider} status={status} onDisconnected={disconnected} />)}
+          {state.value.map((status) => (
+            <ProviderRow key={status.provider} status={status} onDisconnected={disconnected} />
+          ))}
         </ul>
       ) : null}
       {report === null ? null : (
@@ -56,13 +68,21 @@ export default function ExternalConnections() {
   );
 }
 
-function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDisconnected: (report: DisconnectReport) => void }) {
+function ProviderRow({
+  status,
+  onDisconnected,
+}: {
+  status: ProviderStatus;
+  onDisconnected: (report: DisconnectReport) => void;
+}) {
   const { t } = useTranslation();
   const submission = useSubmission();
   const provider = status.displayName;
   const connection = status.connection?.state === "revoked" ? null : status.connection;
   const busy = submission.state.status === "submitting";
-  const connect = () => { submission.submit(() => connectAndReturnHere(status.provider)); };
+  const connect = () => {
+    submission.submit(() => connectAndReturnHere(status.provider));
+  };
   const tooltip = useAnchoredTooltip<string>();
   const hintId = useId();
   const disconnectHint = t("profile.connections.disconnectHint");
@@ -70,10 +90,14 @@ function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDis
 
   // Not set up on the server: no action here, so the line says why and who can set it up, or,
   // to an administrator, where (P-B).
-  const line = status.off !== null ? t(`profile.connections.${isAdministrator ? "offAdministrator" : "off"}.${status.off}`)
-    : connection?.state === "active" ? t("profile.connections.connectedAs", { login: connection.accountLogin })
-    : connection?.state === "needs_reconnect" ? t("profile.connections.needsReconnect", { provider })
-    : t("profile.connections.notConnected");
+  const line =
+    status.off !== null
+      ? t(`profile.connections.${isAdministrator ? "offAdministrator" : "off"}.${status.off}`)
+      : connection?.state === "active"
+        ? t("profile.connections.connectedAs", { login: connection.accountLogin })
+        : connection?.state === "needs_reconnect"
+          ? t("profile.connections.needsReconnect", { provider })
+          : t("profile.connections.notConnected");
 
   return (
     <li className="py-2">
@@ -88,18 +112,32 @@ function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDis
         {status.off === null && connection !== null ? (
           <>
             {/* What disconnecting does, on hover or focus (P-C); screen readers hear it as its description. */}
-            <AppButton size="sm" variant="secondary" disabled={busy} aria-describedby={hintId}
-              {...tooltip.hoverProps(disconnectHint)} {...tooltip.focusProps(disconnectHint)}
+            <AppButton
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              aria-describedby={hintId}
+              {...tooltip.hoverProps(disconnectHint)}
+              {...tooltip.focusProps(disconnectHint)}
               onClick={() => {
-                submission.submit(async () => { onDisconnected({ provider, revocation: await disconnect(connection.id) }); });
-              }}>
+                submission.submit(async () => {
+                  onDisconnected({ provider, revocation: await disconnect(connection.id) });
+                });
+              }}
+            >
               {t("profile.connections.disconnect")}
             </AppButton>
-            <span id={hintId} className="sr-only">{disconnectHint}</span>
+            <span id={hintId} className="sr-only">
+              {disconnectHint}
+            </span>
           </>
         ) : null}
       </div>
-      {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor} className="w-64">{tooltip.shown.content}</AnchoredTooltip>}
+      {tooltip.shown === null ? null : (
+        <AnchoredTooltip anchor={tooltip.shown.anchor} className="w-64">
+          {tooltip.shown.content}
+        </AnchoredTooltip>
+      )}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
     </li>
   );

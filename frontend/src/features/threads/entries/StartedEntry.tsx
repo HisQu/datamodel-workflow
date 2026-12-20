@@ -17,16 +17,28 @@ import { startInputsDeclared, startTextInputs } from "./startInputs";
  * parent's start, whose Workflow version the Run's own listing may not hold: its labels are read at the start's own
  * content version (the 16:32 list, item 3).
  */
-export default function StartedEntry({ entry, payload, author }: { entry: ThreadEntry; payload: ThreadStartedPayload; author: string }) {
+export default function StartedEntry({
+  entry,
+  payload,
+  author,
+}: {
+  entry: ThreadEntry;
+  payload: ThreadStartedPayload;
+  author: string;
+}) {
   const { overview, workflowInputsOf, stepInputIn } = useThreadContext();
   const workflow = payload.workflow;
   const listedForRun = workflow === null ? null : workflowInputsOf(workflow);
   const startVersion = parseCollectionVersionRef(payload.bindings.content_version)?.commit ?? null;
   const runVersion = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;
-  const readStartVersion = workflow !== null && listedForRun === null && startVersion !== null && startVersion !== runVersion;
+  const readStartVersion =
+    workflow !== null && listedForRun === null && startVersion !== null && startVersion !== runVersion;
   const listedForStart = useListedWorkflows(payload.project_id, readStartVersion ? startVersion : null);
   const declared = listedForRun ?? (workflow === null ? null : startInputsDeclared(listedForStart, workflow));
-  const said = workflow === null ? [] : startTextInputs(payload.input_values, declared, (destination) => stepInputIn(workflow, destination));
+  const said =
+    workflow === null
+      ? []
+      : startTextInputs(payload.input_values, declared, (destination) => stepInputIn(workflow, destination));
 
   if (said.length === 0) {
     return (
@@ -43,7 +55,10 @@ export default function StartedEntry({ entry, payload, author }: { entry: Thread
       {said.map((input) => (
         <div key={input.destination} className="space-y-1">
           <p className="app-text-muted text-xs font-semibold">{input.label}</p>
-          <LongTextFold text={input.text} show={(text) => <RunTextValue text={text} className="app-markdown text-sm" />} />
+          <LongTextFold
+            text={input.text}
+            show={(text) => <RunTextValue text={text} className="app-markdown text-sm" />}
+          />
         </div>
       ))}
     </EntryFrame>
@@ -53,7 +68,10 @@ export default function StartedEntry({ entry, payload, author }: { entry: Thread
 /** A content version's listed Workflows, read only where `version` is given; `null` until read, or where it fails. */
 function useListedWorkflows(projectId: string, version: string | null): readonly WorkflowSummary[] | null {
   const load = useCallback(
-    (signal: AbortSignal) => (version === null ? Promise.resolve(null) : listWorkflows(projectId, version, signal).then((listing) => listing.workflows)),
+    (signal: AbortSignal) =>
+      version === null
+        ? Promise.resolve(null)
+        : listWorkflows(projectId, version, signal).then((listing) => listing.workflows),
     [projectId, version],
   );
   const { state } = useLoad(load);

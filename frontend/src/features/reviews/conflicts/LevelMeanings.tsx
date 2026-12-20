@@ -23,12 +23,16 @@ export default function LevelMeanings() {
     >
       <dl className="space-y-2 text-sm">
         <div>
-          <dt><Chip tone="danger">{t("reviews.levels.blocks")}</Chip></dt>
+          <dt>
+            <Chip tone="danger">{t("reviews.levels.blocks")}</Chip>
+          </dt>
           <dd className="mt-0.5">{t("reviews.levels.blocksMeaning")}</dd>
         </div>
         {CONFLICT_LEVELS.map((level) => (
           <div key={level}>
-            <dt><ConflictLevelBadge level={level} /></dt>
+            <dt>
+              <ConflictLevelBadge level={level} />
+            </dt>
             <dd className="mt-0.5">{t(`reviews.levels.${level}Meaning`)}</dd>
           </div>
         ))}

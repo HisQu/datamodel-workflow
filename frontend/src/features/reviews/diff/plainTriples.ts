@@ -37,7 +37,9 @@ const PREDICATE_KEYS: Readonly<Record<string, string>> = {
   [`${SKOS}altLabel`]: "altLabel",
   [`${SKOS}scopeNote`]: "scopeNote",
   [`${SKOS}example`]: "example",
-  ...Object.fromEntries(["note", "editorialNote", "historyNote", "changeNote"].map((name) => [`${SKOS}${name}`, "note"])),
+  ...Object.fromEntries(
+    ["note", "editorialNote", "historyNote", "changeNote"].map((name) => [`${SKOS}${name}`, "note"]),
+  ),
   [`${RDFS}domain`]: "domain",
   [`${RDFS}range`]: "range",
   [`${OWL}disjointWith`]: "disjointWith",

@@ -7,14 +7,21 @@ import { findingFocus, itemVersionReference, unnamedItemVersions, withItemNames 
 describe("withItemNames", () => {
   const itemId = "01a1890c-c4ba-7024-b2a1-f253ca766493";
   const focus = `<https://dmw.example.invalid/id/items/${itemId}/versions/fbe7b4b6d98c12fe4b58b4814f87e5eb44404bb0>`;
-  const violation: ShapeViolation = { checkId: "shapes@1", checkTitle: "Fictional shapes", finding: { message: "PS-1", severity: "violation", focus, rule: null } };
+  const violation: ShapeViolation = {
+    checkId: "shapes@1",
+    checkTitle: "Fictional shapes",
+    finding: { message: "PS-1", severity: "violation", focus, rule: null },
+  };
   const item = { itemId, name: "Fiktive Briefvorlage" } as ItemChange;
 
   it("names a touched item's version by the item and leaves other terms as they are", () => {
     const labels = withItemNames({}, [item], [violation]);
 
     expect(findingFocus(focus, labels)).toMatchObject({ kind: "term", name: "Fiktive Briefvorlage" });
-    expect(findingFocus("<https://dmw.example.invalid/terms/Monk>", labels)).toMatchObject({ kind: "term", name: "Monk" });
+    expect(findingFocus("<https://dmw.example.invalid/terms/Monk>", labels)).toMatchObject({
+      kind: "term",
+      name: "Monk",
+    });
   });
 });
 
@@ -24,7 +31,11 @@ describe("unnamedItemVersions", () => {
   it("lists the item versions the review's items do not name, as references", () => {
     const untouched = "01a1890c-9795-724a-85bd-1f1002477d10";
     const iri = `https://dmw.example.invalid/id/items/${untouched}/versions/88e736fb`;
-    const old: ShapeViolation = { checkId: "shapes@1", checkTitle: "Fictional shapes", finding: { message: "PS-1", severity: "violation", focus: `<${iri}>`, rule: null } };
+    const old: ShapeViolation = {
+      checkId: "shapes@1",
+      checkTitle: "Fictional shapes",
+      finding: { message: "PS-1", severity: "violation", focus: `<${iri}>`, rule: null },
+    };
     const touched = { itemId: "01a1890c-c4ba-7024-b2a1-f253ca766493", name: "Fiktive Briefvorlage" } as ItemChange;
 
     expect(itemVersionReference(`<${iri}>`)).toBe(`${untouched}@88e736fb`);

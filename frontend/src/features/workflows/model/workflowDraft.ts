@@ -26,7 +26,12 @@ const DESTINATION_SEPARATOR = ".";
 
 export type WorkflowDraftAction =
   /** A pinned step or Workflow version; `name` suggests its key. */
-  | { readonly type: "add"; readonly use: { readonly kind: "step" | "workflow"; readonly reference: string }; readonly role: WorkflowRole; readonly name: string }
+  | {
+      readonly type: "add";
+      readonly use: { readonly kind: "step" | "workflow"; readonly reference: string };
+      readonly role: WorkflowRole;
+      readonly name: string;
+    }
   | { readonly type: "remove"; readonly key: string }
   /** Move a step before another one, or to the end with `null`. */
   | { readonly type: "move"; readonly key: string; readonly before: string | null }
@@ -45,13 +50,22 @@ export type WorkflowDraftAction =
    * the default where they hold the input; otherwise `declared`, B's list for the draft, is
    * stored with it, so every input reading the draft derived stays exposed.
    */
-  | { readonly type: "setDefault"; readonly destination: string; readonly value: WorkflowInputDeclaration["default"]; readonly declared: readonly WorkflowInputDeclaration[] | null }
+  | {
+      readonly type: "setDefault";
+      readonly destination: string;
+      readonly value: WorkflowInputDeclaration["default"];
+      readonly declared: readonly WorkflowInputDeclaration[] | null;
+    }
   /**
    * The step input `destination` becomes a start input: each Run's start asks for it, as a
    * library schema's stored `declared_inputs` do. It is stored as a first default stores it,
    * from `declared`, B's list for the draft, which holds every input nothing fills.
    */
-  | { readonly type: "askAtStart"; readonly destination: string; readonly declared: readonly WorkflowInputDeclaration[] | null }
+  | {
+      readonly type: "askAtStart";
+      readonly destination: string;
+      readonly declared: readonly WorkflowInputDeclaration[] | null;
+    }
   /** The step input `destination` is no start input any more: its stored input goes. */
   | { readonly type: "unstore"; readonly destination: string };
 
@@ -68,14 +82,28 @@ export function workflowDraft(definition: WorkflowContent, action: WorkflowDraft
     case "setStart":
       return withStepUse(definition, action.key, (step) => ({ ...step, start: action.start }));
     case "bind":
-      return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: { ...step.input_bindings, [action.slot]: action.from } }));
+      return withStepUse(definition, action.key, (step) => ({
+        ...step,
+        input_bindings: { ...step.input_bindings, [action.slot]: action.from },
+      }));
     case "unbind":
-      return withStepUse(definition, action.key, (step) => ({ ...step, input_bindings: without(step.input_bindings, action.slot) }));
+      return withStepUse(definition, action.key, (step) => ({
+        ...step,
+        input_bindings: without(step.input_bindings, action.slot),
+      }));
     case "repin":
       return {
         ...definition,
         // An abstract step pins nothing; what a use binds to one is not edited here (ADR-0043).
-        steps: definition.steps.map((step) => (isStepUse(step) ? (step.step === action.from ? { ...step, step: action.to } : step) : isSubWorkflowUse(step) && step.workflow === action.from ? { ...step, workflow: action.to } : step)),
+        steps: definition.steps.map((step) =>
+          isStepUse(step)
+            ? step.step === action.from
+              ? { ...step, step: action.to }
+              : step
+            : isSubWorkflowUse(step) && step.workflow === action.from
+              ? { ...step, workflow: action.to }
+              : step,
+        ),
       };
     case "setExport":
       return { ...definition, exports: { ...definition.exports, [action.name]: action.from } };
@@ -85,29 +113,56 @@ export function workflowDraft(definition: WorkflowContent, action: WorkflowDraft
       return withDefault(definition, action.destination, action.value, action.declared);
     case "askAtStart": {
       const inputs = storedWith(definition, action.destination, action.declared);
-      return inputs === null || inputs === definition.declared_inputs ? definition : { ...definition, declared_inputs: inputs };
+      return inputs === null || inputs === definition.declared_inputs
+        ? definition
+        : { ...definition, declared_inputs: inputs };
     }
     case "unstore":
-      return definition.declared_inputs?.some((input) => input.destination === action.destination) === true ? { ...definition, declared_inputs: definition.declared_inputs.filter((input) => input.destination !== action.destination) } : definition;
+      return definition.declared_inputs?.some((input) => input.destination === action.destination) === true
+        ? {
+            ...definition,
+            declared_inputs: definition.declared_inputs.filter((input) => input.destination !== action.destination),
+          }
+        : definition;
   }
 }
 
-function withDefault(definition: WorkflowContent, destination: string, value: WorkflowInputDeclaration["default"], declared: readonly WorkflowInputDeclaration[] | null): WorkflowContent {
+function withDefault(
+  definition: WorkflowContent,
+  destination: string,
+  value: WorkflowInputDeclaration["default"],
+  declared: readonly WorkflowInputDeclaration[] | null,
+): WorkflowContent {
   // No default where the draft stores none is no change: nothing is stored for it.
   const inputs = storedWith(definition, destination, value === null ? null : declared);
-  return inputs === null ? definition : { ...definition, declared_inputs: inputs.map((input) => (input.destination === destination ? { ...input, default: value } : input)) };
+  return inputs === null
+    ? definition
+    : {
+        ...definition,
+        declared_inputs: inputs.map((input) =>
+          input.destination === destination ? { ...input, default: value } : input,
+        ),
+      };
 }
 
 /** The draft's stored inputs holding `destination`: as stored, else joined by B's list `declared` that holds it; `null` when neither does. */
-function storedWith(definition: WorkflowContent, destination: string, declared: readonly WorkflowInputDeclaration[] | null): WorkflowInputDeclaration[] | null {
+function storedWith(
+  definition: WorkflowContent,
+  destination: string,
+  declared: readonly WorkflowInputDeclaration[] | null,
+): WorkflowInputDeclaration[] | null {
   const stored = definition.declared_inputs ?? [];
-  const holds = (inputs: readonly WorkflowInputDeclaration[]) => inputs.some((input) => input.destination === destination);
+  const holds = (inputs: readonly WorkflowInputDeclaration[]) =>
+    inputs.some((input) => input.destination === destination);
   if (holds(stored)) return stored;
   if (declared === null || !holds(declared)) return null;
   // B's list may be a check behind the draft (Sol r1): the stored inputs keep their edits, and B's join them only for steps the draft still has.
   const keys = new Set(definition.steps.map((step) => step.key));
   const kept = new Set(stored.map((input) => input.destination));
-  return [...stored, ...declared.filter((input) => !kept.has(input.destination) && keys.has(stepKeyOf(input.destination)))];
+  return [
+    ...stored,
+    ...declared.filter((input) => !kept.has(input.destination) && keys.has(stepKeyOf(input.destination))),
+  ];
 }
 
 /**
@@ -141,30 +196,50 @@ function stepKeyOf(destination: string): string {
  * open (`leftOpen`), so taking a default back leaves no change, and a new schema keeps the
  * start inputs its person chose.
  */
-export function settledInputs(draft: WorkflowContent, previous: WorkflowContent, opened: WorkflowContent): WorkflowContent {
+export function settledInputs(
+  draft: WorkflowContent,
+  previous: WorkflowContent,
+  opened: WorkflowContent,
+): WorkflowContent {
   const stored = draft.declared_inputs ?? null;
   const openedInputs = opened.declared_inputs ?? null;
   if (stored === null && openedInputs === null) return draft;
   const keys = new Set(draft.steps.map((step) => step.key));
   const wired = wiredInputs(draft);
   const wiredBefore = wiredInputs(previous);
-  const open = (input: WorkflowInputDeclaration) => !wired.has(input.destination) && keys.has(stepKeyOf(input.destination));
+  const open = (input: WorkflowInputDeclaration) =>
+    !wired.has(input.destination) && keys.has(stepKeyOf(input.destination));
   const current = new Map((stored ?? []).map((input) => [input.destination, input]));
   const fromOpened = new Set((openedInputs ?? []).map((input) => input.destination));
   const inputs = [
-    ...(openedInputs ?? []).filter((input) => open(input) && (current.has(input.destination) || wiredBefore.has(input.destination))).map((input) => current.get(input.destination) ?? input),
+    ...(openedInputs ?? [])
+      .filter((input) => open(input) && (current.has(input.destination) || wiredBefore.has(input.destination)))
+      .map((input) => current.get(input.destination) ?? input),
     ...(stored ?? []).filter((input) => !fromOpened.has(input.destination) && open(input)),
   ];
-  if (openedInputs === null && !inputs.some((input) => (input.default !== null && input.default !== undefined) || !leftOpen(opened, input.destination))) {
+  if (
+    openedInputs === null &&
+    !inputs.some(
+      (input) => (input.default !== null && input.default !== undefined) || !leftOpen(opened, input.destination),
+    )
+  ) {
     const { declared_inputs: _derivedOnRead, ...withoutInputs } = draft;
     return withoutInputs;
   }
-  return stored !== null && inputs.length === stored.length && inputs.every((input, index) => input === stored[index]) ? draft : { ...draft, declared_inputs: inputs };
+  return stored !== null && inputs.length === stored.length && inputs.every((input, index) => input === stored[index])
+    ? draft
+    : { ...draft, declared_inputs: inputs };
 }
 
 /** The destinations a wire of `definition`'s own steps fills. */
 function wiredInputs(definition: WorkflowContent): ReadonlySet<string> {
-  return new Set(definition.steps.flatMap((step) => (isSubWorkflowUse(step) ? [] : Object.keys(step.input_bindings).map((slot) => `${step.key}${DESTINATION_SEPARATOR}${slot}`))));
+  return new Set(
+    definition.steps.flatMap((step) =>
+      isSubWorkflowUse(step)
+        ? []
+        : Object.keys(step.input_bindings).map((slot) => `${step.key}${DESTINATION_SEPARATOR}${slot}`),
+    ),
+  );
 }
 
 export function isStepUse(step: WorkflowStepEntry): step is StepUseEntry {
@@ -202,9 +277,17 @@ export function keyFromName(name: string, taken: ReadonlySet<string>): string {
   return key;
 }
 
-function addStep(definition: WorkflowContent, use: { readonly kind: "step" | "workflow"; readonly reference: string }, role: WorkflowRole, name: string): WorkflowContent {
+function addStep(
+  definition: WorkflowContent,
+  use: { readonly kind: "step" | "workflow"; readonly reference: string },
+  role: WorkflowRole,
+  name: string,
+): WorkflowContent {
   const key = keyFromName(name, new Set(definition.steps.map((step) => step.key)));
-  const entry: WorkflowStepEntry = use.kind === "step" ? { key, role, step: use.reference, start: "automatic", input_bindings: {} } : { key, role, workflow: use.reference };
+  const entry: WorkflowStepEntry =
+    use.kind === "step"
+      ? { key, role, step: use.reference, start: "automatic", input_bindings: {} }
+      : { key, role, workflow: use.reference };
   const steps = [...definition.steps];
   const firstMain = steps.findIndex((step) => step.role === "main");
   // An input prepares what the pipeline reads, so it runs before the pipeline starts.
@@ -215,11 +298,23 @@ function addStep(definition: WorkflowContent, use: { readonly kind: "step" | "wo
 /** A removed step takes the bindings, exports and outcome conditions that named it with it. */
 function removeStep(definition: WorkflowContent, key: string): WorkflowContent {
   const steps = definition.steps.filter((step) => step.key !== key).map((step) => withoutWiresFrom(step, key));
-  const exports = Object.fromEntries(Object.entries(definition.exports).filter(([, binding]) => binding.from_step !== key));
+  const exports = Object.fromEntries(
+    Object.entries(definition.exports).filter(([, binding]) => binding.from_step !== key),
+  );
   const conditions = definition.outcome_conditions?.filter((condition) => condition.step !== key);
   // A stored input of the removed step goes with it (WD-1+3 S4-G1); a Workflow that stores none still stores none.
-  const inputs = definition.declared_inputs === undefined || definition.declared_inputs === null ? {} : { declared_inputs: definition.declared_inputs.filter((input) => !input.destination.startsWith(`${key}.`)) };
-  if (conditions === undefined || conditions.length > 0) return { ...definition, steps, exports, ...inputs, ...(conditions === undefined ? {} : { outcome_conditions: conditions }) };
+  const inputs =
+    definition.declared_inputs === undefined || definition.declared_inputs === null
+      ? {}
+      : { declared_inputs: definition.declared_inputs.filter((input) => !input.destination.startsWith(`${key}.`)) };
+  if (conditions === undefined || conditions.length > 0)
+    return {
+      ...definition,
+      steps,
+      exports,
+      ...inputs,
+      ...(conditions === undefined ? {} : { outcome_conditions: conditions }),
+    };
   // The last condition gone, the Workflow declares none (W-22): B refuses an empty declaration.
   const { outcome_conditions: _removed, ...declaresNone } = definition;
   return { ...declaresNone, steps, exports, ...inputs };
@@ -231,7 +326,17 @@ function withoutWiresFrom(step: WorkflowStepEntry, key: string): WorkflowStepEnt
     return { ...step, input_bindings: wiresNotFrom(step.input_bindings, key) };
   }
   const { input_bindings: wires, definitions, ...use } = step;
-  const bound = definitions == null ? { definitions } : { definitions: Object.fromEntries(Object.entries(definitions).map(([abstractKey, { input_bindings: bindingWires, ...binding }]) => [abstractKey, { ...binding, ...optionalWires(bindingWires, key) }])) };
+  const bound =
+    definitions == null
+      ? { definitions }
+      : {
+          definitions: Object.fromEntries(
+            Object.entries(definitions).map(([abstractKey, { input_bindings: bindingWires, ...binding }]) => [
+              abstractKey,
+              { ...binding, ...optionalWires(bindingWires, key) },
+            ]),
+          ),
+        };
   return { ...use, ...optionalWires(wires, key), ...(definitions === undefined ? {} : bound) };
 }
 
@@ -240,7 +345,10 @@ function wiresNotFrom(wires: Readonly<Record<string, Binding>>, key: string): Re
 }
 
 /** Optional wires without those from `key`, left out once none is left: B refuses an empty set (ADR-0043 D2). */
-function optionalWires(wires: Readonly<Record<string, Binding>> | null | undefined, key: string): { input_bindings?: Record<string, Binding> | null } {
+function optionalWires(
+  wires: Readonly<Record<string, Binding>> | null | undefined,
+  key: string,
+): { input_bindings?: Record<string, Binding> | null } {
   if (wires == null) {
     return wires === undefined ? {} : { input_bindings: null };
   }
@@ -261,11 +369,19 @@ function moveStep(definition: WorkflowContent, key: string, before: string | nul
   return { ...definition, steps: [...rest.slice(0, index), moved, ...rest.slice(index)] };
 }
 
-function withStep(definition: WorkflowContent, key: string, change: (step: WorkflowStepEntry) => WorkflowStepEntry): WorkflowContent {
+function withStep(
+  definition: WorkflowContent,
+  key: string,
+  change: (step: WorkflowStepEntry) => WorkflowStepEntry,
+): WorkflowContent {
   return { ...definition, steps: definition.steps.map((step) => (step.key === key ? change(step) : step)) };
 }
 
-function withStepUse(definition: WorkflowContent, key: string, change: (step: StepUseEntry) => StepUseEntry): WorkflowContent {
+function withStepUse(
+  definition: WorkflowContent,
+  key: string,
+  change: (step: StepUseEntry) => StepUseEntry,
+): WorkflowContent {
   return withStep(definition, key, (step) => (isStepUse(step) ? change(step) : step));
 }
 
@@ -279,7 +395,12 @@ export function definitionOfDraft(draft: WorkflowContent, reference: string): Wo
     reference,
     name: draft.name,
     description: draft.description,
-    exports: Object.fromEntries(Object.entries(draft.exports).map(([name, binding]) => [name, { fromStep: binding.from_step, part: binding.part }])),
+    exports: Object.fromEntries(
+      Object.entries(draft.exports).map(([name, binding]) => [
+        name,
+        { fromStep: binding.from_step, part: binding.part },
+      ]),
+    ),
     steps: draft.steps.map(workflowStepView),
     startInputs: (draft.declared_inputs ?? []).map((input) => input.destination),
   };

@@ -9,14 +9,31 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { jumpTo } from "../../../ui/navigation/jumpTarget";
 import { markRead } from "../data/readMarks";
 import { logStartOf } from "../live/logStart";
-import { useLiveConnectionState, useLiveRunFacts, useThreadLiveClient, useTurnProgress } from "../live/threadLiveContext";
+import {
+  useLiveConnectionState,
+  useLiveRunFacts,
+  useThreadLiveClient,
+  useTurnProgress,
+} from "../live/threadLiveContext";
 import { lastNumberOf } from "../live/threadLog";
 import type { LiveThreadEntries } from "../live/liveThread";
 import type { TurnProgressView } from "../live/turnProgress";
 import { scrollPaneOf } from "../../../shared/layout/scrollPane";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
-import { atFollowedEnd, FOLLOWING, pastLogEnd, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";
+import {
+  atFollowedEnd,
+  FOLLOWING,
+  pastLogEnd,
+  nextLogFollow,
+  readMove,
+  spotOf,
+  startsMoveUp,
+  type LogFollow,
+  type LogFollowEvent,
+  type LogFollowPlace,
+  type PaneSpot,
+} from "./logFollow";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolCallGroupView from "./ToolCallGroupView";
@@ -45,7 +62,14 @@ interface EntryLogProps {
  * new output keeps the view there, as T3 Code's chat does (logFollow.ts, web-app.md WA-14);
  * the entries shown count as read.
  */
-export default function EntryLog({ threadId, live, highlightedEntry, addressKey, follow: place, sentEntry }: EntryLogProps) {
+export default function EntryLog({
+  threadId,
+  live,
+  highlightedEntry,
+  addressKey,
+  follow: place,
+  sentEntry,
+}: EntryLogProps) {
   const { t } = useTranslation();
   const client = useThreadLiveClient();
   const connection = useLiveConnectionState();
@@ -66,7 +90,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   const followedPast = useRef<string | null>(null);
   // Where the end is, for the scroll listener: above a waiting step, the log's own end, not the pane's (Sol r1 P2-3).
   const placeRef = useRef(place);
-  useLayoutEffect(() => { placeRef.current = place; }, [place]);
+  useLayoutEffect(() => {
+    placeRef.current = place;
+  }, [place]);
   // Earlier entries read in for an address before the log change where it starts, not its last number (Sol r1 S3).
   const base = live?.log.base ?? 0;
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
@@ -89,7 +115,11 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       if (readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
       const cover = composerCover(endRef.current);
       if (pastLogEnd(pane, endRef.current, placeRef.current, cover)) applyFollow(follow, "movedPastEnd", setOffer);
-      applyFollow(follow, atFollowedEnd(pane, endRef.current, placeRef.current, cover) ? "reachedEnd" : "leftEnd", setOffer);
+      applyFollow(
+        follow,
+        atFollowedEnd(pane, endRef.current, placeRef.current, cover) ? "reachedEnd" : "leftEnd",
+        setOffer,
+      );
     };
     const onInput = (event: Event) => {
       if (startsMoveUp(event, pane)) applyFollow(follow, "movedUp", setOffer);
@@ -124,7 +154,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       if (highlightedEntry !== null) followedPast.current = addressKey;
     }
     if ((appended || streamed) && follow.current.mode === "released") {
-      setOffer((shown) => (problem !== null ? { kind: "problem", entry: problem } : shown ?? { kind: "end" }));
+      setOffer((shown) => (problem !== null ? { kind: "problem", entry: problem } : (shown ?? { kind: "end" })));
     }
     if (highlightedEntry !== null && jumpedFor.current !== addressKey) {
       // In this log only: another tab may show another Thread with the same entry number (F90).
@@ -133,11 +163,18 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
         jumpedFor.current = addressKey;
         // In the middle; an entry taller than the log's pane from its top, so its beginning, such as a decided review's
         // decisions, is what the reader lands on (#242 at 380 px).
-        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight ? "start" : "center", { takeFocus: addressKey !== openedWith.current });
+        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight ? "start" : "center", {
+          takeFocus: addressKey !== openedWith.current,
+        });
         return;
       }
     }
-    if (!prepended && follow.current.mode === "following" && place !== "held" && (highlightedEntry === null || followedPast.current === addressKey)) {
+    if (
+      !prepended &&
+      follow.current.mode === "following" &&
+      place !== "held" &&
+      (highlightedEntry === null || followedPast.current === addressKey)
+    ) {
       // A recorded problem's explanation is shown, not scrolled past to the steps below it; the reader then reads it
       // (#209 4.2). In the middle, so a tall entry or the message box can't hide it.
       const shown = problem === null ? null : explanationOf(logRef.current, problem);
@@ -151,7 +188,12 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       if (pane !== null) spot.current = spotOf(pane);
     }
     // Output that arrives while the reader is elsewhere moves the end away from them.
-    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atFollowedEnd(pane, endRef.current, place, composerCover(endRef.current)) ? "reachedEnd" : "leftEnd", setOffer);
+    if (pane !== null && follow.current.mode === "released")
+      applyFollow(
+        follow,
+        atFollowedEnd(pane, endRef.current, place, composerCover(endRef.current)) ? "reachedEnd" : "leftEnd",
+        setOffer,
+      );
   }, [lastNumber, base, highlightedEntry, addressKey, openProgress, place, sentEntry, entries]);
 
   useEffect(() => {
@@ -168,15 +210,32 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
           block.kind === "toolStep" ? (
             <ToolStepBlockView key={block.request.number} block={block} />
           ) : block.kind === "toolCalls" ? (
-            <ToolCallGroupView key={block.calls[0]?.number} block={block} threadId={threadId} highlightedEntry={highlightedEntry} />
+            <ToolCallGroupView
+              key={block.calls[0]?.number}
+              block={block}
+              threadId={threadId}
+              highlightedEntry={highlightedEntry}
+            />
           ) : (
             <ThreadEntryView
               key={block.entry.number}
               entry={block.entry}
               turnStep={turnStepOf(block.entry, view.turnSteps)}
               agentTurn={agentTurnOf(block.entry, view.agentTurns)}
-              reviewed={block.entry.payload.kind === "human_input" ? view.reviewed.get(block.entry.payload.answers_entry) : undefined}
-              request={block.entry.payload.kind === "human_input" ? entries?.find((entry) => block.entry.payload.kind === "human_input" && entry.number === block.entry.payload.answers_entry)?.payload : undefined}
+              reviewed={
+                block.entry.payload.kind === "human_input"
+                  ? view.reviewed.get(block.entry.payload.answers_entry)
+                  : undefined
+              }
+              request={
+                block.entry.payload.kind === "human_input"
+                  ? entries?.find(
+                      (entry) =>
+                        block.entry.payload.kind === "human_input" &&
+                        entry.number === block.entry.payload.answers_entry,
+                    )?.payload
+                  : undefined
+              }
             />
           ),
         )}
@@ -192,7 +251,13 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
           <span>{t("threads.log.noConnection")}</span>
           {/* A try under way needs no second one. */}
           {connection.status === "connecting" ? null : (
-            <AppButton variant="secondary" size="xs" onClick={() => { client.retryNow(); }}>
+            <AppButton
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                client.retryNow();
+              }}
+            >
               {t("errors.retry")}
             </AppButton>
           )}
@@ -207,7 +272,14 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     <div ref={logRef} className="space-y-2">
       {live.log.base > 0 ? (
         <div className="flex justify-center">
-          <AppButton variant="ghost" size="xs" disabled={live.loadingEarlier} onClick={() => { void client.loadEarlier(threadId); }}>
+          <AppButton
+            variant="ghost"
+            size="xs"
+            disabled={live.loadingEarlier}
+            onClick={() => {
+              void client.loadEarlier(threadId);
+            }}
+          >
             {live.loadingEarlier ? t("common.loading") : t("threads.log.earlier", { count: live.log.base })}
           </AppButton>
         </div>
@@ -223,23 +295,35 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
       {offer === null ? null : (
         <div className="sticky bottom-[calc(var(--run-composer-height,0px)_+_0.5rem)] flex justify-center">
-          <AppButton variant="secondary" size="xs" onClick={() => {
-            setOffer(null);
-            const problem = offer.kind === "problem" ? explanationOf(logRef.current, offer.entry) : null;
-            if (problem !== null) {
-              jumpTo(problem, "center");
-              return;
-            }
-            applyFollow(follow, "followEnd", setOffer);
-            if (endRef.current !== null) jumpTo(endRef.current, "end", { takeFocus: false });
-          }}>
+          <AppButton
+            variant="secondary"
+            size="xs"
+            onClick={() => {
+              setOffer(null);
+              const problem = offer.kind === "problem" ? explanationOf(logRef.current, offer.entry) : null;
+              if (problem !== null) {
+                jumpTo(problem, "center");
+                return;
+              }
+              applyFollow(follow, "followEnd", setOffer);
+              if (endRef.current !== null) jumpTo(endRef.current, "end", { takeFocus: false });
+            }}
+          >
             {t(offer.kind === "problem" ? "threads.log.newProblem" : "threads.log.newEntries")}
           </AppButton>
         </div>
       )}
       {/* The composer below sticks over the end: a large scroll margin scrolls past it to the steps below; above a
           waiting step, one the composer's height keeps the newest entry in view just above it. */}
-      <div ref={endRef} aria-hidden="true" className={place === "newestEntry" ? "h-px scroll-mb-[calc(var(--run-composer-height,0px)+1rem)]" : "h-px scroll-mb-[100vh]"} />
+      <div
+        ref={endRef}
+        aria-hidden="true"
+        className={
+          place === "newestEntry"
+            ? "h-px scroll-mb-[calc(var(--run-composer-height,0px)+1rem)]"
+            : "h-px scroll-mb-[100vh]"
+        }
+      />
     </div>
   );
 }
@@ -247,7 +331,11 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
 /** What the jump button offers: the end, or a problem recorded while the reader was elsewhere. */
 type Offer = { readonly kind: "end" } | { readonly kind: "problem"; readonly entry: number };
 
-function applyFollow(follow: RefObject<LogFollow>, event: LogFollowEvent, setOffer: (offer: Offer | null) => void): void {
+function applyFollow(
+  follow: RefObject<LogFollow>,
+  event: LogFollowEvent,
+  setOffer: (offer: Offer | null) => void,
+): void {
   follow.current = nextLogFollow(follow.current, event);
   if (follow.current.mode === "following") setOffer(null);
 }
@@ -266,20 +354,25 @@ function newestProblem(entries: readonly ThreadEntry[], after: number): number |
 
 /** Where the log explains the problem entry `number` records: its recorded-problem notice, or else its entry or tool step block. */
 function explanationOf(log: HTMLElement | null, number: number): HTMLElement | null {
-  const block = log?.querySelector<HTMLElement>(`[id="${entryAnchor(number)}"], [data-entry="${String(number)}"]`) ?? null;
+  const block =
+    log?.querySelector<HTMLElement>(`[id="${entryAnchor(number)}"], [data-entry="${String(number)}"]`) ?? null;
   return block?.querySelector<HTMLElement>("[data-recorded-problem]") ?? block;
 }
 
 /** The agent turn that wrote an answer or output, for who answered (F70). */
 function agentTurnOf(entry: ThreadEntry, agentTurns: ReadonlyMap<string, AgentTurn>): AgentTurn | null {
   const { payload } = entry;
-  return payload.kind === "step_output" || payload.kind === "turn_finished" ? (agentTurns.get(payload.turn_id) ?? null) : null;
+  return payload.kind === "step_output" || payload.kind === "turn_finished"
+    ? (agentTurns.get(payload.turn_id) ?? null)
+    : null;
 }
 
 /** The step whose turn wrote an output, for its title. */
 function turnStepOf(entry: ThreadEntry, turnSteps: ReadonlyMap<string, TurnStep>): TurnStep | null {
   const { payload } = entry;
-  return payload.kind === "step_output" || payload.kind === "turn_finished" ? (turnSteps.get(payload.turn_id) ?? null) : null;
+  return payload.kind === "step_output" || payload.kind === "turn_finished"
+    ? (turnSteps.get(payload.turn_id) ?? null)
+    : null;
 }
 
 /** What the running turn has written and called so far; replaced by its result. */
@@ -294,21 +387,29 @@ function LiveTurnProgress({ progress }: { progress: TurnProgressView }) {
       {progress.messages
         .filter((text) => text !== "")
         .map((text, index) => (
-          <p key={String(index)} className="app-text whitespace-pre-wrap text-sm">{text}</p>
+          <p key={String(index)} className="app-text whitespace-pre-wrap text-sm">
+            {text}
+          </p>
         ))}
       {progress.plan.length === 0 ? null : (
         <ul className="app-text-muted space-y-0.5 text-xs">
           {progress.plan.map((step, index) => (
-            <li key={`${String(index)}-${step.content}`}>{t(`threads.progress.planStatus.${step.status}`)} · {step.content}</li>
+            <li key={`${String(index)}-${step.content}`}>
+              {t(`threads.progress.planStatus.${step.status}`)} · {step.content}
+            </li>
           ))}
         </ul>
       )}
       {progress.toolCalls.length === 0 ? null : (
         <details>
-          <summary className="app-text-muted cursor-pointer text-xs">{t("threads.progress.toolCalls", { count: progress.toolCalls.length })}</summary>
+          <summary className="app-text-muted cursor-pointer text-xs">
+            {t("threads.progress.toolCalls", { count: progress.toolCalls.length })}
+          </summary>
           <ul className="app-text-muted mt-1 space-y-0.5 text-xs">
             {progress.toolCalls.map((call) => (
-              <li key={call.tool_call_id}>{call.title} · {t(`threads.progress.toolStatus.${call.status}`)}</li>
+              <li key={call.tool_call_id}>
+                {call.title} · {t(`threads.progress.toolStatus.${call.status}`)}
+              </li>
             ))}
           </ul>
         </details>

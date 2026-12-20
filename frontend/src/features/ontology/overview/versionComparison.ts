@@ -22,28 +22,42 @@ interface Versioned {
 }
 
 /** Every entry of `current` with its change, then the removed ones; `previous` `null`: none before. */
-export function compareVersions<T extends Versioned>(current: readonly T[], previous: readonly T[] | null): readonly Compared<T>[] {
+export function compareVersions<T extends Versioned>(
+  current: readonly T[],
+  previous: readonly T[] | null,
+): readonly Compared<T>[] {
   if (previous === null) return current.map((entry) => ({ change: "unchanged", current: entry, previous: null }));
   const before = new Map(previous.map((entry) => [entry.itemId, entry]));
   const now = new Set(current.map((entry) => entry.itemId));
   return [
     ...current.map((entry): Compared<T> => {
       const old = before.get(entry.itemId) ?? null;
-      return { change: old === null ? "added" : old.reference === entry.reference ? "unchanged" : "changed", current: entry, previous: old };
+      return {
+        change: old === null ? "added" : old.reference === entry.reference ? "unchanged" : "changed",
+        current: entry,
+        previous: old,
+      };
     }),
-    ...previous.filter((entry) => !now.has(entry.itemId)).map((entry): Compared<T> => ({ change: "removed", current: entry, previous: entry })),
+    ...previous
+      .filter((entry) => !now.has(entry.itemId))
+      .map((entry): Compared<T> => ({ change: "removed", current: entry, previous: entry })),
   ];
 }
 
 /** The items that changed, by kind, then name; modules are compared on their own. */
-export function changedItems(current: readonly ListedProjectItem[], previous: readonly ListedProjectItem[]): readonly Compared<ListedProjectItem>[] {
+export function changedItems(
+  current: readonly ListedProjectItem[],
+  previous: readonly ListedProjectItem[],
+): readonly Compared<ListedProjectItem>[] {
   return [...compareVersions(current, previous)]
     .filter((compared) => compared.change !== "unchanged" && compared.current.kind !== "ontology_module")
     .sort((a, b) => a.current.kind.localeCompare(b.current.kind) || a.current.name.localeCompare(b.current.name));
 }
 
 /** The version's items by kind, in the listing's order of kinds; modules are listed on their own. */
-export function itemsByKind(items: readonly ListedProjectItem[]): readonly (readonly [string, readonly ListedProjectItem[]])[] {
+export function itemsByKind(
+  items: readonly ListedProjectItem[],
+): readonly (readonly [string, readonly ListedProjectItem[]])[] {
   const kinds = new Map<string, ListedProjectItem[]>();
   for (const item of items) {
     if (item.kind === "ontology_module") continue;
@@ -59,9 +73,16 @@ export function pinSource(module: OntologyModule): string | null {
 }
 
 /** The modules compared, where a module whose file stayed but whose pin moved changed too. */
-export function compareModules(current: readonly OntologyModule[], previous: readonly OntologyModule[] | null): readonly Compared<OntologyModule>[] {
+export function compareModules(
+  current: readonly OntologyModule[],
+  previous: readonly OntologyModule[] | null,
+): readonly Compared<OntologyModule>[] {
   return compareVersions(current, previous).map((compared) =>
-    compared.change === "unchanged" && compared.previous !== null && pinSource(compared.previous) !== pinSource(compared.current) ? { ...compared, change: "changed" } : compared,
+    compared.change === "unchanged" &&
+    compared.previous !== null &&
+    pinSource(compared.previous) !== pinSource(compared.current)
+      ? { ...compared, change: "changed" }
+      : compared,
   );
 }
 

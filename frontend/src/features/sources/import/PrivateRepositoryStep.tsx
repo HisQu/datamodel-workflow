@@ -19,16 +19,23 @@ export function RepositoryStepNotice({ step }: { step: RepositoryStep }) {
       <StatusMessage tone="info">
         <span className="block">{t("sources.import.cloud.private.ready", { repository, provider })}</span>
         <OptionLabel className="mt-2">
-          <input type="checkbox" checked={step.consented} onChange={(event) => { step.setConsented(event.target.checked); }} />
+          <input
+            type="checkbox"
+            checked={step.consented}
+            onChange={(event) => {
+              step.setConsented(event.target.checked);
+            }}
+          />
           {t("sources.import.cloud.private.consent")}
         </OptionLabel>
       </StatusMessage>
     );
   }
   // Not granted, or not connected: the same words as the refusal every import form gets (#227).
-  const text = current.outcome === "not_visible" || current.outcome === "connect"
-    ? t("errors.problem.permission_denied.reasons.repository_not_granted.message", { name: repository })
-    : t(`sources.import.cloud.private.${current.outcome}`, { repository, provider });
+  const text =
+    current.outcome === "not_visible" || current.outcome === "connect"
+      ? t("errors.problem.permission_denied.reasons.repository_not_granted.message", { name: repository })
+      : t(`sources.import.cloud.private.${current.outcome}`, { repository, provider });
   return <StatusMessage tone={current.outcome === "not_configured" ? "info" : "warning"}>{text}</StatusMessage>;
 }
 
@@ -39,13 +46,28 @@ export function RepositoryStepResolve({ step, onCheckAgain }: { step: Repository
   const current = step.current;
   if (current === null || current.provider === null) return null;
   const provider = current.provider;
-  const checkAgain = <AppButton size="sm" variant="secondary" onClick={onCheckAgain}>{t("sources.import.cloud.private.checkAgain")}</AppButton>;
+  const checkAgain = (
+    <AppButton size="sm" variant="secondary" onClick={onCheckAgain}>
+      {t("sources.import.cloud.private.checkAgain")}
+    </AppButton>
+  );
   if (current.outcome === "connect" || current.outcome === "reconnect") {
     return (
       <>
-        <AppButton size="sm" variant="secondary" disabled={submission.state.status === "submitting"}
-          onClick={() => { submission.submit(() => connectAndReturnHere(provider)); }}>
-          {t(current.outcome === "connect" ? "sources.import.cloud.private.connectAction" : "sources.import.cloud.private.reconnectAction", { provider: current.providerName ?? provider })}
+        <AppButton
+          size="sm"
+          variant="secondary"
+          disabled={submission.state.status === "submitting"}
+          onClick={() => {
+            submission.submit(() => connectAndReturnHere(provider));
+          }}
+        >
+          {t(
+            current.outcome === "connect"
+              ? "sources.import.cloud.private.connectAction"
+              : "sources.import.cloud.private.reconnectAction",
+            { provider: current.providerName ?? provider },
+          )}
         </AppButton>
         {checkAgain}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
@@ -55,7 +77,16 @@ export function RepositoryStepResolve({ step, onCheckAgain }: { step: Repository
   if (current.outcome === "not_visible") {
     return (
       <>
-        {current.installationUrl === null ? null : <a className="app-link text-sm underline" href={current.installationUrl} target="_blank" rel="noopener noreferrer">{t("sources.import.cloud.private.installAction", { provider: current.providerName ?? provider })}</a>}
+        {current.installationUrl === null ? null : (
+          <a
+            className="app-link text-sm underline"
+            href={current.installationUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("sources.import.cloud.private.installAction", { provider: current.providerName ?? provider })}
+          </a>
+        )}
         {checkAgain}
       </>
     );

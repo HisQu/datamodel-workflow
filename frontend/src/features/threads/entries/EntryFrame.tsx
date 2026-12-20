@@ -37,14 +37,27 @@ interface EntryFrameProps {
  * A person's card has their avatar beside it, the viewer's own on the right (F14); an agent's
  * answer has the agent's, so who answered is always shown (F70).
  */
-export default function EntryFrame({ entry, authorLabel, layout, tone = "system", agentTurn = null, children }: EntryFrameProps) {
+export default function EntryFrame({
+  entry,
+  authorLabel,
+  layout,
+  tone = "system",
+  agentTurn = null,
+  children,
+}: EntryFrameProps) {
   const { highlightedEntry, currentUserId, nameOf } = useThreadContext();
   const highlighted = highlightedEntry === entry.number;
 
   if (layout === "line") {
     // On a narrow screen its time and number go under the text rather than squeeze it.
     return (
-      <li id={entryAnchor(entry.number)} className={classNames("group flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1 text-xs", highlighted && "app-warning-highlight")}>
+      <li
+        id={entryAnchor(entry.number)}
+        className={classNames(
+          "group flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1 text-xs",
+          highlighted && "app-warning-highlight",
+        )}
+      >
         <div className="app-text-muted min-w-0 flex-1 basis-56">{children}</div>
         <EntryTools entry={entry} />
       </li>
@@ -60,7 +73,9 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
     <>
       <EntryHeading entry={entry}>{authorLabel}</EntryHeading>
       {/* The drawn text a person may select and keep as a memory. A long identifier wraps, as the heading's does (3 Dec, 360 px). */}
-      <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2 [overflow-wrap:anywhere]">{children}</div>
+      <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2 [overflow-wrap:anywhere]">
+        {children}
+      </div>
     </>
   );
   if (agentTurn !== null) {
@@ -74,11 +89,18 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
   }
   const person = tone === "person" && entry.author.kind === "user" ? entry.author.user_id : null;
   if (person === null) {
-    return <li id={entryAnchor(entry.number)} className={cardClass}>{card}</li>;
+    return (
+      <li id={entryAnchor(entry.number)} className={cardClass}>
+        {card}
+      </li>
+    );
   }
   const own = person === currentUserId;
   return (
-    <li id={entryAnchor(entry.number)} className={classNames("flex items-start gap-2", own ? "flex-row-reverse pl-10" : "pr-10")}>
+    <li
+      id={entryAnchor(entry.number)}
+      className={classNames("flex items-start gap-2", own ? "flex-row-reverse pl-10" : "pr-10")}
+    >
       <PersonAvatar userId={person} name={nameOf(person)} className="mt-1" />
       <div className={classNames(cardClass, "min-w-0 flex-1")}>{card}</div>
     </li>
@@ -92,7 +114,9 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
 export function EntryHeading({ entry, children }: { entry: ThreadEntry; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <span className="app-title flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 text-sm font-semibold [overflow-wrap:anywhere]">{children}</span>
+      <span className="app-title flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 text-sm font-semibold [overflow-wrap:anywhere]">
+        {children}
+      </span>
       <EntryTools entry={entry} />
     </div>
   );
@@ -108,11 +132,24 @@ export function EntryTools({ entry }: { entry: ThreadEntry }) {
 
   const actions = (
     <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-      <IconButton label={copyOutcome ?? t("threads.entry.copyReference", { reference })} title={reference} onClick={() => { copy(reference); }} className="h-6 w-6 p-1">
+      <IconButton
+        label={copyOutcome ?? t("threads.entry.copyReference", { reference })}
+        title={reference}
+        onClick={() => {
+          copy(reference);
+        }}
+        className="h-6 w-6 p-1"
+      >
         <LinkIcon className="h-3.5 w-3.5" />
       </IconButton>
       {onForkAt === null ? null : (
-        <IconButton label={t("threads.entry.forkHere", { number: entry.number })} onClick={() => { onForkAt(entry.number); }} className="h-6 w-6 p-1">
+        <IconButton
+          label={t("threads.entry.forkHere", { number: entry.number })}
+          onClick={() => {
+            onForkAt(entry.number);
+          }}
+          className="h-6 w-6 p-1"
+        >
           <ForkIcon className="h-3.5 w-3.5" />
         </IconButton>
       )}
@@ -121,7 +158,9 @@ export function EntryTools({ entry }: { entry: ThreadEntry }) {
   const meta = (
     <span className="app-text-muted flex flex-wrap items-center justify-end gap-x-1.5 text-[11px]">
       <time dateTime={entry.at}>{formatDateTime(entry.at, i18n.resolvedLanguage)}</time>
-      <span className="font-mono" title={reference}>#{entry.number}</span>
+      <span className="font-mono" title={reference}>
+        #{entry.number}
+      </span>
       <span role="status">{copyOutcome}</span>
     </span>
   );

@@ -15,12 +15,21 @@ function decisions() {
   const refusedHere: [PermittedAction, Decision<AccessRefusal>][] = [
     ["manage_installation", refused({ needs: "change_installation", holders: [], deciders: [], canRequest: false })],
   ];
-  return new Map([...refusedHere.filter(([action]) => !fixture.permitted.has(action)), ...allowing([...fixture.permitted] as PermittedAction[])]);
+  return new Map([
+    ...refusedHere.filter(([action]) => !fixture.permitted.has(action)),
+    ...allowing([...fixture.permitted] as PermittedAction[]),
+  ]);
 }
 const titles = vi.hoisted(() => [] as unknown[]);
-vi.mock("../../shell/workspace", () => ({ useTabTitle: (shows: unknown) => { titles.push(shows); } }));
+vi.mock("../../shell/workspace", () => ({
+  useTabTitle: (shows: unknown) => {
+    titles.push(shows);
+  },
+}));
 vi.mock("../../session/sessionContext", () => ({
-  useSession: () => ({ session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, decisions: decisions() } } }),
+  useSession: () => ({
+    session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, decisions: decisions() } },
+  }),
 }));
 
 let container: HTMLDivElement;
@@ -33,7 +42,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -41,8 +53,21 @@ async function open(path: string) {
   const page = createElement("p", null, "The page itself");
   await act(async () => {
     // A router of its own per address: a router keeps the address it started with.
-    root.render(createElement(MemoryRouter, { key: path, initialEntries: [path] },
-      createElement(Routes, null, createElement(Route, { element: createElement(AdministrationLayout) }, createElement(Route, { path: "/administration/*", element: page })))));
+    root.render(
+      createElement(
+        MemoryRouter,
+        { key: path, initialEntries: [path] },
+        createElement(
+          Routes,
+          null,
+          createElement(
+            Route,
+            { element: createElement(AdministrationLayout) },
+            createElement(Route, { path: "/administration/*", element: page }),
+          ),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
 }

@@ -13,7 +13,11 @@ import { editViewsOf } from "../../workflows";
  */
 export type ValueControl = "choice" | "checkbox" | "number" | "integer" | "text" | "line" | "none";
 
-export function valueControlOf(accepts: readonly DataTypeRef[], lineages: readonly TypeLineage[], domain: ValueDomain = OPEN_DOMAIN): ValueControl {
+export function valueControlOf(
+  accepts: readonly DataTypeRef[],
+  lineages: readonly TypeLineage[],
+  domain: ValueDomain = OPEN_DOMAIN,
+): ValueControl {
   if (domain.choices.length > 0) return "choice";
   const views = editViewsOf(accepts, lineages);
   if (views.has("checkbox")) return "checkbox";

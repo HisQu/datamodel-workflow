@@ -26,8 +26,13 @@ export default function InvitePeopleDialog({ onInvited, onClose }: { onInvited: 
   return (
     <InviteDialog
       title={t("access.invite.people")}
-      hint={joins.length === 0 ? t("access.invite.joinsNothing") : t("access.invite.joins", { groups: joins.join(", ") })}
-      carries={{ groups: chosen.map((group) => group.groupId), accountRole: administrator ? "administrator" : "member" }}
+      hint={
+        joins.length === 0 ? t("access.invite.joinsNothing") : t("access.invite.joins", { groups: joins.join(", ") })
+      }
+      carries={{
+        groups: chosen.map((group) => group.groupId),
+        accountRole: administrator ? "administrator" : "member",
+      }}
       ready={offer.status === "loaded"}
       onInvited={onInvited}
       onClose={onClose}
@@ -35,10 +40,21 @@ export default function InvitePeopleDialog({ onInvited, onClose }: { onInvited: 
         <>
           <LoadStatus state={offer} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
           {offer.status === "loaded" ? (
-            <GroupChoiceField legend={t("projects.invitation.groups")} none={t("administration.installation.noGroups")}
-              groupIds={chosen.map((group) => group.groupId)} groups={offered} onChange={setGroupIds}>
+            <GroupChoiceField
+              legend={t("projects.invitation.groups")}
+              none={t("administration.installation.noGroups")}
+              groupIds={chosen.map((group) => group.groupId)}
+              groups={offered}
+              onChange={setGroupIds}
+            >
               <OptionLabel>
-                <input type="checkbox" checked={administrator} onChange={(event) => { setAdministrator(event.target.checked); }} />
+                <input
+                  type="checkbox"
+                  checked={administrator}
+                  onChange={(event) => {
+                    setAdministrator(event.target.checked);
+                  }}
+                />
                 {administrators}
               </OptionLabel>
             </GroupChoiceField>

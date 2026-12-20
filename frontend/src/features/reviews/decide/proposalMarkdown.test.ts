@@ -23,8 +23,21 @@ describe("proposalMarkdown", () => {
   it("holds what a module changes about no term, under the module's name", () => {
     const review = fictionalReview();
     const [module] = review.items;
-    const line = '<https://example.org/fictional#holds> <http://www.w3.org/2000/01/rdf-schema#domain> _:union .';
-    const unit = { key: `item:${module?.itemId ?? ""}`, kind: "item", digest: "d", items: [], change: "changed", term: null, termKind: null, addedTriples: [line], removedTriples: [], addedCount: 1, removedCount: 0, bulkRefusal: null } as const;
+    const line = "<https://example.org/fictional#holds> <http://www.w3.org/2000/01/rdf-schema#domain> _:union .";
+    const unit = {
+      key: `item:${module?.itemId ?? ""}`,
+      kind: "item",
+      digest: "d",
+      items: [],
+      change: "changed",
+      term: null,
+      termKind: null,
+      addedTriples: [line],
+      removedTriples: [],
+      addedCount: 1,
+      removedCount: 0,
+      bulkRefusal: null,
+    } as const;
 
     const text = proposalMarkdown(review, [unit], null, (userId) => userId);
 

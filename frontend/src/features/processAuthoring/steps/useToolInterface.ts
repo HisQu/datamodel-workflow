@@ -9,7 +9,11 @@ export function isBuiltInTool(tool: string): boolean {
   return tool.startsWith("builtin:");
 }
 
-export async function readToolInterface(tool: string, catalogue: StepCatalogue | null, signal: AbortSignal): Promise<ToolInterface | null> {
+export async function readToolInterface(
+  tool: string,
+  catalogue: StepCatalogue | null,
+  signal: AbortSignal,
+): Promise<ToolInterface | null> {
   if (tool === "") {
     return null;
   }

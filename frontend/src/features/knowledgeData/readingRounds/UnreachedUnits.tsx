@@ -12,7 +12,15 @@ import { placeOf, type UnitPlace } from "./unitProgress";
  * view draws it, reads the saved verdict as it mounts. D owns what counts, the view where it draws; this list is what
  * the page owes the reader, at every level.
  */
-export default function UnreachedUnits({ body, places, judge }: { body: ServedRegestView; places: readonly UnitPlace[]; judge: (place: UnitPlace, words: string) => ReactNode }) {
+export default function UnreachedUnits({
+  body,
+  places,
+  judge,
+}: {
+  body: ServedRegestView;
+  places: readonly UnitPlace[];
+  judge: (place: UnitPlace, words: string) => ReactNode;
+}) {
   const { t } = useTranslation();
   const own = useRef<HTMLDivElement>(null);
   const [reached, setReached] = useState<ReadonlySet<string> | null>(null);
@@ -24,12 +32,16 @@ export default function UnreachedUnits({ body, places, judge }: { body: ServedRe
       const found = [...page.querySelectorAll<HTMLElement>("[data-reading-unit]")]
         .filter((control) => own.current?.contains(control) !== true)
         .map((control) => control.dataset["readingUnit"] ?? "");
-      setReached((now) => (now !== null && now.size === new Set(found).size && found.every((key) => now.has(key)) ? now : new Set(found)));
+      setReached((now) =>
+        now !== null && now.size === new Set(found).size && found.every((key) => now.has(key)) ? now : new Set(found),
+      );
     };
     read();
     const observer = new MutationObserver(read);
     observer.observe(page, { childList: true, subtree: true });
-    return () => { observer.disconnect(); };
+    return () => {
+      observer.disconnect();
+    };
   }, []);
   const missing = reached === null ? [] : places.filter((place) => !reached.has(placeOf(place.number, place.part)));
   return (
@@ -37,7 +49,9 @@ export default function UnreachedUnits({ body, places, judge }: { body: ServedRe
       {missing.length === 0 ? null : (
         <Section title={t("data.readingRounds.notOnCard")}>
           <ul className="space-y-3">
-            {missing.map((place) => <li key={placeOf(place.number, place.part)}>{judge(place, wordsFor(body, place, t))}</li>)}
+            {missing.map((place) => (
+              <li key={placeOf(place.number, place.part)}>{judge(place, wordsFor(body, place, t))}</li>
+            ))}
           </ul>
         </Section>
       )}
@@ -53,6 +67,11 @@ function wordsFor(body: ServedRegestView, { number, part }: UnitPlace, t: TFunct
   };
   if (part !== null) return nameOf(part);
   const statement = body.results.flatMap((result) => result.statements).find((each) => each.number === number);
-  const words = statement === undefined ? [] : wordsOf(statement).sort((a, b) => a.start - b.start).map((span) => span.quote);
+  const words =
+    statement === undefined
+      ? []
+      : wordsOf(statement)
+          .sort((a, b) => a.start - b.start)
+          .map((span) => span.quote);
   return words.length > 0 ? words.join(" … ") : (statement?.subjects ?? []).map(nameOf).join(", ");
 }

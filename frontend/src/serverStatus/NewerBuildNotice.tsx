@@ -25,9 +25,13 @@ export default function NewerBuildNotice() {
       const now = Date.now();
       if (now - lastLook < LOOK_AGAIN_AFTER_MILLISECONDS) return;
       lastLook = now;
-      void servedBuildIsNewer().then((found) => { if (found) setNewer(true); });
+      void servedBuildIsNewer().then((found) => {
+        if (found) setNewer(true);
+      });
     };
-    const stopListening = onNewerBuild(() => { setNewer(true); });
+    const stopListening = onNewerBuild(() => {
+      setNewer(true);
+    });
     const interval = window.setInterval(look, BUILD_CHECK_INTERVAL_MILLISECONDS);
     window.addEventListener("focus", look);
     document.addEventListener("visibilitychange", look);
@@ -44,7 +48,15 @@ export default function NewerBuildNotice() {
   return (
     <div role="status" className="app-status-info flex shrink-0 items-center justify-center gap-3 px-4 py-1 text-sm">
       <span>{t("errors.appOutdated.title")}</span>
-      <AppButton variant="secondary" size="xs" onClick={() => { window.location.reload(); }}>{t("connection.reload")}</AppButton>
+      <AppButton
+        variant="secondary"
+        size="xs"
+        onClick={() => {
+          window.location.reload();
+        }}
+      >
+        {t("connection.reload")}
+      </AppButton>
     </div>
   );
 }

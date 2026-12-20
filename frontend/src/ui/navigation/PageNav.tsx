@@ -34,9 +34,15 @@ export default function PageNav({ label, pages, trailing }: PageNavProps) {
       {pages.map((page) => {
         const requirement = page.requires === undefined ? null : requirementOf(t, page.requires);
         if (requirement !== null && !requirement.shown) return null;
-        if (requirement?.reason != null) return <UnavailablePage key={page.path} label={page.label} reason={requirement.reason} />;
+        if (requirement?.reason != null)
+          return <UnavailablePage key={page.path} label={page.label} reason={requirement.reason} />;
         return (
-          <NavLink key={page.path} to={page.path} end={page.end} className={({ isActive }) => classNames(ITEM_CLASS, isActive && "app-nav-item-active")}>
+          <NavLink
+            key={page.path}
+            to={page.path}
+            end={page.end}
+            className={({ isActive }) => classNames(ITEM_CLASS, isActive && "app-nav-item-active")}
+          >
             {page.label}
           </NavLink>
         );
@@ -52,11 +58,20 @@ function UnavailablePage({ label, reason }: { label: string; reason: string }) {
   const reasonId = useId();
   return (
     <>
-      <span role="link" aria-disabled="true" tabIndex={0} aria-describedby={reasonId} className={classNames(ITEM_CLASS, "cursor-not-allowed opacity-50")}
-        {...tooltip.hoverProps()} {...tooltip.focusProps()}>
+      <span
+        role="link"
+        aria-disabled="true"
+        tabIndex={0}
+        aria-describedby={reasonId}
+        className={classNames(ITEM_CLASS, "cursor-not-allowed opacity-50")}
+        {...tooltip.hoverProps()}
+        {...tooltip.focusProps()}
+      >
         {label}
       </span>
-      <span id={reasonId} className="sr-only">{reason}</span>
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
       {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{reason}</AnchoredTooltip>}
     </>
   );

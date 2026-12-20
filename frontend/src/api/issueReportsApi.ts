@@ -16,7 +16,12 @@ export interface IssueReport {
 /** Resolves to the reported issue's ID. */
 export function reportIssue(report: IssueReport): Promise<string> {
   const body: ApiSchema<"ProblemReportBody"> = { title: report.title, body: report.body };
-  return requestJson({ method: "POST", path: "/problem-reports", body: jsonBody(body), decodeResponse: (reported) => readString(readObject(reported, "issue"), "issue_id") });
+  return requestJson({
+    method: "POST",
+    path: "/problem-reports",
+    body: jsonBody(body),
+    decodeResponse: (reported) => readString(readObject(reported, "issue"), "issue_id"),
+  });
 }
 
 /** Add `picture` to a problem the signed-in person reported; the server owns the rule on type, size and number. */

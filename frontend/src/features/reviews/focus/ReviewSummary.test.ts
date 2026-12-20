@@ -17,13 +17,49 @@ beforeAll(async () => {
 });
 
 const key = `term:${EX}Monk`;
-const unit: ReviewUnit = { key, kind: "term", digest: key, items: [], change: "changed", term: `${EX}Monk`, termKind: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
-const ROWS: readonly OutlineRow[] = [{ key, unit, group: "terms", name: "Monk", level: null, candidatesToResolve: 0, myMark: null, markedBy: [], needsMe: true }];
+const unit: ReviewUnit = {
+  key,
+  kind: "term",
+  digest: key,
+  items: [],
+  change: "changed",
+  term: `${EX}Monk`,
+  termKind: null,
+  addedTriples: [],
+  removedTriples: [],
+  addedCount: 0,
+  removedCount: 0,
+  bulkRefusal: null,
+};
+const ROWS: readonly OutlineRow[] = [
+  {
+    key,
+    unit,
+    group: "terms",
+    name: "Monk",
+    level: null,
+    candidatesToResolve: 0,
+    myMark: null,
+    markedBy: [],
+    needsMe: true,
+  },
+];
 
 const shown = (headed: boolean) =>
-  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ReviewSummary, {
-    review: fictionalReview(), rows: ROWS, headed, onOpenUnit: () => undefined,
-  }))));
+  renderToStaticMarkup(
+    withWorkspace(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(ReviewSummary, {
+          review: fictionalReview(),
+          rows: ROWS,
+          headed,
+          onOpenUnit: () => undefined,
+        }),
+      ),
+    ),
+  );
 
 it("names the change set only where no header does, and points no link at the terms that follow", () => {
   const title = fictionalReview().changeSet.title;

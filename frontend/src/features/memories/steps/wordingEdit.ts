@@ -36,7 +36,8 @@ export const transitionWordingEdit = defineStateMachine<WordingEditState, Wordin
     closed: shown,
     saved: shown,
     // A draft that changes nothing loses nothing.
-    handedOver: (state, event) => (sameWording(state.draft, wordingDraftOf(event.memory)) ? shown() : { status: "displaced", draft: state.draft }),
+    handedOver: (state, event) =>
+      sameWording(state.draft, wordingDraftOf(event.memory)) ? shown() : { status: "displaced", draft: state.draft },
   },
   displaced: { closed: shown, saved: shown },
 });

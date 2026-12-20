@@ -12,7 +12,7 @@ export const LANGUAGE_STORAGE_KEY = "dmw.language";
 const languageDetector = new LanguageDetector();
 
 /** Only a user's choice is saved; browser detection and query overrides stay temporary. */
-export function chooseLanguage(language: typeof SUPPORTED_LANGUAGES[number]) {
+export function chooseLanguage(language: (typeof SUPPORTED_LANGUAGES)[number]) {
   languageDetector.cacheUserLanguage(language, ["localStorage"]);
   return i18n.changeLanguage(language);
 }
@@ -45,7 +45,9 @@ void i18n
 
 if (typeof window !== "undefined") {
   // The page says its language, so screen readers and hyphenation follow it.
-  const sayLanguage = () => { document.documentElement.lang = i18n.resolvedLanguage ?? "en"; };
+  const sayLanguage = () => {
+    document.documentElement.lang = i18n.resolvedLanguage ?? "en";
+  };
   sayLanguage();
   i18n.on("languageChanged", sayLanguage);
 

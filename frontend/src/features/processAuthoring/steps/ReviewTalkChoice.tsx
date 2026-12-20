@@ -29,14 +29,27 @@ export default function ReviewTalkChoice({ talk, offered, onChange }: ReviewTalk
     return (
       <Field layout="inline" label={t("authoring.step.human.talk")} errors={failure}>
         {(control) => (
-          <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={talk ?? ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value); }}>
+          <select
+            {...control}
+            className={`${FORM_SELECT_CLASS} w-auto`}
+            value={talk ?? ""}
+            onChange={(event) => {
+              onChange(event.target.value === "" ? undefined : event.target.value);
+            }}
+          >
             <option value="">{t("authoring.step.human.noTalk")}</option>
             {/* A pinned talk step keeps its version until another is chosen. */}
             {steps.map((step) => {
               const value = itemIdOf(step.reference) === pinnedItem && talk !== undefined ? talk : step.reference;
-              return <option key={step.reference} value={value}>{step.name}</option>;
+              return (
+                <option key={step.reference} value={value}>
+                  {step.name}
+                </option>
+              );
             })}
-            {talk !== undefined && !steps.some((step) => itemIdOf(step.reference) === pinnedItem) ? <option value={talk}>{t("authoring.step.human.talk")}</option> : null}
+            {talk !== undefined && !steps.some((step) => itemIdOf(step.reference) === pinnedItem) ? (
+              <option value={talk}>{t("authoring.step.human.talk")}</option>
+            ) : null}
           </select>
         )}
       </Field>
@@ -49,7 +62,14 @@ export default function ReviewTalkChoice({ talk, offered, onChange }: ReviewTalk
   return (
     <>
       <OptionLabel>
-        <input type="checkbox" checked={talk !== undefined} disabled={talk === undefined && only === undefined} onChange={(event) => { onChange(event.target.checked ? only?.reference : undefined); }} />
+        <input
+          type="checkbox"
+          checked={talk !== undefined}
+          disabled={talk === undefined && only === undefined}
+          onChange={(event) => {
+            onChange(event.target.checked ? only?.reference : undefined);
+          }}
+        />
         {t("authoring.step.human.talk")}
       </OptionLabel>
       {failure}

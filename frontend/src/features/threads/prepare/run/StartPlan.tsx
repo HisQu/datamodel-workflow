@@ -53,12 +53,16 @@ export default function StartPlan({ projectId, bindings, state, values, onValues
         />
       )}
       <details>
-        <summary className={`${FORM_HELP_TEXT_CLASS} cursor-pointer`}>{t("threads.plan.stepCount", { count: prepared.steps.length })}</summary>
+        <summary className={`${FORM_HELP_TEXT_CLASS} cursor-pointer`}>
+          {t("threads.plan.stepCount", { count: prepared.steps.length })}
+        </summary>
         <ol className="mt-1.5 space-y-1">
           {prepared.steps.map((plan, index) => (
             <li key={plan.stepKey} className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span>{index + 1}. {plan.name}</span>
+                <span>
+                  {index + 1}. {plan.name}
+                </span>
                 <StepKindMark kind={plan.stepKind} needsPerson={plan.needsPerson} />
               </div>
               <StartStepRoute plan={plan} />

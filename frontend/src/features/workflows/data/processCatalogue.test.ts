@@ -27,7 +27,16 @@ interface FixtureOptions {
   readonly roles?: ReadonlyMap<string, string>;
 }
 
-function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map([["corpus_description", CORPUS_ITEM], ["label_list", LABEL_LIST_ITEM]]) }: FixtureOptions = {}): ProcessReader {
+function fixtureReader(
+  reads: string[],
+  {
+    guideline = GUIDELINE,
+    roles = new Map([
+      ["corpus_description", CORPUS_ITEM],
+      ["label_list", LABEL_LIST_ITEM],
+    ]),
+  }: FixtureOptions = {},
+): ProcessReader {
   const items = new Map<string, ProcessItem>([
     ...WORKFLOWS.map((workflow) => [workflow.reference, { kind: "workflow", workflow }] as const),
     ...STEPS.map((step) => [step.reference, { kind: "step", step }] as const),
@@ -44,15 +53,28 @@ function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map
   return {
     readItem: (reference) => {
       reads.push(reference);
-      return Promise.resolve(items.get(reference) ?? { kind: "other", item: { reference, name: reference, kind: "other", labelCount: null } });
+      return Promise.resolve(
+        items.get(reference) ?? {
+          kind: "other",
+          item: { reference, name: reference, kind: "other", labelCount: null },
+        },
+      );
     },
     findLatestItems: (itemIds) => Promise.resolve(new Map([...listing].filter(([id]) => itemIds.has(id)))),
     findRoleBindings: () => Promise.resolve({ reference: BINDINGS_REFERENCE, roles }),
     listWorkflows: () => Promise.resolve(WORKFLOWS.map((workflow) => workflow.reference)),
-    readBuiltInTools: () => Promise.resolve(new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool]))),
+    readBuiltInTools: () =>
+      Promise.resolve(
+        new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool])),
+      ),
     readSelectorValueKinds: () => Promise.resolve(new Map([["label_list@1", null]])),
     countItemsByKind: () => Promise.resolve(new Map([["competency_question", 4]])),
-    readVersions: (references) => Promise.resolve(new Map(references.filter((reference) => reference === LABEL_LIST.reference).map((reference) => [reference, "2.1.0"]))),
+    readVersions: (references) =>
+      Promise.resolve(
+        new Map(
+          references.filter((reference) => reference === LABEL_LIST.reference).map((reference) => [reference, "2.1.0"]),
+        ),
+      ),
   };
 }
 
@@ -65,7 +87,9 @@ describe("loadProcess", () => {
     const reads: string[] = [];
     const { workflow, catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader(reads));
     expect(workflow.reference).toBe(ANNOTATE_AND_MODEL);
-    expect([...catalogue.workflows.keys()].sort()).toEqual([ANNOTATE_AND_MODEL, BUILD_GUIDELINE, PREPARE_SUBJECT].sort());
+    expect([...catalogue.workflows.keys()].sort()).toEqual(
+      [ANNOTATE_AND_MODEL, BUILD_GUIDELINE, PREPARE_SUBJECT].sort(),
+    );
     expect(catalogue.steps.has("step-render@1")).toBe(true);
     expect(catalogue.artifacts.get(GUIDELINE_ITEM)).toEqual(GUIDELINE);
     expect(new Set(reads).size).toBe(reads.length);
@@ -99,10 +123,16 @@ describe("loadProcess", () => {
     const reader = fixtureReader([]);
     const named: ProcessReader = {
       ...reader,
-      readItem: (reference) => (reference === "abbreviation-table@1" ? Promise.resolve({ kind: "step", step: STEPS[0] ?? missing() }) : reader.readItem(reference)),
+      readItem: (reference) =>
+        reference === "abbreviation-table@1"
+          ? Promise.resolve({ kind: "step", step: STEPS[0] ?? missing() })
+          : reader.readItem(reference),
     };
     const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, named);
-    expect(catalogue.namedItems.get("abbreviation-table@1")).toMatchObject({ kind: "step", name: "Expand abbreviations" });
+    expect(catalogue.namedItems.get("abbreviation-table@1")).toMatchObject({
+      kind: "step",
+      name: "Expand abbreviations",
+    });
   });
 
   it("finds the Workflow that proposes an artifact made by hand", async () => {
@@ -119,9 +149,27 @@ describe("loadProcess", () => {
       name: "Fictional wide Workflow",
       description: "",
       exports: {},
-      steps: Array.from({ length: width }, (_, index) => ({ kind: "step", key: `s${String(index)}`, role: "main", step: `step-${String(index)}@1`, start: "automatic", inputBindings: {} })),
+      steps: Array.from({ length: width }, (_, index) => ({
+        kind: "step",
+        key: `s${String(index)}`,
+        role: "main",
+        step: `step-${String(index)}@1`,
+        start: "automatic",
+        inputBindings: {},
+      })),
     };
-    const toolStep = (index: number): ToolStepDefinition => ({ kind: "tool", name: `Tool ${String(index)}`, description: "", tool: `tool-${String(index)}@1`, inputs: {}, input_slots: {}, parameters: {}, propose: null, requirements: [], limits: null });
+    const toolStep = (index: number): ToolStepDefinition => ({
+      kind: "tool",
+      name: `Tool ${String(index)}`,
+      description: "",
+      tool: `tool-${String(index)}@1`,
+      inputs: {},
+      input_slots: {},
+      parameters: {},
+      propose: null,
+      requirements: [],
+      limits: null,
+    });
     const reads: string[] = [];
     const reader: ProcessReader = {
       ...fixtureReader([]),

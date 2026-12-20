@@ -7,7 +7,6 @@ const at = (path: string) => {
 };
 
 describe("old links that named two pages (WA-10, F90)", () => {
-
   it("opens the split view's second page beside the first, keeping the first's query and fragment", () => {
     expect(translateLegacyLink(at("/threads/t?unit=t1&split=%2Fsources%2Fd1%3Fversion%3D2#12"))).toEqual({
       kind: "pair",
@@ -23,22 +22,42 @@ describe("old links that named two pages (WA-10, F90)", () => {
       side: "/threads/t7",
     });
     // puts the ontology route beside a page, with the term it showed.
-    expect(translateLegacyLink(at("/threads/t1?beside=ontology&ontologyVersion=c9&term=https%3A%2F%2Fx.org%2FT&pane=relations#12"))).toEqual({
+    expect(
+      translateLegacyLink(
+        at("/threads/t1?beside=ontology&ontologyVersion=c9&term=https%3A%2F%2Fx.org%2FT&pane=relations#12"),
+      ),
+    ).toEqual({
       kind: "pair",
       main: "/threads/t1#12",
       side: "/data-model/c9/terms/https%3A%2F%2Fx.org%2FT?pane=relations",
     });
     // asks the server for a Thread's subject, keeping the entry anchor.
-    expect(translateLegacyLink(at("/threads/t1?beside=source#4"))).toEqual({ kind: "subjectOfThread", main: "/threads/t1#4", threadId: "t1" });
+    expect(translateLegacyLink(at("/threads/t1?beside=source#4"))).toEqual({
+      kind: "subjectOfThread",
+      main: "/threads/t1#4",
+      threadId: "t1",
+    });
     expect(subjectRoute("d1@v1#chapter.2")).toBe("/documents/d1@v1#chapter.2");
     expect(subjectRoute(null)).toBeNull();
     // keeps a `split` the address already has.
-    expect(translateLegacyLink(at("/threads/t1?beside=source&split=%2Fworkflows"))).toEqual({ kind: "pair", main: "/threads/t1", side: "/workflows" });
+    expect(translateLegacyLink(at("/threads/t1?beside=source&split=%2Fworkflows"))).toEqual({
+      kind: "pair",
+      main: "/threads/t1",
+      side: "/workflows",
+    });
   });
 
   it("opens no page from a `split` outside the app, and never a third one", () => {
-    expect(translateLegacyLink(at("/threads/t?split=https%3A%2F%2Fexample.org"))).toEqual({ kind: "pair", main: "/threads/t", side: null });
-    expect(translateLegacyLink(at(`/threads/t?split=${encodeURIComponent("/reviews?split=/data")}`))).toEqual({ kind: "pair", main: "/threads/t", side: "/reviews" });
+    expect(translateLegacyLink(at("/threads/t?split=https%3A%2F%2Fexample.org"))).toEqual({
+      kind: "pair",
+      main: "/threads/t",
+      side: null,
+    });
+    expect(translateLegacyLink(at(`/threads/t?split=${encodeURIComponent("/reviews?split=/data")}`))).toEqual({
+      kind: "pair",
+      main: "/threads/t",
+      side: "/reviews",
+    });
   });
 
   it("survives a malformed Thread address", () => {

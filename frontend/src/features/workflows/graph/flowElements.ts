@@ -57,7 +57,6 @@ export type PortFlowEdge = Edge<PortEdgeData, "port">;
 /** The handles a `then` arrow runs between: the cards' sides at header height. */
 export const THEN_HANDLES = { in: "then:in", out: "then:out" } as const;
 
-
 export function flowElements(
   graph: WorkflowGraph,
   boxes: ReadonlyMap<string, NodeBox>,
@@ -66,7 +65,9 @@ export function flowElements(
 ): { nodes: ProcessFlowNode[]; edges: PortFlowEdge[] } {
   const depthOf = new Map(graph.nodes.map((node) => [node.id, node.depth]));
   const origins = absoluteOrigins(graph, boxes);
-  const onRequest = new Set(graph.nodes.filter((node) => node.kind === "step" && node.start === "on_request").map((node) => node.id));
+  const onRequest = new Set(
+    graph.nodes.filter((node) => node.kind === "step" && node.start === "on_request").map((node) => node.id),
+  );
   const nodes = graph.nodes.flatMap((node): ProcessFlowNode[] => {
     const box = boxes.get(node.id);
     if (box === undefined) {

@@ -28,10 +28,10 @@ export function getAnnotationLabelOption(labelName: string): AnnotationLabelOpti
 
 /** A label list's labels, in its order, each coloured by its place in the list, so no two of a
  * list's labels share a colour (R0-07: hashed names put Person and Place both in green). */
-export function createAnnotationLabelOptions(
-  labelNames: readonly string[]
-): AnnotationLabelOption[] {
-  return labelNames.map((name, index) => optionOfHue(name || "Annotation", Math.round((FIRST_HUE + index * GOLDEN_ANGLE) % 360)));
+export function createAnnotationLabelOptions(labelNames: readonly string[]): AnnotationLabelOption[] {
+  return labelNames.map((name, index) =>
+    optionOfHue(name || "Annotation", Math.round((FIRST_HUE + index * GOLDEN_ANGLE) % 360)),
+  );
 }
 
 /** The colours of label `name`: its list's, else its own from its name. */

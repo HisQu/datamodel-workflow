@@ -30,10 +30,18 @@ export default function GrantChips({ group, projectId, itemKinds, parentName }: 
   return (
     // Narrow screens show a group's name and size only, as the design's narrow list does; its screen has the rest.
     <span className="mt-1 hidden flex-wrap items-center gap-1 text-xs sm:flex">
-      {parentName === null ? null : <span className="app-text-muted">{t("access.chips.everythingOf", { group: parentName })}</span>}
-      {group.system === "administrators" && projectId === null ? <Chip>{t("access.chips.everything")}</Chip> : included ? (
+      {parentName === null ? null : (
+        <span className="app-text-muted">{t("access.chips.everythingOf", { group: parentName })}</span>
+      )}
+      {group.system === "administrators" && projectId === null ? (
+        <Chip>{t("access.chips.everything")}</Chip>
+      ) : included ? (
         <>
-          <Chips grants={project.filter((grant) => !off.some((override) => override.permission === grant.permission))} itemKinds={itemKinds} t={t} />
+          <Chips
+            grants={project.filter((grant) => !off.some((override) => override.permission === grant.permission))}
+            itemKinds={itemKinds}
+            t={t}
+          />
           <Labelled label={t("access.chips.onHere")} grants={on} itemKinds={itemKinds} t={t} />
           <Labelled label={t("access.chips.offHere")} grants={off} itemKinds={itemKinds} t={t} />
         </>
@@ -49,7 +57,17 @@ export default function GrantChips({ group, projectId, itemKinds, parentName }: 
   );
 }
 
-function Labelled({ label, grants, itemKinds, t }: { label: string; grants: readonly Grant[]; itemKinds: readonly string[]; t: TFunction }) {
+function Labelled({
+  label,
+  grants,
+  itemKinds,
+  t,
+}: {
+  label: string;
+  grants: readonly Grant[];
+  itemKinds: readonly string[];
+  t: TFunction;
+}) {
   if (grants.length === 0) return null;
   return (
     <>
@@ -62,10 +80,22 @@ function Labelled({ label, grants, itemKinds, t }: { label: string; grants: read
 /** Each permission by its short name, its full name (`access.permissions`) on hover, as a join link's dialog lists it. */
 function Chips({ grants, itemKinds, t }: { grants: readonly Grant[]; itemKinds: readonly string[]; t: TFunction }) {
   return permissionsOf(grants).map((permission) => {
-    if (permission !== "curate") return <Chip key={permission} title={t(`access.permissions.${permission}`)}>{t(`access.short.${permission}`)}</Chip>;
+    if (permission !== "curate")
+      return (
+        <Chip key={permission} title={t(`access.permissions.${permission}`)}>
+          {t(`access.short.${permission}`)}
+        </Chip>
+      );
     const kinds = curatedKinds(grants, itemKinds);
-    const full = t("access.heldCurate", { permission: t("access.permissions.curate"), kinds: kinds.map((kind) => itemKindText(kind, t)).join(", ") });
-    return <Chip key={permission} title={full}>{curateText(t, kinds, itemKinds)}</Chip>;
+    const full = t("access.heldCurate", {
+      permission: t("access.permissions.curate"),
+      kinds: kinds.map((kind) => itemKindText(kind, t)).join(", "),
+    });
+    return (
+      <Chip key={permission} title={full}>
+        {curateText(t, kinds, itemKinds)}
+      </Chip>
+    );
   });
 }
 

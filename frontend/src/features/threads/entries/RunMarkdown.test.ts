@@ -9,26 +9,62 @@ import RunMarkdown from "./RunMarkdown";
 
 const NS = "https://example.invalid/fictional-model#";
 const COMMIT = "c".repeat(40);
-const card: TermCard = { iri: `${NS}Person`, kind: "class", labels: [{ text: "Fictional person", language: "en" }], definitions: [], parents: [], domain: [], range: [], module: "core@a", deprecated: false, replacedBy: [] };
+const card: TermCard = {
+  iri: `${NS}Person`,
+  kind: "class",
+  labels: [{ text: "Fictional person", language: "en" }],
+  definitions: [],
+  parents: [],
+  domain: [],
+  range: [],
+  module: "core@a",
+  deprecated: false,
+  replacedBy: [],
+};
 const founding: TermCard = { ...card, iri: `${NS}Gründung`, labels: [{ text: "Fictional founding", language: "en" }] };
 /** What the term-card lookup gives for the Run's version: its cards, `null` where they can't be read, absent while loading. */
 const lookup: { state: "loaded" | "loading" | "failed" } = vi.hoisted(() => ({ state: "loaded" }));
 vi.mock("../../ontology", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useTermCardsByCommit: () => (lookup.state === "loading" ? new Map() : new Map([[COMMIT, lookup.state === "failed" ? null : new Map([[card.iri, card], [founding.iri, founding]])]])),
+  useTermCardsByCommit: () =>
+    lookup.state === "loading"
+      ? new Map()
+      : new Map([
+          [
+            COMMIT,
+            lookup.state === "failed"
+              ? null
+              : new Map([
+                  [card.iri, card],
+                  [founding.iri, founding],
+                ]),
+          ],
+        ]),
   // The namespaces the model's modules declare: a project's own extension with no term yet, written two ways.
-  declaredNamespaces: () => new Set(["https://example.invalid/unregistered-extension#", "http://www.example.invalid/unregistered-extension#"]),
+  declaredNamespaces: () =>
+    new Set(["https://example.invalid/unregistered-extension#", "http://www.example.invalid/unregistered-extension#"]),
 }));
-vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, title }: { children: unknown; title?: string }) => createElement("a", { "data-workspace-link": "", title }, children as never) }));
+vi.mock("../../../shell/workspace", () => ({
+  WorkspaceLink: ({ children, title }: { children: unknown; title?: string }) =>
+    createElement("a", { "data-workspace-link": "", title }, children as never),
+}));
 
 beforeEach(async () => {
   lookup.state = "loaded";
   await i18n.changeLanguage("en");
 });
 
-const thread = { overview: { projectId: "fictional-project", bindings: { content_version: `content@${COMMIT}` } } } as unknown as ThreadContextValue;
+const thread = {
+  overview: { projectId: "fictional-project", bindings: { content_version: `content@${COMMIT}` } },
+} as unknown as ThreadContextValue;
 const render = (content: string) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: thread }, createElement(RunMarkdown, { content }))));
+  renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(ThreadContext.Provider, { value: thread }, createElement(RunMarkdown, { content })),
+    ),
+  );
 
 // Spec: Johannes, 4 Nov 15:59/16:00, the grilling's recommendation: "DMW stops showing addresses that lead nowhere as
 // clickable links". A term the model knows opens DMW's own term card; one it doesn't is plain, copyable text; an
@@ -102,10 +138,13 @@ it("keeps the words and the address of a link DMW can't vouch for, neither as a 
 
 // Sol round 1 (S2): no address becomes a live link before the model says what it is, or when it can't be read; a
 // heading's own anchor stays.
-it.each(["loading", "failed"] as const)("shows no live link while the model is %s, but keeps a heading's anchor", (state) => {
-  lookup.state = state;
-  const markup = render(`## Terms\n\nSee ${NS}Person and https://example.invalid/docs/modelling-guide.`);
-  expect(markup).not.toMatch(/<a[^>]*example\.invalid/u);
-  expect(markup).toContain(`${NS}Person`);
-  expect(markup).toContain('href="#terms"');
-});
+it.each(["loading", "failed"] as const)(
+  "shows no live link while the model is %s, but keeps a heading's anchor",
+  (state) => {
+    lookup.state = state;
+    const markup = render(`## Terms\n\nSee ${NS}Person and https://example.invalid/docs/modelling-guide.`);
+    expect(markup).not.toMatch(/<a[^>]*example\.invalid/u);
+    expect(markup).toContain(`${NS}Person`);
+    expect(markup).toContain('href="#terms"');
+  },
+);

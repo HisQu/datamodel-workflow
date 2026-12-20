@@ -21,7 +21,11 @@ export interface ItemEdits {
 }
 
 /** An item's change in the outline's words (P-E), which name a file's modification a change. */
-const CHANGE_WORD: Readonly<Record<ItemChange["change"], "added" | "changed" | "removed">> = { added: "added", modified: "changed", removed: "removed" };
+const CHANGE_WORD: Readonly<Record<ItemChange["change"], "added" | "changed" | "removed">> = {
+  added: "added",
+  modified: "changed",
+  removed: "removed",
+};
 
 /** A shown-only unit writes nothing, so nothing reloads. */
 const NO_CHANGE = () => undefined;
@@ -33,7 +37,15 @@ const NO_CHANGE = () => undefined;
  * labels and the decisions it needs (CU-4); a question with its fold (D6). Without `edits` it
  * only shows, as where a step of the Run shows the change set: no fold, no label decision.
  */
-export default function ItemUnit({ item, review, edits }: { item: ItemChange; review: Review; edits: ItemEdits | null }) {
+export default function ItemUnit({
+  item,
+  review,
+  edits,
+}: {
+  item: ItemChange;
+  review: Review;
+  edits: ItemEdits | null;
+}) {
   const { t } = useTranslation();
   const canEdit = edits?.canEdit ?? false;
   const onChanged = edits?.onChanged ?? NO_CHANGE;
@@ -46,7 +58,9 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
         <p className="flex flex-wrap gap-2">
           <Chip>{itemKindText(item.kind, t)}</Chip>
           {/* The project's own version of a library item changes that item, though its file is new (D7). */}
-          <Chip>{t(`reviews.curation.changes.${item.librarySource === null ? CHANGE_WORD[item.change] : "changed"}`)}</Chip>
+          <Chip>
+            {t(`reviews.curation.changes.${item.librarySource === null ? CHANGE_WORD[item.change] : "changed"}`)}
+          </Chip>
         </p>
         <p className="text-base [overflow-wrap:anywhere]">{item.name}</p>
       </div>
@@ -54,8 +68,18 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
         <ChangedTermsTree review={review} triples={item.triples} labels={labels} />
       ) : item.triples !== null ? (
         <>
-          <TripleList title={t("reviews.item.added", { count: item.triples.addedCount })} lines={item.triples.added} labels={labels} tone="added" />
-          <TripleList title={t("reviews.item.removed", { count: item.triples.removedCount })} lines={item.triples.removed} labels={labels} tone="removed" />
+          <TripleList
+            title={t("reviews.item.added", { count: item.triples.addedCount })}
+            lines={item.triples.added}
+            labels={labels}
+            tone="added"
+          />
+          <TripleList
+            title={t("reviews.item.removed", { count: item.triples.removedCount })}
+            lines={item.triples.removed}
+            labels={labels}
+            tone="removed"
+          />
         </>
       ) : (
         <>
@@ -65,11 +89,15 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
             <p>{t("reviews.item.changedFields", { fields: (item.changedFields ?? []).join(", ") || "—" })}</p>
           </details>
           {textFields.length > 0 ? <TextFieldDiffs item={item} fields={textFields} /> : null}
-          {item.kind === "label_list" ? <LabelListUnit item={item} review={review} canEdit={canEdit} onChanged={onChanged} /> : null}
+          {item.kind === "label_list" ? (
+            <LabelListUnit item={item} review={review} canEdit={canEdit} onChanged={onChanged} />
+          ) : null}
           {FIELD_DIFF_KINDS.has(item.kind) && item.kind !== "label_list" ? <DefinitionDiff item={item} /> : null}
         </>
       )}
-      {item.kind === "competency_question" && edits !== null ? <QuestionFold item={item} review={review} onChanged={onChanged} /> : null}
+      {item.kind === "competency_question" && edits !== null ? (
+        <QuestionFold item={item} review={review} onChanged={onChanged} />
+      ) : null}
       <p className="flex flex-wrap items-center gap-3 text-xs">
         {item.newReference !== null ? (
           <WorkspaceLink route={appPaths.item(item.newReference)} className="app-link underline">

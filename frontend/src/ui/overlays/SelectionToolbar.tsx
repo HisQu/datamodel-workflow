@@ -32,7 +32,9 @@ export default function SelectionToolbar({ selection, label, onClose, children }
       aria-label={label}
       className="app-tooltip app-selection-toolbar"
       style={toolbarPosition(selection)}
-      onPointerDown={(event) => { event.preventDefault(); }}
+      onPointerDown={(event) => {
+        event.preventDefault();
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}

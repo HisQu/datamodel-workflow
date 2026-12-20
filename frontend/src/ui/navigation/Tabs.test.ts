@@ -8,20 +8,17 @@ type View = "first" | "second" | "third";
 
 function Harness() {
   const [view, setView] = useState<View>("first");
-  return createElement(
-    Tabs<View>,
-    {
-      label: "Views",
-      options: [
-        { key: "first", label: "First" },
-        { key: "second", label: "Second", disabled: true },
-        { key: "third", label: "Third" },
-      ],
-      selected: view,
-      onSelect: setView,
-      children: view === "third" ? createElement("button", { type: "button" }, "Panel third") : `Panel ${view}`,
-    },
-  );
+  return createElement(Tabs<View>, {
+    label: "Views",
+    options: [
+      { key: "first", label: "First" },
+      { key: "second", label: "Second", disabled: true },
+      { key: "third", label: "Third" },
+    ],
+    selected: view,
+    onSelect: setView,
+    children: view === "third" ? createElement("button", { type: "button" }, "Panel third") : `Panel ${view}`,
+  });
 }
 
 let container: HTMLDivElement;
@@ -31,17 +28,26 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => { await Promise.resolve(); root.render(createElement(Harness)); });
+  await act(async () => {
+    await Promise.resolve();
+    root.render(createElement(Harness));
+  });
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 const tabs = () => [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 const press = async (key: string) => {
   const list = container.querySelector('[role="tablist"]');
-  await act(async () => { await Promise.resolve(); list?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });
+  await act(async () => {
+    await Promise.resolve();
+    list?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  });
 };
 
 describe("Tabs", () => {

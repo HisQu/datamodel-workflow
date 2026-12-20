@@ -4,11 +4,17 @@ import { emptyProjectBlocker, importToolsOf, recheckAfter } from "./importSetup"
 
 const converter = { reference: "converter@1", name: "convert_text_documents", outputs: {}, modelUse: null };
 const inner: WorkflowDefinition = {
-  reference: "inner@1", name: "Convert", description: "", exports: {},
+  reference: "inner@1",
+  name: "Convert",
+  description: "",
+  exports: {},
   steps: [{ kind: "step", key: "convert", role: "main", step: "convert@1", start: "automatic", inputBindings: {} }],
 };
 const outer: WorkflowDefinition = {
-  reference: "outer@1", name: "Import with a check", description: "", exports: {},
+  reference: "outer@1",
+  name: "Import with a check",
+  description: "",
+  exports: {},
   steps: [{ kind: "workflow", key: "inner", role: "main", workflow: "inner@1", inputBindings: {}, definitions: {} }],
 };
 

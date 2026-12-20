@@ -9,31 +9,54 @@ import ItemReferenceName from "./ItemReferenceName";
 
 vi.mock("../../api/content/itemsApi", () => ({ getItemVersion: vi.fn() }));
 vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
-vi.mock("../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedIn", session: { csrfToken: "fictional-session" } } }) }));
+vi.mock("../../session/sessionContext", () => ({
+  useSession: () => ({ session: { status: "signedIn", session: { csrfToken: "fictional-session" } } }),
+}));
 
 // Spec: S8, IM-RULES P-E: changing language rereads a pinned item's name in that language.
 it("replaces a cached English name when the language changes without changing session or project", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   const root = createRoot(host);
-  vi.mocked(getItemVersion).mockImplementation(() => Promise.resolve({
-    reference: "fictional@version", itemId: "fictional", kind: "workflow",
-    name: i18n.resolvedLanguage === "de" ? "Den Eintrag vorbereiten" : "Prepare the entry",
-    text: "", textIsTurtle: false, definition: null, markdown: null,
-  }));
+  vi.mocked(getItemVersion).mockImplementation(() =>
+    Promise.resolve({
+      reference: "fictional@version",
+      itemId: "fictional",
+      kind: "workflow",
+      name: i18n.resolvedLanguage === "de" ? "Den Eintrag vorbereiten" : "Prepare the entry",
+      text: "",
+      textIsTurtle: false,
+      definition: null,
+      markdown: null,
+    }),
+  );
   try {
     await i18n.changeLanguage("en");
     await act(async () => {
-      root.render(createElement(ItemNameProvider, null, createElement(ItemReferenceName, {
-        reference: "fictional@version", link: false, showVersion: false, fallback: "Loading",
-      })));
+      root.render(
+        createElement(
+          ItemNameProvider,
+          null,
+          createElement(ItemReferenceName, {
+            reference: "fictional@version",
+            link: false,
+            showVersion: false,
+            fallback: "Loading",
+          }),
+        ),
+      );
       await Promise.resolve();
     });
     expect(host.textContent).toBe("Prepare the entry");
-    await act(async () => { await i18n.changeLanguage("de"); });
+    await act(async () => {
+      await i18n.changeLanguage("de");
+    });
     expect(host.textContent).toBe("Den Eintrag vorbereiten");
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     await i18n.changeLanguage("en");
     vi.unstubAllGlobals();
   }

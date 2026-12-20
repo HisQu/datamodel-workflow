@@ -19,6 +19,9 @@ export function useProcess(reference: string, scope: ProcessScope | null = null)
   const selectedProjectId = useProjects().selectedProjectId;
   const projectId = scope?.projectId ?? selectedProjectId;
   const commit = scope?.commit ?? null;
-  const load = useCallback((signal: AbortSignal) => loadProcess(reference, projectProcessReader(projectId, signal, commit)), [reference, projectId, commit]);
+  const load = useCallback(
+    (signal: AbortSignal) => loadProcess(reference, projectProcessReader(projectId, signal, commit)),
+    [reference, projectId, commit],
+  );
   return useLoad(load);
 }

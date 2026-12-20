@@ -30,10 +30,18 @@ export default function LabelChoice({ legend, labels, keys, chosen, onChoose }: 
         {keys.map((key) => {
           const guidelines = labels?.guidelines.get(key);
           return (
-            <ChoiceCard key={key} name={name} checked={chosen === key} onChoose={() => { onChoose(key); }} compact={true}
+            <ChoiceCard
+              key={key}
+              name={name}
+              checked={chosen === key}
+              onChoose={() => {
+                onChoose(key);
+              }}
+              compact={true}
               title={labelMeaning(labels, key)}
               description={guidelines}
-              aside={<span className="app-text-muted text-xs">{labels?.labels.get(key) ?? key}</span>} />
+              aside={<span className="app-text-muted text-xs">{labels?.labels.get(key) ?? key}</span>}
+            />
           );
         })}
       </div>

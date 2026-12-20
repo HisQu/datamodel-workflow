@@ -2,7 +2,14 @@ import { readAuthoredItem } from "../../../api/content/authoring/processAuthorin
 import type { ItemSelector } from "../../../api/content/authoring/selectorDecoders";
 import { readStepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
-import { readArtifactFacts, readBoundVocabularies, readToolRuntime, type ArtifactFacts, type BoundVocabulary, type ToolRuntimeFacts } from "../../../api/content/contextSourcesApi";
+import {
+  readArtifactFacts,
+  readBoundVocabularies,
+  readToolRuntime,
+  type ArtifactFacts,
+  type BoundVocabulary,
+  type ToolRuntimeFacts,
+} from "../../../api/content/contextSourcesApi";
 import { builtInToolName, type ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { countItemsByKind } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
@@ -22,7 +29,12 @@ export interface ContextSources {
 }
 
 /** `stepReferences`: the steps to read in full, the ones the map shows. */
-export async function loadContextSources(projectId: string, catalogue: ProcessCatalogue, stepReferences: readonly string[], signal: AbortSignal): Promise<ContextSources> {
+export async function loadContextSources(
+  projectId: string,
+  catalogue: ProcessCatalogue,
+  stepReferences: readonly string[],
+  signal: AbortSignal,
+): Promise<ContextSources> {
   const artifactEntries = [...catalogue.artifacts.entries()];
   const [definitions, stepCatalogue, vocabularies, itemCounts, artifactFacts] = await Promise.all([
     readAll(stepReferences, async (reference) => {
@@ -38,7 +50,9 @@ export async function loadContextSources(projectId: string, catalogue: ProcessCa
     ),
   ]);
   const promptReferences = [...definitions.values()].flatMap((step) => (step.kind === "agent" ? [step.prompt] : []));
-  const toolReferences = [...definitions.values()].flatMap((step) => (step.kind === "tool" && builtInToolName(step.tool) === null ? [step.tool] : []));
+  const toolReferences = [...definitions.values()].flatMap((step) =>
+    step.kind === "tool" && builtInToolName(step.tool) === null ? [step.tool] : [],
+  );
   const [prompts, tools] = await Promise.all([
     readAll(promptReferences, async (reference) => {
       const item = await readAuthoredItem(reference, signal);
@@ -47,14 +61,20 @@ export async function loadContextSources(projectId: string, catalogue: ProcessCa
     readAll<ToolRuntimeFacts>(toolReferences, (reference) => readToolRuntime(reference, signal)),
   ]);
   const artifacts = new Map<string, { readonly name: string; readonly facts: ArtifactFacts | null }>(
-    artifactEntries.map(([key, artifact]) => [key, { name: artifact.name, facts: artifactFacts.get(artifact.reference) ?? null }]),
+    artifactEntries.map(([key, artifact]) => [
+      key,
+      { name: artifact.name, facts: artifactFacts.get(artifact.reference) ?? null },
+    ]),
   );
   return {
     definitions,
     sources: {
       artifacts,
       namedItems: new Map([...catalogue.namedItems.entries()].map(([key, item]) => [key, item.name])),
-      itemReferences: new Map([...artifactEntries.map(([key, artifact]) => [key, artifact.reference] as const), ...[...catalogue.namedItems.entries()].map(([key, item]) => [key, item.reference] as const)]),
+      itemReferences: new Map([
+        ...artifactEntries.map(([key, artifact]) => [key, artifact.reference] as const),
+        ...[...catalogue.namedItems.entries()].map(([key, item]) => [key, item.reference] as const),
+      ]),
       vocabularies,
       itemCounts,
       keyOf: selectorKey,
@@ -75,9 +95,14 @@ export function selectorKey(selector: ItemSelector): string {
 }
 
 /** Each reference read once; a failed or empty read is left out. */
-async function readAll<T>(references: readonly string[], read: (reference: string) => Promise<T | null>): Promise<ReadonlyMap<string, T>> {
+async function readAll<T>(
+  references: readonly string[],
+  read: (reference: string) => Promise<T | null>,
+): Promise<ReadonlyMap<string, T>> {
   const unique = [...new Set(references)];
-  const results = await Promise.all(unique.map(async (reference) => [reference, await orEmpty(read(reference), null)] as const));
+  const results = await Promise.all(
+    unique.map(async (reference) => [reference, await orEmpty(read(reference), null)] as const),
+  );
   return new Map(results.flatMap(([reference, value]) => (value === null ? [] : [[reference, value] as const])));
 }
 

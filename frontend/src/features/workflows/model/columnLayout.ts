@@ -75,7 +75,11 @@ export function feedKey([input, step]: Feed): string {
  * channel higher than the feed into the same step before it, so no two lines share a run.
  * Pure: the layout places the input cards by them, and the routes draw them.
  */
-export function feedLines(feeds: readonly Feed[], rectOf: (id: string) => Rect, column: readonly Rect[]): ReadonlyMap<string, FeedLine> {
+export function feedLines(
+  feeds: readonly Feed[],
+  rectOf: (id: string) => Rect,
+  column: readonly Rect[],
+): ReadonlyMap<string, FeedLine> {
   const { runMargin, runSpacing } = SKIP_CHANNELS;
   const spans = feeds
     .map((feed) => {
@@ -90,18 +94,29 @@ export function feedLines(feeds: readonly Feed[], rectOf: (id: string) => Rect, 
   for (const span of spans) {
     const beside = (top: number, bottom: number) => top < span.bottom && span.top < bottom;
     const cards = column.filter((card) => beside(card.y, card.y + card.height)).map((card) => card.x + card.width);
-    const lanes = placedLanes.filter((other) => beside(other.top, other.bottom)).map((other) => other.lane + runSpacing);
+    const lanes = placedLanes
+      .filter((other) => beside(other.top, other.bottom))
+      .map((other) => other.lane + runSpacing);
     const lane = Math.max(span.floor + runMargin, ...cards.map((right) => right + runMargin), ...lanes);
     const index = intoStep.get(span.feed[1]) ?? 0;
     intoStep.set(span.feed[1], index + 1);
     placedLanes.push({ top: span.top, bottom: span.bottom, lane });
-    lines.set(feedKey(span.feed), { top: span.top, lane, crossing: span.bottom - CARD.tab.rise - runMargin - index * runSpacing });
+    lines.set(feedKey(span.feed), {
+      top: span.top,
+      lane,
+      crossing: span.bottom - CARD.tab.rise - runMargin - index * runSpacing,
+    });
   }
   return lines;
 }
 
 /** Places the level's boxes; returns where the channels right of the column end. */
-export function placeColumn(main: readonly GraphNode[], clusters: readonly InputCluster[], placed: ReadonlyMap<string, PlacedBox>, options: ColumnOptions): { readonly channelsRight: number } {
+export function placeColumn(
+  main: readonly GraphNode[],
+  clusters: readonly InputCluster[],
+  placed: ReadonlyMap<string, PlacedBox>,
+  options: ColumnOptions,
+): { readonly channelsRight: number } {
   const boxOf = (id: string): PlacedBox => {
     const box = placed.get(id);
     if (box === undefined) throw new Error(`column layout: no node ${id}`);
@@ -111,7 +126,9 @@ export function placeColumn(main: readonly GraphNode[], clusters: readonly Input
   const columnRight = columnLeft + Math.max(0, ...main.map((node) => boxOf(node.id).width));
   const channelsRight = columnRight + channelsDepth(options.lanes);
   const stacked = clusters.map((cluster) => stack(cluster, boxOf));
-  const byAnchor = new Map(stacked.flatMap((cluster) => (cluster.anchor === null ? [] : [[cluster.anchor, cluster] as const])));
+  const byAnchor = new Map(
+    stacked.flatMap((cluster) => (cluster.anchor === null ? [] : [[cluster.anchor, cluster] as const])),
+  );
   // Each feed into a step crosses over it one channel higher than the one before: the gap above it holds them all.
   const feedRoom = (step: string) => options.feeds.filter(([, fed]) => fed === step).length * SKIP_CHANNELS.runSpacing;
   const place = (cluster: InputCluster, top: number) => {
@@ -136,9 +153,16 @@ export function placeColumn(main: readonly GraphNode[], clusters: readonly Input
     box.x = columnLeft;
     box.y = top;
     const next = main[index + 1];
-    cursor = top + box.height + (next === undefined ? 0 : Math.max(COLUMN_LAYOUT.stepGap, options.gapAfter(node.id, next.id)) + feedRoom(next.id));
+    cursor =
+      top +
+      box.height +
+      (next === undefined
+        ? 0
+        : Math.max(COLUMN_LAYOUT.stepGap, options.gapAfter(node.id, next.id)) + feedRoom(next.id));
   });
-  for (const cluster of stacked.filter((candidate) => candidate.anchor === null || !main.some((node) => node.id === candidate.anchor))) {
+  for (const cluster of stacked.filter(
+    (candidate) => candidate.anchor === null || !main.some((node) => node.id === candidate.anchor),
+  )) {
     const top = Number.isFinite(clustersBottom) ? clustersBottom + COLUMN_LAYOUT.clusterGap : 0;
     place(cluster, top);
     clustersBottom = top + cluster.size.height;
@@ -159,7 +183,13 @@ export function placeColumn(main: readonly GraphNode[], clusters: readonly Input
  * lanes beside it need (Johannes, 4 Nov 23:43: "does not position all those cards to far out"),
  * so the vertical layout stays narrow; a lane longer than its cluster may run right of it.
  */
-function placeBeside(clusters: readonly InputCluster[], column: readonly PlacedBox[], clear: readonly Rect[], feeds: readonly Feed[], boxOf: (id: string) => PlacedBox): void {
+function placeBeside(
+  clusters: readonly InputCluster[],
+  column: readonly PlacedBox[],
+  clear: readonly Rect[],
+  feeds: readonly Feed[],
+  boxOf: (id: string) => PlacedBox,
+): void {
   // The lanes read the column as the routes do; the cards keep clear of `clear`, the column with each open frame's exits.
   const lines = [...feedLines(feeds, boxOf, column).values()];
   for (const cluster of clusters) {
@@ -167,8 +197,12 @@ function placeBeside(clusters: readonly InputCluster[], column: readonly PlacedB
     const top = Math.min(...boxes.map((box) => box.y));
     const bottom = Math.max(...boxes.map((box) => box.y + box.height));
     const beside = (otherTop: number, otherBottom: number) => otherTop < bottom && top < otherBottom;
-    const cards = clear.filter((card) => beside(card.y, card.y + card.height)).map((card) => card.x + card.width + COLUMN_LAYOUT.sideGap);
-    const lanes = lines.filter((line) => beside(line.top, line.crossing)).map((line) => line.lane + COLUMN_LAYOUT.sideGap / 2);
+    const cards = clear
+      .filter((card) => beside(card.y, card.y + card.height))
+      .map((card) => card.x + card.width + COLUMN_LAYOUT.sideGap);
+    const lanes = lines
+      .filter((line) => beside(line.top, line.crossing))
+      .map((line) => line.lane + COLUMN_LAYOUT.sideGap / 2);
     const left = Math.max(COLUMN_LAYOUT.sideGap, ...cards, ...lanes);
     for (const box of boxes) {
       box.x += left;
@@ -188,5 +222,8 @@ function stack(cluster: InputCluster, boxOf: (id: string) => PlacedBox): InputCl
     box.y = top;
     top += box.height + COLUMN_LAYOUT.feedRise;
   }
-  return { ...cluster, size: { width: Math.max(0, ...boxes.map((box) => box.width)), height: Math.max(0, top - COLUMN_LAYOUT.feedRise) } };
+  return {
+    ...cluster,
+    size: { width: Math.max(0, ...boxes.map((box) => box.width)), height: Math.max(0, top - COLUMN_LAYOUT.feedRise) },
+  };
 }
