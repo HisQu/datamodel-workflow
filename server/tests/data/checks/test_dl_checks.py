@@ -10,6 +10,7 @@ import pytest
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
 from dmw.data.checks.classification import dl_results
+from dmw.data.checks.dataset.embedded.engine import EmbeddedEngine, EmbeddedRun
 from dmw.data.checks.dataset.ports import DlClassification
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -71,6 +72,21 @@ def test_an_unsatisfiable_class_listed_by_an_incomplete_answer_still_fails() -> 
     assert [finding.focus for finding in classes.findings] == [f"<{CAT_DOG}>"]
 
 
+@pytest.mark.parametrize(
+    ("consistent", "complete"),
+    [(True, False), (None, True)],
+    ids=["class list incomplete", "consistency undecided"],
+)
+def test_no_class_listed_is_a_pass_only_when_everything_was_decided(
+    *, consistent: bool | None, complete: bool
+) -> None:
+    _, classes = dl_results(_answer(consistent=consistent, complete=complete), ("model",), LIMITS)
+    assert (classes.status, classes.cannot_run_reason) == (
+        CheckStatus.CANNOT_RUN,
+        CannotRunReason.UNDECIDED,
+    )
+
+
 def test_an_inconsistent_ontology_fails_and_lists_no_class() -> None:
     consistency, classes = dl_results(_answer(consistent=False), ("model",), LIMITS)
     assert consistency.status is CheckStatus.FAILED
@@ -80,8 +96,7 @@ def test_an_inconsistent_ontology_fails_and_lists_no_class() -> None:
     )
 
 
-@pytest.mark.asyncio
-async def test_the_embedded_engine_answers_dl_with_profile_unavailable_only() -> None:
+async def _classify(turtle: bytes) -> list[tuple[CheckStatus, CannotRunReason | None]]:
     engine = EmbeddedCheckEngine(
         LIMITS,
         shacl_engine=ShaclEngineName.PYSHACL_RDFLIB,
@@ -92,7 +107,7 @@ async def test_the_embedded_engine_answers_dl_with_profile_unavailable_only() ->
     try:
         report = await engine.classify(
             CheckRequest(
-                model=(RdfGraphSource(name="model", turtle=b"<urn:a> <urn:b> <urn:c> ."),),
+                model=(RdfGraphSource(name="model", turtle=turtle),),
                 data=(),
                 shapes_checks=(),
                 competency_question_checks=(),
@@ -101,6 +116,30 @@ async def test_the_embedded_engine_answers_dl_with_profile_unavailable_only() ->
         )
     finally:
         await engine.stop()
-    assert [(result.status, result.cannot_run_reason) for result in report.results] == [
-        (CheckStatus.CANNOT_RUN, CannotRunReason.PROFILE_UNAVAILABLE)
-    ] * 2
+    return [(result.status, result.cannot_run_reason) for result in report.results]
+
+
+@pytest.mark.asyncio
+async def test_the_embedded_engine_answers_dl_with_profile_unavailable_only() -> None:
+    """Before reading the input: even a source that does not parse gets that answer."""
+    assert (
+        await _classify(b"not turtle")
+        == [(CheckStatus.CANNOT_RUN, CannotRunReason.PROFILE_UNAVAILABLE)] * 2
+    )
+
+
+@pytest.mark.asyncio
+async def test_an_engine_failure_in_the_dl_checks_is_engine_failed_never_an_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fails(*_: object) -> DlClassification:
+        message = "an unknown library error"
+        raise RuntimeError(message)
+
+    every_profile = frozenset(ReasoningProfile)
+    monkeypatch.setattr(EmbeddedEngine, "profiles", property(lambda _: every_profile))
+    monkeypatch.setattr(EmbeddedRun, "classify", fails)
+    assert (
+        await _classify(b"<urn:a> <urn:b> <urn:c> .")
+        == [(CheckStatus.CANNOT_RUN, CannotRunReason.ENGINE_FAILED)] * 2
+    )

@@ -159,6 +159,9 @@ class EmbeddedCheckEngine:
         return await self._threads.run(partial(self._classify_on_engine_thread, request))
 
     def _classify_on_engine_thread(self, request: CheckRequest) -> CheckReport:
+        if ReasoningProfile.OWL_2_DL not in self._datasets.profiles:
+            message = f"This engine reasons in {self._reasoning_profile.label} only. None ran."
+            return _dl_cannot_run(self.description, CannotRunReason.PROFILE_UNAVAILABLE, message)
         description = engine_description(ReasoningProfile.OWL_2_DL, self._datasets)
         sources = tuple(source.name for source in (*request.model, *request.held))
         spec = DatasetSpec(request.model, held=request.held)
@@ -167,18 +170,14 @@ class EmbeddedCheckEngine:
                 results = dl_results(graphs.classify(), sources, self._limits)
                 return CheckReport(description, graphs.asserted_triple_count, None, results)
         except CheckCannotRun as failure:
-            return CheckReport(
-                description,
-                0,
-                None,
-                tuple(
-                    cannot_run_result(check_id, kind, failure.reason, failure.message)
-                    for check_id, kind in (
-                        (DL_CONSISTENCY_CHECK_ID, CheckKind.CONSISTENCY),
-                        (DL_UNSATISFIABLE_CLASSES_CHECK_ID, CheckKind.UNSATISFIABLE_CLASSES),
-                    )
-                ),
+            return _dl_cannot_run(description, failure.reason, failure.message)
+        except Exception as error:
+            forget_frame_locals(error)
+            _logger.exception("The OWL 2 DL checks failed inside the check engine.")
+            message = (
+                "The check engine failed on the OWL 2 DL checks; the cause is in the server log."
             )
+            return _dl_cannot_run(description, CannotRunReason.ENGINE_FAILED, message)
 
     def _budget(self) -> RunBudget:
         return RunBudget(
@@ -449,6 +448,20 @@ def _run_one(
             ),
             check,
         )
+
+
+def _dl_cannot_run(description: str, reason: CannotRunReason, message: str) -> CheckReport:
+    """Both OWL 2 DL checks `cannot_run` for one reason."""
+    checks = (
+        (DL_CONSISTENCY_CHECK_ID, CheckKind.CONSISTENCY),
+        (DL_UNSATISFIABLE_CLASSES_CHECK_ID, CheckKind.UNSATISFIABLE_CLASSES),
+    )
+    return CheckReport(
+        description,
+        0,
+        None,
+        tuple(cannot_run_result(check_id, kind, reason, message) for check_id, kind in checks),
+    )
 
 
 def _titled(result: CheckResult, check: _PlannedCheck) -> CheckResult:

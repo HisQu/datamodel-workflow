@@ -314,7 +314,8 @@ class ClassifiedOntology:
     sources: tuple[str, ...]
     """The model and held sources classified, by `RdfGraphSource.name`."""
     left_out: tuple[str, ...] = ()
-    """What the engine read past, in its own words: its answer holds without it."""
+    """What the OWL 2 DL engines left out, in the engine's words; where the answer still
+    claims completeness, another procedure answered past it (NRESE's `outside_profile`)."""
 
 
 @dataclass(frozen=True, slots=True)

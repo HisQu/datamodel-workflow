@@ -28,7 +28,12 @@ if TYPE_CHECKING:
 
     from dmw.data.checks.outcomes import RunBudget
     from dmw.data.rdf_answers import SolutionTable
-    from dmw.kernel.checks import ContextGraph, DerivationRule, RdfGraphSource
+    from dmw.kernel.checks import (
+        ContextGraph,
+        DerivationRule,
+        RdfGraphSource,
+        ReasoningProfile,
+    )
 
 RUN_GRAPH_PREFIX: Final = "urn:dmw:check-run:"
 """The prefix of the graph names the rules give a run's own graphs."""
@@ -237,6 +242,11 @@ class RdfEngine(Protocol):
     @property
     def description(self) -> str:
         """The engines and library versions it runs on, for the report's `engine`."""
+        ...
+
+    @property
+    def profiles(self) -> frozenset[ReasoningProfile]:
+        """The OWL 2 profiles it reasons in: `classify` needs OWL 2 DL (ADR-0049 decision 6)."""
         ...
 
     def open_run(self, budget: RunBudget) -> EngineRun: ...

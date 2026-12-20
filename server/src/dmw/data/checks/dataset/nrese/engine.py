@@ -67,7 +67,7 @@ from dmw.data.nrese.client import (
     NreseUnreachable,
 )
 from dmw.data.rdf_answers import SolutionTable
-from dmw.kernel.checks import CannotRunReason
+from dmw.kernel.checks import CannotRunReason, ReasoningProfile
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence
@@ -109,6 +109,10 @@ class NreseEngine:
     @property
     def description(self) -> str:
         return f"NRESE {self._build} (pyoxigraph {version('pyoxigraph')})"
+
+    @property
+    def profiles(self) -> frozenset[ReasoningProfile]:
+        return frozenset({ReasoningProfile.OWL_2_RL, ReasoningProfile.OWL_2_DL})
 
     def open_run(self, budget: RunBudget) -> NreseRun:
         return NreseRun(self._client, budget, self._query_timeout_ms)

@@ -49,7 +49,7 @@ from dmw.data.checks.dataset.ports import (
 )
 from dmw.data.checks.outcomes import CheckCannotRun
 from dmw.data.rdf_answers import SolutionTable
-from dmw.kernel.checks import CannotRunReason
+from dmw.kernel.checks import CannotRunReason, ReasoningProfile
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -79,6 +79,10 @@ class EmbeddedEngine:
 
     def __init__(self, shacl_engine: ShaclEngineName) -> None:
         self._validator = shacl_validator(shacl_engine)
+
+    @property
+    def profiles(self) -> frozenset[ReasoningProfile]:
+        return frozenset({ReasoningProfile.OWL_2_RL})
 
     @property
     def description(self) -> str:

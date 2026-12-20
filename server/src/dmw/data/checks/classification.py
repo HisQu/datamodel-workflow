@@ -64,11 +64,12 @@ def dl_results(
             CannotRunReason.INVALID_INPUT,
             "The ontology is inconsistent, so no class can have an instance.",
         )
-    elif answer.unsatisfiable or answer.complete:
+    elif answer.unsatisfiable or (answer.complete and answer.consistent is not None):
+        more = "" if answer.complete else f" There may be more: {why}."
         classes = finished_result(
             DL_UNSATISFIABLE_CLASSES_CHECK_ID,
             CheckKind.UNSATISFIABLE_CLASSES,
-            summary=f"{plural(len(answer.unsatisfiable), *_CLASSES)} found by {by}.",
+            summary=f"{plural(len(answer.unsatisfiable), *_CLASSES)} found by {by}.{more}",
             findings=tuple(
                 _finding(f"<{iri}> can have no instance.", f"<{iri}>")
                 for iri in answer.unsatisfiable
