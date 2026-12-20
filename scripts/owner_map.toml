@@ -252,7 +252,6 @@ to_merge = [
   { path = "scripts/sandbox_runner/accounts.py", finding = "EDGES-6", what = "the sandbox's own client" },
   { path = "tools/rg/dmw_rg/upload.py", finding = "EDGES-6", what = "a tool's own client" },
   { path = "tools/cq-manager/import_questions.py", finding = "EDGES-6", what = "a one-time script's own client" },
-  { path = "scripts/demo/prepare.py", finding = "EDGES-4", what = "a demo kit's own client" },
 ]
 
 [[concerns]]
@@ -922,7 +921,7 @@ to_merge = [
 
 [baselines]
 "scripts/file_size_baseline.toml" = 3
-"scripts/one_owner_baseline.toml" = 142
+"scripts/one_owner_baseline.toml" = 139
 "scripts/test_waits_baseline.toml" = 36
 "scripts/typing_escapes_baseline.toml" = 26
 "server/src/dmw/content/process/typed_wiring_baseline.toml" = 2

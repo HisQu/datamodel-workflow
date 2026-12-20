@@ -155,18 +155,6 @@ reason = "compose run (check --in-container) and compose up on the deploy host's
 
 [[sites]]
 rule = "docker-labels"
-path = "scripts/demo/probe_reset.py"
-count = 2
-reason = "Demo tooling under demo.ps1's lock: a one-shot docker run labelled dmw.owner=demo by hand, and compose up of the demo's ResearchSpace. Never run by a gate."
-
-[[sites]]
-rule = "docker-labels"
-path = "scripts/demo/snapshot.py"
-count = 1
-reason = "Demo tooling under demo.ps1's lock: a one-shot docker run labelled dmw.owner=demo by hand. Never run by a gate."
-
-[[sites]]
-rule = "docker-labels"
 path = "scripts/gate_runner/containers.py"
 count = 1
 reason = "compose up of the gate's exchange stack: exchange_override puts the run's labels (GateRun.labels, the source docker_labels exports) on every service, volume and network."

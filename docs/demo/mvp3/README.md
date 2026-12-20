@@ -35,7 +35,9 @@ removes intervening demo data. To continue an existing session, use `demo-up`:
 & C:\Users\Johannes\Documents\DMW\.local\demo\demo-down.ps1
 ```
 
-The implementation is [demo.ps1](../../../scripts/demo/demo.ps1). `demo-up`
+The implementation was `scripts/demo/demo.ps1`, one machine's kit. It left the product
+repository after origin/v2 6dcbba42a (EDGES-4); read it there with
+`git show 6dcbba42a:scripts/demo/demo.ps1`. `demo-up`
 starts MongoDB, ResearchSpace/QLever/Hydra/gateway, one DMW server, one web server
 and both paired connectors, and checks their readiness: **22 seconds** measured.
 It resumes the current state. `demo-down` closes connectors normally, stops

@@ -279,7 +279,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | HTTP wire types: request and response bodies, and the OpenAPI schema made from them | `server/src/dmw/api`; also `schema/openapi.json`, `server/src/dmw/api/openapi_export.py` | check-generated (schema/openapi.json against the server) | — |
 | The web app's types for server answers | `frontend/src/api/generated`; also `frontend/src/api` | check-generated; frontend/README.md: wire types are never written by hand | to merge: `frontend/src/api/threads/batchesApi.ts` (WEB-4): one of 96 files of hand decoders and hand-written types; generate validators from the schema, resource by resource |
-| A Python client of DMW's HTTP API (seeding, sandbox, tools, live work) | **none: gap** (EDGES-6). Target: one client generated from schema/openapi.json, in its own package. | — | today: `server/src/dmw/seeding/api_client.py` (EDGES-6): seeding's own client; `scripts/sandbox_runner/accounts.py` (EDGES-6): the sandbox's own client; `tools/rg/dmw_rg/upload.py` (EDGES-6): a tool's own client; `tools/cq-manager/import_questions.py` (EDGES-6): a one-time script's own client; `scripts/demo/prepare.py` (EDGES-4): a demo kit's own client |
+| A Python client of DMW's HTTP API (seeding, sandbox, tools, live work) | **none: gap** (EDGES-6). Target: one client generated from schema/openapi.json, in its own package. | — | today: `server/src/dmw/seeding/api_client.py` (EDGES-6): seeding's own client; `scripts/sandbox_runner/accounts.py` (EDGES-6): the sandbox's own client; `tools/rg/dmw_rg/upload.py` (EDGES-6): a tool's own client; `tools/cq-manager/import_questions.py` (EDGES-6): a one-time script's own client |
 | The connector protocol dmw-connector/1 | `server/src/dmw/threads/protocol`; also `schema/connector-protocol`, `connector/src/protocol`, `docs/components/connector-protocol.md` | check-generated; gate risk `contract` | — |
 | Live messages to the browser | `server/src/dmw/threads/live`; also `schema/thread-live` | generated Ajv validators (live:validators:check) | — |
 | The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository | `connector/schema/gta`; also `connector/src/gta`, `versions.toml` | generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract` | to merge: `server/src/dmw/threads/server_keys/gta_client.py` (ARCH-1): the server's GTA client pins the contract version by hand; read it from contract.json; `connector/src/gta/gtaContract.ts` (ARCH-1): the connector's version constant repeats contract.json |
@@ -444,7 +444,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 209 |
 | `scripts/file_size_baseline.toml` | 3 |
-| `scripts/one_owner_baseline.toml` | 142 |
+| `scripts/one_owner_baseline.toml` | 139 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |
 | `server/src/dmw/content/process/typed_wiring_baseline.toml` | 2 |
