@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.kernel.errors import DmwError, ErrorCode
+
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
     from dmw.threads.ports import LargeBatchRule
@@ -22,5 +24,8 @@ class LargeBatches:
         self._rule = rule
 
     async def pilot_above(self, project_id: ProjectId) -> int | None:
-        """The project's rule; off where no rule is attached, as the rule's own default."""
-        return None if self._rule is None else await self._rule.pilot_above(project_id)
+        """The project's rule. Unattached is a wiring fault, never "off": it would drop a limit
+        a project switched on, so it fails closed."""
+        if self._rule is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "Batch runs have no large-batch rule.")
+        return await self._rule.pilot_above(project_id)
