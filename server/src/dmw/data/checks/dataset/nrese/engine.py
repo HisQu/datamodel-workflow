@@ -183,7 +183,11 @@ class NreseRun:
 
     def construct(self, query: str, graphs: Sequence[GraphName]) -> tuple[TripleLine, ...]:
         try:
-            body = self._query(query, DatasetScope(infer=False, default_graphs=graphs))
+            body = self._query(
+                query,
+                DatasetScope(infer=False, default_graphs=graphs),
+                CannotRunReason.INFERENCE_TOO_LARGE,  # a derivation rule: a closure step
+            )
         except NotParsed as failure:
             raise NotConstruct(failure.syntax) from None
         if _is_results(body):
@@ -194,7 +198,9 @@ class NreseRun:
         self, query: str, default: Sequence[GraphName], named: Sequence[GraphName], maximum: int
     ) -> QueryAnswer:
         body = self._query(
-            query, DatasetScope(infer=False, default_graphs=default, named_graphs=named)
+            query,
+            DatasetScope(infer=False, default_graphs=default, named_graphs=named),
+            CannotRunReason.RESULT_TOO_LARGE,
         )
         if not _is_results(body):
             triples, truncated = bounded(self._lines(body), maximum)
@@ -332,9 +338,10 @@ class NreseRun:
             )
         return self._lines(body)
 
-    def _query(self, query: str, scope: DatasetScope) -> bytes:
-        """A query of the rules' own; `NotParsed` when NRESE says it does not parse."""
-        with self._answer() as seconds:
+    def _query(self, query: str, scope: DatasetScope, too_large: CannotRunReason) -> bytes:
+        """A query of the rules' own; `NotParsed` when NRESE says it does not parse, and
+        `too_large` when it refuses the query past its memory budget (413)."""
+        with self._answer(too_large) as seconds:
             try:
                 return self._client.query(
                     self._store, query, scope, accept=_ANY_ANSWER, seconds=seconds
@@ -345,7 +352,9 @@ class NreseRun:
                 raise
 
     @contextmanager
-    def _answer(self) -> Iterator[float]:
+    def _answer(
+        self, too_large: CannotRunReason = CannotRunReason.ENGINE_FAILED
+    ) -> Iterator[float]:
         """A call's bound: what is left of the run's time, and at least a second (the rules
         check the deadline between checks, as for the embedded engine); NRESE's refusal or
         silence as the reason the step cannot run."""
@@ -360,10 +369,10 @@ class NreseRun:
             )
             raise CheckCannotRun(reason, f"NRESE did not answer: {failure}") from None
         except NreseRefusal as refusal:
-            raise _cannot_run(refusal) from None
+            raise _cannot_run(refusal, too_large) from None
 
 
-def _cannot_run(refusal: NreseRefusal) -> CheckCannotRun:
+def _cannot_run(refusal: NreseRefusal, too_large: CannotRunReason) -> CheckCannotRun:
     if refusal.problem == "reasoner-reject":
         return CheckCannotRun(
             CannotRunReason.INVALID_INPUT,
@@ -372,6 +381,11 @@ def _cannot_run(refusal: NreseRefusal) -> CheckCannotRun:
         )
     if refusal.problem == "timeout":
         return CheckCannotRun(CannotRunReason.TIME_LIMIT_EXCEEDED, str(refusal))
+    if refusal.status == HTTPStatus.REQUEST_ENTITY_TOO_LARGE:
+        # The query's memory past NRESE's budget: the same input is refused again.
+        return CheckCannotRun(
+            too_large, f"NRESE refused the query past its memory budget: {refusal}"
+        )
     return CheckCannotRun(CannotRunReason.ENGINE_FAILED, str(refusal))
 
 
