@@ -37,4 +37,4 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install
         run: npm ci
-      - run: just check-web check-file-size
+      - run: just check-web check-file-size check-line-length

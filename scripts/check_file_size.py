@@ -68,6 +68,7 @@ SKIPPED_DIRECTORIES: Final = frozenset(
         ".pytest_cache",
         ".ruff_cache",
         ".import_linter_cache",
+        "coverage",
         "hosted-sources",
     }
 )

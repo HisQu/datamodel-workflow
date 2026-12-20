@@ -8,10 +8,10 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING
 
+import pytest
+
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 guard = importlib.import_module("check_line_length")
 
@@ -48,6 +48,10 @@ def test_the_bound_is_the_formatters_print_width(tmp_path: Path) -> None:
 
     assert guard.bound(tmp_path) == WIDTH
     assert guard.long_lines(tmp_path, WIDTH) == {"frontend/src/a.ts": [2]}
+
+    _write(tmp_path, "frontend/.prettierrc.json", "{}")
+    with pytest.raises(ValueError, match="printWidth must be a positive integer"):
+        guard.bound(tmp_path)
 
 
 def test_a_new_long_line_fails_and_names_where_it_is(
@@ -92,23 +96,38 @@ def test_tightening_never_adds_a_file(tmp_path: Path) -> None:
     assert baseline.read_text(encoding="utf-8") == ""
 
 
-# Spec: vendored code keeps its upstream's lines (its pin compares the folder byte for byte),
+# Spec: the check bounds what Prettier formats (the web app's code, its scripts and configs);
+# vendored code keeps its upstream's lines (its pin compares the folder byte for byte),
 # generated code is the generator's, and Python's line length is ruff's.
-def test_only_the_web_apps_hand_written_code_is_bounded(tmp_path: Path) -> None:
+def test_everything_the_formatter_formats_is_bounded(tmp_path: Path) -> None:
     _tree(tmp_path)
     long = "v" * (WIDTH + 1)
     _write(tmp_path, "frontend/src/vendor/view/Text.tsx", long)
     _write(tmp_path, "frontend/src/api/generated/openapiSchema.ts", long)
-    _write(tmp_path, "frontend/scripts/check.mjs", long)
+    _write(tmp_path, "frontend/node_modules/x/index.js", long)
     _write(tmp_path, "server/src/module.py", long)
     _write(tmp_path, "connector/src/main.ts", long)
     _write(tmp_path, "frontend/src/vendors/Kept.tsx", long)
     _write(tmp_path, "frontend/src/styles/app.css", long)
+    _write(tmp_path, "frontend/scripts/check.mjs", long)
+    _write(tmp_path, "frontend/vite.config.ts", long)
 
     assert sorted(guard.long_lines(tmp_path, WIDTH)) == [
+        "frontend/scripts/check.mjs",
         "frontend/src/styles/app.css",
         "frontend/src/vendors/Kept.tsx",
+        "frontend/vite.config.ts",
     ]
+
+
+def test_a_prettier_ignore_comment_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    baseline = _tree(tmp_path)
+    _write(tmp_path, "frontend/src/Table.tsx", "// prettier-ignore", "const grid = [1,0,  0,1];")
+
+    assert _run(tmp_path, baseline) == 1
+    assert "frontend/src/Table.tsx:1: prettier-ignore" in capsys.readouterr().err
 
 
 # Spec: the orchestrator's conditions on the packed list (20 Dec 2026): only single existing files
@@ -137,6 +156,18 @@ def test_the_packed_list_holds_single_existing_files_whose_lines_stay_bounded(
     )
 
     _write(tmp_path, "frontend/src/Packed.tsx", long, long)
+    for entry in ("src/features", "src/vendor/**"):
+        _write(
+            tmp_path,
+            "frontend/.prettierignore",
+            "src/api/generated",
+            entry,
+            "",
+            "# packed: files left unformatted until each is split.",
+            "src/Packed.tsx",
+        )
+        assert _run(tmp_path, baseline) == 1
+        assert f"{entry!r} is neither a folder the formatter leaves" in capsys.readouterr().err
     for entry in ("src/features/**", "src", "src/Gone.tsx"):
         _write(
             tmp_path,
