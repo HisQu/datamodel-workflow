@@ -1,4 +1,4 @@
-"""What an import adds to the pinned items and retires from them besides moving the pins (PRV-142):
+"""What an import adds to the pinned items and retires from them besides moving the pins:
 the two inputs' lines, the read, the new items and the key. Pure;
 fictional pins and files."""
 

@@ -1,4 +1,4 @@
-"""What an upstream import would do, before anyone starts it (#289; PRV-155).
+"""What an upstream import would do, before anyone starts it (#289).
 
 The import's own read and edits (`UpstreamImports.planned_edits`, refused as the import refuses
 them) are written as a commit that no ref names on the version the person reads

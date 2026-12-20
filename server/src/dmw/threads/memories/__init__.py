@@ -5,7 +5,7 @@ search: a title, an optional note, and the exact spans of Thread entries it rest
 Every memory is its owner's alone (J-01 (a)). People keep memories; agents save them for
 their host in a turn with `save_memory`, and the host's own setting decides whether those
 are kept at once or wait for the host. Module A answers who may do what through
-`MemoryPermissions`. PRV-009.
+`MemoryPermissions`.
 """
 
 from __future__ import annotations

@@ -5,7 +5,7 @@ import { claudeAdapter, codexAdapter } from "../../src/config/agentCatalogue.js"
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { commandsAllowed, commandsSandboxed } from "../../src/routes/acp/commandSandbox.js";
 
-// Spec: threads.md T-3c (PRV-122). The built-in profile runs programs only
+// Spec: threads.md T-3c. The built-in profile runs programs only
 // sandboxed: where the harness's own OS sandbox confines them to the box. Claude Code and Codex do on Linux and
 // macOS; on Windows neither counts unless the PC owner says so in the agent's command_sandbox.
 describe("programs in the Run's box", () => {

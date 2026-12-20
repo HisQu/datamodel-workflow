@@ -114,7 +114,7 @@ class AccountsModule:
     """People's pictures (F14)."""
     projects: ProjectService
     project_lifecycle: ProjectLifecycle
-    """Deleting, restoring and purging projects (F121, PRV-057)."""
+    """Deleting, restoring and purging projects (F121)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     curators: CuratorService
@@ -153,7 +153,7 @@ class AccountsModule:
     companion_login: CompanionLoginService | None
     """The sign-in bridge's login and consent; None while no engine is configured."""
     external_connections: ExternalConnections
-    """People's connections to outside services such as GitHub (ADR-0035, PRV-030)."""
+    """People's connections to outside services such as GitHub (ADR-0035)."""
 
 
 def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword

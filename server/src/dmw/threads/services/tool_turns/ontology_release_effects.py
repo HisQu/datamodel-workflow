@@ -1,4 +1,4 @@
-"""Runs `builtin:publish_ontology_release@1` (V14; ADR-0037 D8, PRV-041):
+"""Runs `builtin:publish_ontology_release@1` (V14; ADR-0037 D8):
 the release of an ontology module a person confirmed in the review step of
 "Release an ontology module".
 

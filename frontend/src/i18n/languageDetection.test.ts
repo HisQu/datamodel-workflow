@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LANGUAGE_STORAGE_KEY } from ".";
 
 // Spec: P8, Johannes 27 Oct: German browsers default to German; a user's choice wins.
-// The 5 Nov decision (PRV-094): ignore the old automatically populated i18nextLng key.
+// The 5 Nov decision: ignore the old automatically populated i18nextLng key.
 beforeEach(() => {
   vi.resetModules();
   window.localStorage.clear();

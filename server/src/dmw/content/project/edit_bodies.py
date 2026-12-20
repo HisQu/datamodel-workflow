@@ -169,7 +169,7 @@ class CarriedCopyBody(_Body):
 class CarryCopiesBody(_Body):
     """A Workflow's edit with the copies made while editing it: each takes every placement of
     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
-    (WD-1+3 D-8b, PRV-068). The Workflow editor sends it;
+    (WD-1+3 D-8b). The Workflow editor sends it;
     agents derive within a Workflow instead, so their tool doesn't offer it."""
 
     operation: Literal["carry"]

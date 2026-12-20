@@ -1,5 +1,5 @@
 """Spec: the DMW process ontology improves through DMW (Johannes, 9 Dec 01:22-01:26: "it woudl
-be the easiest validation for it to do it through itself"; PRV-137).
+be the easiest validation for it to do it through itself").
 
 One real change walks DMW's own path, in process on a disposable database with fictional
 curators: the round-1 review asked that the named values of each controlled-value class be

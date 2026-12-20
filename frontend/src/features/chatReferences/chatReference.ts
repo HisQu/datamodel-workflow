@@ -15,7 +15,7 @@ export interface ChatReference {
 
 /**
  * The longest quote a reference carries. A selection over a whole document would crowd out
- * the question; the reference still leads the agent to all of it (PRV-045, F96).
+ * the question; the reference still leads the agent to all of it (F96).
  */
 export const MAXIMUM_QUOTE_CHARACTERS = 1000;
 

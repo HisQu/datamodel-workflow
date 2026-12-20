@@ -242,7 +242,7 @@ def held_modules(
     modules: Mapping[str, Iterable[RdfTriple]], repositories: Mapping[str, str]
 ) -> frozenset[str]:
     """The modules, by item ID, that a data model holds because another of its modules imports
-    them (package held-imports, PRV-145): their checks reason
+    them (package held-imports): their checks reason
     on them and never check them. A module is held when another module imports its ontology,
     by its IRI or its version IRI as `missing_imports` matches, and that importer is held
     itself or is not pinned to the same repository (`repositories`: each pinned module's; a

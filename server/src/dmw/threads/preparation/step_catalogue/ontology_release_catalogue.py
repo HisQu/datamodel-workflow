@@ -1,4 +1,4 @@
-"""The built-in tool of the Workflow "Release an ontology module" (V14; ADR-0037 D8, PRV-041):
+"""The built-in tool of the Workflow "Release an ontology module" (V14; ADR-0037 D8):
 publishing the release a person confirmed. Module B
 makes the release's files at the Thread's model version, module A writes them; the tool only
 runs them as the person who confirmed."""

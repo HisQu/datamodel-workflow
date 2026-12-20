@@ -46,7 +46,7 @@ function changed(overrides: Partial<UpstreamChange> = {}): UpstreamChange {
   };
 }
 
-// Spec: the import-licence contract of 9 Dec (PRV-143): a licence the new files declare otherwise shows
+// Spec: the import-licence contract of 9 Dec: a licence the new files declare otherwise shows
 // before the merge; an unchanged one says nothing.
 it("shows an import's changed licence beside its release, and nothing for an unchanged one", async () => {
   await i18n.changeLanguage("en");

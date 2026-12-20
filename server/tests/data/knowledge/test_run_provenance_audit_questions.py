@@ -1,5 +1,5 @@
 """Competency questions an audit of an accepted statement asks the run and merge graphs
-(mapping `dmw-run-provenance@6`; PRV-135), each with its
+(mapping `dmw-run-provenance@6`), each with its
 complete expected answer: which item a used version is of, without a content version's graph
 (statement audit, gap 9); the content version a step read is the one a merge made (gap 4);
 what each source a step read is (gap 10); which versions a merged content version selects

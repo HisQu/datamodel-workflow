@@ -46,6 +46,7 @@ from worktree_guards import (
     Refused,
     git,
     ignored,
+    long_path,
     merged,
     refuse_links,
     retirement,
@@ -86,7 +87,7 @@ ON_THE_WAY_SECONDS: Final = 30
 
 def remove(path: Path) -> None:
     """Remove a folder or file, long paths and read-only files included."""
-    long = Path("\\\\?\\" + str(path)) if sys.platform == "win32" else path
+    long = long_path(path)
 
     def writable_again(function: Callable[[str], object], name: str, _error: BaseException) -> None:
         Path(name).chmod(stat.S_IWRITE)

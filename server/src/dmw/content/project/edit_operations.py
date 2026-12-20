@@ -93,7 +93,7 @@ class DeriveItem:
     """The changed item, of the source's kind."""
     within: VersionRef | None
     """The Workflow version whose placements of `source` change: the one the request is about,
-    as the editor opened it or the person names it; never inferred (PK12-J1, PRV-067).
+    as the editor opened it or the person names it; never inferred (PK12-J1).
     `None` makes only the copy, which no Workflow uses
     yet."""
     item_id: ItemId | None = None
@@ -116,7 +116,7 @@ class CarryCopies:
     """A Workflow's own edit, with the copies made while editing it carried first into every
     placement of their sources inside its tree, children first: each Workflow on the way is
     replaced where the project holds it, else copied recording its source, as a derivation
-    moves them (`item_derivations.py`; WD-1+3 D-8b, PRV-068).
+    moves them (`item_derivations.py`; WD-1+3 D-8b).
     The edit then saves the carried content: a `ReplaceItem` as it is, a
     `DeriveItem` up to its `within`."""
 

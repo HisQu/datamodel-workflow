@@ -147,7 +147,7 @@ class MaintainedRebuilds:
         return view.diff.head, await self._ensure(due) if due is not None else None
 
     async def rebuild_here(self, change_set_id: ChangeSetId, *, actor: UserId) -> MaintainedRebuild:
-        """ "Rebuild on my PC" (R-INV-5; PRV-090): `actor`,
+        """ "Rebuild on my PC" (R-INV-5): `actor`,
         whom the caller found may commit to the change set, hosts its rebuild at its current
         head from now on; the next sweep starts it in a Thread of theirs. A turn the old host's
         PC was never sent is cancelled first; one it was sent may have run, so it is not moved

@@ -83,7 +83,7 @@ class ProjectService:
         """A new project, administered by its creator; `starts_with_dmw_library` records
         whether they asked for it to start pinning the DMW library (ADR-0037 D2).
         `installation_owned` is requested only by InstallationService; HTTP creation cannot
-        set it. Its name is outside people's namespace (PRV-087, 3 Nov)."""
+        set it. Its name is outside people's namespace (3 Nov)."""
         installation = await self._installed.current()
         await self._require_project_creation(principal, installation.member_project_limit)
         if not installation_owned:

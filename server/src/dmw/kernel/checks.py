@@ -254,7 +254,7 @@ class CheckRequest:
     """Run in this order on every closure of the run, the test data's included (DR-1)."""
     held: tuple[RdfGraphSource, ...] = ()
     """Vocabularies the model holds because one of its modules imports them (package
-    held-imports, PRV-145): reasoned on, so their axioms are
+    held-imports): reasoned on, so their axioms are
     in every closure of the run and the consistency checks read them, but never checked: no
     shape targets their nodes and no question reads their triples, asserted or entailed by
     them alone. Only what the checked graphs add with them is checked. Checks may read them, as

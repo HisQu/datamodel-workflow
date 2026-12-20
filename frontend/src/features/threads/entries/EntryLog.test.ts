@@ -201,7 +201,7 @@ it("follows again once the reader scrolls back to the end, and offers nothing fo
   expect(offers(/New entries|Neue Einträge/)).toHaveLength(0);
 });
 
-// Spec: #209 item 4.2 where T3 Code has no answer (PRV-097): a following reader is shown a recorded problem; a reader
+// Spec: #209 item 4.2 where T3 Code has no answer: a following reader is shown a recorded problem; a reader
 // elsewhere is not moved, and the offer names the problem and leads to it.
 it("shows a following reader a recorded problem and offers it to a reader elsewhere", async () => {
   await show(live(1, 5), null, "opened", "paneEnd");

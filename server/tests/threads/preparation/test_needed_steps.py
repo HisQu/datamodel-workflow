@@ -1,6 +1,6 @@
 """Spec: Johannes, 13 Nov 20:12, "this is probably best designed only with optional steps /
 How can we guarantee inputs that previous steps deliver otherwise", as the draft record "A
-step can be skipped only when no later step needs what it delivers" decides it (D1, PRV-096):
+step can be skipped only when no later step needs what it delivers" decides it (D1):
 a step may be skipped only when no later step requires
 what it delivers, and module B's plan decides that (`needed_steps`). A required input only
 its output fills needs it; an optional input, one a default covers, or one whose output is

@@ -119,7 +119,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       const names = Object.entries(environment).filter(([, value]) => value !== "").map(([name]) => name.toUpperCase());
       expect(names).not.toContain("DMW_TEST_FICTIONAL_API_KEY");
       expect(names).toContain(runFolderVariable);
-      // Spec: #207's last box (slice 9, PRV-100): the numeric libraries start as many threads as the step has cores.
+      // Spec: #207's last box (slice 9): the numeric libraries start as many threads as the step has cores.
       const threadVariables = ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS"];
       const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR", "LC_CTYPE", ...threadVariables]);
       expect(names.filter((name) => !allowed.has(name))).toEqual([]);

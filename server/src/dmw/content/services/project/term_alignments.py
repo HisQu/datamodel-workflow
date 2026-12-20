@@ -145,7 +145,7 @@ def pin_brought_terms(
     modules whose pin the change adds or moves to another source file (OMQ-8), by the
     alignment rules' own `imported_terms`. Their shapes violations are their owner's: listed
     but never counted as introduced (package ontology-imports, the orchestrator's decision
-    2(a) of 10 Dec, PRV-146). A shipped DMW ontology, which
+    2(a) of 10 Dec). A shipped DMW ontology, which
     the alignment rules also leave out, is not among them: a change's new shape still blocks
     on its terms. Synchronous."""
     owned = _moved_pin_modules(context, base, head)
@@ -171,7 +171,7 @@ def _moved_pin_modules(
 def shipped_release_modules(head: ModelGraph) -> frozenset[str]:
     """The item IDs of the head's modules whose graph is exactly a DMW ontology this
     server ships, release or pre-release (`released_ontologies`), as a seed's
-    `released_modules` loads it (J-15 a; PRV-046). Told by
+    `released_modules` loads it (J-15 a). Told by
     content, never by name or version label. Synchronous."""
     shipped = _shipped_graphs()
     return frozenset(

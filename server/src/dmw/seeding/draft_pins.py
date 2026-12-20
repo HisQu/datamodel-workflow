@@ -1,5 +1,5 @@
 """The pins of a seed's drafts, completed where the seed loads them (the pins are
-`upstream_modules.py`'s; PRV-134: the
+`upstream_modules.py`'s: the
 orchestrator's decision that the pin owns the project's draft, ontology-self-pin).
 
 A seed may load a released ontology as its project's draft (`released_modules`, graph

@@ -1,9 +1,9 @@
-"""Runs `builtin:propose_upstream_change@1` (M6, the ontology loop; PRV-127):
+"""Runs `builtin:propose_upstream_change@1` (M6, the ontology loop):
 the change set a curator asked to merge in the review step,
 proposed to its pinned modules' upstream repository as a draft pull request.
 
 It acts as that curator (`reviewed_merge`, as the merge step does), after module A answers
-afresh that they hold `make_release` (reused, PRV-127).
+afresh that they hold `make_release` (reused).
 Module B prepares the files at the reviewed head; module A's GitHub App opens
 the pull request, which finds the same one again by its content, so after a stop the server
 runs the step again. The text output, recorded on the Run, names the pull request.

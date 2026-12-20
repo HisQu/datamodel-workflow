@@ -1,4 +1,4 @@
-"""An ontology module's release at one merged model version (V14; ADR-0037 D8, PRV-041).
+"""An ontology module's release at one merged model version (V14; ADR-0037 D8).
 
 The release is made of what the version already holds and what the checks already do: the
 module without DMW's item header (base), its authored axioms in canonical form (main), and for

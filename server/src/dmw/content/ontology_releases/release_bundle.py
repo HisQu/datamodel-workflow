@@ -1,4 +1,4 @@
-"""What a reuser outside DMW needs beside an ontology release (F36; PRV-144).
+"""What a reuser outside DMW needs beside an ontology release (F36).
 Pure.
 
 A release of the DMW process ontology is useful outside DMW only with the rules DMW checks

@@ -1,6 +1,6 @@
 """RG's stack upgrade (`server/seed/rg/rg-derived/rg-stack-upgrade`): a targeted seed that moves
 a project holding the RG seed's items to Daniel Motz's FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1, and
-nothing else. PRV-140 (its README).
+nothing else (its README).
 """
 
 from __future__ import annotations

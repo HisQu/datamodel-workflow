@@ -56,7 +56,7 @@ export async function settleEach(
  * Settle a Run; with `ends`, end it first (Close), which decides nothing and Reopen undoes: a Run the person hosts that
  * waits for their input, when their preference says so (Johannes, 1 Dec 13:07 and 15 Dec). Decided in the client, not on
  * the server, because "waits for input" is decided here (`waitingForInput`: module C's Input with the inbox's reviews and
- * results; the orchestrator, 15 Dec, PRV-151). A refused Close, a turn opened meanwhile, leaves it settled and waiting.
+ * results; the orchestrator, 15 Dec). A refused Close, a turn opened meanwhile, leaves it settled and waiting.
  */
 export async function settleRun(threadId: string, ends: boolean): Promise<void> {
   if (ends) await closeThread(threadId).catch(() => undefined);

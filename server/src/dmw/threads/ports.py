@@ -95,7 +95,7 @@ class RunPermission(StrEnum):
     """A project permission a built-in tool's effect runs under, for the person who confirmed
     it; module A decides who holds it. A Run whose Workflow has such a step needs it of whoever
     starts the Run or answers its person steps, so nobody finds out at its end (Johannes, 17 Nov
-    09:07, IM-DATA-MODEL; PRV-102)."""
+    09:07, IM-DATA-MODEL)."""
 
     MAKE_RELEASE = "make_release"
     """F17: make and publish a release."""
@@ -156,7 +156,7 @@ class OpenedDraftPullRequest:
 
 class DraftPullRequests(Protocol):
     """Module A's GitHub App, writing what a person confirmed as the installation (ADR-0037
-    D8; PRV-041): a new branch with the files and a draft pull
+    D8): a new branch with the files and a draft pull
     request from it, never a merge. An ontology release and a change proposed upstream (M6)
     both write through it."""
 

@@ -84,7 +84,7 @@ class SettleWaiting(StrEnum):
     """What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
     input threads and autoamtically have it just settled by rejecting without giving areason";
     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
-    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, PRV-150)."""
+    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec)."""
 
     END = "end"
     KEEP_WAITING = "keep_waiting"
@@ -153,7 +153,7 @@ class UserPreferences:
     """Whether content links open a new tab or replace the page (Johannes, 5 Nov 17:51)."""
     runs_order: RunsOrder = RunsOrder.STARTED
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
-    """Off until the person chooses (PRV-042): nobody's list changes by itself on update."""
+    """Off until the person chooses: nobody's list changes by itself on update."""
     settle_waiting: SettleWaiting = SettleWaiting.END
     reading_width: ReadingWidth = ReadingWidth.STANDARD
     favourite_workflows: frozenset[str] = frozenset()

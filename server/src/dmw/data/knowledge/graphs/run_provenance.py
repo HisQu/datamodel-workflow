@@ -1,4 +1,4 @@
-"""The provenance graph of a run (K-3, extended; PRV-135):
+"""The provenance graph of a run (K-3, extended):
 PROV-O and P-Plan from a Thread's recorded facts, in a named graph of its own, as a pure
 function of the facts and the IRI base.
 

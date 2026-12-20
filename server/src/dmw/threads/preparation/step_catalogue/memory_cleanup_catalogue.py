@@ -2,8 +2,8 @@
 
 One tool per stateless cleanup operation of `MemoryCleanup`. Each takes its period as a
 parameter, so the Workflow's tool steps decide the rules, and reports what it did as a text
-output. They run on the server, in the project of the Thread the Workflow runs in. PRV-019:
-who may start such a Workflow is the library's choice.
+output. They run on the server, in the project of the Thread the Workflow runs in.
+Who may start such a Workflow is the library's choice.
 """
 
 from __future__ import annotations

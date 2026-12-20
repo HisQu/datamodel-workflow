@@ -2,9 +2,10 @@
 
 `retirement` passes only when nothing in a worktree can be lost: its branch and every commit its
 reflogs keep add nothing to origin/v2 (merged by content), its index and its tree match its HEAD
-(index flags can't hide an edit) with nothing ignored but build folders, it holds no other
-repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
-files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
+(index flags can't hide an edit) with nothing ignored but build folders and folders without a
+file, it holds no other repository, bare ones and names by case included, it isn't locked, no
+other worktree sits where its files would go, and nothing on the way to it, in it or beside it
+is a link a delete could follow.
 It lets pass the commits the owner file records as proofs, and refuses while a link in another
 worktree leads into the tree (WT-L). A retire runs them first with what Lords Command would take
 back set aside, and again once it took it (worktree_lords.py, PI-13); what looks like one of
@@ -19,6 +20,7 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +30,7 @@ import tree_guard
 from gate_runner.levels import INTEGRATION_REF
 from gate_runner.snapshot import CHECK_ENVIRONMENTS
 from static_passes import RECORD
+from worktree_hints import lords_hint, scratch_hint, settings_hint
 
 SHARED_BRANCH: Final = "refs/heads/v2"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
@@ -58,9 +61,12 @@ BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
 # for links into a retiring tree looks there and no deeper.
 SCOPED_PACKAGE: Final = "@"
 COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
-# Where Lords Command renders into a checkout, named in a refusal only (lords_hint).
-LORDS_PATHS: Final = (".lords/", ".claude/skills/")
-LORDS_FILES: Final = frozenset({"CLAUDE.local.md", "AGENTS.override.md"})
+# Names Windows reads as a device, also with an extension (`aux`, `nul.txt`), though Git Bash makes
+# real folders of them (review r3 fix check A).
+DEVICES: Final = frozenset(
+    {"con", "prn", "aux", "nul", "conin$", "conout$"}
+    | {f"{port}{number}" for port in ("com", "lpt") for number in "0123456789\u00b9\u00b2\u00b3"}
+)
 
 
 class Refused(Exception):  # noqa: N818 - the refusal is the message
@@ -180,10 +186,19 @@ def registered_here(repository: Path, tree: Path) -> bool:
     return (admin / backlink).resolve() == git_file.resolve()
 
 
+def read_as_another(name: str) -> bool:
+    """A name Windows reads as something else: ending in a dot or a space, as its trimmed twin, or
+    a device's. Git and the guards then see nothing of what it holds, while a delete through a
+    long path (`long_path`) removes it (review r3 F1 and its fix check A)."""
+    stem = name.split(".", maxsplit=1)[0].rstrip(" ").casefold()
+    return name != name.rstrip(". ") or stem in DEVICES
+
+
 def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     """What a delete must not touch (a link it could follow, another repository: a `.git`, or a
-    bare one's HEAD, objects and refs), in the tree and beside it, whether or not the tree is
-    there still. The tree's `.git` is exempt only as this repository's registration."""
+    bare one's HEAD, objects and refs, a name Windows reads as another: `read_as_another`), in
+    the tree and beside it, whether or not the tree is there still. The tree's `.git` is exempt
+    only as this repository's registration."""
     found: list[str] = []
     files: list[str] = []
     size = 0
@@ -196,7 +211,10 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
             for entry in entries:
                 name = entry.name.casefold()
                 names.add(name)
-                if is_link(Path(entry.path)):
+                if read_as_another(entry.name):
+                    rename = "a name Windows reads as another (rename it by hand)"
+                    found.append(f'{rename}: "{entry.path}"')
+                elif is_link(Path(entry.path)):
                     found.append(f"a link: {entry.path}")
                 elif name == ".git" and not (own_git and current == tree):
                     found.append(f"another repository: {entry.path}")
@@ -282,24 +300,6 @@ def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
     )
 
 
-def scratch_hint(package: str) -> str:
-    """Where a package's own notes and logs belong, so they move with it (`just wt new` says so)."""
-    return (
-        f"\n(notes, scratch and logs belong in {package}.scratch or {package}.logs beside the tree)"
-    )
-
-
-def lords_hint(paths: list[str]) -> str:
-    """Why what looks like Lords Command's copies among `paths` stays: only Lords knows which are
-    its own (WT-L, two Sol rounds), and it takes back only those."""
-    if not any(path.startswith(LORDS_PATHS) or path in LORDS_FILES for path in paths):
-        return ""
-    return (
-        "\n(`lords uninstall --place`, which retire runs, takes back only Lords' own copies as it"
-        " wrote them: a person decides on these)"
-    )
-
-
 def ignored(tree: Path) -> list[str]:
     """What git ignores in the tree, as paths relative to it; an ignored folder is one path."""
     status = git(
@@ -308,15 +308,56 @@ def ignored(tree: Path) -> list[str]:
     return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
 
 
+def long_path(path: Path) -> Path:
+    """`path` as Windows reads it without trimming a name's trailing dots or spaces or limiting its
+    length (`\\\\?\\`); elsewhere `path` itself."""
+    return Path("\\\\?\\" + str(path)) if sys.platform == "win32" else path
+
+
+def beyond_set_aside(tree: Path, path: Path, set_aside: frozenset[Path]) -> list[str]:
+    """What of the ignored `path` could be lost: what is neither in or under a path `set_aside`
+    nor a folder holding no file, each named by its highest folder that holds no set-aside path.
+    Git names an ignored folder whole (`.claude/`) where Lords names its copies inside it
+    (`.claude/skills/<skill>`); once Lords took them back, the empty folders it may leave (git
+    still names `.claude/`) pass. A link is named, never followed; an NTFS stream on a folder is
+    not seen (as `retire` says). Read by directory entries under `long_path`, so a name with a
+    trailing dot is never taken for its trimmed twin (review r1 S1), and without recursion (S2)."""
+    if any(path.is_relative_to(aside) for aside in set_aside):
+        return []
+    found: list[Path] = []
+    stack = [path]
+    if is_link(long_path(tree / path)) or not long_path(tree / path).is_dir():
+        found, stack = [path], []
+    while stack:
+        folder = stack.pop()
+        with os.scandir(long_path(tree / folder)) as entries:
+            for entry in entries:
+                inner = folder / entry.name
+                if any(inner.is_relative_to(aside) for aside in set_aside):
+                    continue
+                if is_link(entry) or not entry.is_dir(follow_symlinks=False):
+                    found.append(inner)
+                else:
+                    stack.append(inner)
+
+    def named(each: Path) -> str:
+        for parent in (parent for parent in each.parents if parent.is_relative_to(path)):
+            if any(aside.is_relative_to(parent) for aside in set_aside):
+                break
+            each = parent
+        return each.as_posix()
+
+    return sorted({named(each) for each in found})
+
+
 def outside_build_folders(tree: Path, set_aside: frozenset[str] = frozenset()) -> list[str]:
-    """What git ignores in the tree that no install, build or DMW check makes again, but what is
-    in or under a path `set_aside`; `.local` is read entry by entry, so DMW's own caches there
-    pass and anything else in it is named."""
+    """What git ignores in the tree that no install, build or DMW check makes again and that could
+    be lost (beyond_set_aside); `.local` is read entry by entry, so DMW's own caches there pass and
+    anything else in it is named."""
+    aside = frozenset(map(Path, set_aside))
     outside: list[str] = []
     for path in ignored(tree):
         local = tree / path
-        if any(Path(path).is_relative_to(aside) for aside in set_aside):
-            continue
         if Path(path) == LOCAL and local.is_dir() and not is_link(local):
             with os.scandir(local) as entries:
                 outside += [
@@ -325,7 +366,7 @@ def outside_build_folders(tree: Path, set_aside: frozenset[str] = frozenset()) -
                     if Path(path, entry.name) not in LOCAL_CACHES
                 ]
         elif Path(path).name not in BUILD_FOLDERS:
-            outside.append(path)
+            outside += beyond_set_aside(tree, Path(path), aside)
     return outside
 
 
@@ -427,7 +468,8 @@ def retirement(  # noqa: PLR0912, PLR0913 - every guard a retire or purge runs, 
             raise Refused(message + scratch_hint(package))
     if outside := outside_build_folders(tree, set_aside):
         message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
-        raise Refused(message + lords_hint(outside) + scratch_hint(package))
+        hints = lords_hint(outside) + settings_hint(tree, outside)
+        raise Refused(message + hints + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)

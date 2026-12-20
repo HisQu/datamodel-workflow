@@ -1,7 +1,7 @@
 """The bodies of a Thread's workflow actions (threads.md T-7): skip a step, leave or resume
 the Workflow, or run it to a step (F100) with the current step's typed values (PC-3); start a
 Workflow on the Thread, switching from the one it follows, fed by the outputs made so far,
-and the options for that switch (F126; ADR-0040, PRV-054).
+and the options for that switch (F126; ADR-0040).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """

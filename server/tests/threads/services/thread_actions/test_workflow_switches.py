@@ -1,4 +1,4 @@
-"""Spec: F126 (ADR-0040, PRV-054), end to end in module C
+"""Spec: F126 (ADR-0040), end to end in module C
 over a disposable MongoDB. At any step a Thread shows what its steps made so far and the
 Workflows compatible with it, each with the output it would carry; the host switches in the
 same Thread; the Workflow switched to starts nothing by itself, and its step reads the
@@ -256,7 +256,7 @@ async def test_the_first_steps_input_is_given_at_the_switch_which_withdraws_a_wa
 async def test_a_retired_workflow_is_neither_offered_nor_switched_to(
     processes_world: World,
 ) -> None:
-    """Switching to follow a Workflow is new work, as a fork is (PG-6; PRV-070, SOT-03b):
+    """Switching to follow a Workflow is new work, as a fork is (PG-6, SOT-03b):
     once the one the options offered is retired, they don't list it and a switch is refused."""
     world = processes_world
     drafting, reviewing, _, version = await _workflows(world)

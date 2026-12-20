@@ -1,5 +1,5 @@
 """`ProjectCheckpoints`: the project's own Git as one Git bundle to download (requirements
-§11, F6; J-02 (a); Johannes, 2 Nov: "Download only"; ADR-0042, PRV-075).
+§11, F6; J-02 (a); Johannes, 2 Nov: "Download only"; ADR-0042).
 
 Module A has already decided that the caller may read the project's repositories. A
 checkpoint reads each repository's refs once, one repository after another; Git objects never

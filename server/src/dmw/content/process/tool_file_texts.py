@@ -77,7 +77,7 @@ STARTER_TOOL: Final = ToolContent(
     code=_STARTER_CODE,
 )
 """What a new tool starts from: one text in, one text out, the smallest valid Python tool,
-which a person renames, declares and rewrites (PRV-112, the E3 coder's starter)."""
+which a person renames, declares and rewrites (the E3 coder's starter)."""
 
 
 def starter_tool_file(item_id: ItemId) -> str:
