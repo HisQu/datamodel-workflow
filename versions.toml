@@ -31,6 +31,12 @@ name = "embedding"
 python = "3.12"
 huggingface_hub = "0.36.0"
 
+# Images DMW builds itself, by the exact commit of their source. NRESE (Q-79): `just nrese-build`
+# builds OWL-RS at this commit; the justfile reads it and derives the local image tag from it.
+[[built_image]]
+name = "nrese"
+commit = "a06bdda473f8619c9b2e2ee7beb2447754c1199a"
+
 # Each [[tool]] carries its Linux x86_64 release for the fleet hosts (scripts/fleet/README.md).
 # Each sha256 is copied from the release's own checksum file, named in `checksum_source`.
 

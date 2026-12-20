@@ -50,18 +50,20 @@ def test_the_gta_pin_of_the_server_equals_the_connectors() -> None:
     assert FULL_COMMIT.search(connector["requirement"]) is not None
 
 
-def test_the_nrese_image_tag_derives_from_the_commit_in_the_justfile_alone() -> None:
+def test_the_nrese_image_tag_derives_from_the_commit_versions_toml_pins() -> None:
+    built = tomllib.loads(_read("versions.toml"))["built_image"]
+    commits = [entry["commit"] for entry in built if entry["name"] == "nrese"]
     justfile = _read("justfile")
-    commits = re.findall(r'^nrese_commit := "([0-9a-f]{40})"$', justfile, re.MULTILINE)
     exchange = _read("compose.exchange.yml")
 
     assert len(commits) == 1
+    assert FULL_COMMIT.fullmatch(commits[0])
     assert re.search(r"^nrese_image := .*nrese_commit", justfile, re.MULTILINE)
     assert "image: ${DMW_NRESE_IMAGE:-" in exchange
-    # No second copy of the commit or of a built tag in the files that run the image.
+    # No copy of the commit or of a built tag in the files that run the image.
     for name in ("justfile", "compose.exchange.yml", "compose.yaml", "compose.researchspace.yml"):
         text = _read(name)
-        assert commits[0][:7] not in text.replace(f'nrese_commit := "{commits[0]}"', ""), name
+        assert commits[0][:7] not in text, name
         assert "dmw-nrese:q79" not in text.replace('"dmw-nrese:q79-"', ""), name
 
 
@@ -89,6 +91,11 @@ def test_the_justfile_reads_its_pins_from_their_owners() -> None:
     )
     assert values["model_fetch_python"] == fetch["python"]
     assert values["huggingface_hub_version"] == fetch["huggingface_hub"]
+    assert [values["nrese_commit"]] == [
+        entry["commit"]
+        for entry in tomllib.loads(_read("versions.toml"))["built_image"]
+        if entry["name"] == "nrese"
+    ]
     assert re.findall(r'^\w+ := "[0-9.]+"$', justfile, re.MULTILINE) == []
     assert re.search(r"--python [0-9]", justfile) is None
     assert ["/".join(re.findall(r'"([^"]+)"', parts)) for parts in reads] == list(

@@ -47,8 +47,9 @@ embedding_package_version := if _embedding =~ '^[0-9]+(\.[0-9]+)+$' { _embedding
 _model_fetch := replace_regex(_versions, '(?ms)\A.*?^\[\[model_fetch\]\]\r?\nname = "embedding"\r?\npython = "([^"]*)"\r?\nhuggingface_hub = "([^"]*)".*\z', '$1 $2')
 model_fetch_python := if _model_fetch =~ '^3\.[0-9]+ [0-9]+(\.[0-9]+)+$' { replace_regex(_model_fetch, ' .*', '') } else { error("versions.toml pins no [[model_fetch]] embedding") }
 huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
-# The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
-nrese_commit := "a06bdda473f8619c9b2e2ee7beb2447754c1199a"
+# The OWL-RS commit NRESE is built from (Q-79), versions.toml's [[built_image]] nrese. The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
+_nrese_commit := replace_regex(_versions, '(?ms)\A.*?^\[\[built_image\]\]\r?\nname = "nrese"\r?\ncommit = "([^"]*)".*\z', '$1')
+nrese_commit := if _nrese_commit =~ '^[0-9a-f]{40}$' { _nrese_commit } else { error("versions.toml pins no [[built_image]] nrese commit") }
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.

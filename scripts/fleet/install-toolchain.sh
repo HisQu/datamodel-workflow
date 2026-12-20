@@ -103,8 +103,8 @@ read_manifest() {
         BEGIN { split("name version url sha256 checksum_source bin", keys, " ") }
         /^[ \t]*(#.*)?$/ { next }
         /^\[\[tool\]\][ \t]*$/ { flush(); in_tool = 1; skip = 0; next }
-        # Images, CI actions, npm tools, connector downloads and the model fetch are pinned here but installed elsewhere.
-        /^\[\[(image|action|npm_tool|connector_tool|model_fetch)\]\][ \t]*$/ { flush(); in_tool = 0; skip = 1; next }
+        # Images, CI actions, npm tools, connector downloads, the model fetch and images built here are pinned here but installed elsewhere.
+        /^\[\[(image|action|npm_tool|connector_tool|model_fetch|built_image)\]\][ \t]*$/ { flush(); in_tool = 0; skip = 1; next }
         skip { next }
         {
             if (!match($0, /^[a-z_0-9]+[ \t]*=[ \t]*/)) fail("unreadable line")
