@@ -321,8 +321,13 @@ class GateUnit:
 
     @property
     def label(self) -> str:
-        """The lane, and the shard when it is one: what job ids and verdicts name."""
-        return f"{self.lane}-{self.shard}" if self.shard else self.lane
+        """The lane, and the shard when it is one: what job ids and verdicts name. A unit running
+        only part of a shard (a builder's selection split by shard) is `focused-<shard>`, so
+        `<lane>-<shard>` names one selection, the whole shard, in every purpose (#303, 20 Dec
+        2026: a builder's "seeding passed" on 175 tests read as the merge gate's 463)."""
+        if not self.shard:
+            return self.lane
+        return f"{self.lane if self.tests == SHARDS.get(self.shard) else 'focused'}-{self.shard}"
 
     def __post_init__(self) -> None:
         if not FULL_COMMIT.fullmatch(self.revision):

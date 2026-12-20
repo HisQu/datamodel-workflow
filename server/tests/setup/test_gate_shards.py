@@ -72,12 +72,13 @@ def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) ->
     library: tuple[str, ...] = plan.SHARDS["library"]
     in_api = tuple(test for test in library if test.startswith("tests/api/"))
     (in_content,) = (test for test in library if test.startswith("tests/content/"))
+    # Whole shards keep the merge gate's names; a shard's part is named a part (#303).
     shards = [
         ("server-api", {"server-tests"}, ("tests/api",)),
         ("server-content", {"server-tests"}, ("tests/content",)),
-        ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS[:1]),
-        ("server-threads", {"server-tests"}, ("tests/threads/a",)),
-        ("server-library", {"server-tests"}, (*in_api, in_content)),
+        ("focused-containers", {"server-tests"}, OWN_CONTAINER_TESTS[:1]),
+        ("focused-threads", {"server-tests"}, ("tests/threads/a",)),
+        ("focused-library", {"server-tests"}, (*in_api, in_content)),
     ]
     assert lanes(units) == (shards if extra else [("focused", {"server-tests"}, selection)])
     ignores = {unit.label: unit.ignores for unit in units if unit.ignores}
