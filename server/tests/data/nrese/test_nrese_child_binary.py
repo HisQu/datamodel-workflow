@@ -31,7 +31,7 @@ pytestmark = [
 def _server(tmp_path: Path, expected_revision: str | None) -> NreseServer:
     assert BINARY is not None
     data = tmp_path / "nrese-data"
-    data.mkdir()
+    data.mkdir(parents=True)
     return NreseServer(
         Path(BINARY),
         expected_revision=expected_revision,
@@ -42,7 +42,6 @@ def _server(tmp_path: Path, expected_revision: str | None) -> NreseServer:
 
 
 async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Path) -> None:
-    # OWL-RS's image builds without NRESE_BUILD_REVISION: see the test below.
     server = _server(tmp_path, expected_revision=None)
     try:
         async with server.client() as client:
@@ -61,19 +60,29 @@ async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Pat
     assert _gone(wrapper)
 
 
-async def test_the_gates_binary_names_no_revision_so_a_pinned_server_refuses_it(
+async def test_a_pinned_server_takes_this_binary_exactly_when_it_names_the_pin(
     tmp_path: Path,
 ) -> None:
-    """The known gap, stated: OWL-RS's image takes no NRESE_BUILD_REVISION, so its binary
-    cannot show it is the pinned build, and a server that pins one refuses it. This fails the
-    day the image passes the revision; then the test above pins it too."""
+    """R3 on the real binary. OWL-RS's image builds without NRESE_BUILD_REVISION, so the
+    exchange lane's binary names no revision and is refused; a binary built with the pin (the
+    fleet's, and the server image's under R2) is taken."""
+    unchecked = _server(tmp_path, expected_revision=None)
+    try:
+        async with unchecked.client() as client:
+            build = await asyncio.to_thread(client.build_id, 10.0)
+    finally:
+        await unchecked.stop()
     pinned = re.search(r'^nrese_commit := "([0-9a-f]{40})"$', JUSTFILE.read_text(), re.MULTILINE)
     assert pinned is not None
-    server = _server(tmp_path, expected_revision=pinned.group(1))
+    server = _server(tmp_path / "pinned", expected_revision=pinned.group(1))
     try:
-        with pytest.raises(DmwError) as refused:
+        if build.split()[-1] == pinned.group(1):
             async with server.client():
                 pass
+        else:
+            with pytest.raises(DmwError) as refused:
+                async with server.client():
+                    pass
+            assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
     finally:
         await server.stop()
-    assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE

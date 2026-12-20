@@ -115,8 +115,8 @@ async def test_the_child_sees_none_of_the_servers_environment(
         await server.stop()
     assert isinstance(names, list)
     assert "DMW_FICTIONAL_SECRET" not in names
-    # What NRESE gets, and what the stand-in's own script and shell add.
-    allowed = {"PATH", "NO_COLOR", "PWD", "FAKE_BUILD_ID", "SHLVL", "_"}
+    # What NRESE gets, and what the stand-in's own script, shell and Python (locale) add.
+    allowed = {"PATH", "NO_COLOR", "PWD", "FAKE_BUILD_ID", "SHLVL", "_", "LC_CTYPE"}
     assert {name for name in names if not name.startswith("NRESE_")} <= allowed
 
 
@@ -216,10 +216,11 @@ asyncio.run(main())
     process = subprocess.Popen(  # noqa: S603 - this test's own Python and code
         [sys.executable, "-c", parent], stdout=subprocess.PIPE, env=os.environ.copy()
     )
-    try:
-        assert process.stdout is not None
-        pid = int(process.stdout.readline())
-    finally:
-        process.kill()  # SIGKILL on POSIX: no stop of the parent runs
-        process.wait(timeout=10)
+    assert process.stdout is not None
+    with process.stdout:
+        try:
+            pid = int(process.stdout.readline())
+        finally:
+            process.kill()  # SIGKILL on POSIX: no stop of the parent runs
+            process.wait(timeout=10)
     assert _gone(pid, seconds=10.0)
