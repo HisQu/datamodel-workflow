@@ -390,7 +390,9 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
 def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
     fleet: ModuleType, tests: tuple[str, ...], *, declared: bool
 ) -> None:
-    (unit,) = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
+    # A selection holding the shipped library's modules runs them apart (selection.LIBRARY_APART).
+    unit, *apart = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
+    assert all(each.shard == "library" for each in apart)
     spec = fleet.job(unit, Path("/c"))
 
     if declared:

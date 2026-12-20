@@ -206,14 +206,30 @@ def candidate_subnet(name: str, attempt: int = 0) -> ipaddress.IPv4Network:
     return list(TEST_SUBNETS.subnets(new_prefix=24))[(start + attempt) % 256]
 
 
+def held_subnets(docker: str) -> list[str]:
+    """Each network on the host with its subnets (SUBNETS_FORMAT), one line each. Another job may
+    remove a listed network before it is inspected (tidy-edges' gate, 20 Dec 2026: "network ...
+    not found"): then each is inspected alone, and one that failed and is no longer listed is
+    skipped; one still listed fails as before."""
+    names = _checked([docker, "network", "ls", "--quiet"]).split()
+    inspect = [docker, "network", "inspect", "--format", SUBNETS_FORMAT]
+    if (shown := _docker([*inspect, *names])).returncode == 0:
+        return shown.stdout.splitlines()
+    lines: list[str] = []
+    for network in names:
+        if (alone := _docker([*inspect, network])).returncode == 0:
+            lines += alone.stdout.splitlines()
+        elif network in _checked([docker, "network", "ls", "--quiet"]).split():
+            _checked([*inspect, network])  # raises with Docker's own reason
+    return lines
+
+
 def free_subnet(docker: str, name: str) -> str:
     """The first of `name`'s SUBNET_ATTEMPTS candidates no network on the host overlaps; the
     networks in the way, named, when none is free."""
-    names = _checked([docker, "network", "ls", "--quiet"]).split()
-    shown = _checked([docker, "network", "inspect", "--format", SUBNETS_FORMAT, *names])
     taken = [
         (held, ipaddress.ip_network(subnet))
-        for held, *subnets in (line.split() for line in shown.splitlines() if line.strip())
+        for held, *subnets in (line.split() for line in held_subnets(docker) if line.strip())
         for subnet in subnets
     ]
     for attempt in range(SUBNET_ATTEMPTS):
