@@ -27,6 +27,8 @@ const LOOK_UP_DEADLINE: Duration = Duration::from_secs(30);
 
 pub struct Connector {
     child: Mutex<Option<CommandChild>>,
+    /// `pair`, while it runs in the connector's place: Quit ends it too (#294).
+    pairing: Mutex<Option<CommandChild>>,
     state: Mutex<TrayState>,
     /// Which process the events belong to: a restarted connector's old events change nothing.
     generation: AtomicU64,
@@ -36,7 +38,7 @@ pub struct Connector {
 
 impl Connector {
     pub fn new() -> Self {
-        Self { child: Mutex::new(None), state: Mutex::new(TrayState::Starting), generation: AtomicU64::new(0), notified: Mutex::new(None) }
+        Self { child: Mutex::new(None), pairing: Mutex::new(None), state: Mutex::new(TrayState::Starting), generation: AtomicU64::new(0), notified: Mutex::new(None) }
     }
 
     pub fn state(&self) -> TrayState {
@@ -149,7 +151,7 @@ fn send(app: &AppHandle, request: &str) -> bool {
 
 /// Asks the connector to stop, which also ends its agents' processes; after a while it is
 /// ended. Then `then` runs.
-pub fn stop_then(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send + 'static) {
+fn stop_then(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send + 'static) {
     let asked = send(app, r#"{"request":"stop"}"#);
     let app = app.clone();
     std::thread::spawn(move || {
@@ -161,10 +163,30 @@ pub fn stop_then(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send + 'static
             waited += step;
         }
         if let Some(child) = connector.child.lock().unwrap().take() {
-            let _ = child.kill();
+            end_with_tree(child);
         }
         then(&app);
     });
+}
+
+/// "Quit DMW Connector" (#294): the connector stops with every program it started, a pairing
+/// under way ends too, and then the tray, with its icon.
+pub fn quit(app: &AppHandle) {
+    stop_then(app, |app| {
+        if let Some(pairing) = app.state::<Connector>().pairing.lock().unwrap().take() {
+            end_with_tree(pairing);
+        }
+        app.exit(0);
+    });
+}
+
+/// Ends a process the tray started and every process it started in turn; elsewhere than on
+/// Windows the process alone, whose own end stops its programs (`boundedEnd`). The tray holds
+/// the child's handle, so its ID can't pass to another program meanwhile.
+fn end_with_tree(child: CommandChild) {
+    if !crate::process_tree::end_tree(child.pid()) {
+        let _ = child.kill();
+    }
 }
 
 /// Before an update: the connector takes no new turn, finishes the running ones and stops; it
@@ -332,9 +354,9 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, tick
                 return start(app);
             }
         };
+        *app.state::<Connector>().pairing.lock().unwrap() = Some(child);
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
-            let _child = child;
             let mut last_line: Option<String> = None;
             while let Some(event) = events.recv().await {
                 match event {
@@ -345,6 +367,10 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, tick
                         }
                     }
                     CommandEvent::Terminated(payload) => {
+                        // Taken already: Quit ended it, and the tray is ending.
+                        if app.state::<Connector>().pairing.lock().unwrap().take().is_none() {
+                            return;
+                        }
                         if payload.code == Some(0) {
                             crate::tray::notify(&app, "This PC is connected", &format!("DMW turns from {server_origin} can now run here."));
                         } else {
