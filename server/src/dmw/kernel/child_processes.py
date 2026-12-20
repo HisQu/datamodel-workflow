@@ -105,6 +105,7 @@ class ChildProcess:
     __slots__ = (
         "_command",
         "_environment",
+        "_exit_watch",
         "_exits",
         "_idle_stop",
         "_idle_timer",
@@ -146,6 +147,7 @@ class ChildProcess:
         self._in_use = 0
         self._idle_timer: asyncio.TimerHandle | None = None
         self._idle_stop: asyncio.Task[None] | None = None
+        self._exit_watch: asyncio.Future[int] | None = None
 
     @property
     def state(self) -> ChildState:
@@ -276,6 +278,10 @@ class ChildProcess:
                 raise unready from error
         self._process = process
         self._started_at = time.monotonic()
+        # Its input closes the moment it exits, not when the owner next looks: a wrapper
+        # killed from outside ends what it started at once.
+        self._exit_watch = asyncio.ensure_future(process.wait())
+        self._exit_watch.add_done_callback(lambda _: _close_input(process))
         self._state = CHILD_STATE_MACHINE.apply(self._state, ChildEvent.STARTED)
         _logger.info(
             "A child process started", extra=log_fields(child=self._name, process_id=process.pid)
