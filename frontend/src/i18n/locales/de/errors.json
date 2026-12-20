@@ -287,7 +287,7 @@
       "message": "Auf dieser Version sind keine Prüfungen gelaufen. Sie kann also nicht zeigen, dass ihr Datenmodell widerspruchsfrei ist, und auch eine Bestätigung übernimmt sie nicht. Prüfen Sie sie erneut und entscheiden Sie dann nach dem, was die Prüfungen finden.",
       "reasons": {
         "checks_failed": {
-          "message": "Die letzte Prüfung dieser Version konnte nicht laufen; die Details nennen den Grund. Sie läuft jetzt erneut: Übernehmen Sie die Änderung, sobald sie fertig ist. Scheitert sie wieder, ist der Prüfdienst womöglich ausgefallen. Sagen Sie dann der Administration Ihrer Installation Bescheid.",
+          "message": "Die letzte Prüfung dieser Version konnte nicht laufen; die Details nennen den Grund. Sie läuft jetzt erneut: Übernehmen Sie die Änderung, sobald die Prüfung fertig ist. Scheitert sie wieder, ist der Prüfdienst womöglich ausgefallen. Sagen Sie dann der Administration Ihrer Installation Bescheid.",
           "title": "Die Prüfungen konnten nicht laufen"
         },
         "checks_running": {

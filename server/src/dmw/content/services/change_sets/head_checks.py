@@ -167,8 +167,11 @@ class HeadCheckFlights:
     def _unawaited_landed(
         self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun]
     ) -> None:
+        """Keep only a failure before the check reached its flight: the flight keeps its own
+        outcome under the head it checked, which a commit landing meanwhile may have moved."""
         self._unawaited.discard(task)
-        self._remember(key, task)
+        if not task.cancelled() and task.exception() is not None and key not in self._failures:
+            self._remember(key, task)
 
     def _remember(self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun]) -> None:
         """Keep why the head's check failed, or forget it once one ran."""

@@ -156,17 +156,20 @@ async def test_a_merge_after_a_failed_check_says_why_and_starts_it_again() -> No
     flights, outcomes = HeadCheckFlights(), asyncio.Queue[DmwError | None]()
     ran: list[CheckRun] = []
 
-    async def check(_change_set_id: ChangeSetId, _start: CheckStart) -> CheckRun:
+    async def run() -> CheckRun:
         failure = await outcomes.get()
         if failure is not None:
             raise failure
         ran.append(_run())
         return ran[-1]
 
+    async def check(change_set_id: ChangeSetId, _start: CheckStart) -> CheckRun:
+        return await flights.join(change_set_id, HEAD, run, None)
+
     async def settled(outcome: DmwError | None) -> None:
         """Hand the started check its outcome, and let it end and be kept."""
         await outcomes.put(outcome)
-        for _ in range(3):
+        for _ in range(5):
             await asyncio.sleep(0)
 
     flights.attach(check)

@@ -548,8 +548,8 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
   does a shapes violation the change set brings that its base did not have
   (`merge_blocked_by_shape_violations`, Q-40 revised 29 Oct); one the base already has does
-  not. A head no check ran on blocks too (`merge_blocked_unchecked`) until it is checked; a
-  merge asked on it starts its checks ([reviews.md](reviews.md)). Other failing or not-runnable checks do not block; the merging curator
+  not. A head no check ran on blocks too (`merge_blocked_unchecked`) until it is checked;
+  a merge asked on it starts its checks ([reviews.md](reviews.md)). Other failing or not-runnable checks do not block; the merging curator
   acknowledges them, and the acknowledgement is recorded with the merge
   ([reviews.md R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
 - The conflict check runs on the same head right after every check run

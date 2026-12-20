@@ -212,11 +212,13 @@ def _unchecked(record: ChangeSetRecord, failure: HeadCheckFailure | None) -> Dmw
             "running now; merge again once they finish.",
             details={**details, "reason": "checks_running"},
         )
+    reason = failure.message.rstrip()
+    reason += "" if reason.endswith((".", "!", "?")) else "."
     return DmwError(
         ErrorCode.MERGE_BLOCKED_UNCHECKED,
-        f"The last check of this head could not run: {failure.message} It is running again "
-        "now; merge again once it finishes. If it keeps failing, the check service may be down: "
-        "tell your installation's administrator.",
+        f"The last check of this head could not run: {reason} It is running again now; merge "
+        "again once it finishes. If it keeps failing, the check service may be down: tell your "
+        "installation's administrator.",
         details={**details, "reason": "checks_failed", "check_failure": failure.code},
     )
 
