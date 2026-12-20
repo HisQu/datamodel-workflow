@@ -354,3 +354,46 @@ def test_a_test_network_steps_past_taken_subnets_and_names_them(
         with pytest.raises(SEARCH.SearchStackError, match=r"dmw-other-0.*dmw-other-7"):
             SEARCH.create_network("docker", stack, {"dmw.owner": "tr256-test"})
         assert created == []
+
+
+# Spec (#303, 20 Dec 2026): another job may remove a network between the listing and the
+# inspect ("network ... not found" failed a gate lane). A network that vanished is skipped and the
+# others' subnets still count; one that fails to inspect while still listed fails as before.
+@pytest.mark.parametrize("second", ["removed", "still listed"])
+def test_a_network_removed_while_subnets_are_read_is_skipped(
+    monkeypatch: pytest.MonkeyPatch, second: str
+) -> None:
+    stack = SEARCH.SearchStack.named("dmw-vanished-test")
+    vanished = second == "removed"
+    held = f"dmw-other {SEARCH.candidate_subnet(stack.network, 0)}"
+    subnets = {"id1": "bridge 172.17.0.0/16", "id3": held}
+    listings = iter(["id1 id2 id3\n", "id1 id3\n" if vanished else "id1 id2 id3\n"])
+    created: list[list[str]] = []
+
+    def docker(
+        argv: list[str], _password: str | None = None, **_options: float
+    ) -> subprocess.CompletedProcess[str]:
+        match argv[1:3]:
+            case ["network", "ls"]:
+                return subprocess.CompletedProcess(argv, 0, next(listings), "")
+            case ["network", "inspect"] if "--format" in argv:
+                names = argv[argv.index("--format") + 2 :]
+                if "id2" in names:
+                    return subprocess.CompletedProcess(argv, 1, "", "network id2 not found")
+                return subprocess.CompletedProcess(
+                    argv, 0, "".join(f"{subnets[name]}\n" for name in names), ""
+                )
+            case ["network", "create"]:
+                created.append(argv)
+        return subprocess.CompletedProcess(argv, 1 if argv[1:3] == ["network", "inspect"] else 0)
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    if vanished:
+        SEARCH.create_network("docker", stack, {"dmw.owner": "vanished-test"})
+        (argv,) = created
+        free = SEARCH.candidate_subnet(stack.network, 1)
+        assert argv[argv.index("--subnet") + 1] == str(free), "id3's subnet still counts"
+    else:
+        with pytest.raises(SEARCH.SearchStackError, match="network id2 not found"):
+            SEARCH.create_network("docker", stack, {"dmw.owner": "vanished-test"})
+        assert created == []
