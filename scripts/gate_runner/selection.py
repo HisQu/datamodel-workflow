@@ -22,11 +22,12 @@ if TYPE_CHECKING:
 FOCUSED_MODULES: Final = 250
 # The shipped library's modules run apart from any focused selection, in the library shard's job
 # and at its measured ask (SHARD_ASKS), as a large selection's do: they peak where the focused
-# lane can't. Of 1,626 focused jobs in the package logs of 15 Nov to 20 Dec 2026, all 20 the fleet
-# ended "killed (signal 15)" had selected 12 to 14 of these modules, and none of the other 1,597;
-# with 12 or more, the measured ones peaked at up to 3.9 GB anonymous of the 4.0 GB limit,
-# against a p90 of 1.8 GB with fewer than 6 (gate-tool-1220, #303). The rest of the selection
-# stays in the focused job (shard "rest" there).
+# lane can't. In the package logs of 15 Nov to 20 Dec 2026, 363 focused jobs (failed ones: a log
+# shows a job's selection only then) show what they selected. All 20 the fleet ended "killed
+# (signal 15)" had 12 to 14 of these modules, and none of the 334 with fewer; jobs that ended
+# with a reading peaked at up to 3.9 GB anonymous of the 4.0 GB limit with 12 or more, 2.9 with
+# 1 to 5, and 2.3 with none (gate-tool-1220, #303). The cost is the library replay
+# (time_limits.py, PRV-156). The rest of the selection stays in the focused job ("rest" here).
 LIBRARY_APART: Final[Mapping[str, tuple[str, ...]]] = {"library": SHARDS["library"], "rest": ()}
 
 
