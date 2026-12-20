@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from . import fleet
-from .avoided_hosts import AVOIDED_HOSTS, NEVER
+from .avoided_hosts import AVOIDED_HOSTS, NEVER, split_avoided
 from .common import GateError
 from .plan import declared_containers
 
@@ -120,10 +120,11 @@ def other_hosts(
     jobs = answer.get("jobs")
     verdicts = jobs[0].get("hosts", []) if isinstance(jobs, list) and jobs else []
     fits = {str(each["host"]) for each in verdicts if each.get("verdict") != NEVER} - {failed_host}
-    if hosts := sorted(fits - AVOIDED_HOSTS.keys()):
+    hosts, held = split_avoided(fits, AVOIDED_HOSTS)
+    if hosts:
         return tuple(hosts)
     message = f"no host but {failed_host} can take this lane's confirming run"
-    for host in sorted(fits & AVOIDED_HOSTS.keys()):
+    for host in held:
         message += f", which DMW avoids on {host} ({AVOIDED_HOSTS[host]})"
     if undeclared:
         message += (
