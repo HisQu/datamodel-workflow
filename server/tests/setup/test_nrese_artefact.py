@@ -160,8 +160,8 @@ def test_building_a_kept_pin_again_removes_nothing_else(artefact: ModuleType, re
 class _Host:
     """A fleet host as `collect` sees it: what it ran, and a binary naming `named` revision."""
 
-    def __init__(self, named: str) -> None:
-        self.named = named
+    def __init__(self, named: str, image: str = "sha256:fictional") -> None:
+        self.named, self.image = named, image
         self.ran: list[list[str]] = []
 
     def run(self, argv: list[str], _cwd: Path, *_args: object, **_kw: object) -> str:
@@ -171,11 +171,10 @@ class _Host:
             return evaluated.get(argv[2], "https://example.invalid/owl-rs.git")
         return f"nrese-server 1.5.0 {self.named}" if argv[1:] == ["--version"] else ""
 
-    @staticmethod
-    def docker_lines(_docker: str, *argv: str, **_kw: object) -> list[str]:
+    def docker_lines(self, _docker: str, *argv: str, **_kw: object) -> list[str]:
         if argv[0] == "cp":
             Path(argv[2]).write_bytes(b"fictional NRESE")
-        return ["sha256:fictional"] if argv[0] in {"image", "create"} else []
+        return [self.image] if argv[0] in {"image", "create"} else []
 
 
 @pytest.mark.parametrize("named", ["the pin", "another revision"])
@@ -199,3 +198,44 @@ def test_the_job_builds_the_pin_itself_and_records_only_a_binary_naming_it(
             artefact.collect(tmp_path)
         assert not (tmp_path / "build.json").exists()
     assert ["nrese-build"] in host.ran  # built, never taken as found
+
+
+def test_a_build_on_another_host_records_the_same_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec (orchestrator, 20 Dec): nothing the archive takes from a build varies by host or by
+    time; two hosts whose images differ in id keep the same files."""
+    artefact = importlib.import_module("nrese_artefact")
+    pin = artefact.pinned_versions.load().built_images["nrese"]
+    monkeypatch.setattr(artefact, "_git", lambda *_arguments: b"Fictional licence\n")
+    monkeypatch.setattr(artefact, "tool", lambda name: name)
+    kept = []
+    for image in ("sha256:one-host", "sha256:another-host"):
+        host = _Host(pin, image)
+        monkeypatch.setattr(artefact, "run", host.run)
+        monkeypatch.setattr(artefact, "docker_lines", host.docker_lines)
+        (tmp_path / image[7:]).mkdir()
+        artefact.collect(tmp_path / image[7:])
+        kept.append({name: (tmp_path / image[7:] / name).read_bytes() for name in artefact.PARTS})
+
+    assert kept[0] == kept[1]
+
+
+def test_a_build_with_other_bytes_than_the_commit_records_is_not_kept(
+    artefact: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec (orchestrator, 20 Dec): the build is refused naming both hashes, and nothing kept."""
+    other = "e" * 64
+    recording = tmp_path / "recording"
+    committed(recording, {"versions.toml": f'{VERSIONS}sha256 = "{other}"\n'})
+    monkeypatch.setattr(artefact, "REPOSITORY_ROOT", recording)
+
+    assert _run(artefact, monkeypatch, _Fleet("done", "whole")) == 1
+
+    built = hashlib.sha256(b"fictional NRESE").hexdigest()
+    assert f"is sha256 {built}; versions.toml at" in (said := capsys.readouterr().err)
+    assert f"records {other}" in said
+    assert not (artefact.ARTEFACTS / PIN).exists()

@@ -8,6 +8,7 @@ import importlib
 import json
 import subprocess
 import tarfile
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -99,11 +100,15 @@ def test_deploy_archive_creates_its_missing_output_folder(
 
 
 PIN: Final = "f" * 40
+RECORDED: Final = hashlib.sha256(b"fictional NRESE").hexdigest()
 
 
-def _nrese_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, str]:
-    """deploy_archive over a fictional commit whose server image installs NRESE at `PIN`, with
-    the artefacts kept under tmp_path; the module and the commit."""
+def _nrese_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recorded: str | None = RECORDED
+) -> tuple[ModuleType, str]:
+    """deploy_archive over a fictional commit whose server image installs NRESE at `PIN`, its
+    binary's sha256 `recorded` beside it, with the artefacts kept under tmp_path; the module and
+    the commit."""
     monkeypatch.syspath_prepend(str(SCRIPTS))
     deploy = importlib.import_module("deploy_archive")
     gta = tmp_path / "gta"
@@ -113,6 +118,7 @@ def _nrese_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Modu
     versions = (
         'python = "3.13"\nimage = []\ntool = []\naction = []\n'
         f'[[built_image]]\nname = "nrese"\ncommit = "{PIN}"\n'
+        + (f'sha256 = "{recorded}"\n' if recorded else "")
     )
     commit = committed(
         checkout,
@@ -183,3 +189,41 @@ def test_an_archive_without_the_pins_nrese_build_is_refused_naming_the_recipe(
     # The command that builds this commit's pin, not HEAD's.
     assert f"just nrese-artefact {commit[:12]}" in capsys.readouterr().err
     assert not list((tmp_path / "dmw" / ".local").glob("*.tar.gz*"))
+
+
+@pytest.mark.parametrize("recorded", [None, "e" * 64])
+def test_an_archive_ships_only_the_nrese_bytes_its_commit_records(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    recorded: str | None,
+) -> None:
+    """Spec (orchestrator, 20 Dec): versions.toml records the binary's sha256 beside the pin, and
+    the archive refuses a build with other bytes, naming both; a whole, unchanged build of the
+    pin is refused all the same."""
+    deploy, commit = _nrese_commit(tmp_path, monkeypatch, recorded)
+    _built(tmp_path / "artefacts" / PIN, PIN)
+
+    assert deploy.main([commit]) == 1
+
+    names = f"{RECORDED}; versions.toml at {commit[:12]} records {recorded}"
+    assert (names if recorded else f"just nrese-artefact {commit[:12]}") in capsys.readouterr().err
+    assert not list((tmp_path / "dmw" / ".local").glob("*.tar.gz*"))
+
+
+def test_a_commit_packs_to_the_same_bytes_on_another_day(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec (orchestrator, 20 Dec): the deploy archive is byte-for-byte reproducible."""
+    deploy, commit = _nrese_commit(tmp_path, monkeypatch)
+    _built(tmp_path / "artefacts" / PIN, PIN)
+    archive = tmp_path / "dmw" / ".local" / f"dmw-{commit[:12]}.tar.gz"
+    assert deploy.main([commit]) == 0
+    first = archive.read_bytes()
+    archive.unlink()
+    later = time.time() + 86_400
+    monkeypatch.setattr(time, "time", lambda: later)
+
+    assert deploy.main([commit]) == 0
+
+    assert archive.read_bytes() == first

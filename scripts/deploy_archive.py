@@ -19,6 +19,7 @@ menu (dmw.api.routes.server_build, F160): the deployed server says which commit 
 from __future__ import annotations
 
 import argparse
+import gzip
 import io
 import json
 import subprocess
@@ -67,7 +68,13 @@ def write_archive(commit: str, output: Path) -> None:
         (mirrored(gta_commit), gta_commit, PREFIX + GTA_FOLDER),
     )
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(output, "w:gz") as archive:
+    # The same bytes on any host and day: gzip records no time and no name, git archive the
+    # commit's time, and the entries written here none.
+    with (
+        output.open("wb") as raw,
+        gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as packed,
+        tarfile.open(fileobj=packed, mode="w") as archive,
+    ):
         for repository, revision, prefix in parts:
             tree = _git(repository, "archive", "--format=tar", f"--prefix={prefix}", revision)
             with tarfile.open(fileobj=io.BytesIO(tree)) as members:
@@ -90,8 +97,15 @@ def _nrese_entries(commit: str) -> list[tuple[str, bytes]]:
     image installs none."""
     if NRESE_CONTEXT not in _git(REPOSITORY_ROOT, "show", f"{commit}:server/Dockerfile").decode():
         return []
-    pins = parse(_git(REPOSITORY_ROOT, "show", f"{commit}:versions.toml").decode()).built_images
-    parts = verified(ARTEFACTS.expanduser() / pins["nrese"], pins["nrese"], of=commit[:12])
+    pins = parse(_git(REPOSITORY_ROOT, "show", f"{commit}:versions.toml").decode())
+    pin, recorded = pins.built_images["nrese"], pins.built_digests.get("nrese")
+    if recorded is None:
+        message = (
+            f"versions.toml at {commit[:12]} records no sha256 beside NRESE's pin {pin[:7]}: "
+            f"run `just nrese-artefact {commit[:12]}` and record the one it prints."
+        )
+        raise GateError(message)
+    parts = verified(ARTEFACTS.expanduser() / pin, pin, recorded, of=commit[:12])
     return [(NRESE_FOLDER + name, content) for name, content in parts.items()]
 
 

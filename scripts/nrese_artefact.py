@@ -116,7 +116,6 @@ def collect(out: Path) -> None:
     # Always: an image under the tag may have been made some other way (by hand, an older
     # recipe); this build of the pin's source points the tag at what it built.
     run([tool("just"), "nrese-build"], REPOSITORY_ROOT)  # within the job's run deadline
-    image_id = docker_lines(docker, "image", "inspect", image, "--format", "{{.Id}}")[0]
     binary = copied_binary(docker, image, out / BINARY, labels={"dmw.nrese-artefact": pin})
     named = run([str(binary), "--version"], REPOSITORY_ROOT, quiet=True).strip()
     if named.split()[-1:] != [pin]:
@@ -134,15 +133,15 @@ def collect(out: Path) -> None:
         "sha256": digest,
         "cpu": _just("nrese_target_cpu"),
         "version": named,
-        "image": image_id,
     }
     text = json.dumps(build, indent=2)  # noqa: TID251 - bare Python, as deploy_archive
     (out / BUILD_FILE).write_text(text + "\n", encoding="utf-8")
 
 
-def verified(folder: Path, pin: str, *, of: str = "HEAD") -> dict[str, bytes]:
+def verified(folder: Path, pin: str, recorded: str | None, *, of: str = "HEAD") -> dict[str, bytes]:
     """Each part of the build of `pin` in `folder`, read once: the whole build, of that pin, its
-    binary the one built; else GateError naming the command that builds it for commit `of`."""
+    binary the one built and, where `of` records one, of that sha256; else GateError naming what
+    works for commit `of`."""
     remedy = f"run `{RECIPE} {of}` (a fleet job, about {ESTIMATE_MINUTES} minutes)"
     if missing := [name for name in PARTS if not (folder / name).is_file()]:
         lacks = ", ".join(missing)
@@ -151,7 +150,7 @@ def verified(folder: Path, pin: str, *, of: str = "HEAD") -> dict[str, bytes]:
     parts = {name: (folder / name).read_bytes() for name in PARTS}
     try:
         build = json.loads(parts[BUILD_FILE])
-        built, recorded = build["commit"], build["sha256"]
+        built, noted = build["commit"], build["sha256"]
         listed = parts[DIGEST_FILE].decode().split()[:1]
     except (ValueError, TypeError, KeyError):
         message = f"The NRESE build record in {folder} cannot be read: {remedy}."
@@ -160,8 +159,14 @@ def verified(folder: Path, pin: str, *, of: str = "HEAD") -> dict[str, bytes]:
         message = f"The NRESE build in {folder} is of {built}, not the pin {pin}: {remedy}."
         raise GateError(message)
     digest = hashlib.sha256(parts[BINARY]).hexdigest()
-    if recorded != digest or listed != [digest]:
+    if noted != digest or listed != [digest]:
         message = f"The NRESE binary in {folder} is not the one built: {remedy}."
+        raise GateError(message)
+    if recorded is not None and digest != recorded:
+        message = (
+            f"The NRESE build in {folder} is sha256 {digest}; versions.toml at {of} records "
+            f"{recorded}. If the pin just moved, record this hash beside it; else do not ship it."
+        )
         raise GateError(message)
     return parts
 
@@ -176,7 +181,8 @@ def submit(revision: str) -> int:
     resolve = [tool("git"), "rev-parse", "--verify", f"{revision}^{{commit}}"]
     commit = run(resolve, REPOSITORY_ROOT, quiet=True).strip()
     shown = run([tool("git"), "show", f"{commit}:versions.toml"], REPOSITORY_ROOT, quiet=True)
-    pin = pinned_versions.parse(shown).built_images["nrese"]
+    pins = pinned_versions.parse(shown)
+    pin, recorded = pins.built_images["nrese"], pins.built_digests.get("nrese")
     ask = LANES["exchange"].ask  # the lane that builds the same image where its host lacks it
     step = ["sh", "-c", fleet.LINUX_STEP, "artefact", "scripts/nrese_artefact.py", "collect"]
     checkout = {"git": REPOSITORY_ROOT.as_posix(), "rev": commit}
@@ -207,13 +213,18 @@ def submit(revision: str) -> int:
     if (state := fleet.wait(cli, job_id, deadline).get("state")) != fleet.DONE:
         _say(f"{job_id} ended {state}: `fleet why {job_id}` says why.")
         return 1
-    kept = _kept(pin, _fetched(cli, job_id, pin, commit))
+    parts = _fetched(cli, job_id, pin, recorded, commit)
+    kept = _kept(pin, parts)
     keep_recent(pin)
+    if recorded is None:
+        _say(f'Record sha256 = "{hashlib.sha256(parts[BINARY]).hexdigest()}" beside the pin.')
     print(kept)  # noqa: T201 - a command's answer
     return 0
 
 
-def _fetched(cli: str, job_id: str, pin: str, commit: str) -> dict[str, bytes]:
+def _fetched(
+    cli: str, job_id: str, pin: str, recorded: str | None, commit: str
+) -> dict[str, bytes]:
     """The job's build of `pin`, fetched and checked."""
     with tempfile.TemporaryDirectory(prefix="dmw-nrese-artefact-") as fetched:
         try:
@@ -224,7 +235,7 @@ def _fetched(cli: str, job_id: str, pin: str, commit: str) -> dict[str, bytes]:
         if answer is None or answer.returncode or found is None:
             message = f"The results of {job_id} could not be fetched: `fleet results {job_id}`."
             raise GateError(message)
-        return verified(found.parent, pin, of=commit[:12])
+        return verified(found.parent, pin, recorded, of=commit[:12])
 
 
 def _kept(pin: str, parts: dict[str, bytes]) -> Path:
