@@ -31,7 +31,7 @@ class PersonsInbox:
     waiting: frozenset[ThreadId]
     """The Runs that wait for the person (`runs_waiting`)."""
     settled: frozenset[ThreadId]
-    """The Runs the person settled, which set aside what they decide (`set_aside`)."""
+    """The Runs the person settled, which set aside what waits in them (`set_aside`)."""
 
 
 def review_run(entry: InboxEntry) -> ThreadId | None:
