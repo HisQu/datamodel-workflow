@@ -115,7 +115,7 @@ class RetiredItem(BaseModel):
 
 
 class ReleasedModuleSeed(BaseModel):
-    """A released ontology the seed loads as one of its ontology modules (J-15 a, PRV-046):
+    """A released ontology the seed loads as one of its ontology modules (J-15 a):
     the DMW library as its core (`process`), the DMW
     project that develops it as its draft (`model`)."""
 

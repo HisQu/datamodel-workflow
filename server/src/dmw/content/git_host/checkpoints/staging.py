@@ -1,5 +1,5 @@
 """A checkpoint's repository, built without copying objects, and its Git bundle (ADR-0042 D3,
-D4; PRV-075).
+D4).
 
 The staging repository borrows the objects of the project's repositories (alternates) and
 writes only the manifest commit of its own. `git update-ref --stdin` then sets every ref in

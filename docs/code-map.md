@@ -19,7 +19,7 @@ Owner: DMW server.
     - **`adapters/`** Adapters of the module's own ports: Argon2id password hashing and the system clock.
     - **`domain/`** The domain of accounts and projects: typed values, records, state machines and the permission rules. Pure: no I/O, no clock, no randomness except token issuing.
     - **`email/`** Outgoing mail of accounts: messages, texts and the background outbox.
-    - **`external_connections/`** External connections (ADR-0035, PRV-030): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
+    - **`external_connections/`** External connections (ADR-0035): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
       - **`github/`** The GitHub App adapter of external connections (ADR-0035 D4): the App's JWT, installation tokens for one repository each, and a person's user tokens.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
       - **`ports/`** Ports for the app records of accounts and projects: named operations with A's domain records in and out. How a store encodes them is its adapter's business (`../*.py` over MongoDB). A uniqueness the store keeps (an email, a first administrator, one group member) comes back as a named outcome, never as the store's own result.
@@ -52,7 +52,7 @@ Owner: DMW server.
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
     - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the data model (a project's ontology modules and catalogues).
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
-      - **`checkpoints/`** A project checkpoint: the project's own Git as one repository, downloaded as a Git bundle (ADR-0042, PRV-075).
+      - **`checkpoints/`** A project checkpoint: the project's own Git as one repository, downloaded as a Git bundle (ADR-0042).
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
       - **`slice/`** The ontology slice for one entry (content D-19): the small, connected part of the model a modelling step needs, with a reason for every term. Method adapted from haiu (HisQu AI Utilities) by Martin Kuric, MIT licence; see carry-over CO-13.
@@ -447,7 +447,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/shared-components.json` | 209 |
 | `scripts/core_boundary_baseline.toml` | 2996 |
 | `scripts/file_size_baseline.toml` | 3 |
-| `scripts/line_length_baseline.toml` | 2557 |
+| `scripts/line_length_baseline.toml` | 2552 |
 | `scripts/one_owner_baseline.toml` | 134 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |

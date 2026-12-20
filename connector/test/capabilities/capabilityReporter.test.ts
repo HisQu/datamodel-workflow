@@ -70,7 +70,7 @@ note = "checked by hand"
     expect(report.agents[0]).toMatchObject({ agent_id: "fake", status: "ready", runtime: "acp" });
   });
 
-  // Spec: D-4 of the connector-setup draft (15 Nov 09:41), identity scope (PRV-099): the
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41), identity scope: the
   // agent's name and version and an observed LLM ID leave the PC only shape-checked; raw values stay local.
   it("reports the agent's identity and observed LLM IDs only shape-checked, keeping the agent listed", async () => {
     const { reporter } = reporterFor("", listed, {});

@@ -1,5 +1,5 @@
 """The update a change set can make to its project's document view when the data model it
-brings removes or renames terms the view names (#283; PRV-154).
+brings removes or renames terms the view names (#283).
 Each renamed term takes its new name and each removed term leaves the list that
 names it, so the merge that refused the view (DV-3) admits it. Offered only where that covers
 every term the merge refuses and the result is still a document view; otherwise a person

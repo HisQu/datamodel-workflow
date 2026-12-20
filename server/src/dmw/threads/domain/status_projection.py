@@ -73,7 +73,7 @@ class ProjectedWait(ThreadsModel):
 
 class ProjectedHumanStep(ThreadsModel):
     """The person step waiting for its answer. It stays open when the Thread leaves its
-    Workflow (W22-D2, PRV-064); a rerun or a switch withdraws it (`superseded_requests`)."""
+    Workflow (W22-D2); a rerun or a switch withdraws it (`superseded_requests`)."""
 
     request_entry: int
     step_key: str

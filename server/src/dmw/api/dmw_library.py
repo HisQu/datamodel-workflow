@@ -221,9 +221,8 @@ async def installation_standing(
     covers the items the change touches, and as their only author needs no second curator.
     The review's merge rules apply to it as to anyone. `None` where the project's rule
     `installation_merges_system_changes` is off (MA-C1, Johannes 2026-10-28: "accepted as
-    default and configurable in permissions"): the change waits for its curators. The DMW
-    library's own project, which only releases change, always merges. Who may merge in a
-    team's project is decided here (PRV-047)."""
+    default and configurable in permissions"): the change waits for its curators (PRV-162). The
+    DMW library's own project, which only releases change, always merges."""
     if (
         project_id != library
         and not (

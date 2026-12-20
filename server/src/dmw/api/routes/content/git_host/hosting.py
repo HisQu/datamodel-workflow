@@ -250,8 +250,8 @@ async def issue_git_token(
 
 
 async def _shared_workspace(workspace_id: str, caller: ContentCaller) -> CollectionId:
-    """The workspace's ID if the caller may change the shared workspace (PRV-016:
-    contributors, as for any change to project content)."""
+    """The workspace's ID if the caller may change the shared workspace:
+    contributors, as for any change to project content."""
     record = await caller.content.hosting.describe(CollectionId.parse(workspace_id))
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
     return record.collection_id

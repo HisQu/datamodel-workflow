@@ -1,5 +1,5 @@
 """The core of a pinned closure: the DMW process ontology one content version uses (AR-04;
-M-3, M-4, F73; PRV-050). Pure.
+M-3, M-4, F73). Pure.
 
 A closure module that is a version of the DMW process ontology is the closure's core: it
 types the ontology's own IRI `owl:Ontology` (`is_process_ontology`), as the DMW project's

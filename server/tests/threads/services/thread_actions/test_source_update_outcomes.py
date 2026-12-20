@@ -1,6 +1,6 @@
 """A source update whose work can never go on settles once and leaves the sweep; one that can
-still end well keeps waiting (M3-1). Removing an update's Run withdraws its request, PRV-101
- (the orchestrator's decision of 16 Nov).
+still end well keeps waiting (M3-1). Removing an update's Run withdraws its request
+(the orchestrator's decision of 16 Nov).
 
 All Git content, documents, identities and database records are fictional.
 """

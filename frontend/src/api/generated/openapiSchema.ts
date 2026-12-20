@@ -1894,7 +1894,7 @@ export interface paths {
         put?: never;
         /**
          * Fold competency questions at the reviewed head into one kept question
-         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. PRV-085.
+         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again.
          */
         post: operations["fold_questions_api_content_change_sets__change_set_id__folds_post"];
         delete?: never;
@@ -2209,7 +2209,7 @@ export interface paths {
         put?: never;
         /**
          * Carry forward every undecided unchanged or moved anchor
-         * @description The one bulk curator decision; PRV-008.
+         * @description The one bulk curator decision.
          */
         post: operations["carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post"];
         delete?: never;
@@ -2229,7 +2229,7 @@ export interface paths {
         put?: never;
         /**
          * Record a curator's decisions on the merged import's impact
-         * @description Curators decide; PRV-008.
+         * @description Curators decide.
          */
         post: operations["decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post"];
         delete?: never;
@@ -7585,7 +7585,7 @@ export interface components {
          * BulkMark
          * @description One decision a curator gave several results together (#100): each result's own
          *     decision carries it, so the group is told apart from single decisions, also after a
-         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; PRV-104.
+         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov.
          *     Read since the skip record's first cut, before any
          *     server writes it, so a rollback to that cut still reads it.
          */
@@ -7951,7 +7951,7 @@ export interface components {
         /**
          * CarriedOutput
          * @description An output a step of the Workflow the Thread left made, which a switch carries into an
-         *     input of the Workflow it starts (F126; ADR-0040, PRV-054).
+         *     input of the Workflow it starts (F126; ADR-0040).
          */
         CarriedOutput: {
             /**
@@ -7979,7 +7979,7 @@ export interface components {
          * CarryCopiesBody
          * @description A Workflow's edit with the copies made while editing it: each takes every placement of
          *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
-         *     (WD-1+3 D-8b, PRV-068). The Workflow editor sends it;
+         *     (WD-1+3 D-8b). The Workflow editor sends it;
          *     agents derive within a Workflow instead, so their tool doesn't offer it.
          */
         CarryCopiesBody: {
@@ -9241,7 +9241,7 @@ export interface components {
              * @description Every tool switched off on it, replacing the list: no version of these runs there. Left out: unchanged.
              */
             switched_off_tools?: components["schemas"]["SwitchedOffToolBody"][] | null;
-            /** @description Its tool approval setting (PRV-092). Left out: unchanged. */
+            /** @description Its tool approval setting. Left out: unchanged. */
             tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
         };
         /**
@@ -11587,7 +11587,7 @@ export interface components {
         };
         /**
          * FoldedQuestion
-         * @description A question a curator folded into the one that records it (D6 fold, PRV-085):
+         * @description A question a curator folded into the one that records it (D6 fold):
          *     its words and where it was imported from, so a CQ
          *     Manager re-import doesn't bring it back. Its versions stay in the content history.
          */
@@ -12844,7 +12844,7 @@ export interface components {
             creator_curates: boolean;
             /**
              * Deleted Project Restore Days
-             * @description How many days an administrator can restore a deleted project before it may be purged (F121, PRV-057).
+             * @description How many days an administrator can restore a deleted project before it may be purged (F121).
              */
             deleted_project_restore_days: number;
             /**
@@ -12854,7 +12854,7 @@ export interface components {
             member_project_limit: number | null;
             /**
              * New Account Groups
-             * @description The IDs of the installation groups every new account joins when it first becomes active (F133, PRV-065).
+             * @description The IDs of the installation groups every new account joins when it first becomes active (F133).
              */
             new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
@@ -16534,7 +16534,7 @@ export interface components {
         ProjectRulesBody: {
             /**
              * Installation Merges System Changes
-             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, PRV-048).
+             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1).
              */
             installation_merges_system_changes: boolean;
             /**
@@ -16626,7 +16626,7 @@ export interface components {
         /**
          * ProjectedHumanStep
          * @description The person step waiting for its answer. It stays open when the Thread leaves its
-         *     Workflow (W22-D2, PRV-064); a rerun or a switch withdraws it (`superseded_requests`).
+         *     Workflow (W22-D2); a rerun or a switch withdraws it (`superseded_requests`).
          */
         ProjectedHumanStep: {
             /** @description Who may answer it (W-22 slice 1). */
@@ -19745,7 +19745,7 @@ export interface components {
          * @description What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
          *     input threads and autoamtically have it just settled by rejecting without giving areason";
          *     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
-         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, PRV-150).
+         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec).
          * @enum {string}
          */
         SettleWaiting: "end" | "keep_waiting";
@@ -20562,7 +20562,7 @@ export interface components {
          * StepRefusal
          * @description Module C's refusal, served by B's review decisions, which a Run's step answers
          *     (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
-         *     may not import C; PRV-072.
+         *     may not import C.
          * @enum {string}
          */
         StepRefusal: "step_not_answerable";
@@ -21671,7 +21671,7 @@ export interface components {
              * Stop Before Agent Steps
              * @description "Stop before agent steps": an agent step that would start by itself waits until a
              *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
-             *     design proposal, section 0.8; PRV-081). Tool and person
+             *     design proposal, section 0.8). Tool and person
              *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
              * @default false
              */
@@ -21873,7 +21873,7 @@ export interface components {
         /**
          * ToolApprovalMode
          * @description Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
-         *     the web app (Johannes, 3 Nov 18:47). PRV-092.
+         *     the web app (Johannes, 3 Nov 18:47).
          * @enum {string}
          */
         ToolApprovalMode: "automatic" | "ask_in_app";

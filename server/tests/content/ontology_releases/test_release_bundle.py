@@ -1,4 +1,4 @@
-"""Spec: F36 (PRV-144): a release also writes what a reuser
+"""Spec: F36: a release also writes what a reuser
 outside DMW needs, laid out by its own publication target: each process question as a plain
 SPARQL file, each example graph as Turtle, a catalogue that maps the release's own import IRIs
 to its files, relative to the catalogue, and a README that names every import and says which

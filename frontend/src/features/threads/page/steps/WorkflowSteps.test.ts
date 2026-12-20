@@ -283,7 +283,7 @@ it("shows a decided outcome on a run that goes on, and no open one", async () =>
   expect(container.textContent).not.toContain("threads.workflow.outcome");
 });
 
-// Spec: O4 of the workflow design proposal, section 0.8 (PRV-081): the Run's
+// Spec: O4 of the workflow design proposal, section 0.8: the Run's
 // "Stop before agent steps" is a switch in its steps, which the host flips; it changes that one setting of the Run.
 it("lets the host switch Stop before agent steps, changing that one setting of the Run", async () => {
   const settings = { route: null, stop_before_agent_steps: false, permission_profile: "dmw_tools_only" } as unknown as ThreadOverview["settings"];

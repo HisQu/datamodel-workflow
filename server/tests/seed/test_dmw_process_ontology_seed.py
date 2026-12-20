@@ -1,4 +1,4 @@
-"""DMW's own ontologies, developed and checked in DMW (J-15 a, V16, F73, D-08; PRV-046).
+"""DMW's own ontologies, developed and checked in DMW (J-15 a, V16, F73, D-08).
 
 The server ships each released ontology unchanged, checked by digest. The DMW library loads
 the process ontology as its core (`graph: process`) and the DMW terms beside it; the project

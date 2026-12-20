@@ -10,7 +10,7 @@ import TermsPage from "./TermsPage";
  * Spec: REV-07 (review of 10 Nov); IM-DATA-MODEL, F77 "a real empty state when a project has no data model";
  * IM-THREAD O5, a person who meets a dead end has a way on. A new project has no model version at all: its Data
  * model page offers the project's New Run, as a version without a module of its own does (the orchestrator,
- * 10 Nov, PRV-095). Fictional data only.
+ * 10 Nov). Fictional data only.
  */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));

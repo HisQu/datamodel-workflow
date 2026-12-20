@@ -335,7 +335,7 @@ class ResultAcceptances:
         counts, a review of a review included. Once each was skipped or deferred ("review
         at the end"), the acceptance step reviews it: a vita's
         part its batch left to the vita review (E4), and any result whose review a batch
-        deferred (ADR-0047, D3, PRV-096).
+        deferred (ADR-0047, D3).
         Every acceptance step, a run started by hand included, decides through
         this."""
         generation = record.facts.generation

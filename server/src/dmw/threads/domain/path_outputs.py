@@ -6,7 +6,7 @@ step 2, W-11, F126).
 - **Made by:** each output names the step version its request ran.
 - **Results by entry:** each structured result by its output entry and, for an agent turn,
   by the turn's result entry too: what a fork at that entry binds as `@fork_point`.
-- **Earlier and carried** (F126; ADR-0040, PRV-054): a
+- **Earlier and carried** (F126; ADR-0040): a
   switch to another Workflow moves the left one's outputs aside (`workflow_switch`), and
   the outputs it names fill the new one's inputs.
 """

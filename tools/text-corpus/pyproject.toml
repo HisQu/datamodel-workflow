@@ -102,8 +102,8 @@ filterwarnings = ["error"]
 
 # ---------------------------------------------------------------- import-linter
 # The tool imports only the server's public surfaces: module roots, dmw.content and
-# dmw.content.public.*, and the kernel (code-structure-2026-10-25 owner question 3, option a;
-# PRV-020). Each exception below says why the tool needs it.
+# dmw.content.public.*, and the kernel (code-structure-2026-10-25 owner question 3, option a).
+# Each exception below says why the tool needs it.
 #
 #   uv run --project ../../server lint-imports --no-cache
 

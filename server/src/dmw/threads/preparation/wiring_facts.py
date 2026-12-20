@@ -166,7 +166,7 @@ def planned_waits(
     the agent and tool steps a required input of which only a passed-over review's hand-on
     fills: they do not start by themselves, but wait to be run as an `on_request` step does,
     so no work starts on a value nobody reviewed (#100 cut 1b, the orchestrator's decision
-    of 19 Nov 18:23; PRV-105)."""
+    of 19 Nov 18:23)."""
     plans = planner.plans(_planned_facts(view, retried))
     asks = MappingProxyType(
         {
@@ -192,8 +192,8 @@ def needed_by_later_steps(
     planner: WorkflowPlanner, view: PathView, retried: RetriedValues
 ) -> NeededSteps:
     """The later inputs only each step's output fills, as module B plans them with what has
-    run (`needed_steps`): what a person may not skip (ADR-0047, D1;
-    PRV-096)."""
+    run (`needed_steps`): what a person may not skip (ADR-0047,
+    D1)."""
     return needed_steps(planner.flat, planner.plans, _planned_facts(view, retried))
 
 

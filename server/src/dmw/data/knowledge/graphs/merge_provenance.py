@@ -1,4 +1,4 @@
-"""The provenance graph of a change set's merge (K-3, extended; PRV-135),
+"""The provenance graph of a change set's merge (K-3, extended),
 in a named graph of its own, as a pure function of the facts and the IRI base.
 
 The merge is a `prov:Activity` and `dmwp:Merge` (keeping `dcterms:type dmwt:Merge` as the

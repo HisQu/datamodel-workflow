@@ -126,8 +126,7 @@ class ContentModule:
     instance_data: InstanceDataService
     """The gate of an extraction's instance data: model terms and shapes (K-9)."""
     data_model_readiness: DataModelReadinessService
-    """Whether a merged data model version is ready for its reviewed examples (I-216,
-    PRV-106)."""
+    """Whether a merged data model version is ready for its reviewed examples (I-216)."""
     term_alignments: TermAlignmentService
     reference_vocabularies: ReferenceVocabularyService
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
@@ -177,4 +176,4 @@ class ContentModule:
     mirror_jobs: MirrorJobs
     """The fetch jobs of the sources that follow an upstream, run by the mirror loop."""
     checkpoints: ProjectCheckpoints
-    """The project's own Git as one Git bundle to download (F6; ADR-0042, PRV-075)."""
+    """The project's own Git as one Git bundle to download (F6; ADR-0042)."""

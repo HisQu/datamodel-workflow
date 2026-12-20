@@ -34,7 +34,7 @@ class WaitingWork:
 
 def runs_waiting(work: Iterable[WaitingWork]) -> frozenset[ThreadId]:
     """The Runs that wait for the person: each item's deciding Run and the Runs it was made
-    in. Each shows the person its `waited_on_status` and stays in their Active list (the
+    in (PRV-166). Each shows the person its `waited_on_status` and stays in their Active list (the
     orchestrator, 5 Nov 08:32 and 08:49: an item whose Run is listed is that Run's row)."""
     return frozenset(
         run
@@ -51,7 +51,7 @@ def set_aside(item: WaitingWork, settled: Collection[ThreadId]) -> bool:
     leaves their count and needs no row of its own, until a new request of that Run brings
     the Run back (the orchestrator's decision of 1 Dec, on Johannes's 13:15 words: "not being
     able to settle them clutters the left sidebar"). Only the deciding Run sets an item aside:
-    a Run it was only made in decides nothing of it."""
+    a Run it was only made in decides nothing of it (PRV-166)."""
     return item.deciding_run is not None and item.deciding_run in settled
 
 

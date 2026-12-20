@@ -1,4 +1,4 @@
-"""What a pinned item takes from its upstream file, by the item's kind (M6; PRV-128;
+"""What a pinned item takes from its upstream file, by the item's kind (M6;
 the pins are `upstream_modules.py`'s).
 
 A pin binds one upstream file to one item. The file replaces the part of the item that holds
@@ -12,7 +12,7 @@ it, and the rest of the item stays as the project wrote it:
 - a derivation rule: the file is its SPARQL (checks.md DR-1);
 - a skill: the file is an Agent Skills `SKILL.md`, whose frontmatter gives the skill's name
   and description and whose body its instructions (`read_skill_file`); its bundled files
-  stay as the project bound them (PRV-132).
+  stay as the project bound them.
 
 An item of any other kind takes no file. Pure.
 """

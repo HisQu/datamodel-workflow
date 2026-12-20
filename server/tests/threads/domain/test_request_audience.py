@@ -1,7 +1,7 @@
 """Spec: W-22 landing 3, slice 1 (the product lead's brief of 31 Oct): every wait names who can
 act. A person step's request is for the one its response kind names, whoever hosts, or else for
 whoever may write: the host of a saved Run, anyone in a live one. Leaving the Workflow keeps the
-request open (W22-D2, PRV-064), and the Run says so. The answer path decides by this rule."""
+request open (W22-D2), and the Run says so. The answer path decides by this rule."""
 
 from __future__ import annotations
 

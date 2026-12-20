@@ -134,7 +134,7 @@ class RepositoryLeases:
         self, *, person: UserId, project_id: ProjectId, remote: str
     ) -> RepositoryLease | None:
         """A credential from `person`'s own connection for one read of the private
-        repository `remote` for `project_id`, with nothing stored (open work E3; PRV-114).
+        repository `remote` for `project_id`, with nothing stored (open work E3).
         The checks are a binding's: the person may
         manage the project's curators, their connection is active and sees the repository,
         and an installation of DMW's App covers it. `None` when no provider knows the

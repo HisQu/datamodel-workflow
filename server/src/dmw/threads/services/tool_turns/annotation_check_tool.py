@@ -1,7 +1,7 @@
 """Runs `builtin:check_annotations@1`, step 3 of Annotation mode (workflow-design-proposal.md
 0.4): the annotation set its input holds, checked by the validator every submission passes
 (`output_checks.human.annotation_set_problems`, W-6), as a `check_report`. It reads only, so
-it is run again after a stop. Overlapping spans pass (0.8 O2, PRV-080)."""
+it is run again after a stop. Overlapping spans pass (0.8 O2)."""
 
 from __future__ import annotations
 

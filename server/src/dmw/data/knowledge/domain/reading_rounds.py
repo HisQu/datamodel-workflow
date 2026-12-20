@@ -9,7 +9,7 @@ the results: they never move a result's curation state and enter no graph.
 The pattern is change-set review marks' (`dmw.content.reviews.marks`, CU-5): one record per
 subject, person and unit, carrying the unit's digest; it counts while the digest is the
 unit's. Here the unit is a statement and its digest that of its recorded facts, so a changed
-statement is a new item, unjudged. PRV-138.
+statement is a new item, unjudged.
 """
 
 from __future__ import annotations
@@ -135,7 +135,7 @@ class ReadingRound(KnowledgeModel):
     slot_types: LabelChoice
     blind: bool
     """Annotators see only their own verdicts until it closes; the round's own choice,
-    default on (PRV-138: a project-wide rule is not built)."""
+    default on; there is no project-wide rule."""
     state: RoundState
     opened_at: datetime
     closed_at: datetime | None = None

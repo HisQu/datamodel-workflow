@@ -1,5 +1,5 @@
 """The project's checkpoint: its own Git as one Git bundle (requirements §11, F6; Johannes,
-2 Nov: "Download only"; ADR-0042, PRV-075).
+2 Nov: "Download only"; ADR-0042).
 
 Whoever may clone the project's repositories (`read_repository`) may download it: it holds
 nothing that cloning each repository does not give. No `from __future__ import annotations`:

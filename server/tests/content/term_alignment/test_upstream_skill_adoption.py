@@ -1,6 +1,6 @@
 """A project adopts an upstream Agent Skills folder at one commit as a pinned skill, and the
 import that follows its other pins proposes the next upstream change to the skill or a
-reference (M6, PRV-132; J-XD2, Johannes 3 Dec: "use xdstack now").
+reference (M6; J-XD2, Johannes 3 Dec: "use xdstack now").
 All data is fictional; the upstream is a local repository."""
 
 from __future__ import annotations

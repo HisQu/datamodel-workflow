@@ -172,7 +172,7 @@ def test_a_release_2_project_moves_in_one_system_change(client: TestClient) -> N
 def test_the_move_skips_a_proposal_not_ready_and_moves_the_others(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: quality lead S4's fix-1 decision (1 Nov, PRV-073): a change set whose
+    """Spec: quality lead S4's fix-1 decision (1 Nov): a change set whose
     proposal isn't ready takes no commit but its own first write, so the move leaves it to
     its own retry and still moves the open change sets opened before and after it."""
     api = DmwApiClient(TestClientTransport(client))

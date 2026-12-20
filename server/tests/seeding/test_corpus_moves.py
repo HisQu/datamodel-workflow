@@ -1,6 +1,6 @@
 """Spec (#201; Q-30, Q-115 (b)): a seed load moves an existing corpus to another source
 commit only through a reviewed corpus change set, keyed by the move, and touches nothing
-else; PRV-117."""
+else."""
 
 from __future__ import annotations
 

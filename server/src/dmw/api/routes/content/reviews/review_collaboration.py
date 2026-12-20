@@ -6,7 +6,6 @@ needs `comment`, and the person asked must be a project member; a request grants
 Only the person asked declines a request, and only the asker withdraws it. Marking units
 OK in bulk needs `review_change` on an item of every unit; keeping proposals in bulk edits
 the change set's record of them, so it needs `propose_change`, as resolving one does.
-These who-may rules are PRV-014.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """

@@ -1,4 +1,4 @@
-"""Spec: #100 cut 1b (the orchestrator, 19 Nov 18:19 and 18:23; ADR-0047 D3, D4; PRV-096).
+"""Spec: #100 cut 1b (the orchestrator, 19 Nov 18:19 and 18:23; ADR-0047 D3, D4).
 A review that is passed over hands on what it reviewed as
 its `result`, unreviewed: a later step that reads the review's result has its input, and
 acceptance still takes the review up, so no step needs the review. An agent or tool step only

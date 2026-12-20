@@ -8,7 +8,7 @@ import { useThreadContext } from "../threadPageContext";
 import { actionDecision, actionOffer, asDecision } from "../viewerActions";
 
 /**
- * "Stop before agent steps" (O4 of the workflow design proposal, section 0.8; PRV-081):
+ * "Stop before agent steps" (O4 of the workflow design proposal, section 0.8):
  * while it is on, an agent step that would start by itself waits for Run, with what it will
  * send open to review (F148). It is one of the Run's settings, which module C lets the host change; a Workflow not
  * yet proven starts its Runs with it on. Shown only where the viewer is offered the change.

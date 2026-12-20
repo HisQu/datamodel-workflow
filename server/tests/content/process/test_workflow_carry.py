@@ -1,4 +1,4 @@
-"""Copies made while a Workflow is edited are carried through its tree (WD-1+3 D-8b, PRV-068).
+"""Copies made while a Workflow is edited are carried through its tree (WD-1+3 D-8b).
 The editor's drawer saves a copy of a step the Workflow
 runs; the Workflow's save sends its draft with the {source → copy} pairs. Module B moves every
 placement of each source in the draft's tree to its copy, children first, as a derivation does:

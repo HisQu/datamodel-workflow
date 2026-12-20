@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import { releaseVersionOf } from "../../src/protocol/identifiers.js";
 
-// Spec: D-4 of the connector-setup draft (15 Nov 09:41), scope as the orchestrator set it on 15 Nov (PRV-099):
+// Spec: D-4 of the connector-setup draft (15 Nov 09:41), scope as the orchestrator set it on 15 Nov:
 // a version leaves the PC only as a release version, the numeric core with at most a short
 // pre-release or build part of the forms real programs print, so no long token rides along after "-" or "+".
 it.each([

@@ -1,5 +1,5 @@
 """A shapes finding about a term an upstream owner brings in this change is theirs (package
-ontology-imports, the orchestrator's decision 2(a) of 10 Dec, PRV-146):
+ontology-imports, the orchestrator's decision 2(a) of 10 Dec):
 listed apart, never counted as introduced. The pure comparison; fictional IRIs
 only."""
 

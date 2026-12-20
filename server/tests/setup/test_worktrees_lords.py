@@ -7,19 +7,23 @@ guards: test_worktrees.py."""
 from __future__ import annotations
 
 import importlib
+import inspect
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import EXPIRES, FakeLords, expire, git, made
+from tests.setup.worktree_support import EXPIRES, FakeLords, expire, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
 
 LORDS = importlib.import_module("worktree_lords")
+GUARDS = importlib.import_module("worktree_guards")
 
 
 def lords_copy(tree: Path, shared: Path, name: str) -> None:
@@ -132,6 +136,159 @@ def test_a_dry_run_asks_lords_without_apply_and_sets_aside_what_it_would_take_ba
 
     assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
     assert (tree / name).exists()
+
+
+SKILLS = (".claude/skills/one", ".claude/skills/two")
+"""Lords' skill copies, inside a folder git ignores whole, as DMW's .gitignore has `/.claude/`."""
+
+
+def lords_skills(tree: Path, shared: Path) -> FakeLords:
+    """Lords' skills in `.claude/`, which git names as one ignored folder, and a Lords that would
+    take back each skill folder whole."""
+    common = Path(git(shared, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+    (common / "info").mkdir(exist_ok=True)
+    (common / "info" / "exclude").write_text("/.claude/\n", encoding="utf-8")
+    for skill in SKILLS:
+        (tree / skill).mkdir(parents=True)
+        (tree / skill / "SKILL.md").write_text("fictional\n", encoding="utf-8")
+    return FakeLords(planned=tuple((skill, "remove") for skill in SKILLS))
+
+
+# Spec: the orchestrator's brief (20 Dec 2026): a merged, clean tree whose only leftovers are
+# Lords' copies retires in one command, also where git names the folder holding them whole
+# (`.claude`) and Lords names each copy inside it (`.claude/skills/<skill>`), and where Lords leaves
+# the emptied folders behind, which git still names; its purge removes them with the tree.
+def test_retire_moves_a_tree_whose_ignored_folder_holds_only_lords_copies(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    lords = lords_skills(tree, shared)
+    monkeypatch.setattr(LORDS, "capture", lords)
+
+    worktrees.retire(shared, "pkg", act=True)
+
+    asked = ["uninstall", "--repo", "v2", "--place", tree]
+    assert lords.calls == [[*asked, "--json"], [*asked, "--apply", "--json"]]
+    retired = shared.parent / ".local" / "wt-retired" / "pkg"
+    assert (retired / "notes.txt").is_file()
+    assert not (retired / SKILLS[0]).exists()
+
+    worktrees.purge(shared, 0, act=True)  # with the empty folders Lords left in it
+
+    assert not retired.exists()
+
+
+def link_beside_the_skills(tree: Path, elsewhere: Path) -> str:
+    link(elsewhere, tree / ".claude" / "elsewhere")
+    return ".claude/elsewhere"
+
+
+def own_settings(tree: Path, _elsewhere: Path) -> str:
+    (tree / ".claude" / "settings.local.json").write_text("{}\n", encoding="utf-8")
+    return ".claude/settings.local.json"
+
+
+def files_in_another_folder(tree: Path, _elsewhere: Path) -> str:
+    (tree / ".claude" / "other" / "deeper").mkdir(parents=True)
+    (tree / ".claude" / "other" / "deeper" / "x.txt").write_text("a draft\n", encoding="utf-8")
+    return ".claude/other"
+
+
+def trailing_dot_twin(tree: Path, _elsewhere: Path) -> str:
+    """A folder with a file in it that Windows, trimming the dot, would read as the skills folder
+    Lords empties (review r1 S1; a fix check found a file twin passes without the fix)."""
+    twin = GUARDS.long_path(tree / ".claude" / "skills.")
+    twin.mkdir()
+    (twin / "kept.txt").write_text("not Lords'\n", encoding="utf-8")
+    return ".claude/skills."
+
+
+def note_among_the_skills(tree: Path, _elsewhere: Path) -> str:
+    (tree / ".claude" / "skills" / "notes.md").write_text("a note\n", encoding="utf-8")
+    return ".claude/skills/notes.md"
+
+
+# Spec: the same brief: anything else in that folder is not Lords' to take back, so the retire
+# refuses and names it, by its highest folder that holds none of Lords' copies, a link by its
+# own path without following it; Lords is asked only its dry run, and its copies and the tree
+# stay.
+@pytest.mark.parametrize(
+    "other",
+    [
+        own_settings,
+        note_among_the_skills,
+        files_in_another_folder,
+        trailing_dot_twin,
+        link_beside_the_skills,
+    ],
+)
+def test_what_else_sits_in_a_folder_with_lords_copies_keeps_the_tree(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    other: Callable[[Path, Path], str],
+) -> None:
+    tree = made(worktrees, shared)
+    lords = lords_skills(tree, shared)
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "elsewhere" / "kept.txt").write_text("not the package's\n", encoding="utf-8")
+    named = other(tree, tmp_path / "elsewhere")
+    monkeypatch.setattr(LORDS, "capture", lords)
+
+    with pytest.raises(worktrees.Refused, match=r"outside build folders:\s+(\S+)\n") as refusal:
+        worktrees.retire(shared, "pkg", act=True)
+
+    assert refusal.value.args[0].split("\n")[1].strip() == named
+    assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
+    assert (tree / SKILLS[0] / "SKILL.md").is_file()
+    assert (tmp_path / "elsewhere" / "kept.txt").is_file()
+    if GUARDS.long_path(twin := tree / ".claude" / "skills.").exists():
+        worktrees.remove(twin)  # tmp_path's own cleanup trips on a name with a trailing dot
+
+
+# Spec: the orchestrator (20 Dec 2026): `.claude/settings.local.json`, the stray a person most
+# likely meets, can hold their own settings, so no retire removes it and its refusal says to move
+# or delete it by hand: beside Lords' copies, or in a `.claude` named whole when Lords takes back
+# nothing there.
+@pytest.mark.parametrize("lords_takes_back", [True, False])
+def test_a_persons_local_settings_stay_and_the_refusal_says_what_to_do(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    lords_takes_back: bool,  # noqa: FBT001 - a parameter
+) -> None:
+    tree = made(worktrees, shared)
+    lords = lords_skills(tree, shared)
+    settings = tree / ".claude" / "settings.local.json"
+    settings.write_text('{"theme": "a person\'s own"}\n', encoding="utf-8")
+    monkeypatch.setattr(LORDS, "capture", lords if lords_takes_back else FakeLords())
+
+    with pytest.raises(worktrees.Refused, match=r"settings\.local\.json can hold(.|\n)*by hand"):
+        worktrees.retire(shared, "pkg", act=True)
+
+    assert settings.is_file()
+
+
+# Spec: review r1 S2 (20 Dec 2026): the walk of an ignored folder takes no frame per level, so a
+# folder deeper than the recursion limit allows is named, not a RecursionError that stops a whole
+# purge. The limit is lowered for the walk, so the folder can stay shallow.
+def test_a_folder_deeper_than_the_recursion_limit_allows_is_walked(tmp_path: Path) -> None:
+    depth = 120
+    deep = GUARDS.long_path(tmp_path / ".claude" / Path(*["d"] * depth))
+    deep.mkdir(parents=True)
+    (deep / "x.txt").write_text("a draft\n", encoding="utf-8")
+    limit = sys.getrecursionlimit()
+    sys.setrecursionlimit(len(inspect.stack(0)) + depth // 2)
+    try:
+        named = GUARDS.beyond_set_aside(
+            tmp_path, Path(".claude"), frozenset({Path(".claude/skills/one")})
+        )
+    finally:
+        sys.setrecursionlimit(limit)
+        shutil.rmtree(GUARDS.long_path(tmp_path / ".claude"))
+
+    assert named == [".claude/d"]
 
 
 def draft_in_the_tree(tree: Path) -> None:

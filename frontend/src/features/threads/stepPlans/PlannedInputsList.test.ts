@@ -105,7 +105,7 @@ it("picks an item of either accepted kind in the library, with no text field bes
   expect(fieldsIn("orText")).toBe(1);
 });
 
-// Spec: #209 3.5 (PRV-098): a card the Run fills itself says its label, its need and "From this Run",
+// Spec: #209 3.5: a card the Run fills itself says its label, its need and "From this Run",
 // without the type words a person filling it would need.
 it("leaves the type words off a card the Run fills itself", () => {
   const subject: PlannedInput = {

@@ -46,8 +46,8 @@ export function toolRunSpecificationOf(turn: ToolRunStart, configuration: Connec
 }
 
 /**
- * As many threads as the step has cores (#207's last box; slice 9 of the connector-setup draft,
- * PRV-100): this PC's cores, as the system offers them to the
+ * As many threads as the step has cores (#207's last box; slice 9 of the connector-setup draft):
+ * this PC's cores, as the system offers them to the
  * connector, shared among the tool runs it allows at once, so runs side by side don't start more
  * threads than there are cores. A numeric library otherwise starts one per core in every run.
  */

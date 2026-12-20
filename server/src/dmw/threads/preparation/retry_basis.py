@@ -1,5 +1,5 @@
 """What a failed step's Try again runs with (#230/#231 review R2-03, R2-04, R2-07; the
-orchestrator's brief of 25 Nov; PRV-111): the values its
+orchestrator's brief of 25 Nov): the values its
 failed attempt ran with, read back from that attempt's request entry, by step input name.
 Planning and execution read this one basis (`LoadedThread.retried`). Nothing new is stored.
 Pure."""
