@@ -1,4 +1,4 @@
-"""A batch's results waiting at their acceptance steps, decided together (#100, #180; PRV-104):
+"""A batch's results waiting at their acceptance steps, decided together (#100, #180):
 one curator's answer, given to each chosen item's own
 acceptance step and marked with one `BulkMark` (the orchestrator's decision of 19 Nov, on
 Johannes's delegation of 15:27). Each answer is the step's own

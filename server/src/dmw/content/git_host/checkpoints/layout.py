@@ -1,4 +1,4 @@
-"""The layout of a project checkpoint, `dmw-checkpoint/1` (ADR-0042, PRV-075).
+"""The layout of a project checkpoint, `dmw-checkpoint/1` (ADR-0042).
 Pure: names and documents only.
 
 A checkpoint is one Git repository that holds every repository of the project, each under its

@@ -1,4 +1,4 @@
-"""A folder read of an upstream (an adopted skill folder, M6, PRV-132)
+"""A folder read of an upstream (an adopted skill folder, M6)
 sizes every file from its header before reading any, refuses a folder over the item limit in
 all, and names a link or submodule rather than leaving it out. Fictional repository."""
 

@@ -124,7 +124,7 @@ class AnnotationDestination(StrEnum):
     THREAD_LOG = "thread_log"
     """Kept in the Thread log for a later step of the Run, such as a review and
     `builtin:save_annotations@1`, which saves them into a change set: neither proposed in
-    the background nor handed to knowledge data (G2; PRV-086)."""
+    the background nor handed to knowledge data (G2)."""
 
 
 class AnnotationsOutput(DefinitionModel):

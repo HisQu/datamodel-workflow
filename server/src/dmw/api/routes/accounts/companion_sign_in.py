@@ -2,7 +2,7 @@
 
 The OIDC engine sends the browser here twice: to log in (`urls.login`) and to consent
 (`urls.consent`). Both are plain redirects, so a challenge is the only thing in the URL, and
-the engine, not the browser, says who the user is. PRV-006.
+the engine, not the browser, says who the user is.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """

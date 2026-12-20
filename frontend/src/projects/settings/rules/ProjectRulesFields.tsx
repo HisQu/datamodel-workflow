@@ -26,7 +26,7 @@ interface ProjectRulesFieldsProps {
  * per kind of change, whether an author's own change needs another curator (ADR-0028, F-A for
  * routine process work), publishing releases to
  * the installation's ResearchSpace (F5), which projects may pin it as a library (JD-2),
- * whether the installation merges its own system changes (MA-C1, PRV-048) and
+ * whether the installation merges its own system changes (MA-C1) and
  * whether large batches need a pilot (R10, off by default), in the order of `RULES_TAB_RULES`. Rules that don't act yet stay hidden, their stored values untouched.
  * The project's settings and the installation's defaults for new projects use it.
  */

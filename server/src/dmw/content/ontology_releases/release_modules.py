@@ -1,5 +1,5 @@
 """The main artefact, the core and the modules of one ontology release (V14; package
-ontology-modules, PRV-136). Pure.
+ontology-modules). Pure.
 
 An ontology may keep some of its terms in a module on top of it, in the same namespace and the
 same edit file. Each term names the document that defines it with `rdfs:isDefinedBy`: the

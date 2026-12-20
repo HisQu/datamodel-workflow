@@ -18,7 +18,7 @@ import HelpArticleLink from "../../help/HelpArticleLink";
 import { connectAndReturnHere } from "./connectProvider";
 
 /**
- * Profile → Connections (ADR-0035, PRV-030): the person's own connections to
+ * Profile → Connections (ADR-0035): the person's own connections to
  * outside services such as GitHub, last on the Account page and condensed to one line per
  * service, its status and its action (F119, P-B). What a connection is and does is in the
  * help article the title links to (P-C); the consequences of an action show on hover or

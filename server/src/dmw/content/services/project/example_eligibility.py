@@ -10,7 +10,7 @@ merge of that labelled module version (ADR-0033 labels; v1's `min_example_versio
 The annotation pool (workflow-design-proposal.md 0.4, vector-search.md V-1) is the
 `dmw-annotation-set/1` artifacts merged into `main` at the content version that count: made
 with the label list version the content version holds, under the same cut-off. A draft in an
-open change set never counts. PRV-078 (G3).
+open change set never counts (G3).
 
 Among several compatible versions of one source, only the newest counts (R7,
 workflow-design-proposal.md 0.8): the one whose last change is latest in the label history.
@@ -187,7 +187,7 @@ class ExampleEligibility:
     ) -> list[VersionRef]:
         """Of compatible examples made from one source, only the one last changed latest
         (R7); the rest in order. One without a source is its own. One without label history
-        here, a library's, is kept: its own project decides (PRV-078)."""
+        here, a library's, is kept: its own project decides."""
         sources = [source for _, source in found if source is not None]
         if len(sources) == len(set(sources)):
             return [reference for reference, _ in found]
@@ -227,7 +227,7 @@ class ExampleEligibility:
     ) -> AnnotationSetFit:
         """An accepted annotation set counts when it was made with the label list version the
         content version holds (Q-43: examples are bound to the exact versions) and its last
-        change is not older than the cut-off. PRV-078 (G3)."""
+        change is not older than the cut-off (G3)."""
         bound = await in_worker_thread(
             lambda: searched_modules(self._context, content_version).stored_item(
                 (ProjectItemKind.LABEL_LIST,), label_list.item_id

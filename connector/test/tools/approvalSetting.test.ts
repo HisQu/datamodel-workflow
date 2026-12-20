@@ -11,8 +11,8 @@ import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
  * that to just be an in app setting like with all the things in t3 code or providers where you
  * just autoapprove or have approval at least be in app"). The server sends the PC owner's choice
  * with each run (`approval`): Automatic runs tool and SDK versions without asking; Ask in the
- * app asks in the Run, as before. A version the owner declined stays declined. PRV-092
- *  (default Automatic).
+ * app asks in the Run, as before. A version the owner declined stays declined.
+ * The default is Automatic.
  */
 
 const at = new Date("2026-11-03T19:00:00.000Z");

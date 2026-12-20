@@ -278,7 +278,7 @@ reason = "POST prepare is a read-only readiness query with a structured body; it
 rule = "write-route"
 path = "server/src/dmw/api/routes/content/reviews/upstream_imports.py"
 count = 1
-reason = "POST upstream-version is a read: what a pasted repository line names. The line goes in the body because a pasted address may hold a credential, which a request line carries into access logs (Sol review, 3 Dec, P1); it writes nothing, so it has no step command. PRV-129, the orchestrator to confirm."
+reason = "POST upstream-version is a read: what a pasted repository line names. The line goes in the body because a pasted address may hold a credential, which a request line carries into access logs (Sol review, 3 Dec, P1); it writes nothing, so it has no step command."
 
 [[sites]]
 rule = "write-route"

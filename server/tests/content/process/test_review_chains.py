@@ -1,5 +1,5 @@
 """Spec: threads.md, As built: fork continuation and reruns, review branches (Sol review,
-design limit 2; PRV-026). The reviews of an annotation
+design limit 2). The reviews of an annotation
 result proposed to project content form one chain, each reviewing the one before; two
 reviews of the same result are refused, because no rule says which branch proposes.
 Results that go to knowledge data are not proposed this way. Pure; fictional items."""

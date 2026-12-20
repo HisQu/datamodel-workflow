@@ -1,6 +1,6 @@
 """The edits an import writes besides the changed items it moves: the new items of a skill
 folder it adopts (`upstream_skills`), and the items it pins anew from added files, those it
-retires and the corpus entries its new examples take as input (`upstream_changes`, PRV-142);
+retires and the corpus entries its new examples take as input (`upstream_changes`);
 how the changed items take their new files
 (`ImportedFiles`); and which items a curator changed only beside their file.
 `UpstreamImports` proposes them as one change set."""
@@ -103,7 +103,7 @@ class ImportedFiles:
     """How an import's changed items take their new files: what each stores
     (`imported_item`, a module's name without a version number), the stored file's hash its
     pin names, the stored item as the new file gives it (`given`), and the licence a
-    module's file declares (`declared_licence`; PRV-142).
+    module's file declares (`declared_licence`).
     `items` are the pinned items by module,
     with their stored content. Each Turtle text is parsed once. Synchronous."""
 

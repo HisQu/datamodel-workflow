@@ -1,4 +1,4 @@
-"""Held vocabularies in the check contract (`CheckRequest.held`; package held-imports, PRV-145):
+"""Held vocabularies in the check contract (`CheckRequest.held`; package held-imports):
 a vocabulary the data model holds because one of its
 modules imports it is an input to reasoning and never a subject of the checks. Its axioms are
 in every closure of the run and the consistency checks read them; no shape targets its nodes

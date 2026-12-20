@@ -1,5 +1,5 @@
 """Spec: Try again keeps the failed attempt's values (the retry-basis package contract R-1,
-R-2 and R-4, the orchestrator's brief of 25 Nov for #230/#231; PRV-111).
+R-2 and R-4, the orchestrator's brief of 25 Nov for #230/#231).
 A failed step's retry basis is read back from its attempt's request, so a
 reload, which folds the log again, keeps it; its plan reads the same basis as its run. Only
 the inputs a run's value fills take it, a default stays a default, and once the step

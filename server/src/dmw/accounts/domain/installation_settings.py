@@ -59,11 +59,11 @@ class InstallationSettings:
     Johannes's call."""
     deleted_project_restore_days: int = DEFAULT_DELETED_PROJECT_RESTORE_DAYS
     """How many days an administrator can restore a deleted project before it may be purged
-    (F121, PRV-057). Within `DELETED_PROJECT_RESTORE_DAYS_RANGE`."""
+    (F121). Within `DELETED_PROJECT_RESTORE_DAYS_RANGE`."""
     new_account_groups: frozenset[GroupId] = frozenset()
     """The installation groups every new account joins when it first becomes active, as
     Keycloak's and Atlassian's default groups (Johannes, 30 Oct: "new users to be put in a
-    default group"; F133, PRV-065). Existing accounts keep their groups (PP-D3).
+    default group"; F133). Existing accounts keep their groups (PP-D3).
     None at the first start, and in records made before the setting existed."""
     access_requests: bool = True
     """People may ask for a permission they lack where they meet the refusal (GS-8; Johannes,

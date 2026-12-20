@@ -1,5 +1,5 @@
 """The ontologies DMW ships as released files: the DMW process ontology and the DMW terms
-(J-15 a, PRV-046). Pure.
+(J-15 a). Pure.
 
 `released-ontologies.toml` beside this module names each release: its package file, name,
 version and SHA-256. The file is developed and released in the DMW project "DMW process

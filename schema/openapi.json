@@ -2727,7 +2727,7 @@
       },
       "BulkMark": {
         "additionalProperties": false,
-        "description": "One decision a curator gave several results together (#100): each result's own\ndecision carries it, so the group is told apart from single decisions, also after a\nretry. Decided by the orchestrator on Johannes's delegation of 19 Nov; PRV-104.\nRead since the skip record's first cut, before any\nserver writes it, so a rollback to that cut still reads it.",
+        "description": "One decision a curator gave several results together (#100): each result's own\ndecision carries it, so the group is told apart from single decisions, also after a\nretry. Decided by the orchestrator on Johannes's delegation of 19 Nov.\nRead since the skip record's first cut, before any\nserver writes it, so a rollback to that cut still reads it.",
         "properties": {
           "bulk_id": {
             "description": "The key of the one request that gave the decision, as its client sent it; a retry\nsends it again. Its format is the request's, checked where the request arrives.",
@@ -3336,7 +3336,7 @@
       },
       "CarriedOutput": {
         "additionalProperties": false,
-        "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040, PRV-054).",
+        "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040).",
         "properties": {
           "destination": {
             "description": "`<flat step key>.<input>` of the Workflow started.",
@@ -3370,7 +3370,7 @@
       },
       "CarryCopiesBody": {
         "additionalProperties": false,
-        "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b, PRV-068). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
+        "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
         "properties": {
           "copies": {
             "items": {"$ref": "#/components/schemas/CarriedCopyBody"},
@@ -5430,7 +5430,7 @@
               {"$ref": "#/components/schemas/ToolApprovalMode"},
               {"type": "null"}
             ],
-            "description": "Its tool approval setting (PRV-092). Left out: unchanged."
+            "description": "Its tool approval setting. Left out: unchanged."
           }
         },
         "title": "ConnectorUpdateRequestBody",
@@ -9010,7 +9010,7 @@
       },
       "FoldedQuestion": {
         "additionalProperties": false,
-        "description": "A question a curator folded into the one that records it (D6 fold, PRV-085):\nits words and where it was imported from, so a CQ\nManager re-import doesn't bring it back. Its versions stay in the content history.",
+        "description": "A question a curator folded into the one that records it (D6 fold):\nits words and where it was imported from, so a CQ\nManager re-import doesn't bring it back. Its versions stay in the content history.",
         "properties": {
           "item_id": {"title": "Item Id", "type": "string"},
           "provenance": {
@@ -11092,7 +11092,7 @@
           },
           "creator_curates": {"title": "Creator Curates", "type": "boolean"},
           "deleted_project_restore_days": {
-            "description": "How many days an administrator can restore a deleted project before it may be purged (F121, PRV-057).",
+            "description": "How many days an administrator can restore a deleted project before it may be purged (F121).",
             "maximum": 365,
             "minimum": 1,
             "title": "Deleted Project Restore Days",
@@ -11107,7 +11107,7 @@
             "title": "Member Project Limit"
           },
           "new_account_groups": {
-            "description": "The IDs of the installation groups every new account joins when it first becomes active (F133, PRV-065).",
+            "description": "The IDs of the installation groups every new account joins when it first becomes active (F133).",
             "items": {"type": "string"},
             "title": "New Account Groups",
             "type": "array"
@@ -16936,7 +16936,7 @@
         "description": "A project's rules, or the rules a new project starts with.",
         "properties": {
           "installation_merges_system_changes": {
-            "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, PRV-048).",
+            "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1).",
             "title": "Installation Merges System Changes",
             "type": "boolean"
           },
@@ -17072,7 +17072,7 @@
       },
       "ProjectedHumanStep": {
         "additionalProperties": false,
-        "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, PRV-064); a rerun or a switch withdraws it (`superseded_requests`).",
+        "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2); a rerun or a switch withdraws it (`superseded_requests`).",
         "properties": {
           "audience": {
             "$ref": "#/components/schemas/RequestAudience",
@@ -21955,7 +21955,7 @@
         "type": "object"
       },
       "SettleWaiting": {
-        "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, PRV-150).",
+        "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec).",
         "enum": ["end", "keep_waiting"],
         "title": "SettleWaiting",
         "type": "string"
@@ -23240,7 +23240,7 @@
         "type": "string"
       },
       "StepRefusal": {
-        "description": "Module C's refusal, served by B's review decisions, which a Run's step answers\n(ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B\nmay not import C; PRV-072.",
+        "description": "Module C's refusal, served by B's review decisions, which a Run's step answers\n(ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B\nmay not import C.",
         "enum": ["step_not_answerable"],
         "title": "StepRefusal",
         "type": "string"
@@ -25124,7 +25124,7 @@
           },
           "stop_before_agent_steps": {
             "default": false,
-            "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; PRV-081). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
+            "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
             "title": "Stop Before Agent Steps",
             "type": "boolean"
           }
@@ -25431,7 +25431,7 @@
         "type": "object"
       },
       "ToolApprovalMode": {
-        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47). PRV-092.",
+        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47).",
         "enum": ["automatic", "ask_in_app"],
         "title": "ToolApprovalMode",
         "type": "string"
@@ -37968,7 +37968,7 @@
     },
     "/api/content/change-sets/{change_set_id}/folds": {
       "post": {
-        "description": "While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. PRV-085.",
+        "description": "While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again.",
         "operationId": "fold_questions_api_content_change_sets__change_set_id__folds_post",
         "parameters": [
           {
@@ -39861,7 +39861,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/impact/carry-forward": {
       "post": {
-        "description": "The one bulk curator decision; PRV-008.",
+        "description": "The one bulk curator decision.",
         "operationId": "carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post",
         "parameters": [
           {
@@ -39963,7 +39963,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/impact/decisions": {
       "post": {
-        "description": "Curators decide; PRV-008.",
+        "description": "Curators decide.",
         "operationId": "decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post",
         "parameters": [
           {

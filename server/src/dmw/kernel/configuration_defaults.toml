@@ -162,7 +162,7 @@ new_member_role = "contributor"
 personal_skills_in_shared_threads = true
 # F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
 publish_to_researchspace = false
-# F17: the project roles that may make releases (PRV-033).
+# F17: the project roles that may make releases.
 release_roles = ["project_administrator"]
 # MA-C1: the installation merges the system change it proposes in a project (such as a move
 # to a new DMW process ontology release); off, the change waits for the project's curators.

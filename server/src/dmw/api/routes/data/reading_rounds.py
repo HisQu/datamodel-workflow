@@ -4,7 +4,6 @@ do) judge each statement, blind to the others while the round is open; a lead ch
 reads which document and who else leads, closes the round and exports the verdicts for the
 agreement statistics, which are computed outside DMW, or deletes it while nobody judged.
 Module D keeps the round's own rules (who sees whose verdicts); these routes add module A's.
-PRV-138.
 
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """

@@ -1,5 +1,5 @@
 """What the step and Workflow listings answer: each entry with what it takes and gives, in
-the language asked (ADR-0032 D2, D3; processes.md P-21; PRV-062).
+the language asked (ADR-0032 D2, D3; processes.md P-21).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """

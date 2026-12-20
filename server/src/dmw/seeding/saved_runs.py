@@ -114,7 +114,7 @@ class ReplayedChangeSet(_Model):
     curator at any other. Exports always record it. `None` in seeds recorded before they
     did (older history files):
     their replay acknowledges its conflicts with the recorded reason,
-    as before, a known gap (PRV-118, 30 Nov)."""
+    as before, a known gap (30 Nov)."""
 
     @property
     def replay_title(self) -> str:

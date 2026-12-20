@@ -3,8 +3,8 @@ import { jsonBody, requestJson } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
- * The signed-in person's own connections to outside services such as GitHub (ADR-0035,
- * PRV-030): connect, disconnect, and what a Cloud import of a repository needs
+ * The signed-in person's own connections to outside services such as GitHub (ADR-0035):
+ * connect, disconnect, and what a Cloud import of a repository needs
  * from them. Nothing here ever carries a token; connecting sends the browser to the
  * provider's own page, which sends it back to `/connections/<provider>/callback`.
  */

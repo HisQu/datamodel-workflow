@@ -38,7 +38,7 @@ class Action(StrEnum):
     """Change the installation's settings, with a reason (ST-1). Administrators only."""
     REPORT_PROBLEM = "report_problem"
     """Report a problem with DMW: an issue on the installation's DMW project, which nobody
-    else may open (F13, W-08). Every signed-in person may; PRV-060."""
+    else may open (F13, W-08). Every signed-in person may."""
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
     READ_REPOSITORY = "read_repository"
@@ -46,7 +46,7 @@ class Action(StrEnum):
     PUSH_REPOSITORY = "push_repository"
     """Push branches to them; the push policy of module B then decides which refs move."""
     MAKE_RELEASE = "make_release"
-    """Release the project's accepted results as its dataset's next version (F17, PRV-033).
+    """Release the project's accepted results as its dataset's next version (F17).
     The project's rule `release_roles` names the roles
     that may; by default only project administrators."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
@@ -63,7 +63,7 @@ class Action(StrEnum):
     project."""
     MANAGE_DELETED_PROJECTS = "manage_deleted_projects"
     """See the deleted projects, restore them, and purge them once their restore period is
-    over (F121, PRV-057). Account administrators only."""
+    over (F121). Account administrators only."""
 
 
 class ResourceKind(StrEnum):

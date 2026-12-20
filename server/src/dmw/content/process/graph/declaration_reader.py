@@ -1,4 +1,4 @@
-"""The declarations read back from a process graph (V22; PRV-052).
+"""The declarations read back from a process graph (V22).
 Pure.
 
 The runtime declarations are the one source; the graph is their projection

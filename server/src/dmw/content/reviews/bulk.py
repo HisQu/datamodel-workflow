@@ -5,7 +5,7 @@ candidate proposal or a failing check of its items is marked with the rest only 
 person confirmed those counts first (`with_findings`): a mark is the reader's own aid and
 settles no finding, which the merge's one acknowledgement or block still decides (CU-5, R-3;
 Johannes, 16 Dec, on about 200 units marked one by one: "He would have to click like 200
-times or so on gesichtet and is just fed up with that"). PRV-152.
+times or so on gesichtet and is just fed up with that").
 """
 
 from __future__ import annotations

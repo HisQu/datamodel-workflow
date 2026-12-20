@@ -4,7 +4,7 @@ whoever connects hosts the update Threads).
 - `POST /projects/{id}/source-imports`: Cloud. The hosted source, its mirror and its
   connection to the corpus, created together; needs `manage_curators`, as each of the three
   did on its own. A private repository names the caller's external connection; module A
-  binds the repository to the project first (ADR-0035, PRV-030).
+  binds the repository to the project first (ADR-0035).
 - `GET /corpora/{id}/source-imports`: the corpus's upload source and the import Workflow
   its connection pins, which every later upload runs; null before the first upload. The
   import dialog shows it (F16); needs `read_project`.
@@ -303,7 +303,7 @@ async def _ships_import_workflow(
     binds nothing the project did not take from DMW, whether or not its bindings name it;
     a project's own Workflow, even one of the same name, does. A role it reads that the
     project leaves unbound is its Run's to name, as for anyone (the orchestrator, 14 Dec,
-    "Frictionless by default"; PRV-149)."""
+    "Frictionless by default")."""
     if basis is None:
         return False
     version = await caller.model_version(project, None)

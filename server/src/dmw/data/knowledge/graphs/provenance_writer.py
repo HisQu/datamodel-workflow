@@ -93,8 +93,8 @@ class ProvenanceGraphWriter:
 def read_version_iri(iris: KnowledgeIris, text: str) -> Iri | None:
     """The IRI of a version reference a turn or a run read, or `None` for a citation without
     a version form (a DMW vocabulary release, a person's memory): the Thread log keeps it as
-    it is, and recording never fails on one. PRV-120 (the
-    orchestrator, 1 Dec 2026); how a vocabulary release is named is an open question."""
+    it is, and recording never fails on one. How a vocabulary release is named is an open
+    question."""
     try:
         return iris.version_reference(text)
     except DmwError:

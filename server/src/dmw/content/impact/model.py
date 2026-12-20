@@ -54,10 +54,8 @@ class ImpactDecisionRequest:
 
 @dataclass(frozen=True, slots=True)
 class ImpactAcknowledgement:
-    """The merge's explicit acceptance of changed and removed anchors (R-3).
-
-    The acknowledgement rule is PRV-007.
-    """
+    """The merge's explicit acceptance of changed and removed anchors at exactly the reviewed
+    head (R-3)."""
 
     note: str
 

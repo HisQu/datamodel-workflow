@@ -16,8 +16,8 @@ and new commit (`content.source_connections`). Each sweep here:
 
 Work that can never go on by itself leaves the sweep once, by what is missing
 (`settled_by`). A started request whose Run was removed is withdrawn, so its commit waits
-for a person's "Update now" (PRV-101: the orchestrator,
-16 Nov). One whose Workflow version, corpus or source commit is gone fails with that
+for a person's "Update now".
+One whose Workflow version, corpus or source commit is gone fails with that
 reason, and "Update now" asks for it again; so does one whose host lacks a permission its
 Workflow needs (`RunAdmission`), by that permission. Anything else waits and is tried again at the
 next sweep, like a start still going on, a host offline or a removed project's request

@@ -212,8 +212,8 @@ class SourceConnectionService:
     async def request_update(self, source_id: CollectionId, connection_id: str) -> ConnectionView:
         """Ask for the import of the branch's current head (the `on_demand` path, "update
         now", or a retry after a failure). A source that follows an upstream queues its fetch
-        job and is answered at once; the job asks for the head it brought (PRV-103:
-        whoever may propose changes may make DMW fetch)."""
+        job and is answered at once; the job asks for the head it brought.
+        Whoever may propose changes may make DMW fetch."""
         if await self._host.mirror_of(source_id) is not None:
             connection = find_connection(await self._load(source_id), connection_id)
             await self._jobs.ask(source_id, connection_id)
@@ -344,7 +344,7 @@ class SourceConnectionService:
     ) -> None:
         """Module C found the request's Run removed: the request goes, and nothing starts it
         again by itself. A branch head left with no request waits for a person's "Update now"
-        (`available`). PRV-101 (the orchestrator, 16 Nov)."""
+        (`available`)."""
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
             connection = find_connection(data, connection_id)

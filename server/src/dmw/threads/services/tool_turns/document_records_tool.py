@@ -1,4 +1,4 @@
-"""Runs `builtin:import_document_records@1` (content D-7, D-18; PRV-125, the
+"""Runs `builtin:import_document_records@1` (content D-7, D-18, the
 orchestrator, 3 Dec): the uploaded document records file becomes the step's corpus import.
 
 The server reads the one records file of the bound source version through module B, with the

@@ -369,7 +369,7 @@ class Hosting:
         self, thread_id: ThreadId, *, step_key: str, expected_last_entry: int, actor: UserId
     ) -> ThreadEntry:
         """A batch's review at the end defers a waiting step (ADR-0047,
-        D3, PRV-096): the review is taken up where the
+        D3): the review is taken up where the
         result is accepted. Written as today's skip, by a person's skip rules, what later
         steps require included, until a deferral of its own is stored."""
         loaded = await self._context.runner.load(thread_id)

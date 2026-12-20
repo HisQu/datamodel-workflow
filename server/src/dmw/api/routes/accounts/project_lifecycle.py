@@ -1,4 +1,4 @@
-"""Deleting a project, and the deleted projects administrators restore or purge (F121, PRV-057).
+"""Deleting a project, and the deleted projects administrators restore or purge (F121).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
