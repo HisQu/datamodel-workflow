@@ -13,7 +13,8 @@ with back-off, stopped when idle and with the server.
   dropped (it may name repositories, never data).
 - **Only the pinned build** (ADR-0049, version skew): a child whose build does not name the
   revision the deployment pins is ended before any use, and the start fails. The pin's one
-  home is the justfile's `nrese_commit`; the deployment that ships the binary passes it here.
+  home is versions.toml's `[[built_image]] nrese`; the deployment that ships the binary passes
+  it here.
 - **No NRESE outlives the server.** NRESE does not read its standard input, so it runs under
   a POSIX `sh` wrapper that ends it when that input closes: when the owner stops it, and when
   the server dies, since the kernel closes a dead process's pipes. The owner's kill ends the

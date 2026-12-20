@@ -6,8 +6,9 @@ image it builds (DMW_TEST_NRESE_BINARY); the behaviours are stated in `../test_n
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import os
-import re
+import sys
 from pathlib import Path
 from typing import Final
 
@@ -19,8 +20,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from tests.data.test_nrese_child import _gone
 
 BINARY: Final = os.environ.get("DMW_TEST_NRESE_BINARY")
-JUSTFILE: Final = Path(__file__).parents[4] / "justfile"
-"""The pin's one home: `nrese_commit`, which the lane's image is built from."""
+PINNED_VERSIONS: Final = Path(__file__).parents[4] / "scripts" / "pinned_versions.py"
+"""The pin's one reader, over versions.toml's `[[built_image]] nrese` (the lane's image)."""
 
 pytestmark = [
     pytest.mark.skipif(not BINARY, reason="the exchange lane provides NRESE's binary"),
@@ -60,6 +61,18 @@ async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Pat
     assert _gone(wrapper)
 
 
+def _pinned_nrese_commit() -> str:
+    """The OWL-RS commit versions.toml pins, read by its one reader, scripts/pinned_versions.py."""
+    spec = importlib.util.spec_from_file_location("pinned_versions", PINNED_VERSIONS)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("pinned_versions", module)  # its dataclasses look it up
+    spec.loader.exec_module(module)
+    commit: str = module.load().built_images["nrese"]
+    return commit
+
+
 async def test_a_pinned_server_takes_this_binary_exactly_when_it_names_the_pin(
     tmp_path: Path,
 ) -> None:
@@ -72,11 +85,10 @@ async def test_a_pinned_server_takes_this_binary_exactly_when_it_names_the_pin(
             build = await asyncio.to_thread(client.build_id, 10.0)
     finally:
         await unchecked.stop()
-    pinned = re.search(r'^nrese_commit := "([0-9a-f]{40})"$', JUSTFILE.read_text(), re.MULTILINE)
-    assert pinned is not None
-    server = _server(tmp_path / "pinned", expected_revision=pinned.group(1))
+    pinned = _pinned_nrese_commit()
+    server = _server(tmp_path / "pinned", expected_revision=pinned)
     try:
-        if build.split()[-1] == pinned.group(1):
+        if build.split()[-1] == pinned:
             async with server.client():
                 pass
         else:
