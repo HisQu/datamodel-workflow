@@ -64,13 +64,17 @@ OWN_RAM_GB: Final = 3
 # container of the job does.
 OWN_CORES: Final = 1
 # What the job is expected to hold its host, its hold apart: 1.5 x the longest of seven measured
-# rehearsals on one stack (2.4 to 5.9 min, 30-31 Oct). With `--from` it builds and starts two
-# stacks and stages a world: unmeasured, about twice that.
+# rehearsals on one stack (2.4 to 5.9 min, 30-31 Oct). With `--from`, the longest measured run:
+# 14.5 to 21.0 min in the last five before the way back (5-20 Dec), and 29.1 min with it
+# (dmw-rehearse-b8a3eeca-50ca, 20 Dec), its way back 2.6 min of that and OLD's library wait the
+# rest of the rise.
 EXPECTED_MINUTES: Final = 9
-EXPECTED_MINUTES_FROM: Final = 20
+EXPECTED_MINUTES_FROM: Final = 30
 # The step's deadline before its hold: the stacks' builds and starts and the stage. It holds
-# both stacks' library waits (30 min each at most) and their starts; 16 min on a free host.
-SETUP_MINUTES: Final = 75
+# both stacks' library waits (30 min each at most) and their starts, 16 min on a free host, and
+# the way back's journey, two stops and two starts (2.6 min measured on 20 Dec, each start about
+# 55 s): 5 min more.
+SETUP_MINUTES: Final = 80
 PRIORITY: Final = 500
 
 
