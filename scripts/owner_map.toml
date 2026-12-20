@@ -782,10 +782,7 @@ group = "Deploy and release"
 concern = "Pinned versions of runtimes, images and components"
 owner = "versions.toml"
 also = ["scripts/pinned_versions.py"]
-kept_by = "pinned_versions.py checks the copies compose and CI need"
-to_merge = [
-  { path = "justfile", finding = "EDGES-10", what = "four pins of its own" },
-]
+kept_by = "pinned_versions.py checks the copies compose and CI need; the justfile reads it (test_pins.py)"
 
 [[concerns]]
 id = "deploy.live-operations"
@@ -845,7 +842,7 @@ group = "Tests and walks"
 concern = "Developer and gate tooling: scripts, recipes, worktrees"
 owner = "scripts"
 also = ["justfile"]
-debt = ["EDGES-8", "EDGES-4"]
+debt = ["EDGES-8"]
 claims = { folders = ["scripts"] }
 
 # ---------------------------------------------------------------------------------------------

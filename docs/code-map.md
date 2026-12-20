@@ -233,7 +233,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-101 concerns: 78 with one owner, 18 with one owner and places to merge into it, 5 with none (gaps).
+101 concerns: 79 with one owner, 17 with one owner and places to merge into it, 5 with none (gaps).
 
 ### Containers and modules
 
@@ -390,7 +390,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Setting up, updating, backing up and restoring an installation | `scripts/deploy_setup.py`; also `deploy`, `docs/deploy.md`, `compose.yaml`, `compose.production.yml` | deploy-rehearse; check-production-host | to merge: `.local/server-transition/update-v2.sh` (EDGES-5): every live update runs through this helper outside the repository |
 | What a DMW release ships, and the connector's release | `scripts/distribution.toml`; also `docs/distribution.md`, `docs/connector-release.md`, `.github/workflows/connector-release.yml` | check-distribution; just check-ci | — |
-| Pinned versions of runtimes, images and components | `versions.toml`; also `scripts/pinned_versions.py` | pinned_versions.py checks the copies compose and CI need | to merge: `justfile` (EDGES-10): four pins of its own |
+| Pinned versions of runtimes, images and components | `versions.toml`; also `scripts/pinned_versions.py` | pinned_versions.py checks the copies compose and CI need; the justfile reads it (test_pins.py) | — |
 | Reading and changing live data as an operator | **none: gap** (EDGES-6). Target: an operator CLI on the generated client; every repeated need a product feature. | — | today: `.local/orch-live-read` (EDGES-6): 137 one-off scripts |
 | The schemas the server exports for other containers | `schema` | check-generated | — |
 
@@ -401,7 +401,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Server tests and their fictional fixtures | `server/tests`; also `server/tests/content/fictional_corpora.py` | check-test-waits; the gate's server lanes | open at the owner: SC-7 |
 | The gate: change levels, lanes, fleet jobs | `scripts/gate_runner`; also `scripts/gate.py`, `scripts/code_map.toml` | gate risk `gate-runtime` | — |
 | Tests that drive a browser, and walks that assert behaviour | `scripts/sandbox_runner` | — | to merge: `frontend/scripts/check-tooltip-hoverable.mjs` (WEB-7): a Playwright one-off nothing runs; `frontend/scripts/check-tab-split.mjs` (WEB-7): a Playwright one-off nothing runs; `frontend/scripts/check-graph-ports.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/check-tab-frames.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/check-run-follow.mjs` (WEB-7): its own esbuild and Chromium set-up; `frontend/scripts/reader-fixture` (WEB-7): referenced by nothing; defaults to RG content; `frontend/scripts/sandbox` (WEB-7): a second driver; open at the owner: EDGES-11 |
-| Developer and gate tooling: scripts, recipes, worktrees | `scripts`; also `justfile` | — | open at the owner: EDGES-8, EDGES-4 |
+| Developer and gate tooling: scripts, recipes, worktrees | `scripts`; also `justfile` | — | open at the owner: EDGES-8 |
 
 ### Documents and rules
 
