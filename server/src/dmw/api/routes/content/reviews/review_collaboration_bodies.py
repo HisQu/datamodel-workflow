@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.composition.persons_inbox import result_work, review_work
+from dmw.api.composition.persons_inbox import result_run, review_run
 from dmw.api.knowledge_inbox import KnowledgeInboxBody, KnowledgeInboxEntryBody
 from dmw.api.routes.content.reviews.review_bodies import ReviewListEntryBody
 from dmw.content.public.reviews import ReviewRequestState
@@ -103,13 +103,13 @@ class InboxEntryBody(_Body):
     sent_back: SentBackBody | None
     set_aside: bool = Field(
         default=False,
-        description="The caller settled the Run whose step decides it: it doesn't count as "
-        "waiting for them until that Run asks them again (module C's rule).",
+        description="The caller settled the Run it waits in: it doesn't count as waiting for "
+        "them until that Run asks them again (module C's rule).",
     )
-    runs: list[str] = Field(
-        default_factory=list,
-        description="The Runs it belongs to: the one whose step decides it, then those it "
-        "was made in (module C's `WaitingWork`).",
+    run: str | None = Field(
+        default=None,
+        description="The one Run it waits in, whose row it is (module C's `waiting_run`): the "
+        "one whose step decides it, else the one it was made in; none: a row of its own.",
     )
 
     @classmethod
@@ -117,7 +117,7 @@ class InboxEntryBody(_Body):
         cls, entry: InboxEntry, project_id: ProjectId, *, settled: Collection[ThreadId] = ()
     ) -> Self:
         sent_back = entry.sent_back
-        work = review_work(entry)
+        run = review_run(entry)
         return cls(
             review=ReviewListEntryBody.of(entry.review, project_id),
             to_approve=entry.to_approve,
@@ -128,8 +128,8 @@ class InboxEntryBody(_Body):
                 if sent_back is not None
                 else None
             ),
-            set_aside=set_aside(work, settled),
-            runs=[str(run) for run in work.runs],
+            set_aside=set_aside(run, settled),
+            run=None if run is None else str(run),
         )
 
 
@@ -158,11 +158,11 @@ class InboxBody(_Body):
             ]
 
         def result(entry: KnowledgeInboxEntryBody, *, asks: bool) -> KnowledgeInboxEntryBody:
-            work = result_work(entry)
+            run = result_run(entry)
             return entry.model_copy(
                 update={
-                    "set_aside": asks and set_aside(work, settled),
-                    "runs": [str(run) for run in work.runs],
+                    "set_aside": asks and set_aside(run, settled),
+                    "run": str(run),
                 }
             )
 

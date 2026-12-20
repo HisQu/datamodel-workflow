@@ -25,7 +25,7 @@ const inboxWith = (waiting: number): Inbox => ({
       recordedAt: "2026-10-29T01:00:00Z",
       newerPendingCount: 0,
       setAside: false,
-      runs: [],
+      run: null,
     })),
     myProposals: [],
   },

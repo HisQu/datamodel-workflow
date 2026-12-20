@@ -12,7 +12,7 @@ import pytest
 from dmw.kernel.ids import ThreadId
 from dmw.threads.domain.status_projection import ThreadProjection
 from dmw.threads.domain.thread_status import ThreadDisplayStatus, waited_on_status
-from dmw.threads.domain.viewer_waits import WaitingWork, runs_waiting, set_aside, waits_for_input
+from dmw.threads.domain.viewer_waits import runs_waiting, set_aside, waiting_run, waits_for_input
 
 DECIDING: Final = ThreadId.generate()
 MADE_IN: Final = ThreadId.generate()
@@ -45,25 +45,32 @@ def test_a_ready_run_shows_input_to_the_person_it_waits_on(
     assert waited_on_status(own) is shown
 
 
-# Spec: 5 Nov 08:32: an item whose Run is listed is that Run's row: the Run that decides it
-# and the Runs it was made in wait for the person; an item no Run decides waits on none.
-def test_the_runs_that_wait_are_the_deciding_ones_and_those_an_item_was_made_in() -> None:
-    work = [
-        WaitingWork(deciding_run=DECIDING, made_in=(MADE_IN,)),
-        WaitingWork(deciding_run=None),
-    ]
-    assert runs_waiting(work) == {DECIDING, MADE_IN}
+# Spec: the orchestrator's rule of 20 Dec: an item waits in the Run whose step decides it, where
+# a send-back also makes the rework due; until a step has claimed it, in the one Run it was made
+# in; with no origin or several Runs it was made in (a batch's change set), in none.
+def test_an_item_waits_in_its_deciding_run_else_the_one_run_it_was_made_in_else_none() -> None:
+    assert waiting_run(DECIDING, (MADE_IN,)) == DECIDING
+    assert waiting_run(None, (MADE_IN, MADE_IN)) == MADE_IN
+    assert waiting_run(None, (MADE_IN, ELSEWHERE)) is None
+    assert waiting_run(None) is None
+
+
+# Spec: 5 Nov 08:32 (an item whose Run is listed is that Run's row) and the rule of 20 Dec:
+# the Runs that wait for the person are the Runs their items wait in, and only those.
+def test_the_runs_that_wait_are_those_the_items_wait_in() -> None:
+    assert runs_waiting([DECIDING, None, DECIDING]) == {DECIDING}
     assert runs_waiting([]) == frozenset()
 
 
 # Spec: the orchestrator's decision of 1 Dec, on Johannes's 13:15 words: settling a Run means
-# "not now" for what it decides; a Run the item was only made in decides nothing of it.
-def test_settling_the_deciding_run_sets_its_item_aside_and_no_other_run_does() -> None:
-    item = WaitingWork(deciding_run=DECIDING, made_in=(MADE_IN,))
-    assert set_aside(item, {DECIDING})
-    assert not set_aside(item, {MADE_IN})
-    assert not set_aside(item, set())
-    assert not set_aside(WaitingWork(deciding_run=None, made_in=(MADE_IN,)), {MADE_IN})
+# "not now" for what waits in it. The rule of 20 Dec: the same one Run, so an item made in X
+# and decided in Y is set aside by settling Y, an unclaimed one by settling the Run it was made in.
+def test_settling_the_run_an_item_waits_in_sets_it_aside_and_no_other_run_does() -> None:
+    decided_elsewhere = waiting_run(DECIDING, (MADE_IN,))
+    assert set_aside(decided_elsewhere, {DECIDING})
+    assert not set_aside(decided_elsewhere, {MADE_IN})
+    assert set_aside(waiting_run(None, (MADE_IN,)), {MADE_IN})
+    assert not set_aside(waiting_run(None, (MADE_IN, ELSEWHERE)), {MADE_IN, ELSEWHERE})
 
 
 # Spec: Johannes, 1 Dec 13:07 and 15 Dec; 30 Nov 13:40 ("we don'T want to settle them"): only

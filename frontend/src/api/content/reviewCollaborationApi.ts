@@ -48,10 +48,10 @@ export interface InboxEntry {
   /** Possible duplicates that need a resolution before the merge. */
   readonly openCandidateCount: number;
   readonly sentBack: { readonly actor: string; readonly at: string; readonly reason: string } | null;
-  /** Module C: the person settled the Run that decides it, so it doesn't count as waiting for them (`set_aside`). */
+  /** Module C: the person settled the Run it waits in, so it doesn't count as waiting for them (`set_aside`). */
   readonly setAside: boolean;
-  /** Module C: the Runs it belongs to, the one whose step decides it first, then those it was made in. */
-  readonly runs: readonly string[];
+  /** Module C: the one Run it waits in, whose row it is (`waiting_run`); `null`: a row of its own. */
+  readonly run: string | null;
 }
 
 // Recently merged is no inbox section: the sidebar is the inbox, and merged work is settled (F108).
@@ -67,8 +67,8 @@ export interface KnowledgeInboxEntry {
   readonly newerPendingCount: number;
   /** Module C: the person settled the Run that made it, so it doesn't count as waiting for them (`set_aside`). */
   readonly setAside: boolean;
-  /** Module C: the Run it belongs to, the one that made it and whose step decides it. */
-  readonly runs: readonly string[];
+  /** Module C: the Run it waits in, the one that made it and whose step decides it. */
+  readonly run: string | null;
 }
 export type Inbox = Readonly<Record<InboxSection, readonly InboxEntry[]>> & {
   readonly knowledgeData: {
@@ -133,7 +133,7 @@ function readInboxEntry(value: unknown): InboxEntry {
             reason: readString(sentBack, "reason"),
           },
     setAside: readBoolean(body, "set_aside"),
-    runs: readStringList(body, "runs"),
+    run: readNullableString(body, "run"),
   };
 }
 
@@ -152,7 +152,7 @@ export function readInbox(value: unknown): Inbox {
         recordedAt: readString(entry, "recorded_at"),
         newerPendingCount: readInteger(entry, "newer_pending_count"),
         setAside: readBoolean(entry, "set_aside"),
-        runs: readStringList(entry, "runs"),
+        run: readNullableString(entry, "run"),
       };
     });
   const section = (key: string) => readArray(body[key], key, readInboxEntry);

@@ -9,7 +9,6 @@ its Run, and whether settling a Run also ends it. The web app words these; it de
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -22,36 +21,31 @@ if TYPE_CHECKING:
     from dmw.threads.domain.status_projection import ThreadProjection
 
 
-@dataclass(frozen=True, slots=True)
-class WaitingWork:
-    """One item waiting for the person, by the Runs it belongs to."""
-
-    deciding_run: ThreadId | None
-    """The Run whose step decides it; `None` when no Run's step does."""
-    made_in: tuple[ThreadId, ...] = ()
-    """The Runs it was made in, beside the deciding one."""
-
-    @property
-    def runs(self) -> tuple[ThreadId, ...]:
-        """The Runs it belongs to: the deciding one first, then those it was made in."""
-        deciding = () if self.deciding_run is None else (self.deciding_run,)
-        return (*deciding, *self.made_in)
+def waiting_run(deciding: ThreadId | None, made_in: Iterable[ThreadId] = ()) -> ThreadId | None:
+    """The one Run an item waits in for the person, which answers everything: whose row shows
+    Input, what Settle all takes, what settling sets aside and what the count follows. It is
+    the Run whose step decides the item, where a send-back also makes the rework due; until a
+    step has claimed it, the one Run it was made in. `None`, a row of its own: no origin, or
+    several Runs it was made in, as a batch's change set (the orchestrator, 20 Dec)."""
+    if deciding is not None:
+        return deciding
+    origins = frozenset(made_in)
+    return next(iter(origins)) if len(origins) == 1 else None
 
 
-def runs_waiting(work: Iterable[WaitingWork]) -> frozenset[ThreadId]:
-    """The Runs that wait for the person: each item's deciding Run and the Runs it was made
-    in (PRV-166). Each shows the person its `waited_on_status` and stays in their Active list (the
-    orchestrator, 5 Nov 08:32 and 08:49: an item whose Run is listed is that Run's row)."""
-    return frozenset(run for item in work for run in item.runs)
+def runs_waiting(runs: Iterable[ThreadId | None]) -> frozenset[ThreadId]:
+    """The Runs that wait for the person, each item's `waiting_run`. Each shows the person its
+    `waited_on_status` and stays in their Active list (the orchestrator, 5 Nov 08:32 and 08:49:
+    an item whose Run is listed is that Run's row)."""
+    return frozenset(run for run in runs if run is not None)
 
 
-def set_aside(item: WaitingWork, settled: Collection[ThreadId]) -> bool:
-    """The person settled the item's deciding Run: settling means "not now", so the item
-    leaves their count and needs no row of its own, until a new request of that Run brings
-    the Run back (the orchestrator's decision of 1 Dec, on Johannes's 13:15 words: "not being
-    able to settle them clutters the left sidebar"). Only the deciding Run sets an item aside:
-    a Run it was only made in decides nothing of it (PRV-166)."""
-    return item.deciding_run is not None and item.deciding_run in settled
+def set_aside(run: ThreadId | None, settled: Collection[ThreadId]) -> bool:
+    """The person settled the Run the item waits in (`waiting_run`): settling means "not now",
+    so the item leaves their count and needs no row of its own, until a new request of that
+    Run brings the Run back (the orchestrator's decision of 1 Dec, on Johannes's 13:15 words:
+    "not being able to settle them clutters the left sidebar")."""
+    return run is not None and run in settled
 
 
 def waits_for_input(

@@ -25,9 +25,9 @@ class KnowledgeInboxEntryBody(BaseModel):
         description="The caller settled the Run that made it: it doesn't count as waiting for "
         "them until that Run asks them again (module C's rule).",
     )
-    runs: list[str] = Field(
-        default_factory=list,
-        description="The Run it belongs to, the one that made it and whose step decides it.",
+    run: str | None = Field(
+        default=None,
+        description="The Run it waits in, the one that made it and whose step decides it.",
     )
 
 
