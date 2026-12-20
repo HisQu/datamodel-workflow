@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree
 
-from .common import EXCHANGE_TEST, TEST_OUTCOMES, TEST_TIMEOUT_SECONDS, GateError
+from .common import EXCHANGE_TESTS, TEST_OUTCOMES, TEST_TIMEOUT_SECONDS, GateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,7 +31,7 @@ SETUP_PROPERTY: Final = "dmw_gate_setup_seconds"
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Pytest plugin: carry structural coverage requirements into its own JUnit report."""
     for item in items:
-        if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TEST):
+        if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TESTS):
             item.user_properties.append(("dmw_gate_required", "true"))
         if (limit := item.get_closest_marker(TIME_LIMIT_MARKER)) is not None:
             item.user_properties.append((TIME_LIMIT_PROPERTY, str(limit.args[0])))

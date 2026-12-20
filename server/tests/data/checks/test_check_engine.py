@@ -309,6 +309,31 @@ async def test_disjointness_violation_is_reported_with_the_axioms_involved() -> 
     assert unsatisfiable.status is CheckStatus.PASSED
 
 
+async def test_an_asserted_triple_about_a_blank_node_is_marked_asserted() -> None:
+    """Spec: checks.md, Finding: the triples involved are "marked asserted or inferred". An
+    anonymous monk that is also a monastery: its asserted type is asserted, whatever label the
+    run gives the blank node, and the type the reasoner adds is inferred."""
+    anonymous = CONTRADICTING_EXAMPLES_TURTLE.replace("ex:hildegard", "[]")
+    report = await _run(
+        model=(CORE, RdfGraphSource("anonymous", anonymous.encode())), consistency=True
+    )
+    consistency, _ = report.results
+
+    (finding,) = consistency.findings
+    assert finding.focus is not None
+    assert finding.focus.startswith("_:")
+    about_it = {
+        triple.n_triples.removeprefix(f"{finding.focus} "): triple.asserted
+        for triple in finding.involved_triples
+        if triple.n_triples.startswith(f"{finding.focus} ")
+    }
+    rdf_type = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
+    assert about_it == {
+        f"{rdf_type} <{FICTIONAL_NAMESPACE}Monastery> .": True,
+        f"{rdf_type} <{FICTIONAL_NAMESPACE}Person> .": False,
+    }
+
+
 @pytest.mark.parametrize(
     ("turtle", "focus", "rule"),
     [

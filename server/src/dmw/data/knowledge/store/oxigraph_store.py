@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING, Final, final
 
 import pyoxigraph
 
-from dmw.data.knowledge.store.ports import ScratchUpdateResult, SolutionTable
+from dmw.data.knowledge.store.ports import ScratchUpdateResult
 from dmw.data.native_workers import NativeThreads
+from dmw.data.rdf_answers import SolutionTable
 from dmw.data.sparql_guard import federation_problem, update_is_refused
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import (

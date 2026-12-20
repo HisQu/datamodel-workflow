@@ -85,7 +85,10 @@ Owner: DMW server.
     - **`versions/`** Versions people can read: semantic version labels and the bumps DMW proposes (ADR-0033).
   - **`data/`** Knowledge data (module D). Specs: docs/components/checks.md (M2) and docs/components/knowledge-data.md (M6). *Owner: D Knowledge data.*
     - **`checks/`** The embedded check engine: shapes, competency question and consistency checks on native libraries, behind the kernel's `CheckEngine` (checks.md).
-      - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
+      - **`dataset/`** The RDF work under the check engine's semantics: one run's graphs behind one port, and its adapters (nrese-backbone design §2).
+        - **`embedded/`** The embedded adapter: a run's graphs on rdflib, pyoxigraph, `reasonable` and the configured SHACL engine, in the server's own process.
+          - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
+        - **`nrese/`** The NRESE engine below the engine port (ADR-0049 decision 3): `engine.py`.
     - **`knowledge/`** Knowledge data's companion capture contracts.
       - **`companion_admissions/`** Companion captures and durable proposal admission (CP-2 to CP-5).
       - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the data model.
@@ -95,6 +98,7 @@ Owner: DMW server.
       - **`researchspace/`** The installation's one ResearchSpace, published to per project (K-13, F5).
       - **`services/`** Use cases of knowledge data: recording and curating extraction results, datasets and their versions, exports, and read-only SPARQL queries (knowledge-data.md).
       - **`store/`** The knowledge store (K-6): the `KnowledgeGraphStore` port for extraction results' named graphs, and its adapter on pyoxigraph's on-disk store.
+    - **`nrese/`** DMW's client of NRESE, OWL-RS's RDF server (ADR-0049): the one module that calls it.
   - **`kernel/`** Shared kernel: configuration, the error model, identifiers and version references, state machines, structured logging, the persistence port and the one owner of the child processes the server keeps alive (`child_processes.py`). *Owner: Shared kernel.*
     - **`config/`** The one configuration of the DMW server (NFR-13, NFR-14, architecture §7).
     - **`json_forms/`** The JSON forms DMW writes (Q-133), the only code that calls `json.dumps`:
@@ -491,8 +495,11 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `pygit2-behind-versioning-and-hosting-adapters` | forbidden | pygit2 is used only by the content versioning store, the hosting mirror and checkpoint staging |
 | `sqlite-behind-corpus-search` | forbidden | sqlite3 is used only by corpus search and frozen source manifest adapters |
 | `re2-behind-boundary-patterns` | forbidden | google-re2 is used only by the segment boundary patterns and Threads' secret screening |
-| `pyoxigraph-behind-rdf-ports` | forbidden | pyoxigraph is used only by content's RDF syntax adapter, data's check engine and knowledge store |
-| `check-libraries-behind-check-engine` | forbidden | rdflib, pySHACL, rudof and reasonable are used only by data's check engine |
+| `pyoxigraph-behind-rdf-ports` | forbidden | pyoxigraph is used only by content's RDF syntax adapter, the check engine's adapters and their shared printing, and the knowledge store; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports) |
+| `check-libraries-behind-check-engine` | forbidden | rdflib, pySHACL, rudof and reasonable are used only by the check engine's embedded dataset adapter; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports) |
+| `nrese-behind-its-client` | forbidden | NRESE is called only through its client (dmw.data.nrese), and only the check engine's NRESE adapter uses that client (ADR-0049) |
+| `engine-adapters-independent` | independence | The engine port's adapters do not use each other; what they share is the port and its printing (dmw.data.checks.dataset.ports, oxigraph_printing) |
+| `nrese-engine-not-selectable` | forbidden | No product code reaches the NRESE engine until NRESE keeps a payload's blank-node labels (the port's one label space; orchestrator, 19 Dec): only tests build it |
 
 ### Web app
 

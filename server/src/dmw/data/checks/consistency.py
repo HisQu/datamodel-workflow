@@ -2,18 +2,16 @@
 
 OWL 2 RL detects inconsistency only through its rules whose head is *false*. `reasonable`
 materialises the closure but never reports them, so each rule runs here as a SPARQL query
-over the closure. Every solution is one finding that lists the triples involved: for a
-disjointness violation, the disjointness axiom and both type assertions, each marked
-asserted or inferred. Full DL reasoning is out of RL's reach; NRESE fills it behind the
-same contract (Q-4).
+over the whole closure (`CheckGraphs.select_reasoned`). Every solution is one finding that
+lists the triples involved: for a disjointness violation, the disjointness axiom and both
+type assertions, each marked asserted or inferred. Full DL reasoning is out of RL's reach;
+NRESE fills it behind the same contract (Q-4).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
-
-import pyoxigraph
 
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
 from dmw.kernel.checks import (
@@ -28,7 +26,9 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from collections.abc import Mapping
+
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult
 
@@ -181,8 +181,8 @@ UNSATISFIABLE_CLASS_RULE_SET: Final = RuleSet(
 )
 
 
-def run_consistency_check(graphs: CheckGraphs, limits: CheckLimits) -> CheckResult:
-    findings = _findings_of(CONSISTENCY_RULES, graphs)
+def run_consistency_check(dataset: CheckGraphs, limits: CheckLimits) -> CheckResult:
+    findings = _findings_of(CONSISTENCY_RULES, dataset)
     ran = _ran(CONSISTENCY_RULE_SET)
     summary = (
         f"{plural(len(findings), 'contradiction')} found by {ran}."
@@ -199,8 +199,8 @@ def run_consistency_check(graphs: CheckGraphs, limits: CheckLimits) -> CheckResu
     return replace(result, rule_set=CONSISTENCY_RULE_SET)
 
 
-def run_unsatisfiable_classes_check(graphs: CheckGraphs, limits: CheckLimits) -> CheckResult:
-    findings = _findings_of(UNSATISFIABLE_CLASS_RULES, graphs)
+def run_unsatisfiable_classes_check(dataset: CheckGraphs, limits: CheckLimits) -> CheckResult:
+    findings = _findings_of(UNSATISFIABLE_CLASS_RULES, dataset)
     classes = {finding.focus for finding in findings}
     ran = _ran(UNSATISFIABLE_CLASS_RULE_SET)
     summary = (
@@ -223,32 +223,29 @@ def _ran(rule_set: RuleSet) -> str:
     return f"the {rule_set.name} ({plural(len(rule_set.rules), 'rule')})"
 
 
-def _findings_of(rules: tuple[_FalseRule, ...], graphs: CheckGraphs) -> list[CheckFinding]:
-    default_graph = graphs.reasoning_graphs()
-    store = graphs.sparql_store()
+def _findings_of(rules: tuple[_FalseRule, ...], dataset: CheckGraphs) -> list[CheckFinding]:
     findings: list[CheckFinding] = []
     for rule in rules:
-        solutions = store.query(
-            f"{_PREFIXES}SELECT DISTINCT * WHERE {{ {rule.where} }}", default_graph=default_graph
+        table = dataset.select_reasoned(f"{_PREFIXES}SELECT DISTINCT * WHERE {{ {rule.where} }}")
+        findings.extend(
+            _finding(rule, dict(zip(table.variables, row, strict=True)), dataset)
+            for row in table.rows
         )
-        if not isinstance(solutions, pyoxigraph.QuerySolutions):
-            raise CheckCannotRun(
-                CannotRunReason.ENGINE_FAILED, f"Rule {rule.name} gave no solutions."
-            )
-        findings.extend(_finding(rule, solution, graphs) for solution in solutions)
     return sorted(
         findings, key=lambda finding: (finding.rule or "", finding.focus or "", finding.message)
     )
 
 
 def _finding(
-    rule: _FalseRule, solution: pyoxigraph.QuerySolution, graphs: CheckGraphs
+    rule: _FalseRule, solution: Mapping[str, str | None], dataset: CheckGraphs
 ) -> CheckFinding:
-    def bound(part: str) -> pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Literal:
+    """`solution`: each variable's term in N-Triples form, `None` if unbound."""
+
+    def bound(part: str) -> str:
         if not part.startswith("?"):
-            return pyoxigraph.NamedNode(part)
-        term = solution[part[1:]]
-        if not isinstance(term, pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.Literal):
+            return f"<{part}>"
+        term = solution.get(part[1:])
+        if term is None:
             raise CheckCannotRun(
                 CannotRunReason.ENGINE_FAILED, f"Rule {rule.name} left {part} unbound."
             )
@@ -257,30 +254,36 @@ def _finding(
     involved: list[InvolvedTriple] = []
     for subject_part, predicate_part, object_part in rule.involved:
         subject, predicate, object_ = bound(subject_part), bound(predicate_part), bound(object_part)
-        if isinstance(subject, pyoxigraph.Literal) or not isinstance(
-            predicate, pyoxigraph.NamedNode
-        ):
+        if _is_literal(subject) or not _is_iri(predicate):
             continue
-        triple = pyoxigraph.Triple(subject, predicate, object_)
+        triple = f"{subject} {predicate} {object_}"
         involved.append(
-            InvolvedTriple(n_triples=f"{triple} .", asserted=graphs.is_asserted(triple))
+            InvolvedTriple(n_triples=f"{triple} .", asserted=dataset.is_asserted(triple))
         )
     return CheckFinding(
         message=rule.message.format_map(_SolutionTerms(solution)),
         severity=FindingSeverity.VIOLATION,
-        focus=str(bound(f"?{rule.focus}")),
+        focus=bound(f"?{rule.focus}"),
         rule=rule.name,
         involved_triples=tuple(involved),
     )
 
 
+def _is_literal(term: str) -> bool:
+    return term.startswith('"')
+
+
+def _is_iri(term: str) -> bool:
+    return term.startswith("<") and not term.startswith("<<")
+
+
 class _SolutionTerms(dict[str, str]):
     """`str.format_map` source: a placeholder reads the solution's term in N-Triples form."""
 
-    def __init__(self, solution: pyoxigraph.QuerySolution) -> None:
+    def __init__(self, solution: Mapping[str, str | None]) -> None:
         super().__init__()
         self._solution = solution
 
     def __missing__(self, variable: str) -> str:
-        term = self._solution[variable]
-        return "unbound" if term is None else str(term)
+        term = self._solution.get(variable)
+        return "unbound" if term is None else term

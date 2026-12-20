@@ -1,4 +1,4 @@
-"""NRESE's draft-check route (`POST /api/v1/draft-check`, protocol `dmw-store-check/1`) on a
+"""NRESE's draft-check route (`POST /api/v1/draft-check`, protocol `store-check/1`) on a
 case: the reasoning operation, and an `ASK {}` query on the same data as a load-only probe.
 
 Every call builds a throwaway store, so the probe's time is what building and loading costs
@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from dmw_check_ab.cases import Case
     from dmw_check_ab.nrese_server import NreseServer
 
-PROTOCOL: Final = "dmw-store-check/1"
-SEMANTICS: Final = "nrese:draft-check/1"
+PROTOCOL: Final = "store-check/1"
+SEMANTICS: Final = "nrese:draft-check/2"
 PROFILE: Final = "owl2-rl"
 SIDE: Final = "nrese-draft"
 MAXIMUM_SECONDS: Final = 600.0

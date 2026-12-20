@@ -9,11 +9,15 @@ from typing import Final
 import pytest
 from rdflib import Graph, URIRef
 
-from dmw.data.checks.shacl import rudof_validation
-from dmw.data.checks.shacl.shape_routing import route_shapes, shapes_subgraph, without_shapes
+from dmw.data.checks.dataset.embedded.shacl import rudof_validation
+from dmw.data.checks.dataset.embedded.shacl.shape_routing import (
+    route_shapes,
+    shapes_subgraph,
+    without_shapes,
+)
+from dmw.data.checks.dataset.embedded.shapes_data import ShapesData, shacl_rows
 from dmw.data.checks.shapes import findings_of
-from dmw.kernel.checks import CheckFinding, FindingSeverity, InferenceMode, RdfGraphSource
-from tests.data.shacl_parity import parity_graphs
+from dmw.kernel.checks import CheckFinding, FindingSeverity, RdfGraphSource
 
 EX: Final = "http://example.invalid/routing#"
 SHAPES: Final = f"""
@@ -95,10 +99,11 @@ def test_routed_findings_and_native_participation(
 
     monkeypatch.setattr(rudof_validation, "rudof_results", recorded)
     message, warning = "A person has a name.", FindingSeverity.WARNING
-    with parity_graphs((source,)) as graphs:
-        validation = rudof_validation.RudofValidator().validate(shapes, graphs, InferenceMode.NONE)
-        assert findings_of(validation.results, graphs) == [
-            CheckFinding(message, warning, f"<{EX}{focus}>", "sh:MinCountConstraintComponent", ())
-            for focus in missing
-        ]
-        assert len(completed) == int("Plain" in roots)
+    checked = Graph(bind_namespaces="none").parse(data=source.turtle, format="turtle")
+    validation = rudof_validation.RudofValidator().validate(shapes, ShapesData(checked, {}))
+    rows = shacl_rows(validation.results, lambda triple: " ".join(term.n3() for term in triple))
+    assert findings_of([row.result for row in rows]) == [
+        CheckFinding(message, warning, f"<{EX}{focus}>", "sh:MinCountConstraintComponent", ())
+        for focus in missing
+    ]
+    assert len(completed) == int("Plain" in roots)

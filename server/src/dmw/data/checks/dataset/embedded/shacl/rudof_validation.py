@@ -25,8 +25,12 @@ import pyoxigraph
 import pyrudof
 from rdflib import RDF, SH, BNode, Graph, URIRef
 
-from dmw.data.checks.shacl.shape_routing import route_shapes, shapes_subgraph, without_shapes
-from dmw.data.checks.shacl.validators import (
+from dmw.data.checks.dataset.embedded.shacl.shape_routing import (
+    route_shapes,
+    shapes_subgraph,
+    without_shapes,
+)
+from dmw.data.checks.dataset.embedded.shacl.validators import (
     ShapesValidation,
     native_pyshacl_results,
     with_native_literals,
@@ -36,8 +40,7 @@ from dmw.kernel.config import ShaclEngineName
 if TYPE_CHECKING:
     from rdflib.term import Node
 
-    from dmw.data.checks.check_graphs import CheckGraphs
-    from dmw.kernel.checks import InferenceMode
+    from dmw.data.checks.dataset.embedded.shapes_data import ShapesData
 
 _BLANK_NODE_PREFIX: Final = "urn:dmw:check-run:{run}:blank-node:"
 _logger: Final = logging.getLogger(__name__)
@@ -55,28 +58,24 @@ class RudofValidator:
     engine: ShaclEngineName = ShaclEngineName.RUDOF
     libraries: tuple[str, ...] = ("pyrudof", "pyshacl")
 
-    def validate(
-        self, shapes: Graph, graphs: CheckGraphs, inference: InferenceMode
-    ) -> ShapesValidation:
+    def validate(self, shapes: Graph, data: ShapesData) -> ShapesValidation:
         routing = route_shapes(shapes)
         if not routing.rudof:
             return ShapesValidation(
-                (native_pyshacl_results(shapes, graphs, inference),),
+                (native_pyshacl_results(shapes, data),),
                 note=_note(0, len(routing.pyshacl), routing.reasons()),
             )
         try:
-            rudof_graph = rudof_results(
-                graphs.graph_for(inference), shapes_subgraph(shapes, routing.rudof)
-            )
+            rudof_graph = rudof_results(data.checked, shapes_subgraph(shapes, routing.rudof))
         except RudofDeparture as departure:
             _logger.warning("rudof failed on a shapes check; pySHACL ran it: %s", departure)
             return ShapesValidation(
-                (native_pyshacl_results(shapes, graphs, inference),),
+                (native_pyshacl_results(shapes, data),),
                 note=" rudof failed on its shapes, so pySHACL ran every shape.",
             )
-        rest = native_pyshacl_results(without_shapes(shapes, routing.rudof), graphs, inference)
+        rest = native_pyshacl_results(without_shapes(shapes, routing.rudof), data)
         return ShapesValidation(
-            (with_native_literals(rudof_graph, graphs, inference), rest),
+            (with_native_literals(rudof_graph, data), rest),
             note=_note(len(routing.rudof), len(routing.pyshacl), routing.reasons()),
         )
 

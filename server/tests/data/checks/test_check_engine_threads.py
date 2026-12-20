@@ -48,7 +48,7 @@ from tests.fictional_ontologies import (
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
 
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.kernel.checks import CheckReport, CheckResult
 
 pytestmark = pytest.mark.asyncio
@@ -139,10 +139,13 @@ class _RetainingHandler(logging.Handler):
 
 
 def _failing_check(
-    check: CompetencyQuestionCheck, graphs: CheckGraphs, limits: CheckLimits
+    check: CompetencyQuestionCheck,
+    graphs: CheckGraphs,  # noqa: ARG001 - the engine's signature; this check fails before it
+    limits: CheckLimits,
 ) -> CheckResult:
-    """An unknown library error while a query's solutions are held in a local variable."""
-    solutions = graphs.sparql_store().query(PERSONS_QUERY)
+    """An unknown library error while a native query's solutions are held in a local variable,
+    made on the run's thread as the engine's own are."""
+    solutions = pyoxigraph.Store().query(PERSONS_QUERY)
     assert isinstance(solutions, pyoxigraph.QuerySolutions)
     message = f"Simulated library failure in {check.check_id} ({limits.maximum_query_solutions})."
     raise RuntimeError(message)

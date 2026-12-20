@@ -34,7 +34,8 @@
       "report_too_large": "Der Bericht wäre zu groß zum Aufbewahren, daher wurden keine Ergebnisse aufbewahrt.",
       "result_too_large": "Die Abfrage liefert mehr Ergebnisse, als eine Prüfung fassen darf.",
       "time_limit_exceeded": "Das Zeitlimit des Laufs war erreicht, bevor diese Prüfung fertig war. Ein neuer Lauf der Prüfung kann gelingen.",
-      "too_many_checks": "Der Lauf verlangt mehr Prüfungen, als er fassen darf, daher lief keine."
+      "too_many_checks": "Der Lauf verlangt mehr Prüfungen, als er fassen darf, daher lief keine.",
+      "undecided": "Der OWL-2-DL-Reasoner hat das nicht entschieden; der Grund steht dabei. Es ist kein Bestehen."
     },
     "checkVersion": "Diese Version prüfen",
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",

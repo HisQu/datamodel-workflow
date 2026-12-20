@@ -26,6 +26,7 @@ from .common import (
     CHECK_OUTPUTS_RESULT,
     CHECK_RECIPE,
     EXCHANGE_TEST,
+    EXCHANGE_TESTS,
     HANG_GUARD,
     LOCAL_FOLDER,
     NRESE_BUILD_RECIPE,
@@ -252,7 +253,7 @@ def server_tests(  # noqa: PLR0913
     if stale := [path for path in exclusions if not tracked_at(commit, f"server/{path}")]:
         raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
     if Stage.EXCHANGE not in unit.stages:
-        exclusions[EXCHANGE_TEST] = "this lane starts no exchange stack"
+        exclusions |= dict.fromkeys(EXCHANGE_TESTS, "this lane starts no exchange stack")
     with_exchange = EXCHANGE_TEST not in exclusions
     # A host without the pinned NRESE builds it once; its image is that host's cache after.
     build_nrese = with_exchange and not dry_run and not nrese_built(docker, nrese_image)
@@ -330,7 +331,7 @@ def server_tests(  # noqa: PLR0913
             remove_tree(temporary)
 
     excluded = [
-        f"{name} ({reason})" if name == EXCHANGE_TEST else name
+        f"{name} ({reason})" if name in EXCHANGE_TESTS else name
         for name, reason in exclusions.items()
     ]
     verdict = f"required outcomes passed. Excluded: {', '.join(excluded)}"

@@ -41,7 +41,7 @@ cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-targe
 embedding_package_version := "0.5.1"
 huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
-nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
+nrese_commit := "a06bdda473f8619c9b2e2ee7beb2447754c1199a"
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.

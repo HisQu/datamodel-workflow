@@ -14,12 +14,28 @@ SPARQL parsing and rdflib's evaluation of about 950 SHACL-SPARQL queries per RG 
 
 ## SE-1 · One setting, one interface, the same findings
 
-`data.checks.shacl_engine` picks the engine; `shacl/validators.py` hides it behind
-`ShaclValidator.validate(shapes, graphs, inference)`. Every engine returns pySHACL-shaped
-results graphs, so `shapes.py` builds findings one way. The report's `engine` names the
-choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
+`data.checks.shacl_engine` picks the engine inside the embedded RDF engine
+(`data/checks/dataset/embedded/`); `shacl/validators.py` there hides it behind
+`ShaclValidator.validate(shapes, data)`. Every engine returns pySHACL-shaped results graphs,
+which `embedded/shapes_data.py` reads into the engine port's plain `ShaclResult` rows
+(`dataset/ports.py`); the shapes rules (DR-3, refusals, held focus, involved triple) are
+`dataset/shapes_rules.py`'s, once for every engine, so `shapes.py` builds findings one way.
+The report's `engine` names the choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
 pyshacl 0.40.2, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
 callers that store reports.
+
+The second engine below the port, `dataset/nrese/` (ADR-0049), runs a check on an NRESE
+server through `dmw/data/nrese/client.py`. Each run gets two throwaway repositories: one stores
+every graph, the other reasons in OWL 2 RL. Both engines print terms and lines one way,
+Oxigraph's (`dataset/oxigraph_printing.py`). No setting selects it yet. SHACL on NRESE is
+slice 5, and an inconsistent input waits for NRESE to hold one (G-24).
+`tests/data/nrese_engine_plugin.py` runs the check tests on it.
+OWL 2 DL is NRESE's alone: the port's `classify` sends the ontology as read, the model and
+held sources and never the data, shapes, test data or context graphs, to a third repository and
+reads its classification. `classification.py` turns the answer into the `dl_consistency` and
+`dl_unsatisfiable_classes` results, each naming the sources it holds for (`classified`); what
+NRESE leaves undecided is `cannot_run` (`undecided`) with its reason, never a pass. The embedded
+engine answers `profile_unavailable`. The DL run that calls it is slice 4c (ADR-0049 decision 7).
 
 | Engine | What runs | When to choose it |
 |---|---|---|
@@ -117,8 +133,8 @@ fits the bounded worker of Q-39. The differential test decides, as for rudof.
   change context; the petitions and intangibles shapes on their ontologies and examples;
   RG core shapes from the history on the old RG core and its examples, with and without
   OWL 2 RL. Thinned copies drop every n-th triple so the shapes find something (7 to 115
-  findings per case). It compares severity, focus node, path (by structure), value,
-  component and messages, then the findings with their involved triples. It found two
+  findings per case). It compares the `ShaclResult` rows (severity, focus node, path by
+  structure, value, component and messages), then the findings with their involved triples. It found two
   differences, both fixed in the adapter, not excepted: `xsd:string` literal forms and
   prefix resolution (SE-1). No difference remains; no exception is needed. `python -m pytest -p tests.data.shacl_parity_plugin` does the same for every
   shapes check the whole suite runs.

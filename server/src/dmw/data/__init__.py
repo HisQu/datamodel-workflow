@@ -205,9 +205,9 @@ from dmw.data.knowledge.services.result_counts import (
     accepted_result_counts,
 )
 from dmw.data.knowledge.services.result_erasure import RunResults
-from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
+from dmw.data.rdf_answers import SolutionTable
 from dmw.kernel.reference_texts import ResultKeyText
 from dmw.kernel.refs import ResultKey
 

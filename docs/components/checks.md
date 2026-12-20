@@ -136,7 +136,7 @@ libraries only (Q-4, C-2).
    of everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
    vocabularies' own terms (`owl:Thing a owl:Class`). `reasonable` leaves out property
    chains (`prp-spo2`), a gap in that component: until it applies the rule, DMW runs each
-   `owl:propertyChainAxiom` as a SPARQL path (`data/checks/property_chains.py`), to its own
+   `owl:propertyChainAxiom` as a SPARQL path (`data/checks/dataset/embedded/property_chains.py`), to its own
    fixpoint in each round of the closure and before the derivation rules (DR-1), so what a
    chain adds is reasoned on again. A chain list that loops or names an IRI a query can't
    write is skipped, as a reasoner skips an axiom it can't read. The stopgap goes once the

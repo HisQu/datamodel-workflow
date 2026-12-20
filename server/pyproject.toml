@@ -641,27 +641,54 @@ ignore_imports = [
 
 [[tool.importlinter.contracts]]
 id = "pyoxigraph-behind-rdf-ports"
-name = "pyoxigraph is used only by content's RDF syntax adapter, data's check engine and knowledge store"
+name = "pyoxigraph is used only by content's RDF syntax adapter, the check engine's adapters and their shared printing, and the knowledge store; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports)"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["pyoxigraph"]
 allow_indirect_imports = true
 ignore_imports = [
     "dmw.content.rdf.oxigraph_syntax -> pyoxigraph",
-    "dmw.data.checks.** -> pyoxigraph",
+    "dmw.data.checks.dataset.embedded.** -> pyoxigraph",
+    "dmw.data.checks.dataset.nrese.** -> pyoxigraph",
+    "dmw.data.checks.dataset.oxigraph_printing -> pyoxigraph",
     "dmw.data.knowledge.store.oxigraph_store -> pyoxigraph",
 ]
 
 [[tool.importlinter.contracts]]
 id = "check-libraries-behind-check-engine"
-name = "rdflib, pySHACL, rudof and reasonable are used only by data's check engine"
+name = "rdflib, pySHACL, rudof and reasonable are used only by the check engine's embedded dataset adapter; check code reaches RDF through CheckGraphs over the engine port (dmw.data.checks.dataset.ports)"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["rdflib", "pyshacl", "pyrudof", "reasonable"]
 allow_indirect_imports = true
 ignore_imports = [
-    "dmw.data.checks.** -> rdflib",
-    "dmw.data.checks.** -> pyshacl",
-    "dmw.data.checks.** -> pyrudof",
-    "dmw.data.checks.** -> reasonable",
+    "dmw.data.checks.dataset.embedded.** -> rdflib",
+    "dmw.data.checks.dataset.embedded.** -> pyshacl",
+    "dmw.data.checks.dataset.embedded.** -> pyrudof",
+    "dmw.data.checks.dataset.embedded.** -> reasonable",
 ]
+
+[[tool.importlinter.contracts]]
+id = "nrese-behind-its-client"
+name = "NRESE is called only through its client (dmw.data.nrese), and only the check engine's NRESE adapter uses that client (ADR-0049)"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+forbidden_modules = ["dmw.data.nrese"]
+allow_indirect_imports = true
+ignore_imports = [
+    "dmw.data.checks.dataset.nrese.** -> dmw.data.nrese.**",
+]
+
+[[tool.importlinter.contracts]]
+id = "engine-adapters-independent"
+name = "The engine port's adapters do not use each other; what they share is the port and its printing (dmw.data.checks.dataset.ports, oxigraph_printing)"
+type = "independence"
+modules = ["dmw.data.checks.dataset.embedded", "dmw.data.checks.dataset.nrese"]
+
+[[tool.importlinter.contracts]]
+id = "nrese-engine-not-selectable"
+name = "No product code reaches the NRESE engine until NRESE keeps a payload's blank-node labels (the port's one label space; orchestrator, 19 Dec): only tests build it"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+forbidden_modules = ["dmw.data.checks.dataset.nrese"]
+allow_indirect_imports = true

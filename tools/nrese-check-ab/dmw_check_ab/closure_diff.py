@@ -16,7 +16,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 import reasonable
-from dmw.data.checks.check_graphs import _is_bookkeeping
+from dmw.data.checks.dataset.triple_lines import is_bookkeeping
 from rdflib import BNode, Graph
 
 from dmw_check_ab.cases import build_case
@@ -49,7 +49,11 @@ def dmw_closure(sources_graph: Graph) -> tuple[list[Triple], list[Triple]]:
     reasoner = reasonable.PyReasoner()
     reasoner.from_graph(sources_graph)
     raw: list[Triple] = reasoner.reason()
-    kept = [triple for triple in raw if triple in sources_graph or not _is_bookkeeping(triple)]
+    kept = [
+        triple
+        for triple in raw
+        if triple in sources_graph or not is_bookkeeping(" ".join(term.n3() for term in triple))
+    ]
     return raw, kept
 
 

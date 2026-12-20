@@ -10,16 +10,15 @@ from dataclasses import dataclass
 from importlib.metadata import version
 from typing import TYPE_CHECKING, Protocol, final
 
-from dmw.data.checks.shacl.literal_forms import with_checked_string_literals
-from dmw.data.checks.shacl.pyshacl_validation import pyshacl_results
+from dmw.data.checks.dataset.embedded.shacl.literal_forms import with_checked_string_literals
+from dmw.data.checks.dataset.embedded.shacl.pyshacl_validation import pyshacl_results
 from dmw.kernel.config import ShaclEngineName
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from rdflib import Graph
 
-    from dmw.data.checks.check_graphs import CheckGraphs
-    from dmw.kernel.checks import InferenceMode
+    from dmw.data.checks.dataset.embedded.shapes_data import ShapesData
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,9 +37,7 @@ class ShaclValidator(Protocol):
         """The distributions it runs on, for the report's engine description."""
         ...
 
-    def validate(
-        self, shapes: Graph, graphs: CheckGraphs, inference: InferenceMode
-    ) -> ShapesValidation: ...
+    def validate(self, shapes: Graph, data: ShapesData) -> ShapesValidation: ...
 
 
 @final
@@ -49,27 +46,21 @@ class PyshaclValidator:
     engine: ShaclEngineName
     libraries: tuple[str, ...] = ("pyshacl",)
 
-    def validate(
-        self, shapes: Graph, graphs: CheckGraphs, inference: InferenceMode
-    ) -> ShapesValidation:
+    def validate(self, shapes: Graph, data: ShapesData) -> ShapesValidation:
         if self.engine is ShaclEngineName.PYSHACL_OXIGRAPH:
-            results = native_pyshacl_results(shapes, graphs, inference)
+            results = native_pyshacl_results(shapes, data)
         else:
-            results = pyshacl_results(graphs.shapes_graph_for(inference), shapes)
+            results = pyshacl_results(data.dataset(), shapes)
         return ShapesValidation((results,), note="")
 
 
-def native_pyshacl_results(shapes: Graph, graphs: CheckGraphs, inference: InferenceMode) -> Graph:
+def native_pyshacl_results(shapes: Graph, data: ShapesData) -> Graph:
     """pySHACL on the run's Oxigraph shapes graph, its string literals in rdflib's form."""
-    return with_native_literals(
-        pyshacl_results(graphs.oxigraph_shapes_graph_for(inference), shapes), graphs, inference
-    )
+    return with_native_literals(pyshacl_results(data.oxigraph_dataset(), shapes), data)
 
 
-def with_native_literals(results: Graph, graphs: CheckGraphs, inference: InferenceMode) -> Graph:
-    return with_checked_string_literals(
-        results, (graphs.graph_for(inference), *graphs.context.values())
-    )
+def with_native_literals(results: Graph, data: ShapesData) -> Graph:
+    return with_checked_string_literals(results, (data.checked, *data.context.values()))
 
 
 def shacl_validator(engine: ShaclEngineName) -> ShaclValidator:
@@ -77,7 +68,7 @@ def shacl_validator(engine: ShaclEngineName) -> ShaclValidator:
     chosen; a missing `pyrudof` fails here, when the engine is built, not in a run."""
     if engine is ShaclEngineName.RUDOF:
         try:
-            from dmw.data.checks.shacl.rudof_validation import RudofValidator  # noqa: PLC0415
+            from dmw.data.checks.dataset.embedded.shacl.rudof_validation import RudofValidator  # noqa: PLC0415
         except ModuleNotFoundError as missing:
             raise DmwError(
                 ErrorCode.CONFIGURATION_INVALID,
