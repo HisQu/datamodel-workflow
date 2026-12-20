@@ -7,7 +7,10 @@ guards: test_worktrees.py."""
 from __future__ import annotations
 
 import importlib
+import inspect
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -242,6 +245,50 @@ def test_what_else_sits_in_a_folder_with_lords_copies_keeps_the_tree(
     assert (tmp_path / "elsewhere" / "kept.txt").is_file()
     if GUARDS.long_path(twin := tree / ".claude" / "skills.").exists():
         worktrees.remove(twin)  # tmp_path's own cleanup trips on a name with a trailing dot
+
+
+# Spec: the orchestrator (20 Dec 2026): `.claude/settings.local.json`, the stray a person most
+# likely meets, can hold their own settings, so no retire removes it and its refusal says to move
+# or delete it by hand: beside Lords' copies, or in a `.claude` named whole when Lords takes back
+# nothing there.
+@pytest.mark.parametrize("lords_takes_back", [True, False])
+def test_a_persons_local_settings_stay_and_the_refusal_says_what_to_do(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    lords_takes_back: bool,  # noqa: FBT001 - a parameter
+) -> None:
+    tree = made(worktrees, shared)
+    lords = lords_skills(tree, shared)
+    settings = tree / ".claude" / "settings.local.json"
+    settings.write_text('{"theme": "a person\'s own"}\n', encoding="utf-8")
+    monkeypatch.setattr(LORDS, "capture", lords if lords_takes_back else FakeLords())
+
+    with pytest.raises(worktrees.Refused, match=r"settings\.local\.json can hold(.|\n)*by hand"):
+        worktrees.retire(shared, "pkg", act=True)
+
+    assert settings.is_file()
+
+
+# Spec: review r1 S2 (20 Dec 2026): the walk of an ignored folder takes no frame per level, so a
+# folder deeper than the recursion limit allows is named, not a RecursionError that stops a whole
+# purge. The limit is lowered for the walk, so the folder can stay shallow.
+def test_a_folder_deeper_than_the_recursion_limit_allows_is_walked(tmp_path: Path) -> None:
+    depth = 120
+    deep = GUARDS.long_path(tmp_path / ".claude" / Path(*["d"] * depth))
+    deep.mkdir(parents=True)
+    (deep / "x.txt").write_text("a draft\n", encoding="utf-8")
+    limit = sys.getrecursionlimit()
+    sys.setrecursionlimit(len(inspect.stack(0)) + depth // 2)
+    try:
+        named = GUARDS.beyond_set_aside(
+            tmp_path, Path(".claude"), frozenset({Path(".claude/skills/one")})
+        )
+    finally:
+        sys.setrecursionlimit(limit)
+        shutil.rmtree(GUARDS.long_path(tmp_path / ".claude"))
+
+    assert named == [".claude/d"]
 
 
 def draft_in_the_tree(tree: Path) -> None:

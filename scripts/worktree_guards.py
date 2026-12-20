@@ -30,7 +30,7 @@ import tree_guard
 from gate_runner.levels import INTEGRATION_REF
 from gate_runner.snapshot import CHECK_ENVIRONMENTS
 from static_passes import RECORD
-from worktree_hints import lords_hint, scratch_hint
+from worktree_hints import lords_hint, scratch_hint, settings_hint
 
 SHARED_BRANCH: Final = "refs/heads/v2"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
@@ -182,8 +182,10 @@ def registered_here(repository: Path, tree: Path) -> bool:
 
 def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     """What a delete must not touch (a link it could follow, another repository: a `.git`, or a
-    bare one's HEAD, objects and refs), in the tree and beside it, whether or not the tree is
-    there still. The tree's `.git` is exempt only as this repository's registration."""
+    bare one's HEAD, objects and refs, a name ending in a dot or a space, which git and this walk
+    would read as its trimmed twin while a delete removes it: review r3 F1), in the tree and beside
+    it, whether or not the tree is there still. The tree's `.git` is exempt only as this
+    repository's registration."""
     found: list[str] = []
     files: list[str] = []
     size = 0
@@ -196,7 +198,9 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
             for entry in entries:
                 name = entry.name.casefold()
                 names.add(name)
-                if is_link(Path(entry.path)):
+                if entry.name != entry.name.rstrip(". "):
+                    found.append(f"a name Windows trims (rename it by hand): {entry.path}")
+                elif is_link(Path(entry.path)):
                     found.append(f"a link: {entry.path}")
                 elif name == ".git" and not (own_git and current == tree):
                     found.append(f"another repository: {entry.path}")
@@ -450,7 +454,8 @@ def retirement(  # noqa: PLR0912, PLR0913 - every guard a retire or purge runs, 
             raise Refused(message + scratch_hint(package))
     if outside := outside_build_folders(tree, set_aside):
         message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
-        raise Refused(message + lords_hint(outside) + scratch_hint(package))
+        hints = lords_hint(outside) + settings_hint(tree, outside)
+        raise Refused(message + hints + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)

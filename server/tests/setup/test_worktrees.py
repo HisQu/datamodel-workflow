@@ -5,6 +5,8 @@ test_worktrees_finish.py."""
 
 from __future__ import annotations
 
+import importlib
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,6 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
+
+GUARDS = importlib.import_module("worktree_guards")
 
 
 # Spec: BV-11: `new` makes the tree on wt/<package> from origin/v2 with its owner file and
@@ -190,6 +194,41 @@ def test_retire_refuses_whatever_could_be_lost_and_removes_nothing(
     assert (tree / "notes.txt").is_file()
     assert (tree.parent / "pkg.owner.toml").is_file()
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
+
+
+# Spec: review r3 F1 (wt-retire, 20 Dec 2026): Windows reads a name ending in a dot or a space as
+# its trimmed twin, so beside an empty build folder neither git nor the scan saw what it holds,
+# while a purge's delete removed it. A retire refuses such a name, as a purge does in a tree that
+# gained one after its retire; what it holds stays. Elsewhere git sees it as untracked.
+@pytest.mark.parametrize("name", ["node_modules.", "node_modules "])
+@pytest.mark.parametrize("after_retire", [False, True])
+def test_a_name_windows_trims_keeps_the_tree_from_retire_and_purge(
+    worktrees: ModuleType,
+    shared: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    after_retire: bool,  # noqa: FBT001 - a parameter
+) -> None:
+    tree = made(worktrees, shared)
+    if after_retire:
+        worktrees.retire(shared, "pkg", act=True)
+        tree = shared.parent / ".local" / "wt-retired" / "pkg"
+    (tree / "node_modules").mkdir()
+    twin = GUARDS.long_path(tree / name)
+    twin.mkdir()
+    (twin / "notes.txt").write_text("a person's notes\n", encoding="utf-8")
+    reason = "a name Windows trims" if sys.platform == "win32" else "untracked"
+
+    try:
+        if after_retire:
+            worktrees.purge(shared, 0, act=True)
+            assert reason in capsys.readouterr().out.split("pkg: kept:", 1)[1]
+        else:
+            with pytest.raises(worktrees.Refused, match=reason):
+                worktrees.retire(shared, "pkg", act=True)
+        assert (twin / "notes.txt").is_file()
+    finally:
+        worktrees.remove(tree / name)  # tmp_path's own cleanup trips on the name
 
 
 # Spec: PI-11 r1 S1: DMW's own check caches in a tree's `.local` (the record of passed checks,
