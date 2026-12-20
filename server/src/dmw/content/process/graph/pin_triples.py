@@ -1,6 +1,5 @@
 """Which `dmwp:pins` statement states each exact version an item names: one table from a
-reference field to its pin property and the node that holds it (audit D1 (a), built
-provisionally, awaiting acceptance).
+reference field to its pin property and the node that holds it (audit D1 (a), PRV-147).
 
 The references are `definition_references`'s, the one reading of what a definition depends on
 that runs, upgrades and discovery use, so the graph pins exactly what a run reads. A field's

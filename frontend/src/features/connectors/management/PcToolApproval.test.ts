@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({ setToolApproval: vi.fn() }));
 vi.mock("../../../api/connectorsApi", () => api);
 
 // Spec: Johannes, 3 Nov 18:47: a PC's tool approval is an in-app setting, as in T3 Code; its
-// owner sees the current choice and changes it on the PC's line (built provisionally).
+// owner sees the current choice and changes it on the PC's line (PRV-092).
 it("shows a PC's tool approval and sends the other choice to the server", async () => {
   const connector: ListedConnector = {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",

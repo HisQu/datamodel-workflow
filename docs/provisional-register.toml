@@ -1,0 +1,1271 @@
+# Decisions built before anyone accepted them: one row each, cited in code by its ID only
+# (scripts/check_provisional.py, `just check-provisional`; SC-3, SRD-12, WEB-12).
+#
+# A builder who decides something small and reversible on their own (role.dmw-development-roles)
+# adds a row under [[open]] with the next free ID and cites that ID where the code carries the
+# decision; one decision may have many markers. The row says:
+#   id        PRV- and three digits, never used twice.
+#   date      when it was decided: the date its markers name, else the date git blame gives its
+#             oldest marker line (so no later than that).
+#   owner     who closes it: Johannes (his acceptance) or the orchestrator.
+#   decision  what was decided, in one sentence.
+#   source    where it was decided or asked: an ADR, a spec ID, a question, his words.
+#   exit      what closes it.
+# When it closes, its markers go (the comment says what is decided, or nothing), and the row
+# moves to [[closed]] with `closed`, the date, and `by`, what closed it.
+# The check fails on a cited ID that isn't open, an open row nothing cites, and the word
+# "provisional" in code. Files outside the check keep their markers in words until their next
+# release, which cites the IDs: the seeds' items (server/seed), the shipped ontologies
+# (dmw-process.ttl, dmw-terms.ttl, read by their SHA-256) and the vendored regest view.
+
+[[open]]
+id = "PRV-001"
+date = 2026-10-20
+owner = "orchestrator"
+decision = "The ResearchSpace overrides score full-text matches as constant, so Blazegraph's fuzzy ranking is not reproduced."
+source = "Not recorded; its marker is in tools/researchspace-config/README.md"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-002"
+date = 2026-10-20
+owner = "Johannes"
+decision = "Ontology modules may be pinned to an upstream file, exempt from alignment, bound by the role `upstream_modules`."
+source = "checks.md TA-2; OM-P-2, OMQ-8 of the RG ontology move"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-003"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Who may activate accounts: an unverified account can be approved where the server sends no mail."
+source = "Not recorded; its marker is in accounts/services/users.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-006"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Who may sign in to a companion app and how the sign-in bridge establishes the subject."
+source = "ADR-0024 is accepted, but these markers don't cite it"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-007"
+date = 2026-10-21
+owner = "Johannes"
+decision = "A merge must acknowledge its changed and removed anchors at exactly the reviewed head."
+source = "reviews.md R-3"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-008"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Curators decide what happens to impacted anchors, singly or in one bulk carry-forward."
+source = "Not recorded; its marker is in content/services/corpus/impact.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-009"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Every memory is its owner's alone; the host's setting decides whether an agent's save is kept at once."
+source = "J-01 (a)"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-010"
+date = 2026-10-21
+owner = "Johannes"
+decision = "PCQ-5 checks the roles of the Workflows a project runs, not of every library Workflow."
+source = "PCQ-5"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-011"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Which refs a pusher may move on DMW's Git host, per collection kind: who may push and merge."
+source = "ADR-0022 (accepted) names M3-10; the marker names the who-may rule as what waits"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-012"
+date = 2026-10-21
+owner = "Johannes"
+decision = "A source's maintainer is a project administrator or a curator of the project."
+source = "Q-122 is decided but answers where a source's primary copy lives, not this"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-013"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Whoever connects a source hosts its automatic updates (Q-124 option (a))."
+source = "Q-124 is decided (21 Oct); whether its answer is option (a) is unclear"
+exit = "Johannes confirms Q-124's answer means option (a), or it is changed"
+
+[[open]]
+id = "PRV-014"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Who may request reviews, review in bulk and keep proposals in a change set's review."
+source = "Not recorded; its marker is in api/routes/content/reviews/review_collaboration.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-015"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Only the asked person declines a review request, and only the asker withdraws it."
+source = "Not recorded; its marker is in content/services/reviews/review_requests.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-016"
+date = 2026-10-21
+owner = "Johannes"
+decision = "Contributors may change the project's shared workspace, as for any change to project content."
+source = "Not recorded; its marker is in api/routes/content/git_host/hosting.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-017"
+date = 2026-10-21
+owner = "Johannes"
+decision = "A hosted workspace keeps its state in one small file beside its repository, `dmw-workspace.json`."
+source = "Not recorded; its marker is in content/git_host/workspaces.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-018"
+date = 2026-10-25
+owner = "Johannes"
+decision = "Who may submit a correction from a companion app."
+source = "ADR-0025 is accepted, but these markers don't cite it"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-019"
+date = 2026-10-25
+owner = "Johannes"
+decision = "Who may start a memory-cleanup Workflow is the library's choice; its tools run on the server."
+source = "Not recorded; its marker is in threads/preparation/step_catalogue/memory_cleanup_catalogue.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-020"
+date = 2026-10-25
+owner = "Johannes"
+decision = "Tools import only the server's public surfaces: module roots, dmw.content.public.* and the kernel."
+source = "code-structure-2026-10-25, owner question 3, option a"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-022"
+date = 2026-10-26
+owner = "Johannes"
+decision = "Releases and their publishing stay thin route callers until ADR-0026 slice 3 makes them step adapters; slice 3a's acceptance steps."
+source = "ADR-0026 slice 3 and 3a"
+exit = "Johannes accepts slice 3a, and slice 3 is built"
+
+[[open]]
+id = "PRV-024"
+date = 2026-10-26
+owner = "Johannes"
+decision = "A turn needs the window its input fills, warns when unknown, and steps state their own minimum; also for replies."
+source = "D17"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-025"
+date = 2026-10-26
+owner = "Johannes"
+decision = "Content annotations go to the project only after their review step."
+source = "engine audit E-01, E-04"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-026"
+date = 2026-10-26
+owner = "Johannes"
+decision = "A Workflow whose reviews branch the chain is refused until one branch is agreed."
+source = "Sol review, design limit 2; W-7"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-030"
+date = 2026-10-27
+owner = "Johannes"
+decision = "External connections behind a provider port, GitHub first, with leases and repository writes."
+source = "ADR-0035 (proposed), amendment D10"
+exit = "Johannes accepts ADR-0035, or it is changed"
+
+[[open]]
+id = "PRV-031"
+date = 2026-10-27
+owner = "Johannes"
+decision = "Run values (ADR-0032 D7) also fill a requested human step's declared inputs."
+source = "ADR-0032 D7, extended to human steps"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-032"
+date = 2026-10-27
+owner = "Johannes"
+decision = "A project created with the library pinned gets its own derived copy of each library starter, bound to the role."
+source = "F16"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-033"
+date = 2026-10-27
+owner = "Johannes"
+decision = "Only the project roles the rule `release_roles` names may make releases; by default the project's administrators."
+source = "F17; GS-5"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-034"
+date = 2026-10-27
+owner = "Johannes"
+decision = "The permission history records a project giving a group a role."
+source = "F18"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-035"
+date = 2026-10-27
+owner = "Johannes"
+decision = "An automatic step with a required input a person still gives waits for it."
+source = "F33; Johannes, 27 Oct, point 8"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-036"
+date = 2026-10-27
+owner = "Johannes"
+decision = "The step and Workflow listings a picker shows, each with what it takes and gives, for readers of the project."
+source = "ADR-0032 is accepted; F28, F36 are cited too"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-037"
+date = 2026-10-27
+owner = "Johannes"
+decision = "The server reads in the item versions a value names before a step runs."
+source = "ADR-0032 D7 is accepted; F38 is cited too"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-038"
+date = 2026-10-27
+owner = "Johannes"
+decision = "ADR-0032's first-draft declaration shape is read as today's."
+source = "Not recorded; its marker is in content/process/declarations/first_draft.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-040"
+date = 2026-10-28
+owner = "Johannes"
+decision = "The base types the runtime holds, as ADR-0032 D1 revised by V2."
+source = "ADR-0032 D1 is accepted; the V2 revision is cited too"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-041"
+date = 2026-10-28
+owner = "Johannes"
+decision = "Releasing an ontology module through the library Workflow and DMW's GitHub App, as ADR-0037 D8 was built."
+source = "ADR-0037 D8: its 'as built' note is itself marked provisional in the ADR"
+exit = "Johannes accepts ADR-0037 D8 as built, or it is changed"
+
+[[open]]
+id = "PRV-042"
+date = 2026-10-28
+owner = "orchestrator"
+decision = "Automatic settling is off until the person chooses, so nobody's list changes by itself."
+source = "Not recorded; its marker is in accounts/domain/preferences.py"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-043"
+date = 2026-10-28
+owner = "Johannes"
+decision = "\"Draft competency questions\" forks a Thread at reviewed annotations."
+source = "D-05"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-044"
+date = 2026-10-28
+owner = "Johannes"
+decision = "Only the host renames a Thread, as for its settings."
+source = "F68"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-045"
+date = 2026-10-28
+owner = "Johannes"
+decision = "A chat reference quotes at most 1000 characters; the reference still leads the agent to the whole."
+source = "F96"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-046"
+date = 2026-10-28
+owner = "Johannes"
+decision = "DMW's own ontologies are developed in a DMW project and shipped as released files with their hash; a model module is a draft, never the core."
+source = "J-15 a; V16, F73, D-08; CU-6, OMQ-8"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-047"
+date = 2026-10-28
+owner = "Johannes"
+decision = "Who may merge a system change in a team's project: the installation's own merges, else the project's curators."
+source = "Not recorded; its marker is in api/dmw_library.py; content/services/reviews/system_changes.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-048"
+date = 2026-10-28
+owner = "Johannes"
+decision = "The installation merges its own system changes in a project unless the project turns it off."
+source = "MA-C1; his words of 28 Oct may already accept it"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-049"
+date = 2026-10-28
+owner = "Johannes"
+decision = "In the browser, a merged content set reads as accepted."
+source = "documents-and-lenses P-1"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-050"
+date = 2026-10-28
+owner = "Johannes"
+decision = "A content version's data model is one pinned closure whose core is the DMW process ontology it uses."
+source = "AR-04; M-3, M-4, F73"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-051"
+date = 2026-10-28
+owner = "Johannes"
+decision = "Whose messages the agent answers next, and whether a Thread's connector runs other participants' turns."
+source = "threads.md T-6; FR-THREAD-4 and FR-THREAD-7 as amended by R2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-052"
+date = 2026-10-28
+owner = "Johannes"
+decision = "Declared inputs and outputs are stated in the process ontology and read back from it."
+source = "V22; ADR-0032 D6"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-053"
+date = 2026-10-28
+owner = "Johannes"
+decision = "One workspace owner places every page; tab routers write their routes to the layout."
+source = "web-app.md WA-10, F90"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-054"
+date = 2026-10-29
+owner = "Johannes"
+decision = "Switching a Thread to another Workflow at any step, fed by the outputs so far."
+source = "ADR-0040 (proposed); F126"
+exit = "Johannes accepts ADR-0040, or it is changed"
+
+[[open]]
+id = "PRV-055"
+date = 2026-10-29
+owner = "Johannes"
+decision = "A connector may close an idle agent session to free its slot, where the server agreed to it."
+source = "connector.md CN-14; X-2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-056"
+date = 2026-10-29
+owner = "Johannes"
+decision = "`/threads` with no Thread open: the sidebar is the inbox."
+source = "F108; Johannes, 29 Oct"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-057"
+date = 2026-10-29
+owner = "Johannes"
+decision = "A deleted project can be restored for a set number of days, then purged; account administrators manage it."
+source = "F121; the orchestrator's design of 29 Oct"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-058"
+date = 2026-10-29
+owner = "Johannes"
+decision = "A signed-in user makes a pairing ticket, which moves a connector's pairing ahead."
+source = "F122"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-059"
+date = 2026-10-29
+owner = "Johannes"
+decision = "A server key's route ID is derived from its readable name, shown live as it is saved."
+source = "F124"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-060"
+date = 2026-10-29
+owner = "Johannes"
+decision = "Every signed-in person may report a problem; the installation's administrators manage the reports."
+source = "F13, W-08; ADR-0037 D5"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-061"
+date = 2026-10-29
+owner = "Johannes"
+decision = "A tool version waiting on a PC is answered in the web app, relayed by the server."
+source = "connector.md TA-6"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-062"
+date = 2026-10-29
+owner = "Johannes"
+decision = "A process item's name and description in more languages, given in the language asked."
+source = "processes.md P-21; F123"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-063"
+date = 2026-10-30
+owner = "Johannes"
+decision = "Workflows and steps record their source when copied; other kinds are copied without it."
+source = "PK12-J2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-064"
+date = 2026-10-30
+owner = "Johannes"
+decision = "A person step's request stays open when the Thread leaves its Workflow; a rerun or switch withdraws it."
+source = "W22-D2; X05"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-065"
+date = 2026-10-31
+owner = "Johannes"
+decision = "A new account's way to active: invited accounts wait for no administrator."
+source = "F133; PP-D1 to PP-D3; GS-7"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-066"
+date = 2026-10-31
+owner = "Johannes"
+decision = "A turn waiting for its host's PC to reconnect is shown as offline, before a free slot or an approval."
+source = "WD-4 L-2a; taste r1 T1-2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-067"
+date = 2026-10-31
+owner = "Johannes"
+decision = "The Workflow whose placements change is the one the request names, never inferred."
+source = "PK12-J1"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-068"
+date = 2026-10-31
+owner = "Johannes"
+decision = "Copies made while a Workflow is edited are carried through its tree, each pinned to the version it was copied from."
+source = "WD-1+3 D-8b"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-069"
+date = 2026-11-01
+owner = "Johannes"
+decision = "An access request waits 30 days, then expires and may be asked again."
+source = "GS-8"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-070"
+date = 2026-11-01
+owner = "Johannes"
+decision = "Switching to a Workflow that runs anything retired or withdrawn is refused, as for a fork."
+source = "PG-6; SOT-03b"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-071"
+date = 2026-11-01
+owner = "Johannes"
+decision = "Which built-in turns resume after an interruption, and which are recorded as interrupted."
+source = "Q-5"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-072"
+date = 2026-11-01
+owner = "Johannes"
+decision = "Module C's refusal of a review answer lives in the kernel, because module B may not import C."
+source = "kernel/action_decisions.py; ADR-0026-D6"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-073"
+date = 2026-11-01
+owner = "orchestrator"
+decision = "A change set whose proposal isn't ready takes no commit but its own first write."
+source = "quality lead S4's fix-1 decision"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-074"
+date = 2026-11-02
+owner = "Johannes"
+decision = "The library version a release ships applies with it, a first pin included."
+source = "ADR-0037 amendment 3 (proposed); F142, F144"
+exit = "Johannes accepts ADR-0037 amendment 3, or it is changed"
+
+[[open]]
+id = "PRV-075"
+date = 2026-11-02
+owner = "Johannes"
+decision = "A project checkpoint is its own Git as one repository, downloaded as a Git bundle."
+source = "ADR-0042 (proposed); F6; J-02 (a)"
+exit = "Johannes accepts ADR-0042, or it is changed"
+
+[[open]]
+id = "PRV-076"
+date = 2026-11-02
+owner = "Johannes"
+decision = "The model terms a label stands for are read in its list's version at the project's latest model version."
+source = "D2; PC-5, F88"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-077"
+date = 2026-11-02
+owner = "Johannes"
+decision = "The stored form of derived records, a store format."
+source = "Not recorded; its marker is in content/derived_records/model.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-078"
+date = 2026-11-02
+owner = "Johannes"
+decision = "Which annotation sets count as examples for a content version, and their order."
+source = "G3; Q-43; R7"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-079"
+date = 2026-11-02
+owner = "Johannes"
+decision = "Retiring an import keeps whatever people built on, and its report gives counts only."
+source = "Not recorded; its marker is in threads/import_retirements"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-080"
+date = 2026-11-02
+owner = "Johannes"
+decision = "Overlapping annotation spans pass, as in v1; only exact duplicates fail."
+source = "workflow design proposal 0.8 O2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-081"
+date = 2026-11-02
+owner = "Johannes"
+decision = "\"Stop before agent steps\": an agent step waits for a person; on by default for a Workflow not yet proven."
+source = "O4 of the workflow design proposal, section 0.8; WI-2.7"
+exit = "Johannes answers O4"
+
+[[open]]
+id = "PRV-082"
+date = 2026-11-02
+owner = "Johannes"
+decision = "The format of few-shot examples: the segment after its path and its accepted annotations, one per line."
+source = "Q-69"
+exit = "Johannes answers Q-69"
+
+[[open]]
+id = "PRV-083"
+date = 2026-11-02
+owner = "Johannes"
+decision = "More than five plannable vitae make a large batch, which needs its pins first."
+source = "R10, decision 3A"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-085"
+date = 2026-11-03
+owner = "Johannes"
+decision = "Folding competency questions in a change set's review, remembering the folded ones so a re-import doesn't bring them back."
+source = "D6 fold; Johannes, 3 Nov"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-086"
+date = 2026-11-03
+owner = "Johannes"
+decision = "A step's read log is kept for a later step of the Run, neither proposed in the background nor handed to knowledge data."
+source = "G2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-087"
+date = 2026-11-03
+owner = "orchestrator"
+decision = "The installation's own project has a name outside people's namespace."
+source = "Not recorded; its marker is in accounts/services/projects.py"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-088"
+date = 2026-11-03
+owner = "Johannes"
+decision = "A rebuild of a change set's kept-up-to-date items needs `propose_change`, as committing to it does."
+source = "Not recorded; its marker is in api/routes/threads/maintained_rebuilds.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-089"
+date = 2026-11-03
+owner = "orchestrator"
+decision = "Concurrent project-name collisions are accepted for a small installation; a name is checked before writing."
+source = "PRN-01"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-090"
+date = 2026-11-03
+owner = "Johannes"
+decision = "\"Rebuild on my PC\" runs as the person who may commit to the change set."
+source = "R-INV-5"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-091"
+date = 2026-11-03
+owner = "Johannes"
+decision = "In a step's plan a role reads as its label, else as its key spaced."
+source = "Not recorded; its marker is in frontend/src/features/threads/stepPlans/planText.ts"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-092"
+date = 2026-11-03
+owner = "Johannes"
+decision = "A PC's tool approval is a setting in the web app; a new PC, and one paired before the setting, is Automatic."
+source = "Johannes, 3 Nov 18:47; the orchestrator's go, 3 Nov 18:51"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-093"
+date = 2026-11-04
+owner = "Johannes"
+decision = "Interim role words in the project's profile, until the data model labels its role terms."
+source = "Johannes, 4 Nov 16:37-16:39"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-094"
+date = 2026-11-05
+owner = "orchestrator"
+decision = "The old automatically written `i18nextLng` key is ignored."
+source = "Not recorded; its marker is in frontend/src/i18n/languageDetection.test.ts"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-095"
+date = 2026-11-10
+owner = "orchestrator"
+decision = "A project or version without a data model offers New Run, where a Workflow builds or imports one."
+source = "REV-07; the orchestrator, 10 Nov"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-096"
+date = 2026-11-13
+owner = "Johannes"
+decision = "A step can be skipped only when no later step needs what it delivers; a batch's review at the end defers a review."
+source = "ADR-0047 (taken by the orchestrator on his delegation); Johannes, 13 Nov 20:12; #100 cut 1b"
+exit = "Johannes accepts or changes ADR-0047"
+
+[[open]]
+id = "PRV-097"
+date = 2026-11-13
+owner = "Johannes"
+decision = "A following reader is shown a recorded problem where T3 Code has no answer."
+source = "#209 item 4.2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-098"
+date = 2026-11-14
+owner = "Johannes"
+decision = "An input card the Run fills itself says its label, its need and \"From this Run\", with no type words."
+source = "#209 3.5"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-099"
+date = 2026-11-15
+owner = "Johannes"
+decision = "What identifies an agent leaves the PC only as its name, release version and observed LLM ID."
+source = "D-4 of the connector-setup draft, 15 Nov"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-100"
+date = 2026-11-15
+owner = "Johannes"
+decision = "A tool gets as many threads as its step has cores."
+source = "#207's last box; slice 9 of the connector-setup draft"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-101"
+date = 2026-11-16
+owner = "orchestrator"
+decision = "A source update whose Run was removed is withdrawn; its commit waits for a person's \"Update now\"."
+source = "the orchestrator, 16 Nov; M3-1"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-102"
+date = 2026-11-17
+owner = "Johannes"
+decision = "A Run needs the permissions its built-in steps run under from whoever starts it or answers its person steps."
+source = "Johannes, 17 Nov 09:07, IM-DATA-MODEL"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-103"
+date = 2026-11-19
+owner = "Johannes"
+decision = "Whoever may propose changes may make DMW fetch a source."
+source = "Not recorded; its marker is in content/git_host/source_connections.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-104"
+date = 2026-11-19
+owner = "Johannes"
+decision = "A batch's waiting results are decided together by one curator's answer, each result's decision carrying the group."
+source = "#100, #180; the orchestrator on his delegation of 19 Nov"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-105"
+date = 2026-11-19
+owner = "orchestrator"
+decision = "Steps filled only by a passed-over review's output don't start by themselves."
+source = "#100 cut 1b; the orchestrator, 19 Nov 18:23"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-106"
+date = 2026-11-19
+owner = "Johannes"
+decision = "Whether a merged data model version is ready for its reviewed examples."
+source = "I-216"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-107"
+date = 2026-11-19
+owner = "orchestrator"
+decision = "Problem reports and reading verdicts own their writes outside any Run step."
+source = "scripts/one_owner_server.py; the orchestrator, 19 Nov"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-108"
+date = 2026-11-24
+owner = "Johannes"
+decision = "The sentences of a blocked New Thread."
+source = "IM-THREADS' open point"
+exit = "Johannes answers IM-THREADS' open point"
+
+[[open]]
+id = "PRV-109"
+date = 2026-11-25
+owner = "Johannes"
+decision = "A talk is offered instead of confirming the waiting review step."
+source = "F105"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-110"
+date = 2026-11-25
+owner = "Johannes"
+decision = "A merge covers the author's own steps and artifacts without curating, unless another person curates that item."
+source = "Johannes, 25 Nov, F-A"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-111"
+date = 2026-11-25
+owner = "orchestrator"
+decision = "Try again keeps the failed attempt's values; a value field takes a typed value."
+source = "#230, #231; the orchestrator's brief of 25 Nov"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-112"
+date = 2026-11-25
+owner = "orchestrator"
+decision = "A new tool starts from the smallest valid Python tool: one text in, one text out."
+source = "the E3 coder's starter"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-113"
+date = 2026-11-26
+owner = "Johannes"
+decision = "Importing a newer upstream version of the project's pinned files as one change set for review."
+source = "open work E3"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-114"
+date = 2026-11-26
+owner = "Johannes"
+decision = "A private repository is read through the importing person's own connection, lent for one read, nothing stored."
+source = "open work E3; ADR-0035 D5, D6"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-115"
+date = 2026-11-28
+owner = "orchestrator"
+decision = "Corpus search weighs a unit's own text twice its context; to be measured with judged probes."
+source = "R-6"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-116"
+date = 2026-11-29
+owner = "Johannes"
+decision = "Corpus search scores with BM25 by default (v1's default is constant)."
+source = "R-1"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-117"
+date = 2026-11-30
+owner = "Johannes"
+decision = "A seed load moves an existing corpus to another source commit only through a reviewed change set."
+source = "#201; Q-30, Q-115 (b)"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-118"
+date = 2026-11-30
+owner = "orchestrator"
+decision = "Seeds recorded before exports kept the reason replay with the recorded reason, a known gap."
+source = "Not recorded; its marker is in seeding/saved_runs.py"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-119"
+date = 2026-11-30
+owner = "Johannes"
+decision = "Pinned upstream modules follow their repository in the background; one commit opens one change set."
+source = "Johannes, 30 Nov 10:40; Daniel's ontology loop, gap 4"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-120"
+date = 2026-12-01
+owner = "orchestrator"
+decision = "A read citation without a version form never stops recording."
+source = "the orchestrator, 1 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-121"
+date = 2026-12-01
+owner = "orchestrator"
+decision = "Settling a Run means \"not now\": what it waits for leaves the counts until a new request brings it back."
+source = "the orchestrator, 1 Dec, on Johannes's 13:15 words"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-122"
+date = 2026-12-01
+owner = "Johannes"
+decision = "The built-in permission profile, the one permission choice at Start, and the editor gaps."
+source = "threads.md T-3c"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-123"
+date = 2026-12-02
+owner = "Johannes"
+decision = "A seed repin moves every pin, lineage included."
+source = "K2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-124"
+date = 2026-12-02
+owner = "orchestrator"
+decision = "How long a problem's shown cause may be."
+source = "the orchestrator, 2 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-125"
+date = 2026-12-03
+owner = "orchestrator"
+decision = "A corpus's document records file is imported as it is, for curator review."
+source = "content D-7, D-18; the orchestrator, 3 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-126"
+date = 2026-12-03
+owner = "Johannes"
+decision = "\"Check for a new version\" starts the Workflow that imports pinned upstream files."
+source = "Not recorded; its marker is in content/process/workflow_purposes.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-127"
+date = 2026-12-03
+owner = "Johannes"
+decision = "A reviewed change to pinned modules is proposed upstream as a draft pull request, as a curator who holds `make_release`."
+source = "M6; Johannes, 3 Dec: \"Draft PR now\""
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-128"
+date = 2026-12-03
+owner = "Johannes"
+decision = "A pin may bind an upstream file to a guide or a worked example, which then follows it."
+source = "M6"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-129"
+date = 2026-12-03
+owner = "orchestrator"
+decision = "POST upstream-version is a read and has no step command."
+source = "Not recorded; its marker is in scripts/one_owner_baseline.toml"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-130"
+date = 2026-12-07
+owner = "Johannes"
+decision = "Who may run a change set's checks again."
+source = "reviews.md R-3"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-131"
+date = 2026-12-07
+owner = "Johannes"
+decision = "A merge is refused while what blocks it was not read."
+source = "Not recorded; its marker is in content/reviews/actions.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-132"
+date = 2026-12-07
+owner = "Johannes"
+decision = "An upstream Agent Skills folder is adopted at one commit as a pinned skill."
+source = "M6; J-XD2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-134"
+date = 2026-12-09
+owner = "orchestrator"
+decision = "A seed's drafts get their pins completed where the seed loads them."
+source = "the orchestrator, 9 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-135"
+date = 2026-12-09
+owner = "Johannes"
+decision = "The provenance graphs of a run and of a merge, built from recorded facts."
+source = "K-3, extended; mapping dmw-run-provenance@6"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-136"
+date = 2026-12-09
+owner = "Johannes"
+decision = "An ontology may keep terms in modules on top of its core; a release's main artefact holds the authored axioms."
+source = "package ontology-modules; the orchestrator's design contract of 9 Dec"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-137"
+date = 2026-12-09
+owner = "Johannes"
+decision = "The DMW process ontology improves through DMW itself."
+source = "Johannes, 9 Dec 01:22-01:26"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-138"
+date = 2026-12-09
+owner = "Johannes"
+decision = "Reading rounds: verdicts are each annotator's own, blind by default, judged per unit digest, with reruns."
+source = "Not recorded; its marker is in api/routes/data/reading_rounds.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-139"
+date = 2026-12-09
+owner = "Johannes"
+decision = "The import of Daniel Motz's corrected RG items as a targeted seed."
+source = "its README; Johannes, 9 Dec 16:40"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-140"
+date = 2026-12-09
+owner = "Johannes"
+decision = "The targeted seed that moves a project to FCO 0.12.1, FCX 0.6.0 and RGO 0.17.1."
+source = "its README"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-141"
+date = 2026-12-09
+owner = "Johannes"
+decision = "Readers see only the Runs they started, host or wrote in unless a permission lets them see others'."
+source = "See others' Runs"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-142"
+date = 2026-12-09
+owner = "Johannes"
+decision = "An import pins new files and retires the items they replace in the same change set as the moved pins."
+source = "upstream_changes"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-143"
+date = 2026-12-09
+owner = "Johannes"
+decision = "A pinned file's licence travels with its pin and guards publishing items changed in DMW."
+source = "the import-licence contract of 9 Dec"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-144"
+date = 2026-12-10
+owner = "Johannes"
+decision = "A release also writes what a reuser outside DMW needs."
+source = "F36"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-145"
+date = 2026-12-10
+owner = "Johannes"
+decision = "A vocabulary a model holds through an import is reasoned on, never checked, and never the project's change."
+source = "package held-imports; the orchestrator's brief of 10 Dec"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-146"
+date = 2026-12-10
+owner = "orchestrator"
+decision = "Shapes violations of upstream terms are listed apart and never counted as introduced."
+source = "package ontology-imports; the orchestrator's decision 2(a) of 10 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-147"
+date = 2026-12-10
+owner = "Johannes"
+decision = "One table states which pin property holds each exact version an item names."
+source = "audit D1 (a), D2"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-148"
+date = 2026-12-14
+owner = "Johannes"
+decision = "A custom import Workflow needs `manage_curators`; the library's uploading Workflows don't."
+source = "permission usability audit E4"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-149"
+date = 2026-12-14
+owner = "orchestrator"
+decision = "A library Workflow's unbound role is its Run's to name."
+source = "the orchestrator, 14 Dec, \"Frictionless by default\""
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-150"
+date = 2026-12-15
+owner = "orchestrator"
+decision = "Ending a Run closes it without deciding its content; Reopen undoes it."
+source = "the orchestrator, 15 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-151"
+date = 2026-12-15
+owner = "orchestrator"
+decision = "Whether a Run waits for input is decided in the client."
+source = "the orchestrator, 15 Dec"
+exit = "The orchestrator confirms it, or changes it"
+
+[[open]]
+id = "PRV-152"
+date = 2026-12-16
+owner = "Johannes"
+decision = "Marking many units reviewed at once."
+source = "CU-5, R-3; Johannes, 16 Dec"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-153"
+date = 2026-12-18
+owner = "Johannes"
+decision = "Moving dependents into the same change set is offered, never applied by default."
+source = "Not recorded; its marker is in content/services/change_sets/dependent_moves.py"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-154"
+date = 2026-12-18
+owner = "Johannes"
+decision = "A change set can update its project's document view when its data model renames or removes terms."
+source = "#283"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-155"
+date = 2026-12-18
+owner = "Johannes"
+decision = "What an upstream import would do is shown before anyone starts it."
+source = "#289"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-156"
+date = 2026-12-19
+owner = "orchestrator"
+decision = "Every `library_install` test is bounded at 3000 s, above the gate's 1500 s, while an install replays the library's versions."
+source = "the orchestrator, 19 Dec"
+exit = "The library replay's cost is fixed; the bound goes back to the run's"
+
+[[open]]
+id = "PRV-157"
+date = 2026-12-19
+owner = "orchestrator"
+decision = "The sandbox runner's request deadline is 120 s, not 60 s, while a merge checks the whole version."
+source = "the orchestrator, 19 Dec"
+exit = "Package proposal-cost lands and the rehearsal passes at 60 s"
+
+[[open]]
+id = "PRV-158"
+date = 2026-12-19
+owner = "Johannes"
+decision = "The built-in tool that moves the pins around one item to the versions the Run made."
+source = "Johannes, 19 Dec 12:20"
+exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-159"
+date = 2026-10-27
+owner = "orchestrator"
+decision = "Version labels live only in a derived index; nothing is written into Git until ADR-0033's merge trailers (option B) are built."
+source = "ADR-0033 option B; its \"As built, provisionally\" section"
+exit = "The merge trailers are built"
+
+[[closed]]
+id = "PRV-004"
+closed = 2026-10-21
+by = "ADR-0022 accepted by Johannes, 21 Oct (its Status line)"
+decision = "DMW's own Git host, its permissions, source connections (M3-1) and hosted workspaces (M3-11), built as ADR-0022 decides before its acceptance."
+
+[[closed]]
+id = "PRV-005"
+closed = 2026-10-21
+by = "ADR-0024 accepted by Johannes, 21 Oct (its Status line)"
+decision = "Companion actor links, built as ADR-0024 decides before its acceptance."
+
+[[closed]]
+id = "PRV-021"
+closed = 2026-10-26
+by = "ADR-0026 accepted by Johannes, 26 Oct (its Status line)"
+decision = "The release request's terms come from its owner, as ADR-0026 decides, before its acceptance."
+
+[[closed]]
+id = "PRV-023"
+closed = 2026-10-26
+by = "ADR-0027 accepted by Johannes, 26 Oct (its Status line)"
+decision = "Seed source evidence and historical review evidence, which grant no local approval, built as ADR-0027 decides before its acceptance."
+
+[[closed]]
+id = "PRV-027"
+closed = 2026-10-27
+by = "ADR-0031 accepted by Johannes, 27 Oct (its Status line)"
+decision = "Edits, memories (D5) and shipped Workflow purposes (D3) as steps of Workflows, built as ADR-0031 decides before its acceptance."
+
+[[closed]]
+id = "PRV-028"
+closed = 2026-10-27
+by = "ADR-0032 accepted by Johannes, 27 Oct (its Status line)"
+decision = "Typed inputs and outputs, value sources and run values (D1 to D9), built as ADR-0032 decides before its acceptance."
+
+[[closed]]
+id = "PRV-029"
+closed = 2026-10-27
+by = "ADR-0033 accepted by Johannes, 27 Oct (its Status line); Q-132 decided 25 Oct"
+decision = "Semantic version labels, proposed bumps and update or derive (F33), built as ADR-0033 decides before its acceptance."
+
+[[closed]]
+id = "PRV-039"
+closed = 2026-10-28
+by = "ADR-0023 accepted by Johannes, 28 Oct (its Status line)"
+decision = "Server keys, their budgets and who may run LLM turns on them (MA-C4), built as ADR-0023 decides before its acceptance."
+
+[[closed]]
+id = "PRV-084"
+closed = 2026-11-03
+by = "ADR-0044 accepted by Johannes, 3 Nov (its Status line)"
+decision = "\"Update from main\" for kept-up-to-date items, built as ADR-0044 decides before its acceptance."
+
+[[closed]]
+id = "PRV-133"
+closed = 2026-12-09
+by = "ADR-0048 accepted by Johannes, 9 Dec (its Status line)"
+decision = "Derivation rules as items, built as ADR-0048 decides before its acceptance."

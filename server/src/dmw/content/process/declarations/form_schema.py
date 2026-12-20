@@ -1,5 +1,5 @@
-"""A Workflow's start form as JSON Schema (ADR-0032 D7; built provisionally, awaiting
-acceptance): an export for rendering, never the stored contract (option C). Each input is
+"""A Workflow's start form as JSON Schema (ADR-0032 D7):
+an export for rendering, never the stored contract (option C). Each input is
 a property with its description and default; its title, the label in the reader's language,
 is the body's, through `titled_form_schema` (the product lead, 31 Oct: one resolver gives
 a label).

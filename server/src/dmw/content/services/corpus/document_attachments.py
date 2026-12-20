@@ -5,8 +5,8 @@ read here, and module D's recorded results, through the `RecordedResults` port.
 A content set is accepted once merged and proposed while its change set is open. An
 annotation's model terms, a set's or a recorded result's, are the ones its label keys stand
 for in its label list's version at the project's latest model version, the version the
-choices name terms by (PC-5). This was built provisionally for D2 on 2 Nov 2026 and awaits
-acceptance. It reverses "the label list version it used": a label's key is its identity
+choices name terms by (PC-5). This is PRV-076, for D2 on 2 Nov 2026.
+It reverses "the label list version it used": a label's key is its identity
 across the list's versions, which an ontology move keeps so that reviewed annotation sets
 stay valid (carry-over CO-12, amended 2 Nov). The version an annotation used stays its
 record (`AttachedData.label_list`). A list the project no longer

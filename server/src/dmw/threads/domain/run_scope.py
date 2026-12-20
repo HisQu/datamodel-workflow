@@ -1,4 +1,4 @@
-"""Which Runs one reader reads (See others' Runs, built provisionally, awaiting acceptance).
+"""Which Runs one reader reads (See others' Runs, PRV-141).
 
 Someone module A lets see others' Runs in a project reads every Run there. Anyone else reads
 only the Runs they take part in: they started it, host it, or wrote an entry in it.

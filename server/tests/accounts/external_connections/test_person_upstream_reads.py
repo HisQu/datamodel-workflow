@@ -1,6 +1,6 @@
 """An import reads a private repository through the importing person's own GitHub connection,
-lent for that one read with a binding's checks and nothing stored (open work E3; built
-provisionally, awaiting acceptance). Over a real server, module A's real leases and a fake
+lent for that one read with a binding's checks and nothing stored (open work E3; PRV-114).
+Over a real server, module A's real leases and a fake
 GitHub; all data is fictional."""
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 the change set changes, moved to the version it gives that item, with every item that pins one
 of theirs (`pin_moves.moved_dependents`). The review page lists them and a reviewer moves them
 into the same change set with one action, committed as any edit is; nothing moves unasked.
-Built provisionally, awaiting acceptance: offered, never applied by default, and no pin is
+PRV-153: offered, never applied by default, and no pin is
 marked to keep (#282's open questions). And taking over the versions around one item at a
 model version (`pin_moves.taken_over`), which an item's page offers and the "Take over new
 versions" Run proposes (19 Dec). Synchronous, for a worker thread."""

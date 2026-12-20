@@ -14,7 +14,7 @@ import {
  * Memories (`docs/components/memory.md`): a title, an optional note and the exact Thread
  * passages they rest on, kept by people or saved by agents. Each is its owner's alone
  * (J-01 (a)): the routes list and show only the caller's own. Routes:
- * `server/src/dmw/api/routes/threads/memories.py`. Built provisionally, awaiting acceptance.
+ * `server/src/dmw/api/routes/threads/memories.py`. PRV-009.
  */
 
 export type MemoryState = ApiSchema<"MemoryState">;

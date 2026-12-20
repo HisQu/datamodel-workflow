@@ -243,10 +243,10 @@ package's scratch, not here.
 | `composer-collapse.json`, `composer-on-selection.json`, `review-console.json` | The review's message box: collapsed, kept over a reload, brought back by a marked passage | `chat_correction_world` |
 | `issue-board.json` | The work board: an issue added from a statement, one resolved with evidence | `issue_board_world` |
 | `annotation-input.json` | A Run input filled by picking a reviewed annotation set | `annotation_input_world` |
-| `run-inputs.json` | Run inputs: a Start from a regest, a fresh pick after failed attempts | `regest_start_world` |
-| `start-surface.json` | The one start surface: a vita's regest, three vitae as a batch | `start_surface_world` |
-| `regest-search.json` | Finding one regest among 24 by Boolean, phrase and bracket search | `regest_search_world` |
-| `regest-vita.json` | A regest in the review steps, an assembled vita, the Documents page | `vita_world` |
+| `run-inputs.json` | Run inputs: a Start from a unit segment, a fresh pick after failed attempts | `regest_start_world` |
+| `start-surface.json` | The one start surface: a unit segment of an assembled document, three assembled documents as a batch | `start_surface_world` |
+| `regest-search.json` | Finding one unit segment among 24 by Boolean, phrase and bracket search | `regest_search_world` |
+| `regest-vita.json` | A unit segment in the review steps, an assembled document, the Documents page | `vita_world` |
 | `known-figure.json` | The annual-report starter's known figure, and each fault refused | `known_figure_world` |
 | `run-recovery.json` | Runs that must not get stuck | `run_recovery_world` |
 | `turn-endings.json` | Failed and short agent turns say what happened and offer the fix | `turn_endings_world` |

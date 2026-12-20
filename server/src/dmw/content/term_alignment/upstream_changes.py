@@ -1,5 +1,5 @@
 """What an import adds to a project's pinned items and retires from them, besides moving its
-pins to the version named (built provisionally 2026-12-09, awaiting Johannes; the pins are
+pins to the version named (PRV-142; the pins are
 `upstream_modules.py`'s).
 
 A curator names both in two inputs of the import, one entry per line, so one change set

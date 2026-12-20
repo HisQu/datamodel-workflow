@@ -1,8 +1,7 @@
-"""Source connections: a corpus following a hosted source (M3-1, built provisionally,
-awaiting acceptance of ADR-0022).
+"""Source connections: a corpus following a hosted source (M3-1).
 
 Connecting needs curator management in the project (`manage_curators`); the person who
-connects hosts the update Threads (Q-124 (a), built provisionally). Reading needs
+connects hosts the update Threads (Q-124 (a), PRV-013). Reading needs
 `read_repository`, and asking for an update of an `on_demand` connection needs
 `propose_change`. No `from __future__ import annotations`: FastAPI reads route annotations
 at runtime.

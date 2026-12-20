@@ -121,8 +121,8 @@ class MergeRequestBody(_Body):
     item_bumps: dict[str, VersionBump] = Field(
         default_factory=dict,
         description=(
-            "By item ID, the bump confirmed for each modified item (ADR-0033 D3, built "
-            "provisionally). An item left out gets DMW's proposal; only modified items may "
+            "By item ID, the bump confirmed for each modified item (ADR-0033 D3). "
+            "An item left out gets DMW's proposal; only modified items may "
             "be named."
         ),
     )

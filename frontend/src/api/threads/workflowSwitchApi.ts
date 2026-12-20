@@ -8,7 +8,7 @@ import { threadPath } from "./threadsApi";
 
 /**
  * Switching a Thread to another Workflow at any step, fed by the outputs its steps made so
- * far (F126; ADR-0040, built provisionally, awaiting acceptance). The server decides what is
+ * far (F126; ADR-0040, PRV-054). The server decides what is
  * compatible, what each Workflow carries and what it still misses; the web app renders it.
  */
 

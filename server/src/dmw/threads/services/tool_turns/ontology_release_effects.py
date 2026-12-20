@@ -1,5 +1,5 @@
-"""Runs `builtin:publish_ontology_release@1` (V14; ADR-0037 D8, built provisionally, awaiting
-acceptance): the release of an ontology module a person confirmed in the review step of
+"""Runs `builtin:publish_ontology_release@1` (V14; ADR-0037 D8, PRV-041):
+the release of an ontology module a person confirmed in the review step of
 "Release an ontology module".
 
 It acts as the person who confirmed the documentation page, after module A answers afresh

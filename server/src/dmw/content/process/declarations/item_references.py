@@ -1,5 +1,5 @@
 """The item versions a value names, which the server reads in its place before a step runs
-(F38; ADR-0032 D7, built provisionally, awaiting acceptance): a reference a person picked or
+(F38; ADR-0032 D7, PRV-037): a reference a person picked or
 typed, or the `ref` of an item value, alone or in a list. The classes a step's input is then
 fitted by are the version's own, never the ones a value claims. Pure.
 """

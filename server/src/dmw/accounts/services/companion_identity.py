@@ -1,6 +1,6 @@
 """Companion actor links: the pseudonymous subject each app knows an account by (ADR-0024).
 
-Built provisionally, awaiting acceptance: it decides who may sign in to a companion app
+It decides who may sign in to a companion app
 and which DMW account an edit there belongs to.
 """
 

@@ -24,8 +24,8 @@ interface MergeVersionFieldsProps {
 }
 
 /**
- * The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3, built
- * provisionally, awaiting acceptance): one row per subject, the project content first, and
+ * The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3):
+ * one row per subject, the project content first, and
  * one change line for all of them.
  */
 export default function MergeVersionFields({ plan, nameOf, choices, onChoicesChange, changeLine, onChangeLineChange, legendHidden = false }: MergeVersionFieldsProps) {

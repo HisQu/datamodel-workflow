@@ -60,8 +60,8 @@ CURATION_STATE_MACHINE: Final = StateMachine(
 class BulkMark(KnowledgeModel):
     """One decision a curator gave several results together (#100): each result's own
     decision carries it, so the group is told apart from single decisions, also after a
-    retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
-    provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+    retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; PRV-104.
+    Read since the skip record's first cut, before any
     server writes it, so a rollback to that cut still reads it."""
 
     bulk_id: ShortText

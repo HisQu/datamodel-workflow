@@ -1,5 +1,5 @@
-"""The layout of a project checkpoint, `dmw-checkpoint/1` (ADR-0042, built provisionally,
-awaiting acceptance): the project's own Git as one repository (requirements §11, F6; J-02 (a)
+"""The layout of a project checkpoint, `dmw-checkpoint/1` (ADR-0042, PRV-075):
+the project's own Git as one repository (requirements §11, F6; J-02 (a)
 and Johannes's choice of 2 Nov, "Download only"). Pure: no repository is touched. Fictional
 data only."""
 

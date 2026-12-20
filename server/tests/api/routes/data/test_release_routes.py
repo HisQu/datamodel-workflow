@@ -102,7 +102,7 @@ def test_publishing_is_a_project_rule_module_d_reads(api_world: ApiWorld) -> Non
 
 
 def test_only_groups_that_hold_releases_make_them(api_world: ApiWorld) -> None:
-    """F17 (built provisionally) as permissions revision 3 has it (GS-5): by default only the
+    """F17 (PRV-033) as permissions revision 3 has it (GS-5): by default only the
     project's Administrators hold Releases; switched on for Contributors, they release too."""
     world = api_world
     client = world.client

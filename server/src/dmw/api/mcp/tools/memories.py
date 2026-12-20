@@ -3,8 +3,7 @@ read their host's memories, and save one for the host in the turn with the passa
 rests on.
 
 Every memory is its owner's alone (J-01 (a)): a turn sees only its host's. What a save
-becomes, active or proposed, is the host's own setting. Built provisionally, awaiting
-acceptance.
+becomes, active or proposed, is the host's own setting. PRV-009.
 """
 
 from __future__ import annotations

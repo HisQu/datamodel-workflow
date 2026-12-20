@@ -42,7 +42,7 @@ ROLE: Final = "http://example.invalid/fictional#role"
 
 VACANCY: Final = "http://example.invalid/fictional#Vacancy"
 CHAPEL: Final = "http://example.invalid/fictional#Chapel"
-INTERIM: Final = "built provisionally, removed once the data model has labelled role terms"
+INTERIM: Final = "interim, removed once the data model has labelled role terms"
 
 
 def _with_role_words(role_words: JsonValue) -> JsonValue:

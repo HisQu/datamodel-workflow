@@ -1,8 +1,8 @@
 """Johannes's two step axes in the process ontology (30 Oct 11:35; WD-1+3): whether a
 placement needs a person (`dmwp:needsPersonInput`) and whether an LLM carries out part of a
 step version (`dmwp:involvesLlm`); and whether a run may skip a placement, as no later step
-requires what it delivers (`dmwp:skippable`; Johannes, 13 Nov 20:12; built provisionally,
-awaiting acceptance). Module B's step plans and declarations decide them
+requires what it delivers (`dmwp:skippable`; Johannes, 13 Nov 20:12; PRV-096).
+Module B's step plans and declarations decide them
 (`declarations/input_sources.py`, `step_needs.py`, `step_declarations.uses_llm`); these
 statements only write them, with the content version, since they need pins resolved. Pure.
 

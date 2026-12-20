@@ -5,7 +5,7 @@ this?" and "may this app have these claims?", from DMW's own accounts, and nothi
 decides them. A browser never supplies the subject: it comes from the DMW session the bridge
 route validated, or from the engine's own record of the login it accepted.
 
-Built provisionally, awaiting acceptance: it decides who may sign in to a companion app.
+PRV-006: it decides who may sign in to a companion app.
 """
 
 from __future__ import annotations

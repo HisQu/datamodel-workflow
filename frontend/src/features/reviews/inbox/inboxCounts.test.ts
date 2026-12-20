@@ -16,7 +16,7 @@ function result(source: string): KnowledgeInboxEntry {
   return { source, iri: "https://example.invalid/result", document: "fictional-doc@0123", statements: 3, by: "ada", recordedAt: "2026-11-04T21:00:00Z", newerPendingCount: 0 };
 }
 
-// Spec: the orchestrator, 1 Dec (provisional), on Johannes's 13:15 "not being able to settle them clutters the left
+// Spec: the orchestrator, 1 Dec (PRV-121), on Johannes's 13:15 "not being able to settle them clutters the left
 // sidebar": the top bar's count leaves out what a Run the person settled decides; a review no Run decides still counts.
 it("counts what waits for the person, leaving out what their settled Runs decide", () => {
   const inbox: Inbox = {

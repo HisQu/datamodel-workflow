@@ -1,5 +1,5 @@
-"""Input values on a requested step run (ADR-0032 D7; built provisionally, awaiting
-acceptance): a value fills the slot its placeholder reads, so the connector's prompt holds
+"""Input values on a requested step run (ADR-0032 D7):
+a value fills the slot its placeholder reads, so the connector's prompt holds
 it, and the `turn_requested` entry freezes it (T-4); a value the step declares no input for
 is refused as a field problem; an `item` value given as a version reference reaches the turn
 as the item itself, read by the server (F38). Fictional data only."""
@@ -210,7 +210,7 @@ async def test_text_that_looks_like_a_reference_stays_text_where_text_fits(world
 
 
 async def test_a_value_the_start_gives_a_step_reaches_it_when_it_runs(world: World) -> None:
-    """Johannes, 27 Oct, point 8 (built provisionally under ADR-0032, awaiting acceptance):
+    """Johannes, 27 Oct, point 8 (ADR-0032):
     the person fills a step's input once, at the start, by destination; the step's plan
     shows it and its run takes it. A destination that names no step input is refused."""
     with pytest.raises(DmwError) as refused:

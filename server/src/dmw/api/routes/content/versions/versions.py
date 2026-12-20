@@ -1,4 +1,4 @@
-"""Version labels (ADR-0033, built provisionally, awaiting acceptance): what a change set
+"""Version labels (ADR-0033): what a change set
 proposes, the labels of exact versions, a subject's labels, the content versions that
 changed what a Workflow reads or the data model, and F33's update or derive. Reading needs
 `read_project`; a reference must be the project's own or a pinned library's (`require_in_project`).

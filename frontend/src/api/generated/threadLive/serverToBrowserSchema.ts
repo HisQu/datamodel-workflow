@@ -318,7 +318,7 @@ export const serverToBrowserSchema: object = {
     },
     "CarriedOutput": {
       "additionalProperties": false,
-      "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting\nacceptance).",
+      "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040, PRV-054).",
       "properties": {
         "destination": {
           "description": "`<flat step key>.<input>` of the Workflow started.",
@@ -901,7 +901,7 @@ export const serverToBrowserSchema: object = {
         },
         "ends_workflow": {
           "default": false,
-          "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, built provisionally).",
+          "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5).",
           "title": "Ends Workflow",
           "type": "boolean"
         },
@@ -1694,7 +1694,7 @@ export const serverToBrowserSchema: object = {
     },
     "ProjectedHumanStep": {
       "additionalProperties": false,
-      "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
+      "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, PRV-064); a rerun or a switch withdraws it (`superseded_requests`).",
       "properties": {
         "audience": {
           "$ref": "#/$defs/RequestAudience",
@@ -3027,7 +3027,7 @@ export const serverToBrowserSchema: object = {
         },
         "stop_before_agent_steps": {
           "default": false,
-          "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
+          "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; PRV-081). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
           "title": "Stop Before Agent Steps",
           "type": "boolean"
         }
@@ -3052,7 +3052,7 @@ export const serverToBrowserSchema: object = {
         "host": {"title": "Host", "type": "string"},
         "input_values": {
           "additionalProperties": {"$ref": "#/$defs/JsonValue"},
-          "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+          "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
           "maxProperties": 60,
           "title": "Input Values",
           "type": "object"

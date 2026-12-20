@@ -48,8 +48,7 @@ class RunValues(ThreadsModel):
 
 class CarriedOutput(ThreadsModel):
     """An output a step of the Workflow the Thread left made, which a switch carries into an
-    input of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting
-    acceptance)."""
+    input of the Workflow it starts (F126; ADR-0040, PRV-054)."""
 
     destination: Annotated[str, Field(min_length=3, max_length=700)]
     """`<flat step key>.<input>` of the Workflow started."""

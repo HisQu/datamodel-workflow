@@ -1,4 +1,4 @@
-"""A new account's way to `active` (F133, built provisionally): whether it needs an
+"""A new account's way to `active` (F133, PRV-065): whether it needs an
 administrator's approval, what it waits for now, and what it gets once it is active.
 
 An account administrator's invitation is the approval (PP-D1), so confirming the email is all

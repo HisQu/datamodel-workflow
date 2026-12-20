@@ -17,7 +17,7 @@ its input text, its expected output and, if asked, its notes. A few-shot example
 its graph as Turtle. An annotation set's input is its raw entry as the corpus holds it, each
 segment after its path, and its output is its accepted annotations, one line each, as v1's
 NER examples were (`legacy/pipelines/NER/src/ner/scripts/prompt_creation.py:120-143`); no
-expanded text. Built provisionally, awaiting acceptance (Q-69 asks Johannes to confirm the
+expanded text. PRV-082 (Q-69 asks Johannes to confirm the
 format). The reduction ladder drops the notes, then examples from the end, down to none. As
 a tool input value it is `text_units`: one unit per example, `unit` its `VersionRef`.
 """

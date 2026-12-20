@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, it } from "vitest";
 import { deriveServerRouteId } from "./routeName";
 
-// Spec: F124's provisional contract derives a lowercase route ID from a readable name,
+// Spec: F124's contract (PRV-059) derives a lowercase route ID from a readable name,
 // replaces runs of unsupported characters with '-', and limits it to 64 characters.
 it.each([
   ["Anthropic Server", "anthropic-server"],

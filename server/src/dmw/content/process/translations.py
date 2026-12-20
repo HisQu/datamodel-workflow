@@ -1,5 +1,5 @@
-"""A process item's name and description in more languages (processes.md P-21, F123; built
-provisionally, awaiting acceptance). The item's own `name` and `description` are its source
+"""A process item's name and description in more languages (processes.md P-21, F123; PRV-062).
+The item's own `name` and `description` are its source
 text; a translation gives both in one other language, stated in the process graph as
 language-tagged `schema:name` and `schema:description`, and a listing shows the one a
 person's language asks for. Pure."""

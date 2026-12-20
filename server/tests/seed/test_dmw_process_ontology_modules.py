@@ -1,5 +1,5 @@
 """The DMW process ontology's two modules (package ontology-modules, the orchestrator's design
-contract of 9 Dec 2026; built provisionally, awaiting Johannes's review): every term belongs to
+contract of 9 Dec 2026; PRV-136): every term belongs to
 exactly one of the core and the platform module, the main artefact at the namespace document
 holds every term under the ontology's one header (so every term's IRI resolves to a document
 that holds it, as PROV's namespace document does), and the core as a release writes it stands

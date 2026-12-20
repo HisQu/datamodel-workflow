@@ -10,7 +10,7 @@ import { readOntologyView } from "./ontologySelection";
  * Spec: REV-07 (review of 10 Nov); IM-DATA-MODEL, F77 "a real empty state when a project has no data model";
  * IM-THREAD O5, a person who meets a dead end has a way on. A version without an ontology module of its own
  * offers the project's New Run, where the Workflow that builds or imports one is chosen (the orchestrator,
- * 10 Nov, built provisionally). Fictional data only.
+ * 10 Nov, PRV-095). Fictional data only.
  */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));

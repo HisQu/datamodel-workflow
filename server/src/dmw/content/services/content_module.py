@@ -83,7 +83,7 @@ class ContentModule:
     source_scopes: SourceScopeService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
     seed_sources: SeedSourceService
-    """Checked seed source evidence on a corpus's merges (ADR-0027 provisional)."""
+    """Checked seed source evidence on a corpus's merges (ADR-0027)."""
     collection_versions: CollectionVersionService
     change_sets: ChangeSetService
     corpus_change_sets: CorpusChangeSetService
@@ -127,14 +127,14 @@ class ContentModule:
     """The gate of an extraction's instance data: model terms and shapes (K-9)."""
     data_model_readiness: DataModelReadinessService
     """Whether a merged data model version is ready for its reviewed examples (I-216,
-    provisional)."""
+    PRV-106)."""
     term_alignments: TermAlignmentService
     reference_vocabularies: ReferenceVocabularyService
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
     reviews: ReviewService
     review_history: ReviewHistoryService
     version_labels: VersionLabelService
-    """Semantic version labels and the bumps DMW proposes (ADR-0033, provisional)."""
+    """Semantic version labels and the bumps DMW proposes (ADR-0033)."""
     """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
     discussions: DiscussionService
     candidates: CandidateService
@@ -158,7 +158,7 @@ class ContentModule:
     impact: ImpactReportService
     """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
     source_connections: SourceConnectionService
-    """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
+    """Corpora following hosted sources, and the update requests (M3-1)."""
     source_imports: SourceImports
     """Cloud and local imports: a source with its mirror and connection, all or none (D-18)."""
     source_versions: SourceVersionReads
@@ -170,11 +170,11 @@ class ContentModule:
     upstream_proposals: UpstreamProposals
     """A reviewed change to pinned modules, prepared as a draft pull request upstream (M6)."""
     workspaces: WorkspaceService
-    """The project workspace and the sources mounted in it (M3-11, provisional)."""
+    """The project workspace and the sources mounted in it (M3-11)."""
     hosting: GitRepositoryHost
     """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
-    (ADR-0022, built provisionally, awaiting acceptance)."""
+    (ADR-0022)."""
     mirror_jobs: MirrorJobs
     """The fetch jobs of the sources that follow an upstream, run by the mirror loop."""
     checkpoints: ProjectCheckpoints
-    """The project's own Git as one Git bundle to download (F6; ADR-0042, provisional)."""
+    """The project's own Git as one Git bundle to download (F6; ADR-0042, PRV-075)."""

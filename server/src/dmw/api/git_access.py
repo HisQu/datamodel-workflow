@@ -3,7 +3,7 @@
 Git tokens are scoped tokens (kind `git_access`) bound to one user and one project. A
 person gets one from the web app; a connector gets one for its workspace (M3-11). Module
 B's host never sees accounts; this adapter is the one place that knows both (architecture
-§4.3). Built provisionally, awaiting acceptance (ADR-0022).
+§4.3). As ADR-0022 decides.
 """
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ class AccountsGitAccess:
         return await self._accounts.access.can(principal, action, ProjectResource(project_id))
 
     async def is_source_maintainer(self, principal: Principal, project_id: ProjectId) -> bool:
-        """A project administrator or a curator of the project (provisional, Q-122)."""
+        """A project administrator or a curator of the project (PRV-012, Q-122)."""
         if await self.can(principal, Action.MANAGE_CURATORS, project_id):
             return True
         curators = await self._accounts.curators.kind_curators(project_id)

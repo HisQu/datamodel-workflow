@@ -119,7 +119,7 @@ class CorpusSearchService:
         (`corpus_keys.py`); then `text_page`, or with `SearchTarget.STATEMENTS`
         `_in_statements`, where the words are matched in what the documents' statements say
         (F141) and `segment_type` is unused. `scoring` is how the text's matches are scored
-        (R-1); BM25 by default (built provisionally, awaiting Johannes; v1's default is
+        (R-1); BM25 by default (PRV-116; v1's default is
         `constant`).
 
         The query's search-field commands (`commands.py`) add to these settings; `/clear`

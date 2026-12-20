@@ -1,5 +1,5 @@
-"""Answers to the memory steps of "Keep a memory" and "Review memories" (ADR-0031 D5,
-built provisionally, awaiting acceptance): the memories package's side of the
+"""Answers to the memory steps of "Keep a memory" and "Review memories" (ADR-0031 D5):
+the memories package's side of the
 conversation's `MemoryAnswering`.
 
 Both write through the memories service, the one write path for memories; nothing here

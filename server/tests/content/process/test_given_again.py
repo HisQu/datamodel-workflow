@@ -1,6 +1,6 @@
 """Spec: a value a step run took, given back for a run of the step again (`as_given`; the
-retry-basis package of #230/#231, the orchestrator's brief of 25 Nov, built provisionally,
-awaiting acceptance). An item the server read in for an input of one item comes back as the
+retry-basis package of #230/#231, the orchestrator's brief of 25 Nov, PRV-111).
+An item the server read in for an input of one item comes back as the
 reference a person picks (R2-07), unless that reference would fit as text; a list of items
 comes back as it is, which fits. A value the input takes anyway, the start's or else its
 default, is not given back, but one that only equals the default while the start gave

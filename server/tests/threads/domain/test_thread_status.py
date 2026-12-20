@@ -156,7 +156,7 @@ def test_a_failed_tool_run_of_the_agent_is_no_failed_turn_of_the_thread() -> Non
 
 
 def test_leaving_the_workflow_keeps_the_waiting_person_request() -> None:
-    """X05, W22-D2 (provisional): C's rule stands; list and page both say Input."""
+    """X05, W22-D2 (PRV-064): C's rule stands; list and page both say Input."""
     log = LogBuilder().started(workflow=True)
     log.attached()
     turn = TurnId.generate()
@@ -274,7 +274,7 @@ def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:
 
 
 def test_the_host_offline_comes_before_a_free_slot_and_an_approval_before_both() -> None:
-    """WD-4 L-2a, taste r1 T1-2 (built provisionally): C states one cause for a waiting turn.
+    """WD-4 L-2a, taste r1 T1-2 (PRV-066): C states one cause for a waiting turn.
     The Run saved because the host's PC went offline, its turn can't start, a free slot or
     not; the Run and its step say Offline, its connection is no status (Johannes, 4 Nov 09:28,
     accepted 09:41 and 09:43). An approval still comes first, as a person has to act."""
@@ -453,7 +453,7 @@ def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
 
 
 def test_a_review_the_acceptance_of_its_result_takes_up_reads_deferred_not_skipped() -> None:
-    """ADR-0047, D3 (built provisionally, awaiting acceptance): a review passed over, by a
+    """ADR-0047, D3 (PRV-096): a review passed over, by a
     batch's "review at the end" or a person, is taken up where its result is accepted, so it
     reads deferred. A review whose result no later step accepts (none follows, or the one
     that follows accepts another step's result, reading this one only as context) still

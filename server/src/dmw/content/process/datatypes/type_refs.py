@@ -1,5 +1,4 @@
-"""Type references: what a port takes or gives, and what is at hand (ADR-0032 D2, D6; built
-provisionally, awaiting acceptance).
+"""Type references: what a port takes or gives, and what is at hand (ADR-0032 D2, D6).
 
 A `TypeRef` names a data type by its class IRI, its cardinality (`many`) and the facets
 its base allows: the segment type a segment port takes, and the item classes a change set

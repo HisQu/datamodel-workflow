@@ -1,6 +1,6 @@
 """Starting a Workflow on a Thread that exists: attaching one to a free Thread, or switching
 at any step from the one it follows to another, fed by the outputs made so far (threads.md
-T-7; F126; ADR-0040, built provisionally, awaiting acceptance).
+T-7; F126; ADR-0040, PRV-054).
 
 - **Options** (`options`, writes nothing): what the Thread's steps made so far, and the
   Workflows module B finds compatible with it, each prepared with the outputs it would
@@ -13,7 +13,7 @@ T-7; F126; ADR-0040, built provisionally, awaiting acceptance).
   Thread, which follows its batch's Workflow (D3; a follow-up), and while the first step of
   the Workflow switched to lacks a required input (ADR-0040 D5); a later step's are asked
   when it is due (W-7 B). Switching is new work, as a fork is: a Workflow that runs anything
-  retired or withdrawn is refused (PG-6; provisional, SOT-03b).
+  retired or withdrawn is refused (PG-6; PRV-070, SOT-03b).
 """
 
 from __future__ import annotations

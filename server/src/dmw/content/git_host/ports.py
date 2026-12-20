@@ -50,7 +50,7 @@ class UpstreamCredentials(Protocol):
         self, *, person: UserId, project_id: ProjectId, remote: str
     ) -> UpstreamLease | None:
         """A credential from `person`'s own connection for one read of the private
-        repository `remote` for `project_id`, with nothing stored (built provisionally);
+        repository `remote` for `project_id`, with nothing stored (PRV-114);
         `None` if they have none for it or the repository is public. A decides."""
         ...
 
