@@ -102,7 +102,8 @@ class HeadCheckFlights:
         self._checker: HeadChecker | None = None
 
     def attach(self, checker: HeadChecker) -> None:
-        """The module's check of a head, for `start_unawaited`; the module attaches it once."""
+        """The module's check of a head, for `start_unawaited`: a merge asked on an unchecked
+        head starts it (R-3). The module attaches it once, as it builds its services."""
         self._checker = checker
 
     def start_unawaited(
