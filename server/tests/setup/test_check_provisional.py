@@ -62,10 +62,12 @@ def test_a_decision_marked_in_words_fails_wherever_code_says_it(tmp_path: Path) 
             "server/src/inbox.py": '"""Settled Runs leave the count (PRV-001)."""\n',
             "server/src/keys.py": "# Built provisionally, awaiting acceptance.\n",
             "frontend/src/badge.tsx": "/** Ends the Run (15 Dec, Provisional). */\n",
+            "connector/src/limits.ts": "// A provisionally-chosen bound.\n",
         },
     )
     found = CHECK.findings(tmp_path)
     assert sorted(line.split(":", 2)[:2] for line in found) == [
+        ["connector/src/limits.ts", "1"],
         ["frontend/src/badge.tsx", "1"],
         ["server/src/keys.py", "1"],
     ]

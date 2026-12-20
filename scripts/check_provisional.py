@@ -34,13 +34,18 @@ OPEN_FIELDS: Final = ("id", "date", "owner", "decision", "source", "exit")
 CLOSED_FIELDS: Final = ("id", "closed", "by")
 ID: Final = re.compile(r"PRV-\d{3}")
 CITED: Final = re.compile(r"(?<![\w-])PRV-\d{3}(?!\d)")
-# The word, not a name that contains it: `check-provisional`, `provisional-register`.
-WORD: Final = re.compile(r"(?<![\w-])provisional(?:ly)?(?![\w-])", re.IGNORECASE)
+WORD: Final = re.compile(r"\bprovisional(?:ly)?\b", re.IGNORECASE)
+# Names that hold the word and mark nothing; they are read past before the word is looked for.
+NAMES: Final = re.compile(r"check[-_]provisional|provisional-register", re.IGNORECASE)
+SHIPPED_ONTOLOGY: Final = (
+    "The ontology the server ships, released with versions and read by its SHA-256 "
+    "(released-ontologies.toml)."
+)
 OUTSIDE: Final = {
     "docs/**": "Documents: the register lives here; the specs' own wording is a docs package.",
     "server/seed/**": "Stored content with versions: a change is a library update on live.",
-    "server/src/dmw/**/*.ttl": "The ontologies the server ships, released with versions and "
-    "read by their SHA-256 (released-ontologies.toml).",
+    "server/src/dmw/content/process/graph/dmw-process.ttl": SHIPPED_ONTOLOGY,
+    "server/src/dmw/kernel/dmw-terms.ttl": SHIPPED_ONTOLOGY,
     "server/tests/seeding/rg-abox-view-*.json": "An earlier revision of RG's stored seed item, "
     "read as it was.",
     "frontend/src/vendor/**": "A pinned copy of another repository (check-regest-view-pin).",
@@ -114,7 +119,7 @@ def findings(root: Path) -> list[str]:
         except (UnicodeDecodeError, OSError):
             continue  # Binary, or deleted in the working tree.
         for at, line in enumerate(text.splitlines(), 1):
-            if WORD.search(line):
+            if WORD.search(NAMES.sub("", line)):
                 found.append(
                     f'{relative}:{at}: says "provisional"; give the decision a row in '
                     f"{REGISTER} and cite its ID"

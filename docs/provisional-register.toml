@@ -14,14 +14,16 @@
 # When it closes, its markers go (the comment says what is decided, or nothing), and the row
 # moves to [[closed]] with `closed`, the date, and `by`, what closed it.
 # The check fails on a cited ID that isn't open, an open row nothing cites, and the word
-# "provisional" in code.
+# "provisional" in code. Files outside the check keep their markers in words until their next
+# release, which cites the IDs: the seeds' items (server/seed), the shipped ontologies
+# (dmw-process.ttl, dmw-terms.ttl, read by their SHA-256) and the vendored regest view.
 
 [[open]]
 id = "PRV-001"
 date = 2026-10-20
 owner = "orchestrator"
 decision = "The ResearchSpace overrides score full-text matches as constant, so Blazegraph's fuzzy ranking is not reproduced."
-source = "tools/researchspace-config/README.md"
+source = "Not recorded; its marker is in tools/researchspace-config/README.md"
 exit = "The orchestrator confirms it, or changes it"
 
 [[open]]
@@ -37,7 +39,7 @@ id = "PRV-003"
 date = 2026-10-21
 owner = "Johannes"
 decision = "Who may activate accounts: an unverified account can be approved where the server sends no mail."
-source = "accounts/services/users.py"
+source = "Not recorded; its marker is in accounts/services/users.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -61,7 +63,7 @@ id = "PRV-008"
 date = 2026-10-21
 owner = "Johannes"
 decision = "Curators decide what happens to impacted anchors, singly or in one bulk carry-forward."
-source = "content/services/corpus/impact.py"
+source = "Not recorded; its marker is in content/services/corpus/impact.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -85,7 +87,7 @@ id = "PRV-011"
 date = 2026-10-21
 owner = "Johannes"
 decision = "Which refs a pusher may move on DMW's Git host, per collection kind: who may push and merge."
-source = "ADR-0022, M3-10"
+source = "ADR-0022 (accepted) names M3-10; the marker names the who-may rule as what waits"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -109,7 +111,7 @@ id = "PRV-014"
 date = 2026-10-21
 owner = "Johannes"
 decision = "Who may request reviews, review in bulk and keep proposals in a change set's review."
-source = "api/routes/content/reviews/review_collaboration.py"
+source = "Not recorded; its marker is in api/routes/content/reviews/review_collaboration.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -117,7 +119,7 @@ id = "PRV-015"
 date = 2026-10-21
 owner = "Johannes"
 decision = "Only the asked person declines a review request, and only the asker withdraws it."
-source = "content/services/reviews/review_requests.py"
+source = "Not recorded; its marker is in content/services/reviews/review_requests.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -125,7 +127,7 @@ id = "PRV-016"
 date = 2026-10-21
 owner = "Johannes"
 decision = "Contributors may change the project's shared workspace, as for any change to project content."
-source = "api/routes/content/git_host/hosting.py"
+source = "Not recorded; its marker is in api/routes/content/git_host/hosting.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -133,7 +135,7 @@ id = "PRV-017"
 date = 2026-10-21
 owner = "Johannes"
 decision = "A hosted workspace keeps its state in one small file beside its repository, `dmw-workspace.json`."
-source = "content/git_host/workspaces.py"
+source = "Not recorded; its marker is in content/git_host/workspaces.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -149,7 +151,7 @@ id = "PRV-019"
 date = 2026-10-25
 owner = "Johannes"
 decision = "Who may start a memory-cleanup Workflow is the library's choice; its tools run on the server."
-source = "threads/preparation/step_catalogue/memory_cleanup_catalogue.py"
+source = "Not recorded; its marker is in threads/preparation/step_catalogue/memory_cleanup_catalogue.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -261,7 +263,7 @@ id = "PRV-038"
 date = 2026-10-27
 owner = "Johannes"
 decision = "ADR-0032's first-draft declaration shape is read as today's."
-source = "content/process/declarations/first_draft.py"
+source = "Not recorded; its marker is in content/process/declarations/first_draft.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -285,7 +287,7 @@ id = "PRV-042"
 date = 2026-10-28
 owner = "orchestrator"
 decision = "Automatic settling is off until the person chooses, so nobody's list changes by itself."
-source = "accounts/domain/preferences.py"
+source = "Not recorded; its marker is in accounts/domain/preferences.py"
 exit = "The orchestrator confirms it, or changes it"
 
 [[open]]
@@ -325,7 +327,7 @@ id = "PRV-047"
 date = 2026-10-28
 owner = "Johannes"
 decision = "Who may merge a system change in a team's project: the installation's own merges, else the project's curators."
-source = "api/dmw_library.py; content/services/reviews/system_changes.py"
+source = "Not recorded; its marker is in api/dmw_library.py; content/services/reviews/system_changes.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -565,7 +567,7 @@ id = "PRV-077"
 date = 2026-11-02
 owner = "Johannes"
 decision = "The stored form of derived records, a store format."
-source = "content/derived_records/model.py"
+source = "Not recorded; its marker is in content/derived_records/model.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -581,7 +583,7 @@ id = "PRV-079"
 date = 2026-11-02
 owner = "Johannes"
 decision = "Retiring an import keeps whatever people built on, and its report gives counts only."
-source = "threads/import_retirements"
+source = "Not recorded; its marker is in threads/import_retirements"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -637,7 +639,7 @@ id = "PRV-087"
 date = 2026-11-03
 owner = "orchestrator"
 decision = "The installation's own project has a name outside people's namespace."
-source = "accounts/services/projects.py"
+source = "Not recorded; its marker is in accounts/services/projects.py"
 exit = "The orchestrator confirms it, or changes it"
 
 [[open]]
@@ -645,7 +647,7 @@ id = "PRV-088"
 date = 2026-11-03
 owner = "Johannes"
 decision = "A rebuild of a change set's kept-up-to-date items needs `propose_change`, as committing to it does."
-source = "api/routes/threads/maintained_rebuilds.py"
+source = "Not recorded; its marker is in api/routes/threads/maintained_rebuilds.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -669,7 +671,7 @@ id = "PRV-091"
 date = 2026-11-03
 owner = "Johannes"
 decision = "In a step's plan a role reads as its label, else as its key spaced."
-source = "frontend planText.ts"
+source = "Not recorded; its marker is in frontend/src/features/threads/stepPlans/planText.ts"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -693,7 +695,7 @@ id = "PRV-094"
 date = 2026-11-05
 owner = "orchestrator"
 decision = "The old automatically written `i18nextLng` key is ignored."
-source = "languageDetection.test.ts"
+source = "Not recorded; its marker is in frontend/src/i18n/languageDetection.test.ts"
 exit = "The orchestrator confirms it, or changes it"
 
 [[open]]
@@ -765,7 +767,7 @@ id = "PRV-103"
 date = 2026-11-19
 owner = "Johannes"
 decision = "Whoever may propose changes may make DMW fetch a source."
-source = "content/git_host/source_connections.py"
+source = "Not recorded; its marker is in content/git_host/source_connections.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -885,7 +887,7 @@ id = "PRV-118"
 date = 2026-11-30
 owner = "orchestrator"
 decision = "Seeds recorded before exports kept the reason replay with the recorded reason, a known gap."
-source = "seeding/saved_runs.py"
+source = "Not recorded; its marker is in seeding/saved_runs.py"
 exit = "The orchestrator confirms it, or changes it"
 
 [[open]]
@@ -949,7 +951,7 @@ id = "PRV-126"
 date = 2026-12-03
 owner = "Johannes"
 decision = "\"Check for a new version\" starts the Workflow that imports pinned upstream files."
-source = "content/process/workflow_purposes.py"
+source = "Not recorded; its marker is in content/process/workflow_purposes.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -973,7 +975,7 @@ id = "PRV-129"
 date = 2026-12-03
 owner = "orchestrator"
 decision = "POST upstream-version is a read and has no step command."
-source = "scripts/one_owner_baseline.toml"
+source = "Not recorded; its marker is in scripts/one_owner_baseline.toml"
 exit = "The orchestrator confirms it, or changes it"
 
 [[open]]
@@ -989,7 +991,7 @@ id = "PRV-131"
 date = 2026-12-07
 owner = "Johannes"
 decision = "A merge is refused while what blocks it was not read."
-source = "content/reviews/actions.py"
+source = "Not recorded; its marker is in content/reviews/actions.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -1037,7 +1039,7 @@ id = "PRV-138"
 date = 2026-12-09
 owner = "Johannes"
 decision = "Reading rounds: verdicts are each annotator's own, blind by default, judged per unit digest, with reruns."
-source = "api/routes/data/reading_rounds.py"
+source = "Not recorded; its marker is in api/routes/data/reading_rounds.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -1157,7 +1159,7 @@ id = "PRV-153"
 date = 2026-12-18
 owner = "Johannes"
 decision = "Moving dependents into the same change set is offered, never applied by default."
-source = "content/services/change_sets/dependent_moves.py"
+source = "Not recorded; its marker is in content/services/change_sets/dependent_moves.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
@@ -1199,6 +1201,14 @@ owner = "Johannes"
 decision = "The built-in tool that moves the pins around one item to the versions the Run made."
 source = "Johannes, 19 Dec 12:20"
 exit = "Johannes accepts it, or it is changed"
+
+[[open]]
+id = "PRV-159"
+date = 2026-10-27
+owner = "orchestrator"
+decision = "Version labels live only in a derived index; nothing is written into Git until ADR-0033's merge trailers (option B) are built."
+source = "ADR-0033 option B; its \"As built, provisionally\" section"
+exit = "The merge trailers are built"
 
 [[closed]]
 id = "PRV-004"

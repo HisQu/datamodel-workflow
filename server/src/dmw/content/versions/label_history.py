@@ -11,8 +11,8 @@ removed item keeps its labels and gets no new one, and the collection as a whole
 by its largest change. The bump is the one the person merging confirmed, where the merge
 decision recorded one, otherwise DMW's proposal.
 
-Nothing here is written into Git. The same fold
-reads the confirmed bumps from merge trailers once ADR-0033 is accepted.
+Nothing here is written into Git (PRV-159). The same fold will read the confirmed bumps
+from merge trailers once ADR-0033's option B is built.
 """
 
 from __future__ import annotations
