@@ -21,11 +21,10 @@ FAILED: Final = "failed"
 # half again between runs, so one past two thirds of its limit can reach it on a slower run.
 NEAR_LIMIT_SHARE: Final = 2 / 3
 NEAR_LIMIT_PREFIX: Final = "NEAR LIMIT: "
-# A test's own `time_limit(seconds)` (tests/conftest.py), carried into the JUnit report with its
-# setup's seconds: the run's timer covers the setup, and conftest.py restarts it for the call.
-TIME_LIMIT_MARKER: Final = "time_limit"
+# A test's bound where it is longer than the run's, which server/tests/time_limits.py (its owner:
+# a test's `time_limit`, a library install's) writes into the JUnit report; a literal copy of its
+# BOUND_PROPERTY, since the gate runs on bare Python (test_gate_near_limit.py compares them).
 TIME_LIMIT_PROPERTY: Final = "dmw_gate_time_limit"
-SETUP_PROPERTY: Final = "dmw_gate_setup_seconds"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -33,16 +32,6 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TESTS):
             item.user_properties.append(("dmw_gate_required", "true"))
-        if (limit := item.get_closest_marker(TIME_LIMIT_MARKER)) is not None:
-            item.user_properties.append((TIME_LIMIT_PROPERTY, str(limit.args[0])))
-
-
-def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> None:
-    """Pytest plugin: a marked test's setup seconds, which its JUnit time includes. It returns
-    nothing, so pytest's own hook still makes the report; the gate imports this module on bare
-    Python, without pytest, so it takes no decorator."""
-    if call.when == "setup" and item.get_closest_marker(TIME_LIMIT_MARKER) is not None:
-        item.user_properties.append((SETUP_PROPERTY, f"{call.duration:.3f}"))
 
 
 def own_node_id(nodeid: str) -> str:
@@ -72,12 +61,11 @@ def forbidden_outcomes(report: Path) -> list[str]:
 
 
 def near_limit(report: Path, host: str) -> list[str]:
-    """Each test of the JUnit report that passed after more than NEAR_LIMIT_SHARE of a limit it ran
-    under: its time, that limit and `host`. An unmarked test runs under the run's timer
-    (TEST_TIMEOUT_SECONDS) from setup to teardown; a marked one under it for its setup and under
-    the timer tests/conftest.py restarts for its call, at its own `time_limit` or the run's,
-    whichever is longer. A warning, never a verdict: a failed or skipped test, no report, or one
-    that doesn't read, names none."""
+    """Each test of the JUnit report that passed after more than NEAR_LIMIT_SHARE of its limit: its
+    time, that limit and `host`. Its limit covers setup, call and teardown, as its JUnit time does:
+    the bound the report records for it (TIME_LIMIT_PROPERTY), else the run's
+    (TEST_TIMEOUT_SECONDS). A warning, never a verdict: a failed or skipped test, no report, or
+    one that doesn't read, names none."""
     try:
         root = ElementTree.parse(report).getroot()  # noqa: S314 - our own pytest report
     except (OSError, ElementTree.ParseError):
@@ -86,15 +74,9 @@ def near_limit(report: Path, host: str) -> list[str]:
     for case in root.iter("testcase"):
         if any(case.find(end) is not None for end in ("failure", "error", "skipped")):
             continue
-        total = float(case.get("time", 0))
+        seconds = float(case.get("time", 0))
         own = case.find(f"properties/property[@name='{TIME_LIMIT_PROPERTY}']")
-        setup = case.find(f"properties/property[@name='{SETUP_PROPERTY}']")
-        spans: list[tuple[float, float]] = [(total, TEST_TIMEOUT_SECONDS)]
-        if own is not None:
-            before = float(setup.get("value", 0)) if setup is not None else 0.0
-            restarted = max(float(own.get("value", 0)), TEST_TIMEOUT_SECONDS)
-            spans = [(before, TEST_TIMEOUT_SECONDS), (total - before, restarted)]
-        seconds, limit = max(spans, key=lambda span: span[0] / span[1])
+        limit = float(own.get("value", 0)) if own is not None else TEST_TIMEOUT_SECONDS
         if seconds > NEAR_LIMIT_SHARE * limit:
             found.append(
                 f"{case.get('classname')}::{case.get('name')} took {seconds:.0f} s of its "

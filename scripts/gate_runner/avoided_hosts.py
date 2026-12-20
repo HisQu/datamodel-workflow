@@ -22,7 +22,7 @@ from .common import COORDINATOR_UNREACHABLE, GateError
 
 if TYPE_CHECKING:
     import subprocess
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
 # DMW's setting: each host its jobs avoid, with the word that says so.
 AVOIDED_HOSTS: Final[Mapping[str, str]] = {
@@ -34,6 +34,12 @@ NEVER: Final = "never"
 
 class OnlyAvoidedHostsError(GateError):
     """No host but the ones DMW avoids can take a job: nothing was submitted."""
+
+
+def split_avoided(hosts: Iterable[str], avoided: Mapping[str, str]) -> tuple[list[str], list[str]]:
+    """`hosts`, sorted once each: those a DMW job may take, and those among them it avoids."""
+    named = sorted(set(hosts))
+    return [h for h in named if h not in avoided], [h for h in named if h in avoided]
 
 
 def kept_off(
@@ -66,17 +72,16 @@ def kept_off(
         requires = spec.get("requires") or {}
         assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets a table
         pinned = requires.get("hosts") or [each["host"] for each in verdicts[job_id]]
-        named = sorted({str(host) for host in pinned})
-        if not any(host in avoided for host in named):
+        hosts, held = split_avoided((str(host) for host in pinned), avoided)
+        if not held:
             kept.append(dict(spec))
             continue
-        why = "; ".join(f"DMW avoids {host} ({avoided[host]})" for host in named if host in avoided)
+        why = "; ".join(f"DMW avoids {host} ({avoided[host]})" for host in held)
         fits = sorted(
             {str(each["host"]) for each in verdicts[job_id] if each.get("verdict") != NEVER}
         )
-        hosts = [host for host in named if host not in avoided]
         if not hosts or (fits and all(host in avoided for host in fits)):
-            only = ", ".join(fits or named)
+            only = ", ".join(fits or sorted([*hosts, *held]))
             message = f"only {only} can take {job_id}: {why}; nothing was submitted"
             raise OnlyAvoidedHostsError(message)
         earlier = spec.get("pin_reason")

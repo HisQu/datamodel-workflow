@@ -180,3 +180,35 @@ def test_only_a_failed_lane_of_this_gate_is_confirmed(
 ) -> None:
     with pytest.raises(COMMON.GateError, match=why):
         confirmed(owned, monkeypatch, FailedLaneFleet(state=state), named)
+
+
+# Spec (#303, 20 Dec 2026): a confirming run follows the first run's host rule: a host DMW avoids
+# is never named as one that may confirm. When no other host is left, the gate refuses before
+# anything is queued and says why: the hosts it avoids, and for a lane that declares its
+# containers that the confirming run can't (TR-188, the fleet's), not a list of avoided hosts.
+# The fake fleet's other hosts that can take the job are host-b (later) and host-d (now).
+@pytest.mark.parametrize(
+    ("avoided", "left"),
+    [(("host-b",), ("host-d",)), (("host-b", "host-d"), ())],
+)
+def test_a_confirming_run_never_names_a_host_dmw_avoids(
+    owned: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    avoided: tuple[str, ...],
+    left: tuple[str, ...],
+) -> None:
+    words = dict.fromkeys(avoided, "fictional: avoided")
+    monkeypatch.setattr(CONFIRM, "AVOIDED_HOSTS", words)
+    focused = gate_unit("focused", tests=("tests/api",))
+    failed_job = f"dmw-gate-focused-{FICTIONAL_COMMIT[:8]}-1a2b3c4d"
+    fake = FailedLaneFleet(result=f"{failed_job}#5e6f")
+
+    if left:
+        payload = json.loads(confirmed(owned, monkeypatch, fake, failed_job, lane=focused))
+        assert payload["job"][1]["requires"]["hosts"] == list(left)
+        return
+    with pytest.raises(COMMON.GateError) as refused:
+        confirmed(owned, monkeypatch, fake, failed_job, lane=focused)
+    assert "DMW avoids on host-b (fictional: avoided)" in str(refused.value)
+    assert "TR-188" in str(refused.value)
+    assert "nothing was submitted" in str(refused.value)
