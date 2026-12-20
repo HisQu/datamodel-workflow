@@ -234,8 +234,14 @@ def _pin(
     assert listing.status_code == 200, listing.text
     (bindings,) = [item for item in listing.json()["items"] if item["name"] == "Project bindings"]
     item_id, blob = str(bindings["reference"]).split("@", 1)
-    definition = _item_file(client, headers, bindings)
-    definition["content"] = {"libraries": dict(libraries)}
+    # The stored file, as an edit's definition (as test_dmw_library's unpin builds it).
+    stored = _item_file(client, headers, bindings)
+    kept = stored["content"]
+    assert isinstance(kept, dict)
+    pins: dict[str, JsonValue] = dict(libraries)
+    definition = {**stored, "kind": "artifact", "content": {**kept, "libraries": pins}}
+    definition.pop("format")
+    definition.pop("item_id")
     edit: dict[str, JsonValue] = {
         "operation": "replace",
         "item_id": item_id,
