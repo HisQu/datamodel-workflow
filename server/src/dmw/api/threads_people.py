@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, ProjectResource
-from dmw.api.threads_ports import people_curating
 from dmw.threads import RunPermission
 
 if TYPE_CHECKING:
@@ -17,7 +16,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.accounts import AccountsModule, Principal
-    from dmw.content import ContentModule
+    from dmw.api.composition.review_authority import ReviewAuthority
     from dmw.content.public.project import ItemLocation
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import ProjectId, UserId
@@ -81,11 +80,11 @@ class AccountsPeoplePermissions:
     """Module A's facts about people in a project's Runs, as the routes ask them: comment and
     proposal rights, and curating a change set review's items (ADR-0026-D7)."""
 
-    __slots__ = ("_accounts", "_content")
+    __slots__ = ("_accounts", "_authority")
 
-    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
+    def __init__(self, accounts: AccountsModule, authority: ReviewAuthority) -> None:
         self._accounts = accounts
-        self._content = content
+        self._authority = authority
 
     async def may_comment(
         self, project_id: ProjectId, people: Collection[UserId]
@@ -180,4 +179,13 @@ class AccountsPeoplePermissions:
     async def curating(
         self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
     ) -> frozenset[UserId]:
-        return await people_curating(self._accounts, self._content, project_id, people, items)
+        """The active ones among `people` who curate one of `items`, by the review routes'
+        own answer (`ReviewAuthority.coverage_of`)."""
+        found: set[UserId] = set()
+        for user_id in people:
+            principal = await self._accounts.users.active_principal(user_id)
+            if principal is not None and await self._authority.coverage_of(
+                principal, project_id, items
+            ):
+                found.add(user_id)
+        return frozenset(found)

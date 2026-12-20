@@ -340,7 +340,7 @@ def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> No
     administrator = _own_id(world, world.headers)
     resources = world.client.app_state["application_resources"]
     assert isinstance(resources, ApplicationResources)
-    permissions = AccountsPeoplePermissions(resources.accounts, resources.content)
+    permissions = AccountsPeoplePermissions(resources.accounts, resources.review_authority)
     item = ItemLocation(kind=ProjectItemKind.PROMPT, item_id=ItemId.generate())
     people = [UserId.parse(administrator), UserId.parse(recipient)]
     assert world.client.portal is not None
