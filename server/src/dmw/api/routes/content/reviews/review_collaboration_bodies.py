@@ -8,14 +8,19 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.api.routes.content.reviews.persons_inbox import result_work, review_work
 from dmw.api.routes.content.reviews.review_bodies import ReviewListEntryBody
 from dmw.api.routes.data.knowledge_inbox import KnowledgeInboxBody
 from dmw.content.public.reviews import ReviewRequestState
+from dmw.threads.public.viewer_waits import set_aside
 
 if TYPE_CHECKING:
-    from dmw.content.public.reviews import InboxEntry, ReviewInbox, ReviewRequest
+    from collections.abc import Collection
+
+    from dmw.api.routes.content.reviews.persons_inbox import PersonsInbox
+    from dmw.content.public.reviews import InboxEntry, ReviewRequest
     from dmw.content.public.services import PresenceView
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, ThreadId
 
 MAXIMUM_NOTE_CHARACTERS = 2000
 MAXIMUM_UNIT_KEY_CHARACTERS = 4000
@@ -96,9 +101,16 @@ class InboxEntryBody(_Body):
         description="Possible duplicates that need a resolution before the merge."
     )
     sent_back: SentBackBody | None
+    set_aside: bool = Field(
+        default=False,
+        description="The caller settled the Run whose step decides it: it doesn't count as "
+        "waiting for them until that Run asks them again (module C's rule).",
+    )
 
     @classmethod
-    def of(cls, entry: InboxEntry, project_id: ProjectId) -> Self:
+    def of(
+        cls, entry: InboxEntry, project_id: ProjectId, *, settled: Collection[ThreadId] = ()
+    ) -> Self:
         sent_back = entry.sent_back
         return cls(
             review=ReviewListEntryBody.of(entry.review, project_id),
@@ -110,6 +122,7 @@ class InboxEntryBody(_Body):
                 if sent_back is not None
                 else None
             ),
+            set_aside=set_aside(review_work(entry), settled),
         )
 
 
@@ -119,17 +132,37 @@ class InboxBody(_Body):
     sent_back_to_me: list[InboxEntryBody]
     my_open_proposals: list[InboxEntryBody]
     recently_merged: list[InboxEntryBody]
+    runs_waiting_for_you: list[str] = Field(
+        default_factory=list,
+        description="The Runs that wait for the caller, by module C's rule: each shows them its "
+        "`waited_on_status`.",
+    )
 
     @classmethod
-    def of(cls, inbox: ReviewInbox, project_id: ProjectId) -> Self:
-        def section(entries: tuple[InboxEntry, ...]) -> list[InboxEntryBody]:
-            return [InboxEntryBody.of(entry, project_id) for entry in entries]
+    def of(
+        cls, persons: PersonsInbox, project_id: ProjectId, *, settled: Collection[ThreadId]
+    ) -> Self:
+        """`settled`: the Runs the caller settled, which set aside what they decide."""
+        inbox = persons.reviews
 
+        def section(entries: tuple[InboxEntry, ...]) -> list[InboxEntryBody]:
+            return [InboxEntryBody.of(entry, project_id, settled=settled) for entry in entries]
+
+        knowledge = persons.knowledge.model_copy(
+            update={
+                "waiting_for_me": [
+                    entry.model_copy(update={"set_aside": set_aside(result_work(entry), settled)})
+                    for entry in persons.knowledge.waiting_for_me
+                ]
+            }
+        )
         return cls(
+            knowledge_data=knowledge,
             waiting_for_me=section(inbox.waiting_for_me),
             sent_back_to_me=section(inbox.sent_back_to_me),
             my_open_proposals=section(inbox.my_open_proposals),
             recently_merged=section(inbox.recently_merged),
+            runs_waiting_for_you=sorted(str(run) for run in persons.waiting),
         )
 
 

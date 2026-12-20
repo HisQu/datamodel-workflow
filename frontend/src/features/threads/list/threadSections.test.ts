@@ -20,7 +20,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
-  projection: { revision: 1, through_entry: 1, display_status: "done" },
+  projection: { revision: 1, through_entry: 1, display_status: "done", waited_on_status: "done" },
   canSettle: true,
   canSnooze: true,
   subject: null,
@@ -58,8 +58,12 @@ it("puts each Thread in the first section that fits, as T3 Code does", () => {
         thread("pinned"),
         thread("pinned-snoozed"),
         thread("idle"),
-        thread("working", { projection: { revision: 2, through_entry: 1, display_status: "working" } }),
-        thread("pinned-working", { projection: { revision: 2, through_entry: 1, display_status: "working" } }),
+        thread("working", {
+          projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
+        }),
+        thread("pinned-working", {
+          projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
+        }),
         thread("snoozed"),
         thread("settled"),
         thread("woke"),
@@ -148,12 +152,12 @@ it("orders by turns and what people wrote, not by any newer entry", () => {
         thread("a", { latestTurnRequestedAt: "2026-10-27T10:00:00Z", lastEntryAt: "2026-10-27T12:00:00Z" }),
         thread("b", { latestTurnRequestedAt: "2026-10-27T11:00:00Z", lastEntryAt: "2026-10-27T11:00:00Z" }),
         thread("w1", {
-          projection: { revision: 2, through_entry: 1, display_status: "working" },
+          projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
           latestPersonWrittenAt: "2026-10-27T09:00:00Z",
           latestTurnRequestedAt: "2026-10-27T11:30:00Z",
         }),
         thread("w2", {
-          projection: { revision: 2, through_entry: 1, display_status: "working" },
+          projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
           latestPersonWrittenAt: "2026-10-27T10:00:00Z",
         }),
       ],
@@ -172,7 +176,7 @@ it("orders Active, Working and Shared by start, newest first, when the person so
       thread("new-and-quiet", { createdAt: "2026-10-20T09:00:00Z" }),
       thread("working", {
         createdAt: "2026-10-10T09:00:00Z",
-        projection: { revision: 2, through_entry: 1, display_status: "working" },
+        projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
         latestPersonWrittenAt: "2026-10-27T11:30:00Z",
       }),
       thread("theirs", { host: "bo", createdAt: "2026-10-05T09:00:00Z" }),
@@ -264,7 +268,7 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
         thread("theirs", { host: "bo" }),
         thread("theirs-working", {
           host: "bo",
-          projection: { revision: 2, through_entry: 1, display_status: "working" },
+          projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
         }),
         thread("theirs-pinned", { host: "bo" }),
         thread("theirs-settled", { host: "bo" }),
@@ -372,18 +376,27 @@ function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<
     change_set_id: changeSetId,
   };
   return thread(threadId, {
-    projection: { revision: 1, through_entry: 7, display_status: "input", open_human_step: step },
+    projection: {
+      revision: 1,
+      through_entry: 7,
+      display_status: "input",
+      waited_on_status: "input",
+      open_human_step: step,
+    },
     ...facts,
   });
 }
 
 // Spec: Johannes, 1 Dec 13:07 (seven waiting Runs) and 13:15: Settle all takes the Active Runs whose row says Input, by
-// module C's status or a review waiting for this person, that may be settled; not a working one, nor one with no input.
+// the status module C serves this person (WEB-1: a ready Run it says waits for them), that may be settled; not a working
+// one, nor one with no input, nor a ready Run module C doesn't say waits for them.
 it("offers Settle all for the Active Runs waiting for input that may be settled", () => {
+  const ready = { revision: 1, through_entry: 1, display_status: "ready", waited_on_status: "input" } as const;
   const sections = threadSections(
     [
       waitingAt("step-waits", null),
-      thread("review-waits", { projection: { revision: 1, through_entry: 1, display_status: "ready" } }),
+      thread("review-waits", { projection: ready }),
+      thread("ready-for-no-one", { projection: ready }),
       waitingAt("busy", null, { canSettle: false }),
       thread("quiet"),
     ],

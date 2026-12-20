@@ -24,9 +24,11 @@ const inboxWith = (waiting: number): Inbox => ({
       by: "u",
       recordedAt: "2026-10-29T01:00:00Z",
       newerPendingCount: 0,
+      setAside: false,
     })),
     myProposals: [],
   },
+  runsWaitingForYou: new Set(),
 });
 
 function Shows({ name }: { name: string }) {

@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Hand off…", "remove": "Remove", "reopen": "Reopen"},
+  "actions": { "handOff": "Hand off…", "remove": "Remove", "reopen": "Reopen" },
   "composer": {
     "add": "Add…",
     "addSearch": "Find an artifact or tool to insert",
@@ -132,7 +132,7 @@
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
-  "editStep": {"noItem": "This edit step names no item to edit."},
+  "editStep": { "noItem": "This edit step names no item to edit." },
   "entry": {
     "agent": "Agent",
     "agentOf": "{{name}}'s agent",
@@ -454,7 +454,7 @@
     "empty": "No Runs yet.",
     "fork": "Fork",
     "ofWorkflow": "Runs of",
-    "order": {"label": "Sort Runs", "last_activity": "Last activity", "started": "Started"},
+    "order": { "label": "Sort Runs", "last_activity": "Last activity", "started": "Started" },
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",
@@ -478,6 +478,7 @@
       "settleEndsTitle": "Ends it, deciding nothing, and takes it out of your list; reopen it to answer.",
       "settleFailed": "Not settled: {{title}}",
       "settleNoLongerWaiting": "Not settled, it no longer waits for input: {{title}}",
+      "settleNotEnded": "Settled, but not ended; it still waits: {{title}}",
       "settleTitle": "Settle: out of the list until you un-settle it",
       "settleWaitingTitle": "Out of your list; it still waits for an answer.",
       "settled": "Settled ({{count}})",
@@ -528,7 +529,7 @@
     "seen": "Seen {{time}}",
     "show": "Show",
     "star": "Star {{model}}",
-    "tabs": {"all": "All", "starred": "Starred"},
+    "tabs": { "all": "All", "starred": "Starred" },
     "threadDefault": "Run default",
     "unstar": "Unstar {{model}}",
     "useThreadDefault": "Use the Run's default"
@@ -567,14 +568,14 @@
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
-  "page": {"loading": "Loading Run…"},
+  "page": { "loading": "Loading Run…" },
   "pcTools": {
     "askExplanation": "{{host}} approves with one click. Its tools that need a PC then run on yours, for everyone in this Run.",
     "handOffDescription": "If they accept, its tools that need a PC run on theirs.",
     "nonePaired": "This Run's tools that need a PC run on yours through the DMW Connector. Install it, then pair it with this account:",
     "offerExplanation": "Its tools that need a PC then run on yours, for everyone in this Run."
   },
-  "people": {"unknown": "Unknown person", "you": "You"},
+  "people": { "unknown": "Unknown person", "you": "You" },
   "permissionMode": {
     "auto_review": "Auto",
     "auto_reviewHint": "The agent asks only before actions it judges unsafe. This is the default.",
@@ -785,7 +786,7 @@
     }
   },
   "progress": {
-    "planStatus": {"completed": "Done", "in_progress": "Doing", "pending": "To do"},
+    "planStatus": { "completed": "Done", "in_progress": "Doing", "pending": "To do" },
     "toolCalls_one": "{{count}} tool call",
     "toolCalls_other": "{{count}} tool calls",
     "toolStatus": {
@@ -838,7 +839,7 @@
     "title": "Remove “{{title}}”?",
     "unlisted": "What goes could not be listed"
   },
-  "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
+  "rename": { "label": "Title", "save": "Rename", "title": "Rename" },
   "routeNotReady": {
     "limits": {
       "five_hour": "5-hour limit",
@@ -890,7 +891,7 @@
       "explanation": "A tool waits for the owner of the PC this Run runs on to approve it. Its step runs once it is approved.",
       "label": "Approval"
     },
-    "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
+    "closed": { "explanation": "Read-only. It can still be forked.", "label": "Closed" },
     "done": {
       "explanation": "Its process schema is done, or its agent answered; nothing waits.",
       "label": "Done"
@@ -907,12 +908,12 @@
       "explanation": "Its turn waits for the PC it runs on to connect again.",
       "label": "Waiting"
     },
-    "ready": {"explanation": "Nothing runs: it waits for a person to go on.", "label": "Input"},
+    "ready": { "explanation": "Nothing runs: it waits for a person to go on.", "label": "Input" },
     "waiting": {
       "explanation": "Its turn hasn't started yet: it waits to start or for free capacity on the PC it runs on, and starts by itself.",
       "label": "Waiting"
     },
-    "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
+    "working": { "explanation": "The agent is working on a turn.", "label": "Working" }
   },
   "stepStates": {
     "cancelled": "$t(threads.turn.outcomes.cancelled)",
@@ -1138,7 +1139,7 @@
       "hooks": "Hooks",
       "memory": "Agent memory",
       "memoryRead": "read: {{read}}, saving: off",
-      "memoryStates": {"off": "off", "on": "on"},
+      "memoryStates": { "off": "off", "on": "on" },
       "personalSkills": "Personal skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (loaded)",
@@ -1172,11 +1173,11 @@
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
     "outcome": "Outcome",
-    "outcomes": {"cancelled": "Cancelled", "completed": "Completed", "failed": "Failed"},
+    "outcomes": { "cancelled": "Cancelled", "completed": "Completed", "failed": "Failed" },
     "output": "Output",
     "permissionProfile": "Permission profile",
     "providerContact": "Provider reached",
-    "providerContacts": {"confirmed": "yes", "none": "no", "possible": "maybe"},
+    "providerContacts": { "confirmed": "yes", "none": "no", "possible": "maybe" },
     "redacted": "Secrets were removed from the result: {{patterns}}.",
     "reply": "a reply",
     "route": "Runs with",
@@ -1263,7 +1264,7 @@
   "workflow": {
     "completed": "Completed",
     "condition": "{{step}}: {{state}}",
-    "conditionState": {"satisfied": "met", "undetermined": "open", "unsatisfied": "not met"},
+    "conditionState": { "satisfied": "met", "undetermined": "open", "unsatisfied": "not met" },
     "leave": "Leave process schema",
     "left": "Left",
     "outcome": {

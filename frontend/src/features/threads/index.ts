@@ -4,9 +4,8 @@
  */
 export { default as ThreadsSidebar } from "./list/ThreadsSidebar";
 export { default as NewThreadButton } from "./list/NewThreadButton";
-/** The top bar's counts on the Runs tab: host offers, and what waits for the person outside the Runs they settled. */
+/** The top bar's count of host offers on the Runs tab. */
 export { default as HostOfferBadge } from "./hosting/HostOfferBadge";
-export { default as RunsWaitingBadge } from "./list/RunsWaitingBadge";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
 export { readPreparationAddress } from "./prepare/intentAddress";
 /** Starting work on an item (WA-11): how a form hands its draft or its item to the agent. */

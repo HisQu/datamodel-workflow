@@ -8,7 +8,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadConnectionSign from "../status/ThreadConnectionSign";
-import { outranksWoke, rowStatus } from "../status/runStateLabels";
+import { outranksWoke } from "../status/runStateLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { InboxPlace } from "./inboxPlacement";
 import type { RowTime } from "./threadSections";
@@ -30,15 +30,16 @@ interface ThreadListRowProps {
   pinned: boolean;
   /** The viewer may settle it: their own Run that isn't working (`PlacedThread.canSettle`). */
   canSettle: boolean;
-  /** Settle also ends it: it waits for its host's input and their preference says so (`settleRun`). */
+  /** Settle also ends it: it waits for its host's input and their preference says so (module C's Settle). */
   endsOnSettle?: boolean;
   /** The time it shows, which its section orders it by. */
   shown: RowTime;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** Dragging, as in T3 Code's sidebar; absent for a row that doesn't move (a working Thread). */
   drag?: RowDrag;
-  /** A review or result of this Run waits for the viewer (the sidebar's inbox): a ready Run then shows Input. */
-  waitsForMe?: boolean;
+  /** The Runs module C says wait for the viewer (their inbox's `runsWaitingForYou`): the row shows its status for
+   * them. */
+  runsWaitingForYou?: ReadonlySet<string>;
   /** The Workflow the list is filtered by, by one of its versions: its address keeps the filter (#192). */
   ofWorkflow?: string | null;
 }
@@ -74,14 +75,14 @@ export default function ThreadListRow({
   shown,
   onPlace,
   drag,
-  waitsForMe = false,
+  runsWaitingForYou,
   ofWorkflow = null,
 }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
-  const facts = useThreadRowFacts(summary);
+  const facts = useThreadRowFacts(summary, runsWaitingForYou);
   const unread = facts.unread && !selected;
   // T3 Code's precedence (23:36): Approval, Input, Working and Failed show over "Woke"; "Woke" shows over Done.
-  const status = rowStatus(facts.status, waitsForMe);
+  const { status } = facts;
   const woke = place === "woke" && !outranksWoke(status);
   // The requests the line's waits carry, as the host's PC reports them (W-22).
   const approvals = (summary.projection.waits ?? []).flatMap((wait) => (wait.approval == null ? [] : [wait.approval]));

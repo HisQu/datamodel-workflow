@@ -1,16 +1,10 @@
 import type { Inbox } from "../../../api/content/reviewCollaborationApi";
-import { decidingRunOfResult, decidingRunOfReview } from "./inboxRuns";
 
 /**
- * What waits for the person to answer (ADR-0031 D4): to decide, sent back to them, knowledge data to review. An item
- * whose deciding Run the person set aside (`setAside`: the Runs they settled) doesn't count: settling a Run means
- * "not now" (Johannes, 1 Dec 13:15: "not being able to settle them clutters the left sidebar"; the orchestrator's
- * decision, 1 Dec, PRV-121). A new request of that Run brings it back, and it counts again.
+ * What waits for the person to answer (ADR-0031 D4): to decide, sent back to them, knowledge data to review, leaving
+ * out what module C says they set aside by settling the Run that decides it (`setAside`).
  */
-export function waitingCount(inbox: Inbox, setAside: ReadonlySet<string> = new Set()): number {
-  const counted = (run: string | null) => run === null || !setAside.has(run);
-  const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => counted(decidingRunOfReview(entry)));
-  return (
-    reviews.length + inbox.knowledgeData.waitingForMe.filter((entry) => counted(decidingRunOfResult(entry))).length
-  );
+export function waitingCount(inbox: Inbox): number {
+  const counted = [...inbox.waitingForMe, ...inbox.sentBackToMe, ...inbox.knowledgeData.waitingForMe];
+  return counted.filter(({ setAside }) => !setAside).length;
 }

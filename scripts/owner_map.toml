@@ -425,11 +425,12 @@ id = "states.run-status"
 group = "States and transitions"
 concern = "A Run's status as people see it, and where it is listed"
 owner = "server/src/dmw/threads/domain/status_projection.py"
-also = ["server/src/dmw/threads/domain/thread_status.py", "frontend/src/features/threads/status/threadStatus.ts"]
-to_merge = [
-  { path = "frontend/src/features/threads/status/runStateLabels.ts", finding = "WEB-1", what = "overrides ready as waiting for me" },
-  { path = "frontend/src/features/threads/data/useThreadPlacements.ts", finding = "WEB-1", what = "decides placement and settle-and-end in the browser" },
-  { path = "frontend/src/features/reviews/inbox/inboxCounts.ts", finding = "WEB-1", what = "counts again with its own rule" },
+also = [
+  "server/src/dmw/threads/domain/thread_status.py",
+  "server/src/dmw/threads/domain/viewer_waits.py",
+  "server/src/dmw/threads/services/thread_actions/settling.py",
+  "frontend/src/features/threads/status/threadStatus.ts",
+  "frontend/src/api/threads/statusForViewer.ts",
 ]
 
 [[concerns]]

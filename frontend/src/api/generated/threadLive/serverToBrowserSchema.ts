@@ -2924,6 +2924,10 @@ export const serverToBrowserSchema: object = {
           "title": "Through Entry",
           "type": "integer"
         },
+        "waited_on_status": {
+          "$ref": "#/$defs/ThreadDisplayStatus",
+          "description": "What it shows to a person whose review or result it waits on (`waited_on_status`); which\nRuns wait on the reader comes with their review inbox (`viewer_waits`)."
+        },
         "waits": {
           "items": {"$ref": "#/$defs/ProjectedWait"},
           "title": "Waits",
@@ -2937,7 +2941,7 @@ export const serverToBrowserSchema: object = {
           "default": null
         }
       },
-      "required": ["revision", "through_entry", "display_status"],
+      "required": ["revision", "through_entry", "display_status", "waited_on_status"],
       "title": "ThreadProjection",
       "type": "object"
     },

@@ -2,7 +2,7 @@
  * The reviews feature's public entry (dmw/public-surface, DR-A-08): what other features import from it. Owned by the
  * reviews feature; the baselined imports move onto it there.
  */
-export { revalidateReviewInbox, useReviewInbox } from "./inbox/useReviewInbox";
+export { rereadReviewInbox, revalidateReviewInbox, useReviewInbox } from "./inbox/useReviewInbox";
 export { reviewAddress } from "./inbox/reviewAddress";
 export { default as ReviewInboxBadge } from "./inbox/ReviewInboxBadge";
 export { decidingRunOfResult, decidingRunOfReview, runOfEntry } from "./inbox/inboxRuns";

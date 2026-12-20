@@ -23,6 +23,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.api.routes.content.reviews.persons_inbox import persons_inbox
 from dmw.api.routes.content.reviews.review_collaboration_bodies import (
     BulkKeepBody,
     BulkMarkBody,
@@ -35,11 +36,11 @@ from dmw.api.routes.content.reviews.review_collaboration_bodies import (
 )
 from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
 from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
-from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
-from dmw.content.public.reviews import CandidateId, ReviewRequestId, asked_by_open_runs
+from dmw.content.public.reviews import CandidateId, ReviewRequestId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.refs import GitObjectId, ResultKey
+from dmw.kernel.refs import GitObjectId
+from dmw.threads import PlacementState
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -61,26 +62,15 @@ async def read_inbox(
 ) -> InboxBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    inbox = await caller.content.review_inbox.inbox(
-        project,
-        caller=caller.principal.user_id,
-        coverage_of=caller.coverage_of,
-        limit=limit,
-        second_reviewer_required=await caller.second_reviewer_required(project),
-    )
-    knowledge = await knowledge_inbox(data_caller, project)
-    asking = (*inbox.waiting_for_me, *inbox.sent_back_to_me)
-    runs = {entry.review.subject.thread_id for entry in asking if entry.review.subject}
-    runs |= {ResultKey.parse(entry.source).thread_id for entry in knowledge.waiting_for_me}
-    closed = await application_resources(request).threads.reads.closed_among(list(runs))
-    # A closed Run asks no one for anything; Reopen brings back what waits on it (15 Dec).
-    knowledge.waiting_for_me = [
-        entry
-        for entry in knowledge.waiting_for_me
-        if ResultKey.parse(entry.source).thread_id not in closed
-    ]
-    inbox = asked_by_open_runs(inbox, closed)
-    return InboxBody.of(inbox, project).model_copy(update={"knowledge_data": knowledge})
+    threads = application_resources(request).threads
+    persons = await persons_inbox(caller, data_caller, threads, project, limit=limit)
+    placements = await threads.placements.of_project(caller.principal.user_id, project)
+    settled = {
+        listed.placement.thread_id
+        for listed in placements
+        if listed.placement.state is PlacementState.SETTLED
+    }
+    return InboxBody.of(persons, project, settled=settled)
 
 
 @review_collaboration_router.put(

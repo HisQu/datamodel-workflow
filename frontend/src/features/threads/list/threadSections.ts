@@ -1,7 +1,7 @@
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import type { RunsOrder } from "../../../api/userPreferencesApi";
-import { rowStatus } from "../status/runStateLabels";
+import { statusForViewer } from "../../../api/threads/statusForViewer";
 import { inboxPlace, type InboxPlace } from "./inboxPlacement";
 
 /**
@@ -145,7 +145,7 @@ const ORDER: Readonly<Record<ThreadSection, (left: PlacedThread, right: PlacedTh
 
 /**
  * `currentUserId`: whose list it is, so a Thread someone else hosts is Shared; `null` before the session is known.
- * `order`: the person's (`runsOrder`).
+ * `order`: the person's (`runsOrder`). `runsWaitingForYou`: the Runs module C says wait for the person (their inbox's).
  */
 export function threadSections(
   threads: readonly ThreadSummary[],
@@ -153,7 +153,7 @@ export function threadSections(
   now: number,
   currentUserId: string | null,
   order: RunsOrder,
-  waitingForMe: ReadonlySet<string> = new Set(),
+  runsWaitingForYou: ReadonlySet<string> = new Set(),
 ): ThreadSections {
   const sections: Record<ThreadSection, PlacedThread[]> = {
     pinned: [],
@@ -171,7 +171,7 @@ export function threadSections(
     // Shared waiting work stays with its host (Johannes, 5 Nov 15:35); a pin keeps its place, and a Run the person
     // settled stays settled while it waits (1 Dec 13:15); other waiting Runs retain their wake-to-Active policy.
     const section =
-      found !== "pinned" && found !== "shared" && found !== "settled" && waitingForMe.has(summary.threadId)
+      found !== "pinned" && found !== "shared" && found !== "settled" && runsWaitingForYou.has(summary.threadId)
         ? "active"
         : found;
     sections[section].push({ ...placed, shown: rowTime(summary, placement, section, order, now) });
@@ -180,15 +180,15 @@ export function threadSections(
   return sections;
 }
 
-/** The Active Runs whose row says Input (`rowStatus`) and that module C lets the person settle: what Settle all takes
- * out of the list, deciding nothing (Johannes, 1 Dec 13:07 with seven waiting Runs, and 13:15). */
+/** The Runs whose row says Input, by the status module C serves the person (`statusForViewer`), and that they may
+ * settle: what Settle all offers (Johannes, 1 Dec 13:07 with seven waiting Runs, and 13:15). Whether a settle also
+ * ends one is module C's to decide (`settleRuns`). */
 export function waitingForInput(
-  active: readonly PlacedThread[],
-  waitingForMe: ReadonlySet<string>,
+  placed: readonly PlacedThread[],
+  runsWaitingForYou: ReadonlySet<string>,
 ): readonly PlacedThread[] {
-  return active.filter(
-    ({ summary, canSettle }) =>
-      canSettle && rowStatus(summary.projection.display_status, waitingForMe.has(summary.threadId)) === "input",
+  return placed.filter(
+    ({ summary, canSettle }) => canSettle && statusForViewer(summary, runsWaitingForYou) === "input",
   );
 }
 

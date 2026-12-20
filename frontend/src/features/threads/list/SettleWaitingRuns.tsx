@@ -9,7 +9,7 @@ import { confirmedNow, type PlacedThread } from "./threadSections";
 interface SettleWaitingRunsProps {
   /** The Active Runs waiting for input that may be settled (`waitingForInput`). */
   readonly runs: readonly PlacedThread[];
-  /** Settling ends them, as the person's preference says (`settleRun`). */
+  /** Settling ends them, as the person's preference says: its wording; module C's Settle decides (`settleRuns`). */
   readonly ends: boolean;
   readonly settleAll: (threadIds: readonly string[]) => Promise<readonly SettleFailure[]>;
 }
@@ -20,7 +20,7 @@ const SEVERAL = 2;
 /**
  * Settle all of the Runs waiting for input at once, after one confirmation (Johannes, 1 Dec 13:07, with seven waiting
  * Runs in his sidebar; 13:15: "not being able to settle them clutters the left sidebar"). It decides nothing: each
- * leaves the person's list and waits on, or ends if the person chose so (15 Dec). One that can't be settled is named in a line of its own; the rest still are. One
+ * leaves the person's list and waits on, or ends if the person chose so (15 Dec). One that can't be settled, or settled but not ended, is named in a line of its own; the rest still are. One
  * that stopped waiting while the dialog was open, answered meanwhile, is left in the list and named too (Sol, 1 Dec).
  */
 export default function SettleWaitingRuns({ runs, ends, settleAll }: SettleWaitingRunsProps) {
@@ -48,7 +48,12 @@ export default function SettleWaitingRuns({ runs, ends, settleAll }: SettleWaiti
           key={failure.threadId}
           error={failure.error}
           compact={true}
-          title={t("threads.list.placement.settleFailed", { title })}
+          title={t(
+            failure.kind === "endRefused"
+              ? "threads.list.placement.settleNotEnded"
+              : "threads.list.placement.settleFailed",
+            { title },
+          )}
         />
       ))}
       {noLongerWaiting.map(({ summary }) => (

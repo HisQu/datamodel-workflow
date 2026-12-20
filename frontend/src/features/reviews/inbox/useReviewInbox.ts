@@ -54,6 +54,11 @@ function read(projectId: string): void {
   );
 }
 
+/** Read it again now, past a read already on its way: after the person's own change of what it serves (a settle). */
+export function rereadReviewInbox(projectId: string): void {
+  read(projectId);
+}
+
 /** Read it again as a view shows it, unless a read is already on its way (the first one, say). */
 export function revalidateReviewInbox(projectId: string): void {
   if (inboxes.get(projectId)?.reading === null) read(projectId);

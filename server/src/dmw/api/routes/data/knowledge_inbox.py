@@ -17,6 +17,11 @@ class KnowledgeInboxEntryBody(BaseModel):
     by: str
     recorded_at: datetime
     newer_pending_count: int
+    set_aside: bool = Field(
+        default=False,
+        description="The caller settled the Run that made it: it doesn't count as waiting for "
+        "them until that Run asks them again (module C's rule).",
+    )
 
 
 class KnowledgeInboxBody(BaseModel):

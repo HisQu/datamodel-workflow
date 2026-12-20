@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Übergeben …", "remove": "Entfernen", "reopen": "Wieder öffnen"},
+  "actions": { "handOff": "Übergeben …", "remove": "Entfernen", "reopen": "Wieder öffnen" },
   "composer": {
     "add": "Einfügen …",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -132,7 +132,7 @@
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
   },
-  "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
+  "editStep": { "noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten." },
   "entry": {
     "agent": "Agent",
     "agentOf": "Agent von {{name}}",
@@ -482,6 +482,7 @@
       "settleEndsTitle": "Beendet ihn, ohne etwas zu entscheiden, und nimmt ihn aus Ihrer Liste; öffnen Sie ihn wieder, um zu antworten.",
       "settleFailed": "Nicht archiviert: {{title}}",
       "settleNoLongerWaiting": "Nicht archiviert, er wartet nicht mehr auf Eingabe: {{title}}",
+      "settleNotEnded": "Archiviert, aber nicht beendet; er wartet weiter: {{title}}",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
       "settleWaitingTitle": "Aus Ihrer Liste; er wartet weiter auf eine Antwort.",
       "settled": "Archiviert ({{count}})",
@@ -532,7 +533,7 @@
     "seen": "Gesehen {{time}}",
     "show": "Anzeigen",
     "star": "{{model}} mit Stern markieren",
-    "tabs": {"all": "Alle", "starred": "Mit Stern"},
+    "tabs": { "all": "Alle", "starred": "Mit Stern" },
     "threadDefault": "Standard des Durchlaufs",
     "unstar": "Stern von {{model}} entfernen",
     "useThreadDefault": "Standard des Durchlaufs verwenden"
@@ -571,14 +572,14 @@
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
-  "page": {"loading": "Durchlauf wird geladen …"},
+  "page": { "loading": "Durchlauf wird geladen …" },
   "pcTools": {
     "askExplanation": "{{host}} bestätigt mit einem Klick. Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf.",
     "handOffDescription": "Nach der Annahme laufen seine Werkzeuge, die einen PC brauchen, auf dem PC der Person.",
     "nonePaired": "Die Werkzeuge dieses Durchlaufs, die einen PC brauchen, laufen über den DMW Connector auf Ihrem PC. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
     "offerExplanation": "Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf."
   },
-  "people": {"unknown": "Unbekannte Person", "you": "Sie"},
+  "people": { "unknown": "Unbekannte Person", "you": "Sie" },
   "permissionMode": {
     "auto_review": "Automatisch",
     "auto_reviewHint": "Der Agent fragt nur vor Aktionen, die er für unsicher hält. Das ist die Voreinstellung.",
@@ -789,7 +790,7 @@
     }
   },
   "progress": {
-    "planStatus": {"completed": "Erledigt", "in_progress": "In Arbeit", "pending": "Offen"},
+    "planStatus": { "completed": "Erledigt", "in_progress": "In Arbeit", "pending": "Offen" },
     "toolCalls_one": "{{count}} Werkzeugaufruf",
     "toolCalls_other": "{{count}} Werkzeugaufrufe",
     "toolStatus": {
@@ -842,7 +843,7 @@
     "title": "„{{title}}“ entfernen?",
     "unlisted": "Was entfernt würde, ließ sich nicht auflisten"
   },
-  "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
+  "rename": { "label": "Titel", "save": "Umbenennen", "title": "Umbenennen" },
   "routeNotReady": {
     "limits": {
       "five_hour": "5-Stunden-Limit",
@@ -894,7 +895,7 @@
       "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC gehört, auf dem der Durchlauf läuft. Sein Schritt läuft, sobald es freigegeben ist.",
       "label": "Freigabe"
     },
-    "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
+    "closed": { "explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen" },
     "done": {
       "explanation": "Sein Prozessschema ist abgeschlossen oder sein Agent hat geantwortet; nichts wartet.",
       "label": "Fertig"
@@ -919,7 +920,7 @@
       "explanation": "Sein Zug hat noch nicht begonnen: Er wartet auf den Start oder auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst.",
       "label": "Wartet"
     },
-    "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
+    "working": { "explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet" }
   },
   "stepStates": {
     "cancelled": "$t(threads.turn.outcomes.cancelled)",
@@ -1145,7 +1146,7 @@
       "hooks": "Hooks",
       "memory": "Agent-Gedächtnis",
       "memoryRead": "lesen: {{read}}, speichern: aus",
-      "memoryStates": {"off": "aus", "on": "an"},
+      "memoryStates": { "off": "aus", "on": "an" },
       "personalSkills": "Eigene Skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (geladen)",
@@ -1187,7 +1188,7 @@
     "output": "Ergebnis",
     "permissionProfile": "Berechtigungsprofil",
     "providerContact": "Anbieter erreicht",
-    "providerContacts": {"confirmed": "ja", "none": "nein", "possible": "vielleicht"},
+    "providerContacts": { "confirmed": "ja", "none": "nein", "possible": "vielleicht" },
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
     "route": "Läuft mit",
@@ -1274,7 +1275,7 @@
   "workflow": {
     "completed": "Abgeschlossen",
     "condition": "{{step}}: {{state}}",
-    "conditionState": {"satisfied": "erreicht", "undetermined": "offen", "unsatisfied": "verfehlt"},
+    "conditionState": { "satisfied": "erreicht", "undetermined": "offen", "unsatisfied": "verfehlt" },
     "leave": "Prozessschema verlassen",
     "left": "Verlassen",
     "outcome": {

@@ -272,6 +272,14 @@ def display_status(
     return _rest_status(folded, waits)
 
 
+def waited_on_status(status: ThreadDisplayStatus) -> ThreadDisplayStatus:
+    """What a Run shows to a person whose review or result it waits on (`viewer_waits`): Input
+    where it is ready, as it halts there for them (the orchestrator, 5 Nov 08:49, on Johannes's
+    08:45 words: "when there is action to do, it halts the run anyways"; a send-back makes its
+    producing step due on request); else its own status, Working staying Working."""
+    return ThreadDisplayStatus.INPUT if status is ThreadDisplayStatus.READY else status
+
+
 def _rest_status(folded: FoldedStatus, waits: Sequence[TurnWait]) -> ThreadDisplayStatus:
     """A Thread with no open turn or request. An agent's tool run may outlive its turn (on a
     timeout it goes on, Sol high r1): while one runs the Thread works, waits for a free slot, or

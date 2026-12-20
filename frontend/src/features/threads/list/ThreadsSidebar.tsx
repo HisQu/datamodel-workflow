@@ -15,7 +15,7 @@ import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import NewThreadButton from "./NewThreadButton";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
-import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
+import { runlessProposals, runlessWaiting } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "../../../ui/layout/SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -39,6 +39,7 @@ import { useUserPreferences } from "../../profile";
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
+const NONE_WAITING: ReadonlySet<string> = new Set();
 
 /**
  * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;
@@ -182,22 +183,24 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
         }}
       />
     ) : null;
-  const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
+  // The Runs module C says wait for the person, served with their inbox.
+  const waitingRuns = read?.runsWaitingForYou ?? NONE_WAITING;
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, order, waitingRuns);
-  // What Settle ends rather than keeps waiting: the person's own Runs waiting for their input, as they chose (15 Dec).
+  // Where a row's Settle says it ends the Run: the person's own Runs waiting for their input, as they chose (15 Dec).
+  // Module C's Settle decides it again when it settles (`settleRuns`).
   const ending = new Set(
     endsWaiting
       ? waitingForInput(
           THREAD_SECTIONS.flatMap((section) => sections[section]),
-          waitingRuns ?? new Set(),
+          waitingRuns,
         ).map(({ summary }) => summary.threadId)
       : [],
   );
-  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
+  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); module C says what a
+  // settled one sets aside (1 Dec 13:15).
   const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
-  const settled = new Set(sections.settled.map(({ summary }) => summary.threadId));
   // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
-  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView), settled);
+  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView));
   const waiting =
     runless.length === 0 ? null : (
       <ul className="space-y-0.5">
@@ -237,8 +240,13 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
     );
   }
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
+  // A Settle that settled a Run but couldn't end it names that Run (15 Dec: the end is never silently dropped).
+  const settledNotEndedTitle = (threadId: string | null) => {
+    const run = threadId === null ? undefined : state.value.find((summary) => summary.threadId === threadId);
+    return run === undefined ? undefined : t("threads.list.placement.settleNotEnded", { title: run.title });
+  };
   const dropOn = (target: DropTarget) => {
-    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target), ending);
+    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
     setDragged(null);
   };
   const dropZone = (section: DropSection) => ({
@@ -277,7 +285,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
           <ThreadListRow
             key={summary.threadId}
             summary={summary}
-            waitsForMe={waitingRuns?.has(summary.threadId) === true}
+            runsWaitingForYou={waitingRuns}
             ofWorkflow={workflow}
             hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
             selected={summary.threadId === selectedThreadId}
@@ -288,7 +296,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
             endsOnSettle={ending.has(summary.threadId)}
             shown={shown}
             onPlace={(event, until) => {
-              placements.place(summary.threadId, event, until, ending.has(summary.threadId));
+              placements.place(summary.threadId, event, until);
             }}
             drag={
               // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
@@ -307,7 +315,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
                             dropOn(pinRowTarget(sections, summary.threadId, upperHalf));
                           },
                           onMove: (direction: "up" | "down") => {
-                            placements.drop(planPinMove(sections, pins, summary.threadId, direction), ending);
+                            placements.drop(planPinMove(sections, pins, summary.threadId, direction));
                           },
                         }
                       : {}),
@@ -319,7 +327,13 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
     );
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
-      {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
+      {placements.error === null ? null : (
+        <ErrorNotice
+          error={placements.error.error}
+          compact={true}
+          title={settledNotEndedTitle(placements.error.settledNotEnded)}
+        />
+      )}
       {inboxFailed}
       {sections.pinned.length === 0 ? (
         dragged === null ? null : (
@@ -341,9 +355,9 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
         className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}
       >
         <SettleWaitingRuns
-          runs={waitingForInput(sections.active, waitingRuns ?? new Set())}
+          runs={waitingForInput(sections.active, waitingRuns)}
           ends={endsWaiting}
-          settleAll={(threadIds) => placements.settleAll(threadIds, ending)}
+          settleAll={placements.settleAll}
         />
         <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />
         {waiting}

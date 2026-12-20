@@ -308,6 +308,52 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     assert only_the_log.status_code == 422
 
 
+def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
+    api_world: ApiWorld,
+) -> None:
+    """WEB-1, on Johannes's 30 Nov 13:40 and 15 Dec words: Settle is module C's one command,
+    for many Runs at once, past any it refuses; each line says what it did. A person who keeps
+    waiting Runs settles without ending; someone else's Run is refused, not settled."""
+    world = api_world
+    _, recipient_headers = _recipient(world)
+    settle = f"/api/projects/{world.project_id}/threads/settle"
+    (line,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
+    shown = (at(line, "projection", "display_status"), at(line, "projection", "waited_on_status"))
+    assert shown[1] == ("input" if shown[0] == "ready" else shown[0])
+    _ok(
+        world,
+        "PATCH",
+        "/api/accounts/users/me/preferences",
+        recipient_headers,
+        json={"settle_waiting": "keep_waiting"},
+    )
+    (refused,) = each(
+        _ok(world, "POST", settle, recipient_headers, json={"thread_ids": [world.thread_id]})
+    )
+    assert (at(refused, "outcome"), at(refused, "problem", "code")) == (
+        "refused",
+        "permission_denied",
+    )
+    assert at(refused, "placement") is None
+
+    _ok(
+        world,
+        "PATCH",
+        "/api/accounts/users/me/preferences",
+        world.headers,
+        json={"settle_waiting": "keep_waiting"},
+    )
+    unknown = str(ThreadId.generate())
+    settled, missing = each(
+        _ok(world, "POST", settle, world.headers, json={"thread_ids": [world.thread_id, unknown]})
+    )
+    assert (at(settled, "outcome"), at(settled, "placement", "state")) == ("settled", "settled")
+    assert at(settled, "problem") is None
+    assert (at(missing, "thread_id"), at(missing, "outcome")) == (unknown, "refused")
+    (after,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
+    assert at(after, "state") != "closed", "a kept waiting Run is not ended"
+
+
 def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:
     """F44 with Sol (27 Oct): dragging pins sends the caller's whole new pin order in one
     request; module C gives the places and skips a Thread no longer pinned."""

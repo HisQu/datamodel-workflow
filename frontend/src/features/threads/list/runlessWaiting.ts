@@ -21,25 +21,17 @@ export interface RunlessItem {
  * host groups (5 Nov 15:35). A review belongs to its deciding Run and the Runs it came from, sent back too; a result to
  * the Run that made it. A Run folded under Working or Snoozed leaves its item a row of its own, the one entrance (4 Nov
  * 23:27). A Run the person `settled` keeps the item it decides, the request they set aside (1 Dec 13:15: "not being able
- * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec).
+ * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec):
+ * module C says which (`setAside`).
  */
-export function runlessWaiting(
-  inbox: Inbox,
-  inView: ReadonlySet<string>,
-  settled: ReadonlySet<string> = new Set(),
-): readonly RunlessItem[] {
-  const owned = (runs: readonly string[], deciding: string | null) =>
-    runs.some((run) => inView.has(run)) || (deciding !== null && settled.has(deciding));
+export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>): readonly RunlessItem[] {
+  const owned = (runs: readonly string[], setAside: boolean) => setAside || runs.some((run) => inView.has(run));
   return [
     ...reviewItems(
-      [...inbox.waitingForMe, ...inbox.sentBackToMe].filter(
-        (entry) => !owned(madeBy(entry), decidingRunOfReview(entry)),
-      ),
+      [...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(madeBy(entry), entry.setAside)),
     ),
     ...resultItems(
-      inbox.knowledgeData.waitingForMe.filter(
-        (entry) => !owned([decidingRunOfResult(entry)], decidingRunOfResult(entry)),
-      ),
+      inbox.knowledgeData.waitingForMe.filter((entry) => !owned([decidingRunOfResult(entry)], entry.setAside)),
     ),
   ];
 }
@@ -51,12 +43,6 @@ export function runlessProposals(inbox: Inbox, listed: ReadonlySet<string>): rea
     ...reviewItems(inbox.myOpenProposals.filter((entry) => unlisted(madeBy(entry)))),
     ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted([decidingRunOfResult(entry)]))),
   ];
-}
-
-/** The Runs a review or result waiting for the person belongs to, marked in their own section (`threadSections`). */
-export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
-  const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap(madeBy);
-  return new Set([...reviews, ...inbox.knowledgeData.waitingForMe.map(decidingRunOfResult)]);
 }
 
 function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {

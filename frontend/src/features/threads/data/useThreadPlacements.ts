@@ -3,13 +3,15 @@ import {
   listThreadPlacements,
   orderPinnedThreads,
   placeThread,
+  settleRuns,
   type PersonPlacementEvent,
+  type SettledRun,
   type ThreadPlacement,
 } from "../../../api/threads/placementsApi";
-import { closeThread } from "../../../api/threads/threadHostingApi";
 import { THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
-import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
+import { reportUiError, toUiError, UiErrorException, type UiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { rereadReviewInbox } from "../../reviews";
 import { writeStoredString } from "../../../shared/storage/storedString";
 import { inboxPlace, nextWakeAt } from "../list/inboxPlacement";
 import type { DropPlan } from "../list/threadDrops";
@@ -20,47 +22,51 @@ export interface ThreadPlacements {
   readonly byThread: ReadonlyMap<string, ThreadPlacement>;
   /** The time the list's places are read at: it moves on when a snooze ends. */
   readonly now: number;
-  /** `ends`: a settle also ends the Run (`settleRun`). */
-  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, ends?: boolean) => void;
-  /** A drop in the sidebar: its changes one after the other, then the new pin order; one refresh. `ending`: the Runs a
-   * settle also ends. */
-  readonly drop: (plan: DropPlan, ending: ReadonlySet<string>) => void;
-  /** Settle each Thread, one after the other, past any that fails; one refresh. Resolves to those that failed. */
-  readonly settleAll: (threadIds: readonly string[], ending: ReadonlySet<string>) => Promise<readonly SettleFailure[]>;
+  /** A settle is module C's one Settle (`settleRuns`), which ends a Run where the person chose so. */
+  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => void;
+  /** A drop in the sidebar: its changes one after the other, then the new pin order; one refresh. */
+  readonly drop: (plan: DropPlan) => void;
+  /** Settle the Threads in one Settle, past any refused; one refresh. Resolves to those refused or not ended. */
+  readonly settleAll: (threadIds: readonly string[]) => Promise<readonly SettleFailure[]>;
   /** The last placement write that failed, until the next one succeeds. */
-  readonly error: UiError | null;
+  readonly error: PlacementFailure | null;
+}
+
+export interface PlacementFailure {
+  readonly error: UiError;
+  /** A Settle that settled the Run but whose end was refused: its Thread ID, so it is named; else `null`. */
+  readonly settledNotEnded: string | null;
 }
 
 export interface SettleFailure {
   readonly threadId: string;
+  /** `refused`: not settled; `endRefused`: settled, but its end was refused, so it waits on. */
+  readonly kind: "refused" | "endRefused";
   readonly error: UiError;
 }
 
-/** Settle each Thread in turn, past any the server refuses; the refused ones, in order. */
-export async function settleEach(
-  threadIds: readonly string[],
-  settle: (threadId: string) => Promise<unknown>,
-): Promise<readonly SettleFailure[]> {
-  const failures: SettleFailure[] = [];
-  for (const threadId of threadIds) {
-    try {
-      await settle(threadId);
-    } catch (caught: unknown) {
-      failures.push({ threadId, error: toUiError(caught) });
-    }
-  }
-  return failures;
+/** The Runs module C's Settle refused or settled without the end it meant, in order (`settleRuns`). */
+export function settleFailures(settled: readonly SettledRun[]): readonly SettleFailure[] {
+  return settled.flatMap(({ threadId, outcome, problem }) => {
+    if (outcome !== "refused" && outcome !== "end_refused") return [];
+    const error: UiError = problem ?? { kind: "unexpected", cause: new Error(outcome) };
+    return [{ threadId, kind: outcome === "refused" ? "refused" : "endRefused", error }];
+  });
 }
 
-/**
- * Settle a Run; with `ends`, end it first (Close), which decides nothing and Reopen undoes: a Run the person hosts that
- * waits for their input, when their preference says so (Johannes, 1 Dec 13:07 and 15 Dec). Decided in the client, not on
- * the server, because "waits for input" is decided here (`waitingForInput`: module C's Input with the inbox's reviews and
- * results; the orchestrator, 15 Dec, PRV-151). A refused Close, a turn opened meanwhile, leaves it settled and waiting.
- */
-export async function settleRun(threadId: string, ends: boolean): Promise<void> {
-  if (ends) await closeThread(threadId).catch(() => undefined);
-  await placeThread(threadId, "settle", null);
+class SettleFailed extends UiErrorException {
+  readonly failure: SettleFailure;
+
+  constructor(failure: SettleFailure) {
+    super(failure.error);
+    this.failure = failure;
+  }
+}
+
+/** Settle Runs with module C's one Settle; a refusal or a refused end fails the write, as any refused write does. */
+async function settleOrFail(projectId: string, threadIds: readonly string[]): Promise<void> {
+  const [failure] = settleFailures(await settleRuns(projectId, threadIds));
+  if (failure !== undefined) throw new SettleFailed(failure);
 }
 
 const changedStorageKeyOf = (projectId: string) => `dmw.threadPlacementsChanged.${projectId}`;
@@ -76,7 +82,7 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   const load = useCallback((signal: AbortSignal) => listThreadPlacements(projectId, signal), [projectId]);
   const { state, refresh } = useLoad(load);
   const [now, setNow] = useState(() => Date.now());
-  const [error, setError] = useState<UiError | null>(null);
+  const [error, setError] = useState<PlacementFailure | null>(null);
   const byThread = useMemo(
     () =>
       new Map(
@@ -90,6 +96,8 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   if (readChange !== placementsChanged) {
     setReadChange(placementsChanged);
     refresh();
+    // What the person set aside follows their placements (module C's `set_aside`).
+    rereadReviewInbox(projectId);
   }
 
   useEffect(() => {
@@ -119,6 +127,7 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   const changed = useCallback(() => {
     setNow(Date.now());
     refresh();
+    rereadReviewInbox(projectId);
     writeStoredString(changedStorageKeyOf(projectId), new Date().toISOString());
   }, [projectId, refresh]);
   const write = useCallback(
@@ -131,36 +140,45 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
         (caught: unknown) => {
           const failure = toUiError(caught);
           reportUiError(failure);
-          setError(failure);
+          const settled = caught instanceof SettleFailed && caught.failure.kind === "endRefused";
+          setError({ error: failure, settledNotEnded: settled ? caught.failure.threadId : null });
+          // Settled all the same: the list shows it so.
+          if (settled) changed();
         },
       );
     },
     [changed],
   );
   const settleAll = useCallback(
-    async (threadIds: readonly string[], ending: ReadonlySet<string>) => {
-      const failures = await settleEach(threadIds, (threadId) => settleRun(threadId, ending.has(threadId)));
+    async (threadIds: readonly string[]) => {
+      let failures: readonly SettleFailure[];
+      try {
+        failures = settleFailures(await settleRuns(projectId, threadIds));
+      } catch (caught: unknown) {
+        const error = toUiError(caught);
+        failures = threadIds.map((threadId) => ({ threadId, kind: "refused" as const, error }));
+      }
       changed();
       return failures;
     },
-    [changed],
+    [changed, projectId],
   );
   const place = useCallback(
-    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, ends = false) => {
+    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => {
       write(() =>
         event === "settle"
-          ? settleRun(threadId, ends)
+          ? settleOrFail(projectId, [threadId])
           : placeThread(threadId, event, snoozedUntil?.toISOString() ?? null),
       );
     },
-    [write],
+    [projectId, write],
   );
   const drop = useCallback(
-    (plan: DropPlan, ending: ReadonlySet<string>) => {
+    (plan: DropPlan) => {
       if (plan.changes.length === 0 && plan.pinOrder === null) return;
       write(async () => {
         for (const { threadId, event } of plan.changes)
-          await (event === "settle" ? settleRun(threadId, ending.has(threadId)) : placeThread(threadId, event));
+          await (event === "settle" ? settleOrFail(projectId, [threadId]) : placeThread(threadId, event));
         if (plan.pinOrder !== null) await orderPinnedThreads(projectId, plan.pinOrder);
       });
     },

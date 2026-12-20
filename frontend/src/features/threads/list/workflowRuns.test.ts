@@ -27,6 +27,7 @@ const run = (
     revision: 1,
     through_entry: 1,
     display_status: "done",
+    waited_on_status: "done",
     ...(workflow === null ? {} : { workflow: { ...workflow, completed: false } }),
   },
   canSettle: true,

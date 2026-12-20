@@ -4881,6 +4881,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle your Runs, ending each that waits for your input where you chose so */
+        post: operations["settle_runs_api_projects__project_id__threads_settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/start-decision": {
         parameters: {
             query?: never;
@@ -5574,7 +5591,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Settle, un-settle, snooze or wake a Thread in your own list */
+        /**
+         * Settle, un-settle, snooze or wake a Thread in your own list
+         * @description Settle here is the one Settle (`settle_runs`), which says there what it ended or failed
+         *     to end; here a refused Settle is the error.
+         */
         post: operations["place_thread_api_threads__thread_id__placement_post"];
         delete?: never;
         options?: never;
@@ -12610,6 +12631,11 @@ export interface components {
             my_open_proposals: components["schemas"]["InboxEntryBody"][];
             /** Recently Merged */
             recently_merged: components["schemas"]["InboxEntryBody"][];
+            /**
+             * Runs Waiting For You
+             * @description The Runs that wait for the caller, by module C's rule: each shows them its `waited_on_status`.
+             */
+            runs_waiting_for_you?: string[];
             /** Sent Back To Me */
             sent_back_to_me: components["schemas"]["InboxEntryBody"][];
             /** Waiting For Me */
@@ -12629,6 +12655,12 @@ export interface components {
             requests: components["schemas"]["ReviewRequestBody"][];
             review: components["schemas"]["ReviewListEntryBody"];
             sent_back: components["schemas"]["SentBackBody"] | null;
+            /**
+             * Set Aside
+             * @description The caller settled the Run whose step decides it: it doesn't count as waiting for them until that Run asks them again (module C's rule).
+             * @default false
+             */
+            set_aside: boolean;
             /**
              * To Approve
              * @description The caller curates a touched item and has not approved the shown head.
@@ -13818,6 +13850,12 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /**
+             * Set Aside
+             * @description The caller settled the Run that made it: it doesn't count as waiting for them until that Run asks them again (module C's rule).
+             * @default false
+             */
+            set_aside: boolean;
             /** Source */
             source: string;
             /** Statements */
@@ -19691,6 +19729,18 @@ export interface components {
             settings: components["schemas"]["ThreadSettings"];
         };
         /**
+         * SettleOutcome
+         * @description What one Settle did: it settles, and also ends the Run where the person's preference
+         *     says so and the Run waits for their input (`ends_on_settle`); or it was refused.
+         * @enum {string}
+         */
+        SettleOutcome: "settled" | "ended" | "end_refused" | "refused";
+        /** SettleRunsBody */
+        SettleRunsBody: {
+            /** Thread Ids */
+            thread_ids: string[];
+        };
+        /**
          * SettleWaiting
          * @description What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
          *     input threads and autoamtically have it just settled by rejecting without giving areason";
@@ -19699,6 +19749,14 @@ export interface components {
          * @enum {string}
          */
         SettleWaiting: "end" | "keep_waiting";
+        /** SettledRunBody */
+        SettledRunBody: {
+            outcome: components["schemas"]["SettleOutcome"];
+            placement: components["schemas"]["ThreadPlacementBody"] | null;
+            problem: components["schemas"]["ProblemDetails"] | null;
+            /** Thread Id */
+            thread_id: string;
+        };
         /** ShapeViolationBody */
         ShapeViolationBody: {
             /**
@@ -21542,6 +21600,11 @@ export interface components {
              * @description The entry the folded facts reflect; the newest entry may be later.
              */
             through_entry: number;
+            /**
+             * @description What it shows to a person whose review or result it waits on (`waited_on_status`); which
+             *     Runs wait on the reader comes with their review inbox (`viewer_waits`).
+             */
+            waited_on_status: components["schemas"]["ThreadDisplayStatus"];
             /** Waits */
             waits?: components["schemas"]["ProjectedWait"][];
             workflow?: components["schemas"]["ProjectedWorkflow"] | null;
@@ -49334,6 +49397,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    settle_runs_api_projects__project_id__threads_settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleRunsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettledRunBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

@@ -27,7 +27,12 @@ function line(
     lastEntryNumber,
     lastEntryAt,
     attachedConnector: null,
-    projection: { revision: lastEntryNumber, through_entry: lastEntryNumber, display_status: "done" },
+    projection: {
+      revision: lastEntryNumber,
+      through_entry: lastEntryNumber,
+      display_status: "done",
+      waited_on_status: "done",
+    },
     canSettle: true,
     canSnooze: true,
     createdAt: "2026-10-01T09:00:00Z",
@@ -51,7 +56,7 @@ describe("a followed project's Thread list", () => {
   it("replaces a changed line and moves it up; adds a new Thread", () => {
     const list = receivedThreadList(subscribingProjectList(PROJECT), [OLDER, NEWER]);
     const working = line("a", 6, "2026-10-19T12:00:00Z", {
-      projection: { revision: 6, through_entry: 6, display_status: "working" },
+      projection: { revision: 6, through_entry: 6, display_status: "working", waited_on_status: "working" },
     });
     const changed = receivedThreadLine(list, working);
     expect(changed.threads?.map((thread) => thread.threadId)).toEqual(["a", "b"]);
@@ -63,7 +68,7 @@ describe("a followed project's Thread list", () => {
   it("orders lines by module C's revision, which moves without an entry too (W-22, X15)", () => {
     const list = receivedThreadList(subscribingProjectList(PROJECT), [NEWER]);
     const approval = line("b", 9, "2026-10-19T11:00:00Z", {
-      projection: { revision: 10, through_entry: 9, display_status: "approval" },
+      projection: { revision: 10, through_entry: 9, display_status: "approval", waited_on_status: "approval" },
     });
     const waits = receivedThreadLine(list, approval);
     expect(waits.threads?.[0]?.projection.display_status).toBe("approval");

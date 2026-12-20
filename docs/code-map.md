@@ -233,7 +233,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-102 concerns: 81 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+102 concerns: 82 with one owner, 16 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -314,7 +314,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Status changes on the server: one state machine engine, no status set directly | `server/src/dmw/kernel/state_machine.py` | — | to merge: `server/src/dmw/threads/run_erasure/operation.py` (SRD-13): its own transition table; `server/src/dmw/threads/batches/persistence/chunks.py` (SRD-13): chunk states set directly |
 | Status changes in the web app | `frontend/src/shared/state` | — | — |
 | Status changes in the connector | `connector/src/stateMachine` | — | — |
-| A Run's status as people see it, and where it is listed | `server/src/dmw/threads/domain/status_projection.py`; also `server/src/dmw/threads/domain/thread_status.py`, `frontend/src/features/threads/status/threadStatus.ts` | — | to merge: `frontend/src/features/threads/status/runStateLabels.ts` (WEB-1): overrides ready as waiting for me; `frontend/src/features/threads/data/useThreadPlacements.ts` (WEB-1): decides placement and settle-and-end in the browser; `frontend/src/features/reviews/inbox/inboxCounts.ts` (WEB-1): counts again with its own rule |
+| A Run's status as people see it, and where it is listed | `server/src/dmw/threads/domain/status_projection.py`; also `server/src/dmw/threads/domain/thread_status.py`, `server/src/dmw/threads/domain/viewer_waits.py`, `server/src/dmw/threads/services/thread_actions/settling.py`, `frontend/src/features/threads/status/threadStatus.ts`, `frontend/src/api/threads/statusForViewer.ts` | — | — |
 | A change set's states (project and corpus change sets) | `server/src/dmw/content/domain/change_sets.py` | — | — |
 
 ### Items, versions and pins

@@ -33,7 +33,7 @@ function facts(
     bindings: {} as ThreadBindings,
     serves_participants: false,
     needs: { connector: true, llm: true },
-    projection: { revision, through_entry: through, display_status: status },
+    projection: { revision, through_entry: through, display_status: status, waited_on_status: status },
     detail: {},
   };
 }
