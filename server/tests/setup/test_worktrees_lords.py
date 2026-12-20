@@ -192,9 +192,11 @@ def files_in_another_folder(tree: Path, _elsewhere: Path) -> str:
 
 
 def trailing_dot_twin(tree: Path, _elsewhere: Path) -> str:
-    """A file Windows would take for the skills folder if it trimmed the dot (review r1 S1)."""
+    """A folder with a file in it that Windows, trimming the dot, would read as the skills folder
+    Lords empties (review r1 S1; a fix check found a file twin passes without the fix)."""
     twin = GUARDS.long_path(tree / ".claude" / "skills.")
-    twin.write_text("not Lords'\n", encoding="utf-8")
+    twin.mkdir()
+    (twin / "kept.txt").write_text("not Lords'\n", encoding="utf-8")
     return ".claude/skills."
 
 
@@ -238,8 +240,8 @@ def test_what_else_sits_in_a_folder_with_lords_copies_keeps_the_tree(
     assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
     assert (tree / SKILLS[0] / "SKILL.md").is_file()
     assert (tmp_path / "elsewhere" / "kept.txt").is_file()
-    # tmp_path's own cleanup trips on a name with a trailing dot
-    GUARDS.long_path(tree / ".claude" / "skills.").unlink(missing_ok=True)
+    if GUARDS.long_path(twin := tree / ".claude" / "skills.").exists():
+        worktrees.remove(twin)  # tmp_path's own cleanup trips on a name with a trailing dot
 
 
 def draft_in_the_tree(tree: Path) -> None:
