@@ -48,6 +48,10 @@ export interface InboxEntry {
   /** Possible duplicates that need a resolution before the merge. */
   readonly openCandidateCount: number;
   readonly sentBack: { readonly actor: string; readonly at: string; readonly reason: string } | null;
+  /** Module C: the person settled the Run that decides it, so it doesn't count as waiting for them (`set_aside`). */
+  readonly setAside: boolean;
+  /** Module C: the Runs it belongs to, the one whose step decides it first, then those it was made in. */
+  readonly runs: readonly string[];
 }
 
 // Recently merged is no inbox section: the sidebar is the inbox, and merged work is settled (F108).
@@ -61,12 +65,18 @@ export interface KnowledgeInboxEntry {
   readonly by: string;
   readonly recordedAt: string;
   readonly newerPendingCount: number;
+  /** Module C: the person settled the Run that made it, so it doesn't count as waiting for them (`set_aside`). */
+  readonly setAside: boolean;
+  /** Module C: the Run it belongs to, the one that made it and whose step decides it. */
+  readonly runs: readonly string[];
 }
 export type Inbox = Readonly<Record<InboxSection, readonly InboxEntry[]>> & {
   readonly knowledgeData: {
     readonly waitingForMe: readonly KnowledgeInboxEntry[];
     readonly myProposals: readonly KnowledgeInboxEntry[];
   };
+  /** Module C: the Runs that wait for the person; each shows them its `waited_on_status` (`statusForViewer`). */
+  readonly runsWaitingForYou: ReadonlySet<string>;
 };
 
 export interface PresentPerson {
@@ -122,6 +132,8 @@ function readInboxEntry(value: unknown): InboxEntry {
             at: readString(sentBack, "at"),
             reason: readString(sentBack, "reason"),
           },
+    setAside: readBoolean(body, "set_aside"),
+    runs: readStringList(body, "runs"),
   };
 }
 
@@ -139,6 +151,8 @@ export function readInbox(value: unknown): Inbox {
         by: readString(entry, "by"),
         recordedAt: readString(entry, "recorded_at"),
         newerPendingCount: readInteger(entry, "newer_pending_count"),
+        setAside: readBoolean(entry, "set_aside"),
+        runs: readStringList(entry, "runs"),
       };
     });
   const section = (key: string) => readArray(body[key], key, readInboxEntry);
@@ -147,6 +161,7 @@ export function readInbox(value: unknown): Inbox {
     waitingForMe: section("waiting_for_me"),
     sentBackToMe: section("sent_back_to_me"),
     myOpenProposals: section("my_open_proposals"),
+    runsWaitingForYou: new Set(readStringList(body, "runs_waiting_for_you")),
   };
 }
 

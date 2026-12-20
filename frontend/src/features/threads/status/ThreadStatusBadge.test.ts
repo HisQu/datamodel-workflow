@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import { chipToneClass } from "../../../ui/styles/chipStyles";
-import { outranksWoke, rowStatus } from "./runStateLabels";
+import { outranksWoke } from "./runStateLabels";
 import ThreadStatusBadge from "./ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
@@ -115,20 +115,6 @@ it("lets Approval, Input, Working and Failed outrank Woke, and Woke outrank Done
     true,
   ]);
   expect((["done", "ready", "closed", "offline"] as const).map(outranksWoke)).toEqual([false, false, false, false]);
-});
-
-// Spec: the orchestrator, 5 Nov 08:49, on Johannes's 08:45 words ("when there is action to do, it halts the run anyways"):
-// a Run whose review or result waits for this person shows Eingabe, also when module C says it is ready (a send-back
-// makes its producing step due on request); a Run working on it keeps Working.
-it("shows Input for a ready Run whose item waits for the person, and leaves other statuses as they are", () => {
-  expect(rowStatus("ready", true)).toBe("input");
-  expect(rowStatus("ready", false)).toBe("ready");
-  expect((["working", "approval", "failed", "done"] as const).map((status) => rowStatus(status, true))).toEqual([
-    "working",
-    "approval",
-    "failed",
-    "done",
-  ]);
 });
 
 describe("a Run whose waiting step can't be answered where it waits", () => {

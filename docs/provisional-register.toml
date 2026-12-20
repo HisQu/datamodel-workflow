@@ -162,6 +162,14 @@ decision = "Where the installation does not merge its own system change in a tea
 source = "PRV-047's fallback; it follows the general review rule (reviews.md R-2, ADR-0028); rule.dmw-product-defaults"
 exit = "The owner accepts or declines an amendment of ADR-0028's team defaults, under which curator-only becomes a project setting, off by default; this fallback then follows the general review rule"
 
+[[open]]
+id = "PRV-166"
+date = 2026-12-20
+owner = "orchestrator"
+decision = "A Run's row, its place in Active and Settle all count the Run that decides a waiting item and the Runs it was made in; the count and the item rows count only the deciding Run."
+source = "the web app's two rules before WEB-1 (5 Nov 08:32 and 1 Dec), served unchanged by module C; the orchestrator, 20 Dec"
+exit = "One rule is chosen and served"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21
@@ -951,7 +959,7 @@ decision = "Ending a Run closes it without deciding its content; Reopen undoes i
 [[closed]]
 id = "PRV-151"
 closed = 2026-12-20
-by = "confirmed by the orchestrator, 20 Dec 2026"
+by = "replaced on 20 Dec 2026: module C decides whether a Run waits for its host's input, and the one Settle ends it (WEB-1, threads/domain/viewer_waits.py)"
 decision = "Whether a Run waits for input is decided in the client."
 
 [[closed]]

@@ -37,9 +37,3 @@ export function outranksWoke(status: ThreadDisplayStatus): boolean {
   const shown = RUN_STATE_LABELS[status];
   return shown !== null && shown.unseenOnly !== true;
 }
-
-/** The status a Run's row shows: Input for a Run module C calls ready while its review or result waits for this person,
- * as it halts there for them (the orchestrator, 5 Nov 08:49, on Johannes's 08:45 words); else module C's own. */
-export function rowStatus(status: ThreadDisplayStatus, waitsForMe: boolean): ThreadDisplayStatus {
-  return waitsForMe && status === "ready" ? "input" : status;
-}

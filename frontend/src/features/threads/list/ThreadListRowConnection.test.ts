@@ -36,7 +36,7 @@ it("keeps the connection's words while the row's actions replace its host and ti
             host: "host",
             lastEntryNumber: 1,
             lastEntryAt: "2026-10-20T12:00:00Z",
-            projection: { revision: 1, through_entry: 1, display_status: "done" },
+            projection: { revision: 1, through_entry: 1, display_status: "done", waited_on_status: "done" },
             canSettle: true,
             canSnooze: true,
             createdAt: "2026-10-01T09:00:00Z",

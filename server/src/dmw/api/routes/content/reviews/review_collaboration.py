@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action, ProjectResource
+from dmw.api.composition.persons_inbox import INBOX_PAGE_SIZE, persons_inbox
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.curation_bodies import CandidateListingBody, UnitsBody
 from dmw.api.routes.content.dependencies import (
@@ -32,13 +33,11 @@ from dmw.api.routes.content.reviews.review_collaboration_bodies import (
     PresenceBody,
     ReviewRequestBody,
 )
-from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
-from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
-from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
-from dmw.content.public.reviews import CandidateId, ReviewRequestId, asked_by_open_runs
+from dmw.api.routes.content.reviews.reviews import REVIEW_WRITE_RESPONSES
+from dmw.content.public.reviews import CandidateId, ReviewRequestId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.refs import GitObjectId, ResultKey
+from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -55,31 +54,14 @@ async def read_inbox(
     project_id: str,
     request: Request,
     caller: Caller,
-    data_caller: DataCallerDependency,
-    limit: Annotated[int, Query(ge=1, le=200)] = DEFAULT_PAGE_SIZE,
+    limit: Annotated[int, Query(ge=1, le=200)] = INBOX_PAGE_SIZE,
 ) -> InboxBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    inbox = await caller.content.review_inbox.inbox(
-        project,
-        caller=caller.principal.user_id,
-        coverage_of=caller.coverage_of,
-        limit=limit,
-        second_reviewer_required=await caller.second_reviewer_required(project),
+    persons = await persons_inbox(
+        application_resources(request), caller.principal, project, limit=limit
     )
-    knowledge = await knowledge_inbox(data_caller, project)
-    asking = (*inbox.waiting_for_me, *inbox.sent_back_to_me)
-    runs = {entry.review.subject.thread_id for entry in asking if entry.review.subject}
-    runs |= {ResultKey.parse(entry.source).thread_id for entry in knowledge.waiting_for_me}
-    closed = await application_resources(request).threads.reads.closed_among(list(runs))
-    # A closed Run asks no one for anything; Reopen brings back what waits on it (15 Dec).
-    knowledge.waiting_for_me = [
-        entry
-        for entry in knowledge.waiting_for_me
-        if ResultKey.parse(entry.source).thread_id not in closed
-    ]
-    inbox = asked_by_open_runs(inbox, closed)
-    return InboxBody.of(inbox, project).model_copy(update={"knowledge_data": knowledge})
+    return InboxBody.of(persons, project)
 
 
 @review_collaboration_router.put(

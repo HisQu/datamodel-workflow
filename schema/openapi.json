@@ -10785,6 +10785,12 @@
             "title": "Recently Merged",
             "type": "array"
           },
+          "runs_waiting_for_you": {
+            "description": "The Runs that wait for the caller, by module C's rule: each shows them its `waited_on_status`.",
+            "items": {"type": "string"},
+            "title": "Runs Waiting For You",
+            "type": "array"
+          },
           "sent_back_to_me": {
             "items": {"$ref": "#/components/schemas/InboxEntryBody"},
             "title": "Sent Back To Me",
@@ -10815,11 +10821,23 @@
             "type": "array"
           },
           "review": {"$ref": "#/components/schemas/ReviewListEntryBody"},
+          "runs": {
+            "description": "The Runs it belongs to: the one whose step decides it, then those it was made in (module C's `WaitingWork`).",
+            "items": {"type": "string"},
+            "title": "Runs",
+            "type": "array"
+          },
           "sent_back": {
             "anyOf": [
               {"$ref": "#/components/schemas/SentBackBody"},
               {"type": "null"}
             ]
+          },
+          "set_aside": {
+            "default": false,
+            "description": "The caller settled the Run whose step decides it: it doesn't count as waiting for them until that Run asks them again (module C's rule).",
+            "title": "Set Aside",
+            "type": "boolean"
           },
           "to_approve": {
             "description": "The caller curates a touched item and has not approved the shown head.",
@@ -12637,6 +12655,18 @@
           "iri": {"title": "Iri", "type": "string"},
           "newer_pending_count": {"title": "Newer Pending Count", "type": "integer"},
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "runs": {
+            "description": "The Run it belongs to, the one that made it and whose step decides it.",
+            "items": {"type": "string"},
+            "title": "Runs",
+            "type": "array"
+          },
+          "set_aside": {
+            "default": false,
+            "description": "The caller settled the Run that made it: it doesn't count as waiting for them until that Run asks them again (module C's rule).",
+            "title": "Set Aside",
+            "type": "boolean"
+          },
           "source": {"title": "Source", "type": "string"},
           "statements": {"title": "Statements", "type": "integer"}
         },
@@ -21954,11 +21984,49 @@
         "title": "SettingsChangedPayload",
         "type": "object"
       },
+      "SettleOutcome": {
+        "description": "What one Settle did: it settles, and also ends the Run where the person's preference\nsays so and the Run waits for their input (`RunSettling`); or it was refused.",
+        "enum": ["settled", "ended", "end_refused", "refused"],
+        "title": "SettleOutcome",
+        "type": "string"
+      },
+      "SettleRunsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "may_end": {"default": true, "title": "May End", "type": "boolean"},
+          "thread_ids": {
+            "items": {"type": "string"},
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Thread Ids",
+            "type": "array"
+          }
+        },
+        "required": ["thread_ids"],
+        "title": "SettleRunsBody",
+        "type": "object"
+      },
       "SettleWaiting": {
         "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec).",
         "enum": ["end", "keep_waiting"],
         "title": "SettleWaiting",
         "type": "string"
+      },
+      "SettledRunBody": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {"$ref": "#/components/schemas/SettleOutcome"},
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProblemDetails"},
+              {"type": "null"}
+            ]
+          },
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "outcome", "problem"],
+        "title": "SettledRunBody",
+        "type": "object"
       },
       "ShapeViolationBody": {
         "additionalProperties": false,
@@ -24907,6 +24975,12 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
+          "end_problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProblemDetails"},
+              {"type": "null"}
+            ]
+          },
           "pin_rank": {
             "anyOf": [
               {"type": "integer"},
@@ -24927,6 +25001,12 @@
               {"type": "null"}
             ],
             "title": "Returned At"
+          },
+          "settle_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SettleOutcome"},
+              {"type": "null"}
+            ]
           },
           "settled_at": {
             "anyOf": [
@@ -25001,6 +25081,10 @@
             "title": "Through Entry",
             "type": "integer"
           },
+          "waited_on_status": {
+            "$ref": "#/components/schemas/ThreadDisplayStatus",
+            "description": "What it shows to a person whose review or result it waits on (`waited_on_status`); which\nRuns wait on the reader comes with their review inbox (`viewer_waits`)."
+          },
           "waits": {
             "items": {"$ref": "#/components/schemas/ProjectedWait"},
             "title": "Waits",
@@ -25013,7 +25097,7 @@
             ]
           }
         },
-        "required": ["revision", "through_entry", "display_status"],
+        "required": ["revision", "through_entry", "display_status", "waited_on_status"],
         "title": "ThreadProjection",
         "type": "object"
       },
@@ -55766,6 +55850,106 @@
         "tags": ["threads"]
       }
     },
+    "/api/projects/{project_id}/threads/settle": {
+      "post": {
+        "operationId": "settle_runs_api_projects__project_id__threads_settle_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SettleRunsBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/SettledRunBody"},
+                  "title": "Response Settle Runs Api Projects  Project Id  Threads Settle Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Settle your Runs, ending each that waits for your input where you chose so",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/threads/start-decision": {
       "post": {
         "operationId": "start_decision_api_projects__project_id__threads_start_decision_post",
@@ -59415,6 +59599,7 @@
     },
     "/api/threads/{thread_id}/placement": {
       "post": {
+        "description": "Settle here is the one Settle (`settle_runs`); its answer says what it did, and a\nrefused Settle is the error.",
         "operationId": "place_thread_api_threads__thread_id__placement_post",
         "parameters": [
           {

@@ -1205,6 +1205,13 @@ export type Revision2 = number;
  */
 export type ThroughEntry = number;
 /**
+ * The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).
+ * Whether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: "i feel
+ * like some spillover has happened"; accepted 09:41 and 09:43).
+ */
+export type ThreadDisplayStatus1 =
+  "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "done";
+/**
  * After this, the connector takes no answer relayed for this turn; each attempt renews it.
  */
 export type ExpiresAt = string;
@@ -2822,6 +2829,7 @@ export interface ThreadProjection {
   open_human_step?: ProjectedHumanStep | null;
   revision: Revision2;
   through_entry: ThroughEntry;
+  waited_on_status: ThreadDisplayStatus1;
   waits?: Waits;
   workflow?: ProjectedWorkflow | null;
 }
@@ -3132,6 +3140,7 @@ export interface ThreadProjection1 {
   open_human_step?: ProjectedHumanStep | null;
   revision: Revision2;
   through_entry: ThroughEntry;
+  waited_on_status: ThreadDisplayStatus1;
   waits?: Waits;
   workflow?: ProjectedWorkflow | null;
 }

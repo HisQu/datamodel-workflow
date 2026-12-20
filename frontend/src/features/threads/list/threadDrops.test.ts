@@ -20,7 +20,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
-  projection: { revision: 1, through_entry: 1, display_status: "done" },
+  projection: { revision: 1, through_entry: 1, display_status: "done", waited_on_status: "done" },
   canSettle: true,
   canSnooze: true,
   subject: null,
@@ -46,7 +46,7 @@ const sections = threadSections(
     thread("pin-3"),
     thread("idle"),
     thread("busy", {
-      projection: { revision: 2, through_entry: 1, display_status: "working" },
+      projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
       canSettle: false,
       canSnooze: false,
     }),

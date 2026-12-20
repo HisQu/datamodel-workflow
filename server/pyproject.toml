@@ -443,10 +443,6 @@ ignore_imports = [
     "dmw.api.routes.threads.hosting -> dmw.api.routes.content.dependencies",
     "dmw.api.routes.threads.workflow_action_bodies -> dmw.api.routes.content.project_content.declaration_bodies",
     "dmw.api.routes.threads.workflow_action_bodies -> dmw.api.routes.content.project_content.process_contracts",
-    # Data owner: extract shared dependencies and inbox bodies under dmw.api outside routes.
-    "dmw.api.routes.content.reviews.review_collaboration -> dmw.api.routes.data.dependencies",
-    "dmw.api.routes.content.reviews.review_collaboration -> dmw.api.routes.data.knowledge_inbox",
-    "dmw.api.routes.content.reviews.review_collaboration_bodies -> dmw.api.routes.data.knowledge_inbox",
     # Shared API wiring (threads_ports, mcp tools) imports route packages; these types move under dmw.api with the groups above.
     "dmw.api.mcp.tool_framework -> dmw.api.routes.content.dependencies",
     "dmw.api.mcp.tools.outputs -> dmw.api.routes.content.change_sets.change_set_bodies",

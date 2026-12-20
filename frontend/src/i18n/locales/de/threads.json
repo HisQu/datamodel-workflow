@@ -482,6 +482,7 @@
       "settleEndsTitle": "Beendet ihn, ohne etwas zu entscheiden, und nimmt ihn aus Ihrer Liste; öffnen Sie ihn wieder, um zu antworten.",
       "settleFailed": "Nicht archiviert: {{title}}",
       "settleNoLongerWaiting": "Nicht archiviert, er wartet nicht mehr auf Eingabe: {{title}}",
+      "settleNotEnded": "Archiviert, aber nicht beendet; er wartet weiter: {{title}}",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
       "settleWaitingTitle": "Aus Ihrer Liste; er wartet weiter auf eine Antwort.",
       "settled": "Archiviert ({{count}})",

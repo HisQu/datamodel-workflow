@@ -13,7 +13,7 @@ const thread = (threadId: string, subject: string | null, lastEntryAt: string): 
   host: "host",
   lastEntryNumber: 3,
   attachedConnector: null,
-  projection: { revision: 3, through_entry: 3, display_status: "done" },
+  projection: { revision: 3, through_entry: 3, display_status: "done", waited_on_status: "done" },
   canSettle: true,
   canSnooze: true,
   createdAt: "2026-10-01T09:00:00Z",

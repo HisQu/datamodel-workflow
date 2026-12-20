@@ -23,6 +23,7 @@ const { chosen, prepare, retry, place } = vi.hoisted(() => {
     threads: ThreadSummary[];
     placements: Map<string, ThreadPlacement>;
     waiting: InboxEntry[];
+    runsWaiting: Set<string>;
     names: Record<string, string>;
   } = {
     order: "started",
@@ -34,6 +35,7 @@ const { chosen, prepare, retry, place } = vi.hoisted(() => {
     threads: [],
     placements: new Map(),
     waiting: [],
+    runsWaiting: new Set(),
     names: {},
   };
   return { chosen, prepare: vi.fn(), retry: vi.fn(), place: vi.fn() };
@@ -97,6 +99,7 @@ vi.mock("../../reviews", async (importOriginal) => ({
             sentBackToMe: [],
             myOpenProposals: [],
             knowledgeData: { waitingForMe: [], myProposals: [] },
+            runsWaitingForYou: chosen.runsWaiting,
           } satisfies Inbox,
         },
 }));
@@ -124,6 +127,7 @@ beforeEach(() => {
   chosen.threads = [];
   chosen.placements.clear();
   chosen.waiting = [];
+  chosen.runsWaiting = new Set();
   chosen.names = { ada: "Ada", bo: "Bo", cy: "Cy" };
   localStorage.clear();
   prepare.mockClear();
@@ -238,7 +242,12 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
     latestTurnFinishedAt: null,
     latestPersonWrittenAt: null,
     subject: null,
-    projection: { revision: 1, through_entry: 1, display_status: threadId === "bo-review" ? "ready" : "done" },
+    projection: {
+      revision: 1,
+      through_entry: 1,
+      display_status: threadId === "bo-review" ? "ready" : "done",
+      waited_on_status: threadId === "bo-review" ? "input" : "done",
+    },
   }));
   chosen.placements.set("cy-pin", { pinnedAt: "2026-11-05T12:00:00Z" } as ThreadPlacement);
   chosen.waiting = [
@@ -269,8 +278,12 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
       requests: [],
       openCandidateCount: 0,
       sentBack: null,
+      setAside: false,
+      runs: ["bo-review"],
     },
   ];
+  // Module C says the Run the proposal was made in waits for Ada.
+  chosen.runsWaiting = new Set(["bo-review"]);
   show(appPaths.thread("bo-review"));
   const shared = [...host.querySelectorAll("button")].find((button) =>
     button.textContent.includes("threads.list.placement.shared"),
@@ -334,6 +347,7 @@ it("lists only a Workflow's Runs for an address that names it, until all Runs ar
       revision: 1,
       through_entry: 1,
       display_status: "done" as const,
+      waited_on_status: "done" as const,
       ...(workflow === null ? {} : { workflow: { reference: workflow, active: true, completed: false } }),
     },
   });
@@ -386,7 +400,7 @@ it("orders the Runs by the person's remembered choice and says which time each r
     latestTurnFinishedAt,
     latestPersonWrittenAt: null,
     subject: null,
-    projection: { revision: 1, through_entry: 1, display_status: "done" as const },
+    projection: { revision: 1, through_entry: 1, display_status: "done" as const, waited_on_status: "done" as const },
   });
   chosen.threads = [
     run("older-but-busy", "2026-11-01T09:00:00Z", "2026-11-20T09:00:00Z"),
@@ -414,8 +428,9 @@ it("orders the Runs by the person's remembered choice and says which time each r
 
 // Spec: Johannes, 1 Dec 13:07 ("settle input threads and autoamtically have it just settled by rejecting without giving
 // areason") and 15 Dec ("can't i have some setting to autodecline them?"); the orchestrator, 15 Dec: by default Settle
-// ends a Run the person hosts that waits for their input, and says so; "keep it waiting" keeps today's Settle; a Run
-// that doesn't wait is only settled either way.
+// ends a Run the person hosts that waits for their input, and says so; "keep it waiting" keeps today's Settle. Whether
+// it ends is module C's Settle's to decide (WEB-1, 20 Dec): the row words it, and its Settle may end the Run only where
+// the row said so (review round 2, F2: never end a Run the person wasn't told would end).
 it.each(["end", "keep_waiting"] as const)(
   "settles a waiting Run as the person's preference says (%s)",
   (settleWaiting) => {
@@ -437,7 +452,12 @@ it.each(["end", "keep_waiting"] as const)(
       latestTurnFinishedAt: null,
       latestPersonWrittenAt: null,
       subject: null,
-      projection: { revision: 1, through_entry: 1, display_status: threadId === "asks" ? "input" : "done" },
+      projection: {
+        revision: 1,
+        through_entry: 1,
+        display_status: threadId === "asks" ? "input" : "done",
+        waited_on_status: threadId === "asks" ? "input" : "done",
+      },
     }));
     show();
     const settle = (threadId: string) =>

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Inbox, InboxEntry, KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
+import { runlessProposals, runlessWaiting } from "./runlessWaiting";
 
 // Spec: Johannes, 4 Nov 23:04 and 23:13: "the sidebar for all my concerns shoudl jsut be in sections for runs, one run is one
 // thread like in t3 code, we don't dublicate jobs"; IM-THREADS: "Reviews waiting for you show in the sidebar's Input group".
@@ -11,7 +11,11 @@ import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWai
 function review(
   changeSetId: string,
   subject: string | null,
-  { origins = [], state = "open" }: { origins?: readonly string[]; state?: string } = {},
+  {
+    origins = [],
+    state = "open",
+    setAside = false,
+  }: { origins?: readonly string[]; state?: string; setAside?: boolean } = {},
 ): InboxEntry {
   return {
     review: {
@@ -25,10 +29,13 @@ function review(
       lastDecisionAt: null,
       reviewSubject: subject === null ? null : { threadId: subject, stepKey: "review" },
     },
+    setAside,
+    // As module C serves them: the deciding Run, then the Runs it was made in.
+    runs: [...(subject === null ? [] : [subject]), ...origins.map((origin) => origin.split("#")[0])],
   } as unknown as InboxEntry;
 }
 
-function result(source: string): KnowledgeInboxEntry {
+function result(source: string, setAside = false): KnowledgeInboxEntry {
   return {
     source,
     iri: "https://example.invalid/result",
@@ -37,6 +44,8 @@ function result(source: string): KnowledgeInboxEntry {
     by: "ada",
     recordedAt: "2026-11-04T21:00:00Z",
     newerPendingCount: 0,
+    setAside,
+    runs: [source.split("#")[0] ?? source],
   };
 }
 
@@ -51,6 +60,7 @@ function inbox(
     sentBackToMe: sentBack,
     myOpenProposals: mine,
     knowledgeData: { waitingForMe: knowledge, myProposals: [] },
+    runsWaitingForYou: new Set(),
   };
 }
 
@@ -89,31 +99,23 @@ it("keeps a waiting item no Run row in view owns, as a row that opens the decisi
 });
 
 // Spec: Sol r1 S1 and the orchestrator, 4 Nov 23:27: a Run folded under Snoozed or Working is not in view, so what waits on
-// it keeps its row, the one entrance to the decision. A Run the person settled is in view (Johannes, 1 Dec 13:15: "not
-// being able to settle them clutters the left sidebar"): what it decides stays its row's, under Settled; a review it only
-// came from, decided by a Run not in view, keeps its row (Sol, 1 Dec).
-it("keeps a row for what waits on a Run whose row is folded away, not for what a settled Run decides", () => {
+// it keeps its row, the one entrance to the decision. What module C says the person set aside, by settling the Run
+// that decides it (Johannes, 1 Dec 13:15: "not being able to settle them clutters the left sidebar"), stays that
+// Run's row's, under Settled; a review it only came from, decided by a Run not in view, is not set aside and keeps
+// its row (Sol, 1 Dec).
+it("keeps a row for what waits on a Run whose row is folded away, not for what module C says is set aside", () => {
   const items = runlessWaiting(
     inbox(
       [
         review("cs-working", "run-working"),
-        review("cs-settled", "run-settled"),
+        review("cs-settled", "run-settled", { setAside: true }),
         review("cs-elsewhere", "run-unlisted", { origins: ["run-settled#3"] }),
       ],
-      [result("run-snoozed#2"), result("run-settled#4")],
+      [result("run-snoozed#2"), result("run-settled#4", true)],
     ),
     new Set(["run-active"]),
-    new Set(["run-settled"]),
   );
   expect(items.map((item) => item.key)).toEqual(["cs-working", "cs-elsewhere", "run-snoozed#2"]);
-});
-
-// Spec: P4, 5 Nov 15:35: shared Runs cover their waiting work inside their host's group.
-it("identifies every Run a waiting review or result belongs to", () => {
-  const runs = runsWaitingForMe(
-    inbox([review("cs-1", "run-1"), review("cs-made", null, { origins: ["run-2#3"] })], [result("run-3#5")]),
-  );
-  expect([...runs].sort()).toEqual(["run-1", "run-2", "run-3"]);
 });
 
 // Spec: the orchestrator's decision, 4 Nov 23:17 and 23:27: the person's own open proposals with no Run behind them go in

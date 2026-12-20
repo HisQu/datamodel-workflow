@@ -1,6 +1,6 @@
 import type { Inbox, InboxEntry, KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { proposalPath } from "../../knowledgeData";
-import { decidingRunOfResult, decidingRunOfReview, reviewAddress, runOfEntry } from "../../reviews";
+import { reviewAddress } from "../../reviews";
 
 /** A waiting item no shown Run row covers: a row of its own in the sidebar, as a Run's row (`WaitingItemRow`). */
 export interface RunlessItem {
@@ -18,29 +18,18 @@ export interface RunlessItem {
  * What waits for the person and no Run row in view owns (IM-THREADS: reviews waiting for you show in the sidebar's Input
  * group; Johannes, 4 Nov 23:04: "one run is one thread like in t3 code, we don't dublicate jobs"; the orchestrator, 5 Nov
  * 08:32: an item whose Run is listed is that Run's row). `inView`: pinned, active and shared Runs, including collapsed
- * host groups (5 Nov 15:35). A review belongs to its deciding Run and the Runs it came from, sent back too; a result to
- * the Run that made it. A Run folded under Working or Snoozed leaves its item a row of its own, the one entrance (4 Nov
- * 23:27). A Run the person `settled` keeps the item it decides, the request they set aside (1 Dec 13:15: "not being able
- * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec).
+ * host groups (5 Nov 15:35). Module C says which Runs an item belongs to (`runs`). A Run folded under Working or
+ * Snoozed leaves its item a row of its own, the one entrance (4 Nov 23:27). A Run the person `settled` keeps the item it decides, the request they set aside (1 Dec 13:15: "not being able
+ * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec):
+ * module C says which (`setAside`).
  */
-export function runlessWaiting(
-  inbox: Inbox,
-  inView: ReadonlySet<string>,
-  settled: ReadonlySet<string> = new Set(),
-): readonly RunlessItem[] {
-  const owned = (runs: readonly string[], deciding: string | null) =>
-    runs.some((run) => inView.has(run)) || (deciding !== null && settled.has(deciding));
+export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>): readonly RunlessItem[] {
+  const owned = (runs: readonly string[], setAside: boolean) => setAside || runs.some((run) => inView.has(run));
   return [
     ...reviewItems(
-      [...inbox.waitingForMe, ...inbox.sentBackToMe].filter(
-        (entry) => !owned(madeBy(entry), decidingRunOfReview(entry)),
-      ),
+      [...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(entry.runs, entry.setAside)),
     ),
-    ...resultItems(
-      inbox.knowledgeData.waitingForMe.filter(
-        (entry) => !owned([decidingRunOfResult(entry)], decidingRunOfResult(entry)),
-      ),
-    ),
+    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned(entry.runs, entry.setAside))),
   ];
 }
 
@@ -48,15 +37,9 @@ export function runlessWaiting(
 export function runlessProposals(inbox: Inbox, listed: ReadonlySet<string>): readonly RunlessItem[] {
   const unlisted = (runs: readonly string[]) => !runs.some((run) => listed.has(run));
   return [
-    ...reviewItems(inbox.myOpenProposals.filter((entry) => unlisted(madeBy(entry)))),
-    ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted([decidingRunOfResult(entry)]))),
+    ...reviewItems(inbox.myOpenProposals.filter((entry) => unlisted(entry.runs))),
+    ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted(entry.runs))),
   ];
-}
-
-/** The Runs a review or result waiting for the person belongs to, marked in their own section (`threadSections`). */
-export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
-  const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap(madeBy);
-  return new Set([...reviews, ...inbox.knowledgeData.waitingForMe.map(decidingRunOfResult)]);
 }
 
 function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {
@@ -79,10 +62,4 @@ function resultItems(entries: readonly KnowledgeInboxEntry[]): RunlessItem[] {
     href: proposalPath(entry.source),
     at: entry.recordedAt,
   }));
-}
-
-/** The Runs a proposal came from: the Run whose step decides it, and those it was made in. */
-function madeBy(entry: InboxEntry): readonly string[] {
-  const deciding = decidingRunOfReview(entry);
-  return [...(deciding === null ? [] : [deciding]), ...entry.review.changeSet.originThreadEntries.map(runOfEntry)];
 }
