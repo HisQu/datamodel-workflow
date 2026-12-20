@@ -27,7 +27,7 @@ from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
 from dmw.kernel.ids import ProjectId
 from dmw.seeding.process_seed import git_blob_id
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, open_conflicts, review_path
 from tests.api.library_extraction import LIBRARY
 from tests.api.previous_release import UpgradedStore, upgraded_store
 from tests.api.shipped_library import _change_sets, shipped_load_outcome
@@ -248,7 +248,7 @@ def _pin(
         "based_on": blob,
         "content": definition,
     }
-    _merge(client, headers, project, "Fictional older library pin", edit)
+    _merge(client, headers, project, "Fictional older library pin", edit, replay=True)
 
 
 def _historical_step_ref(history_file: str, item_id: str) -> str:
@@ -315,8 +315,13 @@ def _merge(
     project: str,
     title: str,
     edit: dict[str, JsonValue],
+    *,
+    replay: bool = False,
 ) -> None:
-    """One edit in the project, proposed and merged by its administrator."""
+    """One edit in the project, proposed and merged by its administrator. With `replay`, the
+    merge replays a state the library's history recorded, as a seed's replay does
+    (seeding/change_set_replay.py, ADR-0027): an older library version's items are checked on
+    today's process graph, which they were never checked on, so their shapes may fail there."""
     proposed = client.post(
         f"/api/projects/{project}/content/change-sets",
         json={"title": title, "edits": [edit]},
@@ -325,11 +330,19 @@ def _merge(
     assert proposed.status_code == 201, proposed.text
     view = proposed.json()
     change_set = view["change_set"]["change_set_id"]
-    merged = client.post(
-        f"/api/content/change-sets/{change_set}/merge",
-        json={"reviewed_head": view["head"], "reason": "Fictional older pin."},
-        headers=headers,
-    )
+    body: dict[str, JsonValue] = {"reviewed_head": view["head"], "reason": "Fictional."}
+    if replay:
+        review = client.get(
+            f"/api{review_path(change_set)}", params=WITHOUT_BLOCKS, headers=headers
+        )
+        assert review.status_code == 200, review.text
+        body["acknowledgement"] = {
+            "check_run_id": nested_value(review.json(), "review", "checks", "check_run_id"),
+            "conflict_check_id": nested_value(review.json(), "conflict_check", "conflict_check_id"),
+            "note": "Fictional: the older pin as it was merged while its version was the latest.",
+            "replays_recorded_history": True,
+        }
+    merged = client.post(f"/api/content/change-sets/{change_set}/merge", json=body, headers=headers)
     assert merged.status_code == 200, merged.text
 
 
