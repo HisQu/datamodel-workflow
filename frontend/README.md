@@ -18,7 +18,7 @@ just check-web    # type-check, lint, tests, wording checks and build, as CI doe
 | `typecheck` | `tsc --build` over the app and the config files |
 | `lint` | ESLint (typescript-eslint strict, type-checked; React hooks), no warnings allowed |
 | `test` | Vitest, for logic only: problem responses, error texts, state machines, routes, locales |
-| `check:maintainability` | Files above 500 lines fail; repeated class strings are listed |
+| `check:maintainability` | Duplicate patterns, screen wording, permission gates, project routes, entry cycles and the UI boundary; file size is `scripts/check_file_size.py` |
 | `api:generate` | Export the server's OpenAPI document to `../schema/openapi.json` (needs `uv`) and generate `src/api/generated/openapiSchema.ts` from it, then run `live:generate`; CI fails when anything is stale |
 | `live:generate` | Export the browser live schema to `../schema/thread-live/` (needs `uv`) and generate `src/api/generated/threadLive/` from it: the message types and each schema as a module for runtime checks (`live:types` alone skips the export) |
 
