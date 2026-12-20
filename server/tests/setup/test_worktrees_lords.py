@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 LORDS = importlib.import_module("worktree_lords")
+GUARDS = importlib.import_module("worktree_guards")
 
 
 def lords_copy(tree: Path, shared: Path, name: str) -> None:
@@ -153,7 +154,7 @@ def lords_skills(tree: Path, shared: Path) -> FakeLords:
 # Spec: the orchestrator's brief (20 Dec 2026): a merged, clean tree whose only leftovers are
 # Lords' copies retires in one command, also where git names the folder holding them whole
 # (`.claude`) and Lords names each copy inside it (`.claude/skills/<skill>`), and where Lords leaves
-# the emptied folders behind, which git still names.
+# the emptied folders behind, which git still names; its purge removes them with the tree.
 def test_retire_moves_a_tree_whose_ignored_folder_holds_only_lords_copies(
     worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -169,6 +170,10 @@ def test_retire_moves_a_tree_whose_ignored_folder_holds_only_lords_copies(
     assert (retired / "notes.txt").is_file()
     assert not (retired / SKILLS[0]).exists()
 
+    worktrees.purge(shared, 0, act=True)  # with the empty folders Lords left in it
+
+    assert not retired.exists()
+
 
 def link_beside_the_skills(tree: Path, elsewhere: Path) -> str:
     link(elsewhere, tree / ".claude" / "elsewhere")
@@ -180,15 +185,38 @@ def own_settings(tree: Path, _elsewhere: Path) -> str:
     return ".claude/settings.local.json"
 
 
+def files_in_another_folder(tree: Path, _elsewhere: Path) -> str:
+    (tree / ".claude" / "other" / "deeper").mkdir(parents=True)
+    (tree / ".claude" / "other" / "deeper" / "x.txt").write_text("a draft\n", encoding="utf-8")
+    return ".claude/other"
+
+
+def trailing_dot_twin(tree: Path, _elsewhere: Path) -> str:
+    """A file Windows would take for the skills folder if it trimmed the dot (review r1 S1)."""
+    twin = GUARDS.long_path(tree / ".claude" / "skills.")
+    twin.write_text("not Lords'\n", encoding="utf-8")
+    return ".claude/skills."
+
+
 def note_among_the_skills(tree: Path, _elsewhere: Path) -> str:
     (tree / ".claude" / "skills" / "notes.md").write_text("a note\n", encoding="utf-8")
     return ".claude/skills/notes.md"
 
 
 # Spec: the same brief: anything else in that folder is not Lords' to take back, so the retire
-# refuses and names it, a link by its own path without following it; Lords is asked only its
-# dry run, and its copies and the tree stay.
-@pytest.mark.parametrize("other", [own_settings, note_among_the_skills, link_beside_the_skills])
+# refuses and names it, by its highest folder that holds none of Lords' copies, a link by its
+# own path without following it; Lords is asked only its dry run, and its copies and the tree
+# stay.
+@pytest.mark.parametrize(
+    "other",
+    [
+        own_settings,
+        note_among_the_skills,
+        files_in_another_folder,
+        trailing_dot_twin,
+        link_beside_the_skills,
+    ],
+)
 def test_what_else_sits_in_a_folder_with_lords_copies_keeps_the_tree(
     worktrees: ModuleType,
     shared: Path,
@@ -210,6 +238,8 @@ def test_what_else_sits_in_a_folder_with_lords_copies_keeps_the_tree(
     assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
     assert (tree / SKILLS[0] / "SKILL.md").is_file()
     assert (tmp_path / "elsewhere" / "kept.txt").is_file()
+    # tmp_path's own cleanup trips on a name with a trailing dot
+    GUARDS.long_path(tree / ".claude" / "skills.").unlink(missing_ok=True)
 
 
 def draft_in_the_tree(tree: Path) -> None:

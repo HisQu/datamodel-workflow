@@ -20,6 +20,7 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -309,22 +310,46 @@ def ignored(tree: Path) -> list[str]:
     return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
 
 
+def long_path(path: Path) -> Path:
+    """`path` as Windows reads it without trimming a name's trailing dots or spaces or limiting its
+    length (`\\\\?\\`); elsewhere `path` itself."""
+    return Path("\\\\?\\" + str(path)) if sys.platform == "win32" else path
+
+
 def beyond_set_aside(tree: Path, path: Path, set_aside: frozenset[Path]) -> list[str]:
-    """What of the ignored `path` could be lost: neither in or under a path `set_aside` nor a
-    folder that holds no file. Git names an ignored folder whole (`.claude/`) where Lords names
-    its copies inside it (`.claude/skills/<skill>`), so a folder holding set-aside paths is named
-    down to them, any other by itself; once Lords took them back, the empty folders it may leave
-    (git still names `.claude/`) pass. A link is named, never followed."""
+    """What of the ignored `path` could be lost: what is neither in or under a path `set_aside`
+    nor a folder holding no file, each named by its highest folder that holds no set-aside path.
+    Git names an ignored folder whole (`.claude/`) where Lords names its copies inside it
+    (`.claude/skills/<skill>`); once Lords took them back, the empty folders it may leave (git
+    still names `.claude/`) pass. A link is named, never followed; an NTFS stream on a folder is
+    not seen (as `retire` says). Read by directory entries under `long_path`, so a name with a
+    trailing dot is never taken for its trimmed twin (review r1 S1), and without recursion (S2)."""
     if any(path.is_relative_to(aside) for aside in set_aside):
         return []
-    folder = tree / path
-    if is_link(folder) or not folder.is_dir():
-        return [path.as_posix()]
-    with os.scandir(folder) as entries:
-        names = sorted(entry.name for entry in entries)
-    found = [each for name in names for each in beyond_set_aside(tree, path / name, set_aside)]
-    holds = any(aside.is_relative_to(path) for aside in set_aside)
-    return found if holds or not found else [path.as_posix()]
+    found: list[Path] = []
+    stack = [path]
+    if is_link(long_path(tree / path)) or not long_path(tree / path).is_dir():
+        found, stack = [path], []
+    while stack:
+        folder = stack.pop()
+        with os.scandir(long_path(tree / folder)) as entries:
+            for entry in entries:
+                inner = folder / entry.name
+                if any(inner.is_relative_to(aside) for aside in set_aside):
+                    continue
+                if is_link(entry) or not entry.is_dir(follow_symlinks=False):
+                    found.append(inner)
+                else:
+                    stack.append(inner)
+
+    def named(each: Path) -> str:
+        for parent in (parent for parent in each.parents if parent.is_relative_to(path)):
+            if any(aside.is_relative_to(parent) for aside in set_aside):
+                break
+            each = parent
+        return each.as_posix()
+
+    return sorted({named(each) for each in found})
 
 
 def outside_build_folders(tree: Path, set_aside: frozenset[str] = frozenset()) -> list[str]:
