@@ -106,7 +106,8 @@
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",
       "installationMergesSystemChangesHint": "When a DMW release moves projects to a new process ontology, DMW merges that change itself. Off: the change waits for this project's curators, and no Run starts here until they merge it.",
-      "largeBatchPilotAboveHint": "A batch of more than {{count}} documents then starts only at a content version whose release checks passed, and after a smaller batch with the same process schema version has finished with a result a curator accepted. Off: any member starts batches of any size.",
+      "largeBatchPilotAboveHint_one": "A batch of more than {{count}} document then starts only at a content version whose release checks passed, and after a smaller batch with the same process schema version has finished with a result a curator accepted. Off: any member starts batches of any size.",
+      "largeBatchPilotAboveHint_other": "A batch of more than {{count}} documents then starts only at a content version whose release checks passed, and after a smaller batch with the same process schema version has finished with a result a curator accepted. Off: any member starts batches of any size.",
       "lastChange": "{{change}} · changed by {{name}}, {{at}}: “{{reason}}”",
       "lastRemoval": "{{change}} · the group {{group}} was removed by {{name}}, {{at}}",
       "mergeRowHints": {

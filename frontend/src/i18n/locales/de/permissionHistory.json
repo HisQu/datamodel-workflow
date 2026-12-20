@@ -48,7 +48,8 @@
     "project_administrator": "Projektadministration",
     "reader": "Lesende Person"
   },
-  "ruleAbove": "an, über {{count}} Dokumenten",
+  "ruleAbove_one": "an, über {{count}} Dokument",
+  "ruleAbove_other": "an, über {{count}} Dokumenten",
   "ruleChanged": "{{rule}}: {{from}} → {{to}}",
   "ruleOff": "aus",
   "ruleOn": "an",
