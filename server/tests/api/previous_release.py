@@ -69,9 +69,10 @@ class UpgradedStore:
         """A start of the previous release on the store (`running`)."""
         return running(self.server, self.folder / "local.toml", self.port, self.log)
 
-    def candidate(self) -> TestClient:
-        """A start of this release on the store, with the library it ships."""
-        return _installing(self.settings, self.folder, LIBRARY)
+    def candidate(self, library: Path = LIBRARY) -> TestClient:
+        """A start of this release on the store, with the library it ships, or with `library`
+        (shipped_library.next_release: one that differs from what the previous release ships)."""
+        return _installing(self.settings, self.folder, library)
 
     def load_previous_seed(
         self, seed: str, *, project: str, email: str, password: str, flags: tuple[str, ...] = ()
