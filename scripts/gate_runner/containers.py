@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from .runs import GateRun
 
 EXCHANGE_SERVICES: Final = ("qlever", "nrese")
+NRESE_BINARY_IN_IMAGE: Final = "/usr/local/bin/nrese-server"
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,6 +250,22 @@ def rerun_failures(
     return rerun_verdict(failed, listed_outcomes(folder))
 
 
+def nrese_binary(docker: str, image: str, gate_run: GateRun, snapshot: Path) -> Path:
+    """NRESE's binary copied out of the image the stack runs, for the test that runs it as the
+    server's child (tests/data/nrese/test_nrese_child_binary.py). The container made for the
+    copy never starts; it carries the run's labels, so a run's cleanup finds it if the copy
+    is cut short."""
+    target = snapshot / ".local" / "nrese-server"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    labels = [f"--label={key}={value}" for key, value in gate_run.labels.items()]
+    created = docker_lines(docker, "create", *labels, image)[-1].strip()
+    try:
+        docker_lines(docker, "cp", f"{created}:{NRESE_BINARY_IN_IMAGE}", str(target))
+    finally:
+        docker_lines(docker, "rm", created)
+    return target
+
+
 def start_databases(
     docker: str,
     snapshot: Path,
@@ -298,6 +315,7 @@ def start_databases(
             "DMW_TEST_QLEVER_TOKEN": exchange.token,
             "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
             "DMW_TEST_NRESE_ROOT": nrese_url,
+            "DMW_TEST_NRESE_BINARY": str(nrese_binary(docker, nrese_image, gate_run, snapshot)),
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }
     stack = gate_run.search_stack

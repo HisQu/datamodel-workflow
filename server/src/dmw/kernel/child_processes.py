@@ -21,6 +21,8 @@ the streams a `use` holds.
   child (`finish_despite_cancellation`) before the cancellation goes on.
 - Its state is an explicit state machine; `process_id` names the running child for
   diagnostics and memory measurement.
+- On POSIX a child leads a process group of its own, and a kill ends the group: a child that
+  starts programs of its own (NRESE's wrapper) leaves none behind (stop by tree).
 """
 
 from __future__ import annotations
@@ -28,6 +30,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
+import signal
+import sys
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -246,6 +251,7 @@ class ChildProcess:
                 stdout=asyncio.subprocess.PIPE,
                 env=self._environment,
                 limit=_MAXIMUM_FRAME_BYTES,
+                start_new_session=_POSIX,
             )
         except OSError as error:
             self._exits += 1
@@ -312,8 +318,15 @@ def _streams_of(process: asyncio.subprocess.Process) -> ChildStreams:
     return ChildStreams(writer=process.stdin, reader=process.stdout)
 
 
+_POSIX: Final = os.name == "posix"
+
+
 async def _kill(process: asyncio.subprocess.Process) -> None:
-    """End the child itself, by its own handle (never by name); wait until it is gone."""
+    """End the child and, on POSIX, its process group, by its own handle (never by name);
+    wait until the child is gone."""
+    if sys.platform != "win32":
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)  # the group the child leads
     if process.returncode is None:
         with contextlib.suppress(ProcessLookupError):
             process.kill()

@@ -127,6 +127,10 @@ class NreseClient:
         )
         self._response_limit_bytes = response_limit_bytes
 
+    @property
+    def root(self) -> str:
+        return self._root
+
     def ready(self, seconds: float) -> bool:
         """`/readyz` answers `ready`."""
         try:
