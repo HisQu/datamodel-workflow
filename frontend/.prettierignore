@@ -1,0 +1,5 @@
+# What Prettier leaves as it is (besides .gitignore's entries, which it also skips).
+# Generated from the server's schemas; scripts/check_generated.py compares them byte for byte.
+src/api/generated
+# Code another repository owns, pinned byte for byte; change it upstream (src/vendor/README.md).
+src/vendor

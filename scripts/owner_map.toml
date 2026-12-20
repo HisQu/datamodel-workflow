@@ -672,6 +672,15 @@ owner = "scripts/check_file_size.py"
 kept_by = "check-file-size"
 debt = ["SC-4", "WEB-8", "EDGES-9"]
 
+[[concerns]]
+id = "checks.line-length"
+group = "Checks"
+concern = "Line length: the web app's formatter, and a bound on the lines it can't wrap"
+owner = "frontend/.prettierrc.json"
+also = ["frontend/.prettierignore", "scripts/check_line_length.py", "scripts/line_length_baseline.toml"]
+kept_by = "check-line-length; check-web-format; ruff E501 for Python (server/pyproject.toml)"
+debt = ["WEB-8"]
+
 # ---------------------------------------------------------------------------------------------
 [[concerns]]
 id = "data.app-records"
@@ -916,6 +925,7 @@ to_merge = [
 [baselines]
 "scripts/core_boundary_baseline.toml" = 3011
 "scripts/file_size_baseline.toml" = 3
+"scripts/line_length_baseline.toml" = 11337
 "scripts/one_owner_baseline.toml" = 134
 "scripts/test_waits_baseline.toml" = 36
 "scripts/typing_escapes_baseline.toml" = 26

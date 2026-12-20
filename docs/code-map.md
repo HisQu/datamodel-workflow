@@ -233,7 +233,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-101 concerns: 80 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+102 concerns: 81 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -364,6 +364,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Repository checks and their ratchet baselines | `scripts/ratchet_baseline.py`; also `justfile` | just check (_static-checks); the baseline ceilings below | open at the owner: EDGES-8 |
 | One job, one owner in code: rules that refuse a second copy | `scripts/check_one_owner.py`; also `scripts/one_owner_baseline.toml` | check-one-owner | — |
 | File size: split by job before the cap | `scripts/check_file_size.py` | check-file-size | open at the owner: SC-4, WEB-8, EDGES-9 |
+| Line length: the web app's formatter, and a bound on the lines it can't wrap | `frontend/.prettierrc.json`; also `frontend/.prettierignore`, `scripts/check_line_length.py`, `scripts/line_length_baseline.toml` | check-line-length; check-web-format; ruff E501 for Python (server/pyproject.toml) | open at the owner: WEB-8 |
 
 ### Stored data and migrations
 
@@ -445,6 +446,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/shared-components.json` | 209 |
 | `scripts/core_boundary_baseline.toml` | 3011 |
 | `scripts/file_size_baseline.toml` | 3 |
+| `scripts/line_length_baseline.toml` | 11337 |
 | `scripts/one_owner_baseline.toml` | 134 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |

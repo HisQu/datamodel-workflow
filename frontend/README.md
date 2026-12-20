@@ -17,6 +17,7 @@ just check-web    # type-check, lint, tests, wording checks and build, as CI doe
 | `dev` / `build` / `preview` | Vite dev server, production build into `dist/`, serve the build |
 | `typecheck` | `tsc --build` over the app and the config files |
 | `lint` | ESLint (typescript-eslint strict, type-checked; React hooks), no warnings allowed |
+| `format` / `format:check` | Prettier rewrites or checks the code (`.prettierrc.json`, print width 120; `.prettierignore` leaves generated and vendored code); `just check-line-length` bounds the strings and comments it can't wrap |
 | `test` | Vitest, for logic only: problem responses, error texts, state machines, routes, locales |
 | `check:maintainability` | Files above 500 lines fail; repeated class strings are listed |
 | `api:generate` | Export the server's OpenAPI document to `../schema/openapi.json` (needs `uv`) and generate `src/api/generated/openapiSchema.ts` from it, then run `live:generate`; CI fails when anything is stale |
