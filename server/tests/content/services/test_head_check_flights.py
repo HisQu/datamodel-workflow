@@ -184,3 +184,43 @@ async def test_a_merge_after_a_failed_check_says_why_and_starts_it_again() -> No
     assert told == HeadCheckFailure("dependency_unavailable", "The check engine did not answer.")
     assert forgotten is None
     assert len(ran) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_merge_names_the_newest_failure_even_one_before_the_check_reached_its_flight() -> (
+    None
+):
+    # The check failed in its flight first; the next start failed before reaching one, as when
+    # the change set can no longer be read. The person reads the newer reason, not the older.
+    flights, outcomes = HeadCheckFlights(), asyncio.Queue[tuple[str, DmwError | None]]()
+
+    async def check(change_set_id: ChangeSetId, _start: CheckStart) -> CheckRun:
+        where, failure = await outcomes.get()
+        if where == "before its flight" and failure is not None:
+            raise failure
+
+        async def run() -> CheckRun:
+            if failure is not None:
+                raise failure
+            return _run()
+
+        return await flights.join(change_set_id, HEAD, run, None)
+
+    async def settled(where: str, failure: DmwError | None) -> None:
+        """Hand the started check where and how it ends, and let it end and be kept."""
+        await outcomes.put((where, failure))
+        for _ in range(5):
+            await asyncio.sleep(0)
+
+    flights.attach(check)
+    engine_down = DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The check engine did not answer.")
+    unreadable = DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No change set has this ID.")
+    flights.start_unawaited(CHANGE_SET, HEAD)
+    await settled("in its flight", engine_down)
+    older = flights.start_unawaited(CHANGE_SET, HEAD)
+    await settled("before its flight", unreadable)
+    newest = flights.start_unawaited(CHANGE_SET, HEAD)
+    await settled("in its flight", None)
+
+    assert older == HeadCheckFailure("dependency_unavailable", "The check engine did not answer.")
+    assert newest == HeadCheckFailure("resource_not_found", "No change set has this ID.")
