@@ -28,6 +28,7 @@ from .common import (
     EXCHANGE_TEST,
     EXCHANGE_TESTS,
     HANG_GUARD,
+    JUSTFILE_READS,
     LOCAL_FOLDER,
     NRESE_BUILD_RECIPE,
     OPT_IN_EXCLUSIONS,
@@ -75,7 +76,9 @@ def nrese_image_tag(commit: str) -> str:
     """The NRESE image tag, as the justfile at `commit` derives it from the OWL-RS commit."""
     with tempfile.TemporaryDirectory(prefix="dmw-gate-justfile-") as folder:
         justfile = Path(folder) / "justfile"
-        justfile.write_text(git_show(ROOT, commit, "justfile"), encoding="utf-8")
+        for name in ("justfile", *JUSTFILE_READS):
+            (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
+            (Path(folder) / name).write_text(git_show(ROOT, commit, name), encoding="utf-8")
         argv = [tool("just"), "--justfile", str(justfile), "--working-directory", str(ROOT)]
         return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 

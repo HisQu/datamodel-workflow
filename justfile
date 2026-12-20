@@ -28,8 +28,12 @@ origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
 light_mode_settings := justfile_directory() / "light-mode.env"
-# The Python of the scripts: versions.toml's `python` (server/tests/setup/test_pins.py checks it).
-python_version := "3.13"
+# Pins are read from their one owner, never written here: versions.toml, and scripts/tool_wheels.toml for first-party wheels. A pin that isn't there stops every recipe and names itself. Who evaluates this justfile outside a checkout copies these files beside it (JUSTFILE_READS in scripts/gate_runner/common.py).
+_versions := read(justfile_directory() / "versions.toml")
+_tool_wheels := read(justfile_directory() / "scripts" / "tool_wheels.toml")
+_python := replace_regex(_versions, '(?ms)\A.*?^python = "([^"]*)".*\z', '$1')
+# The Python of the scripts.
+python_version := if _python =~ '^3\.[0-9]+$' { _python } else { error("versions.toml pins no python") }
 script := "uv run --no-project --python " + python_version
 setup := script + " scripts/local_setup.py"
 deploy := script + " scripts/deploy_setup.py"
@@ -37,9 +41,12 @@ connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
 cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
-# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
-embedding_package_version := "0.5.1"
-huggingface_hub_version := "0.36.0"
+# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels`, its version scripts/tool_wheels.toml's; the Python and huggingface-hub it fetches with, versions.toml's [[model_fetch]].
+_embedding := replace_regex(_tool_wheels, '(?ms)\A.*?^name = "embedding"\r?\nversion = "([^"]*)".*\z', '$1')
+embedding_package_version := if _embedding =~ '^[0-9]+(\.[0-9]+)+$' { _embedding } else { error("scripts/tool_wheels.toml pins no embedding version") }
+_model_fetch := replace_regex(_versions, '(?ms)\A.*?^\[\[model_fetch\]\]\r?\nname = "embedding"\r?\npython = "([^"]*)"\r?\nhuggingface_hub = "([^"]*)".*\z', '$1 $2')
+model_fetch_python := if _model_fetch =~ '^3\.[0-9]+ [0-9]+(\.[0-9]+)+$' { replace_regex(_model_fetch, ' .*', '') } else { error("versions.toml pins no [[model_fetch]] embedding") }
+huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "a06bdda473f8619c9b2e2ee7beb2447754c1199a"
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
@@ -303,7 +310,7 @@ tool-wheels *flags:
 
 # Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
 embedding-model-fetch model="" revision="main": tool-wheels
-    uvx --python 3.12 --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
+    uvx --python {{model_fetch_python}} --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
 
 # Build the connector.
 connector-build:
