@@ -7,7 +7,15 @@ import { CARD, THEN_Y } from "../model/cardGeometry";
 import type { GraphNode } from "../model/workflowGraph";
 import type { CardNameAction } from "./cardInteraction";
 import type { ProcessFlowNode } from "./flowElements";
-import { ArtifactLinksOf, CardChevron, EditButton, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
+import {
+  ArtifactLinksOf,
+  CardChevron,
+  EditButton,
+  NodeTitle,
+  OptionalChip,
+  StepNumber,
+  StepStateChip,
+} from "./NodeControls";
 import { FramePorts, NodePorts, ThenHandles } from "./NodePorts";
 import { stepKindOf } from "./stepKind";
 import StepKindMark from "./StepKindMark";
@@ -41,7 +49,11 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
       {definitionKind === null ? (
         <CardTypeLabel type={text.kind} className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" />
       ) : (
-        <StepKindMark kind={definitionKind} needsPerson={axes?.needsPerson === true} className="app-flow-card-kind min-w-0 flex-1" />
+        <StepKindMark
+          kind={definitionKind}
+          needsPerson={axes?.needsPerson === true}
+          className="app-flow-card-kind min-w-0 flex-1"
+        />
       )}
     </>
   );
@@ -49,14 +61,24 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
     <>
       {text.optional === null ? null : <OptionalChip text={text.optional} />}
       {run === null ? null : <StepStateChip state={run.state} link={interaction.stateLink} title={text.title} />}
-      {marks?.changed === true ? <Chip size="compact" className="shrink-0">{t("workflows.edit.changedChip")}</Chip> : null}
-      {marks !== null && marks.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: marks.problemCount })}</span> : null}
+      {marks?.changed === true ? (
+        <Chip size="compact" className="shrink-0">
+          {t("workflows.edit.changedChip")}
+        </Chip>
+      ) : null}
+      {marks !== null && marks.problemCount > 0 ? (
+        <span className="app-error-text shrink-0 text-[11px] font-semibold">
+          {t("workflows.edit.problemChip", { count: marks.problemCount })}
+        </span>
+      ) : null}
     </>
   );
   const chevron = (
     <>
       {interaction.edit === null ? null : <EditButton item={interaction.edit} title={text.title} />}
-      {interaction.canOpen ? <CardChevron node={node} title={text.title} open={open} stretched={!open && interaction.name.kind === "open"} /> : null}
+      {interaction.canOpen ? (
+        <CardChevron node={node} title={text.title} open={open} stretched={!open && interaction.name.kind === "open"} />
+      ) : null}
     </>
   );
   if (lines === 2) {
@@ -80,14 +102,34 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
 }
 
 /** The card's name, as its action says: open, it links to what the card names; it selects the step, or is plain. */
-function CardName({ node, title, open, action }: { node: GraphNode; title: string; open: boolean; action: CardNameAction }) {
+function CardName({
+  node,
+  title,
+  open,
+  action,
+}: {
+  node: GraphNode;
+  title: string;
+  open: boolean;
+  action: CardNameAction;
+}) {
   const { t } = useTranslation();
   switch (action.kind) {
     case "open":
       // Closed, the whole card opens it in place (its chevron, stretched); open, its name leads on.
-      return open ? <NodeTitle node={node} title={title} className="app-flow-card-title line-clamp-2" /> : <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
+      return open ? (
+        <NodeTitle node={node} title={title} className="app-flow-card-title line-clamp-2" />
+      ) : (
+        <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>
+          {title}
+        </span>
+      );
     case "label":
-      return <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
+      return (
+        <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>
+          {title}
+        </span>
+      );
     case "select":
       return (
         <button
@@ -130,18 +172,33 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           <CardHeader data={data} lines={geometry.headerLines} />
           <CardName node={node} title={text.title} open={open} action={data.interaction.name} />
           {factLines === 0 || text.fact === null ? null : (
-            <CardMetaLine text={text.fact} className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} />
+            <CardMetaLine
+              text={text.fact}
+              className="app-flow-card-fact"
+              style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }}
+            />
           )}
           {doesLines === 0 || text.does === null ? null : (
-            <p className="app-flow-card-fact app-flow-card-does" style={{ height: doesLines * CARD.factLine, WebkitLineClamp: doesLines }} title={text.does}>
+            <p
+              className="app-flow-card-fact app-flow-card-does"
+              style={{ height: doesLines * CARD.factLine, WebkitLineClamp: doesLines }}
+              title={text.does}
+            >
               {text.does}
             </p>
           )}
         </div>
-        {geometry.portsTop === null ? null : <span className="app-flow-ports-rule" style={{ top: geometry.portsTop }} aria-hidden="true" />}
+        {geometry.portsTop === null ? null : (
+          <span className="app-flow-ports-rule" style={{ top: geometry.portsTop }} aria-hidden="true" />
+        )}
         {geometry.details === null || details === null ? null : (
           <Suspense fallback={null}>
-            <CardDetails node={node} title={text.title} context={details} style={{ top: geometry.details.top, height: geometry.details.height }} />
+            <CardDetails
+              node={node}
+              title={text.title}
+              context={details}
+              style={{ top: geometry.details.top, height: geometry.details.height }}
+            />
           </Suspense>
         )}
       </div>
@@ -154,7 +211,12 @@ export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
   const { node, text, run, frameAnchors } = data;
   return (
     <>
-      <div className={classNames("app-flow-frame flex h-full flex-col gap-0.5 px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
+      <div
+        className={classNames(
+          "app-flow-frame flex h-full flex-col gap-0.5 px-3 py-2",
+          node.band === "input" ? "app-flow-input" : "",
+        )}
+      >
         {/* Kind and state above, so the title has the frame's full width (frameHeader). */}
         <span className="flex h-5 items-center gap-1.5">
           {text.number === null ? null : <StepNumber number={text.number} />}

@@ -28,7 +28,9 @@ function sourceFiles(directory = SOURCE) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) return entry.name === "generated" ? [] : sourceFiles(full);
-    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path.relative(SOURCE, full).split(path.sep).join("/")] : [];
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+      ? [path.relative(SOURCE, full).split(path.sep).join("/")]
+      : [];
   });
 }
 
@@ -46,11 +48,16 @@ const outside = new Set(outsideRoutes());
 for (const key of outside) {
   const reason = baseline[key]?.reason;
   if (typeof reason !== "string" || reason.trim() === "") {
-    problems.push(`${key}: a route outside every project; give it a project (ROUTE_SCOPES "section" or a thing), or its reason in project-routes-baseline.json`);
+    problems.push(
+      `${key}: a route outside every project; give it a project (ROUTE_SCOPES "section" or a thing), or its reason in project-routes-baseline.json`,
+    );
   }
 }
 for (const key of Object.keys(baseline)) {
-  if (!outside.has(key)) problems.push(`${key}: listed in project-routes-baseline.json, but no route outside the projects has that name now; remove the entry`);
+  if (!outside.has(key))
+    problems.push(
+      `${key}: listed in project-routes-baseline.json, but no route outside the projects has that name now; remove the entry`,
+    );
 }
 
 for (const file of sourceFiles()) {
@@ -59,7 +66,9 @@ for (const file of sourceFiles()) {
     problems.push(`${file}: names the last project's storage key; read it through projects/lastProject.ts`);
   }
   if (file !== LAST_PROJECT_OWNER && file !== LAST_PROJECT_WRITER && /\brememberLastProject\(/.test(text)) {
-    problems.push(`${file}: writes the project last worked in; only ProjectProvider keeps it, from the tab worked in (Q-37)`);
+    problems.push(
+      `${file}: writes the project last worked in; only ProjectProvider keeps it, from the tab worked in (Q-37)`,
+    );
   }
 }
 
@@ -68,4 +77,6 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log(`check-project-routes: every route names its project but ${outside.size} pages outside every project, each with its reason; one writer of the last project`);
+console.log(
+  `check-project-routes: every route names its project but ${outside.size} pages outside every project, each with its reason; one writer of the last project`,
+);

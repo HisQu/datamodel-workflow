@@ -13,16 +13,35 @@ import { classesByKind } from "./roundOpening";
  * `cards`: the data model's terms at its latest version, `null` if they could not be read (a term's own name stands in);
  * `statementClass`: the project's, whose classes apply to the marked words every statement has (the round's rule, `applying_error_types`).
  */
-export default function ListKinds({ list, names, cards, statementClass }: { list: string; names: LabelListNames | null; cards: TermCards | null; statementClass: string }) {
+export default function ListKinds({
+  list,
+  names,
+  cards,
+  statementClass,
+}: {
+  list: string;
+  names: LabelListNames | null;
+  cards: TermCards | null;
+  statementClass: string;
+}) {
   const { t, i18n } = useTranslation();
   if (names === null) return null;
-  const kind = (term: string) => term === statementClass ? t("data.readingRounds.opening.markedWords") : termName(term, cards, i18n.resolvedLanguage ?? "en");
+  const kind = (term: string) =>
+    term === statementClass
+      ? t("data.readingRounds.opening.markedWords")
+      : termName(term, cards, i18n.resolvedLanguage ?? "en");
   return (
     <ul className="app-text-muted space-y-0.5 text-xs">
       {[...classesByKind(names.terms)].map(([term, count]) => (
-        <li key={term}>{term === "" ? t("data.readingRounds.opening.anyKind", { count }) : t("data.readingRounds.opening.ofKind", { count, kind: kind(term) })}</li>
+        <li key={term}>
+          {term === ""
+            ? t("data.readingRounds.opening.anyKind", { count })
+            : t("data.readingRounds.opening.ofKind", { count, kind: kind(term) })}
+        </li>
       ))}
-      <li><ItemReferenceName reference={list} showVersion={false} /></li>
+      <li>
+        <ItemReferenceName reference={list} showVersion={false} />
+      </li>
     </ul>
   );
 }

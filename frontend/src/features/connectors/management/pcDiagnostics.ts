@@ -8,8 +8,10 @@ const releaseVersion = /^([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})(?:[-+][0-9A-Za-z.-
 const systems = new Set(["win32", "darwin", "linux"]);
 const architectures = new Set(["x64", "arm64", "ia32", "arm"]);
 
-const checked = (value: string | null, allowed: (value: string) => boolean): string => (value !== null && allowed(value) ? value : "unknown");
-const version = (value: string | null): string => (value === null ? null : releaseVersion.exec(value)?.[1]) ?? "unknown";
+const checked = (value: string | null, allowed: (value: string) => boolean): string =>
+  value !== null && allowed(value) ? value : "unknown";
+const version = (value: string | null): string =>
+  (value === null ? null : releaseVersion.exec(value)?.[1]) ?? "unknown";
 
 /**
  * What "Copy diagnostics" puts on the clipboard for an issue (ADR-0046 D-4, #207): versions, the
@@ -25,7 +27,8 @@ export function pcDiagnosticsText(connector: ListedConnector): string {
   if (status.reportReceivedAt === null) return [...lines, "no report yet"].join("\n");
   lines.push(`${status.online ? "online" : "offline"}, report ${status.reportReceivedAt}`);
   // The revision is a Git commit's hexadecimal ID by the protocol's own form.
-  if (status.gta !== null) lines.push(`GTA ${version(status.gta.version)}${status.gta.revision === null ? "" : ` (${status.gta.revision})`}`);
+  if (status.gta !== null)
+    lines.push(`GTA ${version(status.gta.version)}${status.gta.revision === null ? "" : ` (${status.gta.revision})`}`);
   if (status.agentsAtOnce !== null) lines.push(`agents at once: ${String(status.agentsAtOnce)}`);
   return [...lines, ...status.agents.map(agentLine), ...status.apiRoutes.map(routeLine)].join("\n");
 }
@@ -35,10 +38,14 @@ function agentLine(agent: ReportedAgent, index: number): string {
   if (agent.unavailableBecause !== null) parts.push(`unavailable: ${agent.unavailableBecause}`);
   const { program, catalogue } = agent;
   if (program !== null) {
-    const tested = program.testedVersion === null ? "none tested" : `tested ${version(program.testedVersion)}${program.testedPresent ? "" : " (not downloaded)"}`;
+    const tested =
+      program.testedVersion === null
+        ? "none tested"
+        : `tested ${version(program.testedVersion)}${program.testedPresent ? "" : " (not downloaded)"}`;
     parts.push(`program ${program.choice} ${version(program.version)}, ${tested}`);
   }
-  if (catalogue !== null) parts.push(`catalogue ${catalogue.state}${catalogue.cause === null ? "" : ` (${catalogue.cause})`}`);
+  if (catalogue !== null)
+    parts.push(`catalogue ${catalogue.state}${catalogue.cause === null ? "" : ` (${catalogue.cause})`}`);
   return `agent ${String(index + 1)}: ${[...parts, ...leftOut(agent.omittedFacts)].join("; ")}`;
 }
 

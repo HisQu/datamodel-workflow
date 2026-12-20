@@ -18,7 +18,10 @@ const MODULE: OntologyModule = {
   header: {
     iri: "http://example.invalid/harbour",
     versionIri: null,
-    titles: [{ text: "Harbour", language: "en" }, { text: "Hafen", language: "de" }],
+    titles: [
+      { text: "Harbour", language: "en" },
+      { text: "Hafen", language: "de" },
+    ],
     descriptions: [],
     imports: ["http://example.invalid/basis", "http://example.invalid/ships"],
     licence: "CC BY 4.0",

@@ -12,7 +12,11 @@ import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObj
 
 export type WorkflowGraphDensity = ApiSchema<"WorkflowGraphDensity">;
 
-export const WORKFLOW_GRAPH_DENSITIES = enumMembers<WorkflowGraphDensity>({ compact: true, standard: true, detailed: true });
+export const WORKFLOW_GRAPH_DENSITIES = enumMembers<WorkflowGraphDensity>({
+  compact: true,
+  standard: true,
+  detailed: true,
+});
 
 export type WorkflowGraphLayout = ApiSchema<"WorkflowGraphLayout">;
 
@@ -30,7 +34,13 @@ export const RUNS_ORDERS = enumMembers<RunsOrder>({ started: true, last_activity
 export type AutoSettleAfter = ApiSchema<"AutoSettleAfter">;
 
 /** As the choice shows them: off, then shortest first. */
-export const AUTO_SETTLE_CHOICES = enumMembers<AutoSettleAfter>({ off: true, one_day: true, three_days: true, one_week: true, one_month: true });
+export const AUTO_SETTLE_CHOICES = enumMembers<AutoSettleAfter>({
+  off: true,
+  one_day: true,
+  three_days: true,
+  one_week: true,
+  one_month: true,
+});
 
 export type SettleWaiting = ApiSchema<"SettleWaiting">;
 
@@ -102,10 +112,30 @@ export function sameStarredLlm(left: StarredLlm, right: StarredLlm): boolean {
 }
 
 /** The settings to change; stars change one Workflow or LLM at a time, so two devices never undo each other's. */
-export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms" | "reasoningLevels" | "installationReasoningLevels">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange; readonly reasoningLevel?: ReasoningLevelChange };
+export type UserPreferencesChange = Partial<
+  Omit<UserPreferences, "favouriteWorkflows" | "starredLlms" | "reasoningLevels" | "installationReasoningLevels">
+> & {
+  readonly favouriteWorkflow?: FavouriteWorkflowChange;
+  readonly starredLlm?: StarredLlmChange;
+  readonly reasoningLevel?: ReasoningLevelChange;
+};
 
 /** What an account without stored settings reads as; the server's defaults. The installation's levels are the server's to say. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, openContentInNewTab: true, runsOrder: "started", autoSettleAfter: "off", settleWaiting: "end", readingWidth: "standard", favouriteWorkflows: new Set(), starredLlms: [], reasoningLevels: {}, installationReasoningLevels: {} };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = {
+  workflowGraphDensity: "standard",
+  workflowGraphLayout: "horizontal",
+  personalMemoryPolicy: "off",
+  openHelpInNewTab: true,
+  openContentInNewTab: true,
+  runsOrder: "started",
+  autoSettleAfter: "off",
+  settleWaiting: "end",
+  readingWidth: "standard",
+  favouriteWorkflows: new Set(),
+  starredLlms: [],
+  reasoningLevels: {},
+  installationReasoningLevels: {},
+};
 
 function decodeLevels(preferences: JsonObject, member: string): Readonly<Record<string, string>> {
   const levels = readArray(preferences[member] ?? [], "reasoning levels", (item) => {
@@ -132,7 +162,11 @@ function decodePreferences(body: unknown): UserPreferences {
     favouriteWorkflows: new Set(readStringList(preferences, "favourite_workflows")),
     starredLlms: readArray(preferences["starred_llms"] ?? [], "starred LLMs", (item) => {
       const star = readObject(item, "starred LLM");
-      return { routeKind: readOneOf(star, "route_kind", ["agent", "api_key"] as const), route: readString(star, "route"), modelId: readString(star, "model_id") };
+      return {
+        routeKind: readOneOf(star, "route_kind", ["agent", "api_key"] as const),
+        route: readString(star, "route"),
+        modelId: readString(star, "model_id"),
+      };
     }),
     reasoningLevels: decodeLevels(preferences, "reasoning_levels"),
     installationReasoningLevels: decodeLevels(preferences, "installation_reasoning_levels"),
@@ -155,8 +189,21 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.settleWaiting === undefined ? {} : { settle_waiting: change.settleWaiting }),
     ...(change.readingWidth === undefined ? {} : { reading_width: change.readingWidth }),
     ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
-    ...(change.starredLlm === undefined ? {} : { starred_llm: { llm: { route_kind: change.starredLlm.llm.routeKind, route: change.starredLlm.llm.route, model_id: change.starredLlm.llm.modelId }, starred: change.starredLlm.starred } }),
-    ...(change.reasoningLevel === undefined ? {} : { reasoning_level: { agent_id: change.reasoningLevel.agentId, effort_id: change.reasoningLevel.effortId } }),
+    ...(change.starredLlm === undefined
+      ? {}
+      : {
+          starred_llm: {
+            llm: {
+              route_kind: change.starredLlm.llm.routeKind,
+              route: change.starredLlm.llm.route,
+              model_id: change.starredLlm.llm.modelId,
+            },
+            starred: change.starredLlm.starred,
+          },
+        }),
+    ...(change.reasoningLevel === undefined
+      ? {}
+      : { reasoning_level: { agent_id: change.reasoningLevel.agentId, effort_id: change.reasoningLevel.effortId } }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

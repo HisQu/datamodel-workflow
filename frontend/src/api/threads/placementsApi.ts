@@ -1,6 +1,13 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "../http/httpClient";
-import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import {
+  readArray,
+  readNullableInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+} from "../http/jsonDecoding";
 
 /**
  * Settling and snoozing Threads in the signed-in person's own list (F44), as T3 Code does.
@@ -59,7 +66,11 @@ export function listThreadPlacements(projectId: string, signal?: AbortSignal): P
 }
 
 /** Settle, un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list. */
-export function placeThread(threadId: string, event: PersonPlacementEvent, snoozedUntil: string | null = null): Promise<ThreadPlacement> {
+export function placeThread(
+  threadId: string,
+  event: PersonPlacementEvent,
+  snoozedUntil: string | null = null,
+): Promise<ThreadPlacement> {
   const body = { event, snoozed_until: snoozedUntil } satisfies ApiSchema<"PlaceThreadBody">;
   return requestJson({
     method: "POST",

@@ -9,7 +9,12 @@ import TermDataUses from "../../knowledgeData/lenses/TermDataUses";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /** The kinds instance data uses: classes type its individuals, properties make its statements. */
-const KINDS_IN_THE_DATA: ReadonlySet<TermKind> = new Set(["class", "object_property", "datatype_property", "annotation_property"]);
+const KINDS_IN_THE_DATA: ReadonlySet<TermKind> = new Set([
+  "class",
+  "object_property",
+  "datatype_property",
+  "annotation_property",
+]);
 
 interface TermUsageListProps {
   readonly usage: readonly TermUsage[];
@@ -27,7 +32,9 @@ export default function TermUsageList({ usage, projectId, term }: TermUsageListP
   const { t } = useTranslation();
   return (
     <div className="space-y-3">
-      {usage.length === 0 ? <EmptyState>{t("ontologyViewer.usage.none")}</EmptyState> : (
+      {usage.length === 0 ? (
+        <EmptyState>{t("ontologyViewer.usage.none")}</EmptyState>
+      ) : (
         <div className="space-y-2">
           {ITEM_KINDS.map((kind) => {
             const ofKind = usage.filter((entry) => entry.kind === kind);
@@ -40,13 +47,19 @@ export default function TermUsageList({ usage, projectId, term }: TermUsageListP
                 <ul className="space-y-0.5">
                   {ofKind.map((entry) => (
                     <li key={entry.reference} className="text-sm">
-                      <WorkspaceLink className="app-action-link" route={appPaths.item(entry.reference)} title={entry.reference}>
+                      <WorkspaceLink
+                        className="app-action-link"
+                        route={appPaths.item(entry.reference)}
+                        title={entry.reference}
+                      >
                         {entry.name}
                       </WorkspaceLink>
                       {entry.via !== null ? (
                         <span className="app-text-muted ml-2 text-xs">
                           {t("ontologyViewer.usage.via")}{" "}
-                          <WorkspaceLink route={appPaths.item(entry.via)} className="app-action-link font-mono"><ReferenceDisplay kind="itemId" value={entry.via} copy={false} /></WorkspaceLink>
+                          <WorkspaceLink route={appPaths.item(entry.via)} className="app-action-link font-mono">
+                            <ReferenceDisplay kind="itemId" value={entry.via} copy={false} />
+                          </WorkspaceLink>
                         </span>
                       ) : null}
                     </li>

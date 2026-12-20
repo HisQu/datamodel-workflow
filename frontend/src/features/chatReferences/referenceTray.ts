@@ -42,7 +42,12 @@ function parseTray(raw: string): readonly ChatReference[] {
 function isChatReference(value: unknown): value is ChatReference {
   if (typeof value !== "object" || value === null) return false;
   const { reference, name, quote } = value as Partial<Record<keyof ChatReference, unknown>>;
-  return typeof reference === "string" && reference !== "" && typeof name === "string" && (quote === null || typeof quote === "string");
+  return (
+    typeof reference === "string" &&
+    reference !== "" &&
+    typeof name === "string" &&
+    (quote === null || typeof quote === "string")
+  );
 }
 
 function writeTray(projectId: string, references: readonly ChatReference[]): void {
@@ -66,17 +71,25 @@ export function sendToChat(projectId: string, reference: ChatReference): void {
 }
 
 export function removeFromChat(projectId: string, reference: ChatReference): void {
-  writeTray(projectId, readTray(projectId).filter((kept) => !sameChatReference(kept, reference)));
+  writeTray(
+    projectId,
+    readTray(projectId).filter((kept) => !sameChatReference(kept, reference)),
+  );
 }
 
 /** After a send: the references it carried leave the tray; ones added meanwhile stay. */
 export function takeFromChat(projectId: string, sent: readonly ChatReference[]): void {
-  writeTray(projectId, readTray(projectId).filter((kept) => !sent.some((gone) => sameChatReference(gone, kept))));
+  writeTray(
+    projectId,
+    readTray(projectId).filter((kept) => !sent.some((gone) => sameChatReference(gone, kept))),
+  );
 }
 
 function subscribe(listener: () => void): () => void {
   window.addEventListener(CHANGED, listener);
-  return () => { window.removeEventListener(CHANGED, listener); };
+  return () => {
+    window.removeEventListener(CHANGED, listener);
+  };
 }
 
 /** The project's references waiting for the chat, in the order they were sent. */
@@ -110,7 +123,9 @@ function destinationsChanged(): void {
 
 function subscribeDestinations(listener: () => void): () => void {
   destinationListeners.add(listener);
-  return () => { destinationListeners.delete(listener); };
+  return () => {
+    destinationListeners.delete(listener);
+  };
 }
 
 /** A composer says it is open, while it is mounted. */
@@ -129,6 +144,10 @@ export function useChatDestination(destination: ChatDestination): void {
 
 /** The project's composers open in this window: where a reference sent now shows. */
 export function useChatDestinations(projectId: string): readonly ChatDestination[] {
-  const all = useSyncExternalStore(subscribeDestinations, () => destinationSnapshot, () => NO_DESTINATIONS);
+  const all = useSyncExternalStore(
+    subscribeDestinations,
+    () => destinationSnapshot,
+    () => NO_DESTINATIONS,
+  );
   return useMemo(() => all.filter((destination) => destination.projectId === projectId), [all, projectId]);
 }

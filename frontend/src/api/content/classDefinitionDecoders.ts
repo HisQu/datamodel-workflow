@@ -1,5 +1,12 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readNullableInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
 
 /**
@@ -78,13 +85,13 @@ function readDefinition(value: unknown): ClassDefinition | null {
   return {
     statements: readArray(body["statements"], "statements", (item) => {
       const statement = readObject(item, "statement");
-      return { axiom: readOneOf(statement, "axiom", CLASS_AXIOMS), expression: readExpression(statement["expression"]) };
+      return {
+        axiom: readOneOf(statement, "axiom", CLASS_AXIOMS),
+        expression: readExpression(statement["expression"]),
+      };
     }),
     labels: Object.fromEntries(
-      Object.entries(labels).map(([iri, found]) => [
-        iri,
-        readArray(found, "labels", readTermLabel),
-      ]),
+      Object.entries(labels).map(([iri, found]) => [iri, readArray(found, "labels", readTermLabel)]),
     ),
   };
 }

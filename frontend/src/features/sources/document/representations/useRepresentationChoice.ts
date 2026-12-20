@@ -29,12 +29,18 @@ export function useRepresentationChoice(projectId: string, available: readonly R
   const person = session?.status === "signedIn" ? session.session.account.userId : "";
   const storageKey = `dmw.documents.representation.${person}.${projectId}`;
   const remembered = representationOf(useStoredString(storageKey));
-  const setTarget = useCallback((change: Partial<DocumentTarget>, jump = false) => {
-    setSearch((current) => withDocumentTarget(current, change), { replace: !jump });
-  }, [setSearch]);
-  const choose = useCallback((representation: Representation) => {
-    setStoredString(storageKey, representation);
-    setTarget({ shown: representation, statement: null, span: null });
-  }, [storageKey, setTarget]);
+  const setTarget = useCallback(
+    (change: Partial<DocumentTarget>, jump = false) => {
+      setSearch((current) => withDocumentTarget(current, change), { replace: !jump });
+    },
+    [setSearch],
+  );
+  const choose = useCallback(
+    (representation: Representation) => {
+      setStoredString(storageKey, representation);
+      setTarget({ shown: representation, statement: null, span: null });
+    },
+    [storageKey, setTarget],
+  );
   return { shown: openingRepresentation(available, target.shown, remembered), target, choose, setTarget };
 }

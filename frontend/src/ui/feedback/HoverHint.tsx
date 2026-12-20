@@ -15,11 +15,19 @@ export default function HoverHint({ name, children }: { name: string; children: 
   const tooltip = useAnchoredTooltip();
   return (
     <>
-      <button type="button" aria-label={t("common.about", { name })} aria-describedby={hintId}
-        className="app-text-muted inline-flex shrink-0 align-middle" {...tooltip.hoverProps()} {...tooltip.focusProps()}>
+      <button
+        type="button"
+        aria-label={t("common.about", { name })}
+        aria-describedby={hintId}
+        className="app-text-muted inline-flex shrink-0 align-middle"
+        {...tooltip.hoverProps()}
+        {...tooltip.focusProps()}
+      >
         <InformationCircleIcon className="h-4 w-4" aria-hidden="true" />
       </button>
-      <span id={hintId} className="sr-only">{children}</span>
+      <span id={hintId} className="sr-only">
+        {children}
+      </span>
       {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{children}</AnchoredTooltip>}
     </>
   );

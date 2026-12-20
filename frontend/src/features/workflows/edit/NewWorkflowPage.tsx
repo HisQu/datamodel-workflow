@@ -8,7 +8,15 @@ import { useUserPreferences } from "../../profile";
 import { EMPTY_PROCESS_CATALOGUE } from "../data/processCatalogue";
 import WorkflowEditor, { type WorkflowBase } from "./WorkflowEditor";
 
-const EMPTY_WORKFLOW: WorkflowContent = { kind: "workflow", name: "", description: "", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null };
+const EMPTY_WORKFLOW: WorkflowContent = {
+  kind: "workflow",
+  name: "",
+  description: "",
+  structure: { kind: "sequence" },
+  steps: [],
+  exports: {},
+  derived_from: null,
+};
 
 /**
  * `/workflows/new/workflow`: a new Workflow made by hand (F37, audit E3) in the native graph
@@ -23,7 +31,15 @@ export default function NewWorkflowPage() {
   const project = selectedProject?.status === "loaded" ? selectedProject.value.project.name : "";
   return (
     <AuthoringPage title={t("workflows.edit.newTitle")} intro={t("workflows.edit.newIntro", { project })}>
-      {(projectId, options) => <WorkflowEditor projectId={projectId} base={base} catalogue={EMPTY_PROCESS_CATALOGUE} options={options} density={density} />}
+      {(projectId, options) => (
+        <WorkflowEditor
+          projectId={projectId}
+          base={base}
+          catalogue={EMPTY_PROCESS_CATALOGUE}
+          options={options}
+          density={density}
+        />
+      )}
     </AuthoringPage>
   );
 }

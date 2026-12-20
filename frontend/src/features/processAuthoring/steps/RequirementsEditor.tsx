@@ -12,10 +12,20 @@ type Requirement = ApiSchema<"CapabilityRequirement">;
  * capability, either equal to a value or at least a number. The capability names are the
  * vocabulary the connectors report; the server checks them.
  */
-export default function RequirementsEditor({ requirements, onChange }: { requirements: readonly Requirement[]; onChange: (requirements: Requirement[]) => void }) {
+export default function RequirementsEditor({
+  requirements,
+  onChange,
+}: {
+  requirements: readonly Requirement[];
+  onChange: (requirements: Requirement[]) => void;
+}) {
   const { t } = useTranslation();
   const replace = (index: number, next: Requirement | null) => {
-    onChange(requirements.flatMap((requirement, position) => (position !== index ? [requirement] : next === null ? [] : [next])));
+    onChange(
+      requirements.flatMap((requirement, position) =>
+        position !== index ? [requirement] : next === null ? [] : [next],
+      ),
+    );
   };
   return (
     <FieldGroup legend={t("authoring.step.requirements.title")} className="space-y-1">
@@ -28,14 +38,21 @@ export default function RequirementsEditor({ requirements, onChange }: { require
               className={`${FORM_COMPACT_CONTROL_CLASS} w-40 font-mono`}
               aria-label={t("authoring.step.requirements.capability")}
               value={requirement.capability}
-              onChange={(event) => { replace(index, { ...requirement, capability: event.target.value }); }}
+              onChange={(event) => {
+                replace(index, { ...requirement, capability: event.target.value });
+              }}
             />
             <select
               className={`${FORM_SELECT_CLASS} w-auto`}
               aria-label={t("authoring.step.requirements.rule")}
               value={atLeast ? "at_least" : "equals"}
               onChange={(event) => {
-                replace(index, event.target.value === "at_least" ? { capability: requirement.capability, at_least: Number.parseInt(value, 10) || 0 } : { capability: requirement.capability, equals: true });
+                replace(
+                  index,
+                  event.target.value === "at_least"
+                    ? { capability: requirement.capability, at_least: Number.parseInt(value, 10) || 0 }
+                    : { capability: requirement.capability, equals: true },
+                );
               }}
             >
               <option value="equals">{t("authoring.step.requirements.equals")}</option>
@@ -47,16 +64,34 @@ export default function RequirementsEditor({ requirements, onChange }: { require
               value={value}
               onChange={(event) => {
                 const text = event.target.value;
-                replace(index, atLeast ? { capability: requirement.capability, at_least: Number.parseInt(text, 10) || 0 } : { capability: requirement.capability, equals: equalsValue(text) });
+                replace(
+                  index,
+                  atLeast
+                    ? { capability: requirement.capability, at_least: Number.parseInt(text, 10) || 0 }
+                    : { capability: requirement.capability, equals: equalsValue(text) },
+                );
               }}
             />
-            <AppButton variant="ghost" size="xs" aria-label={t("authoring.step.requirements.removeNamed", { name: requirement.capability })} onClick={() => { replace(index, null); }}>
+            <AppButton
+              variant="ghost"
+              size="xs"
+              aria-label={t("authoring.step.requirements.removeNamed", { name: requirement.capability })}
+              onClick={() => {
+                replace(index, null);
+              }}
+            >
               {t("authoring.step.requirements.remove")}
             </AppButton>
           </div>
         );
       })}
-      <AppButton variant="ghost" size="xs" onClick={() => { onChange([...requirements, { capability: "", equals: true }]); }}>
+      <AppButton
+        variant="ghost"
+        size="xs"
+        onClick={() => {
+          onChange([...requirements, { capability: "", equals: true }]);
+        }}
+      >
         {t("authoring.step.requirements.add")}
       </AppButton>
     </FieldGroup>

@@ -16,7 +16,9 @@ vi.mock("../../api/joinLinksApi", () => ({
   joinThroughLink: vi.fn(),
   secretFromFragment: (hash: string) => new URLSearchParams(hash.slice(1)).get("secret") ?? "",
 }));
-vi.mock("../../api/accountsApi", () => ({ readRegistrationStatus: () => Promise.resolve({ selfRegistration: "off" }) }));
+vi.mock("../../api/accountsApi", () => ({
+  readRegistrationStatus: () => Promise.resolve({ selfRegistration: "off" }),
+}));
 vi.mock("../../session/sessionContext", () => ({
   useSession: () => ({ session: fixture.signedIn ? { status: "signedIn", session: {} } : { status: "signedOut" } }),
 }));
@@ -24,15 +26,28 @@ vi.mock("../../session/sessionContext", () => ({
 const REQUEST_ID = "01a1e5e4-0000-7000-8000-fictional00";
 /** An active link into a fictional project's Readers, which let them view, comment and clone. */
 const READERS_OFFER: JoinLinkOffer = {
-  projectId: "fictional-project", projectName: "Fictional register", groupName: "Readers", groupSystem: "readers",
-  madeBy: "Bruno Beispiel", expiresAt: "2026-11-23T19:45:00Z",
+  projectId: "fictional-project",
+  projectName: "Fictional register",
+  groupName: "Readers",
+  groupSystem: "readers",
+  madeBy: "Bruno Beispiel",
+  expiresAt: "2026-11-23T19:45:00Z",
   holding: { permissions: ["view"], curatedKinds: [], groups: ["Readers"] },
   kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} },
 };
 function refused(code: string, status: number, details: Record<string, unknown> = {}): UiErrorException {
   return new UiErrorException({
     kind: "problem",
-    problem: { type: `urn:dmw:error:${code}`, title: "", status, detail: "", instance: "", code, requestId: REQUEST_ID, details },
+    problem: {
+      type: `urn:dmw:error:${code}`,
+      title: "",
+      status,
+      detail: "",
+      instance: "",
+      code,
+      requestId: REQUEST_ID,
+      details,
+    },
   });
 }
 
@@ -47,17 +62,28 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   vi.clearAllMocks();
 });
 
 async function open(address: string) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: [address] },
-      createElement(Routes, null,
-        createElement(Route, { path: "/join", element: createElement(JoinLinkPage) }),
-        createElement(Route, { path: "*", element: createElement(Elsewhere) }))));
+    root.render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [address] },
+        createElement(
+          Routes,
+          null,
+          createElement(Route, { path: "/join", element: createElement(JoinLinkPage) }),
+          createElement(Route, { path: "*", element: createElement(Elsewhere) }),
+        ),
+      ),
+    );
     for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
   });
 }
@@ -67,28 +93,40 @@ function Elsewhere() {
 const onward = () => [...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
 const readers = () => i18n.t("access.systemGroups.readers");
 /** Open the joined project with the page's own button, an action rather than a link (Sol review of e8eddaa72). */
-const openProject = () => act(async () => {
-  const open = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.open", { project: "Fictional register" }));
-  expect(open).toBeDefined();
-  open?.click();
-  for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-});
-const pressJoin = () => act(async () => {
-  [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: readers() }))?.click();
-  for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-});
+const openProject = () =>
+  act(async () => {
+    const open = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === i18n.t("joinLink.open", { project: "Fictional register" }),
+    );
+    expect(open).toBeDefined();
+    open?.click();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+const pressJoin = () =>
+  act(async () => {
+    [...container.querySelectorAll("button")]
+      .find((button) => button.textContent === i18n.t("joinLink.join", { group: readers() }))
+      ?.click();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
 
 // Spec: round 4 of 16 Nov, item 1: a link says what joining gives by the permissions' full names
 // (access.permissions), one a line, never the short names a group's chips use.
 it("says what joining gives by the permissions' full names", async () => {
   vi.mocked(previewJoinLink).mockResolvedValue({
     state: "active",
-    offer: { ...READERS_OFFER, groupName: "Contributors", groupSystem: "contributors", holding: { permissions: ["view", "propose", "release"], curatedKinds: [], groups: ["Contributors"] } },
+    offer: {
+      ...READERS_OFFER,
+      groupName: "Contributors",
+      groupSystem: "contributors",
+      holding: { permissions: ["view", "propose", "release"], curatedKinds: [], groups: ["Contributors"] },
+    },
   });
   await open("/join#secret=dmwj_fictional-contributors");
 
   expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual(
-    ["view", "propose", "release"].map((permission) => i18n.t(`access.permissions.${permission}`)));
+    ["view", "propose", "release"].map((permission) => i18n.t(`access.permissions.${permission}`)),
+  );
 });
 
 // Spec: round 4 of 16 Nov, item 3: after joining, the person landed on the Projects list with no
@@ -103,7 +141,9 @@ it("says which group of which project the person joined, and opens that project"
   await open("/join#secret=dmwj_fictional-joining");
   await pressJoin();
 
-  expect(container.textContent).toContain(i18n.t("joinLink.joined", { group: readers(), project: "Fictional register" }));
+  expect(container.textContent).toContain(
+    i18n.t("joinLink.joined", { group: readers(), project: "Fictional register" }),
+  );
   await openProject();
   expect(container.textContent).toBe(`elsewhere /p/fictional-project${HOME_PATH}`);
   // Joining doesn't write the project last worked in: the address names the project.
@@ -117,7 +157,9 @@ it("tells a person in the group already where they are, with the same way into t
   await open("/join#secret=dmwj_fictional-member");
   await pressJoin();
 
-  expect(container.textContent).toContain(i18n.t("joinLink.alreadyIn", { group: readers(), project: "Fictional register" }));
+  expect(container.textContent).toContain(
+    i18n.t("joinLink.alreadyIn", { group: readers(), project: "Fictional register" }),
+  );
   expect(i18n.t("joinLink.alreadyIn", { group: "G", project: "P" })).toContain("P");
   await openProject();
   expect(container.textContent).toBe(`elsewhere /p/fictional-project${HOME_PATH}`);
@@ -142,14 +184,18 @@ it("says a link that stopped working before joining does not work, and offers th
   vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
   vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
   await open("/join#secret=dmwj_fictional-gone");
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(i18n.t("joinLink.join", { group: readers() }));
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(
+    i18n.t("joinLink.join", { group: readers() }),
+  );
   await pressJoin();
 
   expect(vi.mocked(joinThroughLink)).toHaveBeenCalledOnce();
   expect(JSON.stringify(vi.mocked(joinThroughLink).mock.calls[0])).toContain("dmwj_fictional-gone");
   expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
   expect(container.textContent).not.toContain(REQUEST_ID);
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: readers() }));
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(
+    i18n.t("joinLink.join", { group: readers() }),
+  );
   expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
 });
 
@@ -219,10 +265,15 @@ it("asks again after a lookup that got no answer only when the person presses Tr
 it("sends nothing more once the page is left while it waits to try again", async () => {
   vi.useFakeTimers();
   try {
-    vi.mocked(previewJoinLink).mockRejectedValue(new UiErrorException({ kind: "unexpectedResponse", status: 429, reason: "notProblemDetails" }));
+    vi.mocked(previewJoinLink).mockRejectedValue(
+      new UiErrorException({ kind: "unexpectedResponse", status: 429, reason: "notProblemDetails" }),
+    );
     await open("/join#secret=dmwj_fictional-busy");
     expect(container.textContent).toContain(i18n.t("joinLink.busy"));
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     root = createRoot(container);
     await vi.advanceTimersByTimeAsync(20_000);
 

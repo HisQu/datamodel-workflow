@@ -27,7 +27,16 @@ interface AgentStepFieldsProps {
  * An agent step (AU-4): a task prompt whose placeholders are each wired to one source, the
  * step's own agent instructions if any, and what the agent may use and must deliver.
  */
-export default function AgentStepFields({ step, prompt, instructions, options, check, onChange, onInstructions, onLimitsIncomplete }: AgentStepFieldsProps) {
+export default function AgentStepFields({
+  step,
+  prompt,
+  instructions,
+  options,
+  check,
+  onChange,
+  onInstructions,
+  onLimitsIncomplete,
+}: AgentStepFieldsProps) {
   const { t } = useTranslation();
   // An existing prompt's placeholders were read when it was chosen; a new one's follow its text.
   const names = prompt.kind === "new" ? placeholderNames(prompt.text) : Object.keys(step.placeholders);
@@ -58,7 +67,9 @@ export default function AgentStepFields({ step, prompt, instructions, options, c
         defaultName={t("authoring.step.agent.instructionsName", { name: step.name })}
         options={options}
         check={check}
-        onChange={(next) => { onInstructions(next); }}
+        onChange={(next) => {
+          onInstructions(next);
+        }}
       />
       <Section title={t("authoring.step.agent.placeholders")} hint={t("authoring.step.agent.placeholdersHint")}>
         {names.length === 0 ? <EmptyState size="small">{t("authoring.step.agent.noPlaceholders")}</EmptyState> : null}
@@ -78,7 +89,11 @@ export default function AgentStepFields({ step, prompt, instructions, options, c
                 options={options}
                 accepts={null}
                 optional={false}
-                holdsProblem={problemAt(check, `placeholders.${name}`) || (step.placeholders[name]?.source === "input" && problemAt(check, `inputs.${step.placeholders[name].input}`))}
+                holdsProblem={
+                  problemAt(check, `placeholders.${name}`) ||
+                  (step.placeholders[name]?.source === "input" &&
+                    problemAt(check, `inputs.${step.placeholders[name].input}`))
+                }
                 onChange={(source, slot) => {
                   if (source !== null) {
                     onChange(withPlaceholderSource(step, name, source, slot), prompt);
@@ -90,7 +105,16 @@ export default function AgentStepFields({ step, prompt, instructions, options, c
           ))}
         </ul>
       </Section>
-      <AgentStepBehaviour step={step} names={names} options={options} check={check} onChange={(next) => { onChange(next, prompt); }} {...(onLimitsIncomplete === undefined ? {} : { onLimitsIncomplete })} />
+      <AgentStepBehaviour
+        step={step}
+        names={names}
+        options={options}
+        check={check}
+        onChange={(next) => {
+          onChange(next, prompt);
+        }}
+        {...(onLimitsIncomplete === undefined ? {} : { onLimitsIncomplete })}
+      />
     </>
   );
 }

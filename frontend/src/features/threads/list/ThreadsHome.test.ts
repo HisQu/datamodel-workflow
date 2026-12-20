@@ -13,18 +13,26 @@ vi.mock("react-i18next", async () => {
   const { createElement: element } = await import("react");
   return {
     useTranslation: () => ({ t: (key: string) => key }),
-    Trans: ({ i18nKey, components }: { i18nKey: string; components?: Record<string, ReactNode> }) => element("span", null, i18nKey, ...Object.values(components ?? {})),
+    Trans: ({ i18nKey, components }: { i18nKey: string; components?: Record<string, ReactNode> }) =>
+      element("span", null, i18nKey, ...Object.values(components ?? {})),
   };
 });
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({
     projects: { status: "loading" },
     selectedProjectId: "project",
-    selectedProject: { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, decisions: new Map() } },
+    selectedProject: {
+      status: "loaded",
+      value: {
+        project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null },
+        decisions: new Map(),
+      },
+    },
   }),
-  chosenProjectDecision: (_projects: unknown, action: string) => (action === "propose_change" && !chosen.core
-    ? { refusal: null, concern: null, remedy: null, projectId: "project" }
-    : { refusal: "missing_permission", concern: "viewer", remedy: null, projectId: "project" }),
+  chosenProjectDecision: (_projects: unknown, action: string) =>
+    action === "propose_change" && !chosen.core
+      ? { refusal: null, concern: null, remedy: null, projectId: "project" }
+      : { refusal: "missing_permission", concern: "viewer", remedy: null, projectId: "project" },
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 
@@ -38,7 +46,9 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -50,8 +60,12 @@ function Where() {
 function show() {
   act(() => {
     root.render(
-      createElement(MemoryRouter, { initialEntries: ["/threads"] },
-        createElement(Routes, null,
+      createElement(
+        MemoryRouter,
+        { initialEntries: ["/threads"] },
+        createElement(
+          Routes,
+          null,
           createElement(Route, { path: "/threads", element: createElement(ThreadsHome) }),
           createElement(Route, { path: "*", element: createElement(Where) }),
         ),
@@ -62,7 +76,10 @@ function show() {
 
 it("becomes a new Thread's preparation in place, through the one entry New Thread uses (F108, F110)", () => {
   show();
-  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }), { inPlace: true });
+  expect(prepare).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }),
+    { inPlace: true },
+  );
 });
 
 it("in the read-only DMW core, says why nothing starts instead (F107)", () => {

@@ -43,7 +43,8 @@ export default function ThreadMemories({ projectId, threadId, revision, reviewed
   );
   const { state, reload, refresh } = useLoad(load);
   useEffect(() => onMemoriesChanged(refresh), [refresh]);
-  if (state.status === "failed") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  if (state.status === "failed")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   if (state.status !== "loaded") return null;
   const { keptHere, keptFromHere } = state.value;
   return (
@@ -52,15 +53,33 @@ export default function ThreadMemories({ projectId, threadId, revision, reviewed
         <section className="app-card space-y-2 p-3" aria-label={t("memories.inThread.keptHere")}>
           <h3 className="app-title text-sm font-semibold">{t("memories.inThread.keptHere")}</h3>
           <ul className="space-y-3">
-            {keptHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} underReview={memory.memoryId === reviewedHere} />)}
+            {keptHere.map((memory) => (
+              <MemoryRow
+                key={memory.memoryId}
+                projectId={projectId}
+                memory={memory}
+                onChanged={refresh}
+                underReview={memory.memoryId === reviewedHere}
+              />
+            ))}
           </ul>
         </section>
       )}
       {keptFromHere.length === 0 ? null : (
         <details className="app-card p-3">
-          <summary className="app-title cursor-pointer text-sm font-semibold">{t("memories.inThread.title", { count: keptFromHere.length })}</summary>
+          <summary className="app-title cursor-pointer text-sm font-semibold">
+            {t("memories.inThread.title", { count: keptFromHere.length })}
+          </summary>
           <ul className="mt-2 space-y-3">
-            {keptFromHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} underReview={deferredToItsThread(memory)} />)}
+            {keptFromHere.map((memory) => (
+              <MemoryRow
+                key={memory.memoryId}
+                projectId={projectId}
+                memory={memory}
+                onChanged={refresh}
+                underReview={deferredToItsThread(memory)}
+              />
+            ))}
           </ul>
         </details>
       )}

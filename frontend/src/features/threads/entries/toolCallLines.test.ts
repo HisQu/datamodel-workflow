@@ -13,12 +13,18 @@ describe("tool call lines", () => {
     expect(callLine(payload, "de-DE", de)).toBe("Fiktive Einträge gelesen");
   });
   it("uses recorded failure details before the summary", () => {
-    const { payload } = toolCall(1, { outcome: "tool_error", result_summary: { problem: { detail: "Fictional failure" } }, summary: { en: "Unused", de: "Unbenutzt" } });
+    const { payload } = toolCall(1, {
+      outcome: "tool_error",
+      result_summary: { problem: { detail: "Fictional failure" } },
+      summary: { en: "Unused", de: "Unbenutzt" },
+    });
     expect(callLine(payload, "en", en)).toBe("fictional_tool failed: Fictional failure");
     expect(callLine(payload, "de", de)).toBe("fictional_tool fehlgeschlagen: Fictional failure");
     // falls back to the outcome for absent or non-string failure details.
     for (const result_summary of [{}, { problem: { detail: 2 } }]) {
-      expect(callLine(toolCall(1, { outcome: "tool_error", result_summary }).payload, "en", en)).toBe("fictional_tool failed: tool_error");
+      expect(callLine(toolCall(1, { outcome: "tool_error", result_summary }).payload, "en", en)).toBe(
+        "fictional_tool failed: tool_error",
+      );
     }
   });
 });

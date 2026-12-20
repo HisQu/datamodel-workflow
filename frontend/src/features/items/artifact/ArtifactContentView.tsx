@@ -1,7 +1,13 @@
 import { useTranslation } from "react-i18next";
 import type { ArtifactContent } from "../../../api/content/authoring/processContentDecoders";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
-import { annotationSetOf, checklistRows, editorOf, glossaryRows, wordingsText } from "../../processAuthoring/artifacts/artifactTables";
+import {
+  annotationSetOf,
+  checklistRows,
+  editorOf,
+  glossaryRows,
+  wordingsText,
+} from "../../processAuthoring/artifacts/artifactTables";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import SourceView from "../../../ui/content/source/SourceView";
@@ -13,7 +19,13 @@ const CHECKLIST_COLUMNS = ["id", "requirement", "reference", "part_type", "label
 
 /** An artifact's content as people read it: Markdown rendered, known schemas as tables, an annotation set in the span view, an issue as its fields, a board with its cards, other JSON as stored. */
 /** `currentBoard`: the reference of a board shown at its current version, whose cards are the project's now; another version shows its stored declaration. */
-export default function ArtifactContentView({ artifact, currentBoard }: { artifact: ArtifactContent; currentBoard: string | null }) {
+export default function ArtifactContentView({
+  artifact,
+  currentBoard,
+}: {
+  artifact: ArtifactContent;
+  currentBoard: string | null;
+}) {
   const { t } = useTranslation();
   const editor = editorOf(artifact.media_type, artifact.schema);
   if (editor === "markdown" && typeof artifact.content === "string") {
@@ -24,7 +36,9 @@ export default function ArtifactContentView({ artifact, currentBoard }: { artifa
     return (
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <caption className="app-text-muted text-left">{t("authoring.artifactPage.terms", { count: glossary.length })}</caption>
+          <caption className="app-text-muted text-left">
+            {t("authoring.artifactPage.terms", { count: glossary.length })}
+          </caption>
           <thead>
             <tr className="app-text-muted text-left">
               <th className="px-1">{t("authoring.artifact.glossary.key")}</th>
@@ -55,18 +69,24 @@ export default function ArtifactContentView({ artifact, currentBoard }: { artifa
   }
   const issue = editor === "issue" ? modellingIssueOf(artifact.content) : null;
   if (issue !== null) return <IssueFields issue={issue} />;
-  const stored = <SourceView label={t("authoring.artifact.json")} language="json" value={readableJsonText(artifact.content)} />;
+  const stored = (
+    <SourceView label={t("authoring.artifact.json")} language="json" value={readableJsonText(artifact.content)} />
+  );
   if (editor === "board" && currentBoard !== null) return <WorkBoardView reference={currentBoard} stored={stored} />;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   if (checklist !== null) {
     return (
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <caption className="app-text-muted text-left">{t("authoring.artifactPage.items", { count: checklist.length })}</caption>
+          <caption className="app-text-muted text-left">
+            {t("authoring.artifactPage.items", { count: checklist.length })}
+          </caption>
           <thead>
             <tr className="app-text-muted text-left">
               {CHECKLIST_COLUMNS.map((column) => (
-                <th key={column} className="px-1">{t(`authoring.artifact.checklist.columns.${column}`)}</th>
+                <th key={column} className="px-1">
+                  {t(`authoring.artifact.checklist.columns.${column}`)}
+                </th>
               ))}
             </tr>
           </thead>

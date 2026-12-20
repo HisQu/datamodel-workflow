@@ -29,14 +29,28 @@ function readMergedUsage(projectId: string, itemId: string, signal: AbortSignal)
  * the content, readable; who or what made this version; the exact versions it was made
  * from, marked when a newer one exists; its versions, each with its diff; and what reads it.
  */
-export default function ArtifactDetails({ projectId, itemId, reference }: { projectId: string; itemId: string; reference: string }) {
+export default function ArtifactDetails({
+  projectId,
+  itemId,
+  reference,
+}: {
+  projectId: string;
+  itemId: string;
+  reference: string;
+}) {
   const { t } = useTranslation();
   const load = useCallback(
-    (signal: AbortSignal) => Promise.all([readAuthoredItem(reference, signal), readMergedUsage(projectId, itemId, signal), listProjectItems(projectId, null, signal)]),
+    (signal: AbortSignal) =>
+      Promise.all([
+        readAuthoredItem(reference, signal),
+        readMergedUsage(projectId, itemId, signal),
+        listProjectItems(projectId, null, signal),
+      ]),
     [projectId, itemId, reference],
   );
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.artifactPage.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("authoring.artifactPage.loading")} onRetry={reload} />;
   const [item, usage, main] = state.value;
   if (item.content?.kind !== "artifact") {
     return null;
@@ -48,14 +62,20 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
   return (
     <div className="space-y-4">
       <p className="text-xs">
-        <Chip tone={current ? "neutral" : "info"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</Chip>
+        <Chip tone={current ? "neutral" : "info"}>
+          {current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}
+        </Chip>
         {current || newest === undefined ? null : (
-          <WorkspaceLink route={appPaths.item(newest.reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.item(newest.reference)} className="app-link ml-2 underline">
+            {t("authoring.artifactPage.openCurrent")}
+          </WorkspaceLink>
         )}
       </p>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.content")}</h3>
-        <p className="app-text-muted text-xs">{artifact.media_type}, {artifact.schema}</p>
+        <p className="app-text-muted text-xs">
+          {artifact.media_type}, {artifact.schema}
+        </p>
         <ArtifactContentView artifact={artifact} currentBoard={current ? reference : null} />
       </section>
       <section className="app-card space-y-2 p-3">
@@ -76,21 +96,33 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
             const outdated = latest !== undefined && latest !== source && source.includes("@");
             return (
               <li key={source} className="flex flex-wrap items-center gap-2">
-                {source.includes("@") ? <ItemReferenceName reference={source} /> : <span className="font-mono text-xs">{source}</span>}
+                {source.includes("@") ? (
+                  <ItemReferenceName reference={source} />
+                ) : (
+                  <span className="font-mono text-xs">{source}</span>
+                )}
                 {outdated ? <Chip tone="info">{t("authoring.artifactPage.newerExists")}</Chip> : null}
                 {outdated ? <ItemReferenceName reference={latest} /> : null}
               </li>
             );
           })}
         </ul>
-        {artifact.derived_from.some((source) => latestByItem.get(itemIdOf(source)) !== source && source.includes("@")) ? <p className="app-help-text text-xs">{t("authoring.artifactPage.outdatedHint")}</p> : null}
+        {artifact.derived_from.some(
+          (source) => latestByItem.get(itemIdOf(source)) !== source && source.includes("@"),
+        ) ? (
+          <p className="app-help-text text-xs">{t("authoring.artifactPage.outdatedHint")}</p>
+        ) : null}
       </section>
       {usage === null ? null : <ArtifactVersions versions={usage.versions} shown={reference} />}
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.readBy")}</h3>
-        {usage === null || usage.readBy.length === 0 ? <EmptyState>{t("authoring.artifactPage.readByNone")}</EmptyState> : null}
+        {usage === null || usage.readBy.length === 0 ? (
+          <EmptyState>{t("authoring.artifactPage.readByNone")}</EmptyState>
+        ) : null}
         <ul className="space-y-1 text-sm">
-          {usage?.readBy.map((reader) => <ReaderLine key={`${reader.reference} ${reader.readKind}`} reader={reader} />)}
+          {usage?.readBy.map((reader) => (
+            <ReaderLine key={`${reader.reference} ${reader.readKind}`} reader={reader} />
+          ))}
         </ul>
       </section>
     </div>
@@ -103,10 +135,14 @@ function ReaderLine({ reader }: { reader: ItemReader }) {
   return (
     <li className="flex flex-wrap items-center gap-2">
       <Chip>{itemKindText(reader.kind, t)}</Chip>
-      <WorkspaceLink route={path} className="app-link underline">{reader.name}</WorkspaceLink>
+      <WorkspaceLink route={path} className="app-link underline">
+        {reader.name}
+      </WorkspaceLink>
       <span className="app-text-muted text-xs">
         {t(`authoring.artifactPage.reads.${reader.readKind}`)}
-        {reader.readKind === "selector" || reader.readKind === "bundled" ? `, ${reader.selectedVersion === null ? t("authoring.artifactPage.floating") : t("authoring.artifactPage.pinned")}` : ""}
+        {reader.readKind === "selector" || reader.readKind === "bundled"
+          ? `, ${reader.selectedVersion === null ? t("authoring.artifactPage.floating") : t("authoring.artifactPage.pinned")}`
+          : ""}
       </span>
       {reader.via === null ? null : (
         <span className="text-xs">

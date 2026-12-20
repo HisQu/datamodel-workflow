@@ -16,7 +16,13 @@ it("opens a plain click where its page goes, and a Ctrl or middle click in a new
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement("div", { onClickCapture: handler, onAuxClickCapture: handler }, createElement(WorkspaceLink, { route: "/items/result@v1", placement: "beside", children: "Open result" })));
+    root.render(
+      createElement(
+        "div",
+        { onClickCapture: handler, onAuxClickCapture: handler },
+        createElement(WorkspaceLink, { route: "/items/result@v1", placement: "beside", children: "Open result" }),
+      ),
+    );
     await Promise.resolve();
   });
   const link = host.querySelector("a");
@@ -28,7 +34,12 @@ it("opens a plain click where its page goes, and a Ctrl or middle click in a new
     await Promise.resolve();
   });
   expect(open.mock.calls).toEqual([["/items/result@v1", { placement: "beside" }]]);
-  expect(placed.mock.calls).toEqual([["/items/result@v1", "newTab"], ["/items/result@v1", "newTab"]]);
-  act(() => { root.unmount(); });
+  expect(placed.mock.calls).toEqual([
+    ["/items/result@v1", "newTab"],
+    ["/items/result@v1", "newTab"],
+  ]);
+  act(() => {
+    root.unmount();
+  });
   host.remove();
 });

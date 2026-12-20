@@ -153,10 +153,12 @@ export function useCorpusSearch(
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
   const hostedCorpora = hosted !== undefined;
-  const corpora = useLoad(useCallback(
-    (signal: AbortSignal) => (hostedCorpora ? Promise.resolve(NO_CORPORA) : listCorpora(projectId, signal)),
-    [projectId, hostedCorpora],
-  )).state;
+  const corpora = useLoad(
+    useCallback(
+      (signal: AbortSignal) => (hostedCorpora ? Promise.resolve(NO_CORPORA) : listCorpora(projectId, signal)),
+      [projectId, hostedCorpora],
+    ),
+  ).state;
   const corpusList = hosted?.list ?? (corpora.status === "loaded" ? corpora.value : NO_CORPORA);
   // By its text, so a host that builds the same version anew each render doesn't search again.
   const versionKey = version === undefined ? null : formatCollectionVersionRef(version);
@@ -170,7 +172,8 @@ export function useCorpusSearch(
   const offset = earlier.length;
   const earlierVersions = earlierPages.versions;
   const searchedCorpora = corpusList.filter((corpus) =>
-    versionKey === null ? !excluded.has(corpus.corpusId) : corpus.corpusId === version?.collectionId);
+    versionKey === null ? !excluded.has(corpus.corpusId) : corpus.corpusId === version?.collectionId,
+  );
   // The field's `/clear` (Simeon's command): the server reads it and answers `cleared`; the search
   // then clears its own settings, only while the field still says what was searched, never over
   // newer typing. Set after each render, so the answer reaches the latest field and filters.
@@ -182,7 +185,16 @@ export function useCorpusSearch(
         ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal)
         : null;
       if (named !== null) return { kind: "named", named };
-      const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, scoring: filters.scoring, unit: filters.unit, offset, limit: HITS_PER_STEP };
+      const request = {
+        query: searched,
+        scope,
+        searchIn: filters.searchIn,
+        attached: filters.attached,
+        scoring: filters.scoring,
+        unit: filters.unit,
+        offset,
+        limit: HITS_PER_STEP,
+      };
       const result = await searchCorpora(projectId, request, signal);
       // A later page over other corpus versions than the first (an import meanwhile) starts the list again.
       if (offset > 0 && versionsOf(result) !== earlierVersions) {
@@ -200,7 +212,8 @@ export function useCorpusSearch(
   const shownPage = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result : null;
   // The server says where the next page starts, within what a search may list.
   const hasMore = shownPage?.nextOffset != null;
-  const indexPreparing = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
+  const indexPreparing =
+    results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
   // Nobody waits on a request for the index (SG-8): the search asks again, keeping what it
   // shows, until the server has prepared it.
   useRefreshWhileVisible(refresh, indexPreparing ? PREPARING_RETRY_MS : null);
@@ -222,16 +235,27 @@ export function useCorpusSearch(
     if (typed === searched && results.status !== "loading") activateFirst();
     else enterPressedFor.current = typed;
   };
-  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); enterPressedFor.current = null; };
-  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); };
+  const changeQuery = (next: string) => {
+    (hostedQuery?.onChange ?? setOwnQuery)(next);
+    enterPressedFor.current = null;
+  };
+  const changeFilters = (next: SearchFilters) => {
+    (hostedFilters?.onChange ?? setOwnFilters)(next);
+  };
   useEffect(() => {
     clearAnswered.current = (cleared) => {
-      if (query.trim() === cleared) { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); }
+      if (query.trim() === cleared) {
+        changeFilters(NO_SEARCH_FILTERS);
+        changeQuery("");
+      }
     };
   });
-  const fuzzy: FuzzySupport = engine.status !== "loaded"
-    ? "unknown"
-    : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
+  const fuzzy: FuzzySupport =
+    engine.status !== "loaded"
+      ? "unknown"
+      : engine.value.features.includes(FUZZY_FEATURE)
+        ? "available"
+        : "unavailable";
   return {
     query,
     changeQuery,
@@ -253,7 +277,11 @@ export function useCorpusSearch(
     showMore: () => {
       if (rows === null || shownPage === null) return;
       const hits = rows.flatMap((row) => (row.hit === null ? [] : [row.hit]));
-      setEarlierPages({ search: searchIdentity, versions: offset === 0 ? versionsOf(shownPage) : earlierVersions, hits });
+      setEarlierPages({
+        search: searchIdentity,
+        versions: offset === 0 ? versionsOf(shownPage) : earlierVersions,
+        hits,
+      });
     },
     reload,
   };

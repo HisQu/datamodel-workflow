@@ -1,4 +1,10 @@
-import type { PlanEntry, ThreadEntry, ToolCallSnapshot, TurnProgressMessage, TurnSnapshotMessage } from "../../../api/threads/liveMessages";
+import type {
+  PlanEntry,
+  ThreadEntry,
+  ToolCallSnapshot,
+  TurnProgressMessage,
+  TurnSnapshotMessage,
+} from "../../../api/threads/liveMessages";
 
 /**
  * What a running turn has done so far (threads.md T-15): the agent's text, its tool calls
@@ -47,7 +53,11 @@ export function withTurnSnapshot(progress: TurnProgressMap, snapshot: TurnSnapsh
  * The views of the turns still open, by module C's word or the log's: a view goes once its turn's
  * result entry arrives (`finished`), or once the state no longer names it open (`open`, when given).
  */
-export function retiredTurns(progress: TurnProgressMap, finished: ReadonlySet<string>, open: ReadonlySet<string> | null = null): TurnProgressMap {
+export function retiredTurns(
+  progress: TurnProgressMap,
+  finished: ReadonlySet<string>,
+  open: ReadonlySet<string> | null = null,
+): TurnProgressMap {
   const kept = [...progress].filter(([turnId]) => !finished.has(turnId) && (open === null || open.has(turnId)));
   return kept.length === progress.size ? progress : new Map(kept);
 }
@@ -55,11 +65,18 @@ export function retiredTurns(progress: TurnProgressMap, finished: ReadonlySet<st
 /** The turns whose result entries are among `entries`. */
 export function finishedTurns(entries: readonly ThreadEntry[]): ReadonlySet<string> {
   return new Set(
-    entries.flatMap((entry) => (entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished" ? [entry.payload.turn_id] : [])),
+    entries.flatMap((entry) =>
+      entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished"
+        ? [entry.payload.turn_id]
+        : [],
+    ),
   );
 }
 
-export function applyTurnSnapshot(current: TurnProgressView | null, snapshot: TurnSnapshotMessage): TurnProgressView | null {
+export function applyTurnSnapshot(
+  current: TurnProgressView | null,
+  snapshot: TurnSnapshotMessage,
+): TurnProgressView | null {
   if (current !== null && current.turnId === snapshot.turn_id && current.sequence >= snapshot.progress_sequence) {
     return current;
   }
@@ -69,14 +86,22 @@ export function applyTurnSnapshot(current: TurnProgressView | null, snapshot: Tu
     messages: snapshot.messages,
     toolCalls: snapshot.tool_calls,
     plan: current?.turnId === snapshot.turn_id ? current.plan : [],
-    work: snapshot.work === undefined || snapshot.work === null ? null : { done: snapshot.work.done, total: snapshot.work.total },
-    modelBytes: snapshot.model_download == null || snapshot.model_download.finished ? null : snapshot.model_download.received_bytes,
+    work:
+      snapshot.work === undefined || snapshot.work === null
+        ? null
+        : { done: snapshot.work.done, total: snapshot.work.total },
+    modelBytes:
+      snapshot.model_download == null || snapshot.model_download.finished
+        ? null
+        : snapshot.model_download.received_bytes,
   };
 }
 
 export function applyTurnProgress(current: TurnProgressView | null, progress: TurnProgressMessage): TurnProgressView {
   const base: TurnProgressView =
-    current?.turnId === progress.turn_id ? current : { turnId: progress.turn_id, sequence: 0, messages: [], toolCalls: [], plan: [], work: null, modelBytes: null };
+    current?.turnId === progress.turn_id
+      ? current
+      : { turnId: progress.turn_id, sequence: 0, messages: [], toolCalls: [], plan: [], work: null, modelBytes: null };
   if (progress.progress_sequence <= base.sequence) {
     return base;
   }
@@ -102,7 +127,9 @@ export function applyTurnProgress(current: TurnProgressView | null, progress: Tu
           status: event.status,
         };
         const known = toolCalls.some((call) => call.tool_call_id === event.tool_call_id);
-        toolCalls = known ? toolCalls.map((call) => (call.tool_call_id === event.tool_call_id ? snapshot : call)) : [...toolCalls, snapshot];
+        toolCalls = known
+          ? toolCalls.map((call) => (call.tool_call_id === event.tool_call_id ? snapshot : call))
+          : [...toolCalls, snapshot];
         break;
       }
       case "plan":

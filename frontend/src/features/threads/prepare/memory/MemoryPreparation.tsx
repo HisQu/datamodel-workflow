@@ -24,9 +24,12 @@ export default function MemoryPreparation({ intent, requestKey, onStarted }: Pre
   const shipped = useShippedWorkflow(intent.projectId, "keep_memory");
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
-  const title = t("threads.prepare.memory.threadTitle", { title: suggestedMemoryTitle(intent.passages[0]?.quote ?? "") });
+  const title = t("threads.prepare.memory.threadTitle", {
+    title: suggestedMemoryTitle(intent.passages[0]?.quote ?? ""),
+  });
 
-  if (shipped.state.status !== "loaded") return <LoadStatus state={shipped.state} loadingLabel={t("common.loading")} onRetry={shipped.reload} />;
+  if (shipped.state.status !== "loaded")
+    return <LoadStatus state={shipped.state} loadingLabel={t("common.loading")} onRetry={shipped.reload} />;
   const { workflow, contentVersion } = shipped.state.value;
   const start = () => {
     if (workflow === null) return;
@@ -47,8 +50,16 @@ export default function MemoryPreparation({ intent, requestKey, onStarted }: Pre
   return (
     <div className="space-y-4">
       <p className={FORM_HELP_TEXT_CLASS}>{t("memories.keep.explanation")}</p>
-      <PassageList passages={intent.passages.map((passage) => ({ key: `${passage.entry}:${String(passage.occurrence)}:${passage.quote}`, quote: passage.quote, entry: parseThreadEntryRef(passage.entry)?.number ?? passage.entry }))} />
-      {intent.skipped === 0 ? null : <p className="app-status-text-warning text-xs">{t("memories.keep.skipped", { count: intent.skipped })}</p>}
+      <PassageList
+        passages={intent.passages.map((passage) => ({
+          key: `${passage.entry}:${String(passage.occurrence)}:${passage.quote}`,
+          quote: passage.quote,
+          entry: parseThreadEntryRef(passage.entry)?.number ?? passage.entry,
+        }))}
+      />
+      {intent.skipped === 0 ? null : (
+        <p className="app-status-text-warning text-xs">{t("memories.keep.skipped", { count: intent.skipped })}</p>
+      )}
       {workflow === null ? (
         <StatusMessage tone="warning" title={t("threads.prepare.memory.noWorkflowTitle")}>
           <p>{t("threads.prepare.memory.noWorkflowBody")}</p>
@@ -58,7 +69,12 @@ export default function MemoryPreparation({ intent, requestKey, onStarted }: Pre
       )}
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || workflow === null || intent.passages.length === 0}>
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={start}
+          disabled={starting || workflow === null || intent.passages.length === 0}
+        >
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

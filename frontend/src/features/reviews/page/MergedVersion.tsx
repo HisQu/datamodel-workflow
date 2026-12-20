@@ -30,11 +30,27 @@ function changedModules(review: Review): readonly MergedModule[] {
   const imported = new Map(review.moduleUpdates.map((update) => [update.module, update]));
   const edited = review.items.flatMap((item): MergedModule[] =>
     item.kind === "ontology_module" && item.newReference !== null
-      ? [{ module: item.itemId, name: item.name, before: item.oldReference, version: item.newReference, release: imported.get(item.itemId)?.newRelease ?? null }]
+      ? [
+          {
+            module: item.itemId,
+            name: item.name,
+            before: item.oldReference,
+            version: item.newReference,
+            release: imported.get(item.itemId)?.newRelease ?? null,
+          },
+        ]
       : [],
   );
   const edits = new Set(edited.map((module) => module.module));
-  const pinned = review.moduleUpdates.filter((update) => !edits.has(update.module)).map((update) => ({ module: update.module, name: update.name, before: null, version: update.itemVersion, release: update.newRelease }));
+  const pinned = review.moduleUpdates
+    .filter((update) => !edits.has(update.module))
+    .map((update) => ({
+      module: update.module,
+      name: update.name,
+      before: null,
+      version: update.itemVersion,
+      release: update.newRelease,
+    }));
   return [...edited, ...pinned];
 }
 
@@ -50,7 +66,8 @@ export function MergedChangeSet({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const merge = state.value.changeSet.state === "merged" ? state.value.changeSet.merge : null;
   return merge === null ? null : <MergedVersion review={state.value} mergeCommit={merge.mergeCommit} />;
 }
@@ -60,14 +77,29 @@ export default function MergedVersion({ review, mergeCommit }: { review: Review;
   const projectId = review.changeSet.projectId;
   const content = useContentVersionName(projectId, mergeCommit);
   const modules = changedModules(review);
-  const labels = useVersionLabels(projectId, { itemVersions: modules.flatMap((module) => [module.before, module.version].filter((reference) => reference !== null)), collectionVersions: [] });
+  const labels = useVersionLabels(projectId, {
+    itemVersions: modules.flatMap((module) =>
+      [module.before, module.version].filter((reference) => reference !== null),
+    ),
+    collectionVersions: [],
+  });
   const termNames = useReviewTermNames(review);
   const check = review.conflictCheck;
-  const redo = check === null ? [] : conflictRows(check.findings.filter((finding) => finding.kind === "derived_source_changed"), check.dependents);
+  const redo =
+    check === null
+      ? []
+      : conflictRows(
+          check.findings.filter((finding) => finding.kind === "derived_source_changed"),
+          check.dependents,
+        );
   return (
     <Section
       title={t("reviews.merged.version", { version: content.name })}
-      actions={<WorkspaceLink route={appPaths.ontologyVersionOverview(mergeCommit)} className="app-link text-sm underline">{t("reviews.merged.open")}</WorkspaceLink>}
+      actions={
+        <WorkspaceLink route={appPaths.ontologyVersionOverview(mergeCommit)} className="app-link text-sm underline">
+          {t("reviews.merged.open")}
+        </WorkspaceLink>
+      }
       className="text-sm"
     >
       {modules.length === 0 ? null : (
@@ -78,14 +110,24 @@ export default function MergedVersion({ review, mergeCommit }: { review: Review;
             const after = labelOf(labels, module.version);
             const before = labelOf(labels, module.before)?.version;
             const version = after?.version ?? t("versions.unlabelled");
-            const why = after === null || after.reasons.length === 0 ? null : reasonsText(t, after.reasons, i18n.resolvedLanguage);
+            const why =
+              after === null || after.reasons.length === 0
+                ? null
+                : reasonsText(t, after.reasons, i18n.resolvedLanguage);
             return (
               <li key={module.module} className="[overflow-wrap:anywhere]">
                 <span className="font-medium">{module.name}</span>
                 {": "}
-                {before === undefined ? t("reviews.merged.moduleVersion", { version }) : t("reviews.merged.moduleStep", { before, after: version })}
+                {before === undefined
+                  ? t("reviews.merged.moduleVersion", { version })
+                  : t("reviews.merged.moduleStep", { before, after: version })}
                 {why === null ? null : ` · ${why}`}
-                {module.release === null ? null : <span className="app-text-muted"> · {t("ontologyViewer.overview.release", { release: module.release })}</span>}
+                {module.release === null ? null : (
+                  <span className="app-text-muted">
+                    {" "}
+                    · {t("ontologyViewer.overview.release", { release: module.release })}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -100,7 +142,13 @@ export default function MergedVersion({ review, mergeCommit }: { review: Review;
           <ul className="space-y-1">
             {redo.map((row, index) => (
               <ConflictRowView
-                key={row.kind === "item_relies_on" ? row.item.itemId : row.kind === "dependent_relies_on" ? row.identifier : `single-${String(index)}`}
+                key={
+                  row.kind === "item_relies_on"
+                    ? row.item.itemId
+                    : row.kind === "dependent_relies_on"
+                      ? row.identifier
+                      : `single-${String(index)}`
+                }
                 row={row}
                 labels={termNames}
                 changedItemIds={NO_ITEMS}

@@ -1,6 +1,10 @@
 import type { TFunction } from "i18next";
 import type { PlaceholderSource, Selector } from "../../../api/content/authoring/selectorDecoders";
-import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import type {
+  AgentStepDefinition,
+  HumanStepDefinition,
+  ToolStepDefinition,
+} from "../../../api/content/authoring/stepDecoders";
 import type { OutputPartReference, ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { builtInToolName, targetKey } from "../../../api/content/processDefinitions";
 import { selectorTargets } from "../../../api/content/processItemsApi";
@@ -85,7 +89,12 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
       return [line("does", node.description)];
     case "artifact":
       return [
-        line("madeBy", node.producedBy === "declared" && node.producer !== null ? t("workflows.node.builtBy", { workflow: node.producer.name }) : (nodeText(node, null, t).fact ?? "")),
+        line(
+          "madeBy",
+          node.producedBy === "declared" && node.producer !== null
+            ? t("workflows.node.builtBy", { workflow: node.producer.name })
+            : (nodeText(node, null, t).fact ?? ""),
+        ),
         line("version", shortReference("version", node.artifact.reference)),
       ];
     case "selection":
@@ -93,7 +102,10 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
     case "terms":
       return termsLines(node, t);
     case "item":
-      return [line("reads", t("workflows.details.whole")), line("version", shortReference("version", node.item.reference))];
+      return [
+        line("reads", t("workflows.details.whole")),
+        line("version", shortReference("version", node.item.reference)),
+      ];
   }
 }
 
@@ -111,7 +123,15 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         ...head,
         {
           key: "prompt",
-          values: [{ text: t("workflows.details.openPrompt"), link: appPaths.item(definition.prompt), ...(context.promptSections === null ? {} : { note: t("workflows.details.sections", { count: context.promptSections }) }) }],
+          values: [
+            {
+              text: t("workflows.details.openPrompt"),
+              link: appPaths.item(definition.prompt),
+              ...(context.promptSections === null
+                ? {}
+                : { note: t("workflows.details.sections", { count: context.promptSections }) }),
+            },
+          ],
         },
         { key: "reads", values: readValues(definition.placeholders, node.bindings, context, t) },
         { key: "gives", values: [{ text: agentGives(definition, t) }] },
@@ -126,7 +146,14 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
           ],
         },
         // Each skill by its name, linking to its version: with no Library, the Workflow view is where it is reached (F36).
-        { key: "skills", values: definition.skills.map((use) => ({ text: itemKindText("skill", t), item: use.skill, note: t(`workflows.details.skillUse.${use.use}`) })) },
+        {
+          key: "skills",
+          values: definition.skills.map((use) => ({
+            text: itemKindText("skill", t),
+            item: use.skill,
+            note: t(`workflows.details.skillUse.${use.use}`),
+          })),
+        },
         starts,
       ];
     case "tool":
@@ -135,7 +162,13 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         // A project tool by its name, to open it; a built-in one in words, with no page to open (Johannes, 3 Dec 11:07:
         // "weird that i can'T see which tools we use").
         { key: "tool", values: [toolValue(definition.tool, node, t)] },
-        { key: "reads", values: [...readValues(definition.inputs, node.bindings, context, t), ...slotValues(definition, node.bindings, context, t)] },
+        {
+          key: "reads",
+          values: [
+            ...readValues(definition.inputs, node.bindings, context, t),
+            ...slotValues(definition, node.bindings, context, t),
+          ],
+        },
         { key: "gives", values: toolGives(definition, node, t) },
         starts,
       ];
@@ -154,40 +187,76 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
 }
 
 /** Each placeholder or tool input: the source it reads and how. */
-function readValues(sources: Readonly<Record<string, PlaceholderSource>>, bindings: Readonly<Record<string, OutputPartReference>>, context: DetailContext, t: TFunction): DetailValue[] {
+function readValues(
+  sources: Readonly<Record<string, PlaceholderSource>>,
+  bindings: Readonly<Record<string, OutputPartReference>>,
+  context: DetailContext,
+  t: TFunction,
+): DetailValue[] {
   return Object.entries(sources).map(([name, source]) => {
     if (source.source === "input") {
       return inputValue(name, bindings[source.input], context, t);
     }
     const read = selectorRead(source.selector, context, t);
-    return { text: read.showName ? `${name}: ${read.what}` : read.what, ...(read.note === "" ? {} : { note: read.note }) };
+    return {
+      text: read.showName ? `${name}: ${read.what}` : read.what,
+      ...(read.note === "" ? {} : { note: read.note }),
+    };
   });
 }
 
 /** Slots no placeholder names: a person's inputs, a tool's slots. */
-function slotValues(definition: HumanStepDefinition | ToolStepDefinition, bindings: Readonly<Record<string, OutputPartReference>>, context: DetailContext, t: TFunction): DetailValue[] {
+function slotValues(
+  definition: HumanStepDefinition | ToolStepDefinition,
+  bindings: Readonly<Record<string, OutputPartReference>>,
+  context: DetailContext,
+  t: TFunction,
+): DetailValue[] {
   const slots = definition.kind === "human" ? definition.inputs : definition.input_slots;
-  const named = new Set(definition.kind === "tool" ? Object.values(definition.inputs).flatMap((source) => (source.source === "input" ? [source.input] : [])) : []);
+  const named = new Set(
+    definition.kind === "tool"
+      ? Object.values(definition.inputs).flatMap((source) => (source.source === "input" ? [source.input] : []))
+      : [],
+  );
   return Object.entries(slots)
     .filter(([slot]) => !named.has(slot))
-    .map(([slot, input]) => ({ ...inputValue(slot, bindings[slot], context, t), note: t(input.required ? "workflows.node.port.required" : "workflows.node.port.optional") }));
+    .map(([slot, input]) => ({
+      ...inputValue(slot, bindings[slot], context, t),
+      note: t(input.required ? "workflows.node.port.required" : "workflows.node.port.optional"),
+    }));
 }
 
-function inputValue(name: string, binding: OutputPartReference | undefined, context: DetailContext, t: TFunction): DetailValue {
+function inputValue(
+  name: string,
+  binding: OutputPartReference | undefined,
+  context: DetailContext,
+  t: TFunction,
+): DetailValue {
   if (binding === undefined) {
     return { text: `${name}: ${t("workflows.details.unbound")}` };
   }
   const number = context.numberOf(binding.fromStep);
-  return { text: `${name}: ${t("workflows.details.fromStep", { step: number ?? binding.fromStep, part: binding.part.replaceAll("_", " ") })}` };
+  return {
+    text: `${name}: ${t("workflows.details.fromStep", { step: number ?? binding.fromStep, part: binding.part.replaceAll("_", " ") })}`,
+  };
 }
 
 /** What a selector reads and how; the entry being worked on needs no placeholder name. */
-function selectorRead(selector: Selector, context: DetailContext, t: TFunction): { readonly what: string; readonly note: string; readonly showName: boolean } {
-  const nameOf = (key: string) => context.catalogue.artifacts.get(key)?.name ?? context.catalogue.namedItems.get(key)?.name ?? null;
+function selectorRead(
+  selector: Selector,
+  context: DetailContext,
+  t: TFunction,
+): { readonly what: string; readonly note: string; readonly showName: boolean } {
+  const nameOf = (key: string) =>
+    context.catalogue.artifacts.get(key)?.name ?? context.catalogue.namedItems.get(key)?.name ?? null;
   const named = selectorTargets(selector).map((target) => nameOf(targetKey(target)) ?? targetKey(target));
   switch (selector.kind) {
     case "subject_text":
-      return { what: t("workflows.details.entry"), note: t(`workflows.details.render.${selector.render}`), showName: false };
+      return {
+        what: t("workflows.details.entry"),
+        note: t(`workflows.details.render.${selector.render}`),
+        showName: false,
+      };
     case "label_list":
       return {
         what: named[0] ?? t("workflows.node.selectors.label_list"),
@@ -197,11 +266,28 @@ function selectorRead(selector: Selector, context: DetailContext, t: TFunction):
     case "item":
       return { what: named[0] ?? "", note: t("workflows.details.whole"), showName: true };
     case "competency_questions":
-      return { what: t("workflows.node.selectors.competency_questions"), note: [selector.tags.length === 0 ? null : selector.tags.join(", "), sparqlNote([selector], t)].filter((part) => part !== null).join(", "), showName: true };
+      return {
+        what: t("workflows.node.selectors.competency_questions"),
+        note: [selector.tags.length === 0 ? null : selector.tags.join(", "), sparqlNote([selector], t)]
+          .filter((part) => part !== null)
+          .join(", "),
+        showName: true,
+      };
     case "ontology_terms":
-      return { what: t("workflows.node.kinds.terms"), note: [t(`workflows.details.termFilter.${selector.filter}`), t(`workflows.node.facts.termRender.${selector.render}`)].join(", "), showName: true };
+      return {
+        what: t("workflows.node.kinds.terms"),
+        note: [
+          t(`workflows.details.termFilter.${selector.filter}`),
+          t(`workflows.node.facts.termRender.${selector.render}`),
+        ].join(", "),
+        showName: true,
+      };
     case "few_shot_examples":
-      return { what: t("workflows.node.selectors.few_shot_examples"), note: t("workflows.node.facts.fewShot", { count: selector.maximum_examples }), showName: true };
+      return {
+        what: t("workflows.node.selectors.few_shot_examples"),
+        note: t("workflows.node.facts.fewShot", { count: selector.maximum_examples }),
+        showName: true,
+      };
     case "earlier_results":
       return { what: t("workflows.details.earlierResults"), note: "", showName: true };
     case "source_scope":
@@ -209,24 +295,37 @@ function selectorRead(selector: Selector, context: DetailContext, t: TFunction):
     case "source_version":
       return { what: t("workflows.context.names.source_version"), note: selector.paths.join(", "), showName: true };
     case "accepted_instance_data":
-      return { what: t("workflows.context.names.accepted_instance_data"), note: selector.version === 2 ? t("workflows.context.names.subject") : "", showName: true };
+      return {
+        what: t("workflows.context.names.accepted_instance_data"),
+        note: selector.version === 2 ? t("workflows.context.names.subject") : "",
+        showName: true,
+      };
     case "reference_vocabularies":
       return { what: t("workflows.context.names.reference_vocabularies"), note: "", showName: true };
     case "derived_records":
       return { what: t("workflows.context.names.derived_records"), note: selector.record_kind, showName: true };
     case "corpus_documents":
-      return { what: t("workflows.context.names.corpus_documents"), note: (selector.segments ?? []).join(", "), showName: true };
+      return {
+        what: t("workflows.context.names.corpus_documents"),
+        note: (selector.segments ?? []).join(", "),
+        showName: true,
+      };
   }
 }
 
 function agentGives(definition: AgentStepDefinition, t: TFunction): string {
   const output = definition.output;
-  const need = t(output.kind !== "text" && output.required ? "workflows.node.port.required" : "workflows.node.port.optional");
+  const need = t(
+    output.kind !== "text" && output.required ? "workflows.node.port.required" : "workflows.node.port.optional",
+  );
   switch (output.kind) {
     case "annotations":
       return t(`workflows.details.givesAnnotations.${output.destination}`, { need });
     case "change_set":
-      return t("workflows.details.givesChangeSet", { need, kinds: output.allowed_item_kinds.map((kind) => itemKindText(kind, t)).join(", ") });
+      return t("workflows.details.givesChangeSet", {
+        need,
+        kinds: output.allowed_item_kinds.map((kind) => itemKindText(kind, t)).join(", "),
+      });
     case "instance_data":
       return t("workflows.details.givesInstanceData", { need });
     case "text":
@@ -239,7 +338,9 @@ function agentRun(definition: AgentStepDefinition, t: TFunction): string {
   const needs = definition.requirements.map((requirement) =>
     "at_least" in requirement && requirement.capability === "context_tokens"
       ? t("workflows.details.contextWindow", { count: requirement.at_least })
-      : t(`workflows.details.capabilities.${requirement.capability}`, { defaultValue: requirement.capability.replaceAll("_", " ") }),
+      : t(`workflows.details.capabilities.${requirement.capability}`, {
+          defaultValue: requirement.capability.replaceAll("_", " "),
+        }),
   );
   const maximum = definition.context_compaction.parameters["maximum_input_tokens"];
   const order = definition.context_compaction.parameters["reduce_in_order"];
@@ -263,22 +364,49 @@ function toolValue(tool: string, node: StepGraphNode, t: TFunction): DetailValue
 
 function toolGives(definition: ToolStepDefinition, node: StepGraphNode, t: TFunction): DetailValue[] {
   const outputs = Object.keys(node.tool?.outputs ?? {}).map((name) => ({ text: name.replaceAll("_", " ") }));
-  const proposed = definition.propose === null ? [] : [{ text: t("workflows.details.proposes", { name: "name" in definition.propose.as ? definition.propose.as.name : t("workflows.details.corpus") }) }];
+  const proposed =
+    definition.propose === null
+      ? []
+      : [
+          {
+            text: t("workflows.details.proposes", {
+              name: "name" in definition.propose.as ? definition.propose.as.name : t("workflows.details.corpus"),
+            }),
+          },
+        ];
   return [...outputs, ...proposed];
 }
 
 /** "Automatically, after step 1. Step version 9a7d4b6, prompt bd3234c." */
 function startsLine(node: StepGraphNode, context: DetailContext, t: TFunction): DetailLine {
-  const previous = context.previousStep === null ? null : (context.numberOf(context.previousStep) ?? context.previousStep);
+  const previous =
+    context.previousStep === null ? null : (context.numberOf(context.previousStep) ?? context.previousStep);
   const start = t(`workflows.details.start.${node.start}`);
   const definition = node.step?.definition;
-  const versions = [t("workflows.details.stepVersion", { version: shortReference("version", node.reference) }), definition?.kind === "agent" ? t("workflows.details.promptVersion", { version: shortReference("version", definition.prompt) }) : null].filter((part) => part !== null).join(", ");
-  return { key: "starts", values: [{ text: previous === null ? start : t("workflows.details.after", { start, step: previous }), note: versions }] };
+  const versions = [
+    t("workflows.details.stepVersion", { version: shortReference("version", node.reference) }),
+    definition?.kind === "agent"
+      ? t("workflows.details.promptVersion", { version: shortReference("version", definition.prompt) })
+      : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+  return {
+    key: "starts",
+    values: [
+      { text: previous === null ? start : t("workflows.details.after", { start, step: previous }), note: versions },
+    ],
+  };
 }
 
 function selectionLines(node: SelectionGraphNode, t: TFunction): DetailLine[] {
   const fact = nodeText(node, null, t).fact ?? "";
-  return [line("holds", fact), ...(node.item === null ? [line("from", t("workflows.details.wholeContentVersion"))] : [line("version", shortReference("version", node.item.reference))])];
+  return [
+    line("holds", fact),
+    ...(node.item === null
+      ? [line("from", t("workflows.details.wholeContentVersion"))]
+      : [line("version", shortReference("version", node.item.reference))]),
+  ];
 }
 
 function termsLines(node: TermsGraphNode, t: TFunction): DetailLine[] {
@@ -286,12 +414,20 @@ function termsLines(node: TermsGraphNode, t: TFunction): DetailLine[] {
   return [
     line("holds", node.selector.term_kinds.map((kind) => t(`workflows.node.termKinds.${kind}`)).join(", ")),
     line("from", node.modules.length === 0 ? t("workflows.details.wholeDataModel") : node.modules.join(", ")),
-    line("reads", [t(`workflows.details.termFilter.${selector.filter}`), t(`workflows.node.facts.termRender.${selector.render}`)].join(", ")),
+    line(
+      "reads",
+      [
+        t(`workflows.details.termFilter.${selector.filter}`),
+        t(`workflows.node.facts.termRender.${selector.render}`),
+      ].join(", "),
+    ),
     {
       key: "with",
       values: [
         ...selector.annotation_properties.map((iri) => ({ text: propertyName(iri), note: iri })),
-        ...(node.propertiesFrom === null ? [] : [{ text: t("workflows.node.facts.termPropertiesFrom", { item: node.propertiesFrom }) }]),
+        ...(node.propertiesFrom === null
+          ? []
+          : [{ text: t("workflows.node.facts.termPropertiesFrom", { item: node.propertiesFrom }) }]),
       ],
     },
   ];
@@ -305,11 +441,14 @@ function line(key: DetailKey, text: string): DetailLine {
 function axesLine(axes: PlacementAxes | null, t: TFunction): DetailLine {
   if (axes === null) return { key: "kind", values: [] };
   const person = { text: t(axes.needsPerson ? "workflows.axes.needsPerson" : "workflows.axes.inputsCovered") };
-  const llm = axes.usesLlm === null ? [] : [{ text: t(axes.usesLlm ? "workflows.axes.withLlm" : "workflows.axes.withoutLlm") }];
+  const llm =
+    axes.usesLlm === null ? [] : [{ text: t(axes.usesLlm ? "workflows.axes.withLlm" : "workflows.axes.withoutLlm") }];
   return { key: "kind", values: [person, ...llm] };
 }
 
 /** "text, tools and a 32,000-token context". */
 function listText(parts: readonly string[], t: TFunction): string {
-  return parts.length <= 1 ? (parts[0] ?? "") : t("workflows.details.list", { first: parts.slice(0, -1).join(", "), last: parts.at(-1) ?? "" });
+  return parts.length <= 1
+    ? (parts[0] ?? "")
+    : t("workflows.details.list", { first: parts.slice(0, -1).join(", "), last: parts.at(-1) ?? "" });
 }

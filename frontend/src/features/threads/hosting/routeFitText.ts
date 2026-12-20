@@ -15,7 +15,9 @@ export function gapsText(t: TFunction, gaps: readonly TurnGap[]): string {
 
 /** An estimate an agent reported, which DMW does not decide with (D17). */
 export function hintText(t: TFunction, value: boolean | number | string): string {
-  return t("threads.hosting.fit.hint", { value: typeof value === "number" ? formatNumber(value, i18n.resolvedLanguage) : String(value) });
+  return t("threads.hosting.fit.hint", {
+    value: typeof value === "number" ? formatNumber(value, i18n.resolvedLanguage) : String(value),
+  });
 }
 
 /** A capability key as people read it; a key outside the shipped labels as it is. */

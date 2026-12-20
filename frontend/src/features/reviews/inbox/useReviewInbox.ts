@@ -68,8 +68,12 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
   const shown = entry;
   shown.listeners.add(listener);
   if (shown.listeners.size === 1) {
-    const again = () => { read(projectId); };
-    const timer = setInterval(() => { if (!document.hidden) again(); }, READ_EVERY_MILLISECONDS);
+    const again = () => {
+      read(projectId);
+    };
+    const timer = setInterval(() => {
+      if (!document.hidden) again();
+    }, READ_EVERY_MILLISECONDS);
     window.addEventListener("focus", again);
     const unsubscribe = onChangeSetsChanged(again);
     shown.stop = () => {
@@ -91,7 +95,13 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
 
 /** The project's inbox as it was last read; `null` without a project. */
 export function useReviewInbox(projectId: string | null): LoadState<Inbox> | null {
-  const subscribe = useCallback((listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)), [projectId]);
-  const snapshot = useCallback(() => (projectId === null ? null : (inboxes.get(projectId)?.state ?? LOADING)), [projectId]);
+  const subscribe = useCallback(
+    (listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)),
+    [projectId],
+  );
+  const snapshot = useCallback(
+    () => (projectId === null ? null : (inboxes.get(projectId)?.state ?? LOADING)),
+    [projectId],
+  );
   return useSyncExternalStore(subscribe, snapshot);
 }

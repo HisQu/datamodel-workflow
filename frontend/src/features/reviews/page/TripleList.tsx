@@ -31,7 +31,12 @@ export default function TripleList({
               ) : (
                 <>
                   <Term term={triple.subject} />
-                  <span className="app-text-muted"> {triple.predicateKey !== null ? t(`reviews.predicates.${triple.predicateKey}`) : triple.predicateName} </span>
+                  <span className="app-text-muted">
+                    {" "}
+                    {triple.predicateKey !== null
+                      ? t(`reviews.predicates.${triple.predicateKey}`)
+                      : triple.predicateName}{" "}
+                  </span>
                   <Term term={triple.object} />
                 </>
               )}
@@ -47,10 +52,18 @@ export function Term({ term }: { term: PlainTerm }) {
   const { t } = useTranslation();
   switch (term.kind) {
     case "term":
-      return <span className="font-semibold" title={term.label === null ? term.iri : `${term.label} · ${term.iri}`}>{term.name}</span>;
+      return (
+        <span className="font-semibold" title={term.label === null ? term.iri : `${term.label} · ${term.iri}`}>
+          {term.name}
+        </span>
+      );
     case "axiom":
       return <span className="app-text-muted italic">{t("reviews.item.axiom")}</span>;
     case "text":
-      return <span>“{term.text}”{term.language !== null ? ` (${term.language})` : ""}</span>;
+      return (
+        <span>
+          “{term.text}”{term.language !== null ? ` (${term.language})` : ""}
+        </span>
+      );
   }
 }

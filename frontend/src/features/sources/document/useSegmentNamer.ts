@@ -15,7 +15,11 @@ export function useSegmentNamer(corpusId?: string | null): (segmentPath: string)
   const corpora = selection?.corpora?.status === "loaded" ? selection.corpora.value : null;
   const language = i18n.language;
   return useMemo(
-    () => segmentNamer((corpora ?? []).filter((corpus) => corpusId == null || corpus.corpusId === corpusId), language),
+    () =>
+      segmentNamer(
+        (corpora ?? []).filter((corpus) => corpusId == null || corpus.corpusId === corpusId),
+        language,
+      ),
     [corpora, corpusId, language],
   );
 }

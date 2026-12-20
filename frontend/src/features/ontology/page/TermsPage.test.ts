@@ -16,7 +16,8 @@ import TermsPage from "./TermsPage";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 vi.mock("./dataModelContext", () => ({ useDataModel: vi.fn() }));
 vi.mock("../../threads", () => ({
-  NewThreadButton: ({ projectId }: { projectId: string }) => createElement("button", { type: "button", "data-project": projectId }, "new run"),
+  NewThreadButton: ({ projectId }: { projectId: string }) =>
+    createElement("button", { type: "button", "data-project": projectId }, "new run"),
 }));
 
 const PROJECT = "fictional-letters";
@@ -31,7 +32,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
@@ -39,13 +42,20 @@ afterEach(() => {
 
 it("offers a new Run where a new project has no model version yet", async () => {
   vi.mocked(useDataModel).mockReturnValue({
-    projectId: PROJECT, versions: { status: "loaded", value: [] }, reloadVersions: () => undefined, chosenVersion: null, versionName: () => "", failingTerms: null,
+    projectId: PROJECT,
+    versions: { status: "loaded", value: [] },
+    reloadVersions: () => undefined,
+    chosenVersion: null,
+    versionName: () => "",
+    failingTerms: null,
   });
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(TermsPage)));
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
 
   expect(container.textContent).toContain("ontologyViewer.empty.title");
   expect(container.querySelector(`button[data-project="${PROJECT}"]`)).not.toBeNull();

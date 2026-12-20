@@ -11,7 +11,9 @@ import { isRdfNode, splitByCheck, type CheckSplit } from "./checkFindings";
 export function useReviewChecks(review: Review): { split: ReadonlyMap<string, CheckSplit>; terms: CheckedTerms } {
   const checks = review.checks;
   const split = useMemo(() => splitByCheck(review.mergeBlocks.shapeViolations), [review.mergeBlocks.shapeViolations]);
-  const focused = [...(checks?.results ?? []), ...(checks?.processResults ?? [])].some((result) => result.findings.some((finding) => isRdfNode(finding.focus)));
+  const focused = [...(checks?.results ?? []), ...(checks?.processResults ?? [])].some((result) =>
+    result.findings.some((finding) => isRdfNode(finding.focus)),
+  );
   const cards = useTermCardsByCommit(review.changeSet.projectId, focused ? [review.head] : []).get(review.head) ?? null;
   return { split, terms: { commit: review.head, cards } };
 }

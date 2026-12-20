@@ -18,5 +18,7 @@ export function waitingReviewStep(review: Reviewed): ReviewSubject | null {
 /** Where a row opens: the waiting Thread step that decides the change set, else its review address. */
 export function reviewAddress(review: Reviewed): string {
   const step = waitingReviewStep(review);
-  return step === null ? appPaths.review(review.changeSet.changeSetId) : appPaths.threadStep(step.threadId, step.stepKey);
+  return step === null
+    ? appPaths.review(review.changeSet.changeSetId)
+    : appPaths.threadStep(step.threadId, step.stepKey);
 }

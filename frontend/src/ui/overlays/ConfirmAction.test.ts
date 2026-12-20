@@ -13,10 +13,18 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
-afterEach(async () => { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); });
+afterEach(async () => {
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
+  host.remove();
+});
 
 function confirmButton(): HTMLButtonElement {
-  const button = [...document.querySelectorAll("button")].find((candidate) => candidate.textContent === "Delete project");
+  const button = [...document.querySelectorAll("button")].find(
+    (candidate) => candidate.textContent === "Delete project",
+  );
   if (button === undefined) throw new Error("No confirm button");
   return button;
 }
@@ -35,15 +43,17 @@ async function type(text: string) {
 it("works only once the project's name is typed exactly", async () => {
   const onConfirm = vi.fn(() => Promise.resolve());
   await act(async () => {
-    root.render(createElement(ConfirmAction, {
-      title: "Delete Fictional Letters?",
-      confirmLabel: "Delete project",
-      tone: "danger",
-      typedConfirmation: "Fictional Letters",
-      onConfirm,
-      onClose: vi.fn(),
-      children: "It leaves every list.",
-    }));
+    root.render(
+      createElement(ConfirmAction, {
+        title: "Delete Fictional Letters?",
+        confirmLabel: "Delete project",
+        tone: "danger",
+        typedConfirmation: "Fictional Letters",
+        onConfirm,
+        onClose: vi.fn(),
+        children: "It leaves every list.",
+      }),
+    );
     await Promise.resolve();
   });
 
@@ -52,6 +62,9 @@ it("works only once the project's name is typed exactly", async () => {
   expect(confirmButton().disabled).toBe(true);
   await type("Fictional Letters");
   expect(confirmButton().disabled).toBe(false);
-  await act(async () => { confirmButton().click(); await Promise.resolve(); });
+  await act(async () => {
+    confirmButton().click();
+    await Promise.resolve();
+  });
   expect(onConfirm).toHaveBeenCalledOnce();
 });

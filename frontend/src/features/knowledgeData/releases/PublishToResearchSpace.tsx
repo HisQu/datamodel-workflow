@@ -38,7 +38,9 @@ export default function PublishToResearchSpace({
     <div className="flex flex-wrap items-center gap-2">
       <span className="app-text-muted text-xs">{t("data.researchSpace.label")}</span>
       <ResearchSpaceState publication={publication} live={live} detailed />
-      {publication === null ? <span className="app-text-muted text-xs">{t("data.researchSpace.notPublished")}</span> : null}
+      {publication === null ? (
+        <span className="app-text-muted text-xs">{t("data.researchSpace.notPublished")}</span>
+      ) : null}
       {offered ? (
         <AppButton
           size="sm"
@@ -51,7 +53,9 @@ export default function PublishToResearchSpace({
             });
           }}
         >
-          {submission.state.status === "submitting" ? t("data.researchSpace.publishing") : t("data.researchSpace.publish")}
+          {submission.state.status === "submitting"
+            ? t("data.researchSpace.publishing")
+            : t("data.researchSpace.publish")}
         </AppButton>
       ) : null}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}

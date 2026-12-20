@@ -13,7 +13,8 @@ import ProvenancePanel from "../provenance/ProvenancePanel";
  */
 export default function ResultView({ extraction }: { extraction: Extraction }) {
   const { t } = useTranslation();
-  if (extraction.instanceStatements.length > 0) return <ABoxView key={extraction.source} subject={recordedSubject(extraction)} recorded={extraction} />;
+  if (extraction.instanceStatements.length > 0)
+    return <ABoxView key={extraction.source} subject={recordedSubject(extraction)} recorded={extraction} />;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.extraction.title")}>
       <AnnotationSetView output={annotationSetOf(extraction)} />
@@ -29,6 +30,13 @@ function annotationSetOf(extraction: Extraction): AnnotationSet {
     output_kind: "annotations",
     document: extraction.document,
     label_list: extraction.labelList ?? "",
-    annotations: extraction.statements.map(({ segment, start, end, quote, label, note }) => ({ segment, start, end, quote, label, note })),
+    annotations: extraction.statements.map(({ segment, start, end, quote, label, note }) => ({
+      segment,
+      start,
+      end,
+      quote,
+      label,
+      note,
+    })),
   };
 }

@@ -6,9 +6,7 @@ import { withSessionTag } from "./sessionCredentials";
  */
 const DEFAULT_API_BASE_URL = "/api";
 
-export const API_BASE_URL: string = withoutTrailingSlash(
-  import.meta.env.VITE_DMW_API_BASE_URL ?? DEFAULT_API_BASE_URL,
-);
+export const API_BASE_URL: string = withoutTrailingSlash(import.meta.env.VITE_DMW_API_BASE_URL ?? DEFAULT_API_BASE_URL);
 
 /** The URL of an API path such as `/health/ready`. */
 export function apiUrl(path: `/${string}`): string {

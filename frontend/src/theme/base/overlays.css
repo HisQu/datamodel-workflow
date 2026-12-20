@@ -116,7 +116,6 @@
   background: var(--app-surface-muted);
 }
 
-
 /* Between the groups of a MenuButton (ui/overlays/MenuButton.tsx). */
 .app-menu-separator {
   border-top: var(--app-border-width) solid var(--app-border);

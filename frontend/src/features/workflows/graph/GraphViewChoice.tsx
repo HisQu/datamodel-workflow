@@ -10,12 +10,28 @@ export type GraphViewChoiceKind = "density" | "layout";
  * one line above the graph (T1-5). The choice belongs to the view it sits on; Personal preferences
  * hold the default for a view not yet set (F76, F59).
  */
-export default function GraphViewChoice<Choice extends string>({ kind, choices, value, onChange }: { kind: GraphViewChoiceKind; choices: readonly Choice[]; value: Choice; onChange: (choice: Choice) => void }) {
+export default function GraphViewChoice<Choice extends string>({
+  kind,
+  choices,
+  value,
+  onChange,
+}: {
+  kind: GraphViewChoiceKind;
+  choices: readonly Choice[];
+  value: Choice;
+  onChange: (choice: Choice) => void;
+}) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="app-text-muted text-xs" aria-hidden="true">{t(`workflows.${kind}.short`)}</span>
-      <div className="app-view-choice-buttons app-page-switcher app-flow-display-tabs flex" role="group" aria-label={t(`workflows.${kind}.label`)}>
+      <span className="app-text-muted text-xs" aria-hidden="true">
+        {t(`workflows.${kind}.short`)}
+      </span>
+      <div
+        className="app-view-choice-buttons app-page-switcher app-flow-display-tabs flex"
+        role="group"
+        aria-label={t(`workflows.${kind}.label`)}
+      >
         {choices.map((option) => (
           <button
             key={option}

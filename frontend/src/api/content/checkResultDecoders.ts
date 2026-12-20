@@ -20,9 +20,19 @@ export type CheckStatus = ApiSchema<"CheckStatus">;
 export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true, not_checked: true });
 export type CannotRunReason = ApiSchema<"CannotRunReason">;
 export const CANNOT_RUN_REASONS = enumMembers<CannotRunReason>({
-  input_too_large: true, inference_too_large: true, time_limit_exceeded: true, result_too_large: true, invalid_input: true,
-  invalid_shapes: true, invalid_query: true, invalid_expected_result: true, engine_failed: true, too_many_checks: true,
-  report_too_large: true, profile_unavailable: true, undecided: true,
+  input_too_large: true,
+  inference_too_large: true,
+  time_limit_exceeded: true,
+  result_too_large: true,
+  invalid_input: true,
+  invalid_shapes: true,
+  invalid_query: true,
+  invalid_expected_result: true,
+  engine_failed: true,
+  too_many_checks: true,
+  report_too_large: true,
+  profile_unavailable: true,
+  undecided: true,
 });
 /** How far the data a question was asked over answers it, asked without its expected answer: the version's questions over a Run's extraction (K-9). */
 export type QuestionAnswer = "answered" | "unanswered" | "not_runnable";
@@ -114,7 +124,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       // Hints for wording, not part of every report: a tool's own check report may name its own reasons, and then the
       // row shows the report's sentence as written instead of failing to read (Sol r1).
       cannotRunReason: CANNOT_RUN_REASONS.find((reason) => reason === result["cannot_run_reason"]) ?? null,
-      solutionCount: Number.isInteger(result["solution_count"]) ? result["solution_count"] as number : null,
+      solutionCount: Number.isInteger(result["solution_count"]) ? (result["solution_count"] as number) : null,
       findings: readArray(result["findings"], "findings", readListedFinding),
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),

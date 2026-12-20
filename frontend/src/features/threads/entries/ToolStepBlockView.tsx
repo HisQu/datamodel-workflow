@@ -46,9 +46,16 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   }
   const latest = entries.at(-1) ?? block.request;
   const finished = block.finished?.payload ?? null;
-  const recordedSummary = finished?.summary == null ? null : i18n.resolvedLanguage?.startsWith("de") === true ? finished.summary.de : finished.summary.en;
-  const hasCheckSummary = block.outputs.some(({ payload }) =>
-    payload.output.output_kind === "value" && valuePreview(payload.output.value_kind, payload.output.value).kind === "checks",
+  const recordedSummary =
+    finished?.summary == null
+      ? null
+      : i18n.resolvedLanguage?.startsWith("de") === true
+        ? finished.summary.de
+        : finished.summary.en;
+  const hasCheckSummary = block.outputs.some(
+    ({ payload }) =>
+      payload.output.output_kind === "value" &&
+      valuePreview(payload.output.value_kind, payload.output.value).kind === "checks",
   );
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
@@ -68,11 +75,22 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         ? t("threads.turnActivity.workDone", { done: live.work.done, total: live.work.total })
         : null;
   // Live approvals appear once, beside the composer's activity indicator (RL-1, F104).
-  const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin, turnStep.stepKey ?? null);
+  const approval =
+    finished?.problem == null
+      ? null
+      : toolApprovalOf(
+          finished.problem.code,
+          { reference: run.tool, name: run.tool_name },
+          window.location.origin,
+          turnStep.stepKey ?? null,
+        );
 
   return (
     // Its result's number, so the log finds the problem a failed run records (EntryLog, #209 4.2).
-    <li data-entry={block.finished?.number} className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
+    <li
+      data-entry={block.finished?.number}
+      className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3"
+    >
       <EntryHeading entry={latest}>
         {shown === "running" ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
         {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
@@ -83,7 +101,12 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       <ToolAbout tool={run.tool} />
       {hasCheckSummary || recordedSummary === null ? null : <p className="text-sm">{recordedSummary}</p>}
       {block.outputs.map((output) => (
-        <OutputSummary key={output.number} payload={output.payload} entry={output.number} entryThread={output.thread_id} />
+        <OutputSummary
+          key={output.number}
+          payload={output.payload}
+          entry={output.number}
+          entryThread={output.thread_id}
+        />
       ))}
       {approval !== null ? (
         <ToolApprovalNotice
@@ -95,7 +118,12 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         <RecordedProblemNotice problem={finished.problem} />
       )}
       {finished === null ? null : <ToolTurnOutcome payload={finished} />}
-      <details open={detailsOpen} onToggle={(event) => { setDetailsOpen(event.currentTarget.open); }}>
+      <details
+        open={detailsOpen}
+        onToggle={(event) => {
+          setDetailsOpen(event.currentTarget.open);
+        }}
+      >
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         {hasCheckSummary && recordedSummary !== null ? <p className="text-sm">{recordedSummary}</p> : null}
         {detailsOpen ? (
@@ -111,7 +139,15 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
 }
 
 /** What one output says at a glance: a value's short view; a proposal or annotations as recorded. */
-function OutputSummary({ payload, entry, entryThread }: { payload: StepOutputPayload; entry: number; entryThread: string }) {
+function OutputSummary({
+  payload,
+  entry,
+  entryThread,
+}: {
+  payload: StepOutputPayload;
+  entry: number;
+  entryThread: string;
+}) {
   if (payload.output.output_kind === "value") {
     return (
       <AskAboutEntry entry={entry}>

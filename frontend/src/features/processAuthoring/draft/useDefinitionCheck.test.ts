@@ -15,7 +15,12 @@ describe("definitionPath", () => {
   });
 
   it("gives a field its own problems and those inside it", () => {
-    const problems = [problem("content.step.definition.tool.inputs.glossary.selector"), problem("content.step.definition.tool.inputs_extra")];
-    expect(problemsAt(problems, "inputs").map((found) => found.path)).toEqual(["content.step.definition.tool.inputs.glossary.selector"]);
+    const problems = [
+      problem("content.step.definition.tool.inputs.glossary.selector"),
+      problem("content.step.definition.tool.inputs_extra"),
+    ];
+    expect(problemsAt(problems, "inputs").map((found) => found.path)).toEqual([
+      "content.step.definition.tool.inputs.glossary.selector",
+    ]);
   });
 });

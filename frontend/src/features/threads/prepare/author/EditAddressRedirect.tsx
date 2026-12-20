@@ -25,7 +25,12 @@ export default function EditAddressRedirect({ reference, carry = null }: { refer
   const item = state.status === "loaded" ? state.value : null;
   useEffect(() => {
     if (item === null || projectId === null) return;
-    const intent = editIntent(projectId, { itemKind: item.kind, name: item.name, reference: item.reference }, null, carry === null ? { way: "by_hand" } : { way: "by_hand", carry });
+    const intent = editIntent(
+      projectId,
+      { itemKind: item.kind, name: item.name, reference: item.reference },
+      null,
+      carry === null ? { way: "by_hand" } : { way: "by_hand", carry },
+    );
     redirect(preparationPath({ intent, requestKey }));
   }, [item, projectId, carry, requestKey, redirect]);
   return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;

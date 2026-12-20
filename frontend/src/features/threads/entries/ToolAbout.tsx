@@ -30,9 +30,21 @@ function ItemToolAbout({ tool }: { tool: string }) {
   return (
     <div className="space-y-1 text-xs">
       {description === "" ? null : <p className="app-text-muted">{description}</p>}
-      <details onToggle={(event) => { setOpen(event.currentTarget.open); }}>
+      <details
+        onToggle={(event) => {
+          setOpen(event.currentTarget.open);
+        }}
+      >
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolStep.code")}</summary>
-        {open ? <SourceView label={t("threads.toolStep.codeOf", { tool: state.value.name })} language={toolLanguage(script.runtime)} value={script.code} presentation="full" className="mt-1" /> : null}
+        {open ? (
+          <SourceView
+            label={t("threads.toolStep.codeOf", { tool: state.value.name })}
+            language={toolLanguage(script.runtime)}
+            value={script.code}
+            presentation="full"
+            className="mt-1"
+          />
+        ) : null}
       </details>
     </div>
   );

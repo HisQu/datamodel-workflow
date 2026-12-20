@@ -45,7 +45,13 @@ interface ConnectorPcLineProps {
  * fingerprint, the routes it reported (Q-93), Revoke and correcting which PC this browser is on
  * wait behind Details.
  */
-export default function ConnectorPcLine({ connector, onChanged, update, thisPcAction, rowAction }: ConnectorPcLineProps) {
+export default function ConnectorPcLine({
+  connector,
+  onChanged,
+  update,
+  thisPcAction,
+  rowAction,
+}: ConnectorPcLineProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
@@ -56,7 +62,9 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <PcPresence connector={connector} />
-        {update === undefined ? null : <PcUpdate connectorId={connector.connectorId} pcName={connector.name} offer={update} />}
+        {update === undefined ? null : (
+          <PcUpdate connectorId={connector.connectorId} pcName={connector.name} offer={update} />
+        )}
         {/* Where it isn't installed (any more), the installer (F153); the line says how to start it where it is. */}
         {connector.status.online || connector.hostedByServer ? null : (
           <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_PAIRING} variant="primary" size="xs">
@@ -64,9 +72,20 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
           </ButtonLink>
         )}
         {rowAction === undefined ? null : (
-          <AppButton type="button" variant="primary" size="xs" className="ml-auto" onClick={rowAction.onClick}>{rowAction.label}</AppButton>
+          <AppButton type="button" variant="primary" size="xs" className="ml-auto" onClick={rowAction.onClick}>
+            {rowAction.label}
+          </AppButton>
         )}
-        <AppButton type="button" variant="ghost" size="xs" className={rowAction === undefined ? "ml-auto" : undefined} aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
+        <AppButton
+          type="button"
+          variant="ghost"
+          size="xs"
+          className={rowAction === undefined ? "ml-auto" : undefined}
+          aria-expanded={open}
+          onClick={() => {
+            setOpen((shown) => !shown);
+          }}
+        >
           {open ? t("connectors.list.hideDetails") : t("connectors.list.details")}
         </AppButton>
       </div>
@@ -78,24 +97,51 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
           <div className="flex flex-wrap gap-2">
             <PcRename connector={connector} onRenamed={onChanged} />
             {/* A PC's own facts, for an issue; a DMW server host is no PC of the person's. */}
-            {connector.hostedByServer ? null : <CopyButton value={pcDiagnosticsText(connector)} variant="ghost">{t("connectors.list.copyDiagnostics")}</CopyButton>}
+            {connector.hostedByServer ? null : (
+              <CopyButton value={pcDiagnosticsText(connector)} variant="ghost">
+                {t("connectors.list.copyDiagnostics")}
+              </CopyButton>
+            )}
             {thisPcAction === undefined ? null : (
-              <AppButton type="button" variant="ghost" size="xs" onClick={thisPcAction.onClick}>{thisPcAction.label}</AppButton>
+              <AppButton type="button" variant="ghost" size="xs" onClick={thisPcAction.onClick}>
+                {thisPcAction.label}
+              </AppButton>
             )}
           </div>
-          {connector.state !== "active" || connector.hostedByServer ? null : <PcToolApproval connector={connector} onChanged={onChanged} />}
-          {connector.state !== "active" || connector.hostedByServer ? null : <PcSwitchedOffTools connector={connector} onChanged={onChanged} />}
+          {connector.state !== "active" || connector.hostedByServer ? null : (
+            <PcToolApproval connector={connector} onChanged={onChanged} />
+          )}
+          {connector.state !== "active" || connector.hostedByServer ? null : (
+            <PcSwitchedOffTools connector={connector} onChanged={onChanged} />
+          )}
           <ConnectorDeviceDetails
             device={device}
             version={reportedVersion(connector)}
             showLabel={connector.givenName !== null}
-            trailingRows={<DefinitionListItem term={t("connectors.list.pairedAt")}>{formatDateTime(connector.pairedAt, i18n.resolvedLanguage)}</DefinitionListItem>}
+            trailingRows={
+              <DefinitionListItem term={t("connectors.list.pairedAt")}>
+                {formatDateTime(connector.pairedAt, i18n.resolvedLanguage)}
+              </DefinitionListItem>
+            }
           />
           {connector.status.reportReceivedAt === null ? null : <ConnectorRoutes status={connector.status} />}
           {confirmingRevoke ? (
-            <RevokeConfirmation connector={connector} onRevoked={onChanged} onCancel={() => { setConfirmingRevoke(false); }} />
+            <RevokeConfirmation
+              connector={connector}
+              onRevoked={onChanged}
+              onCancel={() => {
+                setConfirmingRevoke(false);
+              }}
+            />
           ) : (
-            <AppButton type="button" variant="danger" size="xs" onClick={() => { setConfirmingRevoke(true); }}>
+            <AppButton
+              type="button"
+              variant="danger"
+              size="xs"
+              onClick={() => {
+                setConfirmingRevoke(true);
+              }}
+            >
               {t("connectors.list.revoke")}
             </AppButton>
           )}
@@ -123,19 +169,35 @@ export function PcPresence({ connector }: { connector: ListedConnector }) {
           {connector.device.platformOs === "linux" ? null : " · "}
         </time>
       )}
-      {connector.device.platformOs === "linux" ? (status.lastSeenAt === null ? t("connectors.list.neverSeen") : null) : t("connectors.list.startOn", { pc: connector.name })}
+      {connector.device.platformOs === "linux"
+        ? status.lastSeenAt === null
+          ? t("connectors.list.neverSeen")
+          : null
+        : t("connectors.list.startOn", { pc: connector.name })}
     </span>
   );
 }
 
 /** Revoking asks once more, because a revoked connector cannot be brought back. */
-function RevokeConfirmation({ connector, onRevoked, onCancel }: { connector: ListedConnector; onRevoked: () => void; onCancel: () => void }) {
+function RevokeConfirmation({
+  connector,
+  onRevoked,
+  onCancel,
+}: {
+  connector: ListedConnector;
+  onRevoked: () => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const revoking = state.status === "submitting";
 
   return (
-    <div className="space-y-2" role="group" aria-label={t("connectors.list.revokeConfirmTitle", { label: connector.name })}>
+    <div
+      className="space-y-2"
+      role="group"
+      aria-label={t("connectors.list.revokeConfirmTitle", { label: connector.name })}
+    >
       <p className="app-text text-sm">{t("connectors.list.revokeConfirmMessage", { label: connector.name })}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex flex-wrap gap-2">

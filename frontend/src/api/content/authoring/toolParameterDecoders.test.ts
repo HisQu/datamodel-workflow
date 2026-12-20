@@ -15,9 +15,12 @@ it.each([
 
 // Spec: jsonDecoding rejects malformed API values rather than replacing them with null.
 it.each([
-  { type: "boolean", default: "true" }, { type: "integer", minimum: "1" },
-  { type: "integer", default: 1.5 }, { type: "number", maximum: false },
-  { type: "string", pattern: 42 }, { type: "enum", values: ["a"], description: 42 },
+  { type: "boolean", default: "true" },
+  { type: "integer", minimum: "1" },
+  { type: "integer", default: 1.5 },
+  { type: "number", maximum: false },
+  { type: "string", pattern: 42 },
+  { type: "enum", values: ["a"], description: 42 },
 ])("rejects the malformed parameter contract %j", (stored) => {
   expect(() => decodeToolParameter(stored)).toThrow(JsonContractError);
 });

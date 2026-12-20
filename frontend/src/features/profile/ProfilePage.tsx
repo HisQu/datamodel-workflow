@@ -61,7 +61,9 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
 
       <p className="app-text-muted mb-4 text-sm">
         {t("profile.personalPermissions")}{" "}
-        <Link to={appPaths.profileConnectors()} className="app-link underline">{t("profile.pages.connectors")}</Link>
+        <Link to={appPaths.profileConnectors()} className="app-link underline">
+          {t("profile.pages.connectors")}
+        </Link>
       </p>
       <dl className="app-divide-y">
         <DefinitionListItem term={t("profile.avatar.title")}>
@@ -70,9 +72,7 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
         <DefinitionListItem term={t("profile.displayName")}>{account.displayName}</DefinitionListItem>
         <DefinitionListItem term={t("profile.email")}>{account.email}</DefinitionListItem>
         <DefinitionListItem term={t("profile.accountRole")}>
-          <Chip className="font-medium">
-            {t(`profile.accountRoles.${account.accountRole}`)}
-          </Chip>
+          <Chip className="font-medium">{t(`profile.accountRoles.${account.accountRole}`)}</Chip>
         </DefinitionListItem>
       </dl>
     </>

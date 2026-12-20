@@ -11,7 +11,8 @@ import type { OutputPartReference } from "../../../api/content/processDefinition
  */
 
 /** What a step reads or writes. The DMW tools' resources plus what selectors and inputs read. */
-export type ResourceKind = ToolResource | "examples" | "artifact" | "workspace_files" | "label_list" | "earlier_step" | "knowledge_data";
+export type ResourceKind =
+  ToolResource | "examples" | "artifact" | "workspace_files" | "label_list" | "earlier_step" | "knowledge_data";
 
 /**
  * `whole`: rendered into the context in full; `selection`: a selector picks part of it,
@@ -65,15 +66,38 @@ export interface ReadSources {
 const NO_SIZE = null;
 
 /** The reads of one placeholder or tool input. */
-export function sourceAccess(via: string, source: PlaceholderSource, binding: OutputPartReference | undefined, sources: ReadSources): ResourceAccess[] {
+export function sourceAccess(
+  via: string,
+  source: PlaceholderSource,
+  binding: OutputPartReference | undefined,
+  sources: ReadSources,
+): ResourceAccess[] {
   if (source.source === "input") {
-    return [{ resource: "earlier_step", name: source.input, access: "step_input", via, limits: [], size: NO_SIZE, from: binding ?? null, reference: null }];
+    return [
+      {
+        resource: "earlier_step",
+        name: source.input,
+        access: "step_input",
+        via,
+        limits: [],
+        size: NO_SIZE,
+        from: binding ?? null,
+        reference: null,
+      },
+    ];
   }
   return selectorAccess(via, source.selector, sources);
 }
 
 function selectorAccess(via: string, selector: Selector, sources: ReadSources): ResourceAccess[] {
-  const access = (resource: ResourceKind, name: string, mode: AccessMode, limits: LimitFact[], size: ResourceSize | null, reference: string | null = null): ResourceAccess => ({
+  const access = (
+    resource: ResourceKind,
+    name: string,
+    mode: AccessMode,
+    limits: LimitFact[],
+    size: ResourceSize | null,
+    reference: string | null = null,
+  ): ResourceAccess => ({
     resource,
     name,
     access: mode,
@@ -88,58 +112,122 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
       return [access("earlier_step", "earlier_results", "step_input", [], NO_SIZE)];
     case "accepted_instance_data":
       // Version 2 reads only what was accepted on the Thread's subject document (F84 D-07).
-      return [selector.version === 2
-        ? access("knowledge_data", "accepted_instance_data", "selection", [{ key: "scope", value: "subject" }], NO_SIZE)
-        : access("knowledge_data", "accepted_instance_data", "whole", [], NO_SIZE)];
+      return [
+        selector.version === 2
+          ? access(
+              "knowledge_data",
+              "accepted_instance_data",
+              "selection",
+              [{ key: "scope", value: "subject" }],
+              NO_SIZE,
+            )
+          : access("knowledge_data", "accepted_instance_data", "whole", [], NO_SIZE),
+      ];
     case "reference_vocabularies":
       // Each bound vocabulary's Turtle, sent by reference whatever its size (TR-B1b-01).
-      return sources.vocabularies.map((vocabulary) => access("artifact", vocabulary.name, "whole", [], { items: null, bytes: null, terms: vocabulary.terms }, vocabulary.version));
+      return sources.vocabularies.map((vocabulary) =>
+        access(
+          "artifact",
+          vocabulary.name,
+          "whole",
+          [],
+          { items: null, bytes: null, terms: vocabulary.terms },
+          vocabulary.version,
+        ),
+      );
     case "subject_text":
       return [
-        access("corpus", "subject", "whole", [
-          { key: "scope", value: typeof selector.scope === "string" ? selector.scope : selector.scope.segment_type },
-          { key: "render", value: selector.render },
-        ], NO_SIZE),
+        access(
+          "corpus",
+          "subject",
+          "whole",
+          [
+            { key: "scope", value: typeof selector.scope === "string" ? selector.scope : selector.scope.segment_type },
+            { key: "render", value: selector.render },
+          ],
+          NO_SIZE,
+        ),
       ];
     case "source_scope":
       return [access("corpus", "source_scope", "selection", [], NO_SIZE)];
     case "derived_records":
       return [access("corpus", "derived_records", "selection", [], NO_SIZE)];
     case "corpus_documents":
-      return [access("corpus", "corpus_documents", "whole", (selector.segments ?? []).map((segment) => ({ key: "segment", value: segment })), NO_SIZE)];
+      return [
+        access(
+          "corpus",
+          "corpus_documents",
+          "whole",
+          (selector.segments ?? []).map((segment) => ({ key: "segment", value: segment })),
+          NO_SIZE,
+        ),
+      ];
     case "source_version":
-      return [access("workspace_files", "source_version", selector.paths.length === 0 ? "whole" : "selection", selector.paths.map((path) => ({ key: "path", value: path })), NO_SIZE)];
+      return [
+        access(
+          "workspace_files",
+          "source_version",
+          selector.paths.length === 0 ? "whole" : "selection",
+          selector.paths.map((path) => ({ key: "path", value: path })),
+          NO_SIZE,
+        ),
+      ];
     case "ontology_terms":
       return [
-        access("model", "ontology_terms", selector.filter === "all" ? "whole" : "selection", [
-          { key: "filter", value: selector.filter },
-          { key: "term_kinds", value: selector.term_kinds.join(", ") },
-          { key: "render", value: selector.render },
-          ...(selector.modules.length === 0 ? [] : [{ key: "modules", value: selector.modules.length }]),
-        ], counted(sources, "ontology_module")),
+        access(
+          "model",
+          "ontology_terms",
+          selector.filter === "all" ? "whole" : "selection",
+          [
+            { key: "filter", value: selector.filter },
+            { key: "term_kinds", value: selector.term_kinds.join(", ") },
+            { key: "render", value: selector.render },
+            ...(selector.modules.length === 0 ? [] : [{ key: "modules", value: selector.modules.length }]),
+          ],
+          counted(sources, "ontology_module"),
+        ),
       ];
     case "competency_questions":
       return [
-        access("model", "competency_questions", selector.tags.length === 0 ? "whole" : "selection", [
-          ...(selector.tags.length === 0 ? [] : [{ key: "tags", value: selector.tags.join(", ") }]),
-          { key: "include_sparql", value: String(selector.include_sparql) },
-        ], counted(sources, "competency_question")),
+        access(
+          "model",
+          "competency_questions",
+          selector.tags.length === 0 ? "whole" : "selection",
+          [
+            ...(selector.tags.length === 0 ? [] : [{ key: "tags", value: selector.tags.join(", ") }]),
+            { key: "include_sparql", value: String(selector.include_sparql) },
+          ],
+          counted(sources, "competency_question"),
+        ),
       ];
     case "few_shot_examples":
       return [
-        access("examples", "few_shot_examples", "selection", [
-          { key: "maximum_examples", value: selector.maximum_examples },
-          { key: `examples_by_${selector.examples.source}`, value: exampleSourceValue(selector.examples) },
-          { key: "include_notes", value: String(selector.include_notes) },
-        ], counted(sources, "few_shot_example")),
+        access(
+          "examples",
+          "few_shot_examples",
+          "selection",
+          [
+            { key: "maximum_examples", value: selector.maximum_examples },
+            { key: `examples_by_${selector.examples.source}`, value: exampleSourceValue(selector.examples) },
+            { key: "include_notes", value: String(selector.include_notes) },
+          ],
+          counted(sources, "few_shot_example"),
+        ),
       ];
     case "label_list": {
       const key = sources.keyOf(selector.label_list);
       return [
-        access("label_list", sources.namedItems.get(key) ?? key, "whole", [
-          { key: "include_guidelines", value: String(selector.include_guidelines) },
-          { key: "include_examples", value: selector.include_examples },
-        ], NO_SIZE, sources.itemReferences.get(key) ?? null),
+        access(
+          "label_list",
+          sources.namedItems.get(key) ?? key,
+          "whole",
+          [
+            { key: "include_guidelines", value: String(selector.include_guidelines) },
+            { key: "include_examples", value: selector.include_examples },
+          ],
+          NO_SIZE,
+          sources.itemReferences.get(key) ?? null,
+        ),
       ];
     }
     case "item":
@@ -152,18 +240,31 @@ function itemAccess(via: string, item: ItemSelector, sources: ReadSources): Reso
   const key = sources.keyOf(item);
   const artifact = sources.artifacts.get(key);
   if (artifact === undefined) {
-    return [{ resource: "artifact", name: sources.namedItems.get(key) ?? key, access: "whole", via, limits: [], size: NO_SIZE, from: null, reference: sources.itemReferences.get(key) ?? null }];
+    return [
+      {
+        resource: "artifact",
+        name: sources.namedItems.get(key) ?? key,
+        access: "whole",
+        via,
+        limits: [],
+        size: NO_SIZE,
+        from: null,
+        reference: sources.itemReferences.get(key) ?? null,
+      },
+    ];
   }
-  return [{
-    resource: "artifact",
-    name: artifact.name,
-    access: "whole",
-    via,
-    limits: [],
-    size: artifact.facts === null ? NO_SIZE : { items: null, bytes: artifact.facts.bytes, terms: null },
-    from: null,
-    reference: sources.itemReferences.get(key) ?? null,
-  }];
+  return [
+    {
+      resource: "artifact",
+      name: artifact.name,
+      access: "whole",
+      via,
+      limits: [],
+      size: artifact.facts === null ? NO_SIZE : { items: null, bytes: artifact.facts.bytes, terms: null },
+      from: null,
+      reference: sources.itemReferences.get(key) ?? null,
+    },
+  ];
 }
 
 function counted(sources: ReadSources, kind: string): ResourceSize | null {

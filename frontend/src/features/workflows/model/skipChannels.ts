@@ -68,7 +68,10 @@ export function skipPlan(graph: WorkflowGraph): SkipPlan {
       const { source, target } = ends(edge);
       return (order.get(target) ?? 0) - (order.get(source) ?? 0);
     };
-    const sorted = [...edges].sort((left, right) => span(left) - span(right) || (order.get(ends(left).source) ?? 0) - (order.get(ends(right).source) ?? 0));
+    const sorted = [...edges].sort(
+      (left, right) =>
+        span(left) - span(right) || (order.get(ends(left).source) ?? 0) - (order.get(ends(right).source) ?? 0),
+    );
     sorted.forEach((edge, index) => lane.set(edge.id, index));
     lanes.set(level, sorted.length);
     // Beside a card the deepest lane runs nearest it, so no run crosses another's lane.
@@ -111,5 +114,7 @@ export function skipLanesDepth(count: number): number {
  */
 export function channelGap(plan: SkipPlan, left: string, right: string, minimum: number): number {
   const side = Math.max(plan.channels.get(left)?.leaving ?? 0, plan.channels.get(right)?.entering ?? 0);
-  return side === 0 ? minimum : Math.max(minimum, 2 * (SKIP_CHANNELS.runMargin + side * SKIP_CHANNELS.runSpacing) + SKIP_CHANNELS.turn);
+  return side === 0
+    ? minimum
+    : Math.max(minimum, 2 * (SKIP_CHANNELS.runMargin + side * SKIP_CHANNELS.runSpacing) + SKIP_CHANNELS.turn);
 }

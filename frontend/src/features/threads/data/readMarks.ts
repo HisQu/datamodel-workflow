@@ -17,7 +17,9 @@ function load(): ReadMarks {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
     if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
       return Object.fromEntries(
-        Object.entries(parsed).filter((pair): pair is [string, number] => typeof pair[1] === "number" && Number.isInteger(pair[1])),
+        Object.entries(parsed).filter(
+          (pair): pair is [string, number] => typeof pair[1] === "number" && Number.isInteger(pair[1]),
+        ),
       );
     }
   } catch {

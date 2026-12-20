@@ -22,7 +22,9 @@
 }
 
 .app-mark-chip {
-  font: 600 11px/16px system-ui, sans-serif;
+  font:
+    600 11px/16px system-ui,
+    sans-serif;
   padding: 0 5px;
   border: 1px solid var(--mark-color);
   border-radius: 5px;

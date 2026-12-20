@@ -10,7 +10,12 @@ interface ComposerSuggestionListProps {
 }
 
 /** The composer's suggestions above the field, each with its kind (F21). */
-export default function ComposerSuggestionList({ id, suggestions, activeIndex, onChoose }: ComposerSuggestionListProps) {
+export default function ComposerSuggestionList({
+  id,
+  suggestions,
+  activeIndex,
+  onChoose,
+}: ComposerSuggestionListProps) {
   const { t } = useTranslation();
   if (suggestions.length === 0) return null;
   return (
@@ -22,8 +27,12 @@ export default function ComposerSuggestionList({ id, suggestions, activeIndex, o
       itemKey={suggestionKey}
       renderItem={(suggestion) => (
         <span className="flex min-w-0 items-baseline gap-2" title={suggestionText(suggestion)}>
-          <span className="truncate font-medium">{suggestion.kind === "skill" ? suggestionText(suggestion) : suggestion.name}</span>
-          <span className="app-text-muted shrink-0 text-xs">{t(`threads.composer.suggestions.kinds.${suggestion.kind}`)}</span>
+          <span className="truncate font-medium">
+            {suggestion.kind === "skill" ? suggestionText(suggestion) : suggestion.name}
+          </span>
+          <span className="app-text-muted shrink-0 text-xs">
+            {t(`threads.composer.suggestions.kinds.${suggestion.kind}`)}
+          </span>
         </span>
       )}
       onChoose={onChoose}

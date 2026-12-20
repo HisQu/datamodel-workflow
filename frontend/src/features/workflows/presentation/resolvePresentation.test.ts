@@ -61,7 +61,11 @@ describe("resolvePresentation (ADR-0032 D8)", () => {
   it("prefers the type's own view to any ancestor's", () => {
     const own: Presentation = { target: `${EX}AnnualReport`, operation: "inspect", view: "item" };
     const registry: Presentation[] = [{ target: `${P}Document`, operation: "inspect", view: "threadBinding" }, own];
-    expect(resolvePresentation(ANNUAL_REPORT, "inspect", registry)).toEqual({ presentation: own, via: "own", tied: [] });
+    expect(resolvePresentation(ANNUAL_REPORT, "inspect", registry)).toEqual({
+      presentation: own,
+      via: "own",
+      tied: [],
+    });
   });
 
   it("takes the base's view where two incomparable ancestors tie, never the registry order", () => {
@@ -82,7 +86,9 @@ describe("resolvePresentation (ADR-0032 D8)", () => {
       { target: `${EX}AnnualReport`, operation: "inspect", view: "item" },
       { target: `${P}Document`, operation: "inspect", view: "threadBinding" },
     ];
-    const resolved = resolvePresentation(AUDITED_REPORT, "inspect", registry, { [`${EX}AuditedReport`]: `${EX}SignedDocument` });
+    const resolved = resolvePresentation(AUDITED_REPORT, "inspect", registry, {
+      [`${EX}AuditedReport`]: `${EX}SignedDocument`,
+    });
     expect(resolved?.presentation.target).toBe(`${EX}SignedDocument`);
     expect(resolved?.via).toBe("ancestor");
   });

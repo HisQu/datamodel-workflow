@@ -18,7 +18,15 @@ import { ContentVersionName } from "../../versions";
  * server decides from `resolution` whether the issue is open. `resolvable`: the resolution is
  * edited only on an issue already merged, not when it is first reported.
  */
-export default function IssueFields({ issue, onChange, resolvable = false }: { issue: ModellingIssue; onChange?: (issue: ModellingIssue) => void; resolvable?: boolean }) {
+export default function IssueFields({
+  issue,
+  onChange,
+  resolvable = false,
+}: {
+  issue: ModellingIssue;
+  onChange?: (issue: ModellingIssue) => void;
+  resolvable?: boolean;
+}) {
   const { t } = useTranslation();
   const resolution = issue.resolution ?? { reason: "", evidence: [] };
   const missing = missingForResolution(issue);
@@ -30,14 +38,28 @@ export default function IssueFields({ issue, onChange, resolvable = false }: { i
   };
   return (
     <div className="space-y-3 text-sm">
-      {onChange === undefined ? <p className="whitespace-pre-wrap">{issue.problem}</p> : (
+      {onChange === undefined ? (
+        <p className="whitespace-pre-wrap">{issue.problem}</p>
+      ) : (
         <Field label={t("authoring.artifact.issue.problem")}>
-          {(control) => <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} value={issue.problem} onChange={(event) => { onChange({ ...issue, problem: event.target.value }); }} />}
+          {(control) => (
+            <TextArea
+              {...control}
+              className={FORM_COMPACT_CONTROL_CLASS}
+              rows={3}
+              value={issue.problem}
+              onChange={(event) => {
+                onChange({ ...issue, problem: event.target.value });
+              }}
+            />
+          )}
         </Field>
       )}
       {issue.occurrences.length === 0 ? null : (
         <div>
-          <h4 className="app-label">{t("authoring.artifact.issue.occurrences", { count: issue.occurrences.length })}</h4>
+          <h4 className="app-label">
+            {t("authoring.artifact.issue.occurrences", { count: issue.occurrences.length })}
+          </h4>
           <ul className="list-disc space-y-1 pl-5">
             {issue.occurrences.map((occurrence) => (
               <li key={occurrence.statement}>
@@ -51,7 +73,13 @@ export default function IssueFields({ issue, onChange, resolvable = false }: { i
       {issue.cqs.length === 0 ? null : (
         <div>
           <h4 className="app-label">{t("authoring.artifact.issue.questions")}</h4>
-          <ul className="list-disc pl-5">{issue.cqs.map((question) => <li key={question}><ItemReferenceName reference={question} /></li>)}</ul>
+          <ul className="list-disc pl-5">
+            {issue.cqs.map((question) => (
+              <li key={question}>
+                <ItemReferenceName reference={question} />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {onChange === undefined ? (
@@ -59,17 +87,57 @@ export default function IssueFields({ issue, onChange, resolvable = false }: { i
           <div>
             <h4 className="app-label">{t("authoring.artifact.issue.resolution")}</h4>
             <p className="whitespace-pre-wrap">{issue.resolution.reason}</p>
-            <ul className="list-disc pl-5">{issue.resolution.evidence.map((evidence) => <li key={evidence}><ReferenceName reference={evidence} /></li>)}</ul>
+            <ul className="list-disc pl-5">
+              {issue.resolution.evidence.map((evidence) => (
+                <li key={evidence}>
+                  <ReferenceName reference={evidence} />
+                </li>
+              ))}
+            </ul>
           </div>
         )
       ) : !resolvable ? null : (
         // min-w-0: a fieldset is as wide as its content by default, which pushed it under the panels beside the form.
         <FieldGroup legend={t("authoring.artifact.issue.resolution")} className="min-w-0 space-y-2">
-          <Field label={t("authoring.artifact.issue.reason")} errors={missing.reason ? t("authoring.artifact.issue.reasonMissing") : undefined}>
-            {(control) => <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={resolution.reason} onChange={(event) => { resolve(event.target.value, resolution.evidence); }} />}
+          <Field
+            label={t("authoring.artifact.issue.reason")}
+            errors={missing.reason ? t("authoring.artifact.issue.reasonMissing") : undefined}
+          >
+            {(control) => (
+              <TextArea
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                rows={2}
+                value={resolution.reason}
+                onChange={(event) => {
+                  resolve(event.target.value, resolution.evidence);
+                }}
+              />
+            )}
           </Field>
-          <Field label={t("authoring.artifact.issue.evidence")} hint={t("authoring.artifact.issue.evidenceHint")} errors={missing.evidence ? t("authoring.artifact.issue.evidenceMissing") : undefined}>
-            {(control) => <TextArea {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} rows={2} value={evidenceText} onChange={(event) => { setEvidenceText(event.target.value); resolve(resolution.reason, event.target.value.split("\n").map((line) => line.trim()).filter((line) => line !== "")); }} />}
+          <Field
+            label={t("authoring.artifact.issue.evidence")}
+            hint={t("authoring.artifact.issue.evidenceHint")}
+            errors={missing.evidence ? t("authoring.artifact.issue.evidenceMissing") : undefined}
+          >
+            {(control) => (
+              <TextArea
+                {...control}
+                className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`}
+                rows={2}
+                value={evidenceText}
+                onChange={(event) => {
+                  setEvidenceText(event.target.value);
+                  resolve(
+                    resolution.reason,
+                    event.target.value
+                      .split("\n")
+                      .map((line) => line.trim())
+                      .filter((line) => line !== ""),
+                  );
+                }}
+              />
+            )}
           </Field>
         </FieldGroup>
       )}
@@ -91,11 +159,28 @@ function ReferenceName({ reference }: { reference: string }) {
   const [itemName, setItemName] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let current = true;
-    if (names !== null && !isResult) void names.nameOf(reference).then((name) => { if (current) setItemName(name); });
-    return () => { current = false; };
+    if (names !== null && !isResult)
+      void names.nameOf(reference).then((name) => {
+        if (current) setItemName(name);
+      });
+    return () => {
+      current = false;
+    };
   }, [names, reference, isResult]);
-  if (isResult) return <WorkspaceLink route={proposalPath(result)} className="app-link">{t("authoring.artifact.issue.inItsRun")}</WorkspaceLink>;
-  if (names === null || typeof itemName === "string") return <ItemReferenceName reference={reference} {...(typeof itemName === "string" ? { knownName: itemName } : {})} />;
+  if (isResult)
+    return (
+      <WorkspaceLink route={proposalPath(result)} className="app-link">
+        {t("authoring.artifact.issue.inItsRun")}
+      </WorkspaceLink>
+    );
+  if (names === null || typeof itemName === "string")
+    return (
+      <ItemReferenceName reference={reference} {...(typeof itemName === "string" ? { knownName: itemName } : {})} />
+    );
   const plain = <span className="font-mono text-xs break-all">{reference}</span>;
-  return itemName === null && projectId !== null ? <ContentVersionName projectId={projectId} reference={reference} unlisted={plain} /> : plain;
+  return itemName === null && projectId !== null ? (
+    <ContentVersionName projectId={projectId} reference={reference} unlisted={plain} />
+  ) : (
+    plain
+  );
 }

@@ -8,16 +8,38 @@ import JsonContentEditor from "./JsonContentEditor";
 
 // A stand-in for Monaco: its editable element has the textbox role, as Monaco's has.
 vi.mock("../../../ui/content/source/monaco/MonacoSource", () => ({
-  default: function FakeMonaco({ value, onChange, errorId }: { value: string; onChange?: (value: string) => void; errorId?: string }) {
+  default: function FakeMonaco({
+    value,
+    onChange,
+    errorId,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    errorId?: string;
+  }) {
     const node = useRef<HTMLDivElement>(null);
-    useEffect(() => { markEditableSurface(node.current, errorId); }, [errorId]);
-    return createElement("div", { ref: node }, createElement("textarea", { role: "textbox", value, onChange: (event: { target: { value: string } }) => onChange?.(event.target.value) }));
+    useEffect(() => {
+      markEditableSurface(node.current, errorId);
+    }, [errorId]);
+    return createElement(
+      "div",
+      { ref: node },
+      createElement("textarea", {
+        role: "textbox",
+        value,
+        onChange: (event: { target: { value: string } }) => onChange?.(event.target.value),
+      }),
+    );
   },
 }));
 
 let container: HTMLDivElement;
 let root: Root;
-const act0 = (action: () => void) => act(async () => { await Promise.resolve(); action(); });
+const act0 = (action: () => void) =>
+  act(async () => {
+    await Promise.resolve();
+    action();
+  });
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
@@ -26,7 +48,9 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act0(() => { root.unmount(); });
+  await act0(() => {
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -44,7 +68,9 @@ describe("JsonContentEditor", () => {
   it("marks the editor invalid and describes why, keeps the draft, tells the form, and clears it once the JSON parses", async () => {
     const onChange = vi.fn();
     const onInvalidChange = vi.fn();
-    await act0(() => { root.render(createElement(JsonContentEditor, { value: { name: "Fictional" }, onChange, onInvalidChange })); });
+    await act0(() => {
+      root.render(createElement(JsonContentEditor, { value: { name: "Fictional" }, onChange, onInvalidChange }));
+    });
     const textbox = await vi.waitFor(() => {
       const found = container.querySelector<HTMLTextAreaElement>('[role="textbox"]');
       expect(found).not.toBeNull();

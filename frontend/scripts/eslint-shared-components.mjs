@@ -17,11 +17,17 @@ export function readSharedComponents(packageDirectory) {
   const checks = new Set(declaration.checks.map((check) => check.id));
   const unknown = declaration.baseline.filter((entry) => !checks.has(entry.check));
   if (unknown.length > 0) {
-    throw new Error(`Shared-component baseline names unknown checks: ${unknown.map((entry) => entry.check).join(", ")}`);
+    throw new Error(
+      `Shared-component baseline names unknown checks: ${unknown.map((entry) => entry.check).join(", ")}`,
+    );
   }
-  const missing = declaration.baseline.filter((entry) => !fs.existsSync(path.join(packageDirectory, declaration.sourceRoot, entry.file)));
+  const missing = declaration.baseline.filter(
+    (entry) => !fs.existsSync(path.join(packageDirectory, declaration.sourceRoot, entry.file)),
+  );
   if (missing.length > 0) {
-    throw new Error(`Shared-component baseline names files that no longer exist; remove them: ${missing.map((entry) => entry.file).join(", ")}`);
+    throw new Error(
+      `Shared-component baseline names files that no longer exist; remove them: ${missing.map((entry) => entry.file).join(", ")}`,
+    );
   }
   return declaration;
 }
@@ -72,7 +78,8 @@ export const sharedComponentsRule = {
     schema: [optionsSchema],
     messages: {
       handBuilt: "Use {{use}} (check `{{check}}` in shared-components.json).",
-      stale: "The shared-component baseline excuses {{file}} from `{{check}}`, but it no longer needs it; remove the entry (the baseline only shrinks).",
+      stale:
+        "The shared-component baseline excuses {{file}} from `{{check}}`, but it no longer needs it; remove the entry (the baseline only shrinks).",
     },
   },
   create(context) {

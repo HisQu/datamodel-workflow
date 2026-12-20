@@ -72,7 +72,11 @@ export function stepFocus({ order, current, planLacksInput }: StepFocusFacts): S
  * agent something after it asked: that question and its answer, which the log adds above the step, are then kept in
  * view (Bärbel's session, 26 Nov). A step that asks anew is a newer request, which holds the view again.
  */
-export function logFollowPlace(request: ThreadEntry | null, entries: readonly ThreadEntry[], viewer: string | null): LogFollowPlace {
+export function logFollowPlace(
+  request: ThreadEntry | null,
+  entries: readonly ThreadEntry[],
+  viewer: string | null,
+): LogFollowPlace {
   if (request === null) return "paneEnd";
   const asked = entries.some((entry) => entry.number > request.number && isMessageBy(entry, viewer));
   return asked ? "newestEntry" : "held";
@@ -89,8 +93,16 @@ function isMessageBy(entry: ThreadEntry, viewer: string | null): boolean {
  * no reason left; `pending` while that answer has not come, so Run waits for it, and so does
  * Try again on a failed step, which stays failed (review P2-01).
  */
-export function withDraft(current: CurrentStep | null, drafting: boolean, draftReasons: number | null): { readonly current: CurrentStep | null; readonly pending: boolean } {
-  if (current === null || !drafting || (current.state !== "ready" && current.state !== "needsInput" && current.state !== "failed")) {
+export function withDraft(
+  current: CurrentStep | null,
+  drafting: boolean,
+  draftReasons: number | null,
+): { readonly current: CurrentStep | null; readonly pending: boolean } {
+  if (
+    current === null ||
+    !drafting ||
+    (current.state !== "ready" && current.state !== "needsInput" && current.state !== "failed")
+  ) {
     return { current, pending: false };
   }
   if (draftReasons === null) return { current, pending: true };
@@ -114,8 +126,17 @@ export interface SentBack {
 export function pendingSendBack(entries: readonly ThreadEntry[], current: CurrentStep | null): SentBack | null {
   if (current === null || (current.state !== "ready" && current.state !== "needsInput")) return null;
   for (const { number, payload } of entries.toReversed()) {
-    if ((payload.kind === "turn_requested" || payload.kind === "tool_turn_requested") && payload.step_key === current.stepKey) return null;
-    if (payload.kind === "human_input" && payload.review?.decision === "request_changes" && payload.review.send_back_to === current.stepKey) return { entry: number, comment: payload.comment };
+    if (
+      (payload.kind === "turn_requested" || payload.kind === "tool_turn_requested") &&
+      payload.step_key === current.stepKey
+    )
+      return null;
+    if (
+      payload.kind === "human_input" &&
+      payload.review?.decision === "request_changes" &&
+      payload.review.send_back_to === current.stepKey
+    )
+      return { entry: number, comment: payload.comment };
   }
   return null;
 }

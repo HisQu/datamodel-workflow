@@ -3,14 +3,8 @@ import { useLocation } from "react-router";
 import LandingPage from "./LandingPage";
 import LoginForm from "./LoginForm";
 import { classNames } from "../../ui/styles/classNames";
-import type {
-  PageTransitionDetail,
-  PageTransitionDirection,
-} from "./pageTransition";
-import {
-  PAGE_TRANSITION_DURATION_MS,
-  PAGE_TRANSITION_EVENT
-} from "./pageTransition";
+import type { PageTransitionDetail, PageTransitionDirection } from "./pageTransition";
+import { PAGE_TRANSITION_DURATION_MS, PAGE_TRANSITION_EVENT } from "./pageTransition";
 
 type AuthFace = "landing" | "login";
 
@@ -91,7 +85,7 @@ export default function AuthCubeShell() {
       isActive && !transitioning && "is-active",
       isOutgoing && "is-outgoing",
       isIncoming && "is-incoming",
-      !isActive && !isOutgoing && "is-hidden"
+      !isActive && !isOutgoing && "is-hidden",
     );
   };
 
@@ -100,7 +94,7 @@ export default function AuthCubeShell() {
       className={classNames(
         "app-auth-cube-shell",
         `app-auth-cube-dir-${direction}`,
-        transitioning && "is-transitioning"
+        transitioning && "is-transitioning",
       )}
     >
       <div className="app-auth-cube-stage">

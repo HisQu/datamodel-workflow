@@ -14,10 +14,18 @@ export default function GraphZoomControls({ onFit }: { onFit: () => void }) {
   const buttonClass = "app-flow-control";
   return (
     <div className="app-flow-controls flex flex-col" role="group" aria-label={t("workflows.graph.controls")}>
-      <IconButton label={t("workflows.graph.zoomIn")} className={buttonClass} onClick={() => void zoomIn({ duration: 150 })}>
+      <IconButton
+        label={t("workflows.graph.zoomIn")}
+        className={buttonClass}
+        onClick={() => void zoomIn({ duration: 150 })}
+      >
         <PlusIcon className="size-4" aria-hidden="true" />
       </IconButton>
-      <IconButton label={t("workflows.graph.zoomOut")} className={buttonClass} onClick={() => void zoomOut({ duration: 150 })}>
+      <IconButton
+        label={t("workflows.graph.zoomOut")}
+        className={buttonClass}
+        onClick={() => void zoomOut({ duration: 150 })}
+      >
         <MinusIcon className="size-4" aria-hidden="true" />
       </IconButton>
       <IconButton label={t("workflows.graph.fitView")} className={buttonClass} onClick={onFit}>

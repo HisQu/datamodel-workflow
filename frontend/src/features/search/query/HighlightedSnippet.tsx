@@ -7,7 +7,11 @@ export default function HighlightedSnippet({ snippet, className }: { snippet: Se
   let position = 0;
   for (const [start, end] of snippet.matches) {
     if (start > position) parts.push(<span key={position}>{snippet.text.slice(position, start)}</span>);
-    parts.push(<mark key={start} className="rounded-sm bg-amber-100 px-0.5 text-black">{snippet.text.slice(start, end)}</mark>);
+    parts.push(
+      <mark key={start} className="rounded-sm bg-amber-100 px-0.5 text-black">
+        {snippet.text.slice(start, end)}
+      </mark>,
+    );
     position = end;
   }
   if (position < snippet.text.length) parts.push(<span key={position}>{snippet.text.slice(position)}</span>);

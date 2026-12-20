@@ -11,7 +11,15 @@ import { changePreferences, useUserPreferences } from "../../profile/preferences
 import RefreshFactsButton from "../hosting/RefreshFactsButton";
 import type { TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
-import { choosesRoute, isStarred, llmOptionsOf, matchesSearch, withEffort, type ConnectorOptions, type LlmOption } from "./llmOptions";
+import {
+  choosesRoute,
+  isStarred,
+  llmOptionsOf,
+  matchesSearch,
+  withEffort,
+  type ConnectorOptions,
+  type LlmOption,
+} from "./llmOptions";
 
 export interface LlmChoice {
   readonly connectorId: string;
@@ -52,18 +60,29 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
 
   const options = useMemo(() => llmOptionsOf(choices), [choices]);
 
-  const shown = options.filter((option) => (tab === "all" || isStarred(stars, option.star)) && matchesSearch(option, search));
+  const shown = options.filter(
+    (option) => (tab === "all" || isStarred(stars, option.star)) && matchesSearch(option, search),
+  );
   const chosen = options.find((option) => choosesRoute(option, value?.route ?? null, value?.connectorId ?? null));
   const active = moved ?? Math.max(0, chosen === undefined ? 0 : shown.indexOf(chosen));
   const effort = value?.route.kind === "agent" ? (value.route.reasoning_effort ?? null) : null;
   const choose = (option: LlmOption) => {
     if (blockedReason(option) !== null) return;
     // An effort carries over to an LLM of the same agent, which offers the same ones.
-    onChoose({ connectorId: option.connectorId, route: withEffort(option.route, option.efforts.some((offered) => offered.effortId === effort) ? effort : null) });
+    onChoose({
+      connectorId: option.connectorId,
+      route: withEffort(option.route, option.efforts.some((offered) => offered.effortId === effort) ? effort : null),
+    });
   };
   const blockedReason = (option: LlmOption): string | null =>
-    option.unavailableBecause !== null ? t(`threads.hosting.unavailable.${option.unavailableBecause}`) : option.fit.kind === "lacks" ? gapsText(t, option.fit.gaps) : null;
-  const shownPc = choices.find((choice) => choice.connector.connectorId === (value?.connectorId ?? choices[0]?.connector.connectorId));
+    option.unavailableBecause !== null
+      ? t(`threads.hosting.unavailable.${option.unavailableBecause}`)
+      : option.fit.kind === "lacks"
+        ? gapsText(t, option.fit.gaps)
+        : null;
+  const shownPc = choices.find(
+    (choice) => choice.connector.connectorId === (value?.connectorId ?? choices[0]?.connector.connectorId),
+  );
 
   return (
     <div className="space-y-2">
@@ -72,12 +91,17 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
         role="combobox"
         aria-expanded={true}
         aria-controls={listId}
-        aria-activedescendant={shown.length > 0 ? suggestionOptionId(listId, Math.min(active, shown.length - 1)) : undefined}
+        aria-activedescendant={
+          shown.length > 0 ? suggestionOptionId(listId, Math.min(active, shown.length - 1)) : undefined
+        }
         aria-label={t("threads.llm.search")}
         placeholder={t("threads.llm.search")}
         className={FORM_CONTROL_CLASS}
         value={search}
-        onChange={(event) => { setSearch(event.target.value); setMoved(0); }}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setMoved(0);
+        }}
         onKeyDown={(event) => {
           const next = nextSuggestionIndex(event.key, active, shown.length);
           if (next !== null) {
@@ -95,11 +119,16 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
       <SegmentedControl<Tab>
         label={t("threads.llm.show")}
         selected={tab}
-        onSelect={(name) => { setTab(name); setMoved(0); }}
+        onSelect={(name) => {
+          setTab(name);
+          setMoved(0);
+        }}
         options={(["starred", "all"] as const).map((name) => ({ key: name, label: t(`threads.llm.tabs.${name}`) }))}
       />
       {shown.length === 0 ? (
-        <EmptyState size="small">{t(tab === "starred" && search === "" ? "threads.llm.noStars" : "threads.llm.noMatch")}</EmptyState>
+        <EmptyState size="small">
+          {t(tab === "starred" && search === "" ? "threads.llm.noStars" : "threads.llm.noMatch")}
+        </EmptyState>
       ) : (
         <SuggestionList
           id={listId}
@@ -120,7 +149,8 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
               note={blockedReason(option) ?? (option.fit.kind === "uncertain" ? gapsText(t, option.fit.gaps) : null)}
               onStar={() => {
                 // One star action, never the whole list: another device's stars stay (BA16-04).
-                if (option.star !== null) void changePreferences({ starredLlm: { llm: option.star, starred: !isStarred(stars, option.star) } });
+                if (option.star !== null)
+                  void changePreferences({ starredLlm: { llm: option.star, starred: !isStarred(stars, option.star) } });
               }}
             />
           )}
@@ -133,9 +163,17 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
           <SegmentedControl<string>
             label={t("threads.llm.effort")}
             selected={effort ?? ""}
-            onSelect={(id) => { onChoose({ ...value, route: withEffort(value.route, id === "" ? null : id) }); }}
+            onSelect={(id) => {
+              onChoose({ ...value, route: withEffort(value.route, id === "" ? null : id) });
+            }}
             options={[
-              { key: "", label: chosen.standardEffort === null ? t("threads.llm.default") : t("threads.llm.defaultLevel", { level: chosen.standardEffort.displayName }) },
+              {
+                key: "",
+                label:
+                  chosen.standardEffort === null
+                    ? t("threads.llm.default")
+                    : t("threads.llm.defaultLevel", { level: chosen.standardEffort.displayName }),
+              },
               ...chosen.efforts.map((offered) => ({ key: offered.effortId, label: offered.displayName })),
             ]}
           />
@@ -144,9 +182,16 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
       {shownPc === undefined ? null : (
         <div className="flex flex-wrap items-center gap-2">
           {shownPc.listing.reportReceivedAt === null ? null : (
-            <span className={FORM_HELP_TEXT_CLASS}>{t("threads.llm.seen", { time: formatTimeAgo(shownPc.listing.reportReceivedAt, i18n.language) })}</span>
+            <span className={FORM_HELP_TEXT_CLASS}>
+              {t("threads.llm.seen", { time: formatTimeAgo(shownPc.listing.reportReceivedAt, i18n.language) })}
+            </span>
           )}
-          <RefreshFactsButton connectorId={shownPc.connector.connectorId} route={value?.route ?? null} reportReceivedAt={shownPc.listing.reportReceivedAt} onReload={onRefresh} />
+          <RefreshFactsButton
+            connectorId={shownPc.connector.connectorId}
+            route={value?.route ?? null}
+            reportReceivedAt={shownPc.listing.reportReceivedAt}
+            onReload={onRefresh}
+          />
         </div>
       )}
       {footer}
@@ -154,9 +199,27 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
   );
 }
 
-function LlmRow({ option, chosen, starred, blocked, note, onStar }: { option: LlmOption; chosen: boolean; starred: boolean; blocked: boolean; note: string | null; onStar: () => void }) {
+function LlmRow({
+  option,
+  chosen,
+  starred,
+  blocked,
+  note,
+  onStar,
+}: {
+  option: LlmOption;
+  chosen: boolean;
+  starred: boolean;
+  blocked: boolean;
+  note: string | null;
+  onStar: () => void;
+}) {
   const { t } = useTranslation();
-  const name = option.modelName ?? (option.defaultModelName === null ? t("threads.llm.default") : t("threads.llm.defaultNamed", { model: option.defaultModelName }));
+  const name =
+    option.modelName ??
+    (option.defaultModelName === null
+      ? t("threads.llm.default")
+      : t("threads.llm.defaultNamed", { model: option.defaultModelName }));
   return (
     <span className="flex items-baseline gap-2">
       {option.star === null ? (
@@ -168,8 +231,14 @@ function LlmRow({ option, chosen, starred, blocked, note, onStar }: { option: Ll
           className="w-4 text-center"
           aria-label={t(starred ? "threads.llm.unstar" : "threads.llm.star", { model: name })}
           aria-pressed={starred}
-          onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-          onClick={(event) => { event.stopPropagation(); onStar(); }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onStar();
+          }}
         >
           {starred ? "★" : "☆"}
         </button>
@@ -177,7 +246,9 @@ function LlmRow({ option, chosen, starred, blocked, note, onStar }: { option: Ll
       {/* Whole and legible at any width (#234 visual review V234-2): the name wraps, and a reason it can't be chosen keeps its colour. */}
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
         <span className={classNames("min-w-0 [overflow-wrap:anywhere]", blocked && "app-text-muted")}>{name}</span>
-        {note === null ? null : <span className={classNames("text-xs", blocked ? "app-status-text-warning" : "app-help-text")}>{note}</span>}
+        {note === null ? null : (
+          <span className={classNames("text-xs", blocked ? "app-status-text-warning" : "app-help-text")}>{note}</span>
+        )}
       </span>
       {chosen ? <span aria-label={t("threads.llm.chosen")}>✓</span> : null}
     </span>

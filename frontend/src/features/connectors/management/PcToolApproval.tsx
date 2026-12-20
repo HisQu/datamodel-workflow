@@ -10,7 +10,13 @@ import SegmentedControl from "../../../ui/navigation/SegmentedControl";
  * permission mode on the connector's page, and says where that one is (#205). The server keeps it and sends it with
  * each run; the PC prompts nothing either way. PRV-092.
  */
-export default function PcToolApproval({ connector, onChanged }: { connector: ListedConnector; onChanged: () => void }) {
+export default function PcToolApproval({
+  connector,
+  onChanged,
+}: {
+  connector: ListedConnector;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const choose = (mode: ToolApprovalMode) => {
@@ -31,8 +37,16 @@ export default function PcToolApproval({ connector, onChanged }: { connector: Li
           selected={connector.toolApproval}
           onSelect={choose}
           options={[
-            { key: "automatic", label: t("connectors.list.toolApproval.automatic"), title: t("connectors.list.toolApproval.automaticHint") },
-            { key: "ask_in_app", label: t("connectors.list.toolApproval.askInApp"), title: t("connectors.list.toolApproval.askInAppHint") },
+            {
+              key: "automatic",
+              label: t("connectors.list.toolApproval.automatic"),
+              title: t("connectors.list.toolApproval.automaticHint"),
+            },
+            {
+              key: "ask_in_app",
+              label: t("connectors.list.toolApproval.askInApp"),
+              title: t("connectors.list.toolApproval.askInAppHint"),
+            },
           ]}
         />
       </div>

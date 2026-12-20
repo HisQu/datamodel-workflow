@@ -28,15 +28,23 @@ interface SentRequest {
 }
 
 const sent: SentRequest[] = [];
-const fetchMock = vi.fn<typeof fetch>((_input, init) => new Promise<Response>((resolve) => {
-  sent.push({
-    method: init?.method ?? "GET",
-    body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
-    answer: (status, body) => {
-      resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": status < 400 ? "application/json" : "application/problem+json" } }));
-    },
-  });
-}));
+const fetchMock = vi.fn<typeof fetch>(
+  (_input, init) =>
+    new Promise<Response>((resolve) => {
+      sent.push({
+        method: init?.method ?? "GET",
+        body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
+        answer: (status, body) => {
+          resolve(
+            new Response(JSON.stringify(body), {
+              status,
+              headers: { "Content-Type": status < 400 ? "application/json" : "application/problem+json" },
+            }),
+          );
+        },
+      });
+    }),
+);
 const sessionEnded = vi.fn();
 let container: HTMLDivElement;
 let root: Root;
@@ -63,7 +71,13 @@ async function enter(session: BrowserSession | null) {
   rememberSession(session);
   tab.session = session === null ? { status: "signedOut" } : { status: "signedIn", session };
   await act(async () => {
-    root.render(createElement(Probe, { seen: (snapshot) => { shown = snapshot; } }));
+    root.render(
+      createElement(Probe, {
+        seen: (snapshot) => {
+          shown = snapshot;
+        },
+      }),
+    );
     await Promise.resolve();
   });
 }
@@ -162,7 +176,10 @@ it("forgets the settings with the session, and drops a late answer of the previo
 it("sends changes one at a time, in their order, and keeps every acknowledged star shown", async () => {
   await enter(browserSession(ERIKA));
   await answer(0, 200, settingsOf());
-  await press({ favouriteWorkflow: { workflow: "fictional-workflow", favourite: true } }, { starredLlm: { llm: CODEX, starred: true } });
+  await press(
+    { favouriteWorkflow: { workflow: "fictional-workflow", favourite: true } },
+    { starredLlm: { llm: CODEX, starred: true } },
+  );
   expect(sent).toHaveLength(2);
   expect(shown.preferences.favouriteWorkflows.has("fictional-workflow")).toBe(true);
   expect(shown.preferences.starredLlms).toEqual([CODEX]);
@@ -199,7 +216,16 @@ it("takes back only the refused change", async () => {
   await enter(browserSession(ERIKA));
   await answer(0, 200, settingsOf());
   await press({ workflowGraphLayout: "vertical" }, { workflowGraphDensity: "compact" });
-  await answer(1, 503, { type: "about:blank", title: "Unavailable", status: 503, code: "service_unavailable", detail: "Fictional.", instance: "/", request_id: "fictional", details: {} });
+  await answer(1, 503, {
+    type: "about:blank",
+    title: "Unavailable",
+    status: 503,
+    code: "service_unavailable",
+    detail: "Fictional.",
+    instance: "/",
+    request_id: "fictional",
+    details: {},
+  });
   expect(shown.preferences).toMatchObject({ workflowGraphLayout: "horizontal", workflowGraphDensity: "compact" });
   expect(shown.error).not.toBeNull();
   await answer(2, 200, settingsOf({ workflow_graph_density: "compact" }));

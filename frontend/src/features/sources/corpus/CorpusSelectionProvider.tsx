@@ -20,8 +20,13 @@ const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
  * its change already.
  */
 const thisWindow = new EventTarget();
-interface StoredChange { readonly key: string; readonly from: object }
-const tellThisWindow = (key: string, from: object) => { thisWindow.dispatchEvent(new CustomEvent<StoredChange>("stored", { detail: { key, from } })); };
+interface StoredChange {
+  readonly key: string;
+  readonly from: object;
+}
+const tellThisWindow = (key: string, from: object) => {
+  thisWindow.dispatchEvent(new CustomEvent<StoredChange>("stored", { detail: { key, from } }));
+};
 
 /** Loads the page's project's corpora; remembers the chosen and the hidden corpora per project in the browser. */
 export default function CorpusSelectionProvider({ children }: { children: ReactNode }) {
@@ -60,9 +65,16 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
     [selectedProjectId, self],
   );
 
-  const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(null);
+  const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(
+    null,
+  );
   const hiddenCorpusIds = useMemo<ReadonlySet<string>>(
-    () => (selectedProjectId === null ? new Set() : hidden?.projectId === selectedProjectId ? hidden.corpusIds : storedHidden(selectedProjectId)),
+    () =>
+      selectedProjectId === null
+        ? new Set()
+        : hidden?.projectId === selectedProjectId
+          ? hidden.corpusIds
+          : storedHidden(selectedProjectId),
     [hidden, selectedProjectId],
   );
   // The split view's panes are separate windows, and each work tab has its own selection: each
@@ -83,7 +95,9 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
         reload();
       }
     };
-    const onStorage = (event: StorageEvent) => { follow(event.key, event.newValue); };
+    const onStorage = (event: StorageEvent) => {
+      follow(event.key, event.newValue);
+    };
     const onStored = (event: Event) => {
       const { key, from } = (event as CustomEvent<StoredChange>).detail;
       if (from !== self) follow(key, readStoredString(key));

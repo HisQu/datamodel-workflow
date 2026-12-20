@@ -35,11 +35,19 @@ export default function MemoryCatalogue({ projectId, initialView = "active" }: M
         />
       </div>
       <LoadStatus state={memories.state} loadingLabel={t("common.loading")} onRetry={memories.reload} />
-      {memories.state.status === "loaded" && memories.state.value.length === 0 ? <p className="app-text-muted text-sm">{t("memories.empty")}</p> : null}
+      {memories.state.status === "loaded" && memories.state.value.length === 0 ? (
+        <p className="app-text-muted text-sm">{t("memories.empty")}</p>
+      ) : null}
       {memories.state.status === "loaded" && memories.state.value.length > 0 ? (
         <ul className="space-y-3">
           {memories.state.value.map((memory) => (
-            <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={memories.refresh} underReview={deferredToItsThread(memory)} />
+            <MemoryRow
+              key={memory.memoryId}
+              projectId={projectId}
+              memory={memory}
+              onChanged={memories.refresh}
+              underReview={deferredToItsThread(memory)}
+            />
           ))}
         </ul>
       ) : null}

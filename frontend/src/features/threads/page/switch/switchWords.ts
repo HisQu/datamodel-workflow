@@ -22,7 +22,10 @@ export interface SwitchSummary {
 }
 
 /** Reuse the Thread catalogue's display names, including earlier Workflows (P-21, RL-2). */
-export function withProducerNames(made: readonly MadeOutput[], nameIn: (workflow: string, stepKey: string) => string | null): readonly MadeOutput[] {
+export function withProducerNames(
+  made: readonly MadeOutput[],
+  nameIn: (workflow: string, stepKey: string) => string | null,
+): readonly MadeOutput[] {
   return made.map((output) => ({ ...output, stepName: nameIn(output.workflow, output.stepKey) ?? output.stepName }));
 }
 
@@ -40,7 +43,8 @@ export function madeText(made: MadeOutput, t: TFunction): string {
 export function switchSummary(workflow: SwitchWorkflow, made: readonly MadeOutput[], t: TFunction): SwitchSummary {
   const [first, ...later] = workflow.steps;
   const labelOf = (input: string) => workflowInputLabel(workflow, input);
-  const missingIn = (plan: StepPlan) => plan.reasons.filter(isMissing).map((reason) => plannedInputLabel(plan, reason.input ?? ""));
+  const missingIn = (plan: StepPlan) =>
+    plan.reasons.filter(isMissing).map((reason) => plannedInputLabel(plan, reason.input ?? ""));
   const used = [...new Set(workflow.carried.map((carried) => carried.output))];
   return {
     uses: used.flatMap((index) => (made[index] === undefined ? [] : [madeText(made[index], t)])),
@@ -57,8 +61,12 @@ export function switchSummary(workflow: SwitchWorkflow, made: readonly MadeOutpu
 export function switchSummaryLines(summary: SwitchSummary, t: TFunction, withMissingNow = true): string[] {
   return [
     ...(summary.uses.length === 0 ? [] : [t("threads.switch.uses", { outputs: namesText(summary.uses, t) })]),
-    ...(!withMissingNow || summary.missingNow.length === 0 ? [] : [t("threads.switch.missingNow", { inputs: quoted(summary.missingNow, t) })]),
-    ...(summary.neededLater.length === 0 ? [] : [t("threads.switch.neededLater", { inputs: quoted(summary.neededLater, t) })]),
+    ...(!withMissingNow || summary.missingNow.length === 0
+      ? []
+      : [t("threads.switch.missingNow", { inputs: quoted(summary.missingNow, t) })]),
+    ...(summary.neededLater.length === 0
+      ? []
+      : [t("threads.switch.neededLater", { inputs: quoted(summary.neededLater, t) })]),
   ];
 }
 
@@ -68,17 +76,22 @@ const CHOICE_PREVIEW_CHARACTERS = 60;
 /** An output among several that fit an input: its kind and step, its entry, and what it gave at a glance (WD-4). */
 export function madeChoiceText(made: MadeOutput, t: TFunction): string {
   const glance = valueText(made.value, t);
-  const preview = glance.length <= CHOICE_PREVIEW_CHARACTERS ? glance : `${glance.slice(0, CHOICE_PREVIEW_CHARACTERS)}…`;
+  const preview =
+    glance.length <= CHOICE_PREVIEW_CHARACTERS ? glance : `${glance.slice(0, CHOICE_PREVIEW_CHARACTERS)}…`;
   return t("threads.switch.madeChoice", { made: madeText(made, t), entry: made.entry, preview });
 }
 
 /** Why the switch can't be made yet, in one sentence; `null` when it can. */
 export function switchBlocker(summary: SwitchSummary, t: TFunction): string | null {
   const sentences = [
-    ...(summary.missingNow.length === 0 ? [] : [t("threads.switch.missingNow", { inputs: quoted(summary.missingNow, t) })]),
+    ...(summary.missingNow.length === 0
+      ? []
+      : [t("threads.switch.missingNow", { inputs: quoted(summary.missingNow, t) })]),
     ...summary.problems,
   ];
-  return sentences.length === 0 ? null : sentences.map((sentence) => (sentence.endsWith(".") ? sentence : `${sentence}.`)).join(" ");
+  return sentences.length === 0
+    ? null
+    : sentences.map((sentence) => (sentence.endsWith(".") ? sentence : `${sentence}.`)).join(" ");
 }
 
 /** The label of a Workflow's step input by its destination: as it exposes it, asks for it, or the step plans it. */
@@ -88,7 +101,10 @@ export function inputLabel(workflow: SwitchWorkflow, destination: string): strin
   return (
     workflow.inputs.find((input) => input.destination === destination)?.label ??
     workflow.asked.find((input) => input.destination === destination)?.label ??
-    plannedInputLabel(workflow.steps.find((plan) => plan.stepKey === step), name)
+    plannedInputLabel(
+      workflow.steps.find((plan) => plan.stepKey === step),
+      name,
+    )
   );
 }
 
@@ -103,7 +119,10 @@ function isMissing(reason: DisabledReason): boolean {
 }
 
 function quoted(labels: readonly string[], t: TFunction): string {
-  return namesText(labels.map((label) => t("threads.prepare.run.quoted", { input: label })), t);
+  return namesText(
+    labels.map((label) => t("threads.prepare.run.quoted", { input: label })),
+    t,
+  );
 }
 
 function unique(values: readonly string[]): string[] {

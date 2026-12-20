@@ -23,7 +23,9 @@ export default function ConnectSteps() {
     <div className="space-y-4">
       <ol className="list-decimal space-y-4 pl-5 marker:font-semibold">
         <li className="space-y-2">
-          <h3 className="app-title text-sm font-semibold">{t(byCommand ? "connectors.connect.installByCommand" : "connectors.connect.download")}</h3>
+          <h3 className="app-title text-sm font-semibold">
+            {t(byCommand ? "connectors.connect.installByCommand" : "connectors.connect.download")}
+          </h3>
           <GetTheConnector downloads={downloads} reload={reload} />
         </li>
         {byCommand ? null : (
@@ -33,9 +35,13 @@ export default function ConnectSteps() {
           </li>
         )}
         <li className="space-y-2">
-          <h3 className="app-title text-sm font-semibold">{t(byCommand ? "connectors.connect.approve" : "connectors.connect.enterCode")}</h3>
+          <h3 className="app-title text-sm font-semibold">
+            {t(byCommand ? "connectors.connect.approve" : "connectors.connect.enterCode")}
+          </h3>
           {byCommand ? <p className="app-help-text text-xs">{t("connectors.connect.approveNote")}</p> : null}
-          <ButtonLink to={appPaths.connectorPairing()} size="xs">{t("connectors.list.enterCode")}</ButtonLink>
+          <ButtonLink to={appPaths.connectorPairing()} size="xs">
+            {t("connectors.list.enterCode")}
+          </ButtonLink>
         </li>
       </ol>
       {/* The terminal's way stays, folded away: a historian needs the three steps (TR-A1-05). */}

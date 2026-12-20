@@ -36,11 +36,15 @@ export interface DataModelChange {
  * newest first (K-12): what a release is checked against. A later version that changed
  * only processes has the same data model as the one listed before it. None without content.
  */
-export async function listDataModelChanges(projectId: string, signal: AbortSignal): Promise<readonly DataModelChange[]> {
+export async function listDataModelChanges(
+  projectId: string,
+  signal: AbortSignal,
+): Promise<readonly DataModelChange[]> {
   const labels = await withoutContentNone(() => listDataModelChangeLabels(projectId, signal));
   return labels.map((label) => {
     const commit = parseCollectionVersionRef(label.reference)?.commit;
-    if (commit === undefined) throw new JsonContractError(`Expected a content version "<collection>@<commit>", got "${label.reference}".`);
+    if (commit === undefined)
+      throw new JsonContractError(`Expected a content version "<collection>@<commit>", got "${label.reference}".`);
     return { commit, label };
   });
 }
@@ -63,7 +67,10 @@ export interface ResolvedModelVersion {
 }
 
 /** The chosen version, or the latest for `null`; `null` while the project has no version. */
-export function resolveModelVersion(versions: readonly ContentVersion[], chosen: string | null): ResolvedModelVersion | null {
+export function resolveModelVersion(
+  versions: readonly ContentVersion[],
+  chosen: string | null,
+): ResolvedModelVersion | null {
   const latest = versions[0]?.commit ?? null;
   const commit = chosen ?? latest;
   if (commit === null) return null;

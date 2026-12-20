@@ -17,7 +17,12 @@ export default function ReviewInboxBadge({ setAside }: { setAside?: ReadonlySet<
     return null;
   }
   return (
-    <Chip tone="info" size="compact" title={t("reviews.collaboration.inbox.badge", { count })} className="ml-1.5 font-semibold">
+    <Chip
+      tone="info"
+      size="compact"
+      title={t("reviews.collaboration.inbox.badge", { count })}
+      className="ml-1.5 font-semibold"
+    >
       {count}
       <span className="sr-only">{t("reviews.collaboration.inbox.badge", { count })}</span>
     </Chip>

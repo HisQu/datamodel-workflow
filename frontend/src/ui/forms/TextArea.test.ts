@@ -26,18 +26,35 @@ beforeEach(() => {
   // and a hidden field, laid out nowhere, has neither.
   width = 300;
   resized = [];
-  vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() => (width === 0 ? 0 : textHeight));
+  vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() =>
+    width === 0 ? 0 : textHeight,
+  );
   vi.spyOn(HTMLTextAreaElement.prototype, "clientWidth", "get").mockImplementation(() => width);
-  vi.stubGlobal("ResizeObserver", class {
-    private readonly watched = new Set<Element>();
-    constructor(callback: (entries: { target: Element }[]) => void) { resized.push(() => { callback([...this.watched].map((target) => ({ target }))); }); }
-    observe(target: Element): void { this.watched.add(target); }
-    unobserve(target: Element): void { this.watched.delete(target); }
-    disconnect(): void { this.watched.clear(); }
-  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly watched = new Set<Element>();
+      constructor(callback: (entries: { target: Element }[]) => void) {
+        resized.push(() => {
+          callback([...this.watched].map((target) => ({ target })));
+        });
+      }
+      observe(target: Element): void {
+        this.watched.add(target);
+      }
+      unobserve(target: Element): void {
+        this.watched.delete(target);
+      }
+      disconnect(): void {
+        this.watched.clear();
+      }
+    },
+  );
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -47,12 +64,23 @@ afterEach(() => {
 function resize(next: number, height: number): void {
   width = next;
   textHeight = height;
-  act(() => { for (const callback of resized) callback(); });
+  act(() => {
+    for (const callback of resized) callback();
+  });
 }
 
 function show(value: string, ref?: React.Ref<HTMLTextAreaElement>): HTMLTextAreaElement {
   act(() => {
-    root.render(createElement(TextArea, { "aria-label": "Note", className: "app-input", rows: 2, value, ref, onChange: () => undefined }));
+    root.render(
+      createElement(TextArea, {
+        "aria-label": "Note",
+        className: "app-input",
+        rows: 2,
+        value,
+        ref,
+        onChange: () => undefined,
+      }),
+    );
   });
   const area = container.querySelector("textarea");
   if (area === null) throw new Error("No text area");
@@ -73,7 +101,9 @@ describe("a text area that fits its text", () => {
     vi.stubGlobal("CSS", { supports: () => false });
     width = 0;
     textHeight = 90;
-    const area = show("Die Änderung der Version: drei Klassen neu, eine Eigenschaft umbenannt und zwei Beispiele angepasst.");
+    const area = show(
+      "Die Änderung der Version: drei Klassen neu, eine Eigenschaft umbenannt und zwei Beispiele angepasst.",
+    );
     resize(300, 90);
     expect(area.style.height).toBe("90px");
   });
@@ -99,7 +129,9 @@ describe("a text area that fits its text", () => {
   });
 
   it("leaves the sizing to the browser where it sizes text areas itself", () => {
-    vi.stubGlobal("CSS", { supports: (property: string, value: string) => property === "field-sizing" && value === "content" });
+    vi.stubGlobal("CSS", {
+      supports: (property: string, value: string) => property === "field-sizing" && value === "content",
+    });
     textHeight = 120;
     expect(show("Ein Satz.").style.height).toBe("");
   });
@@ -116,12 +148,33 @@ describe("a text area that fits its text", () => {
  * as a text area does, but holds what an input field holds: no line break, and Enter submits.
  */
 describe("one logical line that wraps", () => {
-  function line(onChange: (value: string) => void, submitDisabled = false, onSubmit: () => void = () => undefined): HTMLTextAreaElement {
+  function line(
+    onChange: (value: string) => void,
+    submitDisabled = false,
+    onSubmit: () => void = () => undefined,
+  ): HTMLTextAreaElement {
     act(() => {
       root.render(
-        createElement("form", { onSubmit: (event: { preventDefault: () => void }) => { event.preventDefault(); onSubmit(); } },
-          createElement(TextArea, { "aria-label": "Reason", className: "app-input", rows: 1, singleLine: true, value: "", onChange: (event: { target: { value: string } }) => { onChange(event.target.value); } }),
-          createElement("button", { type: "submit", disabled: submitDisabled }, "Send")),
+        createElement(
+          "form",
+          {
+            onSubmit: (event: { preventDefault: () => void }) => {
+              event.preventDefault();
+              onSubmit();
+            },
+          },
+          createElement(TextArea, {
+            "aria-label": "Reason",
+            className: "app-input",
+            rows: 1,
+            singleLine: true,
+            value: "",
+            onChange: (event: { target: { value: string } }) => {
+              onChange(event.target.value);
+            },
+          }),
+          createElement("button", { type: "submit", disabled: submitDisabled }, "Send"),
+        ),
       );
     });
     const area = container.querySelector("textarea");
@@ -131,7 +184,9 @@ describe("one logical line that wraps", () => {
 
   function enter(area: HTMLTextAreaElement): KeyboardEvent {
     const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-    act(() => { area.dispatchEvent(event); });
+    act(() => {
+      area.dispatchEvent(event);
+    });
     return event;
   }
 
@@ -139,7 +194,10 @@ describe("one logical line that wraps", () => {
     const onChange = vi.fn();
     const area = line(onChange);
     act(() => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "Der Satz bricht\r\num.\nWeiter.");
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+        area,
+        "Der Satz bricht\r\num.\nWeiter.",
+      );
       area.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(onChange).toHaveBeenLastCalledWith("Der Satz bricht um. Weiter.");

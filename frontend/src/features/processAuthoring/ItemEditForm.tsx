@@ -31,13 +31,21 @@ export default function ItemEditForm({ item, projectId, options }: ItemEditFormP
     case "artifact":
       return <ArtifactForm projectId={projectId} options={options} base={{ ...base, content: content.definition }} />;
     case "capability_overrides":
-      return <CapabilityOverridesForm projectId={projectId} base={{ ...base, content: content.definition }} initial={content.definition} />;
+      return (
+        <CapabilityOverridesForm
+          projectId={projectId}
+          base={{ ...base, content: content.definition }}
+          initial={content.definition}
+        />
+      );
     case "tool":
       return <ToolForm projectId={projectId} base={base} />;
     case "skill": {
       // A skill whose bundled artifact the form can't show is changed with the agent.
       const draft = skillDraftOf(content.definition);
-      return draft === null ? null : <SkillForm projectId={projectId} options={options} base={{ ...base, content: content.definition, draft }} />;
+      return draft === null ? null : (
+        <SkillForm projectId={projectId} options={options} base={{ ...base, content: content.definition, draft }} />
+      );
     }
     case "workflow":
     case "prompt":

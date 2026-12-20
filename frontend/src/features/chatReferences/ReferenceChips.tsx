@@ -21,7 +21,9 @@ export default function ReferenceChips({ references, onRemove }: ReferenceChipsP
   // Says the message asks about them, so the chat window reads as asking, not correcting (Bärbel's session, 26 Nov).
   return (
     <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("chatReferences.chips")}>
-      <li aria-hidden="true" className="app-text-muted text-xs">{t("chatReferences.chips")}</li>
+      <li aria-hidden="true" className="app-text-muted text-xs">
+        {t("chatReferences.chips")}
+      </li>
       {references.map((reference) => (
         <li
           key={`${reference.reference} ${reference.quote ?? ""}`}
@@ -33,7 +35,9 @@ export default function ReferenceChips({ references, onRemove }: ReferenceChipsP
           <IconButton
             label={t("chatReferences.remove", { name: reference.name })}
             className="h-5 w-5 shrink-0"
-            onClick={() => { onRemove(reference); }}
+            onClick={() => {
+              onRemove(reference);
+            }}
           >
             <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </IconButton>

@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { rerunMissingItems, type MissingItem, type ReadingRound, type RoundRerun, type SentItems, type StartedRerun } from "../../../api/knowledgeData/readingRoundsApi";
+import {
+  rerunMissingItems,
+  type MissingItem,
+  type ReadingRound,
+  type RoundRerun,
+  type SentItems,
+  type StartedRerun,
+} from "../../../api/knowledgeData/readingRoundsApi";
 import { newClientKey } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
@@ -47,32 +54,64 @@ export default function SentForRerun({ round, item, slots, readings, sent, rerun
     });
   };
   return (
-    <Section title={t("data.readingRounds.sentTitle")} hint={round.blind ? t("data.readingRounds.rerunBlind") : undefined}>
+    <Section
+      title={t("data.readingRounds.sentTitle")}
+      hint={round.blind ? t("data.readingRounds.rerunBlind") : undefined}
+    >
       <ul className="space-y-2 text-sm">
         {waiting.map((items) => (
           <li key={items.annotator} className="space-y-1">
             <p className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{t("data.readingRounds.sentBy", { reader: annotatorName(items.annotator), time: formatDateTime(items.stagedAt, i18n.language) })}</span>
-              <AppButton size="xs" variant="primary" disabled={submission.state.status === "submitting"} onClick={() => { rerun(items); }}>{t("data.readingRounds.rerun")}</AppButton>
+              <span className="font-medium">
+                {t("data.readingRounds.sentBy", {
+                  reader: annotatorName(items.annotator),
+                  time: formatDateTime(items.stagedAt, i18n.language),
+                })}
+              </span>
+              <AppButton
+                size="xs"
+                variant="primary"
+                disabled={submission.state.status === "submitting"}
+                onClick={() => {
+                  rerun(items);
+                }}
+              >
+                {t("data.readingRounds.rerun")}
+              </AppButton>
             </p>
             <ul className="list-disc pl-5">
-              {(readings.find((reading) => reading.annotator === items.annotator)?.missing ?? []).map((missing, index) => (
-                <li key={index}><span className="app-text-muted">{slots?.labels.get(missing.slotType) ?? missing.slotType}</span> {missing.description}{missing.quote === "" ? null : <> <q>{missing.quote}</q></>}</li>
-              ))}
+              {(readings.find((reading) => reading.annotator === items.annotator)?.missing ?? []).map(
+                (missing, index) => (
+                  <li key={index}>
+                    <span className="app-text-muted">{slots?.labels.get(missing.slotType) ?? missing.slotType}</span>{" "}
+                    {missing.description}
+                    {missing.quote === "" ? null : (
+                      <>
+                        {" "}
+                        <q>{missing.quote}</q>
+                      </>
+                    )}
+                  </li>
+                ),
+              )}
             </ul>
           </li>
         ))}
         {reruns.map((done) => (
           <li key={done.run} className="app-text-muted">
             {t("data.readingRounds.rerunFor", { reader: annotatorName(done.reader) })}{" "}
-            <WorkspaceLink route={appPaths.thread(done.run)} className="app-link underline">{t("data.readingRounds.openRun")}</WorkspaceLink>
+            <WorkspaceLink route={appPaths.thread(done.run)} className="app-link underline">
+              {t("data.readingRounds.openRun")}
+            </WorkspaceLink>
           </li>
         ))}
       </ul>
       {halfStarted === null ? null : (
         <p className="text-sm">
           {t("data.readingRounds.talkNotSent", { why: halfStarted.why ?? "" })}{" "}
-          <WorkspaceLink route={appPaths.thread(halfStarted.run)} className="app-link underline">{t("data.readingRounds.openRun")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.thread(halfStarted.run)} className="app-link underline">
+            {t("data.readingRounds.openRun")}
+          </WorkspaceLink>
         </p>
       )}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}

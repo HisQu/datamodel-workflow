@@ -19,7 +19,12 @@ export interface RuleValueWords {
 }
 
 /** The words for one project's rule values: its groups from its access list, the projects seen. */
-export function ruleValueWords(t: TFunction, language: string | undefined, list: AccessList, projects: readonly { projectId: string; name: string }[]): Omit<RuleValueWords, "groupNamesThen"> {
+export function ruleValueWords(
+  t: TFunction,
+  language: string | undefined,
+  list: AccessList,
+  projects: readonly { projectId: string; name: string }[],
+): Omit<RuleValueWords, "groupNamesThen"> {
   return {
     t,
     language,
@@ -34,7 +39,11 @@ export function ruleValueWords(t: TFunction, language: string | undefined, list:
  * "rule: from → to", or "rule: value" where nothing was before or the value stayed; `null` where
  * the record carries no values (an older server) or the rule has none to name.
  */
-export function ruleChangeText(rule: ShownRule, change: RuleChangeValues, words: Omit<RuleValueWords, "groupNamesThen">): string | null {
+export function ruleChangeText(
+  rule: ShownRule,
+  change: RuleChangeValues,
+  words: Omit<RuleValueWords, "groupNamesThen">,
+): string | null {
   const { t } = words;
   if (change.after === null) return null;
   if (rule === "merge_rules") return mergeChangeText(change.before, change.after, t);
@@ -45,7 +54,9 @@ export function ruleChangeText(rule: ShownRule, change: RuleChangeValues, words:
 }
 
 function changeText(rule: string, from: string | null, to: string, t: TFunction): string {
-  return from === null || from === to ? t("permissionHistory.ruleSet", { rule, to }) : t("permissionHistory.ruleChanged", { rule, from, to });
+  return from === null || from === to
+    ? t("permissionHistory.ruleSet", { rule, to })
+    : t("permissionHistory.ruleChanged", { rule, from, to });
 }
 
 /**
@@ -63,7 +74,9 @@ function ruleValue(rule: Exclude<ShownRule, "merge_rules">, rules: ProjectRules,
     case "installation_merges_system_changes":
       return onOff(rules.installationMergesSystemChanges);
     case "large_batch_pilot_above":
-      return rules.largeBatchPilotAbove === null ? onOff(false) : t("permissionHistory.ruleAbove", { count: rules.largeBatchPilotAbove });
+      return rules.largeBatchPilotAbove === null
+        ? onOff(false)
+        : t("permissionHistory.ruleAbove", { count: rules.largeBatchPilotAbove });
     case "pinning_projects":
       return projectsValue(rules.pinningProjects, words);
   }

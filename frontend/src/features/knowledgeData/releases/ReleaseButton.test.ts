@@ -10,12 +10,24 @@ import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import ReleaseButton from "./ReleaseButton";
 import { RELEASE_RECHECK_MILLISECONDS, releaseBlocker, type ReleaseBlocker } from "./releaseContext";
 
-const fixture = vi.hoisted((): { blocker: ReleaseBlocker | null; blockerRead: number; decision: Decision | null; deciding: (() => Promise<Decision | null>) | null } => ({ blocker: null, blockerRead: 0, decision: null, deciding: null }));
+const fixture = vi.hoisted(
+  (): {
+    blocker: ReleaseBlocker | null;
+    blockerRead: number;
+    decision: Decision | null;
+    deciding: (() => Promise<Decision | null>) | null;
+  } => ({ blocker: null, blockerRead: 0, decision: null, deciding: null }),
+);
 vi.mock("./releaseContext", async (original) => ({
-  ...await original(),
-  loadReleaseBlocker: () => { fixture.blockerRead += 1; return Promise.resolve(fixture.blocker); },
+  ...(await original()),
+  loadReleaseBlocker: () => {
+    fixture.blockerRead += 1;
+    return Promise.resolve(fixture.blocker);
+  },
 }));
-vi.mock("./releaseStart", () => ({ loadReleaseStartDecision: () => fixture.deciding?.() ?? Promise.resolve(fixture.decision) }));
+vi.mock("./releaseStart", () => ({
+  loadReleaseStartDecision: () => fixture.deciding?.() ?? Promise.resolve(fixture.decision),
+}));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
 
 it("knows a release needs a data model and an accepted result", () => {
@@ -31,13 +43,24 @@ it("says on the Data model page why a release cannot start, instead of opening a
   // only Cancel or the generic New run; say on the Data model page why a release cannot start.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   fixture.decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
-  for (const [language, blocker] of [["en", "noAccepted"], ["de", "noDataModel"], ["en", null]] as const) {
+  for (const [language, blocker] of [
+    ["en", "noAccepted"],
+    ["de", "noDataModel"],
+    ["en", null],
+  ] as const) {
     await i18n.changeLanguage(language);
     fixture.blocker = blocker;
     const host = document.createElement("div");
     const root = createRoot(host);
     try {
-      await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })))); await new Promise((resolve) => setTimeout(resolve, 0)); });
+      await act(async () => {
+        root.render(
+          withWorkspace(
+            createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })),
+          ),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
       const button = host.querySelector("button");
       if (blocker === null) {
         expect(button?.getAttribute("aria-disabled")).toBeNull();
@@ -47,7 +70,10 @@ it("says on the Data model page why a release cannot start, instead of opening a
         expect(host.textContent).toContain(i18n.t(`data.release.blocked.${blocker}`));
       }
     } finally {
-      await act(async () => { root.unmount(); await Promise.resolve(); });
+      await act(async () => {
+        root.unmount();
+        await Promise.resolve();
+      });
     }
   }
   await i18n.changeLanguage("en");
@@ -64,13 +90,26 @@ it("becomes available once a result is accepted elsewhere, without reopening the
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })))); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      root.render(
+        withWorkspace(
+          createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBe("true");
     fixture.blocker = null;
-    await act(async () => { vi.advanceTimersByTime(RELEASE_RECHECK_MILLISECONDS); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      vi.advanceTimersByTime(RELEASE_RECHECK_MILLISECONDS);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBeNull();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     vi.useRealTimers();
   }
 });
@@ -81,23 +120,51 @@ it("reads the start's decision on the release and shows a person who may not rel
   // and shows it as the start does: what is needed, the groups that have it and who can add it.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  fixture.decision = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: [{ name: "Administrators", system: null }], deciders: ["Bruno Beispiel"], canRequest: false }, projectId: "fictional-project" };
+  fixture.decision = {
+    refusal: "missing_permission",
+    concern: "viewer",
+    remedy: {
+      needs: "release",
+      holders: [{ name: "Administrators", system: null }],
+      deciders: ["Bruno Beispiel"],
+      canRequest: false,
+    },
+    projectId: "fictional-project",
+  };
   fixture.blocker = "noAccepted";
   fixture.blockerRead = 0;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   try {
-    await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })))); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      root.render(
+        withWorkspace(
+          createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     const button = host.querySelector("button");
     expect(button?.getAttribute("aria-disabled")).toBe("true");
     expect(fixture.blockerRead).toBe(0);
-    await act(async () => { button?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
-    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("You need “Make and publish data releases”");
-    await act(async () => { button?.click(); await Promise.resolve(); });
+    await act(async () => {
+      button?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe(
+      "You need “Make and publish data releases”",
+    );
+    await act(async () => {
+      button?.click();
+      await Promise.resolve();
+    });
     expect(host.textContent).toContain("Bruno Beispiel can add you.");
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     host.remove();
   }
 });
@@ -108,21 +175,40 @@ it("stays unavailable, saying so, while the decision is read, and opens once it 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   let decide: (decision: Decision) => void = () => undefined;
-  fixture.deciding = () => new Promise((resolve) => { decide = resolve; });
+  fixture.deciding = () =>
+    new Promise((resolve) => {
+      decide = resolve;
+    });
   fixture.blocker = null;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   try {
-    await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })))); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      root.render(
+        withWorkspace(
+          createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     const checking = host.querySelector("button");
     expect(checking?.getAttribute("aria-disabled")).toBe("true");
-    await act(async () => { checking?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    await act(async () => {
+      checking?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      await Promise.resolve();
+    });
     expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe(i18n.t("data.release.checking"));
-    await act(async () => { decide({ refusal: null, concern: null, remedy: null, projectId: "fictional-project" }); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      decide({ refusal: null, concern: null, remedy: null, projectId: "fictional-project" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBeNull();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     host.remove();
     fixture.deciding = null;
   }
@@ -139,22 +225,38 @@ it("stays unavailable where the decision couldn't be read, and reads it again on
   document.body.append(host);
   const root = createRoot(host);
   try {
-    await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })))); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      root.render(
+        withWorkspace(
+          createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     const shown = host.querySelectorAll("button");
     const release = shown[0];
     const retry = shown[1];
     expect(release?.getAttribute("aria-disabled")).toBe("true");
-    await act(async () => { release?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    await act(async () => {
+      release?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      await Promise.resolve();
+    });
     expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe(i18n.t("data.release.checkFailed"));
     expect(retry?.textContent).toBe(i18n.t("errors.retry"));
     fixture.deciding = null;
     fixture.decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
-    await act(async () => { retry?.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => {
+      retry?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     const buttons = host.querySelectorAll("button");
     expect(buttons).toHaveLength(1);
     expect(buttons[0]?.getAttribute("aria-disabled")).toBeNull();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     host.remove();
     fixture.deciding = null;
   }

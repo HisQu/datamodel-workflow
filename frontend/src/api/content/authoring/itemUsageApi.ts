@@ -12,7 +12,13 @@ import { decodeMadeBy, type ItemMadeBy } from "./processAuthoringApi";
 
 export type ItemReadKind = "selector" | "bundled" | "skill" | "step" | "sub_workflow";
 
-const READ_KINDS = enumMembers<ItemReadKind>({ selector: true, bundled: true, skill: true, step: true, sub_workflow: true });
+const READ_KINDS = enumMembers<ItemReadKind>({
+  selector: true,
+  bundled: true,
+  skill: true,
+  step: true,
+  sub_workflow: true,
+});
 
 export interface ItemVersionOrigin {
   readonly reference: string;
@@ -53,7 +59,11 @@ export function readItemUsage(projectId: string, itemId: string, signal?: AbortS
         reference: readString(usage, "reference"),
         versions: readArray(usage["versions"], "versions", (value) => {
           const version = readObject(value, "version origin");
-          return { reference: readString(version, "reference"), introducedIn: readString(version, "introduced_in"), madeBy: decodeMadeBy(version["made_by"]) };
+          return {
+            reference: readString(version, "reference"),
+            introducedIn: readString(version, "introduced_in"),
+            madeBy: decodeMadeBy(version["made_by"]),
+          };
         }),
         readBy: readArray(usage["read_by"], "readers", (value) => {
           const reader = readObject(value, "reader");

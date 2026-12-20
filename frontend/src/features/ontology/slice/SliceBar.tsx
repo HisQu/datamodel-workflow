@@ -27,16 +27,25 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
   const [query] = useSearchParams();
   const wholeQuery = new URLSearchParams(query);
   wholeQuery.delete(ONTOLOGY_SLICE_PARAMETER);
-  const whole = wholeQuery.size === 0 ? appPaths.ontology({ version: commit }) : `${appPaths.ontology({ version: commit })}?${wholeQuery.toString()}`;
+  const whole =
+    wholeQuery.size === 0
+      ? appPaths.ontology({ version: commit })
+      : `${appPaths.ontology({ version: commit })}?${wholeQuery.toString()}`;
   const proposed = slice.proposed !== null && commit === slice.proposed.head;
   return (
     <div className="app-surface-muted flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-3 py-2 text-sm">
       <span>
         {t("ontologyViewer.slice.of", { count: slice.iris.size })}{" "}
-        <WorkspaceLink route={appPaths.thread(slice.threadId, slice.entry)} className="app-link underline">{slice.title}</WorkspaceLink>
+        <WorkspaceLink route={appPaths.thread(slice.threadId, slice.entry)} className="app-link underline">
+          {slice.title}
+        </WorkspaceLink>
       </span>
       {slice.proposed === null || slice.baseCommit === null ? null : (
-        <span className="app-page-switcher app-flow-display-tabs flex" role="group" aria-label={classText(processTerm("ContentVersion"), t)}>
+        <span
+          className="app-page-switcher app-flow-display-tabs flex"
+          role="group"
+          aria-label={classText(processTerm("ContentVersion"), t)}
+        >
           {[
             { key: "now", commit: slice.baseCommit, pressed: !proposed },
             { key: "proposed", commit: slice.proposed.head, pressed: proposed },
@@ -46,7 +55,9 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
               type="button"
               aria-pressed={option.pressed}
               className="app-page-switcher-button px-3 py-1 text-xs"
-              onClick={() => { void navigate(slicePath(option.commit, slice)); }}
+              onClick={() => {
+                void navigate(slicePath(option.commit, slice));
+              }}
             >
               {t(`ontologyViewer.slice.${option.key}`)}
             </button>
@@ -55,12 +66,22 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
       )}
       <span className="ml-auto flex flex-wrap items-center gap-2">
         {slice.proposed === null ? null : (
-          <WorkspaceLink route={appPaths.review(slice.proposed.changeSetId)} className="app-link text-xs underline">{t("ontologyViewer.slice.editInReview")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.review(slice.proposed.changeSetId)} className="app-link text-xs underline">
+            {t("ontologyViewer.slice.editInReview")}
+          </WorkspaceLink>
         )}
-        <AppButton variant="secondary" size="xs" onClick={() => { workspace.open(whole, { placement: "beside" }); }}>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          onClick={() => {
+            workspace.open(whole, { placement: "beside" });
+          }}
+        >
           {t("ontologyViewer.slice.wholeBeside")}
         </AppButton>
-        <Link to={whole} className="app-link text-xs underline">{t("ontologyViewer.slice.close")}</Link>
+        <Link to={whole} className="app-link text-xs underline">
+          {t("ontologyViewer.slice.close")}
+        </Link>
       </span>
     </div>
   );

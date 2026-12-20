@@ -46,40 +46,50 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
   const waiting = writtenOver !== null && writtenOver === shown;
   const busy = state.status === "submitting" || waiting || asking !== null;
 
-  const applied = useCallback((change: AccessChange) => {
-    setWrittenOver(shown);
-    onChanged();
-    setUndoable(change.inverse === null ? null : change);
-  }, [onChanged, shown]);
+  const applied = useCallback(
+    (change: AccessChange) => {
+      setWrittenOver(shown);
+      onChanged();
+      setUndoable(change.inverse === null ? null : change);
+    },
+    [onChanged, shown],
+  );
 
-  const run = useCallback((change: AccessChange) => {
-    if (busy) return;
-    setUndoable(null);
-    if (change.needsReason) {
-      // The dialog shows its own failure; an earlier one beside the list no longer applies.
-      reset();
-      setAsking(change);
-      return;
-    }
-    submit(async () => {
-      try {
-        await change.apply(null);
-      } catch (refusal) {
-        // The server knows best whether the keys come on (an included group's own set): then it asks why.
-        if (asksForReason(toUiError(refusal))) {
-          setAsking(change);
-          return;
-        }
-        // A refusal can mean the list changed meanwhile (a new order, a member gone): show it as it is now.
-        onChanged();
-        throw refusal;
+  const run = useCallback(
+    (change: AccessChange) => {
+      if (busy) return;
+      setUndoable(null);
+      if (change.needsReason) {
+        // The dialog shows its own failure; an earlier one beside the list no longer applies.
+        reset();
+        setAsking(change);
+        return;
       }
-      applied(change);
-    });
-  }, [applied, busy, onChanged, reset, submit]);
+      submit(async () => {
+        try {
+          await change.apply(null);
+        } catch (refusal) {
+          // The server knows best whether the keys come on (an included group's own set): then it asks why.
+          if (asksForReason(toUiError(refusal))) {
+            setAsking(change);
+            return;
+          }
+          // A refusal can mean the list changed meanwhile (a new order, a member gone): show it as it is now.
+          onChanged();
+          throw refusal;
+        }
+        applied(change);
+      });
+    },
+    [applied, busy, onChanged, reset, submit],
+  );
 
-  const dismiss = useCallback(() => { setUndoable(null); }, []);
-  const runInverse = (inverse: AccessChange) => () => { run(inverse); };
+  const dismiss = useCallback(() => {
+    setUndoable(null);
+  }, []);
+  const runInverse = (inverse: AccessChange) => () => {
+    run(inverse);
+  };
 
   const feedback = (
     <>
@@ -87,12 +97,22 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
       {asking === null ? null : (
         <ReasonDialog
           title={asking.reasonTitle}
-          onConfirm={async (reason) => { await asking.apply(reason); applied(asking); }}
-          onClose={() => { setAsking(null); }}
+          onConfirm={async (reason) => {
+            await asking.apply(reason);
+            applied(asking);
+          }}
+          onClose={() => {
+            setAsking(null);
+          }}
         />
       )}
       {undoable === null || undoable.inverse === null || waiting ? null : (
-        <UndoNotice message={undoable.done} undoLabel={t("access.undo")} onDismiss={dismiss} onUndo={runInverse(undoable.inverse)} />
+        <UndoNotice
+          message={undoable.done}
+          undoLabel={t("access.undo")}
+          onDismiss={dismiss}
+          onUndo={runInverse(undoable.inverse)}
+        />
       )}
     </>
   );
@@ -101,5 +121,9 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
 
 /** The server refused because switching on its keys needs a reason (`check_reason`, GS-4). */
 function asksForReason(error: UiError): boolean {
-  return isProblemWithCode(error, "invalid_value") && error.kind === "problem" && error.problem.details["rule"] === "server_keys_reason";
+  return (
+    isProblemWithCode(error, "invalid_value") &&
+    error.kind === "problem" &&
+    error.problem.details["rule"] === "server_keys_reason"
+  );
 }

@@ -32,14 +32,22 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   container.remove();
   vi.unstubAllGlobals();
 });
 
-function show(accepts: DataTypeRef[], domain: ValueDomain = OPEN_DOMAIN, value: unknown = null): ReturnType<typeof vi.fn> {
+function show(
+  accepts: DataTypeRef[],
+  domain: ValueDomain = OPEN_DOMAIN,
+  value: unknown = null,
+): ReturnType<typeof vi.fn> {
   const onChange = vi.fn();
-  act(() => { root.render(createElement(ValueEditor, { label: "Count", accepts, domain, value, onChange })); });
+  act(() => {
+    root.render(createElement(ValueEditor, { label: "Count", accepts, domain, value, onChange }));
+  });
   return onChange;
 }
 
@@ -60,7 +68,17 @@ it("forwards a whole number as a number, and refuses a fraction where it is type
   type(field, "5.0000000000000001");
   expect(onChange.mock.calls.map(([given]: unknown[]) => given)).toEqual([3, null, null]);
   // The forwarded value is null, as the field's holder keeps it; the text stays in view with why.
-  act(() => { root.render(createElement(ValueEditor, { label: "Count", accepts: [INTEGER], domain: OPEN_DOMAIN, value: null, onChange: () => undefined })); });
+  act(() => {
+    root.render(
+      createElement(ValueEditor, {
+        label: "Count",
+        accepts: [INTEGER],
+        domain: OPEN_DOMAIN,
+        value: null,
+        onChange: () => undefined,
+      }),
+    );
+  });
   expect(field.value).toBe("5.0000000000000001");
   expect(field.getAttribute("aria-invalid")).toBe("true");
   expect(container.textContent).toContain(i18n.t("threads.current.inputs.notNumber.integer"));
@@ -78,11 +96,17 @@ it("shows a whole number's declared bounds, and the field holds them", () => {
   show([INTEGER], { minimum: 1, maximum: 100, choices: [] }, 5);
   const field = container.querySelector<HTMLInputElement>('input[type="number"]');
   expect([field?.min, field?.max, field?.step]).toEqual(["1", "100", "1"]);
-  expect(container.textContent).toContain(i18n.t("threads.current.inputs.limits.between", { minimum: 1, maximum: 100 }));
+  expect(container.textContent).toContain(
+    i18n.t("threads.current.inputs.limits.between", { minimum: 1, maximum: 100 }),
+  );
 });
 
 it("offers a parameter's declared values to pick, with no field to type one", () => {
-  const onChange = show([TEXT], { minimum: null, maximum: null, choices: ["mean_pooling", "subentry_selection"] }, "mean_pooling");
+  const onChange = show(
+    [TEXT],
+    { minimum: null, maximum: null, choices: ["mean_pooling", "subentry_selection"] },
+    "mean_pooling",
+  );
   const select = container.querySelector("select");
   expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(["mean_pooling", "subentry_selection"]);
   expect(container.querySelector("textarea")).toBeNull();
@@ -110,7 +134,15 @@ it("gives a structured value such as annotations no text box: an earlier step's 
 it("keeps one line for a single value with no view, as a memory's ID, which module B judges (Sol r3 M1)", () => {
   const memory = processTerm("Memory");
   act(() => {
-    root.render(createElement(ValueEditor, { label: "Memory", accepts: [{ type: memory, many: false, segmentType: null, holds: [] }], lineages: [{ type: memory, base: memory, classes: [{ iri: memory, extends: [] }] }], value: "memory-fictional-1", onChange: vi.fn() }));
+    root.render(
+      createElement(ValueEditor, {
+        label: "Memory",
+        accepts: [{ type: memory, many: false, segmentType: null, holds: [] }],
+        lineages: [{ type: memory, base: memory, classes: [{ iri: memory, extends: [] }] }],
+        value: "memory-fictional-1",
+        onChange: vi.fn(),
+      }),
+    );
   });
   expect(container.querySelector("textarea")?.value).toBe("memory-fictional-1");
 });

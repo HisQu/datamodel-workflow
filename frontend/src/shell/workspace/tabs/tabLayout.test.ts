@@ -13,8 +13,15 @@ import path from "node:path";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
 // The window's projects, still loading unless a test lists them: tabs carry no project's name.
-const projectList = vi.hoisted((): { value: { projects: unknown; mayChoose: (project: { installationOwned: boolean }) => boolean } } => ({ value: { projects: { status: "loading" }, mayChoose: () => true } }));
-vi.mock("../../../projects/projectContext", async (original) => ({ ...await original(), useProjectList: () => projectList.value }));
+const projectList = vi.hoisted(
+  (): { value: { projects: unknown; mayChoose: (project: { installationOwned: boolean }) => boolean } } => ({
+    value: { projects: { status: "loading" }, mayChoose: () => true },
+  }),
+);
+vi.mock("../../../projects/projectContext", async (original) => ({
+  ...(await original()),
+  useProjectList: () => projectList.value,
+}));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -33,7 +40,10 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   projectList.value = { projects: { status: "loading" }, mayChoose: () => true };
   vi.unstubAllGlobals();
@@ -43,7 +53,10 @@ afterEach(async () => {
 describe("the tab layout (F90)", () => {
   // Spec: Johannes, 6 Nov correction: each pane closes only its own tabs. The other pane's
   // tabs and selection survive and the split collapses; the originating toolbar owns scope.
-  it.each([[0, "en", "Close tabs in this pane"], [1, "de", "Tabs in diesem Bereich schließen"]] as const)("closes pane %s without changing the other pane", async (side, locale, label) => {
+  it.each([
+    [0, "en", "Close tabs in this pane"],
+    [1, "de", "Tabs in diesem Bereich schließen"],
+  ] as const)("closes pane %s without changing the other pane", async (side, locale, label) => {
     await i18n.changeLanguage(locale);
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "close-pane");
@@ -60,14 +73,22 @@ describe("the tab layout (F90)", () => {
     const keptIds = other.getChildren().map((tab) => tab.getId());
     const keptSelection = other.getSelectedNode()?.getId();
     const closedRoutes = side === 0 ? ["/workflows", "/documents"] : ["/threads/running", "/items/example@v1"];
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
     // This toolbar position also invokes the superseded global implementation at the proof parent.
     const closePane = host.querySelectorAll<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child")[side];
-    await act(async () => { closePane?.click(); await Promise.resolve(); });
+    await act(async () => {
+      closePane?.click();
+      await Promise.resolve();
+    });
     expect(controller.listTabs().map(({ id }) => id)).toEqual(keptIds);
     expect(other.getSelectedNode()?.getId()).toBe(keptSelection);
     const remainingGroups: string[] = [];
-    controller.model.visitNodes((node) => { if (node.getType() === "tabset") remainingGroups.push(node.getId()); });
+    controller.model.visitNodes((node) => {
+      if (node.getType() === "tabset") remainingGroups.push(node.getId());
+    });
     expect(remainingGroups).toEqual([other.getId()]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(closedRoutes);
     expect(closePane?.getAttribute("aria-label")).toBe(label);
@@ -87,19 +108,42 @@ describe("the tab layout (F90)", () => {
     controller.open(first, "/threads/running", "beside");
     const second = controller.listTabs()[1]?.id ?? "";
     let acceptFirst: (() => void) | undefined;
-    controller.guardTab(first, (close) => { acceptFirst = close; });
+    controller.guardTab(first, (close) => {
+      acceptFirst = close;
+    });
     controller.guardTab(second, () => undefined);
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
     const closePane = () => host.querySelector<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child");
-    act(() => { closePane()?.click(); });
-    expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows", "/items/example@v1", "/threads/running"]);
-    act(() => { acceptFirst?.(); });
+    act(() => {
+      closePane()?.click();
+    });
+    expect(controller.getSnapshot().openRoutes).toEqual([
+      "/documents",
+      "/workflows",
+      "/items/example@v1",
+      "/threads/running",
+    ]);
+    act(() => {
+      acceptFirst?.();
+    });
     expect(controller.getSnapshot().openRoutes).toEqual(["/workflows", "/items/example@v1", "/threads/running"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/documents"]);
-    controller.guardTab(second, (close) => { close(); });
-    await act(async () => { closePane()?.click(); await Promise.resolve(); });
+    controller.guardTab(second, (close) => {
+      close();
+    });
+    await act(async () => {
+      closePane()?.click();
+      await Promise.resolve();
+    });
     expect(controller.getSnapshot().openRoutes).toEqual(["/threads/running"]);
-    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/items/example@v1", "/workflows", "/documents"]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual([
+      "/items/example@v1",
+      "/workflows",
+      "/documents",
+    ]);
     detach();
   });
 
@@ -109,8 +153,14 @@ describe("the tab layout (F90)", () => {
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "pane-inbox");
     const detach = controller.attach();
     controller.open(controller.getSnapshot().activeTab, "/workflows", "newTab");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
-    await act(async () => { host.querySelector<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child")?.click(); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>(".app-tab-strip-buttons > button:last-child")?.click();
+      await Promise.resolve();
+    });
     expect(controller.getSnapshot().openRoutes).toEqual(["/threads"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/workflows", "/documents"]);
     detach();
@@ -125,12 +175,18 @@ describe("the tab layout (F90)", () => {
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "strip-buttons");
     const detach = controller.attach();
     controller.open(controller.getSnapshot().activeTab, "/workflows", "beside");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
     const strips = [...host.querySelectorAll<HTMLElement>(".flexlayout__tabset_tabbar_outer")];
     expect(strips).toHaveLength(2);
     for (const strip of strips) {
       const buttons = [...strip.querySelectorAll<HTMLButtonElement>(".app-tab-strip-buttons button")];
-      expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Neuer Tab", "Tabs in diesem Bereich schließen"]);
+      expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+        "Neuer Tab",
+        "Tabs in diesem Bereich schließen",
+      ]);
       expect(strip.querySelector("[aria-haspopup]:not(.flexlayout__tab_button_overflow)")).toBeNull();
       const bar = strip.querySelector(".app-tab-strip-buttons")?.closest(".flexlayout__tab_toolbar");
       expect(bar?.previousElementSibling?.classList.contains("flexlayout__mini_scrollbar_container")).toBe(true);
@@ -142,12 +198,22 @@ describe("the tab layout (F90)", () => {
   // Spec: Johannes, 2 Dec 15:33, which hidden-tab controls stay: "Keep » N, one on phone". A wide strip keeps
   // FlexLayout's "» N"; a phone (the shell's phone layout, below 640 px) has only the top bar's "N ⌄", so the strip's
   // own "» N" never shows there.
-  it.each([[390, "none"], [639, "none"], [640, ""], [1440, ""]] as const)("at %i px the strip's \"» N\" has display %j", (width, display) => {
+  it.each([
+    [390, "none"],
+    [639, "none"],
+    [640, ""],
+    [1440, ""],
+  ] as const)('at %i px the strip\'s "» N" has display %j', (width, display) => {
     const style = document.createElement("style");
-    style.textContent = fs.readFileSync(path.resolve(import.meta.dirname, "../../../theme/base/workspace-tabs.css"), "utf8");
+    style.textContent = fs.readFileSync(
+      path.resolve(import.meta.dirname, "../../../theme/base/workspace-tabs.css"),
+      "utf8",
+    );
     document.head.append(style);
     // happy-dom's own handle on the window it simulates.
-    (window as unknown as { happyDOM: { setViewport: (size: { width: number; height: number }) => void } }).happyDOM.setViewport({ width, height: 800 });
+    (
+      window as unknown as { happyDOM: { setViewport: (size: { width: number; height: number }) => void } }
+    ).happyDOM.setViewport({ width, height: 800 });
     host.innerHTML = '<div class="app-tabs"><button class="flexlayout__tab_button_overflow">» 3</button></div>';
     const overflow = host.querySelector(".flexlayout__tab_button_overflow");
     if (overflow === null) throw new Error("missing overflow button");
@@ -167,11 +233,17 @@ describe("the tab layout (F90)", () => {
     const other = tabsOf(controller.model).find((tab) => tab.getId() !== first);
     if (other === undefined) throw new Error("missing second group");
     const target = other.getParent()?.getId();
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
     expect(host.querySelectorAll('[role="tab"] .flexlayout__tab_button_leading svg')).toHaveLength(2);
     const plus = host.querySelectorAll<HTMLButtonElement>('button[aria-label="New tab"]');
     expect(plus).toHaveLength(2);
-    await act(async () => { plus[1]?.click(); await Promise.resolve(); });
+    await act(async () => {
+      plus[1]?.click();
+      await Promise.resolve();
+    });
     expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
     expect(controller.getSnapshot().activeLocation.search).toBe("?project=project-b");
     expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
@@ -183,10 +255,19 @@ describe("the tab layout (F90)", () => {
     await i18n.changeLanguage("en");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-focus");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
-    await act(async () => { host.querySelector<HTMLElement>('[role="tab"]')?.focus(); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      host.querySelector<HTMLElement>('[role="tab"]')?.focus();
+      await Promise.resolve();
+    });
     expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Documents");
-    await act(async () => { host.querySelector<HTMLElement>('[role="tab"]')?.blur(); await Promise.resolve(); });
+    await act(async () => {
+      host.querySelector<HTMLElement>('[role="tab"]')?.blur();
+      await Promise.resolve();
+    });
     expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
   });
 
@@ -197,14 +278,20 @@ describe("the tab layout (F90)", () => {
     await i18n.changeLanguage("en");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "f154-page-tab");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
+    await act(async () => {
+      root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } }));
+      await Promise.resolve();
+    });
     const pane = host.querySelector('[role="tabpanel"]');
     if (pane === null) throw new Error("no pane shown");
     const pageTab = document.createElement("button");
     pageTab.setAttribute("role", "tab");
     pageTab.textContent = "Provenance";
     pane.append(pageTab);
-    await act(async () => { pageTab.focus(); await Promise.resolve(); });
+    await act(async () => {
+      pageTab.focus();
+      await Promise.resolve();
+    });
     expect(document.activeElement).toBe(pageTab);
     expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
   });
@@ -217,11 +304,16 @@ describe("the tab layout (F90)", () => {
     if (beside === null) throw new Error("no group beside");
     model.doAction(beside);
     await render(model);
-    const tab = [...host.querySelectorAll(".flexlayout__tab_button")].find((button) => button.textContent.includes("/workflows"));
+    const tab = [...host.querySelectorAll(".flexlayout__tab_button")].find((button) =>
+      button.textContent.includes("/workflows"),
+    );
     if (tab === undefined) throw new Error("no /workflows tab shown");
 
     // A maximized group hid the others, and FlexLayout takes no split while one is (29 Oct).
-    await act(async () => { tab.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); await Promise.resolve(); });
+    await act(async () => {
+      tab.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      await Promise.resolve();
+    });
     expect(model.getMaximizedTabset()?.getId()).toBeUndefined();
   });
 });
@@ -229,7 +321,6 @@ describe("the tab layout (F90)", () => {
 // Spec: opening an address shows that address (merge gate d32ead503, visible-ids): a section's tab that moved on to
 // another page of the section is not the section's page; only `/threads` itself becomes Start work (F108).
 describe("the tab an address opens on", () => {
-
   it("is the Runs tab whose /threads became Start work (F108)", () => {
     const model = freshLayout("/p/fictional-project/threads/new?request=r-1");
     expect(tabOnPlace(model, "/threads", "fictional-project")).toBe(tabsOf(model)[0]);

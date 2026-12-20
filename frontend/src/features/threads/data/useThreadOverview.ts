@@ -13,7 +13,10 @@ export function useThreadOverview(threadId: string, liveState: ThreadStateMessag
   const load = useCallback((signal: AbortSignal) => readThread(threadId, signal), [threadId]);
   const handle = useLoad(load);
   const state = useMemo(
-    () => (handle.state.status === "loaded" ? { status: "loaded" as const, value: currentOverview(handle.state.value, liveState) } : handle.state),
+    () =>
+      handle.state.status === "loaded"
+        ? { status: "loaded" as const, value: currentOverview(handle.state.value, liveState) }
+        : handle.state,
     [handle.state, liveState],
   );
   return { ...handle, state };
@@ -21,5 +24,7 @@ export function useThreadOverview(threadId: string, liveState: ThreadStateMessag
 
 /** The overview with the newer facts by revision; on a tie the live state's, which came later. Pure. */
 export function currentOverview(overview: ThreadOverview, live: ThreadStateMessage | null): ThreadOverview {
-  return live === null || live.facts.projection.revision < overview.projection.revision ? overview : withFacts(overview, live.facts, live.viewer);
+  return live === null || live.facts.projection.revision < overview.projection.revision
+    ? overview
+    : withFacts(overview, live.facts, live.viewer);
 }

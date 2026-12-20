@@ -6,9 +6,16 @@ import type { CandidateListing, CandidateView } from "../../../api/content/curat
 import { EX, fictionalReview } from "../state/reviewFixtures";
 import BulkDecisions from "./BulkDecisions";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { term?: string; target?: string }) => (values?.term === undefined ? key : `${values.term} → ${values.target ?? ""}`) }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { term?: string; target?: string }) =>
+      values?.term === undefined ? key : `${values.term} → ${values.target ?? ""}`,
+  }),
+}));
 // The review's names in the reader's language (German here), as useReviewTermNames gives them.
-vi.mock("../conflicts/conflictTermNames", () => ({ useReviewTermNames: () => ({ [`${EX}Monk`]: "Mönch", [`${EX}Friar`]: "Bettelmönch" }) }));
+vi.mock("../conflicts/conflictTermNames", () => ({
+  useReviewTermNames: () => ({ [`${EX}Monk`]: "Mönch", [`${EX}Friar`]: "Bettelmönch" }),
+}));
 
 const VIEW = {
   candidate: { candidateId: "c1", term: `${EX}Monk`, target: `${EX}Friar`, state: "open", scores: { total: 0.2 } },
@@ -25,7 +32,9 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -33,7 +42,14 @@ afterEach(() => {
 // summaries take English labels; a German reader sees the term in the bulk list as the outline names it.
 it("names a candidate's term and target by the review's names, not the summaries' English labels", () => {
   act(() => {
-    root.render(createElement(BulkDecisions, { review: fictionalReview(), candidates: LISTING, canEdit: true, onChanged: () => undefined }));
+    root.render(
+      createElement(BulkDecisions, {
+        review: fictionalReview(),
+        candidates: LISTING,
+        canEdit: true,
+        onChanged: () => undefined,
+      }),
+    );
   });
   act(() => {
     host.querySelector("button")?.click();

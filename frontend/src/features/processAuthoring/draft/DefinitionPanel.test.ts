@@ -8,7 +8,9 @@ import type { DefinitionCheck } from "./useDefinitionCheck";
 // Spec: reviews.md R-3, B6. The editor says what the merge would say: "would accept" is never
 // claimed past the review's shapes, and a violation the draft brings is named before saving.
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string, values?: { count?: number }) => (values?.count === undefined ? key : `${key}:${values.count}`) }),
+  useTranslation: () => ({
+    t: (key: string, values?: { count?: number }) => (values?.count === undefined ? key : `${key}:${values.count}`),
+  }),
 }));
 
 const violation = (message: string): ShapeViolation => ({
@@ -38,7 +40,10 @@ describe("CheckSummary", () => {
       inputFills: null,
       shapes: {
         status: "checked",
-        shapes: shapes([violation("PS-1: every process item version has a description of at most 200 characters.")], [violation("PS-1: old")]),
+        shapes: shapes(
+          [violation("PS-1: every process item version has a description of at most 200 characters.")],
+          [violation("PS-1: old")],
+        ),
       },
     });
 
@@ -49,8 +54,22 @@ describe("CheckSummary", () => {
   });
 
   it("says the shapes find nothing new only after they ran", () => {
-    const pending = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checking" } });
-    const clean = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: shapes([], []) } });
+    const pending = shown({
+      status: "checked",
+      problems: [],
+      plans: null,
+      declaredInputs: null,
+      inputFills: null,
+      shapes: { status: "checking" },
+    });
+    const clean = shown({
+      status: "checked",
+      problems: [],
+      plans: null,
+      declaredInputs: null,
+      inputFills: null,
+      shapes: { status: "checked", shapes: shapes([], []) },
+    });
 
     expect(pending).toContain("authoring.check.shapesChecking");
     expect(pending).not.toContain("authoring.check.passes");
@@ -58,7 +77,17 @@ describe("CheckSummary", () => {
   });
 
   it("claims nothing about checks it could not compare (Sol R2 S4)", () => {
-    const html = shown({ status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: { ...NO_FINDINGS, uncomparedCheckIds: ["shapes@big"], nonBlocking: NO_FINDINGS } } });
+    const html = shown({
+      status: "checked",
+      problems: [],
+      plans: null,
+      declaredInputs: null,
+      inputFills: null,
+      shapes: {
+        status: "checked",
+        shapes: { ...NO_FINDINGS, uncomparedCheckIds: ["shapes@big"], nonBlocking: NO_FINDINGS },
+      },
+    });
 
     expect(html).not.toContain("authoring.check.passesShapes");
     expect(html).toContain("authoring.check.passes");

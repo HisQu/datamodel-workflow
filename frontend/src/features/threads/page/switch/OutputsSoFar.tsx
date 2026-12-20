@@ -15,10 +15,13 @@ export default function OutputsSoFar({ made }: { made: readonly MadeOutput[] }) 
   const { threadId, workflowNameOf, stepNameIn } = useThreadContext();
   if (made.length === 0) return null;
   const byWorkflow = new Map<string, MadeOutput[]>();
-  for (const output of withProducerNames(made, stepNameIn)) byWorkflow.set(output.workflow, [...(byWorkflow.get(output.workflow) ?? []), output]);
+  for (const output of withProducerNames(made, stepNameIn))
+    byWorkflow.set(output.workflow, [...(byWorkflow.get(output.workflow) ?? []), output]);
   return (
     <details>
-      <summary className="app-text-muted cursor-pointer text-xs">{t("threads.switch.made", { count: made.length })}</summary>
+      <summary className="app-text-muted cursor-pointer text-xs">
+        {t("threads.switch.made", { count: made.length })}
+      </summary>
       <div className="mt-1 space-y-1 text-xs">
         {[...byWorkflow].map(([workflow, outputs]) => (
           <div key={workflow}>
@@ -26,7 +29,13 @@ export default function OutputsSoFar({ made }: { made: readonly MadeOutput[] }) 
             <ul className="space-y-0.5 pl-3">
               {outputs.map((output) => (
                 <li key={`${String(output.entry)}:${output.part}`}>
-                  <Link className="app-link app-link-cue-up" to={appPaths.thread(threadId, output.entry)} title={valueText(output.value, t)}>{madeText(output, t)}</Link>
+                  <Link
+                    className="app-link app-link-cue-up"
+                    to={appPaths.thread(threadId, output.entry)}
+                    title={valueText(output.value, t)}
+                  >
+                    {madeText(output, t)}
+                  </Link>
                 </li>
               ))}
             </ul>

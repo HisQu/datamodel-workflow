@@ -6,7 +6,15 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import BilingualColumns from "../draft/BilingualColumns";
-import { columnFallback, columnText, formLanguages, LANGUAGE_NAMES, storedTranslations, withChoiceKey, withColumnText } from "../draft/bilingualTexts";
+import {
+  columnFallback,
+  columnText,
+  formLanguages,
+  LANGUAGE_NAMES,
+  storedTranslations,
+  withChoiceKey,
+  withColumnText,
+} from "../draft/bilingualTexts";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import MarkdownField from "../../../ui/forms/MarkdownField";
@@ -31,7 +39,9 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
   const { t, i18n } = useTranslation();
   const languages = formLanguages(i18n.resolvedLanguage);
   const catalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
-  const valueKinds: readonly ValueKind[] = catalogue?.valueKinds ?? [...new Set(Object.values(step.inputs).flatMap((slot) => slot.accepts))];
+  const valueKinds: readonly ValueKind[] = catalogue?.valueKinds ?? [
+    ...new Set(Object.values(step.inputs).flatMap((slot) => slot.accepts)),
+  ];
   const [newInput, setNewInput] = useState("");
   const inputNames = Object.keys(step.inputs);
   const response = step.response;
@@ -43,12 +53,24 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
           {(language, languageName) => (
             <>
               <MarkdownField
-                label={t("authoring.bilingual.field", { field: t("authoring.step.human.instructions"), language: languageName })}
+                label={t("authoring.bilingual.field", {
+                  field: t("authoring.step.human.instructions"),
+                  language: languageName,
+                })}
                 lang={language}
                 value={columnText(step.translations, language, INSTRUCTIONS, step.instructions)}
                 placeholder={columnFallback(step.translations, language, INSTRUCTIONS, step.instructions)}
                 rows={6}
-                onChange={(instructions) => { onChange({ ...step, ...(language === "en" ? { instructions } : {}), translations: storedTranslations(step.translations, withColumnText(step.translations, language, INSTRUCTIONS, instructions)) }); }}
+                onChange={(instructions) => {
+                  onChange({
+                    ...step,
+                    ...(language === "en" ? { instructions } : {}),
+                    translations: storedTranslations(
+                      step.translations,
+                      withColumnText(step.translations, language, INSTRUCTIONS, instructions),
+                    ),
+                  });
+                }}
               />
               <FieldProblems check={check} path={`translations.${language}.instructions`} />
             </>
@@ -67,7 +89,9 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                     type="checkbox"
                     checked={slot.accepts.includes(kind)}
                     onChange={(event) => {
-                      const accepts = event.target.checked ? [...slot.accepts, kind] : slot.accepts.filter((accepted) => accepted !== kind);
+                      const accepts = event.target.checked
+                        ? [...slot.accepts, kind]
+                        : slot.accepts.filter((accepted) => accepted !== kind);
                       if (accepts.length > 0) {
                         onChange(withHumanInput(step, name, { ...slot, accepts }));
                       }
@@ -77,10 +101,23 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                 </OptionLabel>
               ))}
               <OptionLabel>
-                <input type="checkbox" checked={slot.required} onChange={(event) => { onChange(withHumanInput(step, name, { ...slot, required: event.target.checked })); }} />
+                <input
+                  type="checkbox"
+                  checked={slot.required}
+                  onChange={(event) => {
+                    onChange(withHumanInput(step, name, { ...slot, required: event.target.checked }));
+                  }}
+                />
                 {t("authoring.source.required")}
               </OptionLabel>
-              <AppButton variant="ghost" size="xs" aria-label={t("authoring.step.human.removeInputNamed", { name })} onClick={() => { onChange(withHumanInput(step, name, null)); }}>
+              <AppButton
+                variant="ghost"
+                size="xs"
+                aria-label={t("authoring.step.human.removeInputNamed", { name })}
+                onClick={() => {
+                  onChange(withHumanInput(step, name, null));
+                }}
+              >
                 {t("authoring.step.human.removeInput")}
               </AppButton>
             </li>
@@ -101,9 +138,16 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
             aria-label={t("authoring.step.human.newInput")}
             placeholder={t("authoring.step.human.newInput")}
             value={newInput}
-            onChange={(event) => { setNewInput(event.target.value); }}
+            onChange={(event) => {
+              setNewInput(event.target.value);
+            }}
           />
-          <AppButton type="submit" variant="secondary" size="xs" disabled={!KEY_NAME_PATTERN.test(newInput) || newInput in step.inputs}>
+          <AppButton
+            type="submit"
+            variant="secondary"
+            size="xs"
+            disabled={!KEY_NAME_PATTERN.test(newInput) || newInput in step.inputs}
+          >
             {t("authoring.step.human.addInput")}
           </AppButton>
         </form>
@@ -113,11 +157,32 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
       <Section title={t("authoring.step.human.response")} hint={t("authoring.step.human.responseHint")}>
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.human.response")}>
           <OptionLabel>
-            <input type="radio" checked={response.kind === "text"} onChange={() => { onChange({ ...step, response: { kind: "text" } }); }} />
+            <input
+              type="radio"
+              checked={response.kind === "text"}
+              onChange={() => {
+                onChange({ ...step, response: { kind: "text" } });
+              }}
+            />
             {t("authoring.step.human.responses.text")}
           </OptionLabel>
           <OptionLabel>
-            <input type="radio" checked={response.kind === "choice"} onChange={() => { onChange({ ...step, response: { kind: "choice", options: [{ key: "yes", label: t("authoring.step.human.yes") }, { key: "no", label: t("authoring.step.human.no") }] } }); }} />
+            <input
+              type="radio"
+              checked={response.kind === "choice"}
+              onChange={() => {
+                onChange({
+                  ...step,
+                  response: {
+                    kind: "choice",
+                    options: [
+                      { key: "yes", label: t("authoring.step.human.yes") },
+                      { key: "no", label: t("authoring.step.human.no") },
+                    ],
+                  },
+                });
+              }}
+            />
             {t("authoring.step.human.responses.choice")}
           </OptionLabel>
           <OptionLabel>
@@ -140,12 +205,24 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
             {/* The columns' names once where the rows lay out side by side; each field names its own where they stack (pane-layouts.css). */}
             <li className="app-choice-row app-choice-head text-xs" aria-hidden="true">
               <span className="app-label">{t("authoring.step.human.optionKey")}</span>
-              {languages.map((language) => <span key={language} className="app-label">{LANGUAGE_NAMES[language]}</span>)}
+              {languages.map((language) => (
+                <span key={language} className="app-label">
+                  {LANGUAGE_NAMES[language]}
+                </span>
+              ))}
             </li>
             {response.options.map((option, index) => (
               <li key={index} className="app-choice-row text-xs">
                 <Field label={t("authoring.step.human.optionKey")} className="app-choice-cell min-w-0">
-                  {(control) => <ChoiceKeyInput id={control.id} step={step} index={index} label={t("authoring.step.human.optionKey")} onChange={onChange} />}
+                  {(control) => (
+                    <ChoiceKeyInput
+                      id={control.id}
+                      step={step}
+                      index={index}
+                      label={t("authoring.step.human.optionKey")}
+                      onChange={onChange}
+                    />
+                  )}
                 </Field>
                 {languages.map((language) => (
                   <Field key={language} label={LANGUAGE_NAMES[language]} className="app-choice-cell min-w-0">
@@ -154,43 +231,129 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                         {...control}
                         lang={language}
                         className={`${FORM_COMPACT_CONTROL_CLASS} w-full`}
-                        aria-label={t("authoring.bilingual.field", { field: t("authoring.step.human.optionLabel"), language: LANGUAGE_NAMES[language] })}
-                        value={columnText(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
-                        placeholder={columnFallback(step.translations, language, { field: "choice_labels", key: option.key }, option.label)}
+                        aria-label={t("authoring.bilingual.field", {
+                          field: t("authoring.step.human.optionLabel"),
+                          language: LANGUAGE_NAMES[language],
+                        })}
+                        value={columnText(
+                          step.translations,
+                          language,
+                          { field: "choice_labels", key: option.key },
+                          option.label,
+                        )}
+                        placeholder={columnFallback(
+                          step.translations,
+                          language,
+                          { field: "choice_labels", key: option.key },
+                          option.label,
+                        )}
                         onChange={(event) => {
                           const label = event.target.value;
-                          const options = language === "en" ? response.options.map((other, position) => (position === index ? { ...other, label } : other)) : response.options;
-                          onChange({ ...step, response: { ...response, options }, translations: storedTranslations(step.translations, withColumnText(step.translations, language, { field: "choice_labels", key: option.key }, label)) });
+                          const options =
+                            language === "en"
+                              ? response.options.map((other, position) =>
+                                  position === index ? { ...other, label } : other,
+                                )
+                              : response.options;
+                          onChange({
+                            ...step,
+                            response: { ...response, options },
+                            translations: storedTranslations(
+                              step.translations,
+                              withColumnText(
+                                step.translations,
+                                language,
+                                { field: "choice_labels", key: option.key },
+                                label,
+                              ),
+                            ),
+                          });
                         }}
                       />
                     )}
                   </Field>
                 ))}
-                <AppButton variant="ghost" size="xs" disabled={response.options.length <= 1} onClick={() => { onChange({ ...step, response: { ...response, options: response.options.filter((_other, position) => position !== index) }, translations: storedTranslations(step.translations, withChoiceKey(step.translations, option.key, null)) }); }}>
+                <AppButton
+                  variant="ghost"
+                  size="xs"
+                  disabled={response.options.length <= 1}
+                  onClick={() => {
+                    onChange({
+                      ...step,
+                      response: {
+                        ...response,
+                        options: response.options.filter((_other, position) => position !== index),
+                      },
+                      translations: storedTranslations(
+                        step.translations,
+                        withChoiceKey(step.translations, option.key, null),
+                      ),
+                    });
+                  }}
+                >
                   {t("authoring.step.human.removeOption")}
                 </AppButton>
               </li>
             ))}
             <li>
-              <AppButton variant="ghost" size="xs" onClick={() => { onChange({ ...step, response: { ...response, options: [...response.options, { key: `option_${String(response.options.length + 1)}`, label: t("authoring.step.human.newOption") }] } }); }}>
+              <AppButton
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  onChange({
+                    ...step,
+                    response: {
+                      ...response,
+                      options: [
+                        ...response.options,
+                        {
+                          key: `option_${String(response.options.length + 1)}`,
+                          label: t("authoring.step.human.newOption"),
+                        },
+                      ],
+                    },
+                  });
+                }}
+              >
                 {t("authoring.step.human.addOption")}
               </AppButton>
             </li>
-            {languages.map((language) => <li key={language}><FieldProblems check={check} path={`translations.${language}.choice_labels`} /></li>)}
+            {languages.map((language) => (
+              <li key={language}>
+                <FieldProblems check={check} path={`translations.${language}.choice_labels`} />
+              </li>
+            ))}
           </ul>
         ) : null}
         {response.kind === "review_output" ? (
           <div className={NESTED_OPTIONS_CLASS}>
             <Field layout="inline" label={t("authoring.step.human.reviewedInput")}>
               {(control) => (
-                <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={response.input} onChange={(event) => { onChange({ ...step, response: { ...response, input: event.target.value } }); }}>
-                  {inputNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                <select
+                  {...control}
+                  className={`${FORM_SELECT_CLASS} w-auto`}
+                  value={response.input}
+                  onChange={(event) => {
+                    onChange({ ...step, response: { ...response, input: event.target.value } });
+                  }}
+                >
+                  {inputNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
                 </select>
               )}
             </Field>
             {(["optional", "required"] as const).map((rule) => (
               <OptionLabel key={rule}>
-                <input type="radio" checked={response.comment === rule} onChange={() => { onChange({ ...step, response: { ...response, comment: rule } }); }} />
+                <input
+                  type="radio"
+                  checked={response.comment === rule}
+                  onChange={() => {
+                    onChange({ ...step, response: { ...response, comment: rule } });
+                  }}
+                />
                 {t(`authoring.step.human.comment.${rule}`)}
               </OptionLabel>
             ))}
@@ -216,7 +379,19 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
  * guard) holds every edit that can be saved and a label never lands on another choice's. Text
  * that isn't such a key yet stays in the field, marked, and goes when the field is left.
  */
-function ChoiceKeyInput({ id, step, index, label, onChange }: { id: string; step: HumanStepDefinition; index: number; label: string; onChange: (step: HumanStepDefinition) => void }) {
+function ChoiceKeyInput({
+  id,
+  step,
+  index,
+  label,
+  onChange,
+}: {
+  id: string;
+  step: HumanStepDefinition;
+  index: number;
+  label: string;
+  onChange: (step: HumanStepDefinition) => void;
+}) {
   const current = step.response.kind === "choice" ? (step.response.options[index]?.key ?? "") : "";
   const [unusable, setUnusable] = useState<string | null>(null);
   return (
@@ -235,7 +410,9 @@ function ChoiceKeyInput({ id, step, index, label, onChange }: { id: string; step
         setUnusable(null);
         if (key !== current) onChange(withChoiceRenamed(step, index, key));
       }}
-      onBlur={() => { setUnusable(null); }}
+      onBlur={() => {
+        setUnusable(null);
+      }}
     />
   );
 }

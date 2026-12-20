@@ -103,7 +103,11 @@ function RegistrationForm({ onRegistered }: { onRegistered: (email: string) => v
           onPasswordChange={setPassword}
           onConfirmationChange={setConfirmation}
         />
-        {mismatch ? <StatusMessage tone="error" className="mb-3">{t("newAccount.passwordMismatch")}</StatusMessage> : null}
+        {mismatch ? (
+          <StatusMessage tone="error" className="mb-3">
+            {t("newAccount.passwordMismatch")}
+          </StatusMessage>
+        ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mb-3" /> : null}
         <AppButton type="submit" className="w-full" variant="primary">
           {state.status === "submitting" ? t("login.pleaseWait") : t("register.submit")}

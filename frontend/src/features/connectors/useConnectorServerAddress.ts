@@ -17,5 +17,8 @@ export function useConnectorServerAddress(): ConnectorServerAddress {
   const { state } = useLoad(load);
   if (state.status === "loading") return { kind: "loading" };
   if (state.status === "loaded" && state.value === null) return { kind: "not_configured" };
-  return { kind: "known", address: state.status === "loaded" && state.value !== null ? state.value : window.location.origin };
+  return {
+    kind: "known",
+    address: state.status === "loaded" && state.value !== null ? state.value : window.location.origin,
+  };
 }

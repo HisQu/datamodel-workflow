@@ -81,8 +81,17 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
 };
 
 const ACCOUNT_ROLES: readonly AccountRole[] = ["administrator", "member"];
-const AGENT_STATUSES: Record<AgentStatus | ApiRouteStatus, true> = { ready: true, not_installed: true, not_logged_in: true, failed: true };
-const CLOSED_AUTHORIZATION_STATES: Record<ClosedAuthorizationState, true> = { approved: true, denied: true, expired: true };
+const AGENT_STATUSES: Record<AgentStatus | ApiRouteStatus, true> = {
+  ready: true,
+  not_installed: true,
+  not_logged_in: true,
+  failed: true,
+};
+const CLOSED_AUTHORIZATION_STATES: Record<ClosedAuthorizationState, true> = {
+  approved: true,
+  denied: true,
+  expired: true,
+};
 
 const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
   checking: true,
@@ -130,19 +139,19 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.hosting.capabilities": ["text", "reasoning", "tools", "skills", "image_input", "context_tokens"],
   "threads.progress.planStatus": ["pending", "in_progress", "completed"],
   "threads.progress.toolStatus": ["pending", "in_progress", "completed", "failed"],
-  "threads.turn.inputPurposes": ["agent_instructions", "history_preamble", "pending_messages", "step_instructions", "step_prompt", "turn_note"],
+  "threads.turn.inputPurposes": [
+    "agent_instructions",
+    "history_preamble",
+    "pending_messages",
+    "step_instructions",
+    "step_prompt",
+    "turn_note",
+  ],
   "threads.turn.outcomes": ["completed", "failed", "cancelled"],
   "threads.turn.providerContacts": ["none", "possible", "confirmed"],
   "threads.turn.sessionModes": ["continue", "fresh", "isolated"],
   "threads.turnStates": TURN_STATES,
-  "threads.versions": [
-    "workflow",
-    "step",
-    "prompt",
-    "corpusVersion",
-    "subject",
-    "historyPreamble",
-  ],
+  "threads.versions": ["workflow", "step", "prompt", "corpusVersion", "subject", "historyPreamble"],
   "threads.stepStates": STEP_STATE_WORDS,
   "profile.pages": PROFILE_PAGES.map((page) => page.id),
   "threads.toolTurn.valueKinds": VALUE_KINDS,
@@ -182,9 +191,17 @@ const KEY_GROUPS_WITHOUT_COUNT: Record<string, readonly string[]> = {
 
 function keysBuiltAtRunTime(): string[] {
   return [
-    ...Object.entries(KEY_GROUPS_BUILT_AT_RUN_TIME).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`)),
-    ...THREAD_DISPLAY_STATUSES.flatMap((status) => [`threads.status.${status}.label`, `threads.status.${status}.explanation`]),
-    ...(["hostRole", "fork"] as const).flatMap((kind) => [`threads.handOff.kinds.${kind}.title`, `threads.handOff.kinds.${kind}.description`]),
+    ...Object.entries(KEY_GROUPS_BUILT_AT_RUN_TIME).flatMap(([prefix, members]) =>
+      members.map((member) => `${prefix}.${member}`),
+    ),
+    ...THREAD_DISPLAY_STATUSES.flatMap((status) => [
+      `threads.status.${status}.label`,
+      `threads.status.${status}.explanation`,
+    ]),
+    ...(["hostRole", "fork"] as const).flatMap((kind) => [
+      `threads.handOff.kinds.${kind}.title`,
+      `threads.handOff.kinds.${kind}.description`,
+    ]),
     ...DESCRIBED_PROBLEM_CODES.flatMap((code) => [`errors.problem.${code}.title`, `errors.problem.${code}.message`]),
     ...RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.map((kind) => `errors.problem.resource_not_found.resourceKinds.${kind}`),
     ...Object.values(SAMPLE_ERRORS).flatMap((error) => {
@@ -218,14 +235,18 @@ describe("locales", () => {
 
   it.each(Object.entries(LOCALES))("%s has every key the code builds at run time", (_language, locale) => {
     expect(keysBuiltAtRunTime().filter((key) => !hasKey(locale, key))).toEqual([]);
-    const exact = Object.entries(KEY_GROUPS_WITHOUT_COUNT).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`));
+    const exact = Object.entries(KEY_GROUPS_WITHOUT_COUNT).flatMap(([prefix, members]) =>
+      members.map((member) => `${prefix}.${member}`),
+    );
     expect(exact.filter((key) => !locale.has(key))).toEqual([]);
   });
 
   // Spec: the orchestrator's item of 3 Nov ("1 neuere Vorschläge" in the knowledge data inbox): words after a count
   // agree with it, so the text has plural forms, and i18next picks one only by `count`.
   it.each(Object.entries(LOCALES))("%s has plural forms wherever a count is followed by words", (_language, locale) => {
-    const withoutForms = [...locale].filter(([key, text]) => /\{\{count\}\}\s*\p{L}/u.test(text) && !/_(zero|one|two|few|many|other)$/u.test(key));
+    const withoutForms = [...locale].filter(
+      ([key, text]) => /\{\{count\}\}\s*\p{L}/u.test(text) && !/_(zero|one|two|few|many|other)$/u.test(key),
+    );
     expect(withoutForms.map(([key]) => key)).toEqual([]);
   });
 });

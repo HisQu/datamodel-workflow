@@ -25,11 +25,15 @@ interface AcceptVitaStepProps {
 export default function AcceptVitaStep({ threadId, entry, assembly, commentRequired }: AcceptVitaStepProps) {
   const { t } = useTranslation();
   const headingId = useId();
-  const load = useCallback(async (signal: AbortSignal) => {
-    return Promise.all(assembly.partOutputs.map((source) => getExtraction(source, signal)));
-  }, [assembly]);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      return Promise.all(assembly.partOutputs.map((source) => getExtraction(source, signal)));
+    },
+    [assembly],
+  );
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const results = state.value;
   const project = results[0]?.projectId;
   // A decision begun on some parts is finished with the same answer, never decided afresh.
@@ -37,22 +41,48 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
   // The decision comes first, above the statements it decides on (usability round 1, 4 Nov).
   return (
     <div className="space-y-3">
-      {!assembly.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {assembly.missingUnits.join(", ")}</p> : null}
+      {!assembly.complete ? (
+        <p role="status" className="app-card p-3">
+          {t("batches.partial")}: {t("batches.missingUnits")} {assembly.missingUnits.join(", ")}
+        </p>
+      ) : null}
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
-        <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
+        <h3 id={headingId} className="app-title text-base font-semibold">
+          {t("data.curation.title")}
+        </h3>
         <ResultDecision
           threadId={threadId}
           entry={entry}
           results={results}
           canDecide={recorded === undefined && results.length > 0 && results.every((result) => result.canDecide)}
           acceptable={assembly.complete}
-          merge={{ newerCount: results.reduce((count, result) => count + result.lineage.pending.filter((pending) => pending.newer).length, 0) }}
-          notCurator={recorded === undefined && results.some((result) => result.state === "proposed") ? t("data.lineage.notCurator") : null}
+          merge={{
+            newerCount: results.reduce(
+              (count, result) => count + result.lineage.pending.filter((pending) => pending.newer).length,
+              0,
+            ),
+          }}
+          notCurator={
+            recorded === undefined && results.some((result) => result.state === "proposed")
+              ? t("data.lineage.notCurator")
+              : null
+          }
           recorded={recorded}
           commentRequired={commentRequired}
         />
       </section>
-      {project === undefined ? null : <ABoxView subject={{ project, document: assembly.vita, sources: assembly.partOutputs, assembled: true, accepted: results.every((result) => result.state === "accepted"), askInProject: undefined }} />}
+      {project === undefined ? null : (
+        <ABoxView
+          subject={{
+            project,
+            document: assembly.vita,
+            sources: assembly.partOutputs,
+            assembled: true,
+            accepted: results.every((result) => result.state === "accepted"),
+            askInProject: undefined,
+          }}
+        />
+      )}
     </div>
   );
 }

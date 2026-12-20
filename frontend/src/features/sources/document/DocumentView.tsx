@@ -14,9 +14,17 @@ export default function DocumentView({ document, projectId }: DocumentViewProps)
   return (
     <article className="flex-1 space-y-6 p-4">
       <DocumentMetadata metadata={document.metadata} />
-      {projectId === null
-        ? <DocumentParts document={document} annotations={null} evidence={null} askInProject={undefined} segmentLinks="local" />
-        : <DocumentWithAdditions key={projectId} projectId={projectId} document={document} />}
+      {projectId === null ? (
+        <DocumentParts
+          document={document}
+          annotations={null}
+          evidence={null}
+          askInProject={undefined}
+          segmentLinks="local"
+        />
+      ) : (
+        <DocumentWithAdditions key={projectId} projectId={projectId} document={document} />
+      )}
     </article>
   );
 }

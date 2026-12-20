@@ -90,7 +90,18 @@ export default function InlineTextEdit(props: InlineTextEditProps) {
 }
 
 /** The open field; the text it holds is the session's edit as typed. */
-function InlineTextField({ initial, value, problem, onClose, onCancel, onChange, onUnstage, label, multiline = false, editorAside }: InlineTextEditProps & { initial: string }) {
+function InlineTextField({
+  initial,
+  value,
+  problem,
+  onClose,
+  onCancel,
+  onChange,
+  onUnstage,
+  label,
+  multiline = false,
+  editorAside,
+}: InlineTextEditProps & { initial: string }) {
   const { t } = useTranslation();
   const [text, setText] = useState(initial);
   const change = (next: string) => {
@@ -103,7 +114,11 @@ function InlineTextField({ initial, value, problem, onClose, onCancel, onChange,
     if (event.key === "Escape") {
       event.preventDefault();
       onCancel();
-    } else if (event.key === "Enter" && !event.nativeEvent.isComposing && (!multiline || event.ctrlKey || event.metaKey)) {
+    } else if (
+      event.key === "Enter" &&
+      !event.nativeEvent.isComposing &&
+      (!multiline || event.ctrlKey || event.metaKey)
+    ) {
       event.preventDefault();
       onClose();
     }
@@ -122,7 +137,11 @@ function InlineTextField({ initial, value, problem, onClose, onCancel, onChange,
   return (
     <div className="w-full space-y-1">
       <div className="flex flex-wrap items-start gap-2">
-        {multiline ? <TextArea {...field} className={classNames(field.className, "basis-full")} rows={3} /> : <input {...field} />}
+        {multiline ? (
+          <TextArea {...field} className={classNames(field.className, "basis-full")} rows={3} />
+        ) : (
+          <input {...field} />
+        )}
         {editorAside}
         <AppButton variant="primary" size="xs" onClick={onClose}>
           {t("editing.keep")}

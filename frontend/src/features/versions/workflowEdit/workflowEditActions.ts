@@ -17,11 +17,31 @@ export interface WorkflowEditAction {
 }
 
 /** Update first, then derive; the default is the primary one. */
-export function workflowEditActions(t: TFunction, choice: WorkflowEditChoice, workflowName: string): readonly WorkflowEditAction[] {
-  const update = choice.updated === null ? t("versions.edit.updateUnlabelled", { workflow: workflowName }) : t("versions.edit.update", { workflow: workflowName, version: choice.updated });
-  const derive = choice.current === null ? t("versions.edit.deriveUnlabelled", { workflow: workflowName }) : t("versions.edit.derive", { workflow: workflowName, version: choice.current });
+export function workflowEditActions(
+  t: TFunction,
+  choice: WorkflowEditChoice,
+  workflowName: string,
+): readonly WorkflowEditAction[] {
+  const update =
+    choice.updated === null
+      ? t("versions.edit.updateUnlabelled", { workflow: workflowName })
+      : t("versions.edit.update", { workflow: workflowName, version: choice.updated });
+  const derive =
+    choice.current === null
+      ? t("versions.edit.deriveUnlabelled", { workflow: workflowName })
+      : t("versions.edit.derive", { workflow: workflowName, version: choice.current });
   return [
-    { edit: "update", primary: choice.defaultEdit === "update" && choice.updateUnavailable === null, unavailable: choice.updateUnavailable, text: update },
-    { edit: "derive", primary: choice.defaultEdit === "derive" || choice.updateUnavailable !== null, unavailable: null, text: derive },
+    {
+      edit: "update",
+      primary: choice.defaultEdit === "update" && choice.updateUnavailable === null,
+      unavailable: choice.updateUnavailable,
+      text: update,
+    },
+    {
+      edit: "derive",
+      primary: choice.defaultEdit === "derive" || choice.updateUnavailable !== null,
+      unavailable: null,
+      text: derive,
+    },
   ];
 }

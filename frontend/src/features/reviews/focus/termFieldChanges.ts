@@ -25,18 +25,32 @@ export interface TermFieldChanges {
 const PREDICATE = /^<[^>]*> <([^>]*)>/;
 
 export function termFieldChanges(unit: ReviewUnit, labels: Readonly<Record<string, string>>): TermFieldChanges {
-  const fields = new Map<string, { predicateKey: string | null; predicateName: string; before: PlainTerm[]; after: PlainTerm[] }>();
+  const fields = new Map<
+    string,
+    { predicateKey: string | null; predicateName: string; before: PlainTerm[]; after: PlainTerm[] }
+  >();
   const otherAdded: string[] = [];
   const otherRemoved: string[] = [];
   const subject = unit.term === null ? null : `<${unit.term}> `;
   const add = (line: string, side: "before" | "after", other: string[]) => {
     const triple = plainTriple(line, labels);
     const predicate = PREDICATE.exec(line)?.[1];
-    if (subject === null || !line.startsWith(subject) || triple === null || predicate === undefined || triple.object.kind === "axiom") {
+    if (
+      subject === null ||
+      !line.startsWith(subject) ||
+      triple === null ||
+      predicate === undefined ||
+      triple.object.kind === "axiom"
+    ) {
       other.push(line);
       return;
     }
-    const row = fields.get(predicate) ?? { predicateKey: triple.predicateKey, predicateName: triple.predicateName, before: [], after: [] };
+    const row = fields.get(predicate) ?? {
+      predicateKey: triple.predicateKey,
+      predicateName: triple.predicateName,
+      before: [],
+      after: [],
+    };
     row[side].push(triple.object);
     fields.set(predicate, row);
   };
@@ -47,9 +61,17 @@ export function termFieldChanges(unit: ReviewUnit, labels: Readonly<Record<strin
     add(line, "after", otherAdded);
   }
   const rows = [...fields.entries()].map(([predicate, row]) => ({ predicate, ...row }));
-  const parents = rows.filter((row) => row.predicateKey === "subClassOf" || row.predicateKey === "subPropertyOf").flatMap((row) => row.after);
+  const parents = rows
+    .filter((row) => row.predicateKey === "subClassOf" || row.predicateKey === "subPropertyOf")
+    .flatMap((row) => row.after);
   return {
-    fields: rows.sort((left, right) => (left.predicateKey === "type" ? -1 : right.predicateKey === "type" ? 1 : left.predicateName.localeCompare(right.predicateName))),
+    fields: rows.sort((left, right) =>
+      left.predicateKey === "type"
+        ? -1
+        : right.predicateKey === "type"
+          ? 1
+          : left.predicateName.localeCompare(right.predicateName),
+    ),
     otherAdded,
     otherRemoved,
     addedParents: parents,

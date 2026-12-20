@@ -5,10 +5,23 @@ import {
 } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readString,
+  readStringRecord,
+} from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
 import { listDisplaySegments, unitContexts, type DocumentSegment, type SegmentNode } from "./documentSegments";
-import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
+import {
+  ANY_ATTACHED,
+  attachedFilterQuery,
+  readAttachedForms,
+  type AttachedFilter,
+  type AttachedForm,
+} from "./searchApi";
 
 /**
  * Source documents of a project's corpora (FR-CORPUS-1 to 4), read by `ID @ version`.
@@ -170,7 +183,8 @@ export function findDocumentCorpus(documentId: string, signal?: AbortSignal): Pr
     method: "GET",
     path: `/content/documents/${encodeURIComponent(documentId)}/latest`,
     signal,
-    decodeResponse: (body) => readCollectionVersionRef(readObject(body, "latest document version"), "corpus_version").collectionId,
+    decodeResponse: (body) =>
+      readCollectionVersionRef(readObject(body, "latest document version"), "corpus_version").collectionId,
   });
 }
 
@@ -187,6 +201,12 @@ export async function pickRandomDocument(
     return null;
   }
   const offset = Math.floor(Math.random() * totalDocumentCount);
-  const page = await listSourceDocuments({ corpusVersion, attached: kept.attached, segmentType: kept.segmentType, offset, limit: 1 });
+  const page = await listSourceDocuments({
+    corpusVersion,
+    attached: kept.attached,
+    segmentType: kept.segmentType,
+    offset,
+    limit: 1,
+  });
   return page.documents[0] ?? null;
 }

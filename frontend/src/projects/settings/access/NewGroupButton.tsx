@@ -21,20 +21,32 @@ export default function NewGroupButton({ list, namer, changes, onNew }: NewGroup
   const { t } = useTranslation();
   const projectId = list.projectId;
   if (projectId === null || list.includableGroupIds.length === 0) {
-    return <AppButton variant="secondary" size="sm" onClick={onNew}>{t("access.newGroupButton")}</AppButton>;
+    return (
+      <AppButton variant="secondary" size="sm" onClick={onNew}>
+        {t("access.newGroupButton")}
+      </AppButton>
+    );
   }
   return (
     <MenuButton
       align="right"
       sections={[
-        { id: "new", items: [{ id: "new", label: t("access.newGroupItem"), action: { kind: "select", onSelect: onNew } }] },
+        {
+          id: "new",
+          items: [{ id: "new", label: t("access.newGroupItem"), action: { kind: "select", onSelect: onNew } }],
+        },
         {
           id: "include",
           heading: t("access.fromInstallation"),
           items: list.includableGroupIds.map((groupId) => ({
             id: groupId,
             label: namer.name(groupId),
-            action: { kind: "select", onSelect: () => { changes.run(inclusionChange(t, projectId, { groupId, name: namer.name(groupId) })); } },
+            action: {
+              kind: "select",
+              onSelect: () => {
+                changes.run(inclusionChange(t, projectId, { groupId, name: namer.name(groupId) }));
+              },
+            },
           })),
         },
       ]}

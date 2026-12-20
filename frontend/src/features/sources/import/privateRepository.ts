@@ -25,7 +25,9 @@ export function useRepositoryStep(remote: string): RepositoryStep {
   return {
     current: checked !== null && checked.remote === remote ? checked.result : null,
     consented: consentedRemote === remote,
-    setConsented: (consented) => { setConsentedRemote(consented ? remote : null); },
+    setConsented: (consented) => {
+      setConsentedRemote(consented ? remote : null);
+    },
     check: async (address, options) => {
       if (options?.fresh !== true && checked !== null && checked.remote === address) return checked.result;
       const result = await checkRepository(address);

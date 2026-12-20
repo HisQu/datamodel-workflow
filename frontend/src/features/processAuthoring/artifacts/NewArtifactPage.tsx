@@ -13,13 +13,28 @@ export default function NewArtifactPage() {
   const [search] = useSearchParams();
   const statement = search.get(ISSUE_STATEMENT_PARAMETER);
   const quote = search.get(ISSUE_QUOTE_PARAMETER);
-  const initial = useMemo((): ArtifactContent | undefined => (statement === null ? undefined : {
-    kind: "artifact", name: "", media_type: "application/json", schema: MODELLING_ISSUE_SCHEMA, derived_from: [],
-    content: { problem: "", occurrences: [{ statement, ...(quote === null ? {} : { quote }) }], cqs: [] },
-  }), [statement, quote]);
+  const initial = useMemo(
+    (): ArtifactContent | undefined =>
+      statement === null
+        ? undefined
+        : {
+            kind: "artifact",
+            name: "",
+            media_type: "application/json",
+            schema: MODELLING_ISSUE_SCHEMA,
+            derived_from: [],
+            content: { problem: "", occurrences: [{ statement, ...(quote === null ? {} : { quote }) }], cqs: [] },
+          },
+    [statement, quote],
+  );
   return (
-    <AuthoringPage title={t(statement === null ? "authoring.artifact.newTitle" : "authoring.artifact.issue.newTitle")} intro={t(statement === null ? "authoring.artifact.intro" : "authoring.artifact.issue.intro")}>
-      {(projectId, options) => <ArtifactForm key={statement} projectId={projectId} options={options} base={null} initial={initial} />}
+    <AuthoringPage
+      title={t(statement === null ? "authoring.artifact.newTitle" : "authoring.artifact.issue.newTitle")}
+      intro={t(statement === null ? "authoring.artifact.intro" : "authoring.artifact.issue.intro")}
+    >
+      {(projectId, options) => (
+        <ArtifactForm key={statement} projectId={projectId} options={options} base={null} initial={initial} />
+      )}
     </AuthoringPage>
   );
 }

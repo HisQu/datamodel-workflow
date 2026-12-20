@@ -4,6 +4,10 @@
  * against its published OpenAPI schema.
  */
 export function deriveServerRouteId(name: string): string | null {
-  const routeId = name.trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, "-").slice(0, 64);
+  const routeId = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "-")
+    .slice(0, 64);
   return /^[a-z0-9]/.test(routeId) ? routeId : null;
 }

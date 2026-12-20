@@ -21,7 +21,15 @@ import { allows } from "../state/decisionRules";
  * R-3: what blocks the merge, each reason with its fix, and baseline violations apart. What to do now, an unchecked
  * version's check included, is the decision bar's one sentence; this lists only what that sentence refers to.
  */
-export default function MergeBlocksNotice({ review, technical, onChanged }: { review: Review; technical: boolean; onChanged: () => void }) {
+export default function MergeBlocksNotice({
+  review,
+  technical,
+  onChanged,
+}: {
+  review: Review;
+  technical: boolean;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
@@ -29,13 +37,20 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
   const checks = checkNames(review, blocks.inconsistencyCheckIds, t);
   const uncompared = checkNames(review, shapes.uncomparedCheckIds, t);
   const maintained = blocks.maintainedItems.length > 0 || blocks.maintainedCycle.length > 0;
-  const listed = blocks.blocked && (checks.length > 0 || shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 || maintained || blocks.documentView.length > 0);
+  const listed =
+    blocks.blocked &&
+    (checks.length > 0 ||
+      shapes.introduced.length > 0 ||
+      shapes.unlistedIntroduced > 0 ||
+      maintained ||
+      blocks.documentView.length > 0);
   if (!listed && shapes.preExisting.length === 0 && uncompared.length === 0) return null;
   const violations = (entries: readonly ShapeViolation[]) => (
     <ul className="space-y-2">
       {entries.map((entry, index) => (
         <li key={`${entry.checkId}:${String(index)}`}>
-          <span className="font-medium">{entry.checkTitle ?? entry.checkId}</span>{" — "}
+          <span className="font-medium">{entry.checkTitle ?? entry.checkId}</span>
+          {" — "}
           <CheckFindingView finding={entry.finding} labels={labels} technical={technical} />
         </li>
       ))}
@@ -50,7 +65,11 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
           {checks.length > 0 ? (
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.inconsistent")}</h3>
-              <ul className="list-disc pl-5">{checks.map((name, index) => <li key={index}>{name}</li>)}</ul>
+              <ul className="list-disc pl-5">
+                {checks.map((name, index) => (
+                  <li key={index}>{name}</li>
+                ))}
+              </ul>
               <ContradictingItems review={review} technical={technical} onChanged={onChanged} />
             </div>
           ) : null}
@@ -58,7 +77,9 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.introduced")}</h3>
               {violations(shapes.introduced)}
-              {shapes.unlistedIntroduced > 0 ? <p>{t("reviews.mergeBlocks.more", { count: shapes.unlistedIntroduced })}</p> : null}
+              {shapes.unlistedIntroduced > 0 ? (
+                <p>{t("reviews.mergeBlocks.more", { count: shapes.unlistedIntroduced })}</p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -86,12 +107,18 @@ function DocumentViewBlocks({ review, onChanged }: { review: Review; onChanged: 
   const action = useSubmission();
   const blocks = review.mergeBlocks.documentView;
   if (blocks.length === 0) return null;
-  const renamed = new Map((review.conflictCheck?.findings ?? []).flatMap((finding) => finding.term !== null && finding.renamedTo !== null ? [[finding.term, finding.renamedTo] as const] : []));
+  const renamed = new Map(
+    (review.conflictCheck?.findings ?? []).flatMap((finding) =>
+      finding.term !== null && finding.renamedTo !== null ? [[finding.term, finding.renamedTo] as const] : [],
+    ),
+  );
   const update = allows(review, "edit") ? review.mergeBlocks.documentViewUpdate : null;
   const apply = () => {
     if (update === null) return;
     action.submit(async () => {
-      await commitItemEdits(review.changeSet.changeSetId, review.head, [{ operation: "replace", item_id: update.itemId, based_on: update.basedOn, content: update.content }]);
+      await commitItemEdits(review.changeSet.changeSetId, review.head, [
+        { operation: "replace", item_id: update.itemId, based_on: update.basedOn, content: update.content },
+      ]);
       onChanged();
     });
   };
@@ -99,9 +126,13 @@ function DocumentViewBlocks({ review, onChanged }: { review: Review; onChanged: 
     <div className="space-y-1">
       <h3 className="font-semibold">{t("reviews.mergeBlocks.documentView")}</h3>
       <DocumentViewTerms blocks={blocks} names={names} renamed={renamed} />
-      {update === null ? <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewFix")}</p> : (
+      {update === null ? (
+        <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewFix")}</p>
+      ) : (
         <>
-          <AppButton size="xs" disabled={action.state.status === "submitting"} onClick={apply}>{t("reviews.mergeBlocks.documentViewUpdate")}</AppButton>
+          <AppButton size="xs" disabled={action.state.status === "submitting"} onClick={apply}>
+            {t("reviews.mergeBlocks.documentViewUpdate")}
+          </AppButton>
           <p className="app-text-muted text-xs">{t("reviews.mergeBlocks.documentViewUpdateExplained")}</p>
         </>
       )}
@@ -129,37 +160,64 @@ function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: ()
       <ul className="list-disc pl-5">
         {blocks.maintainedItems.map((block) => (
           <li key={block.itemId}>
-            {t(`reviews.mergeBlocks.maintainedFix.${block.fix}`, { name: block.name ?? block.itemId, problem: block.problem ?? "" })}
+            {t(`reviews.mergeBlocks.maintainedFix.${block.fix}`, {
+              name: block.name ?? block.itemId,
+              problem: block.problem ?? "",
+            })}
           </li>
         ))}
       </ul>
-      {blocks.maintainedCycle.length > 0 ? <p>{t("reviews.mergeBlocks.maintainedCycle", { count: blocks.maintainedCycle.length })}</p> : null}
-      {rebuild?.state === "running" || rebuild?.state === "waiting_for_host" ? <p>{t(`reviews.mergeBlocks.rebuildState.${rebuild.state}`)}</p> : null}
+      {blocks.maintainedCycle.length > 0 ? (
+        <p>{t("reviews.mergeBlocks.maintainedCycle", { count: blocks.maintainedCycle.length })}</p>
+      ) : null}
+      {rebuild?.state === "running" || rebuild?.state === "waiting_for_host" ? (
+        <p>{t(`reviews.mergeBlocks.rebuildState.${rebuild.state}`)}</p>
+      ) : null}
       {rebuild?.state === "failed" ? (
-        rebuild.problem === null ? <p>{t("reviews.mergeBlocks.rebuildState.failed")}</p> : <ErrorNotice error={recordedProblemError(rebuild.problem)} compact={true} title={t("reviews.mergeBlocks.rebuildState.failed")} />
+        rebuild.problem === null ? (
+          <p>{t("reviews.mergeBlocks.rebuildState.failed")}</p>
+        ) : (
+          <ErrorNotice
+            error={recordedProblemError(rebuild.problem)}
+            compact={true}
+            title={t("reviews.mergeBlocks.rebuildState.failed")}
+          />
+        )
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {fixes.has("rebuild") ? (
-          <AppButton size="xs" disabled={busy} onClick={() => {
-            action.submit(async () => {
-              await rebuildOnMyPc(changeSetId);
-              onChanged();
-            });
-          }}>
+          <AppButton
+            size="xs"
+            disabled={busy}
+            onClick={() => {
+              action.submit(async () => {
+                await rebuildOnMyPc(changeSetId);
+                onChanged();
+              });
+            }}
+          >
             {t("reviews.mergeBlocks.rebuildHere")}
           </AppButton>
         ) : null}
         {fixes.has("update_from_main") ? (
-          <AppButton size="xs" disabled={busy} onClick={() => {
-            action.submit(async () => {
-              await updateFromMain(changeSetId, review.head);
-              onChanged();
-            });
-          }}>
+          <AppButton
+            size="xs"
+            disabled={busy}
+            onClick={() => {
+              action.submit(async () => {
+                await updateFromMain(changeSetId, review.head);
+                onChanged();
+              });
+            }}
+          >
             {t("reviews.mergeBlocks.updateFromMain")}
           </AppButton>
         ) : null}
-        {rebuild?.threadId == null ? null : <WorkspaceLink route={appPaths.thread(rebuild.threadId)} className="app-link underline">{t("reviews.mergeBlocks.openRebuild")}</WorkspaceLink>}
+        {rebuild?.threadId == null ? null : (
+          <WorkspaceLink route={appPaths.thread(rebuild.threadId)} className="app-link underline">
+            {t("reviews.mergeBlocks.openRebuild")}
+          </WorkspaceLink>
+        )}
       </div>
       {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>

@@ -12,13 +12,21 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
  */
 export default function StartHoldNotice({ hold, onRecheck }: { hold: StartHold; onRecheck: () => void }) {
   const { t } = useTranslation();
-  const waitingFor = hold.waitsForCurators ? t("threads.prepare.hold.curators", { items: hold.items }) : t(hold.changeSetId === null ? "threads.prepare.hold.move" : "threads.prepare.hold.moveForCurators");
+  const waitingFor = hold.waitsForCurators
+    ? t("threads.prepare.hold.curators", { items: hold.items })
+    : t(hold.changeSetId === null ? "threads.prepare.hold.move" : "threads.prepare.hold.moveForCurators");
   return (
     <StatusMessage tone="warning" title={t("threads.prepare.hold.title")}>
       <p>{waitingFor}</p>
       <p className="mt-2 flex flex-wrap items-center gap-3">
-        {hold.changeSetId === null ? null : <WorkspaceLink route={appPaths.review(hold.changeSetId)} className="app-link underline">{t("threads.prepare.hold.changeSet")}</WorkspaceLink>}
-        <AppButton variant="secondary" size="sm" onClick={onRecheck}>{t("threads.prepare.hold.recheck")}</AppButton>
+        {hold.changeSetId === null ? null : (
+          <WorkspaceLink route={appPaths.review(hold.changeSetId)} className="app-link underline">
+            {t("threads.prepare.hold.changeSet")}
+          </WorkspaceLink>
+        )}
+        <AppButton variant="secondary" size="sm" onClick={onRecheck}>
+          {t("threads.prepare.hold.recheck")}
+        </AppButton>
       </p>
     </StatusMessage>
   );

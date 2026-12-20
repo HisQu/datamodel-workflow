@@ -33,8 +33,15 @@ describe("session and project item names", () => {
   });
 
   it("clears cached names and discards pending results on scope disposal", async () => {
-    let finish: (name: string) => void = () => { throw new Error("Lookup has not started"); };
-    const load = vi.fn(() => new Promise<string>((resolve) => { finish = resolve; }));
+    let finish: (name: string) => void = () => {
+      throw new Error("Lookup has not started");
+    };
+    const load = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const cache = new ItemNameCache("session-a", "project-a", load);
     const pending = cache.nameOf("item@version");
     void cache.nameOf("item@version");

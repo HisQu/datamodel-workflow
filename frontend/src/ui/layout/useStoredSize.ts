@@ -21,6 +21,11 @@ function sizeOf(stored: string | null, { initial, min, max }: SizeBounds): numbe
  */
 export function useStoredSize(storageKey: string, bounds: SizeBounds): readonly [number, (size: number) => void] {
   const size = sizeOf(useStoredString(storageKey), bounds);
-  const setSize = useCallback((next: number) => { setStoredString(storageKey, String(next)); }, [storageKey]);
+  const setSize = useCallback(
+    (next: number) => {
+      setStoredString(storageKey, String(next));
+    },
+    [storageKey],
+  );
   return [size, setSize] as const;
 }

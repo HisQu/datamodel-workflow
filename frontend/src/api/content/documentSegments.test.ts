@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { listDisplaySegments, type SegmentNode } from "./documentSegments";
 
-function node(segmentType: string, path: string, start: number, end: number, children: SegmentNode[] = []): SegmentNode {
+function node(
+  segmentType: string,
+  path: string,
+  start: number,
+  end: number,
+  children: SegmentNode[] = [],
+): SegmentNode {
   return { segmentType, path, start, end, context: null, children };
 }
 
@@ -11,18 +17,34 @@ describe("listDisplaySegments", () => {
     const parts = listDisplaySegments(text, node("document", "", 0, 12, [node("line", "line.1", 3, 12)]));
     expect(parts.map((part) => part.text).join("")).toBe(text);
     expect(parts.map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
-      ["", "A😀 ", 0, 3], ["line.1", "echo echo", 3, 12],
+      ["", "A😀 ", 0, 3],
+      ["line.1", "echo echo", 3, 12],
     ]);
     // preserves nested prefixes, gaps and suffixes with stable piece keys (BND06).
     {
-      const parts = () => listDisplaySegments("P😀 ab cd Z", node("entry", "", 0, 10, [
-        node("branch", "branch.1", 3, 8, [node("word", "branch.1/word.1", 3, 5), node("word", "branch.1/word.2", 6, 8)]),
-      ]));
+      const parts = () =>
+        listDisplaySegments(
+          "P😀 ab cd Z",
+          node("entry", "", 0, 10, [
+            node("branch", "branch.1", 3, 8, [
+              node("word", "branch.1/word.1", 3, 5),
+              node("word", "branch.1/word.2", 6, 8),
+            ]),
+          ]),
+        );
       expect(parts().map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
-        ["", "P😀 ", 0, 3], ["branch.1/word.1", "ab", 3, 5], ["branch.1", " ", 5, 6], ["branch.1/word.2", "cd", 6, 8], ["", " Z", 8, 10],
+        ["", "P😀 ", 0, 3],
+        ["branch.1/word.1", "ab", 3, 5],
+        ["branch.1", " ", 5, 6],
+        ["branch.1/word.2", "cd", 6, 8],
+        ["", " Z", 8, 10],
       ]);
       expect(parts().map(({ displayKey, continuation }) => [displayKey, continuation])).toEqual([
-        ['["",0]', undefined], [undefined, undefined], ['["branch.1",5]', undefined], [undefined, undefined], ['["",8]', true],
+        ['["",0]', undefined],
+        [undefined, undefined],
+        ['["branch.1",5]', undefined],
+        [undefined, undefined],
+        ['["",8]', true],
       ]);
     }
   });

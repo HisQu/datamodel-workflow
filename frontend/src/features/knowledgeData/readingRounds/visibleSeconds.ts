@@ -10,7 +10,9 @@ export function useShownSeconds(active: boolean, save: (seconds: number) => void
   const counted = useRef(0);
   const shownSince = useRef<number | null>(null);
   const latestSave = useRef(save);
-  useEffect(() => { latestSave.current = save; }, [save]);
+  useEffect(() => {
+    latestSave.current = save;
+  }, [save]);
   useEffect(() => {
     const stop = () => {
       if (shownSince.current !== null) counted.current += performance.now() - shownSince.current;

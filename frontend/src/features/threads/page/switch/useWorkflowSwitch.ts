@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import { isAbortError } from "../../../../api/http/httpClient";
-import { readWorkflowSwitch, type OutputChoice, type SwitchWorkflow, type WorkflowSwitchOptions } from "../../../../api/threads/workflowSwitchApi";
+import {
+  readWorkflowSwitch,
+  type OutputChoice,
+  type SwitchWorkflow,
+  type WorkflowSwitchOptions,
+} from "../../../../api/threads/workflowSwitchApi";
 import { toUiError, type UiError } from "../../../../errors/uiError";
 import { loadAfterTypingPause } from "../../../../shared/loading/afterTypingPause";
 import { useLoad, type LoadHandle } from "../../../../shared/loading/useLoad";
@@ -28,14 +33,28 @@ export function useSwitchOptions(threadId: string, revision: string | null): Swi
   useEffect(() => {
     if (revision === null) return undefined;
     const controller = new AbortController();
-    readWorkflowSwitch(threadId, { workflow: null, carried: NOTHING_CHOSEN, inputValues: NO_VALUES }, controller.signal).then(
-      (options) => { setRead({ threadId, result: { options, error: null } }); },
+    readWorkflowSwitch(
+      threadId,
+      { workflow: null, carried: NOTHING_CHOSEN, inputValues: NO_VALUES },
+      controller.signal,
+    ).then(
+      (options) => {
+        setRead({ threadId, result: { options, error: null } });
+      },
       (caught: unknown) => {
         if (controller.signal.aborted || isAbortError(caught)) return;
-        setRead((previous) => ({ threadId, result: { options: previous?.threadId === threadId ? previous.result.options : null, error: toUiError(caught) } }));
+        setRead((previous) => ({
+          threadId,
+          result: {
+            options: previous?.threadId === threadId ? previous.result.options : null,
+            error: toUiError(caught),
+          },
+        }));
       },
     );
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [threadId, revision]);
   return read?.threadId === threadId ? read.result : NOT_READ;
 }
@@ -63,14 +82,22 @@ interface PreparedSwitchInput {
   readonly lastEntryNumber: number;
 }
 
-type Answer = { readonly status: "loaded"; readonly value: SwitchWorkflow } | { readonly status: "failed"; readonly error: UiError };
+type Answer =
+  | { readonly status: "loaded"; readonly value: SwitchWorkflow }
+  | { readonly status: "failed"; readonly error: UiError };
 
 /**
  * The picked Workflow prepared for this Thread with the person's choices so far: its steps'
  * plans with the carried outputs and the values given, read again once typing pauses. The last
  * answer stays in view while the next is read, as the start's does (`usePreparedStart`).
  */
-export function usePreparedSwitch({ threadId, workflow, carried, values, lastEntryNumber }: PreparedSwitchInput): PreparedSwitchState {
+export function usePreparedSwitch({
+  threadId,
+  workflow,
+  carried,
+  values,
+  lastEntryNumber,
+}: PreparedSwitchInput): PreparedSwitchState {
   const request = workflow === null ? null : JSON.stringify([threadId, workflow, carried, values, lastEntryNumber]);
   const [answer, setAnswer] = useState<{ readonly request: string; readonly answer: Answer } | null>(null);
   const [lastLoaded, setLastLoaded] = useState<SwitchWorkflow | null>(null);
@@ -91,5 +118,7 @@ export function usePreparedSwitch({ threadId, workflow, carried, values, lastEnt
     );
   }, [request, threadId, workflow, carried, values]);
   if (request === null) return { status: "idle" };
-  return answer?.request === request ? answer.answer : { status: "loading", previous: lastLoaded?.reference === workflow ? lastLoaded : null };
+  return answer?.request === request
+    ? answer.answer
+    : { status: "loading", previous: lastLoaded?.reference === workflow ? lastLoaded : null };
 }

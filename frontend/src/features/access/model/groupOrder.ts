@@ -22,7 +22,11 @@ export function isMovable(group: ListedGroup): boolean {
 export function depthOf(group: ListedGroup, groups: readonly ListedGroup[]): number {
   const byId = new Map(groups.map((listed) => [listed.groupId, listed]));
   let depth = 0;
-  for (let parent = group.parentId === null ? undefined : byId.get(group.parentId); parent !== undefined; parent = parent.parentId === null ? undefined : byId.get(parent.parentId)) {
+  for (
+    let parent = group.parentId === null ? undefined : byId.get(group.parentId);
+    parent !== undefined;
+    parent = parent.parentId === null ? undefined : byId.get(parent.parentId)
+  ) {
     depth += 1;
   }
   return depth;
@@ -41,7 +45,11 @@ export function moveTargets(groups: readonly ListedGroup[], movingId: string): r
  * The list's ids with `movingId` and the groups inside it put directly above `targetId`, or
  * `null` when that isn't a move the viewer may make.
  */
-export function moveAbove(groups: readonly ListedGroup[], movingId: string, targetId: string): readonly string[] | null {
+export function moveAbove(
+  groups: readonly ListedGroup[],
+  movingId: string,
+  targetId: string,
+): readonly string[] | null {
   if (!moveTargets(groups, movingId).some((group) => group.groupId === targetId)) return null;
   const block = blockOf(groups, movingId);
   const rest = groups.map((group) => group.groupId).filter((groupId) => !block.includes(groupId));
@@ -53,7 +61,11 @@ export function moveAbove(groups: readonly ListedGroup[], movingId: string, targ
  * The current list's ids with `groupId` put back where it stood in `former`: directly above the
  * first group that followed it then and is still listed, or last when none is.
  */
-export function restoredPosition(current: readonly string[], groupId: string, former: readonly string[]): readonly string[] {
+export function restoredPosition(
+  current: readonly string[],
+  groupId: string,
+  former: readonly string[],
+): readonly string[] {
   const rest = current.filter((id) => id !== groupId);
   const next = former.slice(former.indexOf(groupId) + 1).find((id) => rest.includes(id));
   const at = next === undefined ? rest.length : rest.indexOf(next);

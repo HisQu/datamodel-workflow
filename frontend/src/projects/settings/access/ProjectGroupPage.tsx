@@ -22,11 +22,15 @@ export default function ProjectGroupPage() {
   const projectId = overview.project.projectId;
   const load = useCallback((signal: AbortSignal) => readAccessList(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  const changed = useCallback(() => { refresh(); permissionsChanged(); }, [refresh, permissionsChanged]);
+  const changed = useCallback(() => {
+    refresh();
+    permissionsChanged();
+  }, [refresh, permissionsChanged]);
   const changes = useAccessChanges(changed, state);
   const [removing, setRemoving] = useState(false);
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
   const namer = groupNamer(t, list);
   const group = list.groups.find((listed) => listed.groupId === groupId);
@@ -43,7 +47,16 @@ export default function ProjectGroupPage() {
         namer={namer}
         changes={changes}
         back={{ path: back, label: t("projects.settings.tabs.access") }}
-        removal={removable ? { label: t(included ? "access.removeHere" : "access.delete"), run: () => { setRemoving(true); } } : null}
+        removal={
+          removable
+            ? {
+                label: t(included ? "access.removeHere" : "access.delete"),
+                run: () => {
+                  setRemoving(true);
+                },
+              }
+            : null
+        }
       />
       {changes.feedback}
       {removing && group !== undefined ? (
@@ -57,9 +70,15 @@ export default function ProjectGroupPage() {
             settingsChanged();
             void navigate(back);
           }}
-          onClose={() => { setRemoving(false); }}
+          onClose={() => {
+            setRemoving(false);
+          }}
         >
-          {included ? <p>{t("access.removeHereExplained")}</p> : <GroupDeletionWords groupId={group.groupId} newMemberGroup={settings.rules.newMemberGroup} />}
+          {included ? (
+            <p>{t("access.removeHereExplained")}</p>
+          ) : (
+            <GroupDeletionWords groupId={group.groupId} newMemberGroup={settings.rules.newMemberGroup} />
+          )}
         </ConfirmAction>
       ) : null}
     </>

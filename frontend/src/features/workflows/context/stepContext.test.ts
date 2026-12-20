@@ -10,9 +10,33 @@ import { promptSections, stepContext, type StepContextSources } from "./stepCont
 const PROMPT = "fictional-prompt@1";
 const TOOL = "fictional-matcher@1";
 const DESCRIPTOR_ROLE = "role:reference_vocabularies";
-const PROMPT_TEXT = ["Model one entry.", "", "## The corpus", "", "{corpus}", "", "## Similar examples", "", "{examples}", "", "## Questions", "", "{questions}", "", "## Candidates", "", "{candidates}"].join("\n");
+const PROMPT_TEXT = [
+  "Model one entry.",
+  "",
+  "## The corpus",
+  "",
+  "{corpus}",
+  "",
+  "## Similar examples",
+  "",
+  "{examples}",
+  "",
+  "## Questions",
+  "",
+  "{questions}",
+  "",
+  "## Candidates",
+  "",
+  "{candidates}",
+].join("\n");
 
-const dmwTool = (name: string, resource: CatalogueDmwTool["resource"], writes = false): CatalogueDmwTool => ({ name, description: "", submits: null, resource, writes });
+const dmwTool = (name: string, resource: CatalogueDmwTool["resource"], writes = false): CatalogueDmwTool => ({
+  name,
+  description: "",
+  submits: null,
+  resource,
+  writes,
+});
 
 const SOURCES: StepContextSources = {
   artifacts: new Map([
@@ -28,7 +52,18 @@ const SOURCES: StepContextSources = {
   ]),
   keyOf: selectorKey,
   prompts: new Map([[PROMPT, PROMPT_TEXT]]),
-  tools: new Map([[TOOL, { name: "match_terms", runtime: "python", modelUse: "none", model: null, limits: { timeoutSeconds: 120, memoryMegabytes: 512, outputMegabytes: 1 } }]]),
+  tools: new Map([
+    [
+      TOOL,
+      {
+        name: "match_terms",
+        runtime: "python",
+        modelUse: "none",
+        model: null,
+        limits: { timeoutSeconds: 120, memoryMegabytes: 512, outputMegabytes: 1 },
+      },
+    ],
+  ]),
   dmwTools: new Map(
     [
       dmwTool("search_reference_vocabularies", "reference_vocabularies"),
@@ -50,21 +85,41 @@ function modellingStep(): AgentStepDefinition {
     prompt: PROMPT,
     placeholders: {
       corpus: { source: "selector", selector: { kind: "item", version: 1, item: { role: "corpus_description" } } },
-      examples: { source: "selector", selector: { kind: "few_shot_examples", version: 1, examples: { source: "ranking", input: "similar" }, maximum_examples: 3, include_notes: true } },
-      questions: { source: "selector", selector: { kind: "competency_questions", version: 1, tags: [], include_sparql: false } },
+      examples: {
+        source: "selector",
+        selector: {
+          kind: "few_shot_examples",
+          version: 1,
+          examples: { source: "ranking", input: "similar" },
+          maximum_examples: 3,
+          include_notes: true,
+        },
+      },
+      questions: {
+        source: "selector",
+        selector: { kind: "competency_questions", version: 1, tags: [], include_sparql: false },
+      },
       candidates: { source: "input", input: "candidates" },
     },
     skills: [{ skill: "fictional-skill@1", use: "requested" }],
     tools: { dmw: ["search_reference_vocabularies", "propose_change_set"], item_tools: [], skill_servers: [] },
     output: { kind: "change_set", required: true, allowed_item_kinds: ["ontology_module"] },
     session: { mode: "thread" },
-    context_compaction: { method: "fit_to_budget", version: 1, parameters: { maximum_input_tokens: 60000, reduce_in_order: ["examples", "questions"] } },
+    context_compaction: {
+      method: "fit_to_budget",
+      version: 1,
+      parameters: { maximum_input_tokens: 60000, reduce_in_order: ["examples", "questions"] },
+    },
   };
 }
 
 describe("stepContext", () => {
   it("says how each placeholder reaches an agent, what compaction reduces first, and which tools read on demand", () => {
-    const context = stepContext(modellingStep(), { candidates: { fromStep: "find_term_candidates", part: "candidates" } }, SOURCES);
+    const context = stepContext(
+      modellingStep(),
+      { candidates: { fromStep: "find_term_candidates", part: "candidates" } },
+      SOURCES,
+    );
     const agent = context.agent;
     if (agent === null) {
       throw new Error("expected an agent context");
@@ -83,7 +138,10 @@ describe("stepContext", () => {
     const examples = context.reads.find((read) => read.via === "examples");
     expect(examples?.limits).toContainEqual({ key: "maximum_examples", value: 3 });
     expect(examples?.size).toEqual({ items: 5, bytes: null, terms: null });
-    expect(context.reads.find((read) => read.via === "candidates")?.from).toEqual({ fromStep: "find_term_candidates", part: "candidates" });
+    expect(context.reads.find((read) => read.via === "candidates")?.from).toEqual({
+      fromStep: "find_term_candidates",
+      part: "candidates",
+    });
     expect(agent.placeholders.map((placeholder) => [placeholder.name, placeholder.reducedAt])).toEqual([
       ["corpus", null],
       ["examples", 1],
@@ -110,7 +168,18 @@ describe("stepContext", () => {
     if (blank.kind !== "tool") {
       throw new Error("expected a tool step");
     }
-    const step: ToolStepDefinition = { ...blank, tool: TOOL, inputs: { references: { source: "selector", selector: { kind: "item", version: 1, item: { role: "reference_vocabularies" } } }, vocabularies: { source: "selector", selector: { kind: "reference_vocabularies", version: 1 } } }, limits: { timeout_seconds: 60, memory_megabytes: null, output_megabytes: null } };
+    const step: ToolStepDefinition = {
+      ...blank,
+      tool: TOOL,
+      inputs: {
+        references: {
+          source: "selector",
+          selector: { kind: "item", version: 1, item: { role: "reference_vocabularies" } },
+        },
+        vocabularies: { source: "selector", selector: { kind: "reference_vocabularies", version: 1 } },
+      },
+      limits: { timeout_seconds: 60, memory_megabytes: null, output_megabytes: null },
+    };
 
     const context = stepContext(step, {}, SOURCES);
 
@@ -119,7 +188,13 @@ describe("stepContext", () => {
       ["artifact", "whole", "Fictional taxonomy"],
     ]);
     expect(context.reads[1]?.size).toEqual({ items: null, bytes: null, terms: 950 });
-    expect(context.tool).toMatchObject({ tool: "match_terms", builtIn: false, modelUse: "none", runtime: "python", limits: { timeoutSeconds: 60, memoryMegabytes: 512, outputMegabytes: 1 } });
+    expect(context.tool).toMatchObject({
+      tool: "match_terms",
+      builtIn: false,
+      modelUse: "none",
+      runtime: "python",
+      limits: { timeoutSeconds: 60, memoryMegabytes: 512, outputMegabytes: 1 },
+    });
   });
 });
 

@@ -2,7 +2,15 @@
 // code!"; HisQu/datamodel-workflow#204): only the reader ends following, never the log's growth; coming back to the end
 // after leaving it, or asking for the end, resumes it (T3 Code timelineViewport.ts, timelineScrollTarget.ts).
 import { expect, it } from "vitest";
-import { atFollowedEnd, FOLLOWING, pastLogEnd, nextLogFollow, readMove, type LogFollow, type LogFollowEvent } from "./logFollow";
+import {
+  atFollowedEnd,
+  FOLLOWING,
+  pastLogEnd,
+  nextLogFollow,
+  readMove,
+  type LogFollow,
+  type LogFollowEvent,
+} from "./logFollow";
 
 const after = (events: readonly LogFollowEvent[], from: LogFollow = FOLLOWING) => events.reduce(nextLogFollow, from);
 

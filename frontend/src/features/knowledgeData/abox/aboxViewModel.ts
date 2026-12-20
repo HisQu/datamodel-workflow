@@ -19,7 +19,14 @@ export interface ABoxSubject {
 
 /** A recorded result as the view shows it. */
 export function recordedSubject(extraction: Extraction): ABoxSubject {
-  return { project: extraction.projectId, document: extraction.document, sources: [extraction.source], accepted: extraction.state === "accepted", askInProject: extraction.projectId, recordedAs: extraction.source };
+  return {
+    project: extraction.projectId,
+    document: extraction.document,
+    sources: [extraction.source],
+    accepted: extraction.state === "accepted",
+    askInProject: extraction.projectId,
+    recordedAs: extraction.source,
+  };
 }
 
 /** Statements as one graph, for the Technical view's Turtle: their triples as D served them, each once. */

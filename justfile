@@ -385,7 +385,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-provisional check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-line-length check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-provisional check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -490,10 +490,15 @@ check-core-boundary:
 check-agents-size:
     python scripts/check_agents_size.py
 
-# Fail if a hand-written file passes 500 lines (Python anywhere, the web app's and the connector's TypeScript and CSS; the table in scripts/check_file_size.py) or a file over the limit grows (scripts/file_size_baseline.toml lists today's).
+# Fail if a hand-written file passes 500 lines (Python anywhere, the web app's and the connector's TypeScript and CSS; the table in scripts/check_file_size.py) or a file over the limit grows (scripts/file_size_baseline.toml lists today's); from 450 lines it names the files this branch changed and asks for a split by job (`python scripts/check_file_size.py --near` lists every one).
 [group('quick')]
 check-file-size:
     python scripts/check_file_size.py
+
+# Fail if a web app file gains a line longer than Prettier's print width (frontend/.prettierrc.json): a long string or comment it can't wrap (scripts/check_line_length.py; scripts/line_length_baseline.toml lists today's).
+[group('quick')]
+check-line-length:
+    python scripts/check_line_length.py
 
 # Product typing escapes may only shrink (scripts/typing_escapes_baseline.toml).
 check-typing-escapes:
@@ -596,14 +601,22 @@ check-server-static:
 check-server-tests:
     uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
-# Type check, lint, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
-check-web: check-web-types check-web-lint check-web-tests check-web-maintainability check-web-build
+# Type check, lint, format, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
+check-web: check-web-types check-web-lint check-web-format check-web-tests check-web-maintainability check-web-build
 
 check-web-types:
     npm --prefix frontend run typecheck
 
 check-web-lint:
     npm --prefix frontend run lint
+
+# Fail unless the web app's code is as Prettier writes it (frontend/.prettierrc.json and .prettierignore); `just format-web` rewrites it so.
+check-web-format:
+    npm --prefix frontend run format:check
+
+# Rewrite the web app's code as Prettier writes it: the one command behind check-web-format.
+format-web:
+    npm --prefix frontend run format
 
 check-web-tests:
     npm --prefix frontend run test

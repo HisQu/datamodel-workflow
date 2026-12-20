@@ -24,11 +24,22 @@ interface WorkflowEditButtonsProps {
  * ADR-0033 D4). The default is the primary button; updating a library's Workflow is
  * disabled, with the reason. What each choice does is the caller's.
  */
-export default function WorkflowEditButtons({ projectId, workflow, workflowName, changeSetId = null, onChoose, disabled = false }: WorkflowEditButtonsProps) {
+export default function WorkflowEditButtons({
+  projectId,
+  workflow,
+  workflowName,
+  changeSetId = null,
+  onChoose,
+  disabled = false,
+}: WorkflowEditButtonsProps) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => getWorkflowEditChoice(projectId, workflow, changeSetId, signal), [projectId, workflow, changeSetId]);
+  const load = useCallback(
+    (signal: AbortSignal) => getWorkflowEditChoice(projectId, workflow, changeSetId, signal),
+    [projectId, workflow, changeSetId],
+  );
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("versions.edit.loading")} onRetry={reload} compact={true} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("versions.edit.loading")} onRetry={reload} compact={true} />;
   const actions = workflowEditActions(t, state.value, workflowName);
   const unavailable = actions.find((action) => action.unavailable !== null)?.unavailable ?? null;
   return (
@@ -49,8 +60,12 @@ export default function WorkflowEditButtons({ projectId, workflow, workflowName,
           </AppButton>
         ))}
       </div>
-      {unavailable === null ? null : <p className={`${FORM_HELP_TEXT_CLASS} text-right`}>{t(`versions.edit.unavailable.${unavailable}`)}</p>}
-      {state.value.mayChangeMethod ? <p className={`${FORM_HELP_TEXT_CLASS} text-right`}>{t("versions.merge.mayChangeMethod")}</p> : null}
+      {unavailable === null ? null : (
+        <p className={`${FORM_HELP_TEXT_CLASS} text-right`}>{t(`versions.edit.unavailable.${unavailable}`)}</p>
+      )}
+      {state.value.mayChangeMethod ? (
+        <p className={`${FORM_HELP_TEXT_CLASS} text-right`}>{t("versions.merge.mayChangeMethod")}</p>
+      ) : null}
     </div>
   );
 }

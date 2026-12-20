@@ -4,7 +4,10 @@
  * when a later edit of the same change set must name it, such as a step that pins a new
  * prompt (reviews.md R-8, `CreateItemBody.item_id`).
  */
-export function newItemId(now: number = Date.now(), random: Uint8Array = crypto.getRandomValues(new Uint8Array(10))): string {
+export function newItemId(
+  now: number = Date.now(),
+  random: Uint8Array = crypto.getRandomValues(new Uint8Array(10)),
+): string {
   const bytes = new Uint8Array(16);
   // 48 bits of Unix milliseconds, then version 7, 12 random bits, variant 10, 62 random bits.
   let milliseconds = now;

@@ -45,7 +45,10 @@ export function useDocumentNavigation(
   const openRandomDocument = useCallback(() => {
     setRandomBusy(true);
     setRandomError(null);
-    pickRandomDocument(corpusVersion, totalDocumentCount, { attached: filters.attached, segmentType: labelSegmentType(filters) }).then(
+    pickRandomDocument(corpusVersion, totalDocumentCount, {
+      attached: filters.attached,
+      segmentType: labelSegmentType(filters),
+    }).then(
       (document) => {
         setRandomBusy(false);
         if (document !== null) {

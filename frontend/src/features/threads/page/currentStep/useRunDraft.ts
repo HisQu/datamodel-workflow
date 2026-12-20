@@ -44,7 +44,11 @@ export function useRunDraft(threadId: string, focused: CurrentStep | null, lastE
   }
   const { plan, failed, retry } = useDraftStepPlan(threadId, focused?.stepKey ?? null, values, lastEntryNumber);
   // Run follows module B's answer for the changed values, and waits while it comes.
-  const { current, pending } = withDraft(focused, Object.keys(values).length > 0, plan === null ? null : plan.reasons.length);
+  const { current, pending } = withDraft(
+    focused,
+    Object.keys(values).length > 0,
+    plan === null ? null : plan.reasons.length,
+  );
   return {
     current,
     values,

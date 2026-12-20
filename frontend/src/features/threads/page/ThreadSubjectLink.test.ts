@@ -23,13 +23,29 @@ async function rowLabel(language: string): Promise<{ text: string; title: string
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadSubjectLink, { subject: SUBJECT, link: false }))));
+    root.render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          SourceDocumentContext.Provider,
+          { value: READ_THROUGH },
+          createElement(ThreadSubjectLink, { subject: SUBJECT, link: false }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
   const label = container.querySelector("span");
   const found = { text: container.textContent, title: label?.getAttribute("title") ?? null };
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   await i18n.changeLanguage("en");
   return found;
 }
@@ -39,7 +55,8 @@ it.each([
   ["en", "Document", "while its name is read"],
   ["de", "Dokument", "when its name cannot be read"],
 ] as const)("names a Run's document 'Document' (%s: %s) %s, never by its ID", async (language, standIn, read) => {
-  if (read === "while its name is read") vi.mocked(readSourceDocument).mockReturnValue(new Promise<never>(() => undefined));
+  if (read === "while its name is read")
+    vi.mocked(readSourceDocument).mockReturnValue(new Promise<never>(() => undefined));
   else vi.mocked(readSourceDocument).mockRejectedValue(new Error("fictional failure"));
   const { text, title } = await rowLabel(language);
   expect(text).toBe(standIn);
@@ -49,7 +66,13 @@ it.each([
 it("names a Run's document by its name once it is read, in every language", async () => {
   vi.mocked(readSourceDocument).mockResolvedValue({
     ref: { documentId: DOCUMENT_ID, version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" },
-    corpusId: "fictional-corpus", key: "V12/0007", metadata: {}, fullText: "Ada Curator", unitContexts: new Map(), tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] }, segments: [],
+    corpusId: "fictional-corpus",
+    key: "V12/0007",
+    metadata: {},
+    fullText: "Ada Curator",
+    unitContexts: new Map(),
+    tree: { segmentType: "entry", path: "", start: 0, end: 0, context: null, children: [] },
+    segments: [],
   });
   expect((await rowLabel("de")).text).toBe("V12/0007");
   expect((await rowLabel("en")).text).toBe("V12/0007");

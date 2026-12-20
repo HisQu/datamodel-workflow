@@ -20,17 +20,26 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 it("names the setting it explains, says it to screen readers, and shows it only on focus", async () => {
-  await act(async () => { root.render(createElement(HoverHint, { name: "Server keys", children: EXPLANATION })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(HoverHint, { name: "Server keys", children: EXPLANATION }));
+    await Promise.resolve();
+  });
   const mark = container.querySelector("button");
   expect(mark?.getAttribute("aria-label")).toBe("About Server keys");
   expect(document.getElementById(mark?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(EXPLANATION);
   expect(document.querySelector(".app-tooltip")).toBeNull();
 
-  await act(async () => { mark?.focus(); await Promise.resolve(); });
+  await act(async () => {
+    mark?.focus();
+    await Promise.resolve();
+  });
   expect(document.querySelector(".app-tooltip")?.textContent).toBe(EXPLANATION);
 });

@@ -11,7 +11,9 @@ export default function ProjectNeeded() {
   const { t } = useTranslation();
   return (
     <StatusMessage tone="info" title={t("projects.needed.title")}>
-      <Link to={appPaths.projects()} className="app-link underline">{t("projects.needed.action")}</Link>
+      <Link to={appPaths.projects()} className="app-link underline">
+        {t("projects.needed.action")}
+      </Link>
     </StatusMessage>
   );
 }

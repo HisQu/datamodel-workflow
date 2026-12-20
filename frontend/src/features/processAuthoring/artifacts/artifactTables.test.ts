@@ -16,7 +16,13 @@ import {
 } from "./artifactTables";
 
 /** A fictional glossary term, as the seed's glossary writes them. */
-const GOODWILL = { key: "goodwill", label: "goodwill", de: ["Geschäfts- oder Firmenwert", "Firmenwert"], en: ["goodwill"], note: "IFRS 3.32" };
+const GOODWILL = {
+  key: "goodwill",
+  label: "goodwill",
+  de: ["Geschäfts- oder Firmenwert", "Firmenwert"],
+  en: ["goodwill"],
+  note: "IFRS 3.32",
+};
 
 describe("artifact editors", () => {
   it("picks the table editor by schema and Markdown by media type", () => {
@@ -54,22 +60,39 @@ describe("glossary", () => {
   });
 
   it("imports CSV with quoted fields and synonyms separated by semicolons", () => {
-    const csv = 'note,key,label,de,en\r\n"IFRS 3.32",goodwill,goodwill,"Geschäfts- oder Firmenwert; Firmenwert",goodwill\n\n"IAS 38, 57",development_costs,development_costs,Entwicklungskosten,"development costs"\n';
+    const csv =
+      'note,key,label,de,en\r\n"IFRS 3.32",goodwill,goodwill,"Geschäfts- oder Firmenwert; Firmenwert",goodwill\n\n"IAS 38, 57",development_costs,development_costs,Entwicklungskosten,"development costs"\n';
     expect(glossaryFromCsv(csv)).toEqual([
       GOODWILL,
-      { key: "development_costs", label: "development_costs", de: ["Entwicklungskosten"], en: ["development costs"], note: "IAS 38, 57" },
+      {
+        key: "development_costs",
+        label: "development_costs",
+        de: ["Entwicklungskosten"],
+        en: ["development costs"],
+        note: "IAS 38, 57",
+      },
     ]);
     expect(glossaryFromCsv("label,de\nx,y")).toBeNull();
   });
 
   it("splits CSV records with doubled quotes and line breaks inside quotes", () => {
-    expect(csvRecords('a,"b ""c""\nd"\ne,f')).toEqual([["a", 'b "c"\nd'], ["e", "f"]]);
+    expect(csvRecords('a,"b ""c""\nd"\ne,f')).toEqual([
+      ["a", 'b "c"\nd'],
+      ["e", "f"],
+    ]);
     expect(wordingsOf(" Patente ;; Lizenzen ")).toEqual(["Patente", "Lizenzen"]);
   });
 });
 
 describe("checklist", () => {
-  const item = { id: "IAS38-118a", requirement: "Useful lives per class.", reference: "IAS 38.118(a)", part_type: "notes", labels: ["accounting_policy"], xbrl_concept: "" };
+  const item = {
+    id: "IAS38-118a",
+    requirement: "Useful lives per class.",
+    reference: "IAS 38.118(a)",
+    part_type: "notes",
+    labels: ["accounting_policy"],
+    xbrl_concept: "",
+  };
 
   it("round-trips stored content", () => {
     expect(checklistContent(checklistRows({ items: [item] }) ?? [])).toEqual({ items: [item] });
@@ -92,7 +115,9 @@ describe("the annotation set editor of the artifact form", () => {
     const content = {
       document: `doc-1@${"d".repeat(40)}`,
       label_list: `labels-1@${"b".repeat(40)}`,
-      annotations: [{ segment: `doc-1@${"d".repeat(40)}#head`, start: 0, end: 4, quote: "Anna", label: "person", note: "" }],
+      annotations: [
+        { segment: `doc-1@${"d".repeat(40)}#head`, start: 0, end: 4, quote: "Anna", label: "person", note: "" },
+      ],
     };
     expect(editorOf("application/json", "dmw-annotation-set/1")).toBe("annotations");
     const set = annotationSetOf(content);

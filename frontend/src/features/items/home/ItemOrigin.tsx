@@ -26,13 +26,18 @@ export function ItemOriginLine({ projectId, item }: ItemOriginLineProps) {
   const { t } = useTranslation();
   const sources = itemDerivedFrom(item.definition);
   // The item's version and each source version by label: a reference is never the text (ADR-0033 D1).
-  const labels = useVersionLabels(projectId, { itemVersions: [item.reference, ...sources.filter((source) => parseThreadEntryRef(source) === null)], collectionVersions: [] });
+  const labels = useVersionLabels(projectId, {
+    itemVersions: [item.reference, ...sources.filter((source) => parseThreadEntryRef(source) === null)],
+    collectionVersions: [],
+  });
   const label = labelOf(labels, item.reference);
   const home = item.home == null ? null : itemHomeOfHolder(item.home, projectId);
   const parts = [
     ...(home === null ? [] : [<ItemHomeMark key="home" home={home} projectId={projectId} />]),
     ...(label === null ? [] : [<span key="version">{t("authoring.item.version", { version: label.version })}</span>]),
-    ...sources.map((source) => <DerivationSource key={source} source={source} version={labelOf(labels, source)?.version ?? null} />),
+    ...sources.map((source) => (
+      <DerivationSource key={source} source={source} version={labelOf(labels, source)?.version ?? null} />
+    )),
   ];
   if (parts.length === 0) return null;
   return (
@@ -60,7 +65,9 @@ function DerivationSource({ source, version }: { source: string; version: string
           {version === null ? null : <span>{version}</span>}
         </>
       ) : (
-        <WorkspaceLink route={appPaths.thread(entry.threadId, entry.number)} className="app-link underline">{t("authoring.artifactPage.threadEntry", { entry: entry.number })}</WorkspaceLink>
+        <WorkspaceLink route={appPaths.thread(entry.threadId, entry.number)} className="app-link underline">
+          {t("authoring.artifactPage.threadEntry", { entry: entry.number })}
+        </WorkspaceLink>
       )}
     </span>
   );

@@ -1,6 +1,8 @@
 import { createContext } from "react";
 
-export interface DraftSaveHandle { save: () => Promise<boolean> }
+export interface DraftSaveHandle {
+  save: () => Promise<boolean>;
+}
 export interface DirtyEditor {
   readonly dirty: boolean;
   readonly priority: number;
@@ -15,5 +17,7 @@ export interface DraftGuardContextValue {
 }
 export const DraftGuardContext = createContext<DraftGuardContextValue>({
   register: () => () => undefined,
-  requestClose: (close) => { close(); },
+  requestClose: (close) => {
+    close();
+  },
 });

@@ -23,7 +23,8 @@ const SOURCE = path.resolve(SCRIPTS, "..", "src");
 const BASELINE = path.join(SCRIPTS, "ui-boundary-baseline.json");
 
 /** What reusable UI may not reach: product flows above it, and the server client. */
-const isFlow = (relative) => /^(features|projects|shell|app|session)\//.test(relative) || relative === "api/http/httpClient.ts";
+const isFlow = (relative) =>
+  /^(features|projects|shell|app|session)\//.test(relative) || relative === "api/http/httpClient.ts";
 
 function moduleFiles(folder) {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -53,8 +54,12 @@ export function uiCrossings(sourceRoot = SOURCE) {
         const file = queue.shift();
         for (const next of importsOf(file)) {
           if (inUi(next)) continue;
-          if (isFlow(relative(next))) found.push({ importer: file, target: next, files: [...pathTo(previous, file), next] });
-          else if (!previous.has(next)) { previous.set(next, file); queue.push(next); }
+          if (isFlow(relative(next)))
+            found.push({ importer: file, target: next, files: [...pathTo(previous, file), next] });
+          else if (!previous.has(next)) {
+            previous.set(next, file);
+            queue.push(next);
+          }
         }
       }
       arrivals.set(start, found);
@@ -65,7 +70,13 @@ export function uiCrossings(sourceRoot = SOURCE) {
   for (const file of moduleFiles(path.join(sourceRoot, "ui"))) {
     for (const next of importsOf(file).filter((each) => !inUi(each))) {
       for (const { importer, target, files } of arrivalsFrom(next)) {
-        const way = { from: relative(file), to: relative(next), importer: relative(importer ?? file), target: relative(target), path: [file, ...files].map(relative) };
+        const way = {
+          from: relative(file),
+          to: relative(next),
+          importer: relative(importer ?? file),
+          target: relative(target),
+          path: [file, ...files].map(relative),
+        };
         ways.set(key(way), way);
       }
     }
@@ -79,7 +90,10 @@ const key = (way) => [way.from, way.to, way.importer, way.target].join(" -> ");
 export function compareWithBaseline(ways, baseline) {
   const listed = new Set(baseline.map(key));
   const found = new Set(ways.map(key));
-  return { unlisted: ways.filter((way) => !listed.has(key(way))), stale: baseline.filter((entry) => !found.has(key(entry))) };
+  return {
+    unlisted: ways.filter((way) => !listed.has(key(way))),
+    stale: baseline.filter((entry) => !found.has(key(entry))),
+  };
 }
 
 function main() {
@@ -92,10 +106,16 @@ function main() {
   const missingReason = withoutReason(baseline);
   const { unlisted, stale } = compareWithBaseline(ways, baseline);
   for (const way of unlisted) {
-    console.error(`check-ui-boundary: reusable UI now leads to a product flow:\n  ${way.path.join("\n  -> ")}\nLet the app supply it (app/WorkingAppRemedies.tsx), or move the part to the feature that owns the flow.`);
+    console.error(
+      `check-ui-boundary: reusable UI now leads to a product flow:\n  ${way.path.join("\n  -> ")}\nLet the app supply it (app/WorkingAppRemedies.tsx), or move the part to the feature that owns the flow.`,
+    );
   }
-  for (const entry of stale) console.error(`check-ui-boundary: the baseline lists ${key(entry)}, which no longer leads to a flow; remove it (the baseline only shrinks).`);
-  for (const entry of missingReason) console.error(`check-ui-boundary: the baseline entry ${key(entry)} gives no reason.`);
+  for (const entry of stale)
+    console.error(
+      `check-ui-boundary: the baseline lists ${key(entry)}, which no longer leads to a flow; remove it (the baseline only shrinks).`,
+    );
+  for (const entry of missingReason)
+    console.error(`check-ui-boundary: the baseline entry ${key(entry)} gives no reason.`);
   if (unlisted.length > 0 || stale.length > 0 || missingReason.length > 0) process.exit(1);
   console.log(`check-ui-boundary: reusable UI leads to no product flow beyond the ${String(baseline.length)} listed.`);
 }

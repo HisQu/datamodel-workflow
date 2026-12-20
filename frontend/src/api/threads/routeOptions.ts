@@ -40,7 +40,11 @@ const ROUTE_KINDS = enumMembers<(AgentRoute | ApiKeyRoute)["kind"]>({ agent: tru
 
 /** What the agent may do without asking, chosen once per Run (connector.md TA-3): Ask first, Auto (the default) or Full access. */
 export type PermissionModeKind = ApiSchema<"PermissionModeKind">;
-export const PERMISSION_MODE_KINDS = enumMembers<PermissionModeKind>({ standard: true, auto_review: true, full_access: true });
+export const PERMISSION_MODE_KINDS = enumMembers<PermissionModeKind>({
+  standard: true,
+  auto_review: true,
+  full_access: true,
+});
 
 /** One of the agent's modes of a kind, in the agent's own words (TA-3). */
 export interface OfferedPermissionMode {
@@ -132,10 +136,18 @@ export interface RouteOptionListing {
 }
 
 /** As the Thread's default route; with `stepKey`, as that agent step's own route, matched with its requirements alone (F106). */
-export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal, stepKey: string | null = null): Promise<RouteOptionListing> {
+export function listRouteOptions(
+  threadId: string,
+  connectorId: string,
+  signal?: AbortSignal,
+  stepKey: string | null = null,
+): Promise<RouteOptionListing> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/threads/${encodeURIComponent(threadId)}/route-options`, stepKey === null ? { connector_id: connectorId } : { connector_id: connectorId, step_key: stepKey }),
+    path: withQuery(
+      `/threads/${encodeURIComponent(threadId)}/route-options`,
+      stepKey === null ? { connector_id: connectorId } : { connector_id: connectorId, step_key: stepKey },
+    ),
     signal,
     decodeResponse: decodeListing,
   });
@@ -147,20 +159,36 @@ export interface StartRouteQuestion {
   readonly workflow: string;
   readonly contentVersion: string;
   /** The routes chosen so far: steps with their own leave the default's fit. */
-  readonly routes: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>>; readonly permission_mode?: PermissionModeKind } | null;
+  readonly routes: {
+    readonly route: AgentRoute | ApiKeyRoute;
+    readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>>;
+    readonly permission_mode?: PermissionModeKind;
+  } | null;
 }
 
 /**
  * The same before a Thread exists (F106, TR-A2-04): for a start of the Workflow, so its LLMs are
  * chosen before it runs. With no PC: no routes, only whether the start needs an LLM (`needsRoute`).
  */
-export function listStartRouteOptions(question: StartRouteQuestion, connectorId: string | null, signal?: AbortSignal, stepKey: string | null = null): Promise<RouteOptionListing> {
+export function listStartRouteOptions(
+  question: StartRouteQuestion,
+  connectorId: string | null,
+  signal?: AbortSignal,
+  stepKey: string | null = null,
+): Promise<RouteOptionListing> {
   const body = {
     workflow: question.workflow,
     content_version: question.contentVersion,
     connector_id: connectorId,
     step_key: stepKey,
-    routes: question.routes === null ? null : { route: question.routes.route, step_routes: { ...question.routes.step_routes }, permission_mode: question.routes.permission_mode ?? "auto_review" },
+    routes:
+      question.routes === null
+        ? null
+        : {
+            route: question.routes.route,
+            step_routes: { ...question.routes.step_routes },
+            permission_mode: question.routes.permission_mode ?? "auto_review",
+          },
   } satisfies ApiSchema<"StartRouteOptionsBody">;
   return requestJson({
     method: "POST",
@@ -177,7 +205,9 @@ function decodeListing(body: unknown): RouteOptionListing {
     reportReceivedAt: readNullableString(listing, "report_received_at"),
     overridesUsed: readArray(listing["overrides_used"], "overrides used", (item) => readString({ item }, "item")),
     options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
-    workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
+    workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) =>
+      readString({ item }, "item"),
+    ),
     suggestedPermissionProfile: readString(listing, "suggested_permission_profile"),
     needsRoute: readBoolean(listing, "needs_route"),
   };
@@ -189,14 +219,19 @@ function decodeRouteOption(option: JsonObject): RouteOption {
     ...(standardEffort === null ? {} : { standardReasoningEffort: standardEffort }),
     route: decodeRoute(readObject(option["route"], "route")),
     available: readBoolean(option, "available"),
-    unavailableReason: option["unavailable_reason"] == null ? null : readOneOf(option, "unavailable_reason", ROUTE_UNAVAILABILITIES),
+    unavailableReason:
+      option["unavailable_reason"] == null ? null : readOneOf(option, "unavailable_reason", ROUTE_UNAVAILABILITIES),
     routeIdentity: readNullableString(option, "route_identity"),
-    capabilities: readArray(option["capabilities"], "capabilities", (item) => decodeResolved(readObject(item, "capability"))),
+    capabilities: readArray(option["capabilities"], "capabilities", (item) =>
+      decodeResolved(readObject(item, "capability")),
+    ),
     fits: readArray(option["fits"], "fits", (item) => {
       const fit = readObject(item, "fit");
       return {
         stepKey: readNullableString(fit, "step_key"),
-        requirements: readArray(fit["requirements"], "requirements", (entry) => decodeRequirement(readObject(entry, "requirement"))),
+        requirements: readArray(fit["requirements"], "requirements", (entry) =>
+          decodeRequirement(readObject(entry, "requirement")),
+        ),
         gaps: readArray(fit["gaps"], "gaps", (gapItem) => {
           const gap = readObject(gapItem, "gap");
           return { capability: readString(gap, "capability"), known: readOneOf(gap, "known", GAP_KNOWLEDGE) };
@@ -205,10 +240,17 @@ function decodeRouteOption(option: JsonObject): RouteOption {
     }),
     runsEveryTurn: readBoolean(option, "runs_every_turn"),
     dropsDefaultReplyTools: readBoolean(option, "drops_default_reply_tools"),
-    permissionModes: option["permission_modes"] == null ? null : readArray(option["permission_modes"], "permission modes", (item) => {
-      const mode = readObject(item, "permission mode");
-      return { kind: readOneOf(mode, "kind", PERMISSION_MODE_KINDS), displayName: readNullableString(mode, "display_name"), description: readNullableString(mode, "description") };
-    }),
+    permissionModes:
+      option["permission_modes"] == null
+        ? null
+        : readArray(option["permission_modes"], "permission modes", (item) => {
+            const mode = readObject(item, "permission mode");
+            return {
+              kind: readOneOf(mode, "kind", PERMISSION_MODE_KINDS),
+              displayName: readNullableString(mode, "display_name"),
+              description: readNullableString(mode, "description"),
+            };
+          }),
   };
 }
 
@@ -219,7 +261,10 @@ function decodeResolved(resolved: JsonObject): ResolvedCapability {
     description: readNullableString(resolved, "description"),
     decided: decided === null || decided === undefined ? null : decodeClaim(readObject(decided, "claim")),
     disagreeing: readArray(resolved["disagreeing"], "disagreeing", (item) => decodeClaim(readObject(item, "claim"))),
-    hint: resolved["hint"] === null || resolved["hint"] === undefined ? null : decodeClaim(readObject(resolved["hint"], "hint")),
+    hint:
+      resolved["hint"] === null || resolved["hint"] === undefined
+        ? null
+        : decodeClaim(readObject(resolved["hint"], "hint")),
   };
 }
 
@@ -244,7 +289,10 @@ function decodeRequirement(requirement: JsonObject): RequirementBasis {
     matchedKey: readNullableString(requirement, "matched_key"),
     source: source === null || source === undefined ? null : readOneOf(requirement, "source", CAPABILITY_SOURCES),
     evidence: readNullableString(requirement, "evidence"),
-    hint: requirement["hint"] === null || requirement["hint"] === undefined ? null : readValue(readObject(requirement["hint"], "hint"), "value"),
+    hint:
+      requirement["hint"] === null || requirement["hint"] === undefined
+        ? null
+        : readValue(readObject(requirement["hint"], "hint"), "value"),
   };
 }
 

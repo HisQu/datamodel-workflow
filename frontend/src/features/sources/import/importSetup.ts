@@ -1,7 +1,13 @@
 import { useCallback, useState } from "react";
 import type { ImportFileKind } from "../../../api/generated/problemCodes";
 import { useEntryState } from "../../../shell/workspace";
-import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import {
+  placementsAt,
+  type BoundDefinitions,
+  type ProcessCatalogue,
+  type ToolSummary,
+  type WorkflowDefinition,
+} from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
 import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
@@ -25,12 +31,21 @@ export interface ImportFormProps {
 export type ImportFormKind = "local" | "cloud";
 
 /** The corpus an import goes into, as both import forms choose it (CorpusTargetFields); first `corpusId`, else the corpus worked in. */
-export function useCorpusTarget(form: ImportFormKind, projectId: string, corpusId: string | null, template: SegmentationTemplateName) {
+export function useCorpusTarget(
+  form: ImportFormKind,
+  projectId: string,
+  corpusId: string | null,
+  template: SegmentationTemplateName,
+) {
   const { corpora, selectedCorpus, selectCorpus, reloadCorpora } = useCorpusSelection();
   const existingCorpora = corpora?.status === "loaded" ? corpora.value : [];
-  const [draft, setDraft] = useEntryState(`import.${form}.corpusTarget`, () => corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template));
+  const [draft, setDraft] = useEntryState(`import.${form}.corpusTarget`, () =>
+    corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template),
+  );
   const [segmentationInvalid, setSegmentationInvalid] = useState(false);
-  const existingCorpusId = existingCorpora.some((candidate) => candidate.corpusId === draft.corpusId) ? draft.corpusId : null;
+  const existingCorpusId = existingCorpora.some((candidate) => candidate.corpusId === draft.corpusId)
+    ? draft.corpusId
+    : null;
   return {
     draft,
     setDraft,
@@ -62,31 +77,45 @@ export function useCorpusTarget(form: ImportFormKind, projectId: string, corpusI
  * ships (`shipsImport`) unless the person picks another; else the first.
  */
 export function useImportWorkflow(form: ImportFormKind, projectId: string, kind: ImportFileKind = "documents") {
-  const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
-    const importCandidates = async () => {
-      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && workflow.startsNewWork && !workflow.abstract);
-      // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
-      return [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
-    };
-    try {
-      const candidates = await importCandidates();
-      if (candidates.length > 0) return { empty: null, candidates };
-      // Content without items, opened for a free Thread, starts like none.
-      if ((await listProjectItems(projectId, null, signal)).items.length === 0) return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates };
-      // Items now: the project may have gained its content between the two reads.
-      return { empty: null, candidates: await importCandidates() };
-    } catch (caught) {
-      if (hasNoContentYet(toUiError(caught))) return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates: [] };
-      throw caught;
-    }
-  }, [projectId]);
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<ImportWorkflows> => {
+      const importCandidates = async () => {
+        const readers = (await listWorkflows(projectId, null, signal)).workflows.filter(
+          (workflow) => workflow.readsSourceVersion && workflow.startsNewWork && !workflow.abstract,
+        );
+        // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
+        return [
+          ...readers.filter((workflow) => workflow.runsInProject),
+          ...readers.filter((workflow) => !workflow.runsInProject),
+        ];
+      };
+      try {
+        const candidates = await importCandidates();
+        if (candidates.length > 0) return { empty: null, candidates };
+        // Content without items, opened for a free Thread, starts like none.
+        if ((await listProjectItems(projectId, null, signal)).items.length === 0)
+          return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates };
+        // Items now: the project may have gained its content between the two reads.
+        return { empty: null, candidates: await importCandidates() };
+      } catch (caught) {
+        if (hasNoContentYet(toUiError(caught)))
+          return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates: [] };
+        throw caught;
+      }
+    },
+    [projectId],
+  );
   const loaded = useLoad(load);
   useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
   const [choice, setChoice] = useEntryState(`import.${form}.workflow`, "");
   const all = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
   // Only the Workflows that take what was picked: each takes one kind of file (D1 (a)).
   const candidates = all.filter((candidate) => importKindOf(candidate) === kind);
-  const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates.find(shipsImport) ?? candidates[0] ?? null;
+  const workflow =
+    candidates.find((candidate) => candidate.reference === choice) ??
+    candidates.find(shipsImport) ??
+    candidates[0] ??
+    null;
   /** The kind of file the listed Workflow `reference` takes; `null` if it is not listed. */
   const kindOf = (reference: string): ImportFileKind | null => {
     const listed = all.find((candidate) => candidate.reference === reference);
@@ -160,13 +189,20 @@ export function shipsImport(workflow: WorkflowSummary): boolean {
  * `null` for a new corpus or one without uploads, where the choice decides.
  */
 export function useUploadWorkflow(corpusId: string | null) {
-  const load = useCallback((signal: AbortSignal) => (corpusId === null ? Promise.resolve(null) : readUploadWorkflow(corpusId, signal)), [corpusId]);
+  const load = useCallback(
+    (signal: AbortSignal) => (corpusId === null ? Promise.resolve(null) : readUploadWorkflow(corpusId, signal)),
+    [corpusId],
+  );
   return useLoad(load);
 }
 
 /** Why the import can't run with this Workflow choice yet; `null` once one is chosen or pinned. */
-export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<string | null> | null = null): "workflowsLoading" | "workflowsFailed" | EmptyProjectBlocker | "noImportWorkflow" | null {
-  if (pinned !== null && pinned.status !== "loaded") return pinned.status === "failed" ? "workflowsFailed" : "workflowsLoading";
+export function workflowBlocker(
+  choice: ImportWorkflowChoice,
+  pinned: LoadState<string | null> | null = null,
+): "workflowsLoading" | "workflowsFailed" | EmptyProjectBlocker | "noImportWorkflow" | null {
+  if (pinned !== null && pinned.status !== "loaded")
+    return pinned.status === "failed" ? "workflowsFailed" : "workflowsLoading";
   if (pinned?.status === "loaded" && pinned.value !== null) return null;
   switch (choice.loaded.state.status) {
     case "loaded":

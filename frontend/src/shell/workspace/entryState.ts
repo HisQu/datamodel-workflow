@@ -45,6 +45,8 @@ export function useEntryState<T>(name: string, initial: T | (() => T)): readonly
     if (kept !== undefined) return kept.value as T;
     return typeof initial === "function" ? (initial as () => T)() : initial;
   });
-  useEffect(() => { values?.keep(entry, name, value); }, [values, entry, name, value]);
+  useEffect(() => {
+    values?.keep(entry, name, value);
+  }, [values, entry, name, value]);
   return [value, setValue] as const;
 }

@@ -7,8 +7,14 @@ const NOTE: ApiSchema<"ToolInput"> = { accepts: ["text"], required: false, descr
 
 describe("a person's tool run values (W2-6)", () => {
   it("sends text as typed and any other kind as JSON, leaving out an empty optional input", () => {
-    expect(toolInputValues({ units: UNITS, note: NOTE }, { units: '[{"unit": "u1"}]', note: "" })).toEqual({ kind: "ready", values: { units: [{ unit: "u1" }] } });
-    expect(toolInputValues({ note: NOTE }, { note: "[not json] but text" })).toEqual({ kind: "ready", values: { note: "[not json] but text" } });
+    expect(toolInputValues({ units: UNITS, note: NOTE }, { units: '[{"unit": "u1"}]', note: "" })).toEqual({
+      kind: "ready",
+      values: { units: [{ unit: "u1" }] },
+    });
+    expect(toolInputValues({ note: NOTE }, { note: "[not json] but text" })).toEqual({
+      kind: "ready",
+      values: { note: "[not json] but text" },
+    });
   });
 
   it("does not run while a required input is empty or a JSON input does not parse", () => {

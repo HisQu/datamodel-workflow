@@ -4,7 +4,13 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { readRegistrationStatus } from "../../api/accountsApi";
 import { retryWhileBusy } from "../../api/http/busyRetry";
-import { joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer, type JoinLinkPreview } from "../../api/joinLinksApi";
+import {
+  joinThroughLink,
+  previewJoinLink,
+  secretFromFragment,
+  type JoinLinkOffer,
+  type JoinLinkPreview,
+} from "../../api/joinLinksApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { toUiError, type UiError } from "../../errors/uiError";
 import { HeldPermissions, systemGroupName } from "../access";
@@ -56,9 +62,7 @@ type NotWorking = "noSecret" | "doesNotWork" | "revoked" | "expired" | "used_up"
  * whole minutes), or this account's join was refused. Kept as the reason and worded when shown,
  * so it reads in the page's language now. */
 type Refusal =
-  | { readonly notWorking: NotWorking }
-  | { readonly lockedForMinutes: number }
-  | { readonly joinRefused: "usedBefore" };
+  { readonly notWorking: NotWorking } | { readonly lockedForMinutes: number } | { readonly joinRefused: "usedBefore" };
 
 /** In the link's group now: joined just now, or in it before. */
 type InGroup = "joined" | "alreadyIn";
@@ -100,9 +104,13 @@ function JoinLink({ secret }: { secret: string }) {
   return (
     <AuthCardPage title={t("joinLink.title")}>
       {busy ? <StatusMessage tone="info">{t("joinLink.busy")}</StatusMessage> : null}
-      {opened.status !== "loaded" ? <LoadStatus state={opened} loadingLabel={t("common.loading")} onRetry={reload} /> : null}
+      {opened.status !== "loaded" ? (
+        <LoadStatus state={opened} loadingLabel={t("common.loading")} onRetry={reload} />
+      ) : null}
       {opened.status === "loaded" ? (
-        "offer" in opened.value ? <Offer secret={secret} offer={opened.value.offer} /> : (
+        "offer" in opened.value ? (
+          <Offer secret={secret} offer={opened.value.offer} />
+        ) : (
           <div className="space-y-4 text-sm">
             <StatusMessage tone="info">{refusalText(t, opened.value)}</StatusMessage>
             <Onward />
@@ -117,7 +125,11 @@ function refusalText(t: TFunction, refusal: Refusal): string {
   if ("lockedForMinutes" in refusal) return t("joinLink.tooManyTries", { count: refusal.lockedForMinutes });
   if ("joinRefused" in refusal) return t(`joinLink.${refusal.joinRefused}`);
   const notWorking = refusal.notWorking;
-  return t(notWorking === "noSecret" || notWorking === "doesNotWork" ? `joinLink.${notWorking}` : `joinLink.notActive.${notWorking}`);
+  return t(
+    notWorking === "noSecret" || notWorking === "doesNotWork"
+      ? `joinLink.${notWorking}`
+      : `joinLink.notActive.${notWorking}`,
+  );
 }
 
 /** A refused join's reason, `alreadyIn` for a person in the group already, or `null` for a failure the page does not word itself. */
@@ -132,7 +144,8 @@ function joinRefusalOf(error: UiError): Refusal | "alreadyIn" | null {
     const state = details["state"];
     return { notWorking: state === "expired" || state === "used_up" ? state : "revoked" };
   }
-  if (code === "resource_already_exists") return details["reason"] === "used_before" ? { joinRefused: "usedBefore" } : "alreadyIn";
+  if (code === "resource_already_exists")
+    return details["reason"] === "used_before" ? { joinRefused: "usedBefore" } : "alreadyIn";
   return null;
 }
 
@@ -140,9 +153,15 @@ function joinRefusalOf(error: UiError): Refusal | "alreadyIn" | null {
 function Onward() {
   const { t } = useTranslation();
   const { session } = useSession();
-  return sessionAllowsAppAccess(session)
-    ? <ButtonLink to={appPaths.projects()} variant="primary">{t("joinLink.toProjects")}</ButtonLink>
-    : <ButtonLink to={appPaths.login()} variant="primary">{t("joinLink.signIn")}</ButtonLink>;
+  return sessionAllowsAppAccess(session) ? (
+    <ButtonLink to={appPaths.projects()} variant="primary">
+      {t("joinLink.toProjects")}
+    </ButtonLink>
+  ) : (
+    <ButtonLink to={appPaths.login()} variant="primary">
+      {t("joinLink.signIn")}
+    </ButtonLink>
+  );
 }
 
 function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
@@ -176,9 +195,16 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
   if (inGroup !== null) {
     return (
       <div className="space-y-4 text-sm">
-        <StatusMessage tone={inGroup === "joined" ? "success" : "info"}>{t(`joinLink.${inGroup}`, { group, project: offer.projectName })}</StatusMessage>
+        <StatusMessage tone={inGroup === "joined" ? "success" : "info"}>
+          {t(`joinLink.${inGroup}`, { group, project: offer.projectName })}
+        </StatusMessage>
         {/* The project's own address (Q-37): it opens there, whatever project was worked in last. */}
-        <AppButton variant="primary" onClick={() => { void navigate(placeAddress(offer.projectId, HOME_PATH)); }}>
+        <AppButton
+          variant="primary"
+          onClick={() => {
+            void navigate(placeAddress(offer.projectId, HOME_PATH));
+          }}
+        >
           {t("joinLink.open", { project: offer.projectName })}
         </AppButton>
       </div>
@@ -188,7 +214,11 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
   return (
     <div className="space-y-4 text-sm">
       <p>{t("joinLink.offer", { project: offer.projectName, group })}</p>
-      <HeldPermissions lead={t("joinLink.gives")} permissions={offer.holding.permissions} curatedKinds={offer.holding.curatedKinds} />
+      <HeldPermissions
+        lead={t("joinLink.gives")}
+        permissions={offer.holding.permissions}
+        curatedKinds={offer.holding.curatedKinds}
+      />
       <p className="app-text-muted">
         {offer.madeBy === "" ? null : `${t("joinLink.madeBy", { name: offer.madeBy })} `}
         {t("joinLink.holdsUntil", { at: formatDateTime(offer.expiresAt, i18n.language) })}
@@ -201,8 +231,12 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
           <AppButton variant="primary" disabled={state.status === "submitting"} onClick={join}>
             {state.status === "submitting" ? t("login.pleaseWait") : t("joinLink.join", { group })}
           </AppButton>
-        ) : <Onward />
-      ) : <SignedOut secret={secret} />}
+        ) : (
+          <Onward />
+        )
+      ) : (
+        <SignedOut secret={secret} />
+      )}
     </div>
   );
 }
@@ -222,11 +256,15 @@ function SignedOut({ secret }: { secret: string }) {
   };
   return (
     <div className="space-y-2">
-      <AppButton variant="primary" onClick={signIn}>{t("joinLink.signInToJoin")}</AppButton>
+      <AppButton variant="primary" onClick={signIn}>
+        {t("joinLink.signInToJoin")}
+      </AppButton>
       {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
         <p className="app-text-muted">
           {t("joinLink.newHere")}{" "}
-          <button type="button" onClick={register} className="app-link underline">{t("login.register")}</button>
+          <button type="button" onClick={register} className="app-link underline">
+            {t("login.register")}
+          </button>
         </p>
       ) : null}
     </div>

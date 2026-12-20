@@ -24,26 +24,33 @@ export interface LabelListNames {
  * their keys.
  */
 export function useLabelListNames(labelList: string | null): LabelListNames | null {
-  const load = useCallback(async (signal: AbortSignal): Promise<LabelListNames | null> => {
-    if (labelList === null) {
-      return null;
-    }
-    const item = await readAuthoredItem(labelList, signal).catch(() => null);
-    if (item === null) {
-      return null;
-    }
-    const labels = item.content?.kind === "label_list" ? item.content.definition.labels : [];
-    // The server gives each label's texts in the person's language (P-21); the definition keeps the source words.
-    const shown = (label: (typeof labels)[number]) => item.labelTexts?.get(label.key) ?? label;
-    return {
-      listName: item.name,
-      labels: new Map(labels.map((label) => [label.key, shown(label).name])),
-      descriptions: new Map(labels.map((label) => [label.key, shown(label).description])),
-      guidelines: new Map(labels.flatMap((label) => (shown(label).guidelines === "" ? [] : [[label.key, shown(label).guidelines] as const]))),
-      terms: new Map(labels.map((label) => [label.key, label.ontology_terms])),
-      options: createAnnotationLabelOptions(labels.map((label) => label.key)),
-    };
-  }, [labelList]);
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<LabelListNames | null> => {
+      if (labelList === null) {
+        return null;
+      }
+      const item = await readAuthoredItem(labelList, signal).catch(() => null);
+      if (item === null) {
+        return null;
+      }
+      const labels = item.content?.kind === "label_list" ? item.content.definition.labels : [];
+      // The server gives each label's texts in the person's language (P-21); the definition keeps the source words.
+      const shown = (label: (typeof labels)[number]) => item.labelTexts?.get(label.key) ?? label;
+      return {
+        listName: item.name,
+        labels: new Map(labels.map((label) => [label.key, shown(label).name])),
+        descriptions: new Map(labels.map((label) => [label.key, shown(label).description])),
+        guidelines: new Map(
+          labels.flatMap((label) =>
+            shown(label).guidelines === "" ? [] : [[label.key, shown(label).guidelines] as const],
+          ),
+        ),
+        terms: new Map(labels.map((label) => [label.key, label.ontology_terms])),
+        options: createAnnotationLabelOptions(labels.map((label) => label.key)),
+      };
+    },
+    [labelList],
+  );
   const { state } = useLoad(load);
   return state.status === "loaded" ? state.value : null;
 }

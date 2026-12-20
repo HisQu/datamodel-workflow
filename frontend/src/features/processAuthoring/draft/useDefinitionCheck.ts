@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { validateDefinition, type DefinitionProblem, type DefinitionValidation, type ProcessContentBody } from "../../../api/content/authoring/processAuthoringApi";
+import {
+  validateDefinition,
+  type DefinitionProblem,
+  type DefinitionValidation,
+  type ProcessContentBody,
+} from "../../../api/content/authoring/processAuthoringApi";
 import type { ShapeViolations } from "../../../api/content/mergeBlockDecoders";
 import { isAbortError } from "../../../api/http/httpClient";
 import { toUiError, type UiError } from "../../../errors/uiError";
@@ -34,7 +39,11 @@ export type DefinitionCheck =
  * what the merge would say (FR-MODEL-2). `content` is compared by its canonical JSON, so a
  * new object with the same definition starts no request.
  */
-export function useDefinitionCheck(projectId: string, content: ProcessContentBody, itemId: string | null): DefinitionCheck {
+export function useDefinitionCheck(
+  projectId: string,
+  content: ProcessContentBody,
+  itemId: string | null,
+): DefinitionCheck {
   const key = useMemo(() => readableJsonText({ content, itemId }), [content, itemId]);
   const [result, setResult] = useState<{ readonly key: string; readonly check: DefinitionCheck } | null>(null);
   const [request, setRequest] = useState({ key, content, itemId });
@@ -53,20 +62,32 @@ export function useDefinitionCheck(projectId: string, content: ProcessContentBod
         validateDefinition(projectId, request.content, request.itemId, { signal: controller.signal }).then(
           ({ shapes: _none, ...answer }) => {
             if (answer.problems.length > 0) {
-              setResult({ key: request.key, check: { status: "checked", ...answer, shapes: { status: "checked", shapes: null } } });
+              setResult({
+                key: request.key,
+                check: { status: "checked", ...answer, shapes: { status: "checked", shapes: null } },
+              });
               return;
             }
             setResult({ key: request.key, check: { status: "checked", ...answer, shapes: { status: "checking" } } });
             timers.push(
               window.setTimeout(() => {
-                validateDefinition(projectId, request.content, request.itemId, { checkShapes: true, signal: controller.signal }).then(
+                validateDefinition(projectId, request.content, request.itemId, {
+                  checkShapes: true,
+                  signal: controller.signal,
+                }).then(
                   ({ shapes, ...checked }) => {
-                    setResult({ key: request.key, check: { status: "checked", ...checked, shapes: { status: "checked", shapes } } });
+                    setResult({
+                      key: request.key,
+                      check: { status: "checked", ...checked, shapes: { status: "checked", shapes } },
+                    });
                   },
                   (caught: unknown) => {
                     const error = failed(caught);
                     if (error !== null) {
-                      setResult({ key: request.key, check: { status: "checked", ...answer, shapes: { status: "failed", error } } });
+                      setResult({
+                        key: request.key,
+                        check: { status: "checked", ...answer, shapes: { status: "failed", error } },
+                      });
                     }
                   },
                 );

@@ -11,10 +11,21 @@ import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import ChangedTermsTree from "./ChangedTermsTree";
 
 const EX = "http://example.invalid/fictional#";
-const PRIORY: TermChange = { iri: `${EX}Priory`, kinds: ["removed"], labels: [{ text: "Priory", language: "en" }], renamedTo: null } as unknown as TermChange;
-const REVIEW = { changeSet: { projectId: "0192f0c6-0000-7000-8000-0000000000a1" }, head: "0".repeat(40) } as unknown as Review;
+const PRIORY: TermChange = {
+  iri: `${EX}Priory`,
+  kinds: ["removed"],
+  labels: [{ text: "Priory", language: "en" }],
+  renamedTo: null,
+} as unknown as TermChange;
+const REVIEW = {
+  changeSet: { projectId: "0192f0c6-0000-7000-8000-0000000000a1" },
+  head: "0".repeat(40),
+} as unknown as Review;
 const changes = (counts: { added: number; removed: number }): TripleChanges => ({
-  added: Array.from({ length: counts.added }, (_, index) => `<${EX}Abbey${String(index)}> <http://www.w3.org/2000/01/rdf-schema#label> "Abbey" .`),
+  added: Array.from(
+    { length: counts.added },
+    (_, index) => `<${EX}Abbey${String(index)}> <http://www.w3.org/2000/01/rdf-schema#label> "Abbey" .`,
+  ),
   removed: [],
   addedCount: counts.added,
   removedCount: counts.removed,
@@ -22,7 +33,11 @@ const changes = (counts: { added: number; removed: number }): TripleChanges => (
   termChanges: [PRIORY],
 });
 const text = (triples: TripleChanges) =>
-  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ChangedTermsTree, { review: REVIEW, triples, labels: {} }))))
+  renderToStaticMarkup(
+    withWorkspace(
+      createElement(MemoryRouter, null, createElement(ChangedTermsTree, { review: REVIEW, triples, labels: {} })),
+    ),
+  )
     .replace(/<[^>]+>/gu, " ")
     .replace(/\s+/gu, " ");
 

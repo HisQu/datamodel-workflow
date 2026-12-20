@@ -4,20 +4,53 @@ import { expect, it, vi } from "vitest";
 import type { OpenTurnView } from "./threadPageContext";
 import WithoutAgent from "./WithoutAgent";
 
-const context = vi.hoisted(() => ({ viewerIsHost: true, openTurn: null as OpenTurnView | null, viewer: { actions: [] as unknown[] } }));
+const context = vi.hoisted(() => ({
+  viewerIsHost: true,
+  openTurn: null as OpenTurnView | null,
+  viewer: { actions: [] as unknown[] },
+}));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("./threadPageContext", () => ({ useThreadContext: () => ({ ...context, overview: { host: "owner", viewer: context.viewer }, nameOf: (id: string) => id }) }));
+vi.mock("./threadPageContext", () => ({
+  useThreadContext: () => ({
+    ...context,
+    overview: { host: "owner", viewer: context.viewer },
+    nameOf: (id: string) => id,
+  }),
+}));
 // The open turn's state, progress and Cancel are TurnControls' own; here only whether the panel keeps them.
 vi.mock("../composer/TurnControls", () => ({ default: () => "turn-controls" }));
 
-const RELEASE_RUNNING: OpenTurnView = { turnId: "release-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "release", requestedAt: "2026-11-16T22:00:00Z", displayState: "running", waitingForSlotSince: null };
+const RELEASE_RUNNING: OpenTurnView = {
+  turnId: "release-turn",
+  executor: "tool",
+  runsOnServer: true,
+  state: "dispatched",
+  stepKey: "release",
+  requestedAt: "2026-11-16T22:00:00Z",
+  displayState: "running",
+  waitingForSlotSince: null,
+};
 
-function panel(viewer: { host: boolean; mayFork: boolean; turn: OpenTurnView | null; held?: boolean; latest?: Record<string, unknown> }): string {
+function panel(viewer: {
+  host: boolean;
+  mayFork: boolean;
+  turn: OpenTurnView | null;
+  held?: boolean;
+  latest?: Record<string, unknown>;
+}): string {
   context.viewerIsHost = viewer.host;
   context.openTurn = viewer.turn;
-  const answering = viewer.held === true ? [{ action: "answer_request", target: "7", refusal: "host_lacks_permission" }] : [];
-  context.viewer = { actions: [...answering, ...(viewer.latest === undefined ? [] : [{ action: "fork_at_latest", target: null, ...viewer.latest }])] };
-  return renderToStaticMarkup(createElement(WithoutAgent, { mayFork: viewer.mayFork, atEntry: 7, onFork: () => undefined }));
+  const answering =
+    viewer.held === true ? [{ action: "answer_request", target: "7", refusal: "host_lacks_permission" }] : [];
+  context.viewer = {
+    actions: [
+      ...answering,
+      ...(viewer.latest === undefined ? [] : [{ action: "fork_at_latest", target: null, ...viewer.latest }]),
+    ],
+  };
+  return renderToStaticMarkup(
+    createElement(WithoutAgent, { mayFork: viewer.mayFork, atEntry: 7, onFork: () => undefined }),
+  );
 }
 
 // Spec: package run-needs-honest, Sol r1 finding 1. A Run with no agent has no message field (IM-THREAD: "people are
@@ -47,5 +80,7 @@ it("offers no fork where module C refuses a fork at the latest entry for what th
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
   const lacking = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
   expect(panel({ host: false, mayFork: true, turn: null, latest: lacking })).toBe("");
-  expect(panel({ host: false, mayFork: true, turn: null, latest: { refusal: null } })).toContain("threads.fork.ownCopy");
+  expect(panel({ host: false, mayFork: true, turn: null, latest: { refusal: null } })).toContain(
+    "threads.fork.ownCopy",
+  );
 });

@@ -15,7 +15,10 @@ import MergeBlocksNotice from "./MergeBlocksNotice";
 
 const { commits } = vi.hoisted(() => ({ commits: [] as unknown[][] }));
 vi.mock("../../../api/content/changeSetsApi", () => ({
-  commitItemEdits: (...args: unknown[]) => { commits.push(args); return Promise.resolve(); },
+  commitItemEdits: (...args: unknown[]) => {
+    commits.push(args);
+    return Promise.resolve();
+  },
 }));
 vi.mock("../conflicts/conflictTermNames", () => ({ useReviewTermNames: () => ({}) }));
 
@@ -32,18 +35,34 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   vi.unstubAllGlobals();
 });
 
 const VIEW_ID = "019a0000-0000-7000-8000-000000000283";
-const updated = { kind: "artifact", name: "Fictional view", media_type: "application/json", schema: "dmw-abox-view/1", derived_from: [], content: { evidence: { classes: [`${EX}Friar`] } } } as unknown as ApiSchema<"ItemContent">;
+const updated = {
+  kind: "artifact",
+  name: "Fictional view",
+  media_type: "application/json",
+  schema: "dmw-abox-view/1",
+  derived_from: [],
+  content: { evidence: { classes: [`${EX}Friar`] } },
+} as unknown as ApiSchema<"ItemContent">;
 
-function blockedOnTheView(documentViewUpdate: { itemId: string; basedOn: string; content: ApiSchema<"ItemContent"> } | null) {
+function blockedOnTheView(
+  documentViewUpdate: { itemId: string; basedOn: string; content: ApiSchema<"ItemContent"> } | null,
+) {
   const base = fictionalReview();
   return fictionalReview({
     actions: fictionalBlockedReview().actions,
-    mergeBlocks: { ...base.mergeBlocks, blocked: true, documentView: [{ field: "abox_view.evidence.classes.0", term: `${EX}Monk`, role: "class" }], documentViewUpdate },
+    mergeBlocks: {
+      ...base.mergeBlocks,
+      blocked: true,
+      documentView: [{ field: "abox_view.evidence.classes.0", term: `${EX}Monk`, role: "class" }],
+      documentViewUpdate,
+    },
   });
 }
 
@@ -51,23 +70,52 @@ it("updates the document view in this change set in one step, then reads the rev
   const review = blockedOnTheView({ itemId: VIEW_ID, basedOn: "b283", content: updated });
   const changed = vi.fn();
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(MergeBlocksNotice, { review, technical: false, onChanged: changed }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(MergeBlocksNotice, { review, technical: false, onChanged: changed }),
+        ),
+      ),
+    );
   });
-  const button = [...container.querySelectorAll("button")].find((each) => each.textContent === "Update the document view in this change");
+  const button = [...container.querySelectorAll("button")].find(
+    (each) => each.textContent === "Update the document view in this change",
+  );
   expect(button).toBeDefined();
   expect(container.textContent).toContain("Renamed terms take their new names and removed terms leave their lists");
   expect(container.textContent).not.toContain(VIEW_ID);
 
-  await act(async () => { button?.click(); await Promise.resolve(); });
+  await act(async () => {
+    button?.click();
+    await Promise.resolve();
+  });
 
-  expect(commits).toEqual([[review.changeSet.changeSetId, review.head, [{ operation: "replace", item_id: VIEW_ID, based_on: "b283", content: updated }]]]);
+  expect(commits).toEqual([
+    [
+      review.changeSet.changeSetId,
+      review.head,
+      [{ operation: "replace", item_id: VIEW_ID, based_on: "b283", content: updated }],
+    ],
+  ]);
   expect(changed).toHaveBeenCalledOnce();
 });
 
 it("says to revise the view where no update clears it", () => {
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(MergeBlocksNotice, { review: blockedOnTheView(null), technical: false, onChanged: vi.fn() }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(MergeBlocksNotice, { review: blockedOnTheView(null), technical: false, onChanged: vi.fn() }),
+        ),
+      ),
+    );
   });
   expect(container.textContent).toContain("Change the document view in this change set");
-  expect([...container.querySelectorAll("button")].map((each) => each.textContent)).not.toContain("Update the document view in this change");
+  expect([...container.querySelectorAll("button")].map((each) => each.textContent)).not.toContain(
+    "Update the document view in this change",
+  );
 });

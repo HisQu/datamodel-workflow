@@ -12,8 +12,13 @@ describe("mentions", () => {
   });
 
   it("gives the agent each picked tool still in the text, once, and none deleted from it (W2-6)", () => {
-    const expand = { reference: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "a".repeat(40), name: "expand_abbreviations" };
+    const expand = {
+      reference: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "a".repeat(40),
+      name: "expand_abbreviations",
+    };
     const other = { reference: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9b@" + "b".repeat(40), name: "fictional_other" };
-    expect(mentionsOf(`Expand this with ${expand.reference}`, [expand, other, expand])).toEqual([{ kind: "tool", tool: expand.reference }]);
+    expect(mentionsOf(`Expand this with ${expand.reference}`, [expand, other, expand])).toEqual([
+      { kind: "tool", tool: expand.reference },
+    ]);
   });
 });

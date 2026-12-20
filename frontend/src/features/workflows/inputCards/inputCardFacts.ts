@@ -38,7 +38,12 @@ export interface InputCardFacts {
 
 /** A source in the graph's input band, with the item Edit opens (`editTarget`). */
 export function sourceCardFacts(node: SourceGraphNode, title: string, t: TFunction): InputCardFacts {
-  return { type: itemTypeText(sourceItemKind(node), t), version: node.version, origin: originOf(sourceOrigin(node), t), edit: editTarget(node, title) };
+  return {
+    type: itemTypeText(sourceItemKind(node), t),
+    version: node.version,
+    origin: originOf(sourceOrigin(node), t),
+    edit: editTarget(node, title),
+  };
 }
 
 /**
@@ -49,7 +54,15 @@ export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t:
   // What the Run fills itself needs no type words: nobody gives it (#209 3.5, PRV-098).
   if (input.source === "context") return { type: "", version: null, origin: null, edit: null };
   const shownAs = shownAsText(input, t);
-  if (item === null) return { type: typesText(input.accepts, t), typeHint: typesHint(input.accepts, t), version: null, origin: null, edit: null, shownAs };
+  if (item === null)
+    return {
+      type: typesText(input.accepts, t),
+      typeHint: typesHint(input.accepts, t),
+      version: null,
+      origin: null,
+      edit: null,
+      shownAs,
+    };
   const kind = ITEM_KINDS.find((candidate) => candidate === item.kind);
   return {
     type: itemTypeText({ kind: item.kind, many: false }, t),
@@ -73,13 +86,18 @@ function shownAsText(input: PlannedInput, t: TFunction): string | null {
 
 /** "Version 1.2.0 · Made by hand": the line a card shows under its name; `null` when it knows neither. */
 export function inputCardMeta(facts: Pick<InputCardFacts, "version" | "origin">, t: TFunction): string | null {
-  const parts = [facts.version === null ? null : t("workflows.inputCard.version", { version: facts.version }), facts.origin].filter((part) => part !== null);
+  const parts = [
+    facts.version === null ? null : t("workflows.inputCard.version", { version: facts.version }),
+    facts.origin,
+  ].filter((part) => part !== null);
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
 /** "Made by hand" or "Made by ‹Workflow›". */
 export function originText(origin: ItemOrigin, t: TFunction): string {
-  return origin.kind === "hand" ? t("workflows.node.madeByHand") : t("workflows.node.madeBy", { workflow: origin.name });
+  return origin.kind === "hand"
+    ? t("workflows.node.madeByHand")
+    : t("workflows.node.madeBy", { workflow: origin.name });
 }
 
 function originOf(origin: ItemOrigin | null, t: TFunction): string | null {

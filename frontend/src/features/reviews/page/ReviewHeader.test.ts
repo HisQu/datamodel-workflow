@@ -6,9 +6,13 @@ import i18n from "../../../i18n";
 import { fictionalReview } from "../state/reviewFixtures";
 import ReviewHeader from "./ReviewHeader";
 
-vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: null, nameOf: () => "Someone (…629e3c)" }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({
+  useMemberNames: () => ({ currentUserId: null, nameOf: () => "Someone (…629e3c)" }),
+}));
 const { projectsShown } = vi.hoisted(() => ({ projectsShown: { list: [] as { projectId: string; name: string }[] } }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loaded", value: projectsShown.list } }) }));
+vi.mock("../../../projects/projectContext", () => ({
+  useProjects: () => ({ projects: { status: "loaded", value: projectsShown.list } }),
+}));
 
 // Spec: 29 Oct review-page finding: an installation proposal uses its account's display name, even outside the project's member list.
 it("names the installation account as DMW instead of the unknown-member fallback", async () => {

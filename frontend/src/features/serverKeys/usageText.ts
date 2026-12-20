@@ -6,11 +6,13 @@ export function usageText(
   budget: { readonly calls: number | null; readonly tokens: number | null },
   t: TFunction,
 ): string {
-  const calls = budget.calls === null
-    ? t("serverKeys.callsUsed", { count: usage.usedCalls })
-    : t("serverKeys.callsOfLimit", { used: usage.usedCalls, count: budget.calls });
-  const tokens = budget.tokens === null
-    ? t("serverKeys.tokensUsed", { count: usage.usedTokens })
-    : t("serverKeys.tokensOfLimit", { used: usage.usedTokens, count: budget.tokens });
+  const calls =
+    budget.calls === null
+      ? t("serverKeys.callsUsed", { count: usage.usedCalls })
+      : t("serverKeys.callsOfLimit", { used: usage.usedCalls, count: budget.calls });
+  const tokens =
+    budget.tokens === null
+      ? t("serverKeys.tokensUsed", { count: usage.usedTokens })
+      : t("serverKeys.tokensOfLimit", { used: usage.usedTokens, count: budget.tokens });
   return t("serverKeys.usage", { period: usage.period || "—", calls, tokens });
 }

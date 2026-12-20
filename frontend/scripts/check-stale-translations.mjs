@@ -44,7 +44,8 @@ if (args[0] === "--accept") {
   const summaryOnly = args[0] === "--summary";
   if (!summaryOnly) {
     for (const key of stale) console.log(`stale         ${key}\n  en: ${english.get(key)}\n  de: ${german.get(key)}`);
-    for (const key of untranslated) console.log(`untranslated  ${key}\n  en: ${english.get(key)}\n  de: ${german.get(key)}`);
+    for (const key of untranslated)
+      console.log(`untranslated  ${key}\n  en: ${english.get(key)}\n  de: ${german.get(key)}`);
     for (const key of gone) console.log(`gone          ${key}`);
   }
   const counts = `${stale.length} stale, ${untranslated.length} untranslated of ${german.size} German texts, ${gone.length} recorded without a text`;

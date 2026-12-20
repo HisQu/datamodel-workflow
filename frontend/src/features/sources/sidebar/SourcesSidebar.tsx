@@ -69,10 +69,16 @@ export default function SourcesSidebar() {
           filters={{ value: filters, onChange: setFilters }}
           query={{ value: query, onChange: setQuery }}
           // F140, Johannes 5 Nov 17:51: content follows the account's opening choice.
-          hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "content" }}
+          hitAction={{
+            kind: "open",
+            routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath),
+            placement: "content",
+          }}
         />
       )}
-      {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}
+      {corpora === null ? null : (
+        <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />
+      )}
       {corpora?.status === "loaded" && selectedCorpus === null ? (
         <p className="app-text-muted px-1 text-xs">{t("sources.sidebar.noCorpus")}</p>
       ) : null}
@@ -83,7 +89,9 @@ export default function SourcesSidebar() {
         </AppButton>
       )}
       <ShownCorporaChoice corpora={loaded} />
-      {loaded.length > 0 && shown.length === 0 ? <p className="app-text-muted px-1 text-xs">{t("sources.corpus.allHidden")}</p> : null}
+      {loaded.length > 0 && shown.length === 0 ? (
+        <p className="app-text-muted px-1 text-xs">{t("sources.corpus.allHidden")}</p>
+      ) : null}
       <div className="space-y-4" hidden={searching}>
         {shown.map((corpus) => (
           <CorpusDocuments
@@ -110,7 +118,10 @@ function useOpenDocumentVersion(): DocumentVersionRef | null {
   const address = parseDocumentAddress(documentMatch?.params.documentAddress);
   const documentId = address?.documentId ?? null;
   const version = address?.version ?? null;
-  return useMemo(() => (documentId === null || version === null ? null : { documentId, version }), [documentId, version]);
+  return useMemo(
+    () => (documentId === null || version === null ? null : { documentId, version }),
+    [documentId, version],
+  );
 }
 
 interface CorpusDocumentsProps {
@@ -118,7 +129,11 @@ interface CorpusDocumentsProps {
   /** Where this corpus's previous, random and next go while it is the one browsed; else `null`. */
   navigationSlot: HTMLElement | null;
   /** Which documents the list keeps, and their order: one choice for every corpus listed. */
-  listed: { readonly filters: SearchFilters; readonly order: DocumentOrder; readonly onOrderChange: (order: DocumentOrder) => void };
+  listed: {
+    readonly filters: SearchFilters;
+    readonly order: DocumentOrder;
+    readonly onOrderChange: (order: DocumentOrder) => void;
+  };
 }
 
 /** One corpus's documents; using them makes it the corpus worked in (F41). */
@@ -127,12 +142,29 @@ function CorpusDocuments({ corpus, navigationSlot, listed }: CorpusDocumentsProp
   const { selectCorpus } = useCorpusSelection();
   const selectedDocumentId = useSelectedDocumentId();
   const list = useDocumentList(corpus.latestVersion, listed.filters, listed.order);
-  const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId, listed.filters);
+  const navigation = useDocumentNavigation(
+    corpus.latestVersion,
+    list.totalDocumentCount,
+    list.documents,
+    selectedDocumentId,
+    listed.filters,
+  );
   const listAvailable = list.firstPage.status === "loaded";
 
   return (
-    <section className="space-y-2" aria-label={corpus.name} onClickCapture={() => { selectCorpus(corpus.corpusId); }}>
-      <CorpusCard corpus={corpus} documentCount={list.totalDocumentCount} order={listed.order} onOrderChange={listed.onOrderChange} />
+    <section
+      className="space-y-2"
+      aria-label={corpus.name}
+      onClickCapture={() => {
+        selectCorpus(corpus.corpusId);
+      }}
+    >
+      <CorpusCard
+        corpus={corpus}
+        documentCount={list.totalDocumentCount}
+        order={listed.order}
+        onOrderChange={listed.onOrderChange}
+      />
       <RenderInSlot slot={navigationSlot}>
         <DocumentNavigationControls navigation={navigation} enabled={listAvailable && list.totalDocumentCount > 0} />
         {navigation.navigationError ? <ErrorNotice error={navigation.navigationError} compact={true} /> : null}

@@ -48,7 +48,8 @@ export function runReach({ progress, current, kindOf, startOf, plans, skips }: R
   // A running step has what it needs, as has one whose turn waits for its tool's approval
   // (TR-B1-01); the steps after it are planned as they stand.
   const requested = current.state === "running" || current.state === "waitingForApproval";
-  const lacks = (stepKey: string) => !(stepKey === current.stepKey && requested) && (plans.get(stepKey)?.reasons.length ?? 1) > 0;
+  const lacks = (stepKey: string) =>
+    !(stepKey === current.stepKey && requested) && (plans.get(stepKey)?.reasons.length ?? 1) > 0;
   /** The steps a run to `target` runs, from the current one: those it doesn't skip. */
   const runs = (target: string) => {
     const skipped = new Set(skips[target] ?? []);
@@ -56,7 +57,9 @@ export function runReach({ progress, current, kindOf, startOf, plans, skips }: R
   };
   const runTo = new Set(
     ahead.filter(
-      (target) => target !== current.stepKey && runs(target).every((stepKey) => !lacks(stepKey) && (stepKey === target || kindOf(stepKey) !== "person")),
+      (target) =>
+        target !== current.stepKey &&
+        runs(target).every((stepKey) => !lacks(stepKey) && (stepKey === target || kindOf(stepKey) !== "person")),
     ),
   );
   const last = ahead.findLast((stepKey) => startOf(stepKey) === "automatic");

@@ -6,7 +6,12 @@ export const JUMP_MARK_ANIMATION = "app-jump-landed";
 /** Ends the mark once its own animation ends, not a descendant's. */
 function unmarkWhenShown(event: Event): void {
   const element = event.currentTarget;
-  if (event.target !== element || !(element instanceof HTMLElement) || (event as AnimationEvent).animationName !== JUMP_MARK_ANIMATION) return;
+  if (
+    event.target !== element ||
+    !(element instanceof HTMLElement) ||
+    (event as AnimationEvent).animationName !== JUMP_MARK_ANIMATION
+  )
+    return;
   element.removeAttribute("data-jumped");
   element.removeEventListener("animationend", unmarkWhenShown);
 }
@@ -22,7 +27,11 @@ export interface JumpOptions {
  * theme's mark then holds rather than fades. A data attribute, not a class: React keeps an element's `className`
  * and would drop an added class on its next change.
  */
-export function jumpTo(target: HTMLElement, block: ScrollLogicalPosition, { takeFocus = true }: JumpOptions = {}): void {
+export function jumpTo(
+  target: HTMLElement,
+  block: ScrollLogicalPosition,
+  { takeFocus = true }: JumpOptions = {},
+): void {
   target.scrollIntoView({ block, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   if (takeFocus) {
     // Focus reaches an element that isn't focusable only from code, never by Tab.
@@ -32,5 +41,7 @@ export function jumpTo(target: HTMLElement, block: ScrollLogicalPosition, { take
   // Off for a frame, so the mark plays again on a target still marked; the same listener is added once.
   target.removeAttribute("data-jumped");
   target.addEventListener("animationend", unmarkWhenShown);
-  requestAnimationFrame(() => { target.setAttribute("data-jumped", ""); });
+  requestAnimationFrame(() => {
+    target.setAttribute("data-jumped", "");
+  });
 }

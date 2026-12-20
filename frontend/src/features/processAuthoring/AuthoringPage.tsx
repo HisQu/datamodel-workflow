@@ -27,7 +27,9 @@ export default function AuthoringPage({ title, intro, children }: AuthoringPageP
         <p className="app-text-muted max-w-3xl text-sm">{intro}</p>
       </header>
       {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("projects.needed.title")}</Link>
+        <Link to={appPaths.projects()} className="app-link text-sm underline">
+          {t("projects.needed.title")}
+        </Link>
       ) : (
         <WithOptions projectId={projectId}>{children}</WithOptions>
       )}
@@ -38,7 +40,15 @@ export default function AuthoringPage({ title, intro, children }: AuthoringPageP
 function WithOptions({ projectId, children }: { projectId: string; children: AuthoringPageProps["children"] }) {
   const { t } = useTranslation();
   const { state, reload } = useAuthoringOptions(projectId);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.loadingOptions")} loadingClassName="py-10" onRetry={reload} />;
+  if (state.status !== "loaded")
+    return (
+      <LoadStatus
+        state={state}
+        loadingLabel={t("authoring.loadingOptions")}
+        loadingClassName="py-10"
+        onRetry={reload}
+      />
+    );
   return (
     <>
       {state.value.catalogue.status === "failed" ? (

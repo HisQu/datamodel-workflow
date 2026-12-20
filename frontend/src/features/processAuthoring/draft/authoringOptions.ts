@@ -9,7 +9,8 @@ import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 
 /** An offer the form can do without: one the server cannot give does not block the form, which says why. */
-export type OptionalOffer<Value> = { readonly status: "loaded"; readonly value: Value } | { readonly status: "failed"; readonly error: UiError };
+export type OptionalOffer<Value> =
+  { readonly status: "loaded"; readonly value: Value } | { readonly status: "failed"; readonly error: UiError };
 
 /**
  * What the forms offer (AU-3): the project's items at `main` (tools, prompts, skills, label
@@ -47,7 +48,10 @@ async function loadOptions(projectId: string, signal: AbortSignal): Promise<Auth
   return { projectId, items: listing.items, mainVersion: listing.version, catalogue, talkSteps };
 }
 
-export function useAuthoringOptions(projectId: string): { readonly state: LoadState<AuthoringOptions>; readonly reload: () => void } {
+export function useAuthoringOptions(projectId: string): {
+  readonly state: LoadState<AuthoringOptions>;
+  readonly reload: () => void;
+} {
   const load = useCallback((signal: AbortSignal) => loadOptions(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
   return { state, reload };

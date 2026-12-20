@@ -17,7 +17,12 @@ export default function RunsWaitingBadge() {
 function ProjectRunsWaitingBadge({ projectId }: { projectId: string }) {
   const { byThread, now } = useThreadPlacements(projectId);
   const settled = useMemo(
-    () => new Set([...byThread.values()].filter((placement) => inboxPlace(placement, now) === "settled").map(({ threadId }) => threadId)),
+    () =>
+      new Set(
+        [...byThread.values()]
+          .filter((placement) => inboxPlace(placement, now) === "settled")
+          .map(({ threadId }) => threadId),
+      ),
     [byThread, now],
   );
   return <ReviewInboxBadge setAside={settled} />;

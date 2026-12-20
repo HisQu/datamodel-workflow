@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ChangeEvent,
+  type ComponentPropsWithRef,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { classNames } from "../styles/classNames";
 
 type TextAreaProps = ComponentPropsWithRef<"textarea"> & {
@@ -26,12 +35,25 @@ type TextAreaProps = ComponentPropsWithRef<"textarea"> & {
  * text changes and when its width does: a pane made narrower, or a field shown that was hidden
  * (a closed disclosure) when it mounted.
  */
-export default function TextArea({ rows, maxRows, singleLine = false, className, style, ref, onChange, onKeyDown, ...props }: TextAreaProps) {
+export default function TextArea({
+  rows,
+  maxRows,
+  singleLine = false,
+  className,
+  style,
+  ref,
+  onChange,
+  onKeyDown,
+  ...props
+}: TextAreaProps) {
   const area = useRef<HTMLTextAreaElement | null>(null);
-  const attach = useCallback((node: HTMLTextAreaElement | null) => {
-    area.current = node;
-    handOver(ref, node);
-  }, [ref]);
+  const attach = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      area.current = node;
+      handOver(ref, node);
+    },
+    [ref],
+  );
   useLayoutEffect(() => {
     if (area.current !== null) fitToText([area.current]);
   }, [props.value]);
@@ -39,7 +61,10 @@ export default function TextArea({ rows, maxRows, singleLine = false, className,
     const node = area.current;
     return node === null || sizesItself() ? undefined : watchWidth(node);
   }, []);
-  const sizes = { "--app-textarea-rows": rows, ...(maxRows === undefined ? {} : { "--app-textarea-max-rows": maxRows }) };
+  const sizes = {
+    "--app-textarea-rows": rows,
+    ...(maxRows === undefined ? {} : { "--app-textarea-max-rows": maxRows }),
+  };
   return (
     <textarea
       {...props}
@@ -76,7 +101,9 @@ function pressDefaultButton(event: KeyboardEvent<HTMLTextAreaElement>): void {
   event.preventDefault();
   const form = event.currentTarget.form;
   if (form === null) return;
-  const button = form.querySelector<HTMLButtonElement | HTMLInputElement>('button:not([type]), button[type="submit"], input[type="submit"]');
+  const button = form.querySelector<HTMLButtonElement | HTMLInputElement>(
+    'button:not([type]), button[type="submit"], input[type="submit"]',
+  );
   if (button !== null && !button.disabled) form.requestSubmit(button);
 }
 
@@ -89,7 +116,11 @@ let widthObserver: ResizeObserver | null = null;
 function watchWidth(node: HTMLTextAreaElement): () => void {
   widthObserver ??= new ResizeObserver((entries) => {
     // Their own height changes come back here too; only a new width rewraps a text.
-    fitToText(entries.flatMap(({ target }) => (target instanceof HTMLTextAreaElement && fittedWidths.get(target) !== target.clientWidth ? [target] : [])));
+    fitToText(
+      entries.flatMap(({ target }) =>
+        target instanceof HTMLTextAreaElement && fittedWidths.get(target) !== target.clientWidth ? [target] : [],
+      ),
+    );
   });
   fittedWidths.set(node, node.clientWidth);
   widthObserver.observe(node);
@@ -116,7 +147,11 @@ function fitToText(nodes: readonly HTMLTextAreaElement[]): void {
     else if (fittedWidths.has(node)) fittedWidths.set(node, UNFITTED);
   }
   for (const node of shown) node.style.height = "auto";
-  const fitted = shown.map((node) => ({ node, width: node.clientWidth, height: node.scrollHeight + node.offsetHeight - node.clientHeight }));
+  const fitted = shown.map((node) => ({
+    node,
+    width: node.clientWidth,
+    height: node.scrollHeight + node.offsetHeight - node.clientHeight,
+  }));
   for (const { node, width, height } of fitted) {
     node.style.height = `${height}px`;
     if (fittedWidths.has(node)) fittedWidths.set(node, width);

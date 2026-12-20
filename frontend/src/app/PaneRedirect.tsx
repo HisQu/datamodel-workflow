@@ -6,6 +6,8 @@ import { usePaneRedirect, type AppPath } from "../shell/workspace";
 export default function PaneRedirect({ to }: { to: AppPath }) {
   const redirect = usePaneRedirect();
   const { search, hash } = useLocation();
-  useEffect(() => { redirect(`${to}${search}${hash}`); }, [redirect, to, search, hash]);
+  useEffect(() => {
+    redirect(`${to}${search}${hash}`);
+  }, [redirect, to, search, hash]);
   return null;
 }

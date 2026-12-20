@@ -1,7 +1,12 @@
 import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { readOntologyTerm, type OntologyModule, type TermDetails, type TermStatement } from "../../../api/content/ontologyApi";
+import {
+  readOntologyTerm,
+  type OntologyModule,
+  type TermDetails,
+  type TermStatement,
+} from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { isAllowed } from "../../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
@@ -54,13 +59,41 @@ interface TermDetailCardProps {
  * where it is used, its Turtle, its discussion, and simple edits proposed for review. Its
  * labels and definitions are edited in place and proposed by one Save; selecting text in it
  * asks the agent about the term (F96). */
-export default function TermDetailCard({ projectId, commit, iri, canPropose, knownIris, modules, lookup, editStep }: TermDetailCardProps) {
+export default function TermDetailCard({
+  projectId,
+  commit,
+  iri,
+  canPropose,
+  knownIris,
+  modules,
+  lookup,
+  editStep,
+}: TermDetailCardProps) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => readOntologyTerm(projectId, commit, iri, signal), [projectId, commit, iri]);
+  const load = useCallback(
+    (signal: AbortSignal) => readOntologyTerm(projectId, commit, iri, signal),
+    [projectId, commit, iri],
+  );
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingTerm")} loadingClassName="py-10" onRetry={reload} />;
+  if (state.status !== "loaded")
+    return (
+      <LoadStatus
+        state={state}
+        loadingLabel={t("ontologyViewer.loadingTerm")}
+        loadingClassName="py-10"
+        onRetry={reload}
+      />
+    );
   return (
-    <TermDetailsView projectId={projectId} details={state.value} canPropose={canPropose} knownIris={knownIris} modules={modules} lookup={lookup} editStep={editStep} />
+    <TermDetailsView
+      projectId={projectId}
+      details={state.value}
+      canPropose={canPropose}
+      knownIris={knownIris}
+      modules={modules}
+      lookup={lookup}
+      editStep={editStep}
+    />
   );
 }
 
@@ -68,7 +101,15 @@ interface TermDetailsViewProps extends Omit<TermDetailCardProps, "commit" | "iri
   details: TermDetails;
 }
 
-export function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup, editStep }: TermDetailsViewProps) {
+export function TermDetailsView({
+  projectId,
+  details,
+  canPropose,
+  knownIris,
+  modules,
+  lookup,
+  editStep,
+}: TermDetailsViewProps) {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
   const [addingSubclass, setAddingSubclass] = useState(false);
@@ -80,10 +121,12 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
   const ownModules = new Set(modules.filter((module) => module.library === null).map((module) => module.reference));
   const ownModule = targetModuleOf(details, { kind: "addLabel", text: "", language: null }, ownModules);
   const ownTerm = ownModule !== null;
-  const ownStatement = (statement: TermStatement) => targetModuleOf(details, { kind: "renameLabel", statement, text: "" }, ownModules) !== null;
+  const ownStatement = (statement: TermStatement) =>
+    targetModuleOf(details, { kind: "renameLabel", statement, text: "" }, ownModules) !== null;
   const mayPropose = ownTerm && isAllowed(chosenProjectDecision(projects, "propose_change"));
   const proposing = canPropose && mayPropose;
-  const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
+  const isProperty =
+    term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
   const subject = { reference: term.iri, name };
 
   // Every edit is the "Edit an item" step's answer (ADR-0031 D2): the term's own module version
@@ -106,7 +149,15 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
     proposing ? { section, session, termIri: term.iri, isEditable: ownStatement, projectId, subject } : undefined;
   const addAction = (label: string, section: StatementSection) =>
     proposing ? (
-      <AppButton type="button" variant="ghost" size="xs" disabled={session.saving.status === "submitting"} onClick={() => { session.open(nextAddedKey(session, section)); }}>
+      <AppButton
+        type="button"
+        variant="ghost"
+        size="xs"
+        disabled={session.saving.status === "submitting"}
+        onClick={() => {
+          session.open(nextAddedKey(session, section));
+        }}
+      >
         {label}
       </AppButton>
     ) : undefined;
@@ -142,21 +193,42 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
         ) : null}
       </EntityHeader>
 
-      {saved !== null && saved.kind !== "nothingToChange" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
+      {saved !== null && saved.kind !== "nothingToChange" ? (
+        <StepSaveNotice saved={saved} shownIn={step.shownIn} />
+      ) : null}
       {!canPropose && mayPropose ? (
         <p className="app-text-muted text-xs">{t("ontologyViewer.proposals.latestOnly")}</p>
       ) : null}
 
-      {saved?.kind === "nothingToChange" && session.saving.status === "succeeded" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
+      {saved?.kind === "nothingToChange" && session.saving.status === "succeeded" ? (
+        <StepSaveNotice saved={saved} shownIn={step.shownIn} />
+      ) : null}
 
-      <DetailSection title={t("ontologyViewer.labels")} actions={addAction(t("ontologyViewer.proposals.addLabel"), "label")}>
-        <TermStatementList statements={details.labels} emptyText={t("ontologyViewer.noLabels")} usualPredicates={USUAL_LABEL_PREDICATES} editing={editing("label")} />
+      <DetailSection
+        title={t("ontologyViewer.labels")}
+        actions={addAction(t("ontologyViewer.proposals.addLabel"), "label")}
+      >
+        <TermStatementList
+          statements={details.labels}
+          emptyText={t("ontologyViewer.noLabels")}
+          usualPredicates={USUAL_LABEL_PREDICATES}
+          editing={editing("label")}
+        />
       </DetailSection>
       <DetailSection
         title={t("ontologyViewer.definitions")}
-        actions={details.definitions.length === 0 && addedStatements(session, "definition").length === 0 ? addAction(t("ontologyViewer.proposals.addDefinition"), "definition") : undefined}
+        actions={
+          details.definitions.length === 0 && addedStatements(session, "definition").length === 0
+            ? addAction(t("ontologyViewer.proposals.addDefinition"), "definition")
+            : undefined
+        }
       >
-        <TermStatementList statements={details.definitions} emptyText={t("ontologyViewer.noDefinitions")} usualPredicates={USUAL_DEFINITION_PREDICATES} editing={editing("definition")} />
+        <TermStatementList
+          statements={details.definitions}
+          emptyText={t("ontologyViewer.noDefinitions")}
+          usualPredicates={USUAL_DEFINITION_PREDICATES}
+          editing={editing("definition")}
+        />
       </DetailSection>
       {term.kind !== "individual" ? (
         <>
@@ -167,7 +239,14 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
             title={t("ontologyViewer.children")}
             actions={
               term.kind === "class" && proposing ? (
-                <AppButton type="button" variant="ghost" size="xs" onClick={() => { setAddingSubclass(true); }}>
+                <AppButton
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    setAddingSubclass(true);
+                  }}
+                >
                   {t("ontologyViewer.proposals.addSubclass")}
                 </AppButton>
               ) : undefined
@@ -205,7 +284,11 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
         frame={(panel) => <DetailSection title={t("discussion.termTitle")}>{panel}</DetailSection>}
       />
 
-      <EditSessionBar session={session} saveLabel={t("ontologyViewer.proposals.propose")} saveDisabled={choice.kind === "new" && choice.title.trim() === ""}>
+      <EditSessionBar
+        session={session}
+        saveLabel={t("ontologyViewer.proposals.propose")}
+        saveDisabled={choice.kind === "new" && choice.title.trim() === ""}
+      >
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
       </EditSessionBar>
 

@@ -6,6 +6,7 @@ standard library only; it is loaded from the repository's `scripts/` folder."""
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -53,6 +54,60 @@ def test_a_new_file_over_the_limit_is_refused(guard: ModuleType, tmp_path: Path)
 
     assert len(found) == 1
     assert found[0].startswith("server/src/new_module.py: 501 lines")
+    assert "Split by job" in found[0]
+    assert "Packing lines or deleting explanation to fit is not a split" in found[0]
+
+
+# Spec: SC-4, WEB-8, EDGES-9: from 450 lines the check asks for a split by job, naming the files
+# this branch changed with the room they have left; the others it counts. Advice never fails it.
+def test_files_near_the_cap_that_the_branch_changed_are_named_for_a_split(
+    guard: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def git(*arguments: str) -> None:
+        identity = ["-c", "user.name=Fictional", "-c", "user.email=f@example.invalid"]
+        subprocess.run(  # noqa: S603 - fixed git commands in a fictional repository
+            ["git", *identity, *arguments],  # noqa: S607 - git on PATH
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init", "--quiet")
+    _write_lines(tmp_path, "changed.py", 470)
+    _write_lines(tmp_path, "untouched.py", 480)
+    _write_lines(tmp_path, "small.py", 449)
+    baseline = tmp_path / "baseline.toml"
+    baseline.write_text("", encoding="utf-8")
+    git("add", ".")
+    git("commit", "--quiet", "-m", "fictional")
+    git("update-ref", "refs/remotes/origin/v2", "HEAD")
+    _write_lines(tmp_path, "changed.py", 487)
+    _write_lines(tmp_path, "small.py", 450)
+    arguments = ["--root", str(tmp_path), "--baseline", str(baseline)]
+
+    assert guard.main(arguments) == 0
+    output = capsys.readouterr().out
+    assert "!  487  changed.py (13 lines left)" in output
+    assert "!  450  small.py (50 lines left)" in output
+    assert "untouched.py" not in output
+    assert "Split by job" in output
+    assert "3 file(s) in all have 450 to 500 lines" in output
+
+    assert guard.main([*arguments, "--near"]) == 0
+    assert "!  480  untouched.py (20 lines left)" in capsys.readouterr().out
+
+
+def test_without_git_the_files_near_the_cap_are_counted(
+    guard: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_lines(tmp_path, "near.py", 460)
+    baseline = tmp_path / "baseline.toml"
+    baseline.write_text("", encoding="utf-8")
+
+    assert guard.main(["--root", str(tmp_path), "--baseline", str(baseline)]) == 0
+    output = capsys.readouterr().out
+    assert "1 file(s) in all have 450 to 500 lines" in output
+    assert "near.py" not in output
 
 
 # Spec: BV-8: one table says where the rule applies; the TypeScript and CSS of the web app and

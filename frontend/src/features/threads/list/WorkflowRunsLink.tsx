@@ -11,11 +11,22 @@ import { useProjectThreads } from "../data/useProjectThreads";
  * counts them, that opens the latest of them with the Runs sidebar listing only this
  * Workflow's Runs. Nothing while they are read, or where none follows it.
  */
-export default function WorkflowRunsLink({ projectId, workflow, className }: { projectId: string; workflow: string; className?: string }) {
+export default function WorkflowRunsLink({
+  projectId,
+  workflow,
+  className,
+}: {
+  projectId: string;
+  workflow: string;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const { state } = useProjectThreads(projectId, workflow);
   const runs = state.status === "loaded" ? state.value : [];
-  const count = useCallback((signal: AbortSignal) => countRunsOfWorkflow(projectId, workflow, signal), [projectId, workflow]);
+  const count = useCallback(
+    (signal: AbortSignal) => countRunsOfWorkflow(projectId, workflow, signal),
+    [projectId, workflow],
+  );
   const { state: counted, refresh } = useLoad(count);
   // Counted again, keeping the label meanwhile, whenever the live list's Runs of it change (Sol on 7b1777aa8, P2-5).
   const members = runs.map((run) => run.threadId).join(" ");

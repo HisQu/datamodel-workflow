@@ -18,7 +18,10 @@ function start(path: string, lastProject: string | null = null) {
   const router = createMemoryRouter([{ id: "workspace", path: "*" }], { initialEntries: [path] });
   const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, STORAGE_KEY, true, lastProject);
   const detach = controller.attach();
-  const routers = new Map<string, { readonly router: DataRouter; readonly project: string | null; readonly unmount: () => void }>();
+  const routers = new Map<
+    string,
+    { readonly router: DataRouter; readonly project: string | null; readonly unmount: () => void }
+  >();
   const mountAll = () => {
     for (const { id } of controller.listTabs()) {
       const route = (controller.model.getNodeById(id)?.toJson() as { config: { route: string } }).config.route;
@@ -26,7 +29,10 @@ function start(path: string, lastProject: string | null = null) {
       const mounted = routers.get(id);
       if (mounted?.project === project) continue;
       mounted?.unmount();
-      const tabRouter = createMemoryRouter(PAGE_ROUTES, { initialEntries: [controller.startOfTab(id)], ...(project === null ? {} : { basename: `/p/${project}` }) });
+      const tabRouter = createMemoryRouter(PAGE_ROUTES, {
+        initialEntries: [controller.startOfTab(id)],
+        ...(project === null ? {} : { basename: `/p/${project}` }),
+      });
       routers.set(id, { router: tabRouter, project, unmount: controller.mountTab(id, tabRouter) });
     }
   };
@@ -44,7 +50,9 @@ function start(path: string, lastProject: string | null = null) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-afterEach(() => { localStorage.clear(); });
+afterEach(() => {
+  localStorage.clear();
+});
 
 // Spec: Q-37 (decided 20 Oct): "a link must name everything needed to open the same item again (NFR-16), and users
 // can work in two projects in two tabs". Each tab's address names its project; nothing a tab opens depends on
@@ -64,7 +72,10 @@ describe("tabs in projects (Q-37)", () => {
     await settle();
 
     expect(controller.getSnapshot().tabProjects).toEqual({ [inA]: "project-a", [inB]: "project-b" });
-    expect(controller.getSnapshot().openRoutes).toEqual(["/p/project-a/threads/run-1#4", "/p/project-b/documents/letter@v1"]);
+    expect(controller.getSnapshot().openRoutes).toEqual([
+      "/p/project-a/threads/run-1#4",
+      "/p/project-b/documents/letter@v1",
+    ]);
     // A link's address, to copy or open in a new browser tab, names the page's project too.
     expect(controller.workspaceOf(inA, false).addressOf("/items/step@v2")).toBe("/p/project-a/items/step@v2");
   });
@@ -110,7 +121,9 @@ describe("tabs in projects (Q-37)", () => {
     controller.moveActiveToProject("project-b");
     mountAll();
     await settle();
-    controller.guardTab(tab, (_close, kept) => { kept?.(); });
+    controller.guardTab(tab, (_close, kept) => {
+      kept?.();
+    });
 
     await windowRouter.navigate(-1);
     await settle();
@@ -134,6 +147,10 @@ describe("tabs in projects (Q-37)", () => {
     await settle();
     mountAll();
     await settle();
-    expect([address(), controller.getSnapshot().tabProjects[tab], tabRouter(tab).state.location.state]).toEqual(["/profile", null, { connectorGuide: "start" }]);
+    expect([address(), controller.getSnapshot().tabProjects[tab], tabRouter(tab).state.location.state]).toEqual([
+      "/profile",
+      null,
+      { connectorGuide: "start" },
+    ]);
   });
 });

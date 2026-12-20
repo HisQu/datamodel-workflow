@@ -35,11 +35,23 @@ const REQUEST: TermEditRequest = { kind: "addSubclass" };
 
 /** Propose a new subclass of a term, its label and IRI, as a triple patch in a change set, for
  * review. Labels and definitions are edited in place on the term instead (F96). */
-export default function AddSubclassDialog({ projectId, details, knownIris, ownModules, step, onClose, onProposed }: AddSubclassDialogProps) {
+export default function AddSubclassDialog({
+  projectId,
+  details,
+  knownIris,
+  ownModules,
+  step,
+  onClose,
+  onProposed,
+}: AddSubclassDialogProps) {
   const { t, i18n } = useTranslation();
   const termName = orderedLabels(details.term.labels, i18n.language)[0]?.value ?? compactIri(details.term.iri);
   const title = t("ontologyViewer.proposals.titles.addSubclass", { name: termName });
-  const [draft, setDraft] = useState<TermEditDraft>({ text: "", language: i18n.language.split("-")[0] ?? "en", iri: null });
+  const [draft, setDraft] = useState<TermEditDraft>({
+    text: "",
+    language: i18n.language.split("-")[0] ?? "en",
+    iri: null,
+  });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title });
   const submission = useSubmission();
   // The picker says why where proposing is refused; Propose follows the same decision (GS-8).
@@ -72,7 +84,11 @@ export default function AddSubclassDialog({ projectId, details, knownIris, ownMo
             variant="primary"
             size="sm"
             requires={proposing}
-            disabled={problem !== null || submission.state.status === "submitting" || (choice.kind === "new" && choice.title.trim() === "")}
+            disabled={
+              problem !== null ||
+              submission.state.status === "submitting" ||
+              (choice.kind === "new" && choice.title.trim() === "")
+            }
             onClick={submit}
           >
             {t("ontologyViewer.proposals.propose")}
@@ -117,16 +133,25 @@ export default function AddSubclassDialog({ projectId, details, knownIris, ownMo
             />
           )}
         </Field>
-        {problem !== null && draft.text.trim() !== "" ? <p className="app-error-text text-sm">{t(`ontologyViewer.proposals.problems.${problem}`)}</p> : null}
+        {problem !== null && draft.text.trim() !== "" ? (
+          <p className="app-error-text text-sm">{t(`ontologyViewer.proposals.problems.${problem}`)}</p>
+        ) : null}
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={title} />
         {patch !== null ? (
           <div className="space-y-1">
             <h3 className="app-subsection-title text-sm">{t("ontologyViewer.proposals.preview")}</h3>
-            <SourceDiff label={t("ontologyViewer.proposals.preview")} language="turtle" original={patch.removeTurtle} modified={patch.addTurtle} />
+            <SourceDiff
+              label={t("ontologyViewer.proposals.preview")}
+              language="turtle"
+              original={patch.removeTurtle}
+              modified={patch.addTurtle}
+            />
           </div>
         ) : null}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
-        {unchanged !== null && submission.state.status === "succeeded" ? <StepSaveNotice saved={unchanged} shownIn={step.shownIn} /> : null}
+        {unchanged !== null && submission.state.status === "succeeded" ? (
+          <StepSaveNotice saved={unchanged} shownIn={step.shownIn} />
+        ) : null}
       </div>
     </ModalShell>
   );

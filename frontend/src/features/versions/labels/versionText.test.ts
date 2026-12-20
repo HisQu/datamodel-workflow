@@ -44,9 +44,13 @@ describe("how a version reads (ADR-0033 D1)", () => {
   });
 
   it("says what a merge row proposes and why, each reason once", async () => {
-    expect(planRowText(i18n.t, row({}), "en")).toBe("Draft based on 1.2.0 · proposes 1.3.0 · steps added and prompt text changed");
+    expect(planRowText(i18n.t, row({}), "en")).toBe(
+      "Draft based on 1.2.0 · proposes 1.3.0 · steps added and prompt text changed",
+    );
     expect(planRowText(i18n.t, row({ status: "new", current: null }), "en")).toBe("New: starts at 1.0.0");
     await i18n.changeLanguage("de");
-    expect(planRowText(i18n.t, row({ reasons: ["steps_added"] }), "de")).toBe("Entwurf auf Basis von 1.2.0 · schlägt 1.3.0 vor · Schritte hinzugefügt");
+    expect(planRowText(i18n.t, row({ reasons: ["steps_added"] }), "de")).toBe(
+      "Entwurf auf Basis von 1.2.0 · schlägt 1.3.0 vor · Schritte hinzugefügt",
+    );
   });
 });

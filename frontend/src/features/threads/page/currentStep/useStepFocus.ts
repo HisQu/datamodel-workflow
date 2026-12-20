@@ -49,24 +49,69 @@ interface StepFocusInput {
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 
 /** The current step, every step of the Workflow and its plan, from module C's projection and module B's step plans. */
-export function useStepFocus({ threadId, process, order, current, attempts, entries, openHumanStepEntry, plans: read }: StepFocusInput): StepFocusView {
+export function useStepFocus({
+  threadId,
+  process,
+  order,
+  current,
+  attempts,
+  entries,
+  openHumanStepEntry,
+  plans: read,
+}: StepFocusInput): StepFocusView {
   const { plans, failed: plansFailed, retry: retryPlans } = read;
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
-  const { request: waitingRequest, failed: requestFailed, retry: retryRequest } = useWaitingRequest(threadId, entries, openHumanStepEntry);
+  const {
+    request: waitingRequest,
+    failed: requestFailed,
+    retry: retryRequest,
+  } = useWaitingRequest(threadId, entries, openHumanStepEntry);
   const failedAttempt = useMemo(() => entries.findLast(recordsProblem)?.number ?? null, [entries]);
-  const failedRequest = current != null && stepStopped(current.display_state) ? (attempts.find((step) => step.step_key === current.step_key)?.attempt?.request_entry ?? null) : null;
+  const failedRequest =
+    current != null && stepStopped(current.display_state)
+      ? (attempts.find((step) => step.step_key === current.step_key)?.attempt?.request_entry ?? null)
+      : null;
   const failedEnding = useMemo(() => failedAttemptOf(entries, failedRequest), [entries, failedRequest]);
   return useMemo(() => {
     // Module B names a reason a value does not fit: Run waits, though C says Ready.
-    const focus = stepFocus({ order, current, planLacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0 });
+    const focus = stepFocus({
+      order,
+      current,
+      planLacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0,
+    });
     const sentBack = pendingSendBack(entries, focus.current);
     const readFailed = plansFailed ?? requestFailed;
     const retryRead = () => {
       if (plansFailed !== null) retryPlans();
       if (requestFailed !== null) retryRequest();
     };
-    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt, failedEnding, sentBack, readFailed, retryRead };
-  }, [order, current, waitingRequest, steps, plans, process, failedAttempt, failedEnding, entries, plansFailed, requestFailed, retryPlans, retryRequest]);
+    return {
+      ...focus,
+      steps,
+      plans,
+      waitingRequest,
+      bindings: process?.catalogue.bindings ?? null,
+      failedAttempt,
+      failedEnding,
+      sentBack,
+      readFailed,
+      retryRead,
+    };
+  }, [
+    order,
+    current,
+    waitingRequest,
+    steps,
+    plans,
+    process,
+    failedAttempt,
+    failedEnding,
+    entries,
+    plansFailed,
+    requestFailed,
+    retryPlans,
+    retryRequest,
+  ]);
 }
 
 interface WaitingRequestRead {
@@ -77,10 +122,21 @@ interface WaitingRequestRead {
 }
 
 /** The waiting request's entry by its exact number: the log held has it, or one read of that entry. */
-function useWaitingRequest(threadId: string, entries: readonly ThreadEntry[], number: number | null): WaitingRequestRead {
-  const held = useMemo(() => (number === null ? null : (entries.find((entry) => entry.number === number) ?? null)), [entries, number]);
+function useWaitingRequest(
+  threadId: string,
+  entries: readonly ThreadEntry[],
+  number: number | null,
+): WaitingRequestRead {
+  const held = useMemo(
+    () => (number === null ? null : (entries.find((entry) => entry.number === number) ?? null)),
+    [entries, number],
+  );
   const load = useCallback(
-    async (signal: AbortSignal) => (number === null || held !== null ? null : ((await readEntries(threadId, number - 1, 1, signal)).entries.find((entry) => entry.number === number) ?? null)),
+    async (signal: AbortSignal) =>
+      number === null || held !== null
+        ? null
+        : ((await readEntries(threadId, number - 1, 1, signal)).entries.find((entry) => entry.number === number) ??
+          null),
     [threadId, number, held],
   );
   const { state: read, reload } = useLoad(load);

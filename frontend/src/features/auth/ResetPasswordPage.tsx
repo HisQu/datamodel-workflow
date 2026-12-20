@@ -66,7 +66,11 @@ export default function ResetPasswordPage() {
   return (
     <AuthCardPage title={t("reset.title")}>
       <form onSubmit={handleSubmit}>
-        {token === "" ? <StatusMessage tone="error" className="mb-3">{t("reset.noToken")}</StatusMessage> : null}
+        {token === "" ? (
+          <StatusMessage tone="error" className="mb-3">
+            {t("reset.noToken")}
+          </StatusMessage>
+        ) : null}
         <fieldset disabled={state.status === "submitting" || token === ""}>
           <input
             type="password"
@@ -96,7 +100,11 @@ export default function ResetPasswordPage() {
             {state.status === "submitting" ? t("login.pleaseWait") : t("reset.submit")}
           </AppButton>
         </fieldset>
-        {mismatch ? <StatusMessage tone="error" className="mt-3">{t("reset.passwordMismatch")}</StatusMessage> : null}
+        {mismatch ? (
+          <StatusMessage tone="error" className="mt-3">
+            {t("reset.passwordMismatch")}
+          </StatusMessage>
+        ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mt-3" /> : null}
         <BackToSignInLink />
       </form>

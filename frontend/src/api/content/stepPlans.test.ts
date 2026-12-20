@@ -11,7 +11,17 @@ const plan = (input: Record<string, unknown>) => ({
   ready: true,
   waits_for: [],
   reasons: [],
-  inputs: [{ name: "annotations", label: "Annotations", description: "", accepts: [], required: true, default: null, ...input }],
+  inputs: [
+    {
+      name: "annotations",
+      label: "Annotations",
+      description: "",
+      accepts: [],
+      required: true,
+      default: null,
+      ...input,
+    },
+  ],
   asked: [],
   needs_person: true,
   uses_llm: false,
@@ -32,7 +42,14 @@ describe("a planned input an earlier step filled", () => {
   });
 
   it("refuses a summary that breaks C's schema", () => {
-    expect(() => readStepPlan(plan({ value_source: "carried_output", value: "Annotations of document fictional-1 with label list fictional-2:" }))).toThrow(JsonContractError);
+    expect(() =>
+      readStepPlan(
+        plan({
+          value_source: "carried_output",
+          value: "Annotations of document fictional-1 with label list fictional-2:",
+        }),
+      ),
+    ).toThrow(JsonContractError);
   });
 });
 
@@ -48,7 +65,20 @@ describe("a planned input's declared values", () => {
       reference: "fictional@1",
       ready: false,
       disabled_reasons: [],
-      inputs: [{ name: "pool", label: "Pool", description: "", accepts: [], required: true, default: null, value_source: "missing", value: null, destination: "select.pool", constraints }],
+      inputs: [
+        {
+          name: "pool",
+          label: "Pool",
+          description: "",
+          accepts: [],
+          required: true,
+          default: null,
+          value_source: "missing",
+          value: null,
+          destination: "select.pool",
+          constraints,
+        },
+      ],
       steps: [],
       asked: [],
     });
@@ -62,6 +92,8 @@ describe("a planned input's declared values", () => {
   });
 
   it("refuses a bound that is not a number", () => {
-    expect(() => readStepPlan(plan({ value_source: "missing", value: null, constraints: { minimum: "one" } }))).toThrow(JsonContractError);
+    expect(() => readStepPlan(plan({ value_source: "missing", value: null, constraints: { minimum: "one" } }))).toThrow(
+      JsonContractError,
+    );
   });
 });

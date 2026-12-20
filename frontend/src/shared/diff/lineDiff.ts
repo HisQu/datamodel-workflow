@@ -53,7 +53,10 @@ export function hasChanges(lines: readonly DiffLine[]): boolean {
 }
 
 /** Long runs of unchanged lines folded, keeping `context` lines next to each change. */
-export function withCollapsedContext<Line extends { readonly kind: DiffLineKind }>(lines: readonly Line[], context: number): readonly DiffRow<Line>[] {
+export function withCollapsedContext<Line extends { readonly kind: DiffLineKind }>(
+  lines: readonly Line[],
+  context: number,
+): readonly DiffRow<Line>[] {
   const keep = lines.map((line) => line.kind !== "unchanged");
   lines.forEach((line, index) => {
     if (line.kind !== "unchanged") {

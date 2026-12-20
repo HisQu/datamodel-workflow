@@ -19,7 +19,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -27,7 +30,17 @@ it("folds a saved refusal to one line and opens the offered error types again on
   const round = { roundId: "round", commentRequiredFor: [] } as Partial<ReadingRound> as ReadingRound;
   const own = { annotator: "rita", number: 2, verdict: "refuse" as const, errorType: "c5", comment: "", part: null };
   await act(async () => {
-    root.render(createElement(VerdictControl, { round, item: 1, number: 2, own, errors: null, offered: ["c4", "c5", "x0"], onSaved: () => undefined }));
+    root.render(
+      createElement(VerdictControl, {
+        round,
+        item: 1,
+        number: 2,
+        own,
+        errors: null,
+        offered: ["c4", "c5", "x0"],
+        onSaved: () => undefined,
+      }),
+    );
     await Promise.resolve();
   });
   const cards = () => [...container.querySelectorAll(".app-choice-title")].map((title) => title.textContent);
@@ -35,6 +48,9 @@ it("folds a saved refusal to one line and opens the offered error types again on
   expect(container.querySelector("[role=status]")?.textContent).toContain("c5");
   expect(container.querySelector("[role=status]")?.textContent).toContain("Saved");
   const change = [...container.querySelectorAll("button")].find((button) => button.textContent === "Change");
-  await act(async () => { change?.click(); await Promise.resolve(); });
+  await act(async () => {
+    change?.click();
+    await Promise.resolve();
+  });
   expect(cards()).toEqual(["c4", "c5", "x0"]);
 });

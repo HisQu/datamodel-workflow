@@ -26,15 +26,35 @@ describe("a completed turn's answer", () => {
 // "its problem is in the log" when that attempt recorded none.
 describe("a failed step's latest attempt", () => {
   it("finished without the step's result, and says so with the limit it stopped at", () => {
-    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "max_turn_requests" })], 4)).toEqual({ kind: "noOutput", incomplete: "max_turn_requests" });
-    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "end_turn" })], 4)).toEqual({ kind: "noOutput", incomplete: null });
-    expect(failedAttemptOf([finished(5, { kind: "tool_turn_finished", outcome: "completed", output_entries: [] })], 4)).toEqual({ kind: "noOutput", incomplete: null });
+    expect(
+      failedAttemptOf(
+        [finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "max_turn_requests" })],
+        4,
+      ),
+    ).toEqual({ kind: "noOutput", incomplete: "max_turn_requests" });
+    expect(
+      failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "end_turn" })], 4),
+    ).toEqual({ kind: "noOutput", incomplete: null });
+    expect(
+      failedAttemptOf([finished(5, { kind: "tool_turn_finished", outcome: "completed", output_entries: [] })], 4),
+    ).toEqual({ kind: "noOutput", incomplete: null });
     // was stopped, or recorded its problem.
-    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "cancelled", stop_reason: null })], 4)).toEqual({ kind: "stopped" });
-    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "failed", stop_reason: null })], 4)).toEqual({ kind: "problem" });
+    expect(
+      failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "cancelled", stop_reason: null })], 4),
+    ).toEqual({ kind: "stopped" });
+    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "failed", stop_reason: null })], 4)).toEqual({
+      kind: "problem",
+    });
     // is unknown while its result is not in the log held, or when it answers another request.
     expect(failedAttemptOf([], 4)).toBeNull();
-    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "max_tokens", request_entry: 3 })], 4)).toBeNull();
-    expect(failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "max_tokens" })], null)).toBeNull();
+    expect(
+      failedAttemptOf(
+        [finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "max_tokens", request_entry: 3 })],
+        4,
+      ),
+    ).toBeNull();
+    expect(
+      failedAttemptOf([finished(5, { kind: "turn_finished", outcome: "completed", stop_reason: "max_tokens" })], null),
+    ).toBeNull();
   });
 });

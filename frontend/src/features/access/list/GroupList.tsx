@@ -39,7 +39,8 @@ export default function GroupList({ list, namer, groupPath, changes, action, men
       <p className="app-status-info border-x-0 px-4 py-2 text-xs">{t("access.rule")}</p>
       <ul className="app-divide-y">
         {list.groups.map((group) => {
-          const parent = group.parentId === null ? undefined : list.groups.find((listed) => listed.groupId === group.parentId);
+          const parent =
+            group.parentId === null ? undefined : list.groups.find((listed) => listed.groupId === group.parentId);
           return (
             <GroupListRow
               key={group.groupId}
@@ -53,11 +54,20 @@ export default function GroupList({ list, namer, groupPath, changes, action, men
               busy={changes.busy}
               dropMarked={dropAbove === group.groupId}
               menuSections={groupMenuSections(t, list, group.groupId, namer, changes, menuItems?.(group) ?? [])}
-              drag={isMovable(group) ? {
-                type: GROUP_DRAG_TYPE,
-                onStart: () => { setMoving(group.groupId); },
-                onEnd: () => { setMoving(null); setDropAbove(null); },
-              } : undefined}
+              drag={
+                isMovable(group)
+                  ? {
+                      type: GROUP_DRAG_TYPE,
+                      onStart: () => {
+                        setMoving(group.groupId);
+                      },
+                      onEnd: () => {
+                        setMoving(null);
+                        setDropAbove(null);
+                      },
+                    }
+                  : undefined
+              }
               onDragOver={(event) => {
                 if (moving === null || moveAbove(list.groups, moving, group.groupId) === null) return;
                 event.preventDefault();

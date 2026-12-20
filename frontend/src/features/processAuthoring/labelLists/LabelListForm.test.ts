@@ -16,7 +16,14 @@ interface ObservedForm {
 }
 
 const observed = vi.hoisted<ObservedForm>(() => ({
-  check: { status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: null } },
+  check: {
+    status: "checked",
+    problems: [],
+    plans: null,
+    declaredInputs: null,
+    inputFills: null,
+    shapes: { status: "checked", shapes: null },
+  },
   content: null,
   itemId: null,
   commits: null,
@@ -24,7 +31,10 @@ const observed = vi.hoisted<ObservedForm>(() => ({
 }));
 
 // The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
-vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["fictional-project"], ownProjectId: "fictional-project" }) }));
+vi.mock("../../../api/content/itemsApi", async (original) => ({
+  ...(await original()),
+  readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["fictional-project"], ownProjectId: "fictional-project" }),
+}));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../draft/useDefinitionCheck", () => ({
   useDefinitionCheck: (_project: string, content: unknown, itemId: string | null) => {
@@ -47,15 +57,31 @@ vi.mock("../draft/AddToChangeSet", () => ({
 const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
 const BLOB = "a".repeat(40);
 const CONTENT: LabelListContent = {
-  kind: "label_list", name: "Fictional corpus labels", description: "For fictional letters.",
+  kind: "label_list",
+  name: "Fictional corpus labels",
+  description: "For fictional letters.",
   labels: [
-    { key: "person", name: "Person", description: "A named individual.", guidelines: "Mark **names** only.\nLeave titles out.", examples: ["Ada\nFictional", "Bo Fictional"], ontology_terms: ["urn:fictional:Person", "https://example.invalid/Actor"] },
+    {
+      key: "person",
+      name: "Person",
+      description: "A named individual.",
+      guidelines: "Mark **names** only.\nLeave titles out.",
+      examples: ["Ada\nFictional", "Bo Fictional"],
+      ontology_terms: ["urn:fictional:Person", "https://example.invalid/Actor"],
+    },
     { key: "place", name: "Place", description: "", guidelines: "", examples: [], ontology_terms: [] },
   ],
 };
 
 beforeEach(() => {
-  observed.check = { status: "checked", problems: [], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: null } };
+  observed.check = {
+    status: "checked",
+    problems: [],
+    plans: null,
+    declaredInputs: null,
+    inputFills: null,
+    shapes: { status: "checked", shapes: null },
+  };
   observed.content = null;
   observed.commits = null;
   vi.unstubAllGlobals();
@@ -65,7 +91,22 @@ describe("label-list authoring", () => {
   it.each<DefinitionCheck>([
     { status: "checking" },
     { status: "failed", error: { kind: "serverUnreachable" } },
-    { status: "checked", problems: [{ path: "content.label_list.labels", message: "label keys must be unique", check: null, limit: null, rule: null }], plans: null, declaredInputs: null, inputFills: null, shapes: { status: "checked", shapes: null } },
+    {
+      status: "checked",
+      problems: [
+        {
+          path: "content.label_list.labels",
+          message: "label keys must be unique",
+          check: null,
+          limit: null,
+          rule: null,
+        },
+      ],
+      plans: null,
+      declaredInputs: null,
+      inputFills: null,
+      shapes: { status: "checked", shapes: null },
+    },
   ])("blocks saving until the current server check passes: $status", (check) => {
     observed.check = check;
     renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
@@ -83,7 +124,12 @@ describe("label-list authoring", () => {
   it("round-trips every field into a replacement based on the version opened", async () => {
     const decoded = decodeProcessItemContent("label_list", CONTENT);
     if (decoded?.kind !== "label_list") throw new Error("fixture");
-    const html = renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID, content: decoded.definition } }));
+    const html = renderToStaticMarkup(
+      createElement(LabelListForm, {
+        projectId: "fictional-project",
+        base: { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID, content: decoded.definition },
+      }),
+    );
     expect(observed.content).toEqual(CONTENT);
     expect(observed.itemId).toBe(ITEM_ID);
     expect(html).toContain("Ada\nFictional");
@@ -97,22 +143,59 @@ describe("label-list authoring", () => {
 
   it("bases an edit on the selected change set's current item version", async () => {
     const headBlob = "b".repeat(40);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${headBlob}` }] })));
-    renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID, content: CONTENT } }));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${headBlob}` }] }),
+        ),
+    );
+    renderToStaticMarkup(
+      createElement(LabelListForm, {
+        projectId: "fictional-project",
+        base: { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID, content: CONTENT },
+      }),
+    );
     const build = observed.commits?.()[0];
-    expect(await build?.("c".repeat(40))).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT }]);
+    expect(await build?.("c".repeat(40))).toEqual([
+      { operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT },
+    ]);
   });
 
   it("replaces a new item already saved in the chosen change set", async () => {
     const headBlob = "b".repeat(40);
     const { itemEditAt } = await import("../draft/itemEdits");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${headBlob}` }] })));
-    expect(await itemEditAt("fictional-project", "c".repeat(40), { itemId: ITEM_ID, base: null }, CONTENT)).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${headBlob}` }] }),
+        ),
+    );
+    expect(await itemEditAt("fictional-project", "c".repeat(40), { itemId: ITEM_ID, base: null }, CONTENT)).toEqual({
+      operation: "replace",
+      item_id: ITEM_ID,
+      based_on: headBlob,
+      content: CONTENT,
+    });
   });
 
   it("opens authoring with no existing content, without hiding other missing resources", async () => {
-    const missing = (resource: string) => Response.json({ status: 404, code: "resource_not_found", details: { resource_kind: resource } }, { status: 404, headers: { "Content-Type": "application/problem+json" } });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(missing("project_content")).mockResolvedValueOnce(missing("project")).mockResolvedValueOnce(missing("project_content")));
+    const missing = (resource: string) =>
+      Response.json(
+        { status: 404, code: "resource_not_found", details: { resource_kind: resource } },
+        { status: 404, headers: { "Content-Type": "application/problem+json" } },
+      );
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(missing("project_content"))
+        .mockResolvedValueOnce(missing("project"))
+        .mockResolvedValueOnce(missing("project_content")),
+    );
     expect(await listProjectItems("fictional-project", null)).toEqual({ version: null, items: [] });
     await expect(listProjectItems("fictional-project", null)).rejects.toThrow();
     await expect(listProjectItems("fictional-project", "a".repeat(40))).rejects.toThrow();

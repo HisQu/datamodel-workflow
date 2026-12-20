@@ -27,17 +27,44 @@ interface AppButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export default function AppButton({ requires, ...props }: AppButtonProps) {
-  return requires === undefined || requires.refusal === null ? <PlainAppButton {...props} /> : <RefusedAppButton decision={requires} {...props} />;
+  return requires === undefined || requires.refusal === null ? (
+    <PlainAppButton {...props} />
+  ) : (
+    <RefusedAppButton decision={requires} {...props} />
+  );
 }
 
-function RefusedAppButton({ decision, variant = "secondary", size = "md", fullWidth = false, className, ...props }: Omit<AppButtonProps, "requires"> & { decision: Decision }) {
+function RefusedAppButton({
+  decision,
+  variant = "secondary",
+  size = "md",
+  fullWidth = false,
+  className,
+  ...props
+}: Omit<AppButtonProps, "requires"> & { decision: Decision }) {
   const { t } = useTranslation();
   const requirement = requirementOf(t, decision);
   if (!requirement.shown) return null;
   if (requirement.blocked !== null) {
-    return <LockedButton decision={requirement.blocked} reason={requirement.reason ?? ""} className={classNames(buttonClassName(variant, size), fullWidth && "w-full", className)} {...props} />;
+    return (
+      <LockedButton
+        decision={requirement.blocked}
+        reason={requirement.reason ?? ""}
+        className={classNames(buttonClassName(variant, size), fullWidth && "w-full", className)}
+        {...props}
+      />
+    );
   }
-  return <PlainAppButton variant={variant} size={size} fullWidth={fullWidth} className={className} {...props} unavailable={requirement.reason} />;
+  return (
+    <PlainAppButton
+      variant={variant}
+      size={size}
+      fullWidth={fullWidth}
+      className={className}
+      {...props}
+      unavailable={requirement.reason}
+    />
+  );
 }
 
 function PlainAppButton({
@@ -58,7 +85,13 @@ function PlainAppButton({
 
 /** An unavailable action with its reason, through the shared anchored tooltip (`useAnchoredTooltip`). */
 // A caller's `disabled` is dropped too: natively disabled, it couldn't take focus to say why (W-22, Sol r1 S2).
-function UnavailableButton({ reason, onClick: _ignored, disabled: _focusable, "aria-describedby": describedBy, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { reason: ReactNode }) {
+function UnavailableButton({
+  reason,
+  onClick: _ignored,
+  disabled: _focusable,
+  "aria-describedby": describedBy,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { reason: ReactNode }) {
   const reasonId = useId();
   const tooltip = useAnchoredTooltip();
   return (
@@ -67,12 +100,16 @@ function UnavailableButton({ reason, onClick: _ignored, disabled: _focusable, "a
         {...props}
         aria-disabled="true"
         // A press does nothing, a form's submit included.
-        onClick={(event) => { event.preventDefault(); }}
+        onClick={(event) => {
+          event.preventDefault();
+        }}
         aria-describedby={describedBy === undefined ? reasonId : `${describedBy} ${reasonId}`}
         {...tooltip.hoverProps()}
         {...tooltip.focusProps()}
       />
-      <span id={reasonId} className="sr-only">{reason}</span>
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
       {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{reason}</AnchoredTooltip>}
     </>
   );

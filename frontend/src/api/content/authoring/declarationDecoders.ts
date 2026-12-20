@@ -12,7 +12,9 @@ function decodeTypeRef(value: unknown): ApiSchema<"TypeRef"> {
     type: readString(reference, "type"),
     ...(reference["many"] === undefined ? {} : { many: readBoolean(reference, "many") }),
     ...(reference["holds"] === undefined ? {} : { holds: readStrings(reference["holds"], "held classes") }),
-    ...keptMembers(reference, { segment_type: (segmentType) => readString({ segment_type: segmentType }, "segment_type") }),
+    ...keptMembers(reference, {
+      segment_type: (segmentType) => readString({ segment_type: segmentType }, "segment_type"),
+    }),
   };
 }
 
@@ -30,5 +32,8 @@ export function decodeInputDeclaration(value: unknown): ApiSchema<"InputDeclarat
 
 export function decodeOutputDeclaration(value: unknown): ApiSchema<"OutputDeclaration"> {
   const declaration = readObject(value, "output declaration");
-  return { name: readString(declaration, "name"), produces: readArray(declaration["produces"], "produced types", decodeTypeRef) };
+  return {
+    name: readString(declaration, "name"),
+    produces: readArray(declaration["produces"], "produced types", decodeTypeRef),
+  };
 }

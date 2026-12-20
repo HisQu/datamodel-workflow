@@ -54,7 +54,9 @@ export function useReportPictures() {
   const prepare = async (files: readonly File[]) => {
     // Each choice of pictures replaces what was said about the last.
     setRefused([]);
-    const refuse = (file: File, reason: RefusedPicture["reason"]) => { setRefused((current) => [...current, { name: file.name, reason }]); };
+    const refuse = (file: File, reason: RefusedPicture["reason"]) => {
+      setRefused((current) => [...current, { name: file.name, reason }]);
+    };
     for (const file of files) {
       if (taken.current >= MAXIMUM_REPORT_PICTURES) {
         refuse(file, "tooMany");
@@ -65,7 +67,10 @@ export function useReportPictures() {
           if (closed.current) return;
           const src = URL.createObjectURL(picture);
           addresses.current.add(src);
-          setPictures((current) => [...current, { key: crypto.randomUUID(), picture, src, sent: false, failure: null }]);
+          setPictures((current) => [
+            ...current,
+            { key: crypto.randomUUID(), picture, src, sent: false, failure: null },
+          ]);
         } catch {
           taken.current -= 1;
           refuse(file, "unreadable");
@@ -96,7 +101,9 @@ export function useReportPictures() {
         allSent = false;
         outcome = { sent: false, failure: toUiError(caught) };
       }
-      setPictures((current) => current.map((listed) => (listed.key === picture.key ? { ...listed, ...outcome } : listed)));
+      setPictures((current) =>
+        current.map((listed) => (listed.key === picture.key ? { ...listed, ...outcome } : listed)),
+      );
     }
     return allSent;
   };

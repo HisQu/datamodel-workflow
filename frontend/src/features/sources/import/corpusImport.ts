@@ -10,12 +10,23 @@ import type { ImportFileKind } from "./importSetup";
  * beside the records as `SEGMENTATION_FILE`, and the import's Run brings it with them.
  */
 export type ImportTarget =
-  | { readonly kind: "newCorpus"; readonly projectId: string; readonly name: string; readonly segmentation: SegmentationConfigurationInput }
-  | { readonly kind: "existingCorpus"; readonly corpus: CorpusSummary; readonly newSegmentation: SegmentationConfigurationInput | null };
+  | {
+      readonly kind: "newCorpus";
+      readonly projectId: string;
+      readonly name: string;
+      readonly segmentation: SegmentationConfigurationInput;
+    }
+  | {
+      readonly kind: "existingCorpus";
+      readonly corpus: CorpusSummary;
+      readonly newSegmentation: SegmentationConfigurationInput | null;
+    };
 
 /** The import's corpus, created first if it is new. A corpus created before a failed upload exists all the same. */
 export async function openTargetCorpus(target: ImportTarget): Promise<CorpusSummary> {
-  return target.kind === "newCorpus" ? await createCorpus(target.projectId, target.name, target.segmentation) : target.corpus;
+  return target.kind === "newCorpus"
+    ? await createCorpus(target.projectId, target.name, target.segmentation)
+    : target.corpus;
 }
 
 /** The segmentation as editable text, in the readable layout. */
@@ -36,9 +47,25 @@ export function parseSegmentationText(text: string): SegmentationConfigurationIn
 /** Starting points for the segmentation (`docs/components/content.md` D-6). */
 export const SEGMENTATION_TEMPLATES = {
   /** The converter gives each document its segment tree, as DMW's text converter does. */
-  fromInput: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "input", key_forms: [], citation_forms: [], segment_labels: {} },
+  fromInput: {
+    format: "dmw-segmentation/1",
+    document_segment_type: "document",
+    rules: {},
+    source: "input",
+    key_forms: [],
+    citation_forms: [],
+    segment_labels: {},
+  },
   /** Each document is one segment. */
-  flat: { format: "dmw-segmentation/1", document_segment_type: "document", rules: {}, source: "rules", key_forms: [], citation_forms: [], segment_labels: {} },
+  flat: {
+    format: "dmw-segmentation/1",
+    document_segment_type: "document",
+    rules: {},
+    source: "rules",
+    key_forms: [],
+    citation_forms: [],
+    segment_labels: {},
+  },
   /** A head, then parts that each start with a number such as `1. ` at a line start. */
   headAndNumberedParts: {
     format: "dmw-segmentation/1",
@@ -66,7 +93,9 @@ export function segmentationTemplateText(name: SegmentationTemplateName): string
 
 /** Whether the text is still one of the templates, so a new choice of what is imported may replace it. */
 export function isTemplateText(text: string): boolean {
-  return (Object.keys(SEGMENTATION_TEMPLATES) as SegmentationTemplateName[]).some((name) => segmentationTemplateText(name) === text);
+  return (Object.keys(SEGMENTATION_TEMPLATES) as SegmentationTemplateName[]).some(
+    (name) => segmentationTemplateText(name) === text,
+  );
 }
 
 /** The corpus choice's value for a new corpus. */
@@ -83,19 +112,29 @@ export interface CorpusTargetDraft {
 }
 
 export function corpusTargetDraft(corpusId: string | null, template: SegmentationTemplateName): CorpusTargetDraft {
-  return { corpusId: corpusId ?? NEW_CORPUS, newName: "", segmentationText: segmentationTemplateText(template), replaceSegmentation: false };
+  return {
+    corpusId: corpusId ?? NEW_CORPUS,
+    newName: "",
+    segmentationText: segmentationTemplateText(template),
+    replaceSegmentation: false,
+  };
 }
 
 /** The import target, `"invalidSegmentation"` if the segmentation is no JSON object, `null` while incomplete. */
-export function importTargetOf(draft: CorpusTargetDraft, corpora: readonly CorpusSummary[], projectId: string): ImportTarget | "invalidSegmentation" | null {
+export function importTargetOf(
+  draft: CorpusTargetDraft,
+  corpora: readonly CorpusSummary[],
+  projectId: string,
+): ImportTarget | "invalidSegmentation" | null {
   const corpus = corpora.find((candidate) => candidate.corpusId === draft.corpusId) ?? null;
   if (corpus !== null && !draft.replaceSegmentation) return { kind: "existingCorpus", corpus, newSegmentation: null };
   const segmentation = parseSegmentationText(draft.segmentationText);
   if (segmentation === null) return "invalidSegmentation";
   if (corpus !== null) return { kind: "existingCorpus", corpus, newSegmentation: segmentation };
-  return draft.newName.trim() === "" ? null : { kind: "newCorpus", projectId, name: draft.newName.trim(), segmentation };
+  return draft.newName.trim() === ""
+    ? null
+    : { kind: "newCorpus", projectId, name: draft.newName.trim(), segmentation };
 }
-
 
 /** Beside a document records file: the corpus's new segmentation (module B, `import_kinds.py` `SEGMENTATION_FILE`). */
 export const SEGMENTATION_FILE = "dmw-segmentation.json";

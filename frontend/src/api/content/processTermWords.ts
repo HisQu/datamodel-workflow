@@ -1,7 +1,14 @@
 import i18n, { type TFunction } from "i18next";
 import { iriLocalName } from "../../shared/references/shortReferences";
 import { requestJson } from "../http/httpClient";
-import { readArray, readBoolean, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readNullableString,
+  readObject,
+  readString,
+  readStringRecord,
+} from "../http/jsonDecoding";
 
 /**
  * The words of the DMW process ontology's terms, as the server serves them from
@@ -46,7 +53,11 @@ const LABELS = "processTermLabels";
 const DEFINITIONS = "processTermDefinitions";
 const BY_IRI = { keySeparator: false, nsSeparator: false } as const;
 
-let kindClasses: Pick<ProcessTerms, "itemKinds" | "stepKinds" | "stepKindAxes"> = { itemKinds: {}, stepKinds: {}, stepKindAxes: {} };
+let kindClasses: Pick<ProcessTerms, "itemKinds" | "stepKinds" | "stepKindAxes"> = {
+  itemKinds: {},
+  stepKinds: {},
+  stepKindAxes: {},
+};
 let loading: Promise<void> | null = null;
 
 export function readProcessTerms(value: unknown): ProcessTerms {
@@ -70,7 +81,13 @@ export function readProcessTerms(value: unknown): ProcessTerms {
     stepKindAxes: Object.fromEntries(
       Object.entries(readObject(body["step_kind_axes"], "step kind axes")).map(([kind, value]) => {
         const axes = readObject(value, "step kind axes");
-        return [kind, { needsPerson: axes["needs_person"] === null ? null : readBoolean(axes, "needs_person"), usesLlm: readBoolean(axes, "uses_llm") }];
+        return [
+          kind,
+          {
+            needsPerson: axes["needs_person"] === null ? null : readBoolean(axes, "needs_person"),
+            usesLlm: readBoolean(axes, "uses_llm"),
+          },
+        ];
       }),
     ),
   };

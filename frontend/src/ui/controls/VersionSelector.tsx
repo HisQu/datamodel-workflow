@@ -50,10 +50,7 @@ export default function VersionSelector({
 }: VersionSelectorProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const selectedOption = useMemo(
-    () => options.find((option) => option.value === value),
-    [options, value]
-  );
+  const selectedOption = useMemo(() => options.find((option) => option.value === value), [options, value]);
   const hasActions = actions.length > 0;
 
   useEffect(() => {
@@ -62,15 +59,14 @@ export default function VersionSelector({
     }
 
     const closeDropdown = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     };
     document.addEventListener("mousedown", closeDropdown);
-    return () => { document.removeEventListener("mousedown", closeDropdown); };
+    return () => {
+      document.removeEventListener("mousedown", closeDropdown);
+    };
   }, [hasActions]);
 
   if (hasActions) {
@@ -82,11 +78,10 @@ export default function VersionSelector({
         <button
           id={id}
           type="button"
-          className={classNames(
-            FORM_SELECT_CLASS,
-            "relative flex min-h-[2.5rem] items-center text-left"
-          )}
-          onClick={() => { setOpen((previous) => !previous); }}
+          className={classNames(FORM_SELECT_CLASS, "relative flex min-h-[2.5rem] items-center text-left")}
+          onClick={() => {
+            setOpen((previous) => !previous);
+          }}
           disabled={disabled && options.length === 0}
           aria-haspopup="listbox"
           aria-expanded={open}
@@ -100,7 +95,7 @@ export default function VersionSelector({
             aria-hidden="true"
             className={classNames(
               "app-text-muted pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5 transition-transform",
-              open && "rotate-180"
+              open && "rotate-180",
             )}
           />
         </button>
@@ -115,9 +110,7 @@ export default function VersionSelector({
                     type="button"
                     className={classNames(
                       "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition",
-                      option.value === value
-                        ? "app-surface-muted app-text-accent"
-                        : "app-text hover:opacity-80"
+                      option.value === value ? "app-surface-muted app-text-accent" : "app-text hover:opacity-80",
                     )}
                     onClick={() => {
                       onChange(option.value);
@@ -170,7 +163,9 @@ export default function VersionSelector({
         <select
           id={id}
           value={value}
-          onChange={(event) => { onChange(event.target.value); }}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
           disabled={disabled}
           className={FORM_SELECT_CLASS}
         >

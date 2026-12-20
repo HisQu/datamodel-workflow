@@ -39,7 +39,15 @@ interface Refusal {
  * here once for the inviter to send on. An address the server refuses stays in the field with
  * the reason; the links already shown stay too.
  */
-export default function InviteDialog({ title, hint, carries, chooser, ready = true, onInvited, onClose }: InviteDialogProps) {
+export default function InviteDialog({
+  title,
+  hint,
+  carries,
+  chooser,
+  ready = true,
+  onInvited,
+  onClose,
+}: InviteDialogProps) {
   const { t } = useTranslation();
   const formId = useId();
   const [addresses, setAddresses] = useState<readonly string[]>([]);
@@ -76,16 +84,39 @@ export default function InviteDialog({ title, hint, carries, chooser, ready = tr
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={sending} onClick={onClose}>{t(issued.length === 0 ? "common.cancel" : "common.close")}</AppButton>
-          <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={sending || !ready || toSend.length === 0}>
+          <AppButton variant="secondary" size="sm" disabled={sending} onClick={onClose}>
+            {t(issued.length === 0 ? "common.cancel" : "common.close")}
+          </AppButton>
+          <AppButton
+            type="submit"
+            form={formId}
+            variant="primary"
+            size="sm"
+            disabled={sending || !ready || toSend.length === 0}
+          >
             {sending ? t("login.pleaseWait") : t("access.invite.send", { count: Math.max(toSend.length, 1) })}
           </AppButton>
         </div>
       }
     >
-      <form id={formId} className="space-y-3 text-sm" onSubmit={(event) => { event.preventDefault(); send(); }}>
-        <EmailAddressesField addresses={addresses} typing={typing} hint={hint} disabled={sending}
-          onChange={(nextAddresses, nextTyping) => { setAddresses(nextAddresses); setTyping(nextTyping); }} />
+      <form
+        id={formId}
+        className="space-y-3 text-sm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <EmailAddressesField
+          addresses={addresses}
+          typing={typing}
+          hint={hint}
+          disabled={sending}
+          onChange={(nextAddresses, nextTyping) => {
+            setAddresses(nextAddresses);
+            setTyping(nextTyping);
+          }}
+        />
         {chooser}
         {refused.map((refusal) => (
           <div key={refusal.address}>
@@ -94,7 +125,9 @@ export default function InviteDialog({ title, hint, carries, chooser, ready = tr
           </div>
         ))}
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
-        {issued.map((invitation) => <InvitationLink key={invitation.invitationId} issued={invitation} withNote={false} />)}
+        {issued.map((invitation) => (
+          <InvitationLink key={invitation.invitationId} issued={invitation} withNote={false} />
+        ))}
         {issued.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("projects.invitation.shownOnce")}</p>}
       </form>
     </ModalShell>

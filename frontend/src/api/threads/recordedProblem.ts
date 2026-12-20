@@ -9,7 +9,8 @@ export function readRecordedProblem(value: unknown, what: string): RecordedProbl
   if (value === undefined || value === null) return null;
   const object = readObject(value, what);
   const details = object["details"];
-  if (typeof details !== "object" || details === null || Array.isArray(details)) throw new JsonContractError(`Expected ${what} to have details.`);
+  if (typeof details !== "object" || details === null || Array.isArray(details))
+    throw new JsonContractError(`Expected ${what} to have details.`);
   return {
     code: readString(object, "code"),
     title: readString(object, "title"),

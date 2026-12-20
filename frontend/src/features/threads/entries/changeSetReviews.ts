@@ -13,8 +13,13 @@ export function changeSetReviews(entries: readonly ThreadEntry[]): ReadonlyMap<s
     // A curator's change set review (`review_change_set`, the library's "Review the change"), or a review of a step's
     // output that is a change set (Sol r1 S1).
     const reviewed = reviewedInputOf(entry.payload)?.value;
-    const changeSet = reviewedChangeSetOf(entry.payload) ?? (reviewed?.output_kind === "change_set" ? reviewed.change_set_id : null);
-    if (changeSet !== null) reviews.set(changeSet, [...(reviews.get(changeSet) ?? []), entry.number].sort((a, b) => a - b));
+    const changeSet =
+      reviewedChangeSetOf(entry.payload) ?? (reviewed?.output_kind === "change_set" ? reviewed.change_set_id : null);
+    if (changeSet !== null)
+      reviews.set(
+        changeSet,
+        [...(reviews.get(changeSet) ?? []), entry.number].sort((a, b) => a - b),
+      );
   }
   return reviews;
 }
@@ -36,7 +41,11 @@ export function changeSetOutputs(entries: readonly ThreadEntry[]): ReadonlyMap<s
   for (const entry of entries) {
     const payload = entry.payload;
     if (payload.kind === "step_output" && payload.output.output_kind === "change_set") {
-      outputs.set(payload.output.change_set_id, { entry: entry.number, head: payload.output.head, collection: payload.output.collection ?? "project_content" });
+      outputs.set(payload.output.change_set_id, {
+        entry: entry.number,
+        head: payload.output.head,
+        collection: payload.output.collection ?? "project_content",
+      });
     }
   }
   return outputs;

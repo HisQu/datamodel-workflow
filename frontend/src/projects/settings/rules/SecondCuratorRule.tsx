@@ -24,18 +24,54 @@ interface SecondCuratorRuleProps {
  * for every other author: one choice sets both while they agree, and each shows on its own only
  * when they differ (revision 2's PV-1). Unequal values are never merged silently.
  */
-export default function SecondCuratorRule({ label: name, explanation, rule, defaultRule, onChange }: SecondCuratorRuleProps) {
+export default function SecondCuratorRule({
+  label: name,
+  explanation,
+  rule,
+  defaultRule,
+  onChange,
+}: SecondCuratorRuleProps) {
   const { t } = useTranslation();
   if (rule.contributor === rule.projectAdministrator) {
-    return <Choice label={name} explanation={explanation} value={rule.contributor} marked={defaultRule?.contributor}
-      onChange={onChange && ((value) => { onChange({ contributor: value, projectAdministrator: value }); })} />;
+    return (
+      <Choice
+        label={name}
+        explanation={explanation}
+        value={rule.contributor}
+        marked={defaultRule?.contributor}
+        onChange={
+          onChange &&
+          ((value) => {
+            onChange({ contributor: value, projectAdministrator: value });
+          })
+        }
+      />
+    );
   }
   return (
     <FieldGroup legend={name} explanation={explanation} className="space-y-1">
-      <Choice label={systemGroupName(t, "project_administrators")} value={rule.projectAdministrator} marked={defaultRule?.projectAdministrator}
-        onChange={onChange && ((value) => { onChange({ ...rule, projectAdministrator: value }); })} />
-      <Choice label={t("projects.settings.rules.otherAuthors")} value={rule.contributor} marked={defaultRule?.contributor}
-        onChange={onChange && ((value) => { onChange({ ...rule, contributor: value }); })} />
+      <Choice
+        label={systemGroupName(t, "project_administrators")}
+        value={rule.projectAdministrator}
+        marked={defaultRule?.projectAdministrator}
+        onChange={
+          onChange &&
+          ((value) => {
+            onChange({ ...rule, projectAdministrator: value });
+          })
+        }
+      />
+      <Choice
+        label={t("projects.settings.rules.otherAuthors")}
+        value={rule.contributor}
+        marked={defaultRule?.contributor}
+        onChange={
+          onChange &&
+          ((value) => {
+            onChange({ ...rule, contributor: value });
+          })
+        }
+      />
     </FieldGroup>
   );
 }
@@ -59,11 +95,23 @@ function Choice({ label, explanation, value, marked, onChange }: ChoiceProps) {
     <Field label={label} explanation={explanation} layout="inline">
       {(control) =>
         onChange === undefined ? (
-          <span id={control.id} className="font-semibold">{word(value)}</span>
+          <span id={control.id} className="font-semibold">
+            {word(value)}
+          </span>
         ) : (
-          <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-full`} value={value}
-            onChange={(event) => { onChange(event.target.value as SelfMerge); }}>
-            {SELF_MERGE_VALUES.map((choice) => <option key={choice} value={choice}>{word(choice)}</option>)}
+          <select
+            {...control}
+            className={`${FORM_COMPACT_CONTROL_CLASS} max-w-full`}
+            value={value}
+            onChange={(event) => {
+              onChange(event.target.value as SelfMerge);
+            }}
+          >
+            {SELF_MERGE_VALUES.map((choice) => (
+              <option key={choice} value={choice}>
+                {word(choice)}
+              </option>
+            ))}
           </select>
         )
       }

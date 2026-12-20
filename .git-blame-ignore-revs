@@ -1,0 +1,6 @@
+# Commits that only reformat code, for `git blame --ignore-revs-file .git-blame-ignore-revs`.
+# GitHub reads this file by itself; a clone reads it once `git config blame.ignoreRevsFile
+# .git-blame-ignore-revs` is set there.
+
+# Format the web app with Prettier (just format-web).
+ed853a2cd790d0851824141ffe7364861e388622

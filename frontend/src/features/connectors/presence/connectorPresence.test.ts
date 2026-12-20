@@ -5,16 +5,56 @@ import { setupProgressOf } from "../setup/setupProgress";
 import { connectorPresenceOf, presenceStatusOf } from "./connectorPresence";
 
 const AT = "2026-11-24T08:00:00.000Z";
-const READY_AGENT = { agentId: "fake", status: "ready", unavailableBecause: null, title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null, accountChangeFailed: null } as const;
+const READY_AGENT = {
+  agentId: "fake",
+  status: "ready",
+  unavailableBecause: null,
+  title: null,
+  models: [],
+  modelsObservedAt: null,
+  defaultModelId: null,
+  reasoningEfforts: [],
+  catalogue: null,
+  problem: null,
+  omittedFacts: 0,
+  program: null,
+  accountChangeFailed: null,
+} as const;
 
-function pc(id: string, options: { platformOs?: string; online?: boolean; runningVersion?: string } = {}): ListedConnector {
+function pc(
+  id: string,
+  options: { platformOs?: string; online?: boolean; runningVersion?: string } = {},
+): ListedConnector {
   return {
-    connectorId: id, userId: "fictional-owner", state: "active", name: `Fictional ${id}`, givenName: null, toolApproval: "automatic", switchedOffTools: [],
-    device: { label: id, platformOs: options.platformOs ?? "linux", platformArch: "x64", connectorVersion: "0.1.10", keyFingerprint: "00:11" },
-    pairedAt: AT, revokedAt: null, hostedByServer: false,
+    connectorId: id,
+    userId: "fictional-owner",
+    state: "active",
+    name: `Fictional ${id}`,
+    givenName: null,
+    toolApproval: "automatic",
+    switchedOffTools: [],
+    device: {
+      label: id,
+      platformOs: options.platformOs ?? "linux",
+      platformArch: "x64",
+      connectorVersion: "0.1.10",
+      keyFingerprint: "00:11",
+    },
+    pairedAt: AT,
+    revokedAt: null,
+    hostedByServer: false,
     status: {
-      online: options.online ?? true, lastSeenAt: AT, reportReceivedAt: AT, runningVersion: options.runningVersion ?? "0.1.10",
-      agents: [READY_AGENT], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null,
+      online: options.online ?? true,
+      lastSeenAt: AT,
+      reportReceivedAt: AT,
+      runningVersion: options.runningVersion ?? "0.1.10",
+      agents: [READY_AGENT],
+      apiRoutes: [],
+      permissionProfiles: [],
+      factSources: {},
+      gta: null,
+      approvalPageUrl: null,
+      agentsAtOnce: null,
     },
   };
 }
@@ -22,7 +62,17 @@ function pc(id: string, options: { platformOs?: string; online?: boolean; runnin
 const RELEASE: ConnectorDownloads = {
   version: "0.1.11",
   installScript: "https://dmw.example.invalid/connector/install.sh",
-  downloads: [{ os: "linux", arch: "x86_64", kind: "package", file: "dmw-connector-0.1.11-linux", size: 1, sha256: "ab", url: "https://dmw.example.invalid/0.1.11/linux" }],
+  downloads: [
+    {
+      os: "linux",
+      arch: "x86_64",
+      kind: "package",
+      file: "dmw-connector-0.1.11-linux",
+      size: 1,
+      sha256: "ab",
+      url: "https://dmw.example.invalid/0.1.11/linux",
+    },
+  ],
 };
 
 const statusOf = (connectors: readonly ListedConnector[], mark: string | null = null) => {
@@ -35,9 +85,14 @@ const statusOf = (connectors: readonly ListedConnector[], mark: string | null = 
 describe("the connector's presence in the top bar", () => {
   it("offers a finished setup's outdated Linux PC its release's command, not the setup", () => {
     const outdated = pc("laptop", { runningVersion: "0.1.10" });
-    expect(setupProgressOf({ isAdministrator: false, serverAddressConfigured: true, connectors: [outdated] }).complete).toBe(true);
+    expect(
+      setupProgressOf({ isAdministrator: false, serverAddressConfigured: true, connectors: [outdated] }).complete,
+    ).toBe(true);
     const presence = connectorPresenceOf([outdated], null, RELEASE);
-    expect(presence).toMatchObject({ kind: "this_pc", update: { version: "0.1.11", through: "installer", install: { kind: "command" } } });
+    expect(presence).toMatchObject({
+      kind: "this_pc",
+      update: { version: "0.1.11", through: "installer", install: { kind: "command" } },
+    });
     expect(statusOf([outdated])).toBe("outdated");
   });
 

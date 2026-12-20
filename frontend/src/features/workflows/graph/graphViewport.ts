@@ -70,17 +70,32 @@ function widthZoom(bounds: Bounds, canvasWidth: number): number {
  *
  * `cards`: the cards' bounds; `drawn`: the cards' and the edges' bounds.
  */
-export function canvasSize(sizing: "page" | "content", cards: Bounds | null, drawn: Bounds | null, canvasWidth: number, pageHeight: number): { readonly height: number; readonly maxHeight: string | undefined } {
+export function canvasSize(
+  sizing: "page" | "content",
+  cards: Bounds | null,
+  drawn: Bounds | null,
+  canvasWidth: number,
+  pageHeight: number,
+): { readonly height: number; readonly maxHeight: string | undefined } {
   if (cards === null || drawn === null || canvasWidth <= 0) {
-    return { height: sizing === "page" ? pageHeight : GRAPH_VIEWPORT.minHeight, maxHeight: sizing === "page" ? undefined : GRAPH_VIEWPORT.maxHeight };
+    return {
+      height: sizing === "page" ? pageHeight : GRAPH_VIEWPORT.minHeight,
+      maxHeight: sizing === "page" ? undefined : GRAPH_VIEWPORT.maxHeight,
+    };
   }
   const zoom = widthZoom(drawn, canvasWidth);
   const lanes = Math.ceil(Math.max(0, drawn.y + drawn.height - (cards.y + cards.height)) * zoom);
   const cardsHeight = Math.max(GRAPH_VIEWPORT.minHeight, Math.ceil(cards.height * zoom + 2 * GRAPH_VIEWPORT.padding));
   if (sizing === "content") {
-    return { height: cardsHeight + lanes, maxHeight: lanes === 0 ? GRAPH_VIEWPORT.maxHeight : `calc(${GRAPH_VIEWPORT.maxHeight} + ${String(lanes)}px)` };
+    return {
+      height: cardsHeight + lanes,
+      maxHeight: lanes === 0 ? GRAPH_VIEWPORT.maxHeight : `calc(${GRAPH_VIEWPORT.maxHeight} + ${String(lanes)}px)`,
+    };
   }
-  return { height: cardsHeight <= pageHeight ? Math.max(pageHeight, cardsHeight + lanes) : pageHeight, maxHeight: undefined };
+  return {
+    height: cardsHeight <= pageHeight ? Math.max(pageHeight, cardsHeight + lanes) : pageHeight,
+    maxHeight: undefined,
+  };
 }
 
 /** The height of a canvas that fills the window below `top` (its distance from the window's top). */
@@ -116,7 +131,9 @@ function clamp(value: number, low: number, high: number): number {
 /** Whether the whole graph is in view at `zoom`, with the padding around it. */
 export function fitsAt(bounds: Bounds, zoom: number, canvas: Size): boolean {
   const { padding } = GRAPH_VIEWPORT;
-  return bounds.width * zoom + 2 * padding <= canvas.width + 0.5 && bounds.height * zoom + 2 * padding <= canvas.height + 0.5;
+  return (
+    bounds.width * zoom + 2 * padding <= canvas.width + 0.5 && bounds.height * zoom + 2 * padding <= canvas.height + 0.5
+  );
 }
 
 /**

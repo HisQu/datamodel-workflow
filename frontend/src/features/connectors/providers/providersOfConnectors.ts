@@ -60,7 +60,13 @@ export interface ProviderCard {
 
 /** An agent's card, from the server's answer (CP-11). */
 function agentState(because: RouteUnavailability | null): ProviderState {
-  return because === null ? "ready" : because === "not_logged_in" ? "needs_sign_in" : because === "not_installed" ? "not_installed" : "not_working";
+  return because === null
+    ? "ready"
+    : because === "not_logged_in"
+      ? "needs_sign_in"
+      : because === "not_installed"
+        ? "not_installed"
+        : "not_working";
 }
 
 interface Sighting {
@@ -71,7 +77,13 @@ interface Sighting {
 
 function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
-  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean, program: ReportedProgram | null = null, accountChangeFailed: AccountChangeFailure | null = null): ProviderOnPc => ({
+  const onPc = (
+    state: ProviderState,
+    problem: string | null,
+    hasPage: boolean,
+    program: ReportedProgram | null = null,
+    accountChangeFailed: AccountChangeFailure | null = null,
+  ): ProviderOnPc => ({
     connectorId: connector.connectorId,
     pcLabel: connector.name,
     state: status.online || state === "not_installed" ? state : "offline",
@@ -84,16 +96,35 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
   const pageOnPc = status.approvalPageUrl !== null;
   return [
     ...status.agents.map((agent) => ({
-      card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId, provider: null },
-      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc, agent.program, agent.accountChangeFailed),
+      card: {
+        key: `agent:${agent.agentId}`,
+        kind: "agent" as const,
+        routeId: agent.agentId,
+        name: agent.title ?? agent.agentId,
+        provider: null,
+      },
+      pc: onPc(
+        agentState(agent.unavailableBecause),
+        agent.unavailableBecause === null ? null : agent.problem,
+        pageOnPc,
+        agent.program,
+        agent.accountChangeFailed,
+      ),
       models: agent.models.length,
     })),
     ...status.apiRoutes.map((route) => {
       // The server's answer (CP-11): a missing or refused key needs a key; anything else doesn't work.
       const because = route.unavailableBecause;
-      const state: ProviderState = because === null ? "ready" : because === "no_key" || because === "blocked" ? "needs_key" : "not_working";
+      const state: ProviderState =
+        because === null ? "ready" : because === "no_key" || because === "blocked" ? "needs_key" : "not_working";
       return {
-        card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId, provider: { api: route.api, host: route.baseUrlHost } },
+        card: {
+          key: `api_key:${route.routeId}`,
+          kind: "api_key" as const,
+          routeId: route.routeId,
+          name: route.routeId,
+          provider: { api: route.api, host: route.baseUrlHost },
+        },
         // Its key is added on the PC's own page too (DR-C-08).
         pc: onPc(state, state === "ready" ? null : route.problem, pageOnPc),
         models: route.models.length,
@@ -122,5 +153,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       accountOn: first.card.kind === "agent" ? pcs.filter((onPc) => onPc.state === "ready") : [],
     };
   });
-  return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));
+  return cards.sort((left, right) =>
+    left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1,
+  );
 }

@@ -54,9 +54,18 @@ export function partComplete(part: ReleasePart, draft: ReleaseDraft, members: re
 }
 
 /** The request so far, from the value a step's input holds; `null` if it holds none. */
-export function readReleaseRequest(output: StructuredOutput | HumanInputRequest["result"] | null | undefined): ReleaseRequest | null {
-  if (output?.output_kind !== "value" || output.value_kind !== "release_request" || !isJsonObject(output.value)) return null;
-  const { model_version: modelVersion, members, expected_latest_version: expected, metadata, publish_to_researchspace: publish } = output.value;
+export function readReleaseRequest(
+  output: StructuredOutput | HumanInputRequest["result"] | null | undefined,
+): ReleaseRequest | null {
+  if (output?.output_kind !== "value" || output.value_kind !== "release_request" || !isJsonObject(output.value))
+    return null;
+  const {
+    model_version: modelVersion,
+    members,
+    expected_latest_version: expected,
+    metadata,
+    publish_to_researchspace: publish,
+  } = output.value;
   if (typeof modelVersion !== "string" || !Array.isArray(members) || typeof expected !== "number") return null;
   return {
     model_version: modelVersion,
@@ -71,7 +80,14 @@ function readMetadata(value: unknown): ReleaseMetadata | null {
   if (!isJsonObject(value)) return null;
   const { title, licence, description, keywords } = value;
   if (typeof title !== "string" || typeof licence !== "string" || typeof description !== "string") return null;
-  return { title, licence, description, keywords: Array.isArray(keywords) ? keywords.filter((keyword): keyword is string => typeof keyword === "string") : [] };
+  return {
+    title,
+    licence,
+    description,
+    keywords: Array.isArray(keywords)
+      ? keywords.filter((keyword): keyword is string => typeof keyword === "string")
+      : [],
+  };
 }
 
 /**
@@ -89,16 +105,35 @@ export function requestWithPart(
 ): ReleaseRequest | null {
   if (part === "what") {
     if (draft.modelVersion === null) return null;
-    return { model_version: draft.modelVersion, members: includedMembers(choices, draft.overrides), expected_latest_version: latestVersion, metadata: null, publish_to_researchspace: null };
+    return {
+      model_version: draft.modelVersion,
+      members: includedMembers(choices, draft.overrides),
+      expected_latest_version: latestVersion,
+      metadata: null,
+      publish_to_researchspace: null,
+    };
   }
   if (earlier === null) return null;
   if (part === "metadata") {
-    return { ...earlier, metadata: { title: draft.title.trim(), licence: draft.licence.trim(), description: draft.description.trim(), keywords } };
+    return {
+      ...earlier,
+      metadata: {
+        title: draft.title.trim(),
+        licence: draft.licence.trim(),
+        description: draft.description.trim(),
+        keywords,
+      },
+    };
   }
   return { ...earlier, publish_to_researchspace: draft.toResearchSpace };
 }
 
 /** The request as a step's answer: a `release_request` value with its digest. */
 export async function releaseRequestOutput(request: ReleaseRequest): Promise<HumanInputRequest["result"]> {
-  return { output_kind: "value", value_kind: "release_request", value: { ...request, members: [...request.members] }, digest: await jcsDigest(request) };
+  return {
+    output_kind: "value",
+    value_kind: "release_request",
+    value: { ...request, members: [...request.members] },
+    digest: await jcsDigest(request),
+  };
 }

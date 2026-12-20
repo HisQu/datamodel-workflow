@@ -22,10 +22,14 @@ import type { ThingNamed } from "../../shared/routing/routeScopes";
  * process schema too) is held by its own project and each project that pins it, among those
  * the person may read.
  */
-export type ThingProjects = { readonly kind: "held"; readonly projects: readonly string[] } | { readonly kind: "refused" };
+export type ThingProjects =
+  { readonly kind: "held"; readonly projects: readonly string[] } | { readonly kind: "refused" };
 
 /** Where a place opens: in a project, by the person's choice among `choices`, or in none the person can open. */
-export type PlaceProject = { readonly kind: "open"; readonly projectId: string } | { readonly kind: "choose"; readonly choices: readonly string[] } | { readonly kind: "refused" };
+export type PlaceProject =
+  | { readonly kind: "open"; readonly projectId: string }
+  | { readonly kind: "choose"; readonly choices: readonly string[] }
+  | { readonly kind: "refused" };
 
 /**
  * Each work tab's answers, kept for the tab's life (`TabHost`): one read per thing per tab,
@@ -47,10 +51,17 @@ export const PROJECT_LOOKUP_DEADLINE_MS = 15_000;
  * when it doesn't. Throws when a read failed or found nothing, or gave no answer within
  * `PROJECT_LOOKUP_DEADLINE_MS`.
  */
-export function askThingProjects(cache: SharedReads<ThingProjects>, thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
+export function askThingProjects(
+  cache: SharedReads<ThingProjects>,
+  thing: ThingNamed,
+  preferred: string | null,
+  readable: readonly string[],
+  signal: AbortSignal,
+): Promise<ThingProjects> {
   const askedInProjects = thing.kind === "dataModelVersion";
   const key = `${thing.kind}:${thing.id}${askedInProjects ? `@${preferred ?? ""}` : ""}`;
-  const ask = (askSignal: AbortSignal) => (askedInProjects ? projectsHolding(thing, preferred, readable, askSignal) : projectNamedBy(thing, askSignal));
+  const ask = (askSignal: AbortSignal) =>
+    askedInProjects ? projectsHolding(thing, preferred, readable, askSignal) : projectNamedBy(thing, askSignal);
   return cache.read(key, (readSignal) => withinDeadline(PROJECT_LOOKUP_DEADLINE_MS, readSignal, ask), signal);
 }
 
@@ -64,7 +75,9 @@ async function projectNamedBy(thing: ThingNamed, signal: AbortSignal): Promise<T
 }
 
 async function namedProjects(thing: ThingNamed, signal: AbortSignal): Promise<readonly string[]> {
-  const unreadable = () => { throw new UiErrorException({ kind: "invalidAddress", address: thing.id }); };
+  const unreadable = () => {
+    throw new UiErrorException({ kind: "invalidAddress", address: thing.id });
+  };
   switch (thing.kind) {
     case "run":
       return [(await readThread(thing.id, signal)).projectId];
@@ -89,7 +102,12 @@ async function namedProjects(thing: ThingNamed, signal: AbortSignal): Promise<re
   }
 }
 
-async function projectsHolding(thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
+async function projectsHolding(
+  thing: ThingNamed,
+  preferred: string | null,
+  readable: readonly string[],
+  signal: AbortSignal,
+): Promise<ThingProjects> {
   let own: boolean | UiErrorException = false;
   if (preferred !== null && readable.includes(preferred)) {
     own = await holdingIn(thing, preferred, signal);
@@ -100,11 +118,18 @@ async function projectsHolding(thing: ThingNamed, preferred: string | null, read
   const projects = others.filter((_, index) => answers[index] === true);
   if (projects.length > 0) return { kind: "held", projects };
   // Held by none: a project's own answer says why.
-  throw [own, ...answers].find((answer) => answer instanceof UiErrorException) ?? new UiErrorException({ kind: "invalidAddress", address: thing.id });
+  throw (
+    [own, ...answers].find((answer) => answer instanceof UiErrorException) ??
+    new UiErrorException({ kind: "invalidAddress", address: thing.id })
+  );
 }
 
 /** `true` when project `projectId`'s content holds data model version (commit) `thing.id`; `false` without content; else its read's refusal. */
-async function holdingIn(thing: ThingNamed, projectId: string, signal: AbortSignal): Promise<boolean | UiErrorException> {
+async function holdingIn(
+  thing: ThingNamed,
+  projectId: string,
+  signal: AbortSignal,
+): Promise<boolean | UiErrorException> {
   try {
     return (await listContentVersions(projectId, signal, thing.id)).length > 0;
   } catch (caught) {
@@ -121,7 +146,12 @@ async function holdingIn(thing: ThingNamed, projectId: string, signal: AbortSign
  * project that does; never a guess between two: then the person chooses. A section is held by
  * every project in `readable`.
  */
-export function projectForPlace(answer: ThingProjects | null, tabProject: string | null, lastProject: string | null, readable: readonly string[]): PlaceProject {
+export function projectForPlace(
+  answer: ThingProjects | null,
+  tabProject: string | null,
+  lastProject: string | null,
+  readable: readonly string[],
+): PlaceProject {
   if (answer?.kind === "refused") return answer;
   const preferred = tabProject ?? lastProject;
   const candidates = answer === null ? readable : answer.projects;

@@ -25,7 +25,9 @@ export default function OlderPins({ review, onChanged }: { review: Review; onCha
   const { names, edits, head: readOn } = dependents.state.value;
   return (
     <div className="space-y-1 text-sm">
-      <p className="[overflow-wrap:anywhere]">{t("reviews.firstLines.dependents.olderPins", { names: names.join(", ") })}</p>
+      <p className="[overflow-wrap:anywhere]">
+        {t("reviews.firstLines.dependents.olderPins", { names: names.join(", ") })}
+      </p>
       {allows(review, "edit") ? (
         <>
           <AppButton

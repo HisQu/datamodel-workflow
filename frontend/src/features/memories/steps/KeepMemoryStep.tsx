@@ -28,7 +28,14 @@ export default function KeepMemoryStep({ threadId, entry, payload }: KeepMemoryS
     <KeepMemoryForm
       sources={sources}
       onKeep={async (memory) => {
-        await answerHumanStep(threadId, { answersEntry: entry.number, comment: null, choice: null, result: null, memory: { ...memory, sources: [...memory.sources] }, clientRequestId: newClientKey() });
+        await answerHumanStep(threadId, {
+          answersEntry: entry.number,
+          comment: null,
+          choice: null,
+          result: null,
+          memory: { ...memory, sources: [...memory.sources] },
+          clientRequestId: newClientKey(),
+        });
         notifyMemoriesChanged();
       }}
     />

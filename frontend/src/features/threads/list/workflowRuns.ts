@@ -31,7 +31,10 @@ export function shownRunsOfWorkflow(
   const live = followed?.delivery === "following" ? followed.threads : null;
   if (readOverHttp === null || live === null) return readOverHttp;
   const current = new Set(live.map((run) => run.threadId));
-  const oldest = live.length < limit ? null : live.reduce((first, run) => Math.min(first, Date.parse(run.lastEntryAt)), Infinity);
-  const beyond = readOverHttp.filter((run) => !current.has(run.threadId) && oldest !== null && Date.parse(run.lastEntryAt) < oldest);
+  const oldest =
+    live.length < limit ? null : live.reduce((first, run) => Math.min(first, Date.parse(run.lastEntryAt)), Infinity);
+  const beyond = readOverHttp.filter(
+    (run) => !current.has(run.threadId) && oldest !== null && Date.parse(run.lastEntryAt) < oldest,
+  );
   return [...runsOfWorkflow(live, workflow), ...beyond].toSorted(byRecentActivity);
 }

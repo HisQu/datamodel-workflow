@@ -6,7 +6,10 @@ import type { WorkflowInputSummary, WorkflowSummary } from "../../../api/content
  * `null` where that version isn't listed. A fork onto a newer content version keeps its parent's start, and the
  * Workflow's newer version may label, key or type its inputs otherwise (Sol r1 S1): that start then stays a line.
  */
-export function startInputsDeclared(workflows: readonly WorkflowSummary[] | null, workflow: string): readonly WorkflowInputSummary[] | null {
+export function startInputsDeclared(
+  workflows: readonly WorkflowSummary[] | null,
+  workflow: string,
+): readonly WorkflowInputSummary[] | null {
   return workflows?.find((listed) => listed.reference === workflow)?.inputs ?? null;
 }
 
@@ -38,7 +41,11 @@ export function startTextInputs(
 ): readonly StartTextInput[] {
   if (values === undefined || declared === null) return [];
   const text = literalType("string");
-  const said = (destination: string, label: string, accepts: readonly { readonly type: string }[]): StartTextInput[] => {
+  const said = (
+    destination: string,
+    label: string,
+    accepts: readonly { readonly type: string }[],
+  ): StartTextInput[] => {
     const value = values[destination];
     const takesText = accepts.length > 0 && accepts.every((accepted) => accepted.type === text);
     return takesText && typeof value === "string" && value.trim() !== "" ? [{ destination, label, text: value }] : [];

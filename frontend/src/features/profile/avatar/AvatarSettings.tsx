@@ -27,7 +27,9 @@ export default function AvatarSettings({ account }: { account: SignedInAccount }
           rememberAvatarVersion(account.userId, saved);
           setChosen(null);
         }}
-        onCancel={() => { setChosen(null); }}
+        onCancel={() => {
+          setChosen(null);
+        }}
       />
     );
   }

@@ -21,12 +21,19 @@ export function sendDecision(
         // The person's own reason where they give one, else that it merged as proposed (FR-VERSION-3 records a reason);
         // never a default that states who approved.
         reason: comment || defaults.mergeReason,
-        acknowledgement: !review.mergeBlocks.blocked && review.openFindings.needsAcknowledgement
-          ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
-          : null,
+        acknowledgement:
+          !review.mergeBlocks.blocked && review.openFindings.needsAcknowledgement
+            ? {
+                checkRunId: review.checks?.checkRunId ?? null,
+                conflictCheckId: review.conflictCheck?.conflictCheckId ?? null,
+                note: input.note.trim(),
+              }
+            : null,
         changeLine: input.changeLine.trim(),
         // Only a plan for the head shown is confirmed; the server refuses a stale head anyway.
-        ...(plan !== null && plan.head === review.head ? confirmedBumps(plan, input.bumps) : { versionBump: null, itemBumps: {} }),
+        ...(plan !== null && plan.head === review.head
+          ? confirmedBumps(plan, input.bumps)
+          : { versionBump: null, itemBumps: {} }),
       });
     case "resubmit":
       return resubmitChangeSet(changeSetId, comment || defaults.resubmitReason);

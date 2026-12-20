@@ -156,14 +156,25 @@ export const UNDESCRIBED_PROBLEM_CODES = [
 /** The compiler's check that both lists together cover every server code, and don't overlap. */
 type Unlisted = Exclude<ServerProblemCode, DescribedProblemCode | (typeof UNDESCRIBED_PROBLEM_CODES)[number]>;
 type ListedTwice = Extract<DescribedProblemCode, (typeof UNDESCRIBED_PROBLEM_CODES)[number]>;
-export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, never] ? true : { unlisted: Unlisted; listedTwice: ListedTwice } = true;
+export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, never]
+  ? true
+  : { unlisted: Unlisted; listedTwice: ListedTwice } = true;
 
 /**
  * Kinds of record (`details.resource_kind` of `resource_not_found`) whose absence has its
  * own message, `errors.problem.resource_not_found.resourceKinds.<kind>`, because the
  * general one ("check the link") does not say what to do.
  */
-export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term", "role"] as const;
+export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = [
+  "device_authorization",
+  "connector",
+  "thread",
+  "entry",
+  "turn",
+  "host_offer",
+  "ontology_term",
+  "role",
+] as const;
 
 /**
  * Refusals whose reason changes what to do: each has its own title and text,
@@ -212,7 +223,9 @@ type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
  * Own reasons whose text names the item from the problem's `details.name` in the reader's
  * language: the server's English sentence only repeats it, so it waits behind Details.
  */
-const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set(["errors.problem.definition_invalid.reasons.workflow_name_held"]);
+const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set([
+  "errors.problem.definition_invalid.reasons.workflow_name_held",
+]);
 
 /**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
@@ -307,15 +320,35 @@ export function describeUiError(error: UiError): UiErrorDescription {
       const agentMessage = causeOf(error.problem, "agent_failed")?.agent_message;
       const unread = causeOf(error.problem, "repository_reference_unreadable")?.unread;
       return {
-        titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
-        messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
-        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}), ...limitValues(details), ...(unread === undefined ? {} : { unread }) },
+        titleKey:
+          reason !== null
+            ? `${reason}.title`
+            : described
+              ? `errors.problem.${code}.title`
+              : "errors.problem.unknown.title",
+        messageKey:
+          reason !== null
+            ? `${reason}.message`
+            : described
+              ? problemMessageKey(error.problem)
+              : "errors.problem.unknown.message",
+        messageValues: {
+          code,
+          status,
+          ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}),
+          ...limitValues(details),
+          ...(unread === undefined ? {} : { unread }),
+        },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRY_HELPS_CODES.has(code),
         ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
-        technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? withNamedItems(detail, details["items"]) : null,
-        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
+        technicalDetail:
+          PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== ""
+            ? withNamedItems(detail, details["items"])
+            : null,
+        technicalDetailFolded:
+          PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
         ...(agentMessage == null ? {} : { agentMessage }),
@@ -366,11 +399,14 @@ function simpleDescription(
 function problemMessageKey(problem: ProblemDetails): string {
   const resourceKind = problem.details["resource_kind"];
   const ownText = RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.find((kind) => kind === resourceKind);
-  if (problem.code === "resource_not_found" && ownText !== undefined) return `errors.problem.resource_not_found.resourceKinds.${ownText}`;
+  if (problem.code === "resource_not_found" && ownText !== undefined)
+    return `errors.problem.resource_not_found.resourceKinds.${ownText}`;
   // A turn stopped at its time limit names it, where its record does (CN-11); older records keep the general text. A
   // step that writes a draft says that none was handed in (threads.md T-3b).
   if (problem.code === "turn_timed_out" && "seconds" in limitValues(problem.details)) {
-    return problem.details["draft_handed_in"] === false ? "errors.problem.turn_timed_out.messageWithoutDraft" : "errors.problem.turn_timed_out.messageWithLimit";
+    return problem.details["draft_handed_in"] === false
+      ? "errors.problem.turn_timed_out.messageWithoutDraft"
+      : "errors.problem.turn_timed_out.messageWithLimit";
   }
   return `errors.problem.${problem.code}.message`;
 }

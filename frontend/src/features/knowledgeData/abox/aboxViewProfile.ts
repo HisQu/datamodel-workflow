@@ -24,7 +24,12 @@ function boundAt(projectId: string, commit: string | null): Promise<ViewRead> {
       },
       (caught: unknown): ViewRead => {
         const error = toUiError(caught);
-        if (error.kind === "problem" && error.problem.code === "resource_not_found" && error.problem.details["resource_kind"] === "role") return GENERIC;
+        if (
+          error.kind === "problem" &&
+          error.problem.code === "resource_not_found" &&
+          error.problem.details["resource_kind"] === "role"
+        )
+          return GENERIC;
         read.delete(key);
         return { kind: "unreadable" };
       },
@@ -55,21 +60,45 @@ async function viewOf(projectId: string, commit: string): Promise<ViewRead> {
 export function useAboxViews(projectId: string | null, commits: readonly string[]): AboxViews {
   const versions = [...new Set(commits)].sort().join(" ");
   const key = `${projectId ?? ""} ${versions}`;
-  const [loaded, setLoaded] = useState<{ readonly key: string; readonly views: AboxViews }>({ key: "", views: NO_VIEWS });
+  const [loaded, setLoaded] = useState<{ readonly key: string; readonly views: AboxViews }>({
+    key: "",
+    views: NO_VIEWS,
+  });
   useEffect(() => {
     const [project = "", ...wanted] = key.split(" ");
     if (project === "") return;
     let current = true;
     const found = new Map<string, ViewRead>();
     let latest: ViewRead | undefined;
-    const settle = () => { if (current) setLoaded({ key, views: { releases: new Map(found), current: latest } }); };
-    void boundAt(project, null).then((view) => { latest = view; settle(); });
+    const settle = () => {
+      if (current) setLoaded({ key, views: { releases: new Map(found), current: latest } });
+    };
+    void boundAt(project, null).then((view) => {
+      latest = view;
+      settle();
+    });
     for (const commit of wanted.filter((each) => each !== "")) {
-      void viewOf(project, commit).then((view) => { found.set(commit, view); settle(); });
+      void viewOf(project, commit).then((view) => {
+        found.set(commit, view);
+        settle();
+      });
     }
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [key]);
-  const generic = useMemo((): AboxViews => ({ releases: new Map(versions.split(" ").filter((each) => each !== "").map((commit) => [commit, GENERIC] as const)), current: GENERIC }), [versions]);
+  const generic = useMemo(
+    (): AboxViews => ({
+      releases: new Map(
+        versions
+          .split(" ")
+          .filter((each) => each !== "")
+          .map((commit) => [commit, GENERIC] as const),
+      ),
+      current: GENERIC,
+    }),
+    [versions],
+  );
   if (projectId === null) return generic;
   return loaded.key === key ? loaded.views : NO_VIEWS;
 }

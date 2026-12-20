@@ -1,7 +1,17 @@
 import type { ApiSchema } from "../apiSchema";
 import { enumMembers } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readNullableInteger, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readNullableInteger,
+  readObject,
+  readOneOf,
+  readString,
+  readStringRecord,
+} from "../http/jsonDecoding";
 import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from "./reviewDecoders";
 import { corpusReviewRequest } from "./corpusReviewRequest";
 
@@ -73,7 +83,12 @@ function readProvenance(value: unknown): ImportProvenance {
     environmentDigest: readNullableString(body, "environment_digest"),
     sourceFiles: readArray(body["source_files"], "source_files", (item) => {
       const file = readObject(item, "source file");
-      return { input: readString(file, "input"), path: readString(file, "path"), sha256: readString(file, "sha256"), sizeBytes: readInteger(file, "size_bytes") };
+      return {
+        input: readString(file, "input"),
+        path: readString(file, "path"),
+        sha256: readString(file, "sha256"),
+        sizeBytes: readInteger(file, "size_bytes"),
+      };
     }),
     importSha256: readString(body, "import_sha256"),
     mode: readOneOf(body, "mode", IMPORT_MODES),
@@ -115,25 +130,55 @@ export function readImportProposal(value: unknown): ImportProposal {
 const IMPORT_PAGE_SIZE = 50;
 
 /** The project's proposed corpus imports, newest first. */
-export function listImportProposals(projectId: string, state: ChangeSetState | null, signal?: AbortSignal): Promise<readonly ChangeSetSummary[]> {
+export function listImportProposals(
+  projectId: string,
+  state: ChangeSetState | null,
+  signal?: AbortSignal,
+): Promise<readonly ChangeSetSummary[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/corpus-change-sets`, { state, limit: IMPORT_PAGE_SIZE }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/corpus-change-sets`, {
+      state,
+      limit: IMPORT_PAGE_SIZE,
+    }),
     signal,
     decodeResponse: (body) => readArray(body, "corpus change sets", readChangeSetSummary),
   });
 }
 
-export function getImportProposal(changeSetId: string, signal?: AbortSignal, offset = 0, reviewedHead: string | null = null): Promise<ImportProposal> {
-  return requestJson({ method: "GET", path: withQuery(`/content/corpus-change-sets/${encodeURIComponent(changeSetId)}`, { offset, limit: IMPORT_PAGE_SIZE, reviewed_head: reviewedHead }), signal, decodeResponse: readImportProposal });
+export function getImportProposal(
+  changeSetId: string,
+  signal?: AbortSignal,
+  offset = 0,
+  reviewedHead: string | null = null,
+): Promise<ImportProposal> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/content/corpus-change-sets/${encodeURIComponent(changeSetId)}`, {
+      offset,
+      limit: IMPORT_PAGE_SIZE,
+      reviewed_head: reviewedHead,
+    }),
+    signal,
+    decodeResponse: readImportProposal,
+  });
 }
 
 /** Merge exactly the head the curator saw: the new corpus version. */
-export function mergeImportProposal(changeSetId: string, reviewedHead: string, reason: string, acknowledgement: string | null = null): Promise<ImportProposal> {
+export function mergeImportProposal(
+  changeSetId: string,
+  reviewedHead: string,
+  reason: string,
+  acknowledgement: string | null = null,
+): Promise<ImportProposal> {
   return corpusReviewRequest({
     method: "POST",
     path: `/content/corpus-change-sets/${encodeURIComponent(changeSetId)}/merge`,
-    body: jsonBody({ reviewed_head: reviewedHead, reason, impact_acknowledgement: acknowledgement === null ? null : { note: acknowledgement } } satisfies ApiSchema<"CorpusMergeBody">),
+    body: jsonBody({
+      reviewed_head: reviewedHead,
+      reason,
+      impact_acknowledgement: acknowledgement === null ? null : { note: acknowledgement },
+    } satisfies ApiSchema<"CorpusMergeBody">),
     decodeResponse: readImportProposal,
   });
 }
@@ -147,7 +192,6 @@ export function scrapImportProposal(changeSetId: string, reason: string): Promis
   });
 }
 
-
 export interface ChangeCounts {
   readonly added: number;
   readonly modified: number;
@@ -158,5 +202,11 @@ export interface ChangeCounts {
 
 export function readChangeCounts(value: unknown): ChangeCounts {
   const body = readObject(value, "change counts");
-  return { added: readInteger(body, "added"), modified: readInteger(body, "modified"), removed: readInteger(body, "removed"), unchanged: readInteger(body, "unchanged"), total: readInteger(body, "total") };
+  return {
+    added: readInteger(body, "added"),
+    modified: readInteger(body, "modified"),
+    removed: readInteger(body, "removed"),
+    unchanged: readInteger(body, "unchanged"),
+    total: readInteger(body, "total"),
+  };
 }

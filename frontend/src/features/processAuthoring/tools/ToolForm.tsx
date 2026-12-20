@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readItemFile } from "../../../api/content/itemsApi";
-import { readStarterToolFile, readToolFile, type ToolContent, type ToolFileReading } from "../../../api/content/authoring/toolFilesApi";
+import {
+  readStarterToolFile,
+  readToolFile,
+  type ToolContent,
+  type ToolFileReading,
+} from "../../../api/content/authoring/toolFilesApi";
 import { loadAfterTypingPause, type PausedLoadState } from "../../../shared/loading/afterTypingPause";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -38,9 +43,14 @@ export default function ToolForm({ projectId, base }: { projectId: string; base:
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
   // Keyed on the reference, not on `base`: a refresh of the same item keeps the draft (Sol R1 S5).
   const reference = base?.reference ?? null;
-  const load = useCallback((signal: AbortSignal) => (reference === null ? readStarterToolFile(projectId, target.itemId, signal) : readItemFile(reference, signal)), [projectId, reference, target]);
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      reference === null ? readStarterToolFile(projectId, target.itemId, signal) : readItemFile(reference, signal),
+    [projectId, reference, target],
+  );
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.toolPage.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("authoring.toolPage.loading")} onRetry={reload} />;
   return <ToolFileEditor projectId={projectId} base={base} target={target} initial={state.value} />;
 }
 
@@ -73,7 +83,15 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
     <div className="space-y-4">
       <div className="flex justify-end">
         {/* The file as written, read or not: an unreadable one is still what the person asks about. */}
-        <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "tool", name, base?.reference ?? null, tool ?? text, copyIn)); }}>
+        <AppButton
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            preparation.prepare(
+              askFromForm(projectId, here, "tool", name, base?.reference ?? null, tool ?? text, copyIn),
+            );
+          }}
+        >
           {t("authoring.tool.withAgent")}
         </AppButton>
       </div>
@@ -90,7 +108,9 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
       </Section>
       {reading.status === "failed" ? <LoadStatus state={reading} loadingLabel={t("authoring.check.checking")} /> : null}
       {lastTool === null ? (
-        <p className="app-help-text text-xs" aria-live="polite">{reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}</p>
+        <p className="app-help-text text-xs" aria-live="polite">
+          {reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}
+        </p>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           <ToolSave
@@ -100,7 +120,13 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
             target={target}
             tool={lastTool}
             starterName={starterName}
-            blockedBy={tool !== null ? null : reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}
+            blockedBy={
+              tool !== null
+                ? null
+                : reading.status === "loading"
+                  ? t("authoring.check.checking")
+                  : t("authoring.tool.blocked")
+            }
             connectSaver={connectSaver}
             onSaved={markSaved}
           />
@@ -126,11 +152,24 @@ interface ToolSaveProps {
 }
 
 /** The server's checks of the tool the file holds, and its save into a change set. */
-function ToolSave({ projectId, copyIn, base, target, tool, starterName, blockedBy, connectSaver, onSaved }: ToolSaveProps) {
+function ToolSave({
+  projectId,
+  copyIn,
+  base,
+  target,
+  tool,
+  starterName,
+  blockedBy,
+  connectSaver,
+  onSaved,
+}: ToolSaveProps) {
   const { t } = useTranslation();
   const project = useProjectName(projectId);
   const check = useDefinitionCheck(projectId, tool, base === null ? null : target.itemId);
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]], [projectId, target, tool]);
+  const commits = useCallback(
+    (): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]],
+    [projectId, target, tool],
+  );
   return (
     <>
       {/* The verdict is the last tool's: hidden while the current text isn't one (Sol R2-5). */}
@@ -138,7 +177,17 @@ function ToolSave({ projectId, copyIn, base, target, tool, starterName, blockedB
       <AddToChangeSet
         ref={connectSaver}
         projectId={projectId}
-        defaultTitle={copyIn !== null ? t("authoring.tool.copyTitle", { name: changeSetName(t, tool.name), project: copyIn }) : base !== null ? t("authoring.tool.editTitle", { name: changeSetName(t, tool.name) }) : project === undefined ? t("authoring.tool.addTitle", { name: changeSetName(t, tool.name) }) : tool.name === starterName ? t("authoring.tool.newInTitle", { project }) : t("authoring.tool.newNamedInTitle", { project, name: changeSetName(t, tool.name) })}
+        defaultTitle={
+          copyIn !== null
+            ? t("authoring.tool.copyTitle", { name: changeSetName(t, tool.name), project: copyIn })
+            : base !== null
+              ? t("authoring.tool.editTitle", { name: changeSetName(t, tool.name) })
+              : project === undefined
+                ? t("authoring.tool.addTitle", { name: changeSetName(t, tool.name) })
+                : tool.name === starterName
+                  ? t("authoring.tool.newInTitle", { project })
+                  : t("authoring.tool.newNamedInTitle", { project, name: changeSetName(t, tool.name) })
+        }
         {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
         commits={commits}
         blockedBy={blockedBy}
@@ -151,7 +200,19 @@ function ToolSave({ projectId, copyIn, base, target, tool, starterName, blockedB
 
 /** Module B's reading of the file as it stands, once typing pauses; a reading of an older text is never shown. */
 function useToolFileReading(projectId: string, text: string): LoadState<ToolFileReading> {
-  const [result, setResult] = useState<{ readonly text: string; readonly state: PausedLoadState<ToolFileReading> } | null>(null);
-  useEffect(() => loadAfterTypingPause((signal) => readToolFile(projectId, text, signal), (state) => { setResult({ text, state }); }), [projectId, text]);
+  const [result, setResult] = useState<{
+    readonly text: string;
+    readonly state: PausedLoadState<ToolFileReading>;
+  } | null>(null);
+  useEffect(
+    () =>
+      loadAfterTypingPause(
+        (signal) => readToolFile(projectId, text, signal),
+        (state) => {
+          setResult({ text, state });
+        },
+      ),
+    [projectId, text],
+  );
   return result?.text === text ? result.state : { status: "loading" };
 }

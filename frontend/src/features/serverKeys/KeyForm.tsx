@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import {
+  FORM_CARD_TIGHT_CLASS,
+  FORM_CONTROL_CLASS,
+  FORM_HELP_TEXT_CLASS,
+  FORM_SELECT_CLASS,
+} from "../../ui/styles/formStyles";
 import BudgetFields from "./BudgetFields";
 import { API_KINDS, addServerKey, budgetOf, type ApiKind } from "./serverKeysApi";
 import Field from "../../ui/forms/Field";
@@ -50,15 +55,40 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
       <p className="text-sm font-semibold">{t("serverKeys.addKey")}</p>
       <Field
         label={t("serverKeys.routeName")}
-        hint={<span aria-live="polite">{invalidName ? t("serverKeys.routeNameInvalid") : routeId === null ? t("serverKeys.routeNameHelp") : t("serverKeys.routeNameSavedAs", { routeId })}</span>}
+        hint={
+          <span aria-live="polite">
+            {invalidName
+              ? t("serverKeys.routeNameInvalid")
+              : routeId === null
+                ? t("serverKeys.routeNameHelp")
+                : t("serverKeys.routeNameSavedAs", { routeId })}
+          </span>
+        }
       >
         {(control) => (
-          <input {...control} className={FORM_CONTROL_CLASS} aria-required="true" aria-invalid={invalidName} placeholder="Anthropic Server" value={routeName} onChange={(event) => { setRouteName(event.target.value); }} />
+          <input
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            aria-required="true"
+            aria-invalid={invalidName}
+            placeholder="Anthropic Server"
+            value={routeName}
+            onChange={(event) => {
+              setRouteName(event.target.value);
+            }}
+          />
         )}
       </Field>
       <Field label={t("serverKeys.provider")}>
         {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={api} onChange={(event) => { setApi(event.target.value as ApiKind); }}>
+          <select
+            {...control}
+            className={FORM_SELECT_CLASS}
+            value={api}
+            onChange={(event) => {
+              setApi(event.target.value as ApiKind);
+            }}
+          >
             {API_KINDS.map((kind) => (
               <option key={kind} value={kind}>
                 {t(`serverKeys.api.${kind}`)}
@@ -71,13 +101,33 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
       {compatible ? (
         <Field label={t("serverKeys.baseUrl")}>
           {(control) => (
-            <input {...control} className={FORM_CONTROL_CLASS} type="url" required value={baseUrl} onChange={(event) => { setBaseUrl(event.target.value); }} />
+            <input
+              {...control}
+              className={FORM_CONTROL_CLASS}
+              type="url"
+              required
+              value={baseUrl}
+              onChange={(event) => {
+                setBaseUrl(event.target.value);
+              }}
+            />
           )}
         </Field>
       ) : null}
       <Field label={t("serverKeys.apiKey")}>
         {(control) => (
-          <input {...control} className={FORM_CONTROL_CLASS} type="password" required minLength={8} autoComplete="new-password" value={apiKey} onChange={(event) => { setApiKey(event.target.value); }} />
+          <input
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={apiKey}
+            onChange={(event) => {
+              setApiKey(event.target.value);
+            }}
+          />
         )}
       </Field>
       <BudgetFields value={budget} onChange={setBudget} />

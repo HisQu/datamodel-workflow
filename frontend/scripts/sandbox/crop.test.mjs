@@ -8,10 +8,12 @@ describe("literal sandbox panel bounds", () => {
   function pageFor(bounds = rectangle, visible = 1) {
     return {
       viewportSize: () => ({ width: 800, height: 600 }),
-      locator: () => ({ filter: ({ visible: onlyVisible }) => ({
-        count: async () => onlyVisible ? visible : visible + 1,
-        boundingBox: async () => bounds,
-      }) }),
+      locator: () => ({
+        filter: ({ visible: onlyVisible }) => ({
+          count: async () => (onlyVisible ? visible : visible + 1),
+          boundingBox: async () => bounds,
+        }),
+      }),
     };
   }
   it("returns the browser's measured rectangle despite a hidden duplicate", async () => {
@@ -21,9 +23,13 @@ describe("literal sandbox panel bounds", () => {
     await expect(panelBounds(pageFor(rectangle, count), ".panel")).rejects.toThrow(/exactly one visible/);
   });
   it.each([
-    null, { ...rectangle, x: -1 }, { ...rectangle, x: 790 },
-    { ...rectangle, y: 590 }, { ...rectangle, width: 0 },
-    { ...rectangle, height: -1 }, { ...rectangle, x: NaN },
+    null,
+    { ...rectangle, x: -1 },
+    { ...rectangle, x: 790 },
+    { ...rectangle, y: 590 },
+    { ...rectangle, width: 0 },
+    { ...rectangle, height: -1 },
+    { ...rectangle, x: NaN },
     { ...rectangle, width: Infinity },
   ])("refuses a missing, partial or invalid rectangle: %j", async (bounds) => {
     await expect(panelBounds(pageFor(bounds), ".panel")).rejects.toThrow(/fit within the viewport/);

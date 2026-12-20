@@ -1,7 +1,16 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson } from "../http/httpClient";
 import { MODEL_USES, type ModelUse } from "./authoring/stepCatalogueApi";
-import { isJsonObject, readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  isJsonObject,
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 
 /**
  * What the Workflow view's context map reads besides the definitions
@@ -47,7 +56,11 @@ export interface ToolRuntimeFacts {
   readonly modelUse: ModelUse;
   /** The embedding model it loads, as `id`; `null` without one. */
   readonly model: string | null;
-  readonly limits: { readonly timeoutSeconds: number; readonly memoryMegabytes: number; readonly outputMegabytes: number };
+  readonly limits: {
+    readonly timeoutSeconds: number;
+    readonly memoryMegabytes: number;
+    readonly outputMegabytes: number;
+  };
 }
 
 export function readToolRuntime(reference: string, signal?: AbortSignal): Promise<ToolRuntimeFacts> {

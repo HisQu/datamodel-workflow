@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateListing, CandidateView, FieldComparison } from "../../../api/content/curationApi";
-import { candidatesForTerm, decidedByPerson, distinctNames, initialDraft, percent, resolutionRequest, withTarget } from "./candidateModel";
+import {
+  candidatesForTerm,
+  decidedByPerson,
+  distinctNames,
+  initialDraft,
+  percent,
+  resolutionRequest,
+  withTarget,
+} from "./candidateModel";
 
 const EX = "http://example.invalid/fictional#";
 const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
@@ -10,7 +18,14 @@ function field(predicate: string, differs: boolean, defaultAction: FieldComparis
   return { predicate, termValues: [], targetValues: [], differs, defaultAction };
 }
 
-function view(id: string, target: string, total: number, state: "open" | "resolved", fields: readonly FieldComparison[], suggestsMerge = false): CandidateView {
+function view(
+  id: string,
+  target: string,
+  total: number,
+  state: "open" | "resolved",
+  fields: readonly FieldComparison[],
+  suggestsMerge = false,
+): CandidateView {
   return {
     candidate: {
       candidateId: id,
@@ -37,8 +52,17 @@ const OLD = view("c3", "Convent", 0.99, "resolved", []);
 
 describe("candidateModel", () => {
   it("lists a term's proposals open first, best first", () => {
-    const listing: CandidateListing = { head: "h", candidates: [PRIORY, OLD, MONASTERY], modules: [], bulkKeepThreshold: 0.5 };
-    expect(candidatesForTerm(listing, `${EX}Abbey`).map((entry) => entry.candidate.candidateId)).toEqual(["c1", "c2", "c3"]);
+    const listing: CandidateListing = {
+      head: "h",
+      candidates: [PRIORY, OLD, MONASTERY],
+      modules: [],
+      bulkKeepThreshold: 0.5,
+    };
+    expect(candidatesForTerm(listing, `${EX}Abbey`).map((entry) => entry.candidate.candidateId)).toEqual([
+      "c1",
+      "c2",
+      "c3",
+    ]);
     expect(candidatesForTerm(null, `${EX}Abbey`)).toEqual([]);
   });
 
@@ -56,7 +80,10 @@ describe("candidateModel", () => {
   });
 
   it("sends only what the chosen resolution uses", () => {
-    const merge = resolutionRequest({ ...initialDraft(MONASTERY), narrower: true, module: "m", reason: " same " }, "h1");
+    const merge = resolutionRequest(
+      { ...initialDraft(MONASTERY), narrower: true, module: "m", reason: " same " },
+      "h1",
+    );
     expect(merge).toEqual({
       expectedHead: "h1",
       kind: "merge_into",
@@ -85,13 +112,26 @@ describe("candidateModel", () => {
     expect(decidedByPerson(closed("dismissed", null))).toBe(false);
     expect(decidedByPerson(closed("superseded", null))).toBe(false);
     expect(decidedByPerson(PRIORY)).toBe(false);
-    expect(decidedByPerson({ ...OLD, candidate: { ...OLD.candidate, resolution: { actor: "u-ada" } as unknown as NonNullable<CandidateView["candidate"]["resolution"]> } })).toBe(true);
+    expect(
+      decidedByPerson({
+        ...OLD,
+        candidate: {
+          ...OLD.candidate,
+          resolution: { actor: "u-ada" } as unknown as NonNullable<CandidateView["candidate"]["resolution"]>,
+        },
+      }),
+    ).toBe(true);
   });
 
   // Spec: the orchestrator's image check, 1 Dec (#242 walk): "Monastery: Kept apart from Monastery" says not which is
   // which. Where term and target share a name, each is also named as the ontology viewer names it, unless that adds nothing.
   it("tells a term and its target apart where they share a name, and only there", () => {
-    expect(distinctNames({ iri: `${EX}FoundedMonastery`, name: "Monastery" }, { iri: `${EX}Monastery`, name: "Monastery" })).toEqual({ term: "Monastery (FoundedMonastery)", target: "Monastery" });
-    expect(distinctNames({ iri: `${EX}Abbas`, name: "Abt" }, { iri: `${EX}Abbot`, name: "Abbot" })).toEqual({ term: "Abt", target: "Abbot" });
+    expect(
+      distinctNames({ iri: `${EX}FoundedMonastery`, name: "Monastery" }, { iri: `${EX}Monastery`, name: "Monastery" }),
+    ).toEqual({ term: "Monastery (FoundedMonastery)", target: "Monastery" });
+    expect(distinctNames({ iri: `${EX}Abbas`, name: "Abt" }, { iri: `${EX}Abbot`, name: "Abbot" })).toEqual({
+      term: "Abt",
+      target: "Abbot",
+    });
   });
 });

@@ -1,5 +1,14 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readRecordedProblem, type RecordedProblem } from "../threads/recordedProblem";
 import { readFindingItem, type FindingItem } from "./conflictCheckDecoders";
 import { readStringList } from "./contentDecoders";
@@ -31,7 +40,13 @@ export interface FindingSplit {
 export interface ShapeViolations extends FindingSplit {
   readonly nonBlocking: FindingSplit;
 }
-export const NO_FINDINGS: FindingSplit = { introduced: [], preExisting: [], upstream: [], unlistedIntroduced: 0, uncomparedCheckIds: [] };
+export const NO_FINDINGS: FindingSplit = {
+  introduced: [],
+  preExisting: [],
+  upstream: [],
+  unlistedIntroduced: 0,
+  uncomparedCheckIds: [],
+};
 /** The server's R-3 verdict; the web never infers it from the listed findings. */
 /** An item the change keeps up to date that the merge would land out of date (ADR-0044). */
 export interface MaintainedBlock {
@@ -115,25 +130,38 @@ export function readListedFinding(value: unknown): ResultFinding {
 }
 function readCheckFinding(value: unknown): CheckFinding {
   const finding = readObject(value, "finding");
-  return { message: readString(finding, "message"), severity: readSeverity(finding), focus: readNullableString(finding, "focus"), rule: readNullableString(finding, "rule") };
+  return {
+    message: readString(finding, "message"),
+    severity: readSeverity(finding),
+    focus: readNullableString(finding, "focus"),
+    rule: readNullableString(finding, "rule"),
+  };
 }
 
 function readShapeViolation(value: unknown): ShapeViolation {
   const violation = readObject(value, "shape violation");
-  return { checkId: readString(violation, "check_id"), checkTitle: readNullableString(violation, "check_title"), finding: readCheckFinding(violation["finding"]) };
+  return {
+    checkId: readString(violation, "check_id"),
+    checkTitle: readNullableString(violation, "check_title"),
+    finding: readCheckFinding(violation["finding"]),
+  };
 }
 function readFindingSplit(shapes: JsonObject): FindingSplit {
   return {
     introduced: readArray(shapes["introduced"], "introduced findings", readShapeViolation),
     preExisting: readArray(shapes["pre_existing"], "pre-existing findings", readShapeViolation),
-    upstream: shapes["upstream"] === undefined ? [] : readArray(shapes["upstream"], "upstream findings", readShapeViolation),
+    upstream:
+      shapes["upstream"] === undefined ? [] : readArray(shapes["upstream"], "upstream findings", readShapeViolation),
     unlistedIntroduced: readInteger(shapes, "unlisted_introduced"),
     uncomparedCheckIds: readStringList(shapes, "uncompared_check_ids"),
   };
 }
 export function readShapeViolations(value: unknown): ShapeViolations {
   const shapes = readObject(value, "shape violations");
-  return { ...readFindingSplit(shapes), nonBlocking: readFindingSplit(readObject(shapes["non_blocking"], "non-blocking findings")) };
+  return {
+    ...readFindingSplit(shapes),
+    nonBlocking: readFindingSplit(readObject(shapes["non_blocking"], "non-blocking findings")),
+  };
 }
 const MAINTAINED_FIXES = ["rebuild", "update_from_main", "change_declaration"] as const;
 const VIEW_TERM_ROLES = ["class", "property"] as const;
@@ -146,18 +174,30 @@ export function readDocumentViewBlock(value: unknown): DocumentViewBlock {
 function readDocumentViewUpdate(value: unknown): DocumentViewUpdate | null {
   if (value === undefined || value === null) return null;
   const update = readObject(value, "document view update");
-  return { itemId: readString(update, "item_id"), basedOn: readString(update, "based_on"), content: readObject(update["content"], "view definition") as ApiSchema<"ItemContent"> };
+  return {
+    itemId: readString(update, "item_id"),
+    basedOn: readString(update, "based_on"),
+    content: readObject(update["content"], "view definition") as ApiSchema<"ItemContent">,
+  };
 }
 
 function readMaintainedBlock(value: unknown): MaintainedBlock {
   const block = readObject(value, "maintained item block");
   return {
-    itemId: readString(block, "item_id"), name: readNullableString(block, "name"),
-    fix: readOneOf(block, "fix", MAINTAINED_FIXES), problem: readNullableString(block, "problem"),
+    itemId: readString(block, "item_id"),
+    name: readNullableString(block, "name"),
+    fix: readOneOf(block, "fix", MAINTAINED_FIXES),
+    problem: readNullableString(block, "problem"),
   };
 }
 
-const REBUILD_STATES = enumMembers<ApiSchema<"RebuildState">>({ running: true, waiting_for_host: true, committed: true, failed: true, superseded: true });
+const REBUILD_STATES = enumMembers<ApiSchema<"RebuildState">>({
+  running: true,
+  waiting_for_host: true,
+  committed: true,
+  failed: true,
+  superseded: true,
+});
 function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
   if (value === undefined || value === null) return null;
   const rebuild = readObject(value, "maintained rebuild");
@@ -170,19 +210,34 @@ function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
 
 function readContradictingItem(value: unknown): ContradictingItem {
   const entry = readObject(value, "contradicting item");
-  return { item: readFindingItem(entry["item"]), findings: readArray(entry["findings"], "contradictions", readCheckFinding), retirable: readBoolean(entry, "retirable") };
+  return {
+    item: readFindingItem(entry["item"]),
+    findings: readArray(entry["findings"], "contradictions", readCheckFinding),
+    retirable: readBoolean(entry, "retirable"),
+  };
 }
 
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
-    blocked: readBoolean(blocks, "blocked"), unchecked: readBoolean(blocks, "unchecked"), inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
-    contradictingItems: blocks["contradicting_items"] === undefined ? [] : readArray(blocks["contradicting_items"], "contradicting items", readContradictingItem),
+    blocked: readBoolean(blocks, "blocked"),
+    unchecked: readBoolean(blocks, "unchecked"),
+    inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
+    contradictingItems:
+      blocks["contradicting_items"] === undefined
+        ? []
+        : readArray(blocks["contradicting_items"], "contradicting items", readContradictingItem),
     shapeViolations: readShapeViolations(blocks["shape_violations"]),
-    maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
+    maintainedItems:
+      blocks["maintained_items"] === undefined
+        ? []
+        : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
     maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
     maintainedRebuild: readMaintainedRebuild(blocks["maintained_rebuild"]),
-    documentView: blocks["document_view"] === undefined ? [] : readArray(blocks["document_view"], "document view blocks", readDocumentViewBlock),
+    documentView:
+      blocks["document_view"] === undefined
+        ? []
+        : readArray(blocks["document_view"], "document view blocks", readDocumentViewBlock),
     documentViewUpdate: readDocumentViewUpdate(blocks["document_view_update"]),
   };
 }

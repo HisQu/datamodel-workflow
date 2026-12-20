@@ -14,7 +14,17 @@ export interface EntityLookup {
 }
 
 /** A term's name and IRI, with an optional badge beside the name and lines below. */
-export function EntityHeader({ name, iri, badge, children }: { name: string; iri: string; badge?: ReactNode; children?: ReactNode }) {
+export function EntityHeader({
+  name,
+  iri,
+  badge,
+  children,
+}: {
+  name: string;
+  iri: string;
+  badge?: ReactNode;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
     <header className="space-y-1">
@@ -31,7 +41,15 @@ export function EntityHeader({ name, iri, badge, children }: { name: string; iri
   );
 }
 
-export function DetailSection({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+export function DetailSection({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="app-divider-top pt-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -71,7 +89,15 @@ export function EntityChip({ iri, lookup }: { iri: string; lookup: EntityLookup 
   );
 }
 
-export function EntityChipList({ values, lookup, emptyText }: { values: readonly string[]; lookup: EntityLookup; emptyText: string }) {
+export function EntityChipList({
+  values,
+  lookup,
+  emptyText,
+}: {
+  values: readonly string[];
+  lookup: EntityLookup;
+  emptyText: string;
+}) {
   if (values.length === 0) {
     return <p className="app-text-muted text-sm">{emptyText}</p>;
   }

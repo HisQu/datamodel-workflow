@@ -6,11 +6,24 @@ import { edgeRoutes } from "../model/edgeRoutes";
 import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { workflowGraph } from "../model/workflowGraph";
-import { canvasSize, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, fitsAt, pageCanvasHeight } from "./graphViewport";
+import {
+  canvasSize,
+  graphBounds,
+  GRAPH_VIEWPORT,
+  keepInView,
+  openingViewport,
+  fitsAt,
+  pageCanvasHeight,
+} from "./graphViewport";
 
 describe("graphBounds", () => {
   it("is the box around all boxes, and null without any", () => {
-    expect(graphBounds([{ x: 10, y: 20, width: 100, height: 50 }, { x: -40, y: 90, width: 20, height: 30 }])).toEqual({ x: -40, y: 20, width: 150, height: 100 });
+    expect(
+      graphBounds([
+        { x: 10, y: 20, width: 100, height: 50 },
+        { x: -40, y: 90, width: 20, height: 30 },
+      ]),
+    ).toEqual({ x: -40, y: 20, width: 150, height: 100 });
     expect(graphBounds([])).toBeNull();
   });
 });
@@ -62,13 +75,21 @@ function drawnBounds(workflow: WorkflowDefinition) {
   const boxes = layoutWorkflowGraph(graph, (node) => sizes.get(node.id) ?? { width: 0, height: 0 });
   const routes = edgeRoutes(graph, boxes, (node) => sizes.get(node.id) ?? { anchors: new Map(), thenY: THEN_Y });
   const cardBoxes = graph.nodes.flatMap((node) => boxes.get(node.id) ?? []);
-  return { graph, sizes, cards: graphBounds(cardBoxes), drawn: graphBounds([...cardBoxes, ...[...routes.values()].map((route) => route.extent)]) };
+  return {
+    graph,
+    sizes,
+    cards: graphBounds(cardBoxes),
+    drawn: graphBounds([...cardBoxes, ...[...routes.values()].map((route) => route.extent)]),
+  };
 }
 
 describe("canvasSize", () => {
   it("is the cards' height at their opening zoom plus padding, at least the minimum", () => {
     const cards = { x: 0, y: 0, width: 1400, height: 400 };
-    expect(canvasSize("content", cards, cards, 900, 700)).toEqual({ height: 400 * readableZoom + 2 * padding, maxHeight: GRAPH_VIEWPORT.maxHeight });
+    expect(canvasSize("content", cards, cards, 900, 700)).toEqual({
+      height: 400 * readableZoom + 2 * padding,
+      maxHeight: GRAPH_VIEWPORT.maxHeight,
+    });
     const flat = { x: 0, y: 0, width: 1400, height: 40 };
     expect(canvasSize("content", flat, flat, 900, 700).height).toBe(minHeight);
     expect(canvasSize("content", null, null, 900, 700).height).toBe(minHeight);
@@ -78,7 +99,8 @@ describe("canvasSize", () => {
   it("fits the demo pipeline with its inputs closed without empty canvas", () => {
     const { graph, sizes, cards, drawn } = drawnBounds(fixtureWorkflow(ANNOTATE_AND_MODEL));
     const { height } = canvasSize("content", cards, drawn, 1100, 800);
-    const tallest = (band: string) => Math.max(...graph.nodes.filter((node) => node.band === band).map((node) => sizes.get(node.id)?.height ?? 0));
+    const tallest = (band: string) =>
+      Math.max(...graph.nodes.filter((node) => node.band === band).map((node) => sizes.get(node.id)?.height ?? 0));
     const lanes = (drawn?.y ?? 0) + (drawn?.height ?? 0) - ((cards?.y ?? 0) + (cards?.height ?? 0));
     expect(height).toBeLessThan(tallest("input") + tallest("main") + GRAPH_LAYOUT.bandGap + lanes + 2 * padding + 1);
   });
@@ -106,11 +128,19 @@ describe("keepInView", () => {
   const canvas = { width: 1000, height: 600 };
 
   it("moves just enough, at the same zoom, to show a box that grew past the edge", () => {
-    expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 800, y: 100, width: 380, height: 300 }, canvas)).toEqual({ x: 1000 - padding - 1180, y: 0, zoom: 1 });
+    expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 800, y: 100, width: 380, height: 300 }, canvas)).toEqual({
+      x: 1000 - padding - 1180,
+      y: 0,
+      zoom: 1,
+    });
     // leaves the viewport alone when the box is in view.
     expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 300, height: 200 }, canvas)).toBeNull();
     // shows the top left of a box bigger than the canvas.
-    expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 2000, height: 1000 }, canvas)).toEqual({ x: padding - 100, y: padding - 100, zoom: 1 });
+    expect(keepInView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, width: 2000, height: 1000 }, canvas)).toEqual({
+      x: padding - 100,
+      y: padding - 100,
+      zoom: 1,
+    });
   });
 });
 

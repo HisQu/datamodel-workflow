@@ -140,7 +140,8 @@ export interface ReleaseIntent extends IntentBase {
   readonly kind: "release";
 }
 
-export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | ForkIntent | MemoryIntent | ReleaseIntent;
+export type ThreadIntent =
+  RunIntent | AuthorIntent | EditIntent | ImportIntent | ForkIntent | MemoryIntent | ReleaseIntent;
 
 export type ThreadIntentKind = ThreadIntent["kind"];
 

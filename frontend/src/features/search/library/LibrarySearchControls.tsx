@@ -22,7 +22,13 @@ export default function LibrarySearchControls({ search, label, combobox }: Libra
   const offersTypes = search.contentTypes.length > 0;
   return (
     <div className="space-y-2">
-      <SearchQueryField query={search.query} onQueryChange={search.setQuery} fuzzy="available" label={label} combobox={combobox} />
+      <SearchQueryField
+        query={search.query}
+        onQueryChange={search.setQuery}
+        fuzzy="available"
+        label={label}
+        combobox={combobox}
+      />
       {offersKinds || offersTypes ? (
         <Field label={t("search.library.filter")} layout="inline" className="text-xs">
           {(control) => (
@@ -30,17 +36,27 @@ export default function LibrarySearchControls({ search, label, combobox }: Libra
               {...control}
               className={classNames(FORM_SELECT_CLASS, "w-auto text-xs")}
               value={filterValue(search.filter)}
-              onChange={(event) => { search.setFilter(parseFilter(event.target.value)); }}
+              onChange={(event) => {
+                search.setFilter(parseFilter(event.target.value));
+              }}
             >
               <option value="">{t("search.library.everything")}</option>
               {offersKinds ? (
                 <optgroup label={t("search.library.kinds")}>
-                  {search.kinds.map((kind) => <option key={kind} value={`kind:${kind}`}>{itemKindText(kind, t)}</option>)}
+                  {search.kinds.map((kind) => (
+                    <option key={kind} value={`kind:${kind}`}>
+                      {itemKindText(kind, t)}
+                    </option>
+                  ))}
                 </optgroup>
               ) : null}
               {offersTypes ? (
                 <optgroup label={t("search.library.artifactTypes")}>
-                  {search.contentTypes.map((contentType) => <option key={contentType} value={`type:${contentType}`}>{contentType}</option>)}
+                  {search.contentTypes.map((contentType) => (
+                    <option key={contentType} value={`type:${contentType}`}>
+                      {contentType}
+                    </option>
+                  ))}
                 </optgroup>
               ) : null}
             </select>

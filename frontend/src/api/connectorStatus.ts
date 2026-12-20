@@ -1,5 +1,14 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "./http/jsonDecoding";
 
 /**
  * A connector's presence and its latest capability report (`ConnectorStatusBody`;
@@ -13,7 +22,12 @@ export type ApiKind = ApiSchema<"ApiKind">;
 export type ProviderRouteState = ApiSchema<"ProviderRouteState">;
 export type FactSource = ApiSchema<"FactSource">;
 
-const AGENT_STATUSES = enumMembers<AgentStatus>({ ready: true, not_installed: true, not_logged_in: true, failed: true });
+const AGENT_STATUSES = enumMembers<AgentStatus>({
+  ready: true,
+  not_installed: true,
+  not_logged_in: true,
+  failed: true,
+});
 const API_ROUTE_STATUSES = enumMembers<ApiRouteStatus>({ ready: true, failed: true });
 const API_KINDS = enumMembers<ApiKind>({ openai: true, anthropic: true, gemini: true, openai_compatible: true });
 const PROVIDER_ROUTE_STATES = enumMembers<ProviderRouteState>({
@@ -23,7 +37,12 @@ const PROVIDER_ROUTE_STATES = enumMembers<ProviderRouteState>({
   rate_limited: true,
   unavailable: true,
 });
-export const FACT_SOURCES = enumMembers<FactSource>({ reported: true, probed: true, observed: true, override_host: true });
+export const FACT_SOURCES = enumMembers<FactSource>({
+  reported: true,
+  probed: true,
+  observed: true,
+  override_host: true,
+});
 export type ItemToolsWorkspace = ApiSchema<"ItemToolsWorkspace">;
 const ITEM_TOOLS_WORKSPACE = enumMembers<ItemToolsWorkspace>({ none: true, read: true, read_write: true });
 
@@ -78,7 +97,13 @@ export interface ReportedAgent {
 
 export type AccountChangeFailure = ApiSchema<"AccountChangeFailure">;
 
-const ACCOUNT_CHANGE_FAILURES = enumMembers<AccountChangeFailure>({ sign_out_unsupported: true, sign_out_failed: true, sign_in_unsupported: true, sign_in_timed_out: true, sign_in_failed: true });
+const ACCOUNT_CHANGE_FAILURES = enumMembers<AccountChangeFailure>({
+  sign_out_unsupported: true,
+  sign_out_failed: true,
+  sign_in_unsupported: true,
+  sign_in_timed_out: true,
+  sign_in_failed: true,
+});
 
 /** An agent's program as its PC reports it: release versions only, never a path. */
 export interface ReportedProgram {
@@ -158,7 +183,14 @@ export interface ConnectorStatus {
 /** The connector's agents-at-once setting: a number of agents, or no limit. */
 export type AgentsAtOnce = number | "unlimited";
 
-export const ROUTE_UNAVAILABILITIES = enumMembers<RouteUnavailability>({ not_installed: true, not_logged_in: true, failed: true, no_key: true, blocked: true, model_unavailable: true });
+export const ROUTE_UNAVAILABILITIES = enumMembers<RouteUnavailability>({
+  not_installed: true,
+  not_logged_in: true,
+  failed: true,
+  no_key: true,
+  blocked: true,
+  model_unavailable: true,
+});
 
 export function routeKey(routeKind: "agent" | "api_key", routeId: string): string {
   return `${routeKind}:${routeId}`;
@@ -171,7 +203,10 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
     readArray(status["route_availability"], "route availability", (item) => {
       const route = readObject(item, "route availability");
       const because = route["unavailable_because"];
-      return [routeKey(readOneOf(route, "route_kind", ["agent", "api_key"] as const), readString(route, "route_id")), because === null ? null : readOneOf(route, "unavailable_because", ROUTE_UNAVAILABILITIES)] as const;
+      return [
+        routeKey(readOneOf(route, "route_kind", ["agent", "api_key"] as const), readString(route, "route_id")),
+        because === null ? null : readOneOf(route, "unavailable_because", ROUTE_UNAVAILABILITIES),
+      ] as const;
     }),
   );
   return {
@@ -179,18 +214,32 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
     lastSeenAt: readNullableString(status, "last_seen_at"),
     reportReceivedAt: readNullableString(status, "report_received_at"),
     runningVersion: reported === null ? null : readString(reported, "connector_version"),
-    agents: reported === null ? [] : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"), availability)),
+    agents:
+      reported === null
+        ? []
+        : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"), availability)),
     apiRoutes:
-      reported === null ? [] : readArray(reported["api_routes"], "API routes", (item) => decodeApiRoute(readObject(item, "API route"), availability)),
+      reported === null
+        ? []
+        : readArray(reported["api_routes"], "API routes", (item) =>
+            decodeApiRoute(readObject(item, "API route"), availability),
+          ),
     permissionProfiles:
       reported === null
         ? []
-        : readArray(reported["permission_profiles"], "permission profiles", (item) => decodeProfile(readObject(item, "profile"))),
+        : readArray(reported["permission_profiles"], "permission profiles", (item) =>
+            decodeProfile(readObject(item, "profile")),
+          ),
     factSources: reported === null ? {} : countFactSources(reported["facts"]),
     gta: reported === null ? null : decodeGta(reported["gta"]),
     approvalPageUrl: reported === null ? null : decodeApprovalPage(reported["approval_page"]),
     // The report's `maximum_concurrent_turns` is the setting; `null` there is no limit.
-    agentsAtOnce: reported === null ? null : reported["maximum_concurrent_turns"] === null ? "unlimited" : readInteger(reported, "maximum_concurrent_turns"),
+    agentsAtOnce:
+      reported === null
+        ? null
+        : reported["maximum_concurrent_turns"] === null
+          ? "unlimited"
+          : readInteger(reported, "maximum_concurrent_turns"),
   };
 }
 
@@ -206,7 +255,10 @@ function decodeProfile(profile: JsonObject): ReportedProfile {
   return {
     name: readString(profile, "name"),
     hasWorkspace: readBoolean(profile, "has_workspace"),
-    itemToolsWorkspace: profile["item_tools_workspace"] === undefined ? "none" : readOneOf(profile, "item_tools_workspace", ITEM_TOOLS_WORKSPACE),
+    itemToolsWorkspace:
+      profile["item_tools_workspace"] === undefined
+        ? "none"
+        : readOneOf(profile, "item_tools_workspace", ITEM_TOOLS_WORKSPACE),
   };
 }
 
@@ -214,7 +266,10 @@ function countFactSources(facts: unknown): Readonly<Record<string, FactSourceCou
   const counts: Record<string, Partial<Record<FactSource, number>>> = {};
   for (const fact of readArray(facts ?? [], "facts", (item) => readObject(item, "fact"))) {
     const subject = readObject(fact["subject"], "fact subject");
-    const key = routeKey(readOneOf(subject, "route_kind", ["agent", "api_key"] as const), readString(subject, "route_id"));
+    const key = routeKey(
+      readOneOf(subject, "route_kind", ["agent", "api_key"] as const),
+      readString(subject, "route_id"),
+    );
     const source = readOneOf(fact, "source", FACT_SOURCES);
     const route = (counts[key] ??= {});
     route[source] = (route[source] ?? 0) + 1;
@@ -238,17 +293,24 @@ function decodeAgent(agent: JsonObject, availability: ReadonlyMap<string, RouteU
     unavailableBecause: availability.get(routeKey("agent", agentId)) ?? null,
     title: described === null ? null : (readNullableString(described, "title") ?? readString(described, "name")),
     models: readModels(agent),
-    modelsObservedAt: agent["models_observed_at"] === undefined ? null : readNullableString(agent, "models_observed_at"),
+    modelsObservedAt:
+      agent["models_observed_at"] === undefined ? null : readNullableString(agent, "models_observed_at"),
     defaultModelId: agent["default_model_id"] === undefined ? null : readNullableString(agent, "default_model_id"),
     reasoningEfforts: readArray(agent["reasoning_efforts"] ?? [], "reasoning efforts", (item) => {
       const effort = readObject(item, "reasoning effort");
       return { effortId: readString(effort, "effort_id"), displayName: readString(effort, "display_name") };
     }),
     catalogue: decodeCatalogue(agent["model_catalogue"]),
-    problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
+    problem:
+      agent["problem"] === undefined || agent["problem"] === null
+        ? null
+        : readString(readObject(agent["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(agent),
     program: decodeProgram(agent["program"]),
-    accountChangeFailed: agent["account_change_failed"] === undefined || agent["account_change_failed"] === null ? null : readOneOf(agent, "account_change_failed", ACCOUNT_CHANGE_FAILURES),
+    accountChangeFailed:
+      agent["account_change_failed"] === undefined || agent["account_change_failed"] === null
+        ? null
+        : readOneOf(agent, "account_change_failed", ACCOUNT_CHANGE_FAILURES),
   };
 }
 
@@ -271,11 +333,15 @@ function decodeCatalogue(catalogue: unknown): ReportedCatalogue | null {
     reported: readInteger(read, "facts_reported"),
     invalid: readInteger(read, "facts_invalid"),
     overBudget: readInteger(read, "facts_over_budget"),
-    cause: read["cause"] === undefined || read["cause"] === null ? null : readOneOf(read, "cause", CATALOGUE_FAILURE_CAUSES),
+    cause:
+      read["cause"] === undefined || read["cause"] === null ? null : readOneOf(read, "cause", CATALOGUE_FAILURE_CAUSES),
   };
 }
 
-function decodeApiRoute(route: JsonObject, availability: ReadonlyMap<string, RouteUnavailability | null>): ReportedApiRoute {
+function decodeApiRoute(
+  route: JsonObject,
+  availability: ReadonlyMap<string, RouteUnavailability | null>,
+): ReportedApiRoute {
   return {
     routeId: readString(route, "route_id"),
     status: readOneOf(route, "status", API_ROUTE_STATUSES),
@@ -285,7 +351,10 @@ function decodeApiRoute(route: JsonObject, availability: ReadonlyMap<string, Rou
     api: route["api"] === undefined || route["api"] === null ? null : readOneOf(route, "api", API_KINDS),
     providerState: decodeProviderState(route["provider_status"]),
     unavailableBecause: availability.get(routeKey("api_key", readString(route, "route_id"))) ?? null,
-    problem: route["problem"] === undefined || route["problem"] === null ? null : readString(readObject(route["problem"], "problem"), "detail"),
+    problem:
+      route["problem"] === undefined || route["problem"] === null
+        ? null
+        : readString(readObject(route["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(route),
   };
 }

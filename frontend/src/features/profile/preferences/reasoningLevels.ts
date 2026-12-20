@@ -22,8 +22,12 @@ export function agentLevelsOf(connectors: readonly ListedConnector[]): AgentLeve
   const byAgent = new Map<string, { title: string; efforts: Map<string, OfferedEffort> }>();
   for (const agent of connectors.flatMap((connector) => connector.status.agents)) {
     if (agent.reasoningEfforts.length === 0) continue;
-    const entry = byAgent.get(agent.agentId) ?? { title: agent.title ?? agent.agentId, efforts: new Map<string, OfferedEffort>() };
-    for (const effort of agent.reasoningEfforts) if (!entry.efforts.has(effort.effortId)) entry.efforts.set(effort.effortId, effort);
+    const entry = byAgent.get(agent.agentId) ?? {
+      title: agent.title ?? agent.agentId,
+      efforts: new Map<string, OfferedEffort>(),
+    };
+    for (const effort of agent.reasoningEfforts)
+      if (!entry.efforts.has(effort.effortId)) entry.efforts.set(effort.effortId, effort);
     byAgent.set(agent.agentId, entry);
   }
   return [...byAgent].map(([agentId, { title, efforts }]) => ({ agentId, title, efforts: [...efforts.values()] }));
@@ -36,10 +40,20 @@ export const STANDARD_LEVEL = "";
  * One agent's level choice: "Standard", named by the level beneath it where the agent offers
  * that one, then each level it offers; a `chosen` level no PC offers now stays, by its ID.
  */
-export function levelChoices(agent: AgentLevels, beneath: string | undefined, chosen: string | undefined, t: TFunction): CardOption<string>[] {
+export function levelChoices(
+  agent: AgentLevels,
+  beneath: string | undefined,
+  chosen: string | undefined,
+  t: TFunction,
+): CardOption<string>[] {
   const offered = (effortId: string | undefined) => agent.efforts.find((effort) => effort.effortId === effortId);
   const below = offered(beneath);
-  const standard = below === undefined ? t("threads.llm.default") : t("threads.llm.defaultLevel", { level: below.displayName });
+  const standard =
+    below === undefined ? t("threads.llm.default") : t("threads.llm.defaultLevel", { level: below.displayName });
   const kept = chosen !== undefined && offered(chosen) === undefined ? [{ value: chosen, label: chosen }] : [];
-  return [{ value: STANDARD_LEVEL, label: standard }, ...agent.efforts.map((effort) => ({ value: effort.effortId, label: effort.displayName })), ...kept];
+  return [
+    { value: STANDARD_LEVEL, label: standard },
+    ...agent.efforts.map((effort) => ({ value: effort.effortId, label: effort.displayName })),
+    ...kept,
+  ];
 }

@@ -28,7 +28,10 @@ export function withAnnotation(set: AnnotationSet, added: NewAnnotation): Annota
 
 /** The set with annotation `index` under another label; its span and note stay. */
 export function withLabel(set: AnnotationSet, index: number, label: string): AnnotationSet {
-  return { ...set, annotations: set.annotations.map((annotation, at) => (at === index ? { ...annotation, label } : annotation)) };
+  return {
+    ...set,
+    annotations: set.annotations.map((annotation, at) => (at === index ? { ...annotation, label } : annotation)),
+  };
 }
 
 export function withoutAnnotation(set: AnnotationSet, index: number): AnnotationSet {

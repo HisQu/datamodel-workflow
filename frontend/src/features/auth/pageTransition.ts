@@ -15,14 +15,14 @@ export const triggerPageTransition = (direction: PageTransitionDirection) => {
         direction,
         nonce: Date.now(),
       },
-    })
+    }),
   );
 };
 
 export const navigateWithPageTransition = (
   navigate: (to: string) => void,
   to: string,
-  direction: PageTransitionDirection
+  direction: PageTransitionDirection,
 ) => {
   triggerPageTransition(direction);
   window.requestAnimationFrame(() => {

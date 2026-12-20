@@ -5,19 +5,32 @@ import { runsOfWorkflow, shownRunsOfWorkflow } from "./workflowRuns";
 
 const ITEM = "01a15806-0000-7000-8000-000000000001";
 const OTHER = "01a15806-0000-7000-8000-000000000002";
-const run = (threadId: string, workflow: { reference: string; active: boolean } | null, lastEntryAt = "2026-10-01T09:00:00Z"): ThreadSummary => ({
+const run = (
+  threadId: string,
+  workflow: { reference: string; active: boolean } | null,
+  lastEntryAt = "2026-10-01T09:00:00Z",
+): ThreadSummary => ({
   threadId,
   projectId: "fictional-project",
   title: `Fictional ${threadId}`,
   parent: null,
   state: "live",
   host: "ada",
-  createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
+  createdAt: "2026-10-01T09:00:00Z",
+  latestTurnRequestedAt: null,
+  latestTurnFinishedAt: null,
+  latestPersonWrittenAt: null,
   lastEntryNumber: 3,
   lastEntryAt,
   attachedConnector: null,
-  projection: { revision: 1, through_entry: 1, display_status: "done", ...(workflow === null ? {} : { workflow: { ...workflow, completed: false } }) },
-  canSettle: true, canSnooze: true,
+  projection: {
+    revision: 1,
+    through_entry: 1,
+    display_status: "done",
+    ...(workflow === null ? {} : { workflow: { ...workflow, completed: false } }),
+  },
+  canSettle: true,
+  canSnooze: true,
   subject: null,
 });
 
@@ -31,7 +44,10 @@ it("finds the Runs that follow any version of a Workflow now", () => {
     run("other", { reference: `${OTHER}@${"a".repeat(40)}`, active: true }),
     run("older-version", { reference: `${ITEM}@${"a".repeat(40)}`, active: true }),
   ];
-  expect(runsOfWorkflow(runs, `${ITEM}@${"a".repeat(40)}`).map((found) => found.threadId)).toEqual(["newer-version", "older-version"]);
+  expect(runsOfWorkflow(runs, `${ITEM}@${"a".repeat(40)}`).map((found) => found.threadId)).toEqual([
+    "newer-version",
+    "older-version",
+  ]);
 });
 
 // Spec: #192: filtered by a Workflow, the sidebar lists that Workflow's Runs as the server reads them, beyond the
@@ -53,8 +69,14 @@ it("lists a Workflow's Runs as read, kept current by the followed list", () => {
       run("other", { reference: `${OTHER}@${"a".repeat(40)}`, active: true }, "2026-10-04T09:00:00Z"),
     ],
   };
-  expect(shownRunsOfWorkflow(read, followed, version, 3)?.map((shown) => shown.threadId)).toEqual(["just-started", "old"]);
-  expect(shownRunsOfWorkflow(read, undefined, version, 3)?.map((shown) => shown.threadId)).toEqual(["switches-away", "old"]);
+  expect(shownRunsOfWorkflow(read, followed, version, 3)?.map((shown) => shown.threadId)).toEqual([
+    "just-started",
+    "old",
+  ]);
+  expect(shownRunsOfWorkflow(read, undefined, version, 3)?.map((shown) => shown.threadId)).toEqual([
+    "switches-away",
+    "old",
+  ]);
   expect(shownRunsOfWorkflow(null, followed, version, 3)).toBeNull();
 });
 
@@ -62,9 +84,20 @@ it("lists a Workflow's Runs as read, kept current by the followed list", () => {
 // erased or left: it goes; while the followed list holds all the project's Runs, every Run it lacks went.
 it("drops a read Run the followed list dropped within the time it covers", () => {
   const version = `${ITEM}@${"a".repeat(40)}`;
-  const read = [run("erased", { reference: version, active: true }, "2026-10-03T09:00:00Z"), run("old", { reference: version, active: true }, "2026-09-01T09:00:00Z")];
-  const threads = [run("newest", { reference: version, active: true }, "2026-10-05T09:00:00Z"), run("other", null, "2026-10-01T09:00:00Z")];
-  const followed: ProjectThreadList = { projectId: "fictional-project", delivery: "following", placementsChanged: 0, threads };
+  const read = [
+    run("erased", { reference: version, active: true }, "2026-10-03T09:00:00Z"),
+    run("old", { reference: version, active: true }, "2026-09-01T09:00:00Z"),
+  ];
+  const threads = [
+    run("newest", { reference: version, active: true }, "2026-10-05T09:00:00Z"),
+    run("other", null, "2026-10-01T09:00:00Z"),
+  ];
+  const followed: ProjectThreadList = {
+    projectId: "fictional-project",
+    delivery: "following",
+    placementsChanged: 0,
+    threads,
+  };
   expect(shownRunsOfWorkflow(read, followed, version, 2)?.map((shown) => shown.threadId)).toEqual(["newest", "old"]);
   expect(shownRunsOfWorkflow(read, followed, version, 3)?.map((shown) => shown.threadId)).toEqual(["newest"]);
 });

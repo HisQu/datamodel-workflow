@@ -9,9 +9,23 @@ import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
 import { TermDetailsView } from "./TermDetailCard";
 
-vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
+vi.mock("../../../shell/workspace", async (original) => ({
+  ...(await original()),
+  useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }),
+}));
 
-const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null, release: null, upstream: null, missingImports: [], header: null };
+const OWN: OntologyModule = {
+  reference: "own@1",
+  itemId: "own",
+  name: "Fictional draft",
+  graph: "model",
+  core: false,
+  library: null,
+  release: null,
+  upstream: null,
+  missingImports: [],
+  header: null,
+};
 const BASIS: OntologyModule = {
   reference: "basis@1",
   itemId: "basis",
@@ -27,9 +41,28 @@ const BASIS: OntologyModule = {
 
 const details = (declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): TermDetails => ({
   version: "content@1",
-  term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definitions: [], parents: [], domain: [], range: [], module: declaredIn[0] ?? "", deprecated: false, replacedBy: [] },
+  term: {
+    iri: "https://example.invalid/fictional#Letter",
+    kind: "class",
+    labels: [{ text: "Letter", language: "en" }],
+    definitions: [],
+    parents: [],
+    domain: [],
+    range: [],
+    module: declaredIn[0] ?? "",
+    deprecated: false,
+    replacedBy: [],
+  },
   declaredIn,
-  labels: [{ predicate: "http://www.w3.org/2000/01/rdf-schema#label", text: "Letter", language: "en", datatype: null, modules: labelIn }],
+  labels: [
+    {
+      predicate: "http://www.w3.org/2000/01/rdf-schema#label",
+      text: "Letter",
+      language: "en",
+      datatype: null,
+      modules: labelIn,
+    },
+  ],
   definitions: [],
   children: [],
   restrictions: [],
@@ -42,7 +75,10 @@ const projects = {
   selectedProjectId: "fictional",
   selectedProject: {
     status: "loaded",
-    value: { project: { projectId: "fictional", name: "Fictional", installationOwned: false, basis: null }, decisions: allowing(["propose_change"], "fictional") },
+    value: {
+      project: { projectId: "fictional", name: "Fictional", installationOwned: false, basis: null },
+      decisions: allowing(["propose_change"], "fictional"),
+    },
   },
   mayChoose: () => true,
   reloadProjects: () => undefined,
@@ -51,8 +87,18 @@ const projects = {
 
 function shown(declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): string {
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
-  const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn, labelIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup, editStep: "beforeThread" });
-  return renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view))));
+  const view = createElement(TermDetailsView, {
+    projectId: "fictional",
+    details: details(declaredIn, labelIn),
+    canPropose: true,
+    knownIris: [],
+    modules: [OWN, BASIS],
+    lookup,
+    editStep: "beforeThread",
+  });
+  return renderToStaticMarkup(
+    withWorkspace(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view))),
+  );
 }
 
 /** The in-place edit of a label (F96), by its accessible name. */

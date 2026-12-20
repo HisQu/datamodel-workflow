@@ -1,7 +1,19 @@
-import { searchCorpora, WHOLE_TEXT, type AttachedFilter, type CorpusSearchHit, type CorpusSearchScope } from "../../../api/content/searchApi";
+import {
+  searchCorpora,
+  WHOLE_TEXT,
+  type AttachedFilter,
+  type CorpusSearchHit,
+  type CorpusSearchScope,
+} from "../../../api/content/searchApi";
 import { findLatestDocumentVersion, readSourceDocument } from "../../../api/content/sourcesApi";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
-import { parseContentAddress, SEGMENT_SEPARATOR, VERSION_SEPARATOR, type ContentAddress, type DocumentAddress } from "../../../shared/references/contentReferences";
+import {
+  parseContentAddress,
+  SEGMENT_SEPARATOR,
+  VERSION_SEPARATOR,
+  type ContentAddress,
+  type DocumentAddress,
+} from "../../../shared/references/contentReferences";
 
 /** What the search covers: an address is found where its text would be. */
 export interface SearchedDocuments {
@@ -30,12 +42,24 @@ export interface NamedAddress {
  * - else the text as a reference, `ID@version` or `ID#segment`, once its document is read.
  * Keys are looked up through the one search, which owns the corpora's key forms, at most twice.
  */
-export async function findNamedAddress(projectId: string, written: string, searched: SearchedDocuments, signal?: AbortSignal): Promise<NamedAddress | null> {
-  const separators = [written.indexOf(VERSION_SEPARATOR), written.indexOf(SEGMENT_SEPARATOR)].filter((index) => index !== -1);
+export async function findNamedAddress(
+  projectId: string,
+  written: string,
+  searched: SearchedDocuments,
+  signal?: AbortSignal,
+): Promise<NamedAddress | null> {
+  const separators = [written.indexOf(VERSION_SEPARATOR), written.indexOf(SEGMENT_SEPARATOR)].filter(
+    (index) => index !== -1,
+  );
   if (separators.length === 0) return null;
   const cut = Math.min(...separators);
   const whole = await findDocumentByKey(projectId, written, searched, signal);
-  if (whole !== null) return { address: { document: { documentId: whole.document.documentId, version: null }, segmentPath: null }, documentKey: whole.documentKey, hit: whole };
+  if (whole !== null)
+    return {
+      address: { document: { documentId: whole.document.documentId, version: null }, segmentPath: null },
+      documentKey: whole.documentKey,
+      hit: whole,
+    };
   const documentPart = written.slice(0, cut).trim();
   const keyed = documentPart === "" ? null : await findDocumentByKey(projectId, documentPart, searched, signal);
   if (keyed !== null) {
@@ -56,15 +80,36 @@ export async function findNamedAddress(projectId: string, written: string, searc
  * (Sol N1: `Letter~1#head` in light mode). A query too long to look up (`maximum_characters`)
  * proves nothing, so it fails (Sol N2).
  */
-async function findDocumentByKey(projectId: string, written: string, searched: SearchedDocuments, signal?: AbortSignal): Promise<CorpusSearchHit | null> {
+async function findDocumentByKey(
+  projectId: string,
+  written: string,
+  searched: SearchedDocuments,
+  signal?: AbortSignal,
+): Promise<CorpusSearchHit | null> {
   try {
-    const result = await searchCorpora(projectId, { query: written, scope: searched.scope, searchIn: WHOLE_TEXT, attached: searched.attached, scoring: "bm25", unit: null, offset: 0, limit: 1 }, signal);
+    const result = await searchCorpora(
+      projectId,
+      {
+        query: written,
+        scope: searched.scope,
+        searchIn: WHOLE_TEXT,
+        attached: searched.attached,
+        scoring: "bm25",
+        unit: null,
+        offset: 0,
+        limit: 1,
+      },
+      signal,
+    );
     const [first] = result.hits;
     return first?.byKey === true ? first : null;
   } catch (caught) {
     const error = toUiError(caught);
-    const refusesSyntax = isProblemWithCode(error, "invalid_value") && error.kind === "problem"
-      && error.problem.details["field"] === "query" && !("maximum_characters" in error.problem.details);
+    const refusesSyntax =
+      isProblemWithCode(error, "invalid_value") &&
+      error.kind === "problem" &&
+      error.problem.details["field"] === "query" &&
+      !("maximum_characters" in error.problem.details);
     if (refusesSyntax) return null;
     throw caught;
   }

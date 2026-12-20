@@ -6,7 +6,13 @@ import type { FieldChange } from "../../../shared/diff/fieldDiff";
 import ChangeRow from "../../../ui/content/ChangeRow";
 
 /** A field-level diff as `path: old → new`, one line per leaf (AU-8). */
-export default function FieldChangeList({ changes, className }: { changes: readonly FieldChange[]; className?: string }) {
+export default function FieldChangeList({
+  changes,
+  className,
+}: {
+  changes: readonly FieldChange[];
+  className?: string;
+}) {
   const { t } = useTranslation();
   if (changes.length === 0) {
     return <p className={classNames("app-text-muted text-sm", className ?? "")}>{t("authoring.diff.noChanges")}</p>;

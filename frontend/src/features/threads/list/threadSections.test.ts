@@ -13,22 +13,41 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   parent: null,
   state: "live",
   host: "ada",
-  createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
+  createdAt: "2026-10-01T09:00:00Z",
+  latestTurnRequestedAt: null,
+  latestTurnFinishedAt: null,
+  latestPersonWrittenAt: null,
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
   projection: { revision: 1, through_entry: 1, display_status: "done" },
-  canSettle: true, canSnooze: true,
+  canSettle: true,
+  canSnooze: true,
   subject: null,
   ...facts,
 });
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
-  threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
+  threadId,
+  state: "active",
+  pinnedAt: null,
+  pinRank: null,
+  settledAt: null,
+  snoozedAt: null,
+  snoozedUntil: null,
+  wokeAt: null,
+  returnedAt: null,
+  ...facts,
 });
 /** The sections' Runs by ID; by last activity unless `order` says otherwise, the orders the specs below were written for. */
-const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[], order: RunsOrder = "last_activity") => {
+const sectionsOf = (
+  threads: readonly ThreadSummary[],
+  placements: readonly ThreadPlacement[],
+  order: RunsOrder = "last_activity",
+) => {
   const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada", order);
-  return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
+  return Object.fromEntries(
+    THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]),
+  );
 };
 
 // Spec: F44 with Johannes (27 Oct): T3 Code's sidebar — Pinned, Active, Working, Snoozed, Settled; snoozed and settled outrank a pin.
@@ -47,11 +66,25 @@ it("puts each Thread in the first section that fits, as T3 Code does", () => {
       ],
       [
         placement("pinned", { pinnedAt: "2026-10-26T09:00:00Z" }),
-        placement("pinned-snoozed", { state: "snoozed", pinnedAt: "2026-10-26T09:00:00Z", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-28T09:00:00Z" }),
+        placement("pinned-snoozed", {
+          state: "snoozed",
+          pinnedAt: "2026-10-26T09:00:00Z",
+          snoozedAt: "2026-10-27T10:00:00Z",
+          snoozedUntil: "2026-10-28T09:00:00Z",
+        }),
         placement("pinned-working", { pinnedAt: "2026-10-26T09:00:00Z" }),
-        placement("snoozed", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-27T18:00:00Z" }),
+        placement("snoozed", {
+          state: "snoozed",
+          snoozedAt: "2026-10-27T10:00:00Z",
+          snoozedUntil: "2026-10-27T18:00:00Z",
+        }),
         placement("settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
-        placement("woke", { state: "woke", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-28T09:00:00Z", wokeAt: "2026-10-27T11:00:00Z" }),
+        placement("woke", {
+          state: "woke",
+          snoozedAt: "2026-10-27T10:00:00Z",
+          snoozedUntil: "2026-10-28T09:00:00Z",
+          wokeAt: "2026-10-27T11:00:00Z",
+        }),
       ],
     ),
   ).toEqual({
@@ -83,8 +116,16 @@ it("orders each section as T3 Code does", () => {
         placement("old-but-returned", { returnedAt: "2026-10-27T11:00:00Z" }),
         placement("pin-old", { pinnedAt: "2026-10-27T09:00:00Z" }),
         placement("pin-new", { pinnedAt: "2026-10-20T09:00:00Z" }),
-        placement("wakes-late", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-29T09:00:00Z" }),
-        placement("wakes-soon", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-27T18:00:00Z" }),
+        placement("wakes-late", {
+          state: "snoozed",
+          snoozedAt: "2026-10-27T10:00:00Z",
+          snoozedUntil: "2026-10-29T09:00:00Z",
+        }),
+        placement("wakes-soon", {
+          state: "snoozed",
+          snoozedAt: "2026-10-27T10:00:00Z",
+          snoozedUntil: "2026-10-27T18:00:00Z",
+        }),
         placement("settled-first", { state: "settled", settledAt: "2026-10-20T10:00:00Z" }),
         placement("settled-last", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
       ],
@@ -106,8 +147,15 @@ it("orders by turns and what people wrote, not by any newer entry", () => {
       [
         thread("a", { latestTurnRequestedAt: "2026-10-27T10:00:00Z", lastEntryAt: "2026-10-27T12:00:00Z" }),
         thread("b", { latestTurnRequestedAt: "2026-10-27T11:00:00Z", lastEntryAt: "2026-10-27T11:00:00Z" }),
-        thread("w1", { projection: { revision: 2, through_entry: 1, display_status: "working" }, latestPersonWrittenAt: "2026-10-27T09:00:00Z", latestTurnRequestedAt: "2026-10-27T11:30:00Z" }),
-        thread("w2", { projection: { revision: 2, through_entry: 1, display_status: "working" }, latestPersonWrittenAt: "2026-10-27T10:00:00Z" }),
+        thread("w1", {
+          projection: { revision: 2, through_entry: 1, display_status: "working" },
+          latestPersonWrittenAt: "2026-10-27T09:00:00Z",
+          latestTurnRequestedAt: "2026-10-27T11:30:00Z",
+        }),
+        thread("w2", {
+          projection: { revision: 2, through_entry: 1, display_status: "working" },
+          latestPersonWrittenAt: "2026-10-27T10:00:00Z",
+        }),
       ],
       [],
     ),
@@ -122,7 +170,11 @@ it("orders Active, Working and Shared by start, newest first, when the person so
     [
       thread("old-but-busy", { latestTurnFinishedAt: "2026-10-27T11:00:00Z" }),
       thread("new-and-quiet", { createdAt: "2026-10-20T09:00:00Z" }),
-      thread("working", { createdAt: "2026-10-10T09:00:00Z", projection: { revision: 2, through_entry: 1, display_status: "working" }, latestPersonWrittenAt: "2026-10-27T11:30:00Z" }),
+      thread("working", {
+        createdAt: "2026-10-10T09:00:00Z",
+        projection: { revision: 2, through_entry: 1, display_status: "working" },
+        latestPersonWrittenAt: "2026-10-27T11:30:00Z",
+      }),
       thread("theirs", { host: "bo", createdAt: "2026-10-05T09:00:00Z" }),
       thread("settled"),
     ],
@@ -145,31 +197,61 @@ it("orders Active, Working and Shared by start, newest first, when the person so
 // gives its row a time, under either order.
 it("neither moves nor re-dates a Run for a connector notice", () => {
   const runs = [
-    thread("noticed", { createdAt: "2026-10-01T09:00:00Z", latestTurnFinishedAt: "2026-10-02T09:00:00Z", lastEntryAt: "2026-10-27T11:59:00Z" }),
-    thread("worked", { createdAt: "2026-10-01T10:00:00Z", latestTurnFinishedAt: "2026-10-03T09:00:00Z", lastEntryAt: "2026-10-03T09:00:00Z" }),
+    thread("noticed", {
+      createdAt: "2026-10-01T09:00:00Z",
+      latestTurnFinishedAt: "2026-10-02T09:00:00Z",
+      lastEntryAt: "2026-10-27T11:59:00Z",
+    }),
+    thread("worked", {
+      createdAt: "2026-10-01T10:00:00Z",
+      latestTurnFinishedAt: "2026-10-03T09:00:00Z",
+      lastEntryAt: "2026-10-03T09:00:00Z",
+    }),
   ];
   for (const order of ["started", "last_activity"] as const) {
     const active = threadSections(runs, new Map(), NOW, "ada", order).active;
     expect(active.map(({ summary }) => summary.threadId)).toEqual(["worked", "noticed"]);
     expect(active.map(({ shown }) => shown.at)).not.toContain("2026-10-27T11:59:00Z");
   }
-  expect(threadSections(runs, new Map(), NOW, "ada", "last_activity").active[1]?.shown).toEqual({ clock: "last_activity", at: "2026-10-02T09:00:00Z" });
+  expect(threadSections(runs, new Map(), NOW, "ada", "last_activity").active[1]?.shown).toEqual({
+    clock: "last_activity",
+    at: "2026-10-02T09:00:00Z",
+  });
 });
 
 // Spec: the orchestrator's brief of 15 Dec, point 4: Pinned keeps its drag order, Snoozed and Settled theirs, whatever
 // the person's order.
 it("keeps Pinned in drag order, Snoozed by wake time and Settled by settle time under either order", () => {
-  const runs = [thread("pin-dragged-second", { createdAt: "2026-10-20T09:00:00Z" }), thread("pin-dragged-first"), thread("wakes-late", { createdAt: "2026-10-20T09:00:00Z" }), thread("wakes-soon"), thread("settled-late"), thread("settled-early", { createdAt: "2026-10-20T09:00:00Z" })];
+  const runs = [
+    thread("pin-dragged-second", { createdAt: "2026-10-20T09:00:00Z" }),
+    thread("pin-dragged-first"),
+    thread("wakes-late", { createdAt: "2026-10-20T09:00:00Z" }),
+    thread("wakes-soon"),
+    thread("settled-late"),
+    thread("settled-early", { createdAt: "2026-10-20T09:00:00Z" }),
+  ];
   const placements = [
     placement("pin-dragged-second", { pinnedAt: "2026-10-26T09:00:00Z", pinRank: 2 }),
     placement("pin-dragged-first", { pinnedAt: "2026-10-26T09:00:00Z", pinRank: 1 }),
-    placement("wakes-late", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-29T09:00:00Z" }),
-    placement("wakes-soon", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-27T18:00:00Z" }),
+    placement("wakes-late", {
+      state: "snoozed",
+      snoozedAt: "2026-10-27T10:00:00Z",
+      snoozedUntil: "2026-10-29T09:00:00Z",
+    }),
+    placement("wakes-soon", {
+      state: "snoozed",
+      snoozedAt: "2026-10-27T10:00:00Z",
+      snoozedUntil: "2026-10-27T18:00:00Z",
+    }),
     placement("settled-late", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
     placement("settled-early", { state: "settled", settledAt: "2026-10-20T10:00:00Z" }),
   ];
   for (const order of ["started", "last_activity"] as const) {
-    expect(sectionsOf(runs, placements, order)).toMatchObject({ pinned: ["pin-dragged-first", "pin-dragged-second"], snoozed: ["wakes-soon", "wakes-late"], settled: ["settled-late", "settled-early"] });
+    expect(sectionsOf(runs, placements, order)).toMatchObject({
+      pinned: ["pin-dragged-first", "pin-dragged-second"],
+      snoozed: ["wakes-soon", "wakes-late"],
+      settled: ["settled-late", "settled-early"],
+    });
   }
 });
 
@@ -180,20 +262,35 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
       [
         thread("mine"),
         thread("theirs", { host: "bo" }),
-        thread("theirs-working", { host: "bo", projection: { revision: 2, through_entry: 1, display_status: "working" } }),
+        thread("theirs-working", {
+          host: "bo",
+          projection: { revision: 2, through_entry: 1, display_status: "working" },
+        }),
         thread("theirs-pinned", { host: "bo" }),
         thread("theirs-settled", { host: "bo" }),
       ],
-      [placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" }), placement("theirs-settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" })],
+      [
+        placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" }),
+        placement("theirs-settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
+      ],
     ),
-  ).toMatchObject({ pinned: ["theirs-pinned"], active: ["mine"], shared: ["theirs", "theirs-working"], settled: ["theirs-settled"] });
+  ).toMatchObject({
+    pinned: ["theirs-pinned"],
+    active: ["mine"],
+    shared: ["theirs", "theirs-working"],
+    settled: ["theirs-settled"],
+  });
 });
 
 // Spec: Johannes, 30 Nov 13:40: "we don'T want to settle them we can hide them and unhide them sure". Only the person's
 // own Runs may be settled, waiting or not, wherever they sit; module C refuses the rest.
 it("lets the person settle only their own Runs", () => {
   const sections = threadSections(
-    [waitingAt("mine", null), waitingAt("theirs", null, { host: "bo" }), waitingAt("theirs-pinned", null, { host: "bo" })],
+    [
+      waitingAt("mine", null),
+      waitingAt("theirs", null, { host: "bo" }),
+      waitingAt("theirs-pinned", null, { host: "bo" }),
+    ],
     new Map([["theirs-pinned", placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" })]]),
     NOW,
     "ada",
@@ -208,7 +305,12 @@ it("lets the person settle only their own Runs", () => {
 // don't dublicate jobs". A Run waiting at its review is its own row in its own section, once; a pin keeps its place.
 it("lists a Run waiting at its review in its own section, once", () => {
   const sections = sectionsOf(
-    [waitingAt("review", "cs-1"), waitingAt("their-review", "cs-2", { host: "bo" }), waitingAt("pinned-review", "cs-3"), thread("other")],
+    [
+      waitingAt("review", "cs-1"),
+      waitingAt("their-review", "cs-2", { host: "bo" }),
+      waitingAt("pinned-review", "cs-3"),
+      thread("other"),
+    ],
     [placement("pinned-review", { pinnedAt: "2026-10-26T09:00:00Z" })],
   );
   expect(sections["pinned"]).toEqual(["pinned-review"]);
@@ -218,7 +320,14 @@ it("lists a Run waiting at its review in its own section, once", () => {
 
 // Spec: Johannes, 5 Nov 15:35 (P4): other people's waiting Runs stay under Shared, grouped by host.
 it("keeps a shared Run waiting for this person's input under Shared", () => {
-  const sections = threadSections([waitingAt("their-review", "cs-2", { host: "bo" }), thread("their-other", { host: "bo" })], new Map(), NOW, "ada", "last_activity", new Set(["their-review"]));
+  const sections = threadSections(
+    [waitingAt("their-review", "cs-2", { host: "bo" }), thread("their-other", { host: "bo" })],
+    new Map(),
+    NOW,
+    "ada",
+    "last_activity",
+    new Set(["their-review"]),
+  );
   expect(sections.active.map((placed) => placed.summary.threadId)).toEqual([]);
   expect(sections.shared.map((placed) => placed.summary.threadId)).toEqual(["their-other", "their-review"]);
 });
@@ -231,7 +340,14 @@ it("puts a snoozed Run waiting for this person in Active; a pinned one stays pin
   const sections = threadSections(
     [waitingAt("snoozed", "cs-1"), waitingAt("settled", "cs-2"), waitingAt("pinned", "cs-3"), thread("quiet-settled")],
     new Map([
-      ["snoozed", placement("snoozed", { state: "snoozed", snoozedAt: "2026-10-26T09:00:00Z", snoozedUntil: "2026-11-30T09:00:00Z" })],
+      [
+        "snoozed",
+        placement("snoozed", {
+          state: "snoozed",
+          snoozedAt: "2026-10-26T09:00:00Z",
+          snoozedUntil: "2026-11-30T09:00:00Z",
+        }),
+      ],
       ["settled", placement("settled", { state: "settled", settledAt: "2026-10-26T09:00:00Z" })],
       ["pinned", placement("pinned", { pinnedAt: "2026-10-26T09:00:00Z" })],
       ["quiet-settled", placement("quiet-settled", { state: "settled", settledAt: "2026-10-26T09:00:00Z" })],
@@ -248,29 +364,56 @@ it("puts a snoozed Run waiting for this person in Active; a pinned one stays pin
 
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
 function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<ThreadSummary> = {}): ThreadSummary {
-  const step = { request_entry: 7, step_key: "review", response_kind: changeSetId === null ? "text" : "review_change_set", audience: "change_set_curators" as const, change_set_id: changeSetId };
-  return thread(threadId, { projection: { revision: 1, through_entry: 7, display_status: "input", open_human_step: step }, ...facts });
+  const step = {
+    request_entry: 7,
+    step_key: "review",
+    response_kind: changeSetId === null ? "text" : "review_change_set",
+    audience: "change_set_curators" as const,
+    change_set_id: changeSetId,
+  };
+  return thread(threadId, {
+    projection: { revision: 1, through_entry: 7, display_status: "input", open_human_step: step },
+    ...facts,
+  });
 }
 
 // Spec: Johannes, 1 Dec 13:07 (seven waiting Runs) and 13:15: Settle all takes the Active Runs whose row says Input, by
 // module C's status or a review waiting for this person, that may be settled; not a working one, nor one with no input.
 it("offers Settle all for the Active Runs waiting for input that may be settled", () => {
   const sections = threadSections(
-    [waitingAt("step-waits", null), thread("review-waits", { projection: { revision: 1, through_entry: 1, display_status: "ready" } }), waitingAt("busy", null, { canSettle: false }), thread("quiet")],
+    [
+      waitingAt("step-waits", null),
+      thread("review-waits", { projection: { revision: 1, through_entry: 1, display_status: "ready" } }),
+      waitingAt("busy", null, { canSettle: false }),
+      thread("quiet"),
+    ],
     new Map(),
     NOW,
     "ada",
     "started",
     new Set(["review-waits"]),
   );
-  expect(waitingForInput(sections.active, new Set(["review-waits"])).map((placed) => placed.summary.threadId).sort()).toEqual(["review-waits", "step-waits"]);
+  expect(
+    waitingForInput(sections.active, new Set(["review-waits"]))
+      .map((placed) => placed.summary.threadId)
+      .sort(),
+  ).toEqual(["review-waits", "step-waits"]);
 });
 
 // Spec: Sol, 1 Dec, on Johannes's 13:15 Settle all: a Run answered while the confirmation was open no longer waits for
 // input, so it isn't settled with the others; it is named apart.
 it("settles only the confirmed Runs that still wait for input", () => {
-  const placedRun = (threadId: string) => ({ summary: thread(threadId), placement: undefined, place: "active" as const, canSettle: true, shown: { clock: "started" as const, at: "2026-10-01T09:00:00Z" } });
-  const split = confirmedNow([placedRun("a"), placedRun("b"), placedRun("c")], [placedRun("a"), placedRun("c"), placedRun("d")]);
+  const placedRun = (threadId: string) => ({
+    summary: thread(threadId),
+    placement: undefined,
+    place: "active" as const,
+    canSettle: true,
+    shown: { clock: "started" as const, at: "2026-10-01T09:00:00Z" },
+  });
+  const split = confirmedNow(
+    [placedRun("a"), placedRun("b"), placedRun("c")],
+    [placedRun("a"), placedRun("c"), placedRun("d")],
+  );
   expect(split.stillWaiting.map(({ summary }) => summary.threadId)).toEqual(["a", "c"]);
   expect(split.noLongerWaiting.map(({ summary }) => summary.threadId)).toEqual(["b"]);
 });

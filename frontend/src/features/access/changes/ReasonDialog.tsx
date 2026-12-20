@@ -31,9 +31,20 @@ export default function ReasonDialog({ title, onConfirm, onClose }: ReasonDialog
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t("common.cancel")}</AppButton>
-          <AppButton variant="primary" size="sm" disabled={pending || reason.trim() === ""}
-            onClick={() => { submit(async () => { await onConfirm(reason.trim()); onClose(); }); }}>
+          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
+          <AppButton
+            variant="primary"
+            size="sm"
+            disabled={pending || reason.trim() === ""}
+            onClick={() => {
+              submit(async () => {
+                await onConfirm(reason.trim());
+                onClose();
+              });
+            }}
+          >
             {t("access.reason.confirm")}
           </AppButton>
         </div>

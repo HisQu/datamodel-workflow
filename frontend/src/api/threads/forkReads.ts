@@ -1,7 +1,15 @@
 import { ACCESS_REFUSALS, readDecision, type AccessRefusal, type Decision } from "../access/decisions";
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+} from "../http/jsonDecoding";
 import { readThreadBindings, type ThreadBindings } from "./liveMessages";
 import { PERMISSION_SOURCES, readKeptInputNotes, STEP_PROGRESS_STATES, type KeptInputNote } from "./threadDecoders";
 import { forkChoiceBody, threadPath, type ForkChoice } from "./threadsApi";
@@ -36,7 +44,12 @@ export interface ForkPreview {
   readonly permissionSource: ApiSchema<"PermissionSource"> | null;
 }
 
-export function previewFork(threadId: string, projectId: string, choice: ForkChoice, signal?: AbortSignal): Promise<ForkPreview> {
+export function previewFork(
+  threadId: string,
+  projectId: string,
+  choice: ForkChoice,
+  signal?: AbortSignal,
+): Promise<ForkPreview> {
   return requestJson({
     method: "POST",
     path: threadPath(threadId, "/fork-preview"),
@@ -50,11 +63,17 @@ export function previewFork(threadId: string, projectId: string, choice: ForkCho
         continueWithStep: readNullableString(preview, "continue_with_step"),
         steps: readArray(preview["steps"], "fork preview steps", (item) => {
           const step = readObject(item, "fork preview step");
-          return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readOneOf(step, "state", STEP_PROGRESS_STATES), kept: readBoolean(step, "kept") };
+          return {
+            stepKey: readString(step, "step_key"),
+            step: readString(step, "step"),
+            state: readOneOf(step, "state", STEP_PROGRESS_STATES),
+            kept: readBoolean(step, "kept"),
+          };
         }),
         notes: readKeptInputNotes(preview["kept_input_changes"]),
         decision: readDecision(readObject(preview["decision"], "fork decision"), ACCESS_REFUSALS, projectId),
-        permissionSource: preview["permission_source"] == null ? null : readOneOf(preview, "permission_source", PERMISSION_SOURCES),
+        permissionSource:
+          preview["permission_source"] == null ? null : readOneOf(preview, "permission_source", PERMISSION_SOURCES),
       };
     },
   });
@@ -74,7 +93,11 @@ export function readForkPoint(threadId: string, atEntry: number, signal?: AbortS
     signal,
     decodeResponse: (body) => {
       const point = readObject(body, "fork point");
-      return { atEntry: readInteger(point, "at_entry"), bindings: readThreadBindings(point["bindings"]), workflow: readNullableString(point, "workflow") };
+      return {
+        atEntry: readInteger(point, "at_entry"),
+        bindings: readThreadBindings(point["bindings"]),
+        workflow: readNullableString(point, "workflow"),
+      };
     },
   });
 }

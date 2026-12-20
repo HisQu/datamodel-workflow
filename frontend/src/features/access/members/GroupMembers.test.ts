@@ -12,11 +12,23 @@ vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 
 const CONTRIBUTORS: ListedGroup = {
-  groupId: "fictional-contributors", name: "Contributors", parentId: null, projectId: "fictional-project", system: "contributors",
-  grants: [], overrides: [], effective: [], fixed: [], memberIds: ["dora", "bruno"], peopleIds: ["dora", "bruno"], manageable: true,
-  membersManageable: true, removableMemberIds: ["dora"],
+  groupId: "fictional-contributors",
+  name: "Contributors",
+  parentId: null,
+  projectId: "fictional-project",
+  system: "contributors",
+  grants: [],
+  overrides: [],
+  effective: [],
+  fixed: [],
+  memberIds: ["dora", "bruno"],
+  peopleIds: ["dora", "bruno"],
+  manageable: true,
+  membersManageable: true,
+  removableMemberIds: ["dora"],
 };
-const person = (userId: string, displayName: string) => [userId, { userId, displayName, email: `${userId}@example.org`, active: true }] as const;
+const person = (userId: string, displayName: string) =>
+  [userId, { userId, displayName, email: `${userId}@example.org`, active: true }] as const;
 const LIST: AccessList = {
   projectId: "fictional-project",
   revision: 1,
@@ -44,7 +56,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -52,10 +67,19 @@ afterEach(async () => {
 // (accounts.md GS-3); the server says so per group, for its own members (Sol round 4, R5).
 it("offers to take out only the people the viewer may manage", async () => {
   await act(async () => {
-    root.render(createElement(GroupMembers, { group: CONTRIBUTORS, list: LIST, namer: groupNamer(i18n.t, LIST), changes: CHANGES }));
+    root.render(
+      createElement(GroupMembers, {
+        group: CONTRIBUTORS,
+        list: LIST,
+        namer: groupNamer(i18n.t, LIST),
+        changes: CHANGES,
+      }),
+    );
     await Promise.resolve();
   });
-  const takeOut = [...container.querySelectorAll("button[aria-label]")].map((button) => button.getAttribute("aria-label"));
+  const takeOut = [...container.querySelectorAll("button[aria-label]")].map((button) =>
+    button.getAttribute("aria-label"),
+  );
   expect(takeOut).toEqual([i18n.t("access.takeOut", { name: "Dora Fiktiv", group: "Contributors" })]);
 });
 
@@ -64,7 +88,13 @@ const show = (group: ListedGroup) =>
     root.render(createElement(GroupMembers, { group, list: LIST, namer: groupNamer(i18n.t, LIST), changes: CHANGES }));
     await Promise.resolve();
   });
-const REGISTER: ListedGroup = { ...CONTRIBUTORS, groupId: "fictional-register", name: "Fictional register", projectId: null, system: null };
+const REGISTER: ListedGroup = {
+  ...CONTRIBUTORS,
+  groupId: "fictional-register",
+  name: "Fictional register",
+  projectId: null,
+  system: null,
+};
 
 // Spec: an included installation group's members change by the installation's rule, which the
 // server answers for this list (`membersManageable`; Johannes, 4 Nov, on adding people to an included

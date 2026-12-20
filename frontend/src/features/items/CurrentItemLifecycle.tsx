@@ -11,8 +11,13 @@ import ItemLifecycleBadge from "./ItemLifecycleBadge";
  * start check reads the current word. Nothing while it is read, or where it is active.
  */
 export default function CurrentItemLifecycle({ projectId, reference }: { projectId: string; reference: string }) {
-  const load = useCallback((signal: AbortSignal) => readCurrentItem(projectId, itemIdOf(reference), signal), [projectId, reference]);
+  const load = useCallback(
+    (signal: AbortSignal) => readCurrentItem(projectId, itemIdOf(reference), signal),
+    [projectId, reference],
+  );
   const { state } = useLoad(load);
   const current = state.status === "loaded" ? state.value : null;
-  return current === null ? null : <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(current.definition)} />;
+  return current === null ? null : (
+    <ItemLifecycleBadge projectId={projectId} lifecycle={itemLifecycle(current.definition)} />
+  );
 }

@@ -19,8 +19,15 @@ export function useReportShown(load: { readonly status: "loading" | "loaded" | "
   const report = useContext(ShownReports);
   const id = useId();
   const state: ShownState = load.status === "loaded" ? "shown" : load.status;
-  useLayoutEffect(() => { report?.(id, state); }, [report, id, state]);
-  useLayoutEffect(() => () => { report?.(id, null); }, [report, id]);
+  useLayoutEffect(() => {
+    report?.(id, state);
+  }, [report, id, state]);
+  useLayoutEffect(
+    () => () => {
+      report?.(id, null);
+    },
+    [report, id],
+  );
 }
 
 /** The answer's side: failed if any embedded view failed, loading if any loads, else shown; with nothing embedded, shown. */

@@ -14,7 +14,15 @@ import {
 import { MODEL_USES } from "./authoring/stepCatalogueApi";
 import { decodeStepDefinition, type StepDefinition, type ToolStepDefinition } from "./authoring/stepDecoders";
 import { decodeWorkflowStep } from "./authoring/processContentDecoders";
-import { VALUE_KINDS, decodeInputSlot, decodeRecord, oneOf, type ItemSelector, type PlaceholderSource, type Selector } from "./authoring/selectorDecoders";
+import {
+  VALUE_KINDS,
+  decodeInputSlot,
+  decodeRecord,
+  oneOf,
+  type ItemSelector,
+  type PlaceholderSource,
+  type Selector,
+} from "./authoring/selectorDecoders";
 import {
   workflowStepView,
   type ArtifactSummary,
@@ -82,10 +90,17 @@ export async function readRoleBindings(artifacts: readonly string[], signal?: Ab
 }
 
 /** Each artifact's stored definition (schema, content, name), read a batch at a time, in order. */
-export async function* artifactDefinitions(artifacts: readonly string[], signal?: AbortSignal): AsyncGenerator<readonly [string, JsonObject | null]> {
+export async function* artifactDefinitions(
+  artifacts: readonly string[],
+  signal?: AbortSignal,
+): AsyncGenerator<readonly [string, JsonObject | null]> {
   for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
     const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
-    const definitions = await Promise.all(batch.map((reference) => requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeDefinition })));
+    const definitions = await Promise.all(
+      batch.map((reference) =>
+        requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeDefinition }),
+      ),
+    );
     yield* batch.map((reference, index) => [reference, definitions[index] ?? null] as const);
   }
 }
@@ -113,11 +128,17 @@ export function bindingRolesOf(definition: JsonObject | null): ReadonlyMap<strin
   if (!isJsonObject(roles)) {
     return new Map();
   }
-  return new Map(Object.entries(roles).flatMap(([role, item]) => (typeof item === "string" ? [[role, item] as const] : [])));
+  return new Map(
+    Object.entries(roles).flatMap(([role, item]) => (typeof item === "string" ? [[role, item] as const] : [])),
+  );
 }
 
 /** Every item of the project's content version `commit` (`null`: the latest), by item ID: the whole listing, page by page. */
-export async function readItemListing(projectId: string, signal?: AbortSignal, commit: string | null = null): Promise<ReadonlyMap<string, ListedItem>> {
+export async function readItemListing(
+  projectId: string,
+  signal?: AbortSignal,
+  commit: string | null = null,
+): Promise<ReadonlyMap<string, ListedItem>> {
   const items = new Map<string, ListedItem>();
   await readListing(projectId, commit, signal, (itemId, item) => {
     items.set(itemId, item);
@@ -127,7 +148,12 @@ export async function readItemListing(projectId: string, signal?: AbortSignal, c
 }
 
 /** Calls `visit` for each listed item, page by page, until it returns `false` or the listing ends. */
-async function readListing(projectId: string, commit: string | null, signal: AbortSignal | undefined, visit: (itemId: string, item: ListedItem) => boolean): Promise<void> {
+async function readListing(
+  projectId: string,
+  commit: string | null,
+  signal: AbortSignal | undefined,
+  visit: (itemId: string, item: ListedItem) => boolean,
+): Promise<void> {
   let offset = 0;
   for (;;) {
     const page = await requestJson({
@@ -140,7 +166,14 @@ async function readListing(projectId: string, commit: string | null, signal: Abo
           total: readInteger(listing, "total_item_count"),
           items: readArray(listing["items"], "items", (item) => {
             const entry = readObject(item, "item");
-            return { itemId: readString(entry, "item_id"), item: { kind: readString(entry, "kind"), reference: readString(entry, "reference"), name: readString(entry, "name") } };
+            return {
+              itemId: readString(entry, "item_id"),
+              item: {
+                kind: readString(entry, "kind"),
+                reference: readString(entry, "reference"),
+                name: readString(entry, "name"),
+              },
+            };
           }),
         };
       },
@@ -169,12 +202,29 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   const definition = isJsonObject(item["definition"]) ? item["definition"] : null;
   if (kind === "workflow" && definition !== null) {
     // Its name and description in the person's language, as the server gives them beside its own words (P-21).
-    const shown = { name, description: typeof item["description"] === "string" ? item["description"] : readString(definition, "description") };
+    const shown = {
+      name,
+      description:
+        typeof item["description"] === "string" ? item["description"] : readString(definition, "description"),
+    };
     return { kind: "workflow", workflow: decodeWorkflow(reference, definition, shown) };
   }
   if (kind === "step" && definition !== null) {
-    const step = stepSummaryOf(reference, decodeStepDefinition(definition["definition"]), decodeStepPorts(item["ports"]));
-    return { kind: "step", step: { ...step, name, description: typeof item["description"] === "string" ? item["description"] : step.description, choiceLabels: item["choice_labels"] == null ? null : readStringRecord(item, "choice_labels"), instructions: typeof item["instructions"] === "string" ? item["instructions"] : null } };
+    const step = stepSummaryOf(
+      reference,
+      decodeStepDefinition(definition["definition"]),
+      decodeStepPorts(item["ports"]),
+    );
+    return {
+      kind: "step",
+      step: {
+        ...step,
+        name,
+        description: typeof item["description"] === "string" ? item["description"] : step.description,
+        choiceLabels: item["choice_labels"] == null ? null : readStringRecord(item, "choice_labels"),
+        instructions: typeof item["instructions"] === "string" ? item["instructions"] : null,
+      },
+    };
   }
   if (kind === "tool" && definition !== null) {
     return { kind: "tool", tool: decodeTool(reference, definition) };
@@ -186,11 +236,17 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   return { kind: "other", item: { reference, name, kind, labelCount: Array.isArray(labels) ? labels.length : null } };
 }
 
-function decodeWorkflow(reference: string, content: JsonObject, shown: { readonly name: string; readonly description: string }): WorkflowDefinition {
+function decodeWorkflow(
+  reference: string,
+  content: JsonObject,
+  shown: { readonly name: string; readonly description: string },
+): WorkflowDefinition {
   const declared = content["declared_inputs"];
   // A Workflow version is `<item id>@<version>`; a Thread entry it was saved from has no `@` (P-16).
   const sources = content["derived_from"];
-  const derivedFrom = (typeof sources === "string" ? [sources] : Array.isArray(sources) ? sources : []).filter((source): source is string => typeof source === "string" && source.includes("@"));
+  const derivedFrom = (typeof sources === "string" ? [sources] : Array.isArray(sources) ? sources : []).filter(
+    (source): source is string => typeof source === "string" && source.includes("@"),
+  );
   return {
     reference,
     name: shown.name,
@@ -198,7 +254,13 @@ function decodeWorkflow(reference: string, content: JsonObject, shown: { readonl
     steps: readArray(content["steps"], "Workflow steps", (value) => workflowStepView(decodeWorkflowStep(value))),
     exports: decodeBindings(content["exports"], "exports"),
     // The step inputs the start form fills, so the graph says so (Johannes, 4 Nov 15:15).
-    ...(declared === undefined || declared === null ? {} : { startInputs: readArray(declared, "declared inputs", (value) => readString(readObject(value, "declared input"), "destination")) }),
+    ...(declared === undefined || declared === null
+      ? {}
+      : {
+          startInputs: readArray(declared, "declared inputs", (value) =>
+            readString(readObject(value, "declared input"), "destination"),
+          ),
+        }),
     ...(derivedFrom.length === 0 ? {} : { derivedFrom }),
   };
 }
@@ -225,14 +287,20 @@ function decodeStepPorts(value: unknown): StepPorts | null {
   const outputs = ports["outputs"];
   return {
     inputs: decodeRecord(ports["inputs"], "input slots", decodeInputSlot),
-    outputs: outputs === null ? null : decodeRecord(outputs, "output parts", (kinds) => readArray(kinds, "part kinds", (kind) => oneOf(kind, VALUE_KINDS, "value kind"))),
+    outputs:
+      outputs === null
+        ? null
+        : decodeRecord(outputs, "output parts", (kinds) =>
+            readArray(kinds, "part kinds", (kind) => oneOf(kind, VALUE_KINDS, "value kind")),
+          ),
   };
 }
 
 /** A step version as the Workflow view reads it, from its whole definition and the ports module B serves with it. */
 export function stepSummaryOf(reference: string, definition: StepDefinition, ports: StepPorts | null): StepSummary {
   // Agent steps fill placeholders; tool steps fill tool inputs. Both use selector sources.
-  const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
+  const sources =
+    definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
   return {
     reference,
     name: definition.name,
@@ -248,7 +316,11 @@ export function stepSummaryOf(reference: string, definition: StepDefinition, por
 
 /** Every selector source, with the items it names (floating `{item}`, pinned `{version}`, or `{role}`). */
 function selectorReadsOf(sources: Readonly<Record<string, PlaceholderSource>>): readonly SelectorRead[] {
-  return Object.entries(sources).flatMap(([input, source]) => (source.source === "selector" ? [{ input, selector: source.selector, targets: selectorTargets(source.selector) }] : []));
+  return Object.entries(sources).flatMap(([input, source]) =>
+    source.source === "selector"
+      ? [{ input, selector: source.selector, targets: selectorTargets(source.selector) }]
+      : [],
+  );
 }
 
 /** The items a selector names, in its own order. */
@@ -259,7 +331,10 @@ export function selectorTargets(selector: Selector): readonly ItemTarget[] {
     case "item":
       return [itemTargetOf(selector.item)];
     case "ontology_terms":
-      return [...selector.modules.map(itemTargetOf), ...(selector.annotation_properties_from == null ? [] : [itemTargetOf(selector.annotation_properties_from)])];
+      return [
+        ...selector.modules.map(itemTargetOf),
+        ...(selector.annotation_properties_from == null ? [] : [itemTargetOf(selector.annotation_properties_from)]),
+      ];
     case "few_shot_examples":
       return selector.examples.source === "items" ? selector.examples.items.map(itemTargetOf) : [];
     case "earlier_results":
@@ -294,7 +369,12 @@ function decodeTool(reference: string, content: JsonObject): ToolSummary {
   return {
     reference,
     name: readString(content, "name"),
-    outputs: Object.fromEntries(Object.entries(outputs).map(([name, output]) => [name, readOneOf(readObject(output, `tool output ${name}`), "kind", VALUE_KINDS)])),
+    outputs: Object.fromEntries(
+      Object.entries(outputs).map(([name, output]) => [
+        name,
+        readOneOf(readObject(output, `tool output ${name}`), "kind", VALUE_KINDS),
+      ]),
+    ),
     modelUse: readOneOf(content, "model_use", MODEL_USES),
   };
 }

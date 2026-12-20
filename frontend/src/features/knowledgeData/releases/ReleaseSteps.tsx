@@ -53,11 +53,19 @@ export function WhatStep({
             {...control}
             className={FORM_SELECT_CLASS}
             value={draft.modelVersion ?? ""}
-            onChange={(event) => { onChange({ modelVersion: event.target.value }); }}
+            onChange={(event) => {
+              onChange({ modelVersion: event.target.value });
+            }}
           >
             {versions.map((version, index) => (
               <option key={version.commit} value={version.commit}>
-                {versionOptionText(t, null, version.label, index === 0 ? [t("data.release.latestChange")] : [], i18n.resolvedLanguage)}
+                {versionOptionText(
+                  t,
+                  null,
+                  version.label,
+                  index === 0 ? [t("data.release.latestChange")] : [],
+                  i18n.resolvedLanguage,
+                )}
               </option>
             ))}
           </select>
@@ -65,12 +73,23 @@ export function WhatStep({
       </Field>
       {current === null || relation === null ? null : (
         <p className="app-text-muted text-sm">
-          {t("data.release.currentVersion")} <ContentVersionName projectId={projectId} reference={current} /> · {t(`data.release.relation.${relation}`)}
+          {t("data.release.currentVersion")} <ContentVersionName projectId={projectId} reference={current} /> ·{" "}
+          {t(`data.release.relation.${relation}`)}
         </p>
       )}
       <section className="space-y-1" aria-labelledby={headingId}>
-        <h4 id={headingId} className="app-subsection-title text-sm">{t("data.release.results")}</h4>
-        <AcceptedResultsPicker projectId={projectId} choices={choices} summaries={summaries} overrides={draft.overrides} onChange={(overrides) => { onChange({ overrides }); }} />
+        <h4 id={headingId} className="app-subsection-title text-sm">
+          {t("data.release.results")}
+        </h4>
+        <AcceptedResultsPicker
+          projectId={projectId}
+          choices={choices}
+          summaries={summaries}
+          overrides={draft.overrides}
+          onChange={(overrides) => {
+            onChange({ overrides });
+          }}
+        />
       </section>
       <p className={FORM_HELP_TEXT_CLASS}>{t("data.release.holds")}</p>
     </div>
@@ -78,24 +97,59 @@ export function WhatStep({
 }
 
 /** Step 2: title, licence and description, taken from the last release. */
-export function MetadataStep({ draft, onChange, firstRelease }: { draft: ReleaseDraft; onChange: DraftChange; firstRelease: boolean }) {
+export function MetadataStep({
+  draft,
+  onChange,
+  firstRelease,
+}: {
+  draft: ReleaseDraft;
+  onChange: DraftChange;
+  firstRelease: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <div className="space-y-3">
-      <p className="app-text-muted text-sm">{firstRelease ? t("data.release.metadataFirst") : t("data.release.metadataFromLast")}</p>
+      <p className="app-text-muted text-sm">
+        {firstRelease ? t("data.release.metadataFirst") : t("data.release.metadataFromLast")}
+      </p>
       <Field label={t("data.dataset.fields.title")}>
         {(control) => (
-          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.title} required maxLength={200} onChange={(event) => { onChange({ title: event.target.value }); }} />
+          <input
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            value={draft.title}
+            required
+            maxLength={200}
+            onChange={(event) => {
+              onChange({ title: event.target.value });
+            }}
+          />
         )}
       </Field>
       <Field label={t("data.dataset.fields.licence")} hint={t("data.dataset.fields.licenceHelp")}>
         {(control) => (
-          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.licence} required onChange={(event) => { onChange({ licence: event.target.value }); }} />
+          <input
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            value={draft.licence}
+            required
+            onChange={(event) => {
+              onChange({ licence: event.target.value });
+            }}
+          />
         )}
       </Field>
       <Field label={t("data.dataset.fields.description")}>
         {(control) => (
-          <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} value={draft.description} onChange={(event) => { onChange({ description: event.target.value }); }} />
+          <TextArea
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            rows={3}
+            value={draft.description}
+            onChange={(event) => {
+              onChange({ description: event.target.value });
+            }}
+          />
         )}
       </Field>
     </div>
@@ -103,7 +157,17 @@ export function MetadataStep({ draft, onChange, firstRelease }: { draft: Release
 }
 
 /** Step 3: ResearchSpace, the one destination; the file download comes with every release. */
-export function WhereStep({ draft, onChange, available, canPublish }: { draft: ReleaseDraft; onChange: DraftChange; available: boolean; canPublish: boolean }) {
+export function WhereStep({
+  draft,
+  onChange,
+  available,
+  canPublish,
+}: {
+  draft: ReleaseDraft;
+  onChange: DraftChange;
+  available: boolean;
+  canPublish: boolean;
+}) {
   const { t } = useTranslation();
   const reason = canPublish ? null : t(available ? "data.release.projectOff" : "data.release.noResearchSpace");
   return (
@@ -114,7 +178,9 @@ export function WhereStep({ draft, onChange, available, canPublish }: { draft: R
             type="checkbox"
             checked={reason === null && draft.toResearchSpace}
             disabled={reason !== null}
-            onChange={(event) => { onChange({ toResearchSpace: event.target.checked }); }}
+            onChange={(event) => {
+              onChange({ toResearchSpace: event.target.checked });
+            }}
           />
           <span>
             <span className="block font-semibold">{t("data.release.toResearchSpace")}</span>

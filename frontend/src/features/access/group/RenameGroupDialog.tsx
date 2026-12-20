@@ -34,26 +34,60 @@ export default function RenameGroupDialog({ group, name, changes, parents, onClo
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" onClick={onClose}>{t("common.cancel")}</AppButton>
-          <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={trimmed === "" || unchanged}>{t("access.save")}</AppButton>
+          <AppButton variant="secondary" size="sm" onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
+          <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={trimmed === "" || unchanged}>
+            {t("access.save")}
+          </AppButton>
         </div>
       }
     >
-      <form id={formId} className="space-y-3 text-sm"
+      <form
+        id={formId}
+        className="space-y-3 text-sm"
         onSubmit={(event) => {
           event.preventDefault();
-          changes.run(groupChange(t, { groupId: group.groupId, name, parentId: group.parentId }, trimmed, parentId === "" ? null : parentId));
+          changes.run(
+            groupChange(
+              t,
+              { groupId: group.groupId, name, parentId: group.parentId },
+              trimmed,
+              parentId === "" ? null : parentId,
+            ),
+          );
           onClose();
-        }}>
+        }}
+      >
         <Field label={t("access.name")}>
-          {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={newName} onChange={(event) => { setNewName(event.target.value); }} />}
+          {(control) => (
+            <input
+              {...control}
+              className={FORM_CONTROL_CLASS}
+              value={newName}
+              onChange={(event) => {
+                setNewName(event.target.value);
+              }}
+            />
+          )}
         </Field>
         {parents === undefined ? null : (
           <Field label={t("access.inside")}>
             {(control) => (
-              <select {...control} className={FORM_CONTROL_CLASS} value={parentId} onChange={(event) => { setParentId(event.target.value); }}>
+              <select
+                {...control}
+                className={FORM_CONTROL_CLASS}
+                value={parentId}
+                onChange={(event) => {
+                  setParentId(event.target.value);
+                }}
+              >
                 <option value="">{t("access.atTop")}</option>
-                {parents.map((parent) => <option key={parent.groupId} value={parent.groupId}>{parent.name}</option>)}
+                {parents.map((parent) => (
+                  <option key={parent.groupId} value={parent.groupId}>
+                    {parent.name}
+                  </option>
+                ))}
               </select>
             )}
           </Field>

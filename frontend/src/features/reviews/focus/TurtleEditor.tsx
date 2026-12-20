@@ -17,7 +17,17 @@ import { parseDocumentAddress } from "../../../shared/references/contentReferenc
  * (v1's TBox and ABox editors), committed to this change set; anyone with `propose_change`
  * may, not only its proposer. A parse error is shown with the parser's own words.
  */
-export default function TurtleEditor({ review, item, onClose, onChanged }: { review: Review; item: ItemChange; onClose: () => void; onChanged: () => void }) {
+export default function TurtleEditor({
+  review,
+  item,
+  onClose,
+  onChanged,
+}: {
+  review: Review;
+  item: ItemChange;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const headingId = useId();
   const reference = item.newReference ?? "";
@@ -25,7 +35,8 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   const version = useLoad(load);
   const submission = useSubmission();
   const [text, setText] = useState<string | null>(null);
-  if (version.state.status !== "loaded") return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
+  if (version.state.status !== "loaded")
+    return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
   const stored = version.state.value;
   const value = text ?? stored.text;
   const blob = parseDocumentAddress(reference)?.version ?? null;
@@ -37,9 +48,19 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
       const recordedShapes = (headerValue(stored.text, "recorded_shapes") ?? "").split(" ").filter(Boolean);
       const content =
         item.kind === "shapes"
-          ? { kind: "shapes" as const, name: item.name, turtle: value, inference: headerValue(stored.text, "inference") === "owl_2_rl" ? ("owl_2_rl" as const) : ("none" as const), graph, recorded_shapes: recordedShapes }
+          ? {
+              kind: "shapes" as const,
+              name: item.name,
+              turtle: value,
+              inference:
+                headerValue(stored.text, "inference") === "owl_2_rl" ? ("owl_2_rl" as const) : ("none" as const),
+              graph,
+              recorded_shapes: recordedShapes,
+            }
           : { kind: "ontology_module" as const, name: item.name, turtle: value, graph };
-      await commitItemEdits(review.changeSet.changeSetId, review.head, [{ operation: "replace", item_id: item.itemId, based_on: blob, content }]);
+      await commitItemEdits(review.changeSet.changeSetId, review.head, [
+        { operation: "replace", item_id: item.itemId, based_on: blob, content },
+      ]);
       onChanged();
       onClose();
     });
@@ -47,12 +68,26 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   const failure = submission.state.status === "failed" ? submission.state.error : null;
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
-      <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.edit.title", { name: item.name })}</h4>
-      <SourceView label={t("reviews.curation.edit.title", { name: item.name })} language="turtle" value={value} presentation="full" maxHeight={480} onChange={setText} />
+      <h4 id={headingId} className="app-subsection-title text-sm">
+        {t("reviews.curation.edit.title", { name: item.name })}
+      </h4>
+      <SourceView
+        label={t("reviews.curation.edit.title", { name: item.name })}
+        language="turtle"
+        value={value}
+        presentation="full"
+        maxHeight={480}
+        onChange={setText}
+      />
       {failure !== null ? <ParseProblem error={failure} /> : null}
       <p className="app-text-muted text-xs">{t("reviews.curation.edit.explain")}</p>
       <div className="flex gap-2">
-        <AppButton size="sm" variant="primary" disabled={submission.state.status === "submitting" || value === stored.text} onClick={save}>
+        <AppButton
+          size="sm"
+          variant="primary"
+          disabled={submission.state.status === "submitting" || value === stored.text}
+          onClick={save}
+        >
           {t("reviews.curation.edit.save")}
         </AppButton>
         <AppButton size="sm" variant="ghost" onClick={onClose}>
@@ -74,7 +109,9 @@ function ParseProblem({ error }: { error: UiError }) {
   return (
     <div className="space-y-1">
       <ErrorNotice error={error} compact={true} />
-      {typeof problem === "string" ? <p className="app-error-text whitespace-pre-wrap font-mono text-xs">{problem}</p> : null}
+      {typeof problem === "string" ? (
+        <p className="app-error-text whitespace-pre-wrap font-mono text-xs">{problem}</p>
+      ) : null}
     </div>
   );
 }

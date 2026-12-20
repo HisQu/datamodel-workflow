@@ -23,7 +23,11 @@ export interface EditorProblems {
 /** The Workflow's own name and description, in each language: the paths its text fields show problems at. */
 const OWN_TEXTS = /^(?:name|description|translations)(?:\.|$)/;
 
-export function editorProblems(draft: WorkflowContent, serverProblems: readonly DefinitionProblem[], word: (problem: DefinitionProblem) => string): EditorProblems {
+export function editorProblems(
+  draft: WorkflowContent,
+  serverProblems: readonly DefinitionProblem[],
+  word: (problem: DefinitionProblem) => string,
+): EditorProblems {
   const byKey = new Map<string, string[]>();
   const refusedBindings = new Set<string>();
   const general: DefinitionProblem[] = [];

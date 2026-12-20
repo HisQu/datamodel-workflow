@@ -1,14 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon, ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
-import type {
-  OntologyEntity,
-  OntologyEntityType,
-} from "./types";
-import {
-  ONTOLOGY_ROOT_IRIS,
-  entityDisplayName,
-  topLevelEntities,
-} from "./types";
+import type { OntologyEntity, OntologyEntityType } from "./types";
+import { ONTOLOGY_ROOT_IRIS, entityDisplayName, topLevelEntities } from "./types";
 import { classNames } from "../../../ui/styles/classNames";
 import { readStoredStringSet, writeStoredStringSet } from "../../../shared/storage/storedStringSet";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -40,14 +33,13 @@ export default function OntologyHierarchyTree({
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
-  const entitiesByIri = useMemo(
-    () => new Map(entities.map((entity) => [entity.iri, entity])),
-    [entities]
-  );
+  const entitiesByIri = useMemo(() => new Map(entities.map((entity) => [entity.iri, entity])), [entities]);
   const topLevel = useMemo(() => topLevelEntities(entities, entityType), [entities, entityType]);
 
-  const [expanded, setExpanded] = useState<Set<string>>(
-    () => (storageKey === null ? new Set(entities.map((entity) => entity.iri)) : (readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]]))),
+  const [expanded, setExpanded] = useState<Set<string>>(() =>
+    storageKey === null
+      ? new Set(entities.map((entity) => entity.iri))
+      : (readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]])),
   );
 
   // When the entity type or the selection changes, open the root and the selected entity's
@@ -55,7 +47,9 @@ export default function OntologyHierarchyTree({
   const [expandedFor, setExpandedFor] = useState<{ entityType: string; selectedIri: string | null } | null>(null);
   if (expandedFor?.entityType !== entityType || expandedFor.selectedIri !== selectedIri) {
     setExpandedFor({ entityType, selectedIri });
-    setExpanded((previous) => withRootAndAncestors(previous, ONTOLOGY_ROOT_IRIS[entityType], selectedIri, entitiesByIri));
+    setExpanded((previous) =>
+      withRootAndAncestors(previous, ONTOLOGY_ROOT_IRIS[entityType], selectedIri, entitiesByIri),
+    );
   }
 
   useEffect(() => {
@@ -103,7 +97,9 @@ export default function OntologyHierarchyTree({
               variant="ghost"
               size="xs"
               className="h-6 w-6 p-0"
-              onClick={() => { toggle(entity.iri); }}
+              onClick={() => {
+                toggle(entity.iri);
+              }}
               aria-label={
                 isExpanded
                   ? t("ontologyViewer.collapseEntity", { name: entityDisplayName(entity) })
@@ -124,23 +120,31 @@ export default function OntologyHierarchyTree({
             ref={isSelected ? selectedNodeRef : undefined}
             className={classNames(
               "min-w-0 flex-1 rounded px-2 py-1 text-left text-sm",
-              isSelected
-                ? "font-medium"
-                : "app-action-link"
+              isSelected ? "font-medium" : "app-action-link",
             )}
             style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
             title={entity.iri}
-            onClick={() => { onSelect(entity.iri); }}
+            onClick={() => {
+              onSelect(entity.iri);
+            }}
           >
             {/* A tree of a few terms in place wraps a long name rather than cut it (380 px, #240's Run card): its marks
                 go to the next line first, and a name breaks inside a word only where the word alone is wider than the line
                 ("Monastery" broke mid-word, image review of 28 Nov). */}
             <span className={classNames("flex min-w-0 items-center gap-1", storageKey === null && "flex-wrap")}>
-              <span className={storageKey === null ? "min-w-0 break-words" : "truncate"}>{entityDisplayName(entity)}</span>
+              <span className={storageKey === null ? "min-w-0 break-words" : "truncate"}>
+                {entityDisplayName(entity)}
+              </span>
               {entity.notHeld === true ? <Chip size="compact">{t("ontologyViewer.notHeld")}</Chip> : null}
-              {entity.deprecated === true ? <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip> : null}
+              {entity.deprecated === true ? (
+                <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip>
+              ) : null}
               {failingIris?.has(entity.iri) === true ? (
-                <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-[var(--app-danger)]" aria-label={t("ontologyViewer.checks.failsHere")} role="img" />
+                <ExclamationTriangleIcon
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--app-danger)]"
+                  aria-label={t("ontologyViewer.checks.failsHere")}
+                  role="img"
+                />
               ) : null}
               {trailing?.(entity.iri)}
             </span>
@@ -166,11 +170,7 @@ export default function OntologyHierarchyTree({
     return <p className="app-text-muted p-3 text-sm">{t("ontologyViewer.noEntities")}</p>;
   }
 
-  return (
-    <ul className="space-y-0.5">
-      {topLevel.map((entity) => renderNode(entity, 0, new Set([entity.iri])))}
-    </ul>
-  );
+  return <ul className="space-y-0.5">{topLevel.map((entity) => renderNode(entity, 0, new Set([entity.iri])))}</ul>;
 }
 
 function withRootAndAncestors(

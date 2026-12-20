@@ -22,7 +22,17 @@ const MAXIMUM_NOTE = 1000;
  * at once and sends nothing more. A save already sent still lands; if it fails, or none was sent,
  * the unsaved draft stays in view until the person discards it.
  */
-export default function MemoryWording({ projectId, memory, onChanged, readOnly = false }: { projectId: string; memory: Memory; onChanged: () => void; readOnly?: boolean }) {
+export default function MemoryWording({
+  projectId,
+  memory,
+  onChanged,
+  readOnly = false,
+}: {
+  projectId: string;
+  memory: Memory;
+  onChanged: () => void;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const [wording, dispatch] = useReducer(transitionWordingEdit, { status: "shown" });
   const { state, submit } = useSubmission();
@@ -38,7 +48,15 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="app-title text-sm font-semibold">{memory.title}</span>
           {memory.mayChange && !readOnly && wording.status === "shown" ? (
-            <AppButton variant="ghost" size="xs" onClick={() => { dispatch({ type: "opened", draft: wordingDraftOf(memory) }); }}>{t("memories.wording.edit")}</AppButton>
+            <AppButton
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                dispatch({ type: "opened", draft: wordingDraftOf(memory) });
+              }}
+            >
+              {t("memories.wording.edit")}
+            </AppButton>
           ) : null}
         </div>
         {memory.note === null ? null : <p className="text-sm">{memory.note}</p>}
@@ -48,7 +66,15 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
             <p className="app-text-muted text-xs">{t("memories.wording.notSaved")}</p>
             <p className="text-sm font-semibold">{wording.draft.title}</p>
             {wording.draft.note.trim() === "" ? null : <p className="text-sm">{wording.draft.note}</p>}
-            <AppButton variant="ghost" size="xs" onClick={() => { dispatch({ type: "closed" }); }}>{t("memories.wording.discardDraft")}</AppButton>
+            <AppButton
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                dispatch({ type: "closed" });
+              }}
+            >
+              {t("memories.wording.discardDraft")}
+            </AppButton>
           </div>
         ) : null}
       </div>
@@ -57,7 +83,10 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
   const { title, note } = wording.draft;
   const save = () => {
     submit(async () => {
-      await editMemory(projectId, memory.memoryId, { title: title.trim(), note: note.trim() === "" ? null : note.trim() });
+      await editMemory(projectId, memory.memoryId, {
+        title: title.trim(),
+        note: note.trim() === "" ? null : note.trim(),
+      });
       dispatch({ type: "saved" });
       onChanged();
       notifyMemoriesChanged();
@@ -66,15 +95,49 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
   return (
     <div className="space-y-2">
       <Field label={t("memories.keep.title")}>
-        {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={title} maxLength={MAXIMUM_TITLE} disabled={saving} onChange={(event) => { dispatch({ type: "changed", draft: { title: event.target.value, note } }); }} />}
+        {(control) => (
+          <input
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            value={title}
+            maxLength={MAXIMUM_TITLE}
+            disabled={saving}
+            onChange={(event) => {
+              dispatch({ type: "changed", draft: { title: event.target.value, note } });
+            }}
+          />
+        )}
       </Field>
       <Field label={t("memories.keep.note")}>
-        {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} disabled={saving} onChange={(event) => { dispatch({ type: "changed", draft: { title, note: event.target.value } }); }} />}
+        {(control) => (
+          <TextArea
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            rows={3}
+            value={note}
+            maxLength={MAXIMUM_NOTE}
+            disabled={saving}
+            onChange={(event) => {
+              dispatch({ type: "changed", draft: { title, note: event.target.value } });
+            }}
+          />
+        )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       <div className="flex gap-2">
-        <AppButton variant="primary" size="sm" disabled={saving || title.trim() === ""} onClick={save}>{t("memories.wording.save")}</AppButton>
-        <AppButton variant="secondary" size="sm" disabled={saving} onClick={() => { dispatch({ type: "closed" }); }}>{t("common.cancel")}</AppButton>
+        <AppButton variant="primary" size="sm" disabled={saving || title.trim() === ""} onClick={save}>
+          {t("memories.wording.save")}
+        </AppButton>
+        <AppButton
+          variant="secondary"
+          size="sm"
+          disabled={saving}
+          onClick={() => {
+            dispatch({ type: "closed" });
+          }}
+        >
+          {t("common.cancel")}
+        </AppButton>
       </div>
     </div>
   );

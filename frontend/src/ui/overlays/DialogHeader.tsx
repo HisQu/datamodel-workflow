@@ -30,8 +30,14 @@ export default function DialogHeader({
   return (
     <div className={`app-modal-header flex items-center justify-between px-6 py-4 ${className}`}>
       <div>
-        <h2 id={titleId} className="app-modal-title text-xl font-semibold">{title}</h2>
-        {subtitle ? <p id={subtitleId} className="app-modal-subtitle text-sm">{subtitle}</p> : null}
+        <h2 id={titleId} className="app-modal-title text-xl font-semibold">
+          {title}
+        </h2>
+        {subtitle ? (
+          <p id={subtitleId} className="app-modal-subtitle text-sm">
+            {subtitle}
+          </p>
+        ) : null}
       </div>
       <div className="ml-4 flex items-center gap-2">
         {actions}

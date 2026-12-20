@@ -8,7 +8,16 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { TermEdit } from "../proposals/termPatches";
 import { compactIri } from "../viewer/types";
 import { PREDICATE_NAME_KEYS, reflowText } from "./statementText";
-import { addedStatements, isAddedKey, requestFor, stagedLanguage, stagedText, stageStatement, statementKey, type StatementSection } from "./termEditing";
+import {
+  addedStatements,
+  isAddedKey,
+  requestFor,
+  stagedLanguage,
+  stagedText,
+  stageStatement,
+  statementKey,
+  type StatementSection,
+} from "./termEditing";
 
 /** Editing a section's statements in place, where the user may propose changes to the term (F96). */
 export interface StatementEditing {
@@ -38,7 +47,13 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
   const added = editing === undefined ? [] : addedStatements(editing.session, editing.section);
   // A new statement being written, before it is kept.
   const openKey = editing?.session.openKey ?? null;
-  const newKey = editing !== undefined && openKey !== null && isAddedKey(openKey, editing.section) && !added.some((staged) => staged.key === openKey) ? openKey : null;
+  const newKey =
+    editing !== undefined &&
+    openKey !== null &&
+    isAddedKey(openKey, editing.section) &&
+    !added.some((staged) => staged.key === openKey)
+      ? openKey
+      : null;
   if (statements.length === 0 && added.length === 0 && newKey === null) {
     return <p className="app-text-muted text-sm">{emptyText}</p>;
   }
@@ -49,7 +64,9 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
         {statement.language !== null ? <Chip>{statement.language}</Chip> : null}
         {usualPredicates.has(statement.predicate) ? null : (
           <span className="app-text-muted text-xs" title={statement.predicate}>
-            {predicateKey !== undefined ? t(`ontologyViewer.predicates.${predicateKey}`) : compactIri(statement.predicate)}
+            {predicateKey !== undefined
+              ? t(`ontologyViewer.predicates.${predicateKey}`)
+              : compactIri(statement.predicate)}
           </span>
         )}
       </>
@@ -78,7 +95,12 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
         ? null
         : [...added.map((staged) => staged.key), ...(newKey === null ? [] : [newKey])].map((key) => (
             <li key={key} className="app-text text-sm">
-              <StatementEditor editing={editing} itemKey={key} statement={null} aside={languageChip(stagedLanguage(editing.session.stagedOf(key)?.edit))} />
+              <StatementEditor
+                editing={editing}
+                itemKey={key}
+                statement={null}
+                aside={languageChip(stagedLanguage(editing.session.stagedOf(key)?.edit))}
+              />
             </li>
           ))}
     </ul>
@@ -103,7 +125,9 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
   // with the text; before its first letter, the language typed so far.
   const [draftLanguage, setDraftLanguage] = useState(i18n.language.split("-")[0] ?? "en");
   const language = staged === undefined ? draftLanguage : (stagedLanguage(staged.edit) ?? "");
-  const label = t(section === "label" ? "ontologyViewer.proposals.labelText" : "ontologyViewer.proposals.definitionText");
+  const label = t(
+    section === "label" ? "ontologyViewer.proposals.labelText" : "ontologyViewer.proposals.definitionText",
+  );
   const stage = (text: string, inLanguage: string) => {
     stageStatement(session, itemKey, requestFor(section, statement), text, statement?.language ?? inLanguage, termIri);
   };
@@ -113,11 +137,17 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
       staged={stagedText(staged?.edit)}
       problem={staged?.problem == null ? null : t(`ontologyViewer.proposals.problems.${staged.problem}`)}
       editing={session.openKey === itemKey}
-      onOpen={() => { session.open(itemKey); }}
+      onOpen={() => {
+        session.open(itemKey);
+      }}
       onClose={session.close}
       onCancel={session.cancel}
-      onChange={(text) => { stage(text, language); }}
-      onUnstage={() => { session.unstage(itemKey); }}
+      onChange={(text) => {
+        stage(text, language);
+      }}
+      onUnstage={() => {
+        session.unstage(itemKey);
+      }}
       label={label}
       multiline={section === "definition"}
       readOnly={session.saving.status === "submitting"}
@@ -144,7 +174,13 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
   return statement === null ? (
     editor
   ) : (
-    <SelectionToChat projectId={editing.projectId} subject={editing.subject} onEdit={() => { session.open(itemKey); }}>
+    <SelectionToChat
+      projectId={editing.projectId}
+      subject={editing.subject}
+      onEdit={() => {
+        session.open(itemKey);
+      }}
+    >
       {editor}
     </SelectionToChat>
   );

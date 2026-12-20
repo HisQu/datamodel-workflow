@@ -8,7 +8,12 @@ vi.mock("../../../api/threads/threadHostingApi", () => ({
     return threadId === "busy" ? Promise.reject(new Error("fictional refusal: a turn is open")) : Promise.resolve();
   },
 }));
-vi.mock("../../../api/threads/placementsApi", () => ({ placeThread: (threadId: string, event: string) => { calls.push(`${event} ${threadId}`); return Promise.resolve(); } }));
+vi.mock("../../../api/threads/placementsApi", () => ({
+  placeThread: (threadId: string, event: string) => {
+    calls.push(`${event} ${threadId}`);
+    return Promise.resolve();
+  },
+}));
 
 // Spec: Johannes, 1 Dec 13:07 and 13:15, and the orchestrator: Settle all goes on past a Run the server refuses, and
 // names each refused one; the rest are settled.

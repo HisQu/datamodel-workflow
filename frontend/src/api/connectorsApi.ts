@@ -1,7 +1,15 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { decodeConnectorStatus, type ConnectorStatus } from "./connectorStatus";
 import { jsonBody, requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
-import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "./http/jsonDecoding";
 
 /**
  * Connectors (module A, ADR-0009; `docs/components/accounts.md`, connector-protocol.md
@@ -80,7 +88,7 @@ const DEVICE_AUTHORIZATION_STATES = enumMembers<DeviceAuthorizationState>({
 
 const CONNECTOR_STATES = enumMembers<ConnectorState>({ active: true, revoked: true });
 
-const TOOL_APPROVAL_MODES =enumMembers<ToolApprovalMode>({ automatic: true, ask_in_app: true });
+const TOOL_APPROVAL_MODES = enumMembers<ToolApprovalMode>({ automatic: true, ask_in_app: true });
 
 /** The device behind a user code, to show before the user decides. */
 export function lookUpDeviceAuthorization(userCode: string, signal?: AbortSignal): Promise<DeviceAuthorization> {
@@ -241,7 +249,12 @@ const SIGN_OUT_OUTCOMES = enumMembers<AgentSignOutOutcome>({
  * their own login on that PC and still asked. Fails with `connector_offline` when it is not
  * connected.
  */
-export function startAgentSignOut(connectorId: string, agentId: string, action: AgentSignOutAction, ownLogin: boolean): Promise<AgentSignOutOutcome> {
+export function startAgentSignOut(
+  connectorId: string,
+  agentId: string,
+  action: AgentSignOutAction,
+  ownLogin: boolean,
+): Promise<AgentSignOutOutcome> {
   return requestJson({
     method: "POST",
     path: `/connectors/${encodeURIComponent(connectorId)}/agents/${encodeURIComponent(agentId)}/sign-out`,
@@ -276,17 +289,28 @@ export function chooseTestedProgram(connectorId: string, agentId: string): Promi
 
 export type PairingTicketState = ApiSchema<"PairingTicketState">;
 
-const PAIRING_TICKET_STATES = enumMembers<PairingTicketState>({ pending: true, used: true, superseded: true, expired: true });
+const PAIRING_TICKET_STATES = enumMembers<PairingTicketState>({
+  pending: true,
+  used: true,
+  superseded: true,
+  expired: true,
+});
 
 /** Your ticket's state, and the connector it paired once one did. */
-export function readPairingTicket(ticketId: string, signal?: AbortSignal): Promise<{ readonly state: PairingTicketState; readonly connectorId: string | null }> {
+export function readPairingTicket(
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<{ readonly state: PairingTicketState; readonly connectorId: string | null }> {
   return requestJson({
     method: "GET",
     path: `/connectors/pairing-tickets/${encodeURIComponent(ticketId)}`,
     signal,
     decodeResponse: (body) => {
       const ticket = readObject(body, "pairing ticket");
-      return { state: readOneOf(ticket, "state", PAIRING_TICKET_STATES), connectorId: readNullableString(ticket, "connector_id") };
+      return {
+        state: readOneOf(ticket, "state", PAIRING_TICKET_STATES),
+        connectorId: readNullableString(ticket, "connector_id"),
+      };
     },
   });
 }

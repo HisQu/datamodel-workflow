@@ -32,21 +32,37 @@ export default function SettleWaitingRuns({ runs, ends, settleAll }: SettleWaiti
   return (
     <>
       {runs.length < SEVERAL ? null : (
-        <AppButton variant="secondary" size="xs" className="mx-2 mb-1" onClick={() => { setConfirming(runs); }}>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          className="mx-2 mb-1"
+          onClick={() => {
+            setConfirming(runs);
+          }}
+        >
           {t("threads.list.placement.settleAllWaiting", { count: runs.length })}
         </AppButton>
       )}
       {failures.map(({ title, failure }) => (
-        <ErrorNotice key={failure.threadId} error={failure.error} compact={true} title={t("threads.list.placement.settleFailed", { title })} />
+        <ErrorNotice
+          key={failure.threadId}
+          error={failure.error}
+          compact={true}
+          title={t("threads.list.placement.settleFailed", { title })}
+        />
       ))}
       {noLongerWaiting.map(({ summary }) => (
-        <p key={summary.threadId} className="app-text-muted px-2 text-xs">{t("threads.list.placement.settleNoLongerWaiting", { title: summary.title })}</p>
+        <p key={summary.threadId} className="app-text-muted px-2 text-xs">
+          {t("threads.list.placement.settleNoLongerWaiting", { title: summary.title })}
+        </p>
       ))}
       {confirming === null ? null : (
         <ConfirmAction
           title={t("threads.list.placement.settleAllWaitingTitle", { count: now.stillWaiting.length })}
           confirmLabel={t("threads.list.placement.settleAllWaitingConfirm")}
-          onClose={() => { setConfirming(null); }}
+          onClose={() => {
+            setConfirming(null);
+          }}
           onConfirm={async () => {
             const titles = new Map(now.stillWaiting.map(({ summary }) => [summary.threadId, summary.title] as const));
             setNoLongerWaiting(now.noLongerWaiting);
@@ -54,7 +70,9 @@ export default function SettleWaitingRuns({ runs, ends, settleAll }: SettleWaiti
             setFailures(failed.map((failure) => ({ title: titles.get(failure.threadId) ?? "", failure })));
           }}
         >
-          <p>{t(ends ? "threads.list.placement.settleAllEndingText" : "threads.list.placement.settleAllWaitingText")}</p>
+          <p>
+            {t(ends ? "threads.list.placement.settleAllEndingText" : "threads.list.placement.settleAllWaitingText")}
+          </p>
         </ConfirmAction>
       )}
     </>

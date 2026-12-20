@@ -13,7 +13,15 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
  * that rewrites it in every module and in the change set's own items. Checks and the
  * conflict check run again on the new head.
  */
-export default function RenameTerm({ review, term, onChanged }: { review: Review; term: string; onChanged: () => void }) {
+export default function RenameTerm({
+  review,
+  term,
+  onChanged,
+}: {
+  review: Review;
+  term: string;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const submission = useSubmission();
   const [open, setOpen] = useState(false);

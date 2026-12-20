@@ -48,5 +48,7 @@ export async function retryWhileBusy<T>(
 }
 
 function waitFor(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => { window.setTimeout(resolve, milliseconds); });
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, milliseconds);
+  });
 }

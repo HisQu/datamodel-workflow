@@ -79,7 +79,11 @@ export function sourceItemKind(node: SourceGraphNode): SourceItemKind {
 export const PRODUCER_SEPARATOR = "/";
 
 /** `placements`: the level's placements as they run there, bound abstract steps resolved (`placementsAt`). */
-export function addSourceNodes(builder: SourceBuilder, placements: readonly WorkflowDefinitionStep[], level: SourceLevel): void {
+export function addSourceNodes(
+  builder: SourceBuilder,
+  placements: readonly WorkflowDefinitionStep[],
+  level: SourceLevel,
+): void {
   // A source several steps read is one node that knows every read's settings.
   const sources = new Map<string, { readonly source: Source; readonly selectors: Selector[] }>();
   const edges: Omit<GraphEdge, "id">[] = [];
@@ -91,7 +95,14 @@ export function addSourceNodes(builder: SourceBuilder, placements: readonly Work
         const found = sources.get(id) ?? { source, selectors: [] };
         found.selectors.push(read.selector);
         sources.set(id, found);
-        edges.push({ kind: "read", source: id, sourcePort: portHandle.output(SOURCE_OUTPUT), target: level.prefix + step.key, targetPort: portHandle.input(read.input), route: "feed" });
+        edges.push({
+          kind: "read",
+          source: id,
+          sourcePort: portHandle.output(SOURCE_OUTPUT),
+          target: level.prefix + step.key,
+          targetPort: portHandle.input(read.input),
+          route: "feed",
+        });
       }
     }
   }
@@ -105,8 +116,19 @@ export function addSourceNodes(builder: SourceBuilder, placements: readonly Work
 
 type Source =
   | { readonly kind: "artifact"; readonly id: string; readonly item: string; readonly artifact: ArtifactSummary }
-  | { readonly kind: "selection"; readonly id: string; readonly selector: SelectionSelector; readonly item: NamedItem | null }
-  | { readonly kind: "terms"; readonly id: string; readonly selector: TermsSelector; readonly modules: readonly string[]; readonly propertiesFrom: string | null }
+  | {
+      readonly kind: "selection";
+      readonly id: string;
+      readonly selector: SelectionSelector;
+      readonly item: NamedItem | null;
+    }
+  | {
+      readonly kind: "terms";
+      readonly id: string;
+      readonly selector: TermsSelector;
+      readonly modules: readonly string[];
+      readonly propertiesFrom: string | null;
+    }
   | { readonly kind: "item"; readonly id: string; readonly item: NamedItem };
 
 function sourcesOf(read: SelectorRead, catalogue: ProcessCatalogue): Source[] {
@@ -115,7 +137,9 @@ function sourcesOf(read: SelectorRead, catalogue: ProcessCatalogue): Source[] {
   const nameOf = (key: string) => catalogue.artifacts.get(key)?.name ?? catalogue.namedItems.get(key)?.name ?? null;
   if (isSelection(selector)) {
     const item = keys.map((key) => catalogue.namedItems.get(key)).find((named) => named !== undefined) ?? null;
-    return [{ kind: "selection", id: `selection:${selector.kind}:${keys.join(",")}${whichItems(selector)}`, selector, item }];
+    return [
+      { kind: "selection", id: `selection:${selector.kind}:${keys.join(",")}${whichItems(selector)}`, selector, item },
+    ];
   }
   if (selector.kind === "ontology_terms") {
     // Its targets are its modules, then the item naming its annotation properties (`selectorTargets`).
@@ -156,7 +180,11 @@ function whichItems(selector: SelectionSelector): string {
   }
   if (selector.kind === "few_shot_examples") {
     const examples = selector.examples;
-    return examples.source === "items" ? "" : examples.source === "tags" ? `:tags=${[...examples.tags].sort().join("+")}` : `:ranking=${examples.input}`;
+    return examples.source === "items"
+      ? ""
+      : examples.source === "tags"
+        ? `:tags=${[...examples.tags].sort().join("+")}`
+        : `:ranking=${examples.input}`;
   }
   return "";
 }
@@ -166,22 +194,58 @@ function isSelection(selector: SelectorRead["selector"]): selector is SelectionS
 }
 
 /** `selectors`: every read of the source at this level, in step order. */
-function addSourceNode(builder: SourceBuilder, id: string, source: Source, selectors: readonly Selector[], level: SourceLevel): void {
-  const versionOf = (reference: string | undefined) => (reference === undefined ? null : (builder.catalogue.versions.get(reference) ?? null));
+function addSourceNode(
+  builder: SourceBuilder,
+  id: string,
+  source: Source,
+  selectors: readonly Selector[],
+  level: SourceLevel,
+): void {
+  const versionOf = (reference: string | undefined) =>
+    reference === undefined ? null : (builder.catalogue.versions.get(reference) ?? null);
   const common = { id, parentId: level.parentId, band: "input" as GraphBand, depth: level.depth, ports: [] };
   switch (source.kind) {
     case "selection": {
-      const reads = selectors.filter((selector): selector is SelectionSelector => selector.kind === source.selector.kind);
-      builder.nodes.push({ ...common, kind: "selection", version: versionOf(source.item?.reference), selector: source.selector, reads, item: source.item, count: selectionCount(source, builder.catalogue), expandable: false, expanded: false });
+      const reads = selectors.filter(
+        (selector): selector is SelectionSelector => selector.kind === source.selector.kind,
+      );
+      builder.nodes.push({
+        ...common,
+        kind: "selection",
+        version: versionOf(source.item?.reference),
+        selector: source.selector,
+        reads,
+        item: source.item,
+        count: selectionCount(source, builder.catalogue),
+        expandable: false,
+        expanded: false,
+      });
       return;
     }
     case "terms": {
       const reads = selectors.filter((selector): selector is TermsSelector => selector.kind === "ontology_terms");
-      builder.nodes.push({ ...common, kind: "terms", version: null, selector: source.selector, reads, modules: source.modules, propertiesFrom: source.propertiesFrom, expandable: false, expanded: false });
+      builder.nodes.push({
+        ...common,
+        kind: "terms",
+        version: null,
+        selector: source.selector,
+        reads,
+        modules: source.modules,
+        propertiesFrom: source.propertiesFrom,
+        expandable: false,
+        expanded: false,
+      });
       return;
     }
     case "item":
-      builder.nodes.push({ ...common, kind: "item", version: versionOf(source.item.reference), item: source.item, expandable: false, expanded: false });
+      builder.nodes.push({
+        ...common,
+        kind: "item",
+        version: versionOf(source.item.reference),
+        item: source.item,
+        expandable: false,
+        expanded: false,
+      });
       return;
     case "artifact":
       addArtifactNode(builder, { ...common, version: versionOf(source.artifact.reference) }, source, level);
@@ -200,7 +264,12 @@ function selectionCount(source: Extract<Source, { kind: "selection" }>, catalogu
   }
 }
 
-function addArtifactNode(builder: SourceBuilder, common: Pick<SourceGraphNode, "id" | "parentId" | "band" | "depth" | "ports" | "version">, source: Extract<Source, { kind: "artifact" }>, level: SourceLevel): void {
+function addArtifactNode(
+  builder: SourceBuilder,
+  common: Pick<SourceGraphNode, "id" | "parentId" | "band" | "depth" | "ports" | "version">,
+  source: Extract<Source, { kind: "artifact" }>,
+  level: SourceLevel,
+): void {
   const { artifact } = source;
   const { workflows, declaredProducers } = builder.catalogue;
   const made = artifact.madeBy === null ? null : (workflows.get(artifact.madeBy.workflow) ?? null);
@@ -210,7 +279,16 @@ function addArtifactNode(builder: SourceBuilder, common: Pick<SourceGraphNode, "
   const producedBy = made !== null ? "made" : declared !== null ? "declared" : null;
   const expandable = producer !== null && !level.ancestry.has(producer.reference);
   const expanded = expandable && builder.expanded.has(common.id);
-  builder.nodes.push({ ...common, kind: "artifact", item: source.item, artifact, producer, producedBy, expandable, expanded });
+  builder.nodes.push({
+    ...common,
+    kind: "artifact",
+    item: source.item,
+    artifact,
+    producer,
+    producedBy,
+    expandable,
+    expanded,
+  });
   if (producer !== null && expanded) {
     builder.addProducerLevel(producer, {
       prefix: common.id + PRODUCER_SEPARATOR,

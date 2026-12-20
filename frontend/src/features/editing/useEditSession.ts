@@ -67,10 +67,14 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
       save: () => {
         const current = latest.current.edits;
         // Through the one submission, so it never writes beside a Save that is still running (Sol S5).
-        return current.some((staged) => staged.problem !== null) ? Promise.resolve(false) : run(() => writeEdits(current));
+        return current.some((staged) => staged.problem !== null)
+          ? Promise.resolve(false)
+          : run(() => writeEdits(current));
       },
     });
-    return () => { connectSaver(null); };
+    return () => {
+      connectSaver(null);
+    };
   }, [connectSaver, writeEdits, run]);
 
   const changed = (next: (current: StagedEdits<Edit>) => StagedEdits<Edit>) => {
@@ -80,11 +84,19 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
   return {
     edits,
     stagedOf: (key) => stagedEdit(edits, key),
-    stage: (key, edit, problem = null) => { changed((current) => withStaged(current, { key, edit, problem })); },
-    unstage: (key) => { changed((current) => withoutStaged(current, key)); },
+    stage: (key, edit, problem = null) => {
+      changed((current) => withStaged(current, { key, edit, problem }));
+    },
+    unstage: (key) => {
+      changed((current) => withoutStaged(current, key));
+    },
     openKey: opened?.key ?? null,
-    open: (key) => { setOpened({ key, before: stagedEdit(edits, key) }); },
-    close: () => { setOpened(null); },
+    open: (key) => {
+      setOpened({ key, before: stagedEdit(edits, key) });
+    },
+    close: () => {
+      setOpened(null);
+    },
     cancel: () => {
       if (opened !== null) {
         const { key, before } = opened;
@@ -97,8 +109,12 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
       changed(() => []);
     },
     blocked,
-    save: () => { if (edits.length > 0 && !blocked) submit(() => writeEdits(edits)); },
-    requestClose: (close) => { requestClose(close); },
+    save: () => {
+      if (edits.length > 0 && !blocked) submit(() => writeEdits(edits));
+    },
+    requestClose: (close) => {
+      requestClose(close);
+    },
     saving,
   };
 }

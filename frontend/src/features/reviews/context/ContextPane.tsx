@@ -80,10 +80,13 @@ export default function ContextPane({
       {unitName === null ? null : <p className="font-medium [overflow-wrap:anywhere]">{unitName}</p>}
       {items.length === 0 ? null : (
         <section className="space-y-1" aria-labelledby={decidesHeadingId}>
-          <h4 id={decidesHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
+          <h4 id={decidesHeadingId} className="app-subsection-title text-sm">
+            {t("reviews.curation.context.decides")}
+          </h4>
           <ul className="space-y-2 text-sm">
             {items.map((item) => {
-              const approvedBy = review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
+              const approvedBy =
+                review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
               const part = callerPart(review, item.itemId);
               // One's own change has no Freigabe: whether it is merged yet, in the bar's words.
               const state =
@@ -91,7 +94,9 @@ export default function ContextPane({
                   ? t(merged ? "reviews.curation.context.ownMerged" : "reviews.curation.context.ownNotMerged")
                   : approvedBy.length > 0
                     ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") })
-                    : waitsForNoApproval ? null : t("reviews.item.notApproved");
+                    : waitsForNoApproval
+                      ? null
+                      : t("reviews.item.notApproved");
               return (
                 <li key={item.itemId} className="space-y-0.5">
                   <p>
@@ -108,7 +113,9 @@ export default function ContextPane({
                         {t(merged ? "reviews.item.openMerged" : "reviews.item.openNew")}
                       </WorkspaceLink>
                     ) : null}
-                    {canEdit && item.newReference !== null && (item.kind === "ontology_module" || item.kind === "shapes") ? (
+                    {canEdit &&
+                    item.newReference !== null &&
+                    (item.kind === "ontology_module" || item.kind === "shapes") ? (
                       <AppButton
                         size="xs"
                         variant="ghost"
@@ -128,12 +135,16 @@ export default function ContextPane({
       )}
       {others.length === 0 ? null : (
         <section className="space-y-1" aria-labelledby={marksHeadingId}>
-          <h4 id={marksHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
+          <h4 id={marksHeadingId} className="app-subsection-title text-sm">
+            {t("reviews.curation.context.marks")}
+          </h4>
           <ul className="space-y-0.5 text-sm">
             {others.map((mark) => (
               <li key={mark.reviewer} className={mark.current ? "" : "app-text-muted line-through"}>
                 {name(mark.reviewer)}: {t(`reviews.curation.marks.short.${mark.verdict}`)}
-                {mark.current ? null : <span className="ml-1 text-xs no-underline">({t("reviews.curation.context.outdated")})</span>}
+                {mark.current ? null : (
+                  <span className="ml-1 text-xs no-underline">({t("reviews.curation.context.outdated")})</span>
+                )}
               </li>
             ))}
           </ul>
@@ -157,7 +168,9 @@ export default function ContextPane({
         onChanged={onDiscussionChanged}
         frame={(panel) => (
           <section ref={discussionRef} className="space-y-1" aria-labelledby={discussionHeadingId} tabIndex={-1}>
-            <h4 id={discussionHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
+            <h4 id={discussionHeadingId} className="app-subsection-title text-sm">
+              {t("reviews.curation.context.discussion")}
+            </h4>
             {panel}
           </section>
         )}

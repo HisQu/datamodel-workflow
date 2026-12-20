@@ -3,7 +3,13 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readPersonPanel } from "../../../api/access/accessApi";
-import type { AccessList, ListedGroup, PanelLine, PersonGroupChanges, PersonPanel as Panel } from "../../../api/access/accessModel";
+import type {
+  AccessList,
+  ListedGroup,
+  PanelLine,
+  PersonGroupChanges,
+  PersonPanel as Panel,
+} from "../../../api/access/accessModel";
 import i18n from "../../../i18n";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import PersonPanel from "./PersonPanel";
@@ -12,13 +18,28 @@ vi.mock("../../../api/access/accessApi", () => ({ readPersonPanel: vi.fn() }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 
 const LIST: AccessList = {
-  projectId: "fictional-project", revision: 1, groups: [], people: [], includableGroupIds: [], givable: new Set(), itemKinds: [],
-  namedGroups: new Map(), namedPeople: new Map(),
+  projectId: "fictional-project",
+  revision: 1,
+  groups: [],
+  people: [],
+  includableGroupIds: [],
+  givable: new Set(),
+  itemKinds: [],
+  namedGroups: new Map(),
+  namedPeople: new Map(),
 };
-const CLARA = { userId: "fictional-clara", displayName: "Clara Muster", email: "clara.muster@example.org", active: true };
+const CLARA = {
+  userId: "fictional-clara",
+  displayName: "Clara Muster",
+  email: "clara.muster@example.org",
+  active: true,
+};
 const NO_CHANGES: PersonGroupChanges = { addable: [], removable: [], kept: new Map() };
-const panel = (managers: Panel["managers"], groupChanges: PersonGroupChanges = NO_CHANGES, lines: readonly PanelLine[] = []): Panel =>
-  ({ person: CLARA, lines, managers, namedGroups: new Map(), groupChanges });
+const panel = (
+  managers: Panel["managers"],
+  groupChanges: PersonGroupChanges = NO_CHANGES,
+  lines: readonly PanelLine[] = [],
+): Panel => ({ person: CLARA, lines, managers, namedGroups: new Map(), groupChanges });
 const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
 
 let container: HTMLDivElement;
@@ -31,25 +52,58 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   vi.clearAllMocks();
 });
 
 const render = (list: AccessList, key: string | number = 0) =>
   act(async () => {
-    root.render(createElement(PersonPanel, { key, projectId: "fictional-project", userId: CLARA.userId, list, changes: CHANGES, onClose: vi.fn() }));
+    root.render(
+      createElement(PersonPanel, {
+        key,
+        projectId: "fictional-project",
+        userId: CLARA.userId,
+        list,
+        changes: CHANGES,
+        onClose: vi.fn(),
+      }),
+    );
     await Promise.resolve();
     await Promise.resolve();
   });
-const show = async (managers: Panel["managers"], list: AccessList = LIST, groupChanges: PersonGroupChanges = NO_CHANGES) => {
+const show = async (
+  managers: Panel["managers"],
+  list: AccessList = LIST,
+  groupChanges: PersonGroupChanges = NO_CHANGES,
+) => {
   vi.mocked(readPersonPanel).mockResolvedValue(panel(managers, groupChanges));
   await render(list, managers.length);
 };
 
-const group = (groupId: string, name: string, projectId: string | null, memberIds: readonly string[] = []): ListedGroup => ({
-  groupId, name, parentId: null, projectId, system: null, grants: [], overrides: [], effective: [], fixed: [],
-  memberIds, peopleIds: memberIds, manageable: true, membersManageable: true, removableMemberIds: [],
+const group = (
+  groupId: string,
+  name: string,
+  projectId: string | null,
+  memberIds: readonly string[] = [],
+): ListedGroup => ({
+  groupId,
+  name,
+  parentId: null,
+  projectId,
+  system: null,
+  grants: [],
+  overrides: [],
+  effective: [],
+  fixed: [],
+  memberIds,
+  peopleIds: memberIds,
+  manageable: true,
+  membersManageable: true,
+  removableMemberIds: [],
 });
 const GROUPS = [
   group("keepers", "Fictional keepers", "fictional-project", [CLARA.userId]),
@@ -73,7 +127,10 @@ const CLARAS_CHANGES: PersonGroupChanges = {
   kept: new Map([["keepers", "last_project_administrator"]]),
 };
 const ran = (): readonly string[] => vi.mocked(CHANGES.run).mock.calls.map(([change]) => change.done);
-const buttonNamed = (name: string) => [...container.querySelectorAll("button")].find((button) => button.textContent === name || button.getAttribute("aria-label") === name);
+const buttonNamed = (name: string) =>
+  [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === name || button.getAttribute("aria-label") === name,
+  );
 const takeOut = (group: string) => i18n.t("access.takeOut", { name: "Clara Muster", group });
 
 // Spec: Sol critique C12 (21923ae51, PersonPanelBody.managers): the panel names the people who may
@@ -97,10 +154,15 @@ it("changes the person's groups as the server answers for them, installation gro
   expect(buttonNamed(takeOut("Contributors"))?.getAttribute("aria-disabled")).toBeNull();
   const kept = buttonNamed(takeOut("Fictional keepers"));
   expect(kept?.getAttribute("aria-disabled")).toBe("true");
-  expect(document.getElementById(kept?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(i18n.t("access.kept.last_project_administrator"));
+  expect(document.getElementById(kept?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    i18n.t("access.kept.last_project_administrator"),
+  );
   expect(buttonNamed(takeOut("Fictional historians"))).toBeUndefined();
 
-  await act(async () => { buttonNamed(i18n.t("access.panel.addToGroup"))?.click(); await Promise.resolve(); });
+  await act(async () => {
+    buttonNamed(i18n.t("access.panel.addToGroup"))?.click();
+    await Promise.resolve();
+  });
   const offered = [...container.querySelectorAll("[role=group]")].map((section) => ({
     heading: section.getAttribute("aria-label"),
     items: [...section.querySelectorAll("[role=menuitem]")].map((item) => item.textContent),
@@ -110,9 +172,18 @@ it("changes the person's groups as the server answers for them, installation gro
     { heading: i18n.t("access.installationGroups"), items: ["Fictional register"] },
   ]);
 
-  await act(async () => { buttonNamed("Fictional register")?.click(); await Promise.resolve(); });
-  await act(async () => { buttonNamed(takeOut("Contributors"))?.click(); await Promise.resolve(); });
-  await act(async () => { kept?.click(); await Promise.resolve(); });
+  await act(async () => {
+    buttonNamed("Fictional register")?.click();
+    await Promise.resolve();
+  });
+  await act(async () => {
+    buttonNamed(takeOut("Contributors"))?.click();
+    await Promise.resolve();
+  });
+  await act(async () => {
+    kept?.click();
+    await Promise.resolve();
+  });
   expect(ran()).toEqual([
     i18n.t("access.done.memberAdded", { name: "Clara Muster", group: "Fictional register" }),
     i18n.t("access.done.memberRemoved", { name: "Clara Muster", group: "Contributors" }),
@@ -126,7 +197,14 @@ it("offers no group changes where the server answers none", async () => {
   expect(container.querySelector(`button[aria-label^="${takeOut("")}"]`)).toBeNull();
 });
 
-const line = (allowed: boolean): PanelLine => ({ grant: { permission: "release", itemKind: null }, allowed, allowedBy: null, refusal: null, sources: [], withIt: [] });
+const line = (allowed: boolean): PanelLine => ({
+  grant: { permission: "release", itemKind: null },
+  allowed,
+  allowedBy: null,
+  refusal: null,
+  sources: [],
+  withIt: [],
+});
 
 // Spec: a change of the person's groups is read back as a newer list (useAccessChanges); the panel then
 // reads their access again, keeping what it shows until the answer comes (Sol r1, should).

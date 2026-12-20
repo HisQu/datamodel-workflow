@@ -25,12 +25,14 @@ function payload(): HumanStepRequestedPayload {
     step_key: "review",
     instructions: "",
     response: { kind: "review_output", input: "annotations", talk: "talk-with-the-agent" },
-    inputs: [{
-      slot: "annotations",
-      from_entry: 5,
-      text: "",
-      value: { output_kind: "annotations", document: "doc@v1", label_list: "labels@v1", annotations: [] },
-    }],
+    inputs: [
+      {
+        slot: "annotations",
+        from_entry: 5,
+        text: "",
+        value: { output_kind: "annotations", document: "doc@v1", label_list: "labels@v1", annotations: [] },
+      },
+    ],
   } as unknown as HumanStepRequestedPayload;
 }
 
@@ -38,9 +40,28 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(request: HumanStepRequestedPayload): Promise<void> {
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", viewer: { actions: [{ action: "request_reply", target: null, refusal: null }] } }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = {
+    threadId: "thread-1",
+    overview: {
+      projectId: "fictional-project",
+      viewer: { actions: [{ action: "request_reply", target: null, refusal: null }] },
+    },
+    mayWrite: true,
+    nameOf: () => "",
+    supersededRequests: new Set(),
+  } as unknown as ThreadContextValue;
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 7 } as ThreadEntry, payload: request }))));
+    root.render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          ThreadContext.Provider,
+          { value: context },
+          createElement(HumanStepAnswer, { entry: { number: 7 } as ThreadEntry, payload: request }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
 }
@@ -53,15 +74,23 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
 });
 
 describe("a review that offers a talk (F105, TR-B1b-04)", () => {
   it("says before sending that the agent may revise the annotations and the review starts again", async () => {
     await show(payload());
-    const open = [...container.querySelectorAll("button")].find((found) => found.textContent === i18n.t("threads.talk.open"));
-    await act(async () => { open?.click(); await Promise.resolve(); });
+    const open = [...container.querySelectorAll("button")].find(
+      (found) => found.textContent === i18n.t("threads.talk.open"),
+    );
+    await act(async () => {
+      open?.click();
+      await Promise.resolve();
+    });
     expect(container.textContent).toContain(i18n.t("threads.talk.renews.annotations"));
   });
 
@@ -69,8 +98,13 @@ describe("a review that offers a talk (F105, TR-B1b-04)", () => {
   it("outlines the opened talk as the chosen action", async () => {
     await show(payload());
     expect(container.querySelector(".app-chosen-action")).toBeNull();
-    const open = [...container.querySelectorAll("button")].find((found) => found.textContent === i18n.t("threads.talk.open"));
-    await act(async () => { open?.click(); await Promise.resolve(); });
+    const open = [...container.querySelectorAll("button")].find(
+      (found) => found.textContent === i18n.t("threads.talk.open"),
+    );
+    await act(async () => {
+      open?.click();
+      await Promise.resolve();
+    });
     expect(container.querySelector(".app-chosen-action textarea")).not.toBeNull();
   });
 });

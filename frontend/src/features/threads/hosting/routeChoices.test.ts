@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { RouteOption } from "../../../api/threads/routeOptions";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { ListedConnector } from "../../../api/connectorsApi";
-import { MAXIMUM_FALLBACK_ROUTES, movedFallback, routeChoicesOf, routeFitOf, settingsWithChoice, withFallback, type TurnRoute } from "./routeChoices";
+import {
+  MAXIMUM_FALLBACK_ROUTES,
+  movedFallback,
+  routeChoicesOf,
+  routeFitOf,
+  settingsWithChoice,
+  withFallback,
+  type TurnRoute,
+} from "./routeChoices";
 
 const KNOWN: RouteOption = {
   route: { kind: "agent", agent_id: "fake", model_id: "fake-model-a" },
@@ -14,7 +22,8 @@ const KNOWN: RouteOption = {
     { stepKey: null, requirements: [], gaps: [] },
     { stepKey: "annotate", requirements: [], gaps: [] },
   ],
-  runsEveryTurn: true, dropsDefaultReplyTools: false,
+  runsEveryTurn: true,
+  dropsDefaultReplyTools: false,
 };
 
 const UNLISTED: RouteOption = {
@@ -34,16 +43,20 @@ const UNLISTED: RouteOption = {
       ],
     },
   ],
-  runsEveryTurn: false, dropsDefaultReplyTools: false,
+  runsEveryTurn: false,
+  dropsDefaultReplyTools: false,
 };
 
 describe("how a route fits the Thread's turns (Q-63)", () => {
-
   it("fits when the server found every turn's capabilities", () => {
-    expect(routeFitOf([KNOWN, UNLISTED], { kind: "agent", agent_id: "fake", model_id: "fake-model-a" })).toEqual({ kind: "fits" });
+    expect(routeFitOf([KNOWN, UNLISTED], { kind: "agent", agent_id: "fake", model_id: "fake-model-a" })).toEqual({
+      kind: "fits",
+    });
     // is unchecked until the server answered, or for a route it did not list.
     expect(routeFitOf(null, KNOWN.route)).toEqual({ kind: "unchecked" });
-    expect(routeFitOf([KNOWN], { kind: "api_key", route_id: "elsewhere", model_id: "m" })).toEqual({ kind: "unchecked" });
+    expect(routeFitOf([KNOWN], { kind: "api_key", route_id: "elsewhere", model_id: "m" })).toEqual({
+      kind: "unchecked",
+    });
     expect(routeFitOf([KNOWN], null)).toEqual({ kind: "unchecked" });
   });
 
@@ -60,17 +73,31 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
 
   it("warns without blocking when what is missing is only unknown (D17)", () => {
     // The agent's estimate travels with the gap, to be shown, never matched (R2-1).
-    const estimated = { capability: "context_tokens", equals: null, atLeast: 32000, outcome: "unknown", matchedKey: null, source: null, evidence: null, hint: 200000 } as const;
+    const estimated = {
+      capability: "context_tokens",
+      equals: null,
+      atLeast: 32000,
+      outcome: "unknown",
+      matchedKey: null,
+      source: null,
+      evidence: null,
+      hint: 200000,
+    } as const;
     const unknownOnly: RouteOption = {
       ...UNLISTED,
-      fits: [{ stepKey: "annotate", requirements: [estimated], gaps: [{ capability: "context_tokens", known: "unknown" }] }],
-      runsEveryTurn: true, dropsDefaultReplyTools: false,
+      fits: [
+        { stepKey: "annotate", requirements: [estimated], gaps: [{ capability: "context_tokens", known: "unknown" }] },
+      ],
+      runsEveryTurn: true,
+      dropsDefaultReplyTools: false,
     };
     expect(routeFitOf([unknownOnly], unknownOnly.route)).toEqual({
       kind: "uncertain",
       gaps: [{ stepKey: "annotate", capability: "context_tokens", known: "unknown", hint: 200000 }],
     });
-    expect(routeFitOf([{ ...unknownOnly, available: false, runsEveryTurn: false }], unknownOnly.route)).toMatchObject({ kind: "lacks" });
+    expect(routeFitOf([{ ...unknownOnly, available: false, runsEveryTurn: false }], unknownOnly.route)).toMatchObject({
+      kind: "lacks",
+    });
   });
 });
 
@@ -84,7 +111,11 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
     expect(withFallback([codex], claude, kisski)).toEqual([codex, kisski]);
     expect(withFallback([codex], claude, claude)).toEqual([codex]);
     expect(withFallback([codex], claude, { ...codex })).toEqual([codex]);
-    const full = Array.from({ length: MAXIMUM_FALLBACK_ROUTES }, (_, index): TurnRoute => ({ kind: "api_key", route_id: "kisski", model_id: `m${String(index)}` }));
+    const full = Array.from({ length: MAXIMUM_FALLBACK_ROUTES }, (_, index): TurnRoute => ({
+      kind: "api_key",
+      route_id: "kisski",
+      model_id: `m${String(index)}`,
+    }));
     expect(withFallback(full, claude, codex)).toBe(full);
   });
 
@@ -97,9 +128,29 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
   });
 
   it("changes the settings only when the route, profile or fallbacks differ", () => {
-    const settings = { route: claude, permission_profile: "dmw_tools_only", fallback_routes: [] } as unknown as ThreadSettings;
-    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: false })).toBeNull();
-    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [codex, kisski], dropsDefaultReplyTools: false })).toMatchObject({
+    const settings = {
+      route: claude,
+      permission_profile: "dmw_tools_only",
+      fallback_routes: [],
+    } as unknown as ThreadSettings;
+    expect(
+      settingsWithChoice(settings, {
+        connectorId: "c",
+        route: claude,
+        permissionProfile: "dmw_tools_only",
+        fallbackRoutes: [],
+        dropsDefaultReplyTools: false,
+      }),
+    ).toBeNull();
+    expect(
+      settingsWithChoice(settings, {
+        connectorId: "c",
+        route: claude,
+        permissionProfile: "dmw_tools_only",
+        fallbackRoutes: [codex, kisski],
+        dropsDefaultReplyTools: false,
+      }),
+    ).toMatchObject({
       route: claude,
       fallback_routes: [codex, kisski],
     });
@@ -109,8 +160,20 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
 // Spec: CP-11: whether a route can run now is the server's answer, the one dispatch uses; the browser words it and decides nothing.
 describe("an API route Go live… cannot use", () => {
   it("takes why from the server, whatever the report's own fields say", () => {
-    const route = { routeId: "kisski", status: "ready", baseUrlHost: "chat-ai.academiccloud.de", keyPresent: true, models: [], api: "openai_compatible", providerState: null, problem: null, unavailableBecause: "no_key" } as const;
-    const connector = { status: { agents: [], apiRoutes: [route, { ...route, routeId: "openai", unavailableBecause: null }] } } as unknown as ListedConnector;
+    const route = {
+      routeId: "kisski",
+      status: "ready",
+      baseUrlHost: "chat-ai.academiccloud.de",
+      keyPresent: true,
+      models: [],
+      api: "openai_compatible",
+      providerState: null,
+      problem: null,
+      unavailableBecause: "no_key",
+    } as const;
+    const connector = {
+      status: { agents: [], apiRoutes: [route, { ...route, routeId: "openai", unavailableBecause: null }] },
+    } as unknown as ListedConnector;
     expect(routeChoicesOf(connector).map((choice) => choice.unavailableBecause)).toEqual(["no_key", null]);
   });
 });
@@ -126,23 +189,47 @@ describe("the memory tools a new Thread's replies start with", () => {
     dropsDefaultReplyTools: true,
   };
   const claude: TurnRoute = { kind: "agent", agent_id: "claude-code", model_id: null };
-  const settings = (dmw: string[]) => ({ route: null, permission_profile: "dmw_tools_only", fallback_routes: [], reply_tools: { dmw, skill_servers: [], agent_skills: [] } }) as unknown as ThreadSettings;
-  const choice = { connectorId: "c", route: textOnly.route, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: true } as const;
+  const settings = (dmw: string[]) =>
+    ({
+      route: null,
+      permission_profile: "dmw_tools_only",
+      fallback_routes: [],
+      reply_tools: { dmw, skill_servers: [], agent_skills: [] },
+    }) as unknown as ThreadSettings;
+  const choice = {
+    connectorId: "c",
+    route: textOnly.route,
+    permissionProfile: "dmw_tools_only",
+    fallbackRoutes: [],
+    dropsDefaultReplyTools: true,
+  } as const;
 
   it("takes the server's fits as they are: where the defaults come off, the replies fit without them", () => {
     expect(routeFitOf([textOnly], textOnly.route)).toEqual({ kind: "fits" });
   });
 
   it("removes the defaults from the reply tools exactly where the server says they come off", () => {
-    expect(settingsWithChoice(settings(["search_memories", "read_memories"]), choice)).toMatchObject({ route: textOnly.route, reply_tools: { dmw: [] } });
+    expect(settingsWithChoice(settings(["search_memories", "read_memories"]), choice)).toMatchObject({
+      route: textOnly.route,
+      reply_tools: { dmw: [] },
+    });
     const keeps = { ...choice, route: claude, dropsDefaultReplyTools: false };
-    expect(settingsWithChoice(settings(["search_memories", "read_memories"]), keeps)).toMatchObject({ reply_tools: { dmw: ["search_memories", "read_memories"] } });
+    expect(settingsWithChoice(settings(["search_memories", "read_memories"]), keeps)).toMatchObject({
+      reply_tools: { dmw: ["search_memories", "read_memories"] },
+    });
   });
 
   // Spec: Sol R3 S6: going live with no route (no agent step left) keeps the Thread's own route as its setting, as automatic hosting does.
   it("keeps the Thread's own route when the choice carries none", () => {
     const withRoute = { ...settings([]), route: claude } as ThreadSettings;
     expect(settingsWithChoice(withRoute, { ...choice, route: null, dropsDefaultReplyTools: false })).toBeNull();
-    expect(settingsWithChoice(withRoute, { ...choice, route: null, dropsDefaultReplyTools: false, permissionProfile: "reviewed" })).toMatchObject({ route: claude, permission_profile: "reviewed" });
+    expect(
+      settingsWithChoice(withRoute, {
+        ...choice,
+        route: null,
+        dropsDefaultReplyTools: false,
+        permissionProfile: "reviewed",
+      }),
+    ).toMatchObject({ route: claude, permission_profile: "reviewed" });
   });
 });
