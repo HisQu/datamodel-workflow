@@ -60,7 +60,7 @@ seed's Workflow reads a PDF by its path in a workspace on your PC that you opted
    90,000 characters). To annotate one scene, open the segment and choose **Start a Run with
    this segment**.
 9. **Draft the data model** from what the annotations show. The text-corpus starter has
-   no process schema for modelling yet; load MVP 1's (`just seed-mvp1 <your email>`) or the
+   no process schema for modelling yet; load MVP 1's (`just seed-example-register <your email>`) or the
    annual-reports seed's "Start the data model" into the same server to see how it is
    built, and adapt its prompt to your domain with **Edit**.
 10. **Repeat** with more files: import the folder again (step 5). Documents keep their

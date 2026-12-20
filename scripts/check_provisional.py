@@ -48,7 +48,7 @@ OUTSIDE: Final = {
     "server/src/dmw/kernel/dmw-terms.ttl": SHIPPED_ONTOLOGY,
     "server/tests/seeding/rg-abox-view-*.json": "An earlier revision of RG's stored seed item, "
     "read as it was.",
-    "frontend/src/vendor/**": "A pinned copy of another repository (check-regest-view-pin).",
+    "frontend/src/vendor/**": "A pinned copy of another repository, checked against its pin.",
     "schema/**": "Generated from the server (check-generated).",
     "frontend/src/api/generated/**": "Generated (check-generated).",
     "connector/src/protocol/generated/**": "Generated (check-generated).",

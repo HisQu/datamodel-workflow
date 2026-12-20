@@ -20,7 +20,7 @@ services:
     volumes: [qlever-data:/data]
   nrese:
     # `just nrese-up` sets DMW_NRESE_IMAGE from the justfile, the one place that derives the tag from the commit.
-    # hand-pinned: built locally from the OWL-RS commit in the justfile (`just nrese-build`); no registry holds it.
+    # hand-pinned: built locally from the OWL-RS commit in versions.toml (`just nrese-build`); no registry holds it.
     image: ${DMW_NRESE_IMAGE:-dmw-nrese:not-built-run-just-nrese-build}
     environment:
       NRESE_REASONING_MODE: owl2-rl

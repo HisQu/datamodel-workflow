@@ -45,18 +45,18 @@ the web app and the connector.
 | 1 | `winget install …` (README, A1), then a new terminal; `just check-prerequisites` | Git, uv, Node 24, just, MongoDB; also says whether your SSH key reaches `HisQu/GTA` (`GTA access ok`) | 10 min |
 | 2 | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`; `cd dmw-v2`; `just install` | the code and its packages | 1.5 min (5 min without caches) |
 | 3 | `just configure-local` | writes `.local/dmw/` with the setup token, every provider, the workspace and the profile `annual-reports` | 5 s |
-| 4 | `just mvp2-prepare` | builds the converter's wheel and puts the six reports into the workspace, each checked against its SHA-256 | 5 s with the PDFs present; about 1 min to download 60 MB |
+| 4 | `just annual-reports-prepare` | builds the converter's wheel and puts the six reports into the workspace, each checked against its SHA-256 | 5 s with the PDFs present; about 1 min to download 60 MB |
 | 5 | `just db-start` | MongoDB (the service, or a container) | 5 s |
 | 6 | `just server` (window 1), `just web` (window 2) | ready when the server logs `Application startup complete` | 10 s |
 | 7 | `just setup-token`, `just open`: **Set up the first administrator** | your account | 1 min |
-| 8 | `just seed-mvp2 <your email>` | project **reports**: the starter and the empty corpus "Annual reports". As the project's creator you curate every kind already, so it prints `Curator of: nothing new` | 15 s |
+| 8 | `just seed-annual-reports <your email>` | project **reports**: the starter and the empty corpus "Annual reports". As the project's creator you curate every kind already, so it prints `Curator of: nothing new` | 15 s |
 | 9 | `just connector-status` | every agent and API route, with its state and next step | 10 s |
 | 10 | `just connector-pair`, then **Approve pairing** in the browser | pairs this PC | 1 min |
 | 11 | `just connector-run` (window 3) | serves turns; at start it opens one session of each ready agent, without a prompt, to learn its models | 30 s |
 
-Optional: `just seed-mvp1 <your email>` loads MVP 1's example as project **demo**.
+Optional: `just seed-example-register <your email>` loads MVP 1's example as project **demo**.
 
-**The PDFs.** `just mvp2-prepare` downloads from the addresses in
+**The PDFs.** `just annual-reports-prepare` downloads from the addresses in
 `tools/annual-reports/reports.toml`: Bayer 2025 from `reports.bayer.com`, Bayer 2024 and
 Mercedes-Benz from the Bundestag lobby register (the companies' own servers refuse scripts),
 SAP from `sap.com`. A download broken off is tried three times. If one still fails, save
@@ -144,12 +144,12 @@ For DMW on a shared server, not a demo PC. Details: [frontend/README.md](../../.
 
 | Symptom | Cause and fix |
 |---|---|
-| `just mvp2-prepare` says the connector settings have no profile `annual-reports` | The settings were written before MVP 2. Run `just configure-local` again (it keeps the token), then `just mvp2-prepare`, and restart `just connector-run`. |
-| `just mvp2-prepare` reports a download that failed or a SHA-256 that differs | See "The PDFs" above. |
+| `just annual-reports-prepare` says the connector settings have no profile `annual-reports` | The settings were written before MVP 2. Run `just configure-local` again (it keeps the token), then `just annual-reports-prepare`, and restart `just connector-run`. |
+| `just annual-reports-prepare` reports a download that failed or a SHA-256 that differs | See "The PDFs" above. |
 | **Go live…** shows "context_tokens unknown" and **Put live** is disabled | Claude Code and Codex do not report their context size, and DMW does not guess. Click **Assert context_tokens for this project…**, enter what the vendor documents (200,000 for Claude Code's models), name it, **Add to change set**, then approve and merge it under **Reviews**. Start a new Thread: it is bound to the new content version. Assert it for Codex too, in the same item. |
 | **Go live…** shows "reasoning unknown" for Claude Code or Codex | The connector has not seen a session of the agent yet. Restart `just connector-run`; it opens one at start. |
 | "Convert the report" fails with `workspace_access_denied` | The Thread's profile does not open the workspace. Under **Agent and connector…** choose `annual-reports`. |
-| "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing: `just mvp2-prepare`, then restart `just connector-run`. |
+| "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing: `just annual-reports-prepare`, then restart `just connector-run`. |
 | The converter says the PDF is not in the source list | Only the six pinned reports are accepted (by SHA-256). Another report needs a row in `tools/annual-reports/reports.toml`, reviewed. |
 | A Thread waits and nothing happens | Look at the Thread's last entry: a problem entry says why (a capability, the connector offline). `just connector-run` must run. |
 | Signing in works, but the next page is signed out | Open the app at exactly the address `just configure-local` printed (`127.0.0.1`, not `localhost`). |
@@ -198,7 +198,7 @@ For DMW on a shared server, not a demo PC. Details: [frontend/README.md](../../.
 - **Agent readiness does not prove the next turn can authenticate.** Claude Code
   advertised models but its live turn failed with an expired OAuth session on
   2026-10-20. Refresh its login outside DMW; the Codex live turn passed.
-- **Passwords piped from PowerShell** (`"…" | just seed-mvp2 … --password-stdin`) arrive
+- **Passwords piped from PowerShell** (`"…" | just seed-annual-reports … --password-stdin`) arrive
   wrong; type the password when asked, or pipe from Git Bash.
 - **Editing an existing skill** is done with the agent; a new skill has a form.
 - **Real reports never leave the PC**: the PDFs and the converted text stay in `.local/`

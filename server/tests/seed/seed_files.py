@@ -46,8 +46,6 @@ if TYPE_CHECKING:
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "processes"
 ITEMS_DIRECTORY: Final = SEED_DIRECTORY / "items"
 """The minimal acceptance slice: what the seed command loads."""
-UPCOMING_DIRECTORY: Final = SEED_DIRECTORY / "upcoming"
-"""Wave 2: items that need the Python tool runtime or the corpus-scope selector."""
 CORPUS_DIRECTORY: Final = SEED_DIRECTORY / "corpus"
 DIRECTORY_KINDS: Final = {
     "ontology-modules": ProjectItemKind.ONTOLOGY_MODULE,

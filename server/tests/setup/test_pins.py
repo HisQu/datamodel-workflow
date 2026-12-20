@@ -6,9 +6,13 @@ from __future__ import annotations
 import importlib
 import json
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
+
+import pytest
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -17,6 +21,7 @@ REPOSITORY: Final = Path(__file__).resolve().parents[3]
 SERVER_DEFAULTS: Final = REPOSITORY / "server/src/dmw/kernel/configuration_defaults.toml"
 CONNECTOR_SCHEMA: Final = REPOSITORY / "connector/schema/connector-config.schema.json"
 FULL_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
+JUST: Final = shutil.which("just")
 IMAGE_LINE: Final = re.compile(
     r"^\s*(?:FROM\s+|COPY\s+--from=|image:\s*(?:&\S+\s+)?)(?P<image>\S+)"
 )
@@ -45,30 +50,51 @@ def test_the_gta_pin_of_the_server_equals_the_connectors() -> None:
     assert FULL_COMMIT.search(connector["requirement"]) is not None
 
 
-def test_the_nrese_image_tag_derives_from_the_commit_in_the_justfile_alone() -> None:
+def test_the_nrese_image_tag_derives_from_the_commit_versions_toml_pins() -> None:
+    commit = VERSIONS.built_images["nrese"]
     justfile = _read("justfile")
-    commits = re.findall(r'^nrese_commit := "([0-9a-f]{40})"$', justfile, re.MULTILINE)
     exchange = _read("compose.exchange.yml")
 
-    assert len(commits) == 1
+    assert FULL_COMMIT.fullmatch(commit)
     assert re.search(r"^nrese_image := .*nrese_commit", justfile, re.MULTILINE)
     assert "image: ${DMW_NRESE_IMAGE:-" in exchange
-    # No second copy of the commit or of a built tag in the files that run the image.
+    # No copy of the commit or of a built tag in the files that run the image.
     for name in ("justfile", "compose.exchange.yml", "compose.yaml", "compose.researchspace.yml"):
         text = _read(name)
-        assert commits[0][:7] not in text.replace(f'nrese_commit := "{commits[0]}"', ""), name
+        assert commit[:7] not in text, name
         assert "dmw-nrese:q79" not in text.replace('"dmw-nrese:q79-"', ""), name
 
 
-def test_the_embedding_version_of_the_justfile_is_the_one_tools_are_built_with() -> None:
+# Spec: EDGES-10 (the orchestrator, 20 Dec 2026): versions.toml and scripts/tool_wheels.toml own
+# the pins the justfile uses; it reads them and holds no copy, and whoever evaluates it outside a
+# checkout copies every file it reads (JUSTFILE_READS).
+@pytest.mark.skipif(JUST is None, reason="just is not on PATH")
+def test_the_justfile_reads_its_pins_from_their_owners() -> None:
+    assert JUST is not None
+    evaluate = [JUST, "--justfile", str(REPOSITORY / "justfile"), "--evaluate"]
+    printed = subprocess.run(evaluate, capture_output=True, text=True, check=True).stdout  # noqa: S603
+    values = dict(re.findall(r'^(\w+)\s*:= "(.*)"$', printed, re.MULTILINE))
     wheels = tomllib.loads(_read("scripts/tool_wheels.toml"))["packages"]
-    embedding = next(package for package in wheels if package["name"] == "embedding")
-    declared = re.search(
-        r'^embedding_package_version := "([^"]+)"$', _read("justfile"), re.MULTILINE
+    fetch = next(
+        entry
+        for entry in tomllib.loads(_read("versions.toml"))["model_fetch"]
+        if entry["name"] == "embedding"
     )
+    justfile = _read("justfile")
+    reads = re.findall(r'read\(justfile_directory\(\)((?: / "[^"]+")+)\)', justfile)
 
-    assert declared is not None
-    assert declared[1] == embedding["version"]
+    assert values["python_version"] == VERSIONS.python
+    assert values["embedding_package_version"] == next(
+        package["version"] for package in wheels if package["name"] == "embedding"
+    )
+    assert values["model_fetch_python"] == fetch["python_version"]
+    assert values["huggingface_hub_version"] == fetch["huggingface_hub"]
+    assert values["nrese_commit"] == VERSIONS.built_images["nrese"]
+    assert re.findall(r'^\w+ := "[0-9.]+"$', justfile, re.MULTILINE) == []
+    assert re.search(r"--python [0-9]", justfile) is None
+    assert ["/".join(re.findall(r'"([^"]+)"', parts)) for parts in reads] == list(
+        importlib.import_module("gate_runner.common").JUSTFILE_READS
+    )
 
 
 def test_the_connector_reserves_every_first_party_wheel_name_from_the_index() -> None:
@@ -196,11 +222,8 @@ def test_python_pins_follow_versions_toml() -> None:
         assert requires in {None, f">={python},<{major}.{minor + 1}"}, name
         assert project["tool"]["ruff"]["target-version"] == f"py{major}{minor}", name
         assert project["tool"]["mypy"]["python_version"] == python, name
-    justfile = _read("justfile")
 
     assert _read("server/.python-version").strip() == python
-    assert re.findall(r'^python_version := "([^"]+)"$', justfile, re.MULTILINE) == [python]
-    assert f"--python {python}" not in justfile
     assert VERSIONS.images["server"].tag.startswith(f"{python}-")
     assert f"UV_PYTHON=/usr/local/bin/python{python}\n" in _read("server/Dockerfile")
     assert VERSIONS.images["uv"].tag == VERSIONS.tools["uv"]

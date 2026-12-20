@@ -215,3 +215,61 @@ outputs are released unfetched.
   header, when a walk needs it.
 - **A seed recipe here:** an `ApiSeed` in `RECIPES` ([seeds.py](seeds.py)); a world the app owns
   needs none (`staged:`).
+
+## The walks in this folder
+
+`walks/acceptance/` holds the three acceptance runs; the gate runs their API half, and its
+README says what each walk shows. Every other walk is on demand: **no gate runs them**. Each
+shows one behaviour in the browser, on the world its `seed` names (`tests.e2e.<world>` is
+`server/tests/e2e/<world>.py`). A walk that proves only one package's change belongs in that
+package's scratch, not here.
+
+| Walk | What it shows | World |
+|---|---|---|
+| `smoke.json` | The sandbox itself: an administrator and a historian open the main pages of a seeded stack | `rg-texts` |
+| `statement-audit-real-llm.json`, `statement-audit-rg.json` | The statement audit over a real-LLM Run ([docs/evaluation/statement-audit](../../docs/evaluation/statement-audit/README.md)) | `acceptance_world`, `rg-demo` |
+| `seeded-extraction.json` | The seeded extraction's review and acceptance ([acceptance/README.md](walks/acceptance/README.md)) | `acceptance_world` |
+| `run-box-agent.json` | The Run's message box with a real agent | `acceptance_world` |
+| `affected-work.json`, `model-update-impact.json` | A data-model update's review: what the conflict check tells and which accepted results it affects | `model_update_world` |
+| `check-findings.json` | A review's check findings: what each concerns and whether the change brought it | `check_findings_world` |
+| `unchecked-head.json` | A change no check ran on is refused until "Check again", then merges | `unchecked_head_world` |
+| `review-path.json`, `review-decisions.json` | Possible duplicate classes in a review: cleared, merged, reopened; each decision shown | `review_path_world` |
+| `review-lead.json` | A review opens on what was written and where to look | `review_lead_world` |
+| `review-send-back.json` | The owner sends a change back in "Improve the ontology" | `review_send_back_world` |
+| `bulk-review-model.json`, `bulk-review-results.json` | Uncertain changes decided one by one, the certain rest in bulk | `bulk_review_model_world`, `bulk_review_results_world` |
+| `bulk-decision.json` | A batch's results decided together | `bulk_decision_world` |
+| `batch-problems.json` | A batch whose item failed at a usage limit, its problem whole and redacted | `batch_problem_world` |
+| `chat-correction.json`, `chat-ask.json` | A correction or a question in a Run's chat while its review waits | `chat_correction_world` |
+| `composer-collapse.json`, `composer-on-selection.json`, `review-console.json` | The review's message box: collapsed, kept over a reload, brought back by a marked passage | `chat_correction_world` |
+| `issue-board.json` | The work board: an issue added from a statement, one resolved with evidence | `issue_board_world` |
+| `annotation-input.json` | A Run input filled by picking a reviewed annotation set | `annotation_input_world` |
+| `run-inputs.json` | Run inputs: a Start from a unit segment, a fresh pick after failed attempts | `regest_start_world` |
+| `start-surface.json` | The one start surface: a unit segment of an assembled document, three assembled documents as a batch | `start_surface_world` |
+| `regest-search.json` | Finding one unit segment among 24 by Boolean, phrase and bracket search | `regest_search_world` |
+| `regest-vita.json` | A unit segment in the review steps, an assembled document, the Documents page | `vita_world` |
+| `known-figure.json` | The annual-report starter's known figure, and each fault refused | `known_figure_world` |
+| `run-recovery.json` | Runs that must not get stuck | `run_recovery_world` |
+| `turn-endings.json` | Failed and short agent turns say what happened and offer the fix | `turn_endings_world` |
+| `skip-states.json` | Where Skip is offered and where a review is deferred | `skip_states_world` |
+| `hosting-event.json` | A Run goes live with its host's settings: one log entry | `hosting_event_world` |
+| `runs-list-order.json` | The Runs list sorted by start | `runs_list_ages_world` |
+| `project-in-address.json` | Two projects side by side; addresses saved before the project was in them | `two_projects_world` |
+| `hand-authoring.json`, `workflow-copy-names.json`, `run-box-editor.json` | A contributor makes and changes items by hand; a copy or a held name; the Run's box editor | `hand_authoring_world` |
+| `authoring-ask.json` | Asking the agent from an item's form with an unsaved edit | `hand_authoring_world` |
+| `tool-page.json` | A tool reads as the script it is | `tool_page_world` |
+| `trusted-members.json` | Trusted members merge their own changes alone | `trusted_members_world` |
+| `item-take-over.json` | An item page offers to take over a newer version | `take_over_world` |
+| `workflow-lifecycle.json`, `item-home.json` | Workflows found, starred, derived, retired; the item page's home line | `workflow_lifecycle_world` |
+| `import-self-service.json`, `import-access.json`, `import-runs-merge.json`, `live-import-failures.json` | A contributor's own imports: first upload, re-import, refusals, a merge in a Run, failures in their own words | `import_self_service_world` |
+| `improve-segmentation.json` | A flat upload's segmentation improved with a real agent | `import_self_service_world` |
+| `import-major-release.json` | Reviewing a major upstream release a stored example contradicts | `import_major_release_world` |
+| `import-view-update.json` | An upstream release that removes a class the document view names | `import_view_update_world` |
+| `import-widening.json` | Upstream imports that widen a class an accepted result uses | `import_widening_world` |
+| `version-overview.json`, `upstream-check-now.json` | The version overview of a pinned, released module; checking upstream now | `version_overview_world` |
+| `upstream-files.json` | One import proposes the guide and worked example beside a module | `upstream_files_world` |
+| `upstream-follow.json` | The background proposal when a pinned module's upstream moved on | `upstream_follow_world` |
+| `upstream-proposal.json` | "Data modelling, proposed upstream" | `upstream_proposal_world` |
+| `reading-round.json`, `reading-round-people.json` | A reading round with three readers; its leads, readers and a narrowed reader | `reading_round_world` |
+| `reading-round-opening.json` | Opening a reading round from Documents and from Runs | `reading_round_opening_world` |
+| `reading-round-rerun.json` | A reader's entries rerun by the lead on a real agent | `rerun_round_world` |
+| `dmw-ontology-self-improve.json` | DMW's process ontology improves itself with a real LLM | `dmw_process_ontology_rehearsal_world` |

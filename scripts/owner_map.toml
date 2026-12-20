@@ -252,7 +252,6 @@ to_merge = [
   { path = "scripts/sandbox_runner/accounts.py", finding = "EDGES-6", what = "the sandbox's own client" },
   { path = "tools/rg/dmw_rg/upload.py", finding = "EDGES-6", what = "a tool's own client" },
   { path = "tools/cq-manager/import_questions.py", finding = "EDGES-6", what = "a one-time script's own client" },
-  { path = "scripts/demo/prepare.py", finding = "EDGES-4", what = "a demo kit's own client" },
 ]
 
 [[concerns]]
@@ -733,10 +732,6 @@ group = "Seeds and library"
 concern = "DMW's fictional example projects (fixtures for tests and the first start)"
 owner = "server/seed/processes"
 also = ["server/seed/text-corpus", "server/seed/annual-reports", "server/seed/dmw-process-ontology"]
-debt = ["EDGES-12"]
-to_merge = [
-  { path = "server/seed/processes/upcoming", finding = "EDGES-3", what = "copies of library items, not loaded" },
-]
 
 [[concerns]]
 id = "seeds.project-content"
@@ -787,10 +782,7 @@ group = "Deploy and release"
 concern = "Pinned versions of runtimes, images and components"
 owner = "versions.toml"
 also = ["scripts/pinned_versions.py"]
-kept_by = "pinned_versions.py checks the copies compose and CI need"
-to_merge = [
-  { path = "justfile", finding = "EDGES-10", what = "four pins of its own" },
-]
+kept_by = "pinned_versions.py checks the copies compose and CI need; the justfile reads it (test_pins.py)"
 
 [[concerns]]
 id = "deploy.live-operations"
@@ -850,7 +842,7 @@ group = "Tests and walks"
 concern = "Developer and gate tooling: scripts, recipes, worktrees"
 owner = "scripts"
 also = ["justfile"]
-debt = ["EDGES-8", "EDGES-4"]
+debt = ["EDGES-8"]
 claims = { folders = ["scripts"] }
 
 # ---------------------------------------------------------------------------------------------
@@ -922,8 +914,9 @@ to_merge = [
 # `table` counts only that table where the file also keeps records that may grow.
 
 [baselines]
+"scripts/core_boundary_baseline.toml" = 3011
 "scripts/file_size_baseline.toml" = 3
-"scripts/one_owner_baseline.toml" = 142
+"scripts/one_owner_baseline.toml" = 134
 "scripts/test_waits_baseline.toml" = 36
 "scripts/typing_escapes_baseline.toml" = 26
 "server/src/dmw/content/process/typed_wiring_baseline.toml" = 2
