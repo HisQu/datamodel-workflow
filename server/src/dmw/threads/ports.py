@@ -53,7 +53,7 @@ type ToolApprovalName = Literal["automatic", "ask_in_app"]
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MemoryRights:
     """What one person may do with memories in one project now, as module A answers it
-    (memory.md MEM-2; ADR-0031 D5, PRV-027)."""
+    (memory.md MEM-2; ADR-0031 D5)."""
 
     read: bool
     """`read_project`: keep their own memories, and have their agent save and read them.

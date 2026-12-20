@@ -10182,7 +10182,7 @@
           },
           "ends_workflow": {
             "default": false,
-            "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, PRV-027).",
+            "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5).",
             "title": "Ends Workflow",
             "type": "boolean"
           },
@@ -12455,7 +12455,7 @@
       },
       "KeepMemoryResponse": {
         "additionalProperties": false,
-        "description": "The participant keeps the passages the step's inputs name as a memory of their own,\nwith a title and an optional note, in the step's view (ADR-0031 D5, PRV-027;\nmemories are personal, J-01 (a)). Module C creates it through its\nmemories service; the part `result` names the memory. It is active at once, so it ends\nthe Workflow.",
+        "description": "The participant keeps the passages the step's inputs name as a memory of their own,\nwith a title and an optional note, in the step's view (ADR-0031 D5;\nmemories are personal, J-01 (a)). Module C creates it through its\nmemories service; the part `result` names the memory. It is active at once, so it ends\nthe Workflow.",
         "properties": {
           "kind": {"const": "keep_memory", "title": "Kind", "type": "string"},
           "origin": {
@@ -13773,7 +13773,7 @@
           },
           "item_bumps": {
             "additionalProperties": {"$ref": "#/components/schemas/VersionBump"},
-            "description": "By item ID, the bump confirmed for each modified item (ADR-0033 D3, PRV-029). An item left out gets DMW's proposal; only modified items may be named.",
+            "description": "By item ID, the bump confirmed for each modified item (ADR-0033 D3). An item left out gets DMW's proposal; only modified items may be named.",
             "title": "Item Bumps",
             "type": "object"
           },
@@ -17457,7 +17457,7 @@
       },
       "ProposeChangeResponse": {
         "additionalProperties": false,
-        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2, PRV-027). The\npart `result` is that change set; the review step after it decides it.",
+        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2). The\npart `result` is that change set; the review step after it decides it.",
         "properties": {
           "kind": {"const": "propose_change", "title": "Kind", "type": "string"}
         },
@@ -19965,7 +19965,7 @@
       },
       "ReviewMemoryResponse": {
         "additionalProperties": false,
-        "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5, PRV-027): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
+        "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
         "properties": {
           "comment": {
             "anyOf": [
@@ -25134,7 +25134,7 @@
           "host": {"title": "Host", "type": "string"},
           "input_values": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; PRV-028). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+            "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
             "maxProperties": 60,
             "title": "Input Values",
             "type": "object"
@@ -29211,7 +29211,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3, PRV-027); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "An upload can start it: a step reads the Thread's bound source version, and it declares no required input.",
@@ -29308,7 +29308,7 @@
         "type": "object"
       },
       "WorkflowPurpose": {
-        "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; PRV-027).",
+        "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly).",
         "enum": [
           "edit_item",
           "change_process",
@@ -38851,7 +38851,7 @@
         "tags": ["reviews"]
       },
       "post": {
-        "description": "PRV-023 (ADR-0027). Creates no local approval.",
+        "description": "Creates no local approval (ADR-0027).",
         "operationId": "restore_review_history_api_content_change_sets__change_set_id__review_history_post",
         "parameters": [
           {
@@ -41481,7 +41481,7 @@
     },
     "/api/corpora/{corpus_id}/seed-source": {
       "post": {
-        "description": "PRV-023 (ADR-0027); no derivation is presumed.",
+        "description": "No derivation is presumed (ADR-0027).",
         "operationId": "record_seed_source_api_corpora__corpus_id__seed_source_post",
         "parameters": [
           {

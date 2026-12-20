@@ -1,5 +1,5 @@
 """Source connections: a hosted source followed by a corpus, and the update requests its
-movements cause (M3-1, ADR-0022, PRV-004).
+movements cause (M3-1, ADR-0022).
 
 A connection says: this corpus is imported from this branch of this source by this library
 Workflow, hosted by this person, and an update starts by itself (`automatic`) or when asked

@@ -877,7 +877,7 @@ export type Choice = string | null;
 export type Comment = string | null;
 /**
  * The answer finished the run: every later step is skipped and the Workflow completes.
- * A memory kept at once needs no review (ADR-0031 D5, PRV-027).
+ * A memory kept at once needs no review (ADR-0031 D5).
  */
 export type EndsWorkflow = boolean;
 export type Kind19 = "human_input";
@@ -1606,7 +1606,7 @@ export interface ThreadBindings {
 /**
  * The values the start gave the Workflow's step inputs, by destination
  * (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
- * point 8; PRV-028). Each step run of that Workflow takes
+ * point 8). Each step run of that Workflow takes
  * its own as this run's values; left out when there are none.
  */
 export interface InputValues {

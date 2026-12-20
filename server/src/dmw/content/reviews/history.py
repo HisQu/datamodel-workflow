@@ -1,6 +1,6 @@
 """Portable historical review evidence. Imported evidence grants no local approval.
 
-PRV-023 (ADR-0027). Account IDs are target mappings;
+As ADR-0027 decides. Account IDs are target mappings;
 email and display name remain the recorded attribution, with explicit source proof.
 """
 

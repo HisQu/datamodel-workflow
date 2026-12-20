@@ -29,7 +29,7 @@ def build_server_keys(  # noqa: PLR0913 - every collaborator by keyword
     server_version: str,
     now: Callable[[], datetime],
 ) -> ServerKeys:
-    """Server hosts (ADR-0023, PRV-039), connected to the runner so participants' turns
+    """Server hosts (ADR-0023), connected to the runner so participants' turns
     may run on them (R2). No I/O."""
     keys = ServerKeys(
         MongoServerKeyRecords(connection),

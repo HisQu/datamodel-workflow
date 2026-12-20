@@ -11,7 +11,7 @@ import {
 
 /**
  * Version labels as the server sends them (`server/src/dmw/api/routes/content/versions/
- * version_bodies.py`; ADR-0033, PRV-029), decoded into the
+ * version_bodies.py`; ADR-0033), decoded into the
  * web app's types. A label names exactly one version; its `reference` is the exact version.
  */
 

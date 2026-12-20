@@ -1,4 +1,4 @@
-"""Open data types (ADR-0032 D1, D6, D7; PRV-028): types are
+"""Open data types (ADR-0032 D1, D6, D7): types are
 classes of the process vocabulary and of a project's pinned ontology modules over the base
 types the runtime holds; Workflows and steps are data; what fits follows subclassing and
 cardinality. Fictional content only."""

@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { UpdateUnavailable, WorkflowEdit, WorkflowEditChoice } from "../../../api/content/versionDecoders";
 
 /**
- * F33's two named actions for an edited Workflow (ADR-0033 D4, PRV-029):
+ * F33's two named actions for an edited Workflow (ADR-0033 D4):
  * "Update <W> to 1.3.0" makes a new version of the same Workflow;
  * "Save as a new Workflow derived from <W> 1.2.0" makes a new one at 1.0.0. The server
  * decides which is the default and whether updating is possible. Pure.

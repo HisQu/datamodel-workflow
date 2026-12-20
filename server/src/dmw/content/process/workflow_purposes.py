@@ -10,7 +10,7 @@ from enum import StrEnum
 class WorkflowPurpose(StrEnum):
     """The job a shipped Workflow does, so the web app finds it without knowing its name or
     ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
-    Workflows explicitly; PRV-027)."""
+    Workflows explicitly)."""
 
     EDIT_ITEM = "edit_item"
     """"Edit an item": a person edits one item version; its review tail decides (D2)."""

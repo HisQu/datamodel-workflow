@@ -1,4 +1,4 @@
-"""Hosted workspace messages, feature `workspaces/1` (ADR-0022, M3-11, PRV-004).
+"""Hosted workspace messages, feature `workspaces/1` (ADR-0022, M3-11).
 
 The server tells a connector about the project workspaces its user belongs to: where the
 workspace repository is, the Git token and branches to use, and the sources mounted in it

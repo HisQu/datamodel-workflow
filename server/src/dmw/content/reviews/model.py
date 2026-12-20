@@ -153,7 +153,7 @@ _NO_ITEM_BUMPS: Final[Mapping[ItemId, VersionBump]] = MappingProxyType({})
 
 @dataclass(frozen=True, slots=True)
 class ReleaseNote:
-    """What the person merging confirms for the version labels (ADR-0033 D3, PRV-029):
+    """What the person merging confirms for the version labels (ADR-0033 D3):
     the change line, how big the change is for the
     project content as a whole, and for each modified item. Optional; the merge reason stays
     the record. A subject without a confirmed bump gets DMW's proposal."""

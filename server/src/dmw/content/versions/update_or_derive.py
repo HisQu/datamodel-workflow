@@ -1,6 +1,6 @@
 """Update a Workflow, or save a new one derived from it (F33, ADR-0033 D4). Pure.
 
-PRV-029. "Update <W> to 1.3.0" makes a new version of the
+"Update <W> to 1.3.0" makes a new version of the
 same Workflow, for everyone after review. "Save as a new Workflow derived from <W> 1.2.0"
 makes a new item at 1.0.0 whose `derived_from` names the exact source version (P-18).
 Update is the default when the person curates the Workflow and its purpose stays; derive

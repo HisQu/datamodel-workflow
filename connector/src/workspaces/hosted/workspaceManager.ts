@@ -21,7 +21,7 @@ const defaultAutosaveMilliseconds = 60_000;
 const defaultTickMilliseconds = 2_000;
 
 /**
- * The hosted workspaces of this PC (M3-11, PRV-004).
+ * The hosted workspaces of this PC (M3-11).
  * The server describes a project's workspace with `workspace.changed`; this
  * keeps `work/` on the user's branch, saves it (autosave: when a turn ended and on a
  * timer, a fast-forward push; a PC that diverged saves to its device branch) and holds the

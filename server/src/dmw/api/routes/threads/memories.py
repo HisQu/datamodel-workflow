@@ -3,7 +3,7 @@ restoring and deleting, and **Run cleanup now** (memory.md MEM-2, MEM-6, MEM-7).
 
 Every memory is its owner's alone (J-01 (a)): the catalogue lists the caller's own, and
 another person's memory is not found. Reading needs `read_project`, asked here. Every
-change is decided by the memories service (ADR-0031 D5, PRV-027),
+change is decided by the memories service (ADR-0031 D5),
 so these routes add no second check. No `from __future__ import annotations`:
 FastAPI reads route annotations at runtime.
 """

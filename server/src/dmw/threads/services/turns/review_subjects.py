@@ -65,7 +65,7 @@ async def proposed_change_set(
     actor: UserId,
     value: StructuredOutput | None,
 ) -> ChangeSetResult:
-    """The change set a person answers a `propose_change` step with (ADR-0031 D2, PRV-027):
+    """The change set a person answers a `propose_change` step with (ADR-0031 D2):
     of the Thread's project, still open, at its current
     head, written by them, and reviewed in no other Thread."""
     change_set_id = await reviewed_change_set(content, project_id, value)

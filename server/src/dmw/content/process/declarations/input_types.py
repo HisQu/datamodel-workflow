@@ -1,4 +1,4 @@
-"""What an input's types tell the web app beyond fitting (ADR-0032 D8; PRV-028):
+"""What an input's types tell the web app beyond fitting (ADR-0032 D8):
 each accepted type's lineage, by which the app picks a view, and the
 item kinds whose versions may fill it, which its picker offers. Both come from the type
 model the input is fitted in; neither widens what fits (`fitting.py` decides that). Pure.

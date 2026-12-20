@@ -126,7 +126,7 @@ export interface StartThreadRequest {
   readonly clientRequestId: string;
   /**
    * Values for the Workflow's inputs, by exposed name or by destination `<step key>.<input>`
-   * (ADR-0032 D7, PRV-028): each step takes its own when it runs. Sent only
+   * (ADR-0032 D7): each step takes its own when it runs. Sent only
    * when not empty.
    */
   readonly inputValues?: Readonly<Record<string, unknown>>;
@@ -168,7 +168,7 @@ export interface StartPreparation {
 
 /**
  * What a start on these bindings with these values gives the Workflow and each of its steps,
- * as the server prepares it (ADR-0032 D7, PRV-028): the start form, each step's
+ * as the server prepares it (ADR-0032 D7): the start form, each step's
  * plan and what the start asks for. Writes nothing.
  */
 export function prepareStart(request: StartPreparation, signal?: AbortSignal): Promise<PreparedWorkflow> {
@@ -320,7 +320,7 @@ export interface TurnRequest {
   /** Try again on a failed reply: its request entry, which the server checks is still the one to try (A3-3). */
   readonly retriesReply?: number;
   /**
-   * Values of the step's declared inputs changed for this run (ADR-0032 D7, PRV-028):
+   * Values of the step's declared inputs changed for this run (ADR-0032 D7):
    * sent as `input_values` only when not empty, so a
    * server without the field takes every other request as before.
    */

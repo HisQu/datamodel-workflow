@@ -1,5 +1,5 @@
 """Version labels: semantic versions, the bumps DMW proposes, and update or derive (public,
-Q-132; ADR-0033, PRV-029)."""
+Q-132; ADR-0033)."""
 
 from dmw.content.services.versions.version_labels import (
     SubjectPlan,

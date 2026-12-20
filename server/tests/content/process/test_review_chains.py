@@ -142,8 +142,8 @@ def test_results_for_knowledge_data_may_be_reviewed_twice() -> None:
 
 
 def test_a_required_slot_nothing_binds_is_valid_only_when_a_person_is_asked_for_it() -> None:
-    """W-7 invariant 4 as amended (Johannes, 27 Oct, point 8; ADR-0032,
-    PRV-028): the Workflow declares the input, so its step asks."""
+    """W-7 invariant 4 as amended (Johannes, 27 Oct, point 8; ADR-0032):
+    the Workflow declares the input, so its step asks."""
     unbound = support.workflow([_use("review", REVIEW)])
     assert support.paths(unbound, _repository("content_change_set")) == {
         "content.steps.0.input_bindings"

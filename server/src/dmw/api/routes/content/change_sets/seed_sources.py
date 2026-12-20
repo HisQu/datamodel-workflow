@@ -27,7 +27,7 @@ class SeedSourceResultBody(BaseModel):
 async def record_seed_source(
     corpus_id: str, body: SeedSourceBody, caller: Caller
 ) -> SeedSourceResultBody:
-    """PRV-023 (ADR-0027); no derivation is presumed."""
+    """No derivation is presumed (ADR-0027)."""
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
     await caller.accounts.access.require(

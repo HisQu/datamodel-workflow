@@ -1,1 +1,1 @@
-"""Routes of version labels (ADR-0033, PRV-029)."""
+"""Routes of version labels (ADR-0033)."""

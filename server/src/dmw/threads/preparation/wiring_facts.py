@@ -1,5 +1,5 @@
 """What a Thread tells module B about its Workflow's steps (ADR-0032 D7; Johannes, 27 Oct,
-point 8; PRV-028): what its bindings are, which step
+point 8): what its bindings are, which step
 parts have an output and a preview of each (F56: what has a value is shown), which steps
 settled, the start's values with a failed step's retry's over them (`retry_basis`), and the
 outputs a switch carried into its inputs (F126).

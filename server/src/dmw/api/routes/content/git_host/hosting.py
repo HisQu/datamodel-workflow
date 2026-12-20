@@ -1,5 +1,5 @@
 """DMW's Git host: sources, the project's workspace, pull mirrors, Git tokens and
-`ref_updated` events (ADR-0022, PRV-004).
+`ref_updated` events (ADR-0022).
 
 Creating a source, setting its mirror and archiving need curator management in the project
 (`manage_curators`); the project workspace needs `propose_change`; reading needs

@@ -1,4 +1,4 @@
-"""Spec: seed-format / ADR-0027 PRV-023: checked seed selection is a normal
+"""Spec: seed-format / ADR-0027: checked seed selection is a normal
 merged import; a later connection retains partial scope and never treats a sample as all.
 """
 

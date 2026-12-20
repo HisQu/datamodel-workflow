@@ -1,6 +1,6 @@
 """The corpus step of a seed load (process_seeding.py): import the seed's documents into the
 project's corpus, in bounded chunks, and, once the load is through, record their checked
-source evidence as one provenance-bearing merge (ADR-0027 PRV-023).
+source evidence as one provenance-bearing merge (ADR-0027).
 
 An existing corpus takes documents only from the source commit it records: the import upserts
 by key, so documents of another commit would replace its texts under whatever was made on them

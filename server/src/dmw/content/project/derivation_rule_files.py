@@ -1,5 +1,5 @@
 """The file format `dmw-derivation-rule/1`: a SPARQL query with a comment header
-(checks.md DR-1; PRV-133, ADR-0048 Proposed).
+(checks.md DR-1; ADR-0048).
 
     # dmw-derivation-rule/1
     # item_id: 0192f0c1-…

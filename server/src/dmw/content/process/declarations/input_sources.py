@@ -1,5 +1,5 @@
 """Where each step input's value comes from, which steps a step waits for, and what it asks
-for on their behalf (ADR-0032 D4, D7; Johannes, 27 Oct, point 8; PRV-028).
+for on their behalf (ADR-0032 D4, D7; Johannes, 27 Oct, point 8).
 The one place these rules are written: `prepare` plans a Workflow's
 steps with them before a start, a Thread plans its steps with what has run, and a step run
 resolves its values by them (`step_values.py`). Pure.

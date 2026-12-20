@@ -249,7 +249,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           )}
           {current.state === "running" || current.state === "waitingForApproval" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
             // Module B plans the step's inputs and takes this run's values for its slots and tool
-            // parameters (ADR-0032 D7, PRV-028); a person step's come from earlier steps.
+            // parameters (ADR-0032 D7); a person step's come from earlier steps.
             <>
               <RunsWithCard plan={plan} failed={current.state === "failed"} onRetryBlock={setRouteBlock} />
               {inputs.entry === null ? null : (

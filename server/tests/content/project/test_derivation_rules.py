@@ -1,5 +1,5 @@
-"""A project's derivation rules (checks.md DR-1 to DR-3; PRV-133, ADR-0048
-Proposed): a versioned item whose CONSTRUCT the version's checks run after the reasoning, so
+"""A project's derivation rules (checks.md DR-1 to DR-3;
+ADR-0048): a versioned item whose CONSTRUCT the version's checks run after the reasoning, so
 its shapes see what the rules derive; a shapes item names the shapes that judge the data as
 recorded; an upstream pin fills a rule's query and a shapes graph's Turtle and keeps the
 project's header. Fictional model, rules and data only."""

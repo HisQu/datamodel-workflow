@@ -10,7 +10,7 @@ import { readProjectedValue, type ProjectedValue } from "../threads/liveMessages
 
 /**
  * Module B's answer to "where does each step input's value come from" (ADR-0032 D4, D7;
- * Johannes, 27 Oct, point 8; PRV-028): a step's plan, which
+ * Johannes, 27 Oct, point 8): a step's plan, which
  * `prepare` gives before a start and a Thread's step plans give while it runs. The web app
  * renders these and decides none of them.
  */

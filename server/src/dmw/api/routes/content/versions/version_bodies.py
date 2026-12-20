@@ -1,4 +1,4 @@
-"""Bodies of the version label routes (ADR-0033, PRV-029)."""
+"""Bodies of the version label routes (ADR-0033)."""
 
 from __future__ import annotations
 

@@ -60,7 +60,7 @@ reason = "Unprojected option of the input review's response (dmwp:ReviewOutputRe
 [[concept]]
 name = "dmw.content.process.step_responses.ReleasePart"
 values = ["metadata", "what", "where"]
-reason = "Unprojected option of the release-part response (dmwp:ReleasePartResponse): which group of a release request's fields the step fills and which it keeps from the parts before it; `what` reads no input, `metadata` and `where` read the release request so far (steps.py, release_parts.py). Open: its terms would describe the structure of dmwp:ReleaseRequest, which the ontology describes only as a data type, so they come with that description, from the release request's owner (ADR-0026, PRV-021)."
+reason = "Unprojected option of the release-part response (dmwp:ReleasePartResponse): which group of a release request's fields the step fills and which it keeps from the parts before it; `what` reads no input, `metadata` and `where` read the release request so far (steps.py, release_parts.py). Open: its terms would describe the structure of dmwp:ReleaseRequest, which the ontology describes only as a data type, so they come with that description, from the release request's owner (ADR-0026)."
 
 # ---------------------------------------------------------------- tools
 

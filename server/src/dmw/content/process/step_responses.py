@@ -111,7 +111,7 @@ class DecideResultsResponse(ReviewResponse):
 
 class ProposeChangeResponse(DefinitionModel):
     """The participant edits in the step's view, today's form or editor, and answers with
-    the change set they saved (ADR-0031 D2, PRV-027). The
+    the change set they saved (ADR-0031 D2). The
     part `result` is that change set; the review step after it decides it."""
 
     kind: Literal["propose_change"]
@@ -140,7 +140,7 @@ class ReleasePartResponse(DefinitionModel):
 
 class KeepMemoryResponse(DefinitionModel):
     """The participant keeps the passages the step's inputs name as a memory of their own,
-    with a title and an optional note, in the step's view (ADR-0031 D5, PRV-027;
+    with a title and an optional note, in the step's view (ADR-0031 D5;
     memories are personal, J-01 (a)). Module C creates it through its
     memories service; the part `result` names the memory. It is active at once, so it ends
     the Workflow."""
@@ -153,7 +153,7 @@ class KeepMemoryResponse(DefinitionModel):
 
 class ReviewMemoryResponse(ReviewResponse):
     """The memory's owner confirms or discards the proposed memory the input `input` names
-    (ADR-0031 D5, PRV-027): the part `choice` is `confirm` or `discard`, applied
+    (ADR-0031 D5): the part `choice` is `confirm` or `discard`, applied
     through module C's memories service."""
 
     kind: Literal["review_memory"]

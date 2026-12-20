@@ -133,7 +133,7 @@ class AccountsModule:
     installation_settings: InstallationSettingsService
     """The installation's settings, with history and a reason per change (ST-1)."""
     server_key_users: ServerKeyUsers
-    """Who may run agent turns on the server's paid API keys (MA-C4, PRV-039)."""
+    """Who may run agent turns on the server's paid API keys (MA-C4)."""
     registration: RegistrationService
     onboarding: AccountOnboarding
     """A new account's way to `active`: what it waits for, and its groups once there (F133)."""

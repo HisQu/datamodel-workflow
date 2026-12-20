@@ -3,7 +3,7 @@
 Git tokens are scoped tokens (kind `git_access`) bound to one user and one project. A
 person gets one from the web app; a connector gets one for its workspace (M3-11). Module
 B's host never sees accounts; this adapter is the one place that knows both (architecture
-§4.3). PRV-004 (ADR-0022).
+§4.3). As ADR-0022 decides.
 """
 
 from __future__ import annotations

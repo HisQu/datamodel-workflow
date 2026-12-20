@@ -2035,7 +2035,7 @@ export interface paths {
         put?: never;
         /**
          * Restore Review History
-         * @description PRV-023 (ADR-0027). Creates no local approval.
+         * @description Creates no local approval (ADR-0027).
          */
         post: operations["restore_review_history_api_content_change_sets__change_set_id__review_history_post"];
         delete?: never;
@@ -2515,7 +2515,7 @@ export interface paths {
         put?: never;
         /**
          * Record Seed Source
-         * @description PRV-023 (ADR-0027); no derivation is presumed.
+         * @description No derivation is presumed (ADR-0027).
          */
         post: operations["record_seed_source_api_corpora__corpus_id__seed_source_post"];
         delete?: never;
@@ -12271,7 +12271,7 @@ export interface components {
             /**
              * Ends Workflow
              * @description The answer finished the run: every later step is skipped and the Workflow completes.
-             *     A memory kept at once needs no review (ADR-0031 D5, PRV-027).
+             *     A memory kept at once needs no review (ADR-0031 D5).
              * @default false
              */
             ends_workflow: boolean;
@@ -13676,7 +13676,7 @@ export interface components {
         /**
          * KeepMemoryResponse
          * @description The participant keeps the passages the step's inputs name as a memory of their own,
-         *     with a title and an optional note, in the step's view (ADR-0031 D5, PRV-027;
+         *     with a title and an optional note, in the step's view (ADR-0031 D5;
          *     memories are personal, J-01 (a)). Module C creates it through its
          *     memories service; the part `result` names the memory. It is active at once, so it ends
          *     the Workflow.
@@ -14558,7 +14558,7 @@ export interface components {
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
             /**
              * Item Bumps
-             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3, PRV-029). An item left out gets DMW's proposal; only modified items may be named.
+             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3). An item left out gets DMW's proposal; only modified items may be named.
              */
             item_bumps?: {
                 [key: string]: components["schemas"]["VersionBump"];
@@ -16876,7 +16876,7 @@ export interface components {
         /**
          * ProposeChangeResponse
          * @description The participant edits in the step's view, today's form or editor, and answers with
-         *     the change set they saved (ADR-0031 D2, PRV-027). The
+         *     the change set they saved (ADR-0031 D2). The
          *     part `result` is that change set; the review step after it decides it.
          */
         ProposeChangeResponse: {
@@ -18494,7 +18494,7 @@ export interface components {
         /**
          * ReviewMemoryResponse
          * @description The memory's owner confirms or discards the proposed memory the input `input` names
-         *     (ADR-0031 D5, PRV-027): the part `choice` is `confirm` or `discard`, applied
+         *     (ADR-0031 D5): the part `choice` is `confirm` or `discard`, applied
          *     through module C's memories service.
          */
         ReviewMemoryResponse: {
@@ -21616,7 +21616,7 @@ export interface components {
              * Input Values
              * @description The values the start gave the Workflow's step inputs, by destination
              *     (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
-             *     point 8; PRV-028). Each step run of that Workflow takes
+             *     point 8). Each step run of that Workflow takes
              *     its own as this run's values; left out when there are none.
              */
             input_values?: {
@@ -23904,7 +23904,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3, PRV-027); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -23970,7 +23970,7 @@ export interface components {
          * WorkflowPurpose
          * @description The job a shipped Workflow does, so the web app finds it without knowing its name or
          *     ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
-         *     Workflows explicitly; PRV-027).
+         *     Workflows explicitly).
          * @enum {string}
          */
         WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "import_document_records" | "present_documents" | "import_upstream" | "take_over_versions";

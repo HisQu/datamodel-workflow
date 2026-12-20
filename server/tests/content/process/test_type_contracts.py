@@ -1,4 +1,4 @@
-"""One data type as a pinned closure has it (ADR-0032 D9; PRV-028):
+"""One data type as a pinned closure has it (ADR-0032 D9):
 the contract names the exact module versions it read, and a library's later
 version does not change what a project pinned to an earlier one reads. Fictional content
 only."""

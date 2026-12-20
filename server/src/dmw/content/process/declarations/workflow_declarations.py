@@ -1,5 +1,5 @@
 """A Workflow version's exposed inputs and its outputs: declared, or derived on read
-(ADR-0032 D3; PRV-028).
+(ADR-0032 D3).
 
 A Workflow that stores `declared_inputs` exposes them as stored. Its outputs are always its
 exports, each with the kind of the step output it names.

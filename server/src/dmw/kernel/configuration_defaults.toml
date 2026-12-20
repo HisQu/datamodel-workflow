@@ -295,7 +295,7 @@ term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
 
-# DMW's own Git host (ADR-0022, PRV-004): clones, fetches and
+# DMW's own Git host (ADR-0022): clones, fetches and
 # pushes over smart HTTP at /git/<collection id>.git, run by Git's own `git http-backend`.
 [content.hosting]
 git_executable = "git"

@@ -1,4 +1,4 @@
-"""What fits (ADR-0032 D3, D7; PRV-028): a Workflow derives
+"""What fits (ADR-0032 D3, D7): a Workflow derives
 its start inputs from what its steps read, starts from a context only when that context
 fills them, and `prepare` says where each value comes from and why Run is disabled.
 Fictional content only."""

@@ -5,7 +5,7 @@ merged into `main` (`tool_not_reviewed`) and a corpus import in a Thread bound t
 corpus, render each selector input as a value, bind each
 slot input to this run's value or the latest output of its step on the path (or the
 entry a participant picked), fill the parameters with this run's values or their defaults
-as module B resolves them (ADR-0032 D4, D7; PRV-028),
+as module B resolves them (ADR-0032 D4, D7),
 and take the lower of the tool's
 and the step's limits, and record every input's digest, the run digest and every version
 used. Small values and frozen scope descriptors travel inline in `turn.start`, so for a

@@ -38,11 +38,11 @@ Owner: DMW server.
         - **`git_host/`** Routes of DMW's Git host: hosted sources, the workspace, mirrors and source connections.
         - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology, the process graph and work boards.
         - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
-        - **`versions/`** Routes of version labels (ADR-0033, PRV-029).
+        - **`versions/`** Routes of version labels (ADR-0033).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports, and reading rounds (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
-      - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, PRV-039). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
+      - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
     - **`candidates/`** Candidate proposals: a term a change set adds may duplicate an existing one (curation-ui.md CU-6).
@@ -77,7 +77,7 @@ Owner: DMW server.
       - **`process/`** Use cases of process items: reads at exact versions, lifecycles, discovery, the process graph, libraries and their bindings, and item selector resolution (process-governance.md).
       - **`project/`** Reads of a project's content: its repository, item usage, ontology reads, reference vocabularies and term alignment.
       - **`reviews/`** Use cases of reviews: decisions and the merge rule, the inbox, units and marks, presence, review requests, bulk decisions, term candidates and discussions (reviews.md, curation-ui.md).
-      - **`versions/`** Use cases of version labels (ADR-0033, PRV-029).
+      - **`versions/`** Use cases of version labels (ADR-0033).
     - **`term_alignment/`** Term alignment against reference vocabularies (checks.md TA).
     - **`upgrades/`** Upgrades of stored project content to what a release of DMW reads (V21): each one moves content through DMW's own versioning, then is deleted once every installation has run it. `undeclared_process_terms.py` outlives them.
       - **`process_ontology_1/`** The move of every project to the DMW process ontology 1.0.0 (V13, V15, V21): the term map (`term_map.py`), the rewrite of one item (`rewrites.py`), one project's plan (`preflight.py`) and the system changes with the holds they leave (`upgrade.py`). Deleted with its term map once every installation logs "nothing to upgrade".

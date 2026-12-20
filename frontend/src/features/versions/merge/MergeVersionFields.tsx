@@ -24,7 +24,7 @@ interface MergeVersionFieldsProps {
 }
 
 /**
- * The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3, PRV-029):
+ * The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3):
  * one row per subject, the project content first, and
  * one change line for all of them.
  */

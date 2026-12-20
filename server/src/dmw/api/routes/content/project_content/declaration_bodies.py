@@ -1,5 +1,5 @@
 """The response bodies of declared inputs and outputs, of why Run is disabled, and of a
-step's plan (ADR-0032 D2, D7; Johannes, 27 Oct, point 8; PRV-028).
+step's plan (ADR-0032 D2, D7; Johannes, 27 Oct, point 8).
 `prepare` and a Thread's step plans answer with the same bodies; the web app
 words their codes in each language and decides none of them.
 

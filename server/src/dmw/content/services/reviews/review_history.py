@@ -1,6 +1,6 @@
 """Historical review evidence of seeds: export, restore and attribution (ADR-0027).
 
-PRV-023. Imported evidence is stored apart from local
+Imported evidence is stored apart from local
 decisions and never counts as a local approval. Accounts (module A) attribute actors
 through `HistoricalActorAccounts`, injected per caller, so B imports nothing of A.
 """

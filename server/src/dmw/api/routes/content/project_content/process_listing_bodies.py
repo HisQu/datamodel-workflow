@@ -140,7 +140,7 @@ class WorkflowListingEntryBody(Body):
     purpose: WorkflowPurpose | None = Field(
         default=None,
         description="The job a shipped Workflow does, so the web app finds it without its "
-        "name or ID, one of the enum's values (ADR-0031 D3, PRV-027); none for "
+        "name or ID, one of the enum's values (ADR-0031 D3); none for "
         "every other Workflow.",
     )
     kind_class: str = Field(

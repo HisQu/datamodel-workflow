@@ -1,5 +1,5 @@
 """The bump DMW proposes for one item, and ADR-0028's class, from the same reasons
-(ADR-0033 D3, PRV-029; ADR-0028-D2). Fictional content only."""
+(ADR-0033 D3; ADR-0028-D2). Fictional content only."""
 
 from __future__ import annotations
 
@@ -320,7 +320,7 @@ RULE: Final = DerivationRuleContent(
 
 
 def test_a_derivation_rule_is_part_of_the_data_model() -> None:
-    # Spec: ADR-0048 (PRV-133): a rule decides what the data model derives, so
+    # Spec: ADR-0048: a rule decides what the data model derives, so
     # adding or rewriting one is a data-model change; renaming it alone is editorial.
     kind = ProjectItemKind.DERIVATION_RULE
     rewritten = RULE.model_copy(update={"sparql": RULE.sparql.replace("true", "false")})

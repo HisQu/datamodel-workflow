@@ -117,7 +117,7 @@ class MaintainedRebuilds:
     async def update_from_main(
         self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
     ) -> tuple[GitObjectId, MaintainedRebuild | None]:
-        """ "Update from main" (ADR-0044; PRV-084): module B
+        """ "Update from main" (ADR-0044): module B
         merges `main` into the change set, item by item, as `actor`, whom the caller found may
         commit to it; then the rebuild at its new head, hosted as the last one was, which the
         sweep runs and the old head's ends. The new head, and its rebuild; `None` when nothing

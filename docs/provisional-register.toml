@@ -41,22 +41,6 @@ source = "accounts/services/users.py"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
-id = "PRV-004"
-date = 2026-10-21
-owner = "Johannes"
-decision = "DMW's own Git host, its permissions, source connections (M3-1) and hosted workspaces (M3-11), built as ADR-0022 decides before its acceptance."
-source = "ADR-0022"
-exit = "Johannes accepts ADR-0022"
-
-[[open]]
-id = "PRV-005"
-date = 2026-10-21
-owner = "Johannes"
-decision = "Companion actor links, built as ADR-0024 decides before its acceptance."
-source = "ADR-0024"
-exit = "Johannes accepts ADR-0024"
-
-[[open]]
 id = "PRV-006"
 date = 2026-10-21
 owner = "Johannes"
@@ -177,28 +161,12 @@ source = "code-structure-2026-10-25, owner question 3, option a"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
-id = "PRV-021"
-date = 2026-10-26
-owner = "Johannes"
-decision = "The release request's terms come from its owner, as ADR-0026 decides, before its acceptance."
-source = "ADR-0026"
-exit = "Johannes accepts ADR-0026"
-
-[[open]]
 id = "PRV-022"
 date = 2026-10-26
 owner = "Johannes"
 decision = "Releases and their publishing stay thin route callers until ADR-0026 slice 3 makes them step adapters; slice 3a's acceptance steps."
 source = "ADR-0026 slice 3 and 3a"
 exit = "Johannes accepts slice 3a, and slice 3 is built"
-
-[[open]]
-id = "PRV-023"
-date = 2026-10-26
-owner = "Johannes"
-decision = "Seed source evidence and historical review evidence, which grant no local approval, built as ADR-0027 decides before its acceptance."
-source = "ADR-0027"
-exit = "Johannes accepts ADR-0027"
 
 [[open]]
 id = "PRV-024"
@@ -223,30 +191,6 @@ owner = "Johannes"
 decision = "A Workflow whose reviews branch the chain is refused until one branch is agreed."
 source = "Sol review, design limit 2; W-7"
 exit = "Johannes accepts it, or it is changed"
-
-[[open]]
-id = "PRV-027"
-date = 2026-10-27
-owner = "Johannes"
-decision = "Edits, memories (D5) and shipped Workflow purposes (D3) as steps of Workflows, built as ADR-0031 decides before its acceptance."
-source = "ADR-0031"
-exit = "Johannes accepts ADR-0031"
-
-[[open]]
-id = "PRV-028"
-date = 2026-10-27
-owner = "Johannes"
-decision = "Typed inputs and outputs, value sources and run values (D1 to D9), built as ADR-0032 decides before its acceptance."
-source = "ADR-0032; Johannes, 27 Oct, point 8"
-exit = "Johannes accepts ADR-0032"
-
-[[open]]
-id = "PRV-029"
-date = 2026-10-27
-owner = "Johannes"
-decision = "Semantic version labels, proposed bumps and update or derive (F33), built as ADR-0033 decides before its acceptance."
-source = "ADR-0033; Q-132"
-exit = "Johannes accepts ADR-0033"
 
 [[open]]
 id = "PRV-030"
@@ -319,14 +263,6 @@ owner = "Johannes"
 decision = "ADR-0032's first-draft declaration shape is read as today's."
 source = "content/process/declarations/first_draft.py"
 exit = "Johannes accepts it, or it is changed"
-
-[[open]]
-id = "PRV-039"
-date = 2026-10-28
-owner = "Johannes"
-decision = "Server keys, their budgets and who may run LLM turns on them (MA-C4), built as ADR-0023 decides before its acceptance."
-source = "ADR-0023; MA-C4"
-exit = "Johannes accepts ADR-0023"
 
 [[open]]
 id = "PRV-040"
@@ -679,14 +615,6 @@ owner = "Johannes"
 decision = "More than five plannable vitae make a large batch, which needs its pins first."
 source = "R10, decision 3A"
 exit = "Johannes accepts it, or it is changed"
-
-[[open]]
-id = "PRV-084"
-date = 2026-11-03
-owner = "Johannes"
-decision = "\"Update from main\" for kept-up-to-date items, built as ADR-0044 decides before its acceptance."
-source = "ADR-0044"
-exit = "Johannes accepts ADR-0044"
 
 [[open]]
 id = "PRV-085"
@@ -1073,14 +1001,6 @@ source = "M6; J-XD2"
 exit = "Johannes accepts it, or it is changed"
 
 [[open]]
-id = "PRV-133"
-date = 2026-12-09
-owner = "Johannes"
-decision = "Derivation rules as items, built as ADR-0048 decides before its acceptance."
-source = "ADR-0048; checks.md DR-1 to DR-3"
-exit = "Johannes accepts ADR-0048"
-
-[[open]]
 id = "PRV-134"
 date = 2026-12-09
 owner = "orchestrator"
@@ -1279,3 +1199,63 @@ owner = "Johannes"
 decision = "The built-in tool that moves the pins around one item to the versions the Run made."
 source = "Johannes, 19 Dec 12:20"
 exit = "Johannes accepts it, or it is changed"
+
+[[closed]]
+id = "PRV-004"
+closed = 2026-10-21
+by = "ADR-0022 accepted by Johannes, 21 Oct (its Status line)"
+decision = "DMW's own Git host, its permissions, source connections (M3-1) and hosted workspaces (M3-11), built as ADR-0022 decides before its acceptance."
+
+[[closed]]
+id = "PRV-005"
+closed = 2026-10-21
+by = "ADR-0024 accepted by Johannes, 21 Oct (its Status line)"
+decision = "Companion actor links, built as ADR-0024 decides before its acceptance."
+
+[[closed]]
+id = "PRV-021"
+closed = 2026-10-26
+by = "ADR-0026 accepted by Johannes, 26 Oct (its Status line)"
+decision = "The release request's terms come from its owner, as ADR-0026 decides, before its acceptance."
+
+[[closed]]
+id = "PRV-023"
+closed = 2026-10-26
+by = "ADR-0027 accepted by Johannes, 26 Oct (its Status line)"
+decision = "Seed source evidence and historical review evidence, which grant no local approval, built as ADR-0027 decides before its acceptance."
+
+[[closed]]
+id = "PRV-027"
+closed = 2026-10-27
+by = "ADR-0031 accepted by Johannes, 27 Oct (its Status line)"
+decision = "Edits, memories (D5) and shipped Workflow purposes (D3) as steps of Workflows, built as ADR-0031 decides before its acceptance."
+
+[[closed]]
+id = "PRV-028"
+closed = 2026-10-27
+by = "ADR-0032 accepted by Johannes, 27 Oct (its Status line)"
+decision = "Typed inputs and outputs, value sources and run values (D1 to D9), built as ADR-0032 decides before its acceptance."
+
+[[closed]]
+id = "PRV-029"
+closed = 2026-10-27
+by = "ADR-0033 accepted by Johannes, 27 Oct (its Status line); Q-132 decided 25 Oct"
+decision = "Semantic version labels, proposed bumps and update or derive (F33), built as ADR-0033 decides before its acceptance."
+
+[[closed]]
+id = "PRV-039"
+closed = 2026-10-28
+by = "ADR-0023 accepted by Johannes, 28 Oct (its Status line)"
+decision = "Server keys, their budgets and who may run LLM turns on them (MA-C4), built as ADR-0023 decides before its acceptance."
+
+[[closed]]
+id = "PRV-084"
+closed = 2026-11-03
+by = "ADR-0044 accepted by Johannes, 3 Nov (its Status line)"
+decision = "\"Update from main\" for kept-up-to-date items, built as ADR-0044 decides before its acceptance."
+
+[[closed]]
+id = "PRV-133"
+closed = 2026-12-09
+by = "ADR-0048 accepted by Johannes, 9 Dec (its Status line)"
+decision = "Derivation rules as items, built as ADR-0048 decides before its acceptance."

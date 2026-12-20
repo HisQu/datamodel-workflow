@@ -4,7 +4,7 @@ import { useSubmission, type SubmissionState } from "../../../shared/state/useSu
 
 export interface StepRunner {
   readonly state: SubmissionState;
-  /** Run or rerun a step now (FR-WF-4), with values changed for this run (ADR-0032, PRV-028). */
+  /** Run or rerun a step now (FR-WF-4), with values changed for this run (ADR-0032). */
   readonly run: (stepKey: string, inputValues?: Readonly<Record<string, unknown>>) => void;
   /**
    * Skip a step, leave or resume the Workflow, or run it to a step (`run_to`; no step stops

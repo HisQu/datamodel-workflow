@@ -1,4 +1,4 @@
-"""The label indexes of the most recently read collections, in memory (ADR-0033, PRV-029).
+"""The label indexes of the most recently read collections, in memory (ADR-0033).
 
 Derived data (ADR-0018): each index is folded from its collection's main-branch history and
 the merge decisions, and caught up whenever it is read. A restart rebuilds it, and so does

@@ -13,7 +13,7 @@ this module applies B's push policy and keeps B the only writer of refs:
   refs) through the same compare-and-swap merges use. If the host refuses one, the client
   gets `ng` for it instead of Git's `ok`. One push per repository at a time.
 
-PRV-004 (ADR-0022).
+As ADR-0022 decides.
 """
 
 from __future__ import annotations

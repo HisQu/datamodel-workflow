@@ -42,7 +42,7 @@ class Action(StrEnum):
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
     READ_REPOSITORY = "read_repository"
-    """Clone and fetch the project's repositories from DMW's Git host (ADR-0022, PRV-004)."""
+    """Clone and fetch the project's repositories from DMW's Git host (ADR-0022)."""
     PUSH_REPOSITORY = "push_repository"
     """Push branches to them; the push policy of module B then decides which refs move."""
     MAKE_RELEASE = "make_release"
@@ -50,12 +50,12 @@ class Action(StrEnum):
     The project's rule `release_roles` names the roles
     that may; by default only project administrators."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
-    """Add, budget and revoke server keys, and see their use (ADR-0023, PRV-039).
+    """Add, budget and revoke server keys, and see their use (ADR-0023).
     Account administrators only."""
     USE_SERVER_KEYS = "use_server_keys"
     """Run one's agent turns in the project on the server's paid API keys (MA-C4; Johannes,
     2026-10-28): members of a group the project's rule `server_key_groups` names that
-    account administrators approved (Q-SK-1). PRV-039."""
+    account administrators approved (Q-SK-1)."""
     DELETE_PROJECT = "delete_project"
     """Delete the project, which an administrator can restore until it is purged (F121):
     account administrators and the project's own administrators, as Johannes said on

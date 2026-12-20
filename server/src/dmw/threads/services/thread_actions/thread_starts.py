@@ -2,7 +2,7 @@
 
 A start writes the Thread record, then entry 1 (`thread_started`) with the frozen
 Workflow version, bindings and settings, and the values it gives the Workflow's step inputs
-as module B resolved them, by destination (ADR-0032 D7; PRV-028).
+as module B resolved them, by destination (ADR-0032 D7).
 A fork at entry `n` refers to its parent instead of copying it: its own
 numbers continue at `n + 1`, its host is the forker, it starts saved, and nothing runs at
 a fork. Both are idempotent by the client's key. Both decide their first step in the call; a

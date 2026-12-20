@@ -141,7 +141,7 @@ class ChangeSetRecord:
     corpus_import: CorpusImportProvenance | None = None
     """Set on a corpus change set a tool step proposed: what its documents rest on."""
     imported_review_history: ReviewHistory | None = None
-    """External seed evidence, never used by local approval rules (ADR-0027 PRV-023)."""
+    """External seed evidence, never used by local approval rules (ADR-0027)."""
     effect_fence: FencingToken | None = None
     """The newest fencing token an effect on this change set was started under, by a
     built-in turn's claim (ADR-0026-D5); an older one is refused."""

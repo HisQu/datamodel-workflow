@@ -1,4 +1,4 @@
-"""Source connections: a corpus following a hosted source (M3-1, PRV-004).
+"""Source connections: a corpus following a hosted source (M3-1).
 
 Connecting needs curator management in the project (`manage_curators`); the person who
 connects hosts the update Threads (Q-124 (a), PRV-013). Reading needs

@@ -899,7 +899,7 @@
         },
         "ends_workflow": {
           "default": false,
-          "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, PRV-027).",
+          "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5).",
           "title": "Ends Workflow",
           "type": "boolean"
         },
@@ -3050,7 +3050,7 @@
         "host": {"title": "Host", "type": "string"},
         "input_values": {
           "additionalProperties": {"$ref": "#/$defs/JsonValue"},
-          "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; PRV-028). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+          "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
           "maxProperties": 60,
           "title": "Input Values",
           "type": "object"

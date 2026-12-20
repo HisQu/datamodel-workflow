@@ -1,7 +1,7 @@
 import type { ChangeReason, SubjectPlan, VersionBump, VersionPlan } from "../../../api/content/versionDecoders";
 
 /**
- * What the person merging confirms (ADR-0033 D3, PRV-029):
+ * What the person merging confirms (ADR-0033 D3):
  * DMW proposes a bump for the project content and for each item the change set modifies;
  * the person keeps or changes each, and writes one change line. Pure.
  */

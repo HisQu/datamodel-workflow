@@ -83,7 +83,7 @@ class ContentModule:
     source_scopes: SourceScopeService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
     seed_sources: SeedSourceService
-    """Checked seed source evidence on a corpus's merges (ADR-0027 PRV-023)."""
+    """Checked seed source evidence on a corpus's merges (ADR-0027)."""
     collection_versions: CollectionVersionService
     change_sets: ChangeSetService
     corpus_change_sets: CorpusChangeSetService
@@ -134,7 +134,7 @@ class ContentModule:
     reviews: ReviewService
     review_history: ReviewHistoryService
     version_labels: VersionLabelService
-    """Semantic version labels and the bumps DMW proposes (ADR-0033, PRV-029)."""
+    """Semantic version labels and the bumps DMW proposes (ADR-0033)."""
     """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
     discussions: DiscussionService
     candidates: CandidateService
@@ -158,7 +158,7 @@ class ContentModule:
     impact: ImpactReportService
     """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
     source_connections: SourceConnectionService
-    """Corpora following hosted sources, and the update requests (M3-1, PRV-004)."""
+    """Corpora following hosted sources, and the update requests (M3-1)."""
     source_imports: SourceImports
     """Cloud and local imports: a source with its mirror and connection, all or none (D-18)."""
     source_versions: SourceVersionReads
@@ -170,10 +170,10 @@ class ContentModule:
     upstream_proposals: UpstreamProposals
     """A reviewed change to pinned modules, prepared as a draft pull request upstream (M6)."""
     workspaces: WorkspaceService
-    """The project workspace and the sources mounted in it (M3-11, PRV-004)."""
+    """The project workspace and the sources mounted in it (M3-11)."""
     hosting: GitRepositoryHost
     """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
-    (ADR-0022, PRV-004)."""
+    (ADR-0022)."""
     mirror_jobs: MirrorJobs
     """The fetch jobs of the sources that follow an upstream, run by the mirror loop."""
     checkpoints: ProjectCheckpoints

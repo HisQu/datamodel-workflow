@@ -1,5 +1,5 @@
 """What fits: which steps and Workflows the types at hand can feed, and whether a Workflow's
-inputs have their values (ADR-0032 D3, D4, D7; PRV-028).
+inputs have their values (ADR-0032 D3, D4, D7).
 The one place these rules are written; the process service applies them (`prepare`).
 Each step input's own source, wiring included, is `input_sources.py`'s. Pure.
 

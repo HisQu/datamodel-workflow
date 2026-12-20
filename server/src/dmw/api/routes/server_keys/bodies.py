@@ -1,4 +1,4 @@
-"""Request and response bodies of the server keys page (ADR-0023, MA-C4, PRV-039).
+"""Request and response bodies of the server keys page (ADR-0023, MA-C4).
 
 No body carries an API key back: a key goes in once, write-only, as `SecretStr`, and
 comes back only as its four-character hint.
