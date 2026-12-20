@@ -80,11 +80,12 @@ class AutoSettleAfter(StrEnum):
         return _INACTIVE_FOR.get(self)
 
 
+# PRV-150: whether ending is what Settle should do to a waiting Run is the owner's to confirm.
 class SettleWaiting(StrEnum):
     """What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
     input threads and autoamtically have it just settled by rejecting without giving areason";
     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
-    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec; PRV-150)."""
+    decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec)."""
 
     END = "end"
     KEEP_WAITING = "keep_waiting"
