@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 from pathlib import Path
 from typing import Final
 
@@ -14,23 +15,35 @@ import pytest
 
 from dmw.data.nrese.client import NreseReasoning
 from dmw.data.nrese.server_process import NreseServer
+from dmw.kernel.errors import DmwError, ErrorCode
 from tests.data.test_nrese_child import _gone
 
 BINARY: Final = os.environ.get("DMW_TEST_NRESE_BINARY")
+JUSTFILE: Final = Path(__file__).parents[4] / "justfile"
+"""The pin's one home: `nrese_commit`, which the lane's image is built from."""
+
+pytestmark = [
+    pytest.mark.skipif(not BINARY, reason="the exchange lane provides NRESE's binary"),
+    pytest.mark.asyncio,
+]
 
 
-@pytest.mark.skipif(not BINARY, reason="the exchange lane provides NRESE's binary")
-@pytest.mark.asyncio
-async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Path) -> None:
+def _server(tmp_path: Path, expected_revision: str | None) -> NreseServer:
     assert BINARY is not None
     data = tmp_path / "nrese-data"
     data.mkdir()
-    server = NreseServer(
+    return NreseServer(
         Path(BINARY),
+        expected_revision=expected_revision,
         data_directory=data,
         response_limit_bytes=16 * 1024 * 1024,
         idle_stop_seconds=None,
     )
+
+
+async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Path) -> None:
+    # OWL-RS's image builds without NRESE_BUILD_REVISION: see the test below.
+    server = _server(tmp_path, expected_revision=None)
     try:
         async with server.client() as client:
             repository = "dmw-child-test"
@@ -46,3 +59,21 @@ async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Pat
     assert answer.consistent is True
     assert wrapper is not None
     assert _gone(wrapper)
+
+
+async def test_the_gates_binary_names_no_revision_so_a_pinned_server_refuses_it(
+    tmp_path: Path,
+) -> None:
+    """The known gap, stated: OWL-RS's image takes no NRESE_BUILD_REVISION, so its binary
+    cannot show it is the pinned build, and a server that pins one refuses it. This fails the
+    day the image passes the revision; then the test above pins it too."""
+    pinned = re.search(r'^nrese_commit := "([0-9a-f]{40})"$', JUSTFILE.read_text(), re.MULTILINE)
+    assert pinned is not None
+    server = _server(tmp_path, expected_revision=pinned.group(1))
+    try:
+        with pytest.raises(DmwError) as refused:
+            async with server.client():
+                pass
+    finally:
+        await server.stop()
+    assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE

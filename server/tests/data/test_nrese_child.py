@@ -24,26 +24,31 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.data.nrese.server_process import NreseServer
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.data.nrese.client import NreseClient
 
 FAKE: Final = Path(__file__).with_name("fake_nrese_server.py")
 LIMIT: Final = 16 * 1024 * 1024
+PINNED: Final = "0123456789abcdef0123456789abcdef01234567"
 
-pytestmark = [
-    pytest.mark.skipif(os.name != "posix", reason="NRESE runs on POSIX only (G-19)"),
-    pytest.mark.asyncio,
-]
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="NRESE runs on POSIX only (G-19)")
+
+
+def _binary(tmp_path: Path, build_id: str) -> Path:
+    """An executable that runs the stand-in with this test's Python, as a build `build_id`."""
+    binary = tmp_path / "nrese-server"
+    binary.write_text(
+        f'#!/bin/sh\nexport FAKE_BUILD_ID="{build_id}"\nexec "{sys.executable}" "{FAKE}"\n'
+    )
+    binary.chmod(0o755)
+    return binary
 
 
 @pytest.fixture
 def fake_binary(tmp_path: Path) -> Path:
-    """An executable that runs the stand-in with this test's Python."""
-    binary = tmp_path / "nrese-server"
-    binary.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}"\n')
-    binary.chmod(0o755)
-    return binary
+    return _binary(tmp_path, f"nrese-server fake nrese:draft-check/2 {PINNED}")
 
 
 def _server(binary: Path, tmp_path: Path, idle_stop_seconds: float | None = None) -> NreseServer:
@@ -51,6 +56,7 @@ def _server(binary: Path, tmp_path: Path, idle_stop_seconds: float | None = None
     data.mkdir(exist_ok=True)
     return NreseServer(
         binary,
+        expected_revision=PINNED,
         data_directory=data,
         response_limit_bytes=LIMIT,
         idle_stop_seconds=idle_stop_seconds,
@@ -84,6 +90,7 @@ def _gone(pid: int, seconds: float = 5.0) -> bool:
     return False
 
 
+@pytest.mark.asyncio
 async def test_the_child_answers_where_its_start_log_says_with_its_own_token(
     fake_binary: Path, tmp_path: Path
 ) -> None:
@@ -96,6 +103,7 @@ async def test_the_child_answers_where_its_start_log_says_with_its_own_token(
     assert build.version == "fake"
 
 
+@pytest.mark.asyncio
 async def test_the_child_sees_none_of_the_servers_environment(
     fake_binary: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -108,9 +116,36 @@ async def test_the_child_sees_none_of_the_servers_environment(
         await server.stop()
     assert isinstance(names, list)
     assert "DMW_FICTIONAL_SECRET" not in names
-    assert {name for name in names if not name.startswith("NRESE_")} <= {"PATH", "NO_COLOR", "PWD"}
+    # What NRESE gets, and what the stand-in's own script and shell add.
+    allowed = {"PATH", "NO_COLOR", "PWD", "FAKE_BUILD_ID", "SHLVL", "_"}
+    assert {name for name in names if not name.startswith("NRESE_")} <= allowed
 
 
+@pytest.mark.parametrize(
+    "build_id",
+    [
+        "nrese-server fake nrese:draft-check/2 ffffffffffffffffffffffffffffffffffffffff",
+        "nrese-server fake nrese:draft-check/2",
+    ],
+    ids=["another revision", "no revision"],
+)
+@pytest.mark.asyncio
+async def test_a_build_other_than_the_pinned_one_is_never_used(
+    tmp_path: Path, build_id: str
+) -> None:
+    """ADR-0049, version skew: the start fails, and no process of the child is left."""
+    server = _server(_binary(tmp_path, build_id), tmp_path)
+    try:
+        with pytest.raises(DmwError) as refused:
+            async with server.client():
+                pass
+        assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+        assert server.process_id is None
+    finally:
+        await server.stop()
+
+
+@pytest.mark.asyncio
 async def test_a_child_that_floods_its_log_keeps_answering(
     fake_binary: Path, tmp_path: Path
 ) -> None:
@@ -124,6 +159,7 @@ async def test_a_child_that_floods_its_log_keeps_answering(
         await server.stop()
 
 
+@pytest.mark.asyncio
 async def test_stop_leaves_no_process_of_the_child(fake_binary: Path, tmp_path: Path) -> None:
     server = _server(fake_binary, tmp_path)
     pid = await _pid(server)
@@ -134,6 +170,7 @@ async def test_stop_leaves_no_process_of_the_child(fake_binary: Path, tmp_path: 
     assert _gone(wrapper)
 
 
+@pytest.mark.asyncio
 async def test_restart_ends_the_whole_child_and_the_next_use_starts_a_fresh_one(
     fake_binary: Path, tmp_path: Path
 ) -> None:
@@ -147,6 +184,7 @@ async def test_restart_ends_the_whole_child_and_the_next_use_starts_a_fresh_one(
         await server.stop()
 
 
+@pytest.mark.asyncio
 async def test_an_idle_child_stops_and_holds_nothing(fake_binary: Path, tmp_path: Path) -> None:
     server = _server(fake_binary, tmp_path, idle_stop_seconds=0.2)
     try:
@@ -167,7 +205,8 @@ import asyncio, json, sys, urllib.request
 from pathlib import Path
 from dmw.data.nrese.server_process import NreseServer
 async def main():
-    server = NreseServer(Path({str(fake_binary)!r}), data_directory=Path({str(data)!r}),
+    server = NreseServer(Path({str(fake_binary)!r}), expected_revision={PINNED!r},
+                         data_directory=Path({str(data)!r}),
                          response_limit_bytes=1024, idle_stop_seconds=None)
     async with server.client() as client:
         with urllib.request.urlopen(client.root + "/pid", timeout=5) as answer:

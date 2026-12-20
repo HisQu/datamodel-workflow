@@ -11,6 +11,9 @@ with back-off, stopped when idle and with the server.
 - **Standard output is drained for the child's life.** NRESE writes its server log there; a
   pipe nobody reads would stop it. Its warnings and errors go to DMW's log, the rest is
   dropped (it may name repositories, never data).
+- **Only the pinned build** (ADR-0049, version skew): a child whose build does not name the
+  revision the deployment pins is ended before any use, and the start fails. The pin's one
+  home is the justfile's `nrese_commit`; the deployment that ships the binary passes it here.
 - **No NRESE outlives the server.** NRESE does not read its standard input, so it runs under
   a POSIX `sh` wrapper that ends it when that input closes: when the owner stops it, and when
   the server dies, since the kernel closes a dead process's pipes. The owner's kill ends the
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
 import os
 import re
 import secrets
@@ -41,16 +45,20 @@ if TYPE_CHECKING:
     from dmw.kernel.child_processes import ChildState, ChildStreams
 
 CHILD_NAME: Final = "nrese"
-WRAPPER: Final = '"$0" & nrese=$!; (cat > /dev/null; kill "$nrese") & wait "$nrese"; kill 0'
-"""`$0` is NRESE's binary. NRESE runs in the background (so its input is /dev/null); `cat`
-holds the wrapper's input and ends NRESE when it closes; when NRESE ends, `kill 0` ends the
-group, `cat` included, so the wrapper exits and the owner sees the child gone."""
+WRAPPER: Final = (
+    'exec 3<&0; "$0" 3<&- & nrese=$!; (cat <&3 > /dev/null; kill "$nrese") & exec 3<&-; '
+    'wait "$nrese"; kill 0'
+)
+"""`$0` is NRESE's binary. A background job's input is /dev/null, so the wrapper's own input is
+handed to `cat` as descriptor 3: `cat` ends NRESE when that input closes. When NRESE ends,
+`kill 0` ends the group, `cat` included, so the wrapper exits and the owner sees it gone."""
 _STARTED: Final = "nrese-server bootstrap complete"
 _BOUND: Final = re.compile(r"bind_address=(\S+)")
 _ANSI: Final = re.compile(r"\x1b\[[0-9;]*m")
 _LOUD: Final = re.compile(r"\b(WARN|ERROR)\b")
 _READY_POLL_SECONDS: Final = 0.05
 _LOGGED_CHARACTERS: Final = 500
+_KEPT_START_LINES: Final = 5
 _logger: Final = logging.getLogger(__name__)
 
 
@@ -58,23 +66,34 @@ _logger: Final = logging.getLogger(__name__)
 class NreseServer:
     """One NRESE child; `client()` gives a client of the running child for one use."""
 
-    __slots__ = ("_child", "_drain", "_response_limit_bytes", "_root", "_token")
+    __slots__ = (
+        "_child",
+        "_drain",
+        "_expected_revision",
+        "_response_limit_bytes",
+        "_root",
+        "_token",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the binary, its pin and how it is kept
         self,
         binary: Path,
         *,
+        expected_revision: str | None,
         data_directory: Path,
         response_limit_bytes: int,
         idle_stop_seconds: float | None,
         start_deadline_seconds: float = 30,
     ) -> None:
-        """`data_directory`: a directory of this server's own; NRESE locks it while it runs."""
+        """`expected_revision`: the OWL-RS commit the binary must be built from; `None` only
+        for a binary built without one (the gate's, from OWL-RS's image), never on a server.
+        `data_directory`: a directory of this server's own; NRESE locks it while it runs."""
         if os.name != "posix":
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "NRESE has no Windows build (G-19).")
         token = secrets.token_urlsafe(32)
         self._token = SecretStr(token)
         self._response_limit_bytes = response_limit_bytes
+        self._expected_revision = expected_revision
         self._root: str | None = None
         self._drain: asyncio.Task[None] | None = None
         environment = {
@@ -131,21 +150,30 @@ class NreseServer:
     async def _ready(self, streams: ChildStreams) -> None:
         """The address from the start log, then the drain, then `/readyz` answering."""
         self._root = None
+        said: deque[str] = deque(maxlen=_KEPT_START_LINES)
         while True:
             line = await streams.reader.readline()
             if not line:
                 message = "NRESE ended before it said it serves."
-                raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, message)
+                raise DmwError(
+                    ErrorCode.DEPENDENCY_UNAVAILABLE, message, details={"last_lines": list(said)}
+                )
             text = _ANSI.sub("", line.decode("utf-8", errors="replace"))
+            said.append(text.strip()[:_LOGGED_CHARACTERS])
             if _STARTED in text and (bound := _BOUND.search(text)) is not None:
                 root = f"http://{bound.group(1)}"
                 break
         self._drain = asyncio.create_task(_drain(streams.reader))
-        client = NreseClient(root, token=self._token, response_limit_bytes=1024)
+        client = NreseClient(root, token=self._token, response_limit_bytes=64 * 1024)
         while True:  # bounded by the owner's start deadline
             if await asyncio.to_thread(client.ready, 1.0):
                 break
             await asyncio.sleep(_READY_POLL_SECONDS)
+        build = await asyncio.to_thread(client.build_id, 5.0)
+        expected = self._expected_revision
+        if expected is not None and build.split()[-1:] != [expected]:
+            message = f"NRESE's build is {build!r}, not the pinned {expected}."
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, message)
         self._root = root
 
 

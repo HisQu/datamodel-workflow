@@ -86,6 +86,11 @@ class NreseBuild(BaseModel):
     version: str
 
 
+class _DraftCapabilities(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    build_id: str
+
+
 class NreseOutsideProfile(BaseModel):
     model_config = ConfigDict(extra="ignore")
     what: list[str]
@@ -146,6 +151,19 @@ class NreseClient:
         except ValidationError:
             raise NreseRefusal(
                 200, "unexpected-answer", "/version did not answer as documented.", None
+            ) from None
+
+    def build_id(self, seconds: float) -> str:
+        """The build as `/api/v1/draft-check/capabilities` names it: `nrese-server <version>
+        <semantics>`, then the source revision where the build was given one."""
+        body = self._send(
+            "GET", "/api/v1/draft-check/capabilities", seconds, accept="application/json"
+        )
+        try:
+            return _DraftCapabilities.model_validate_json(body).build_id
+        except ValidationError:
+            raise NreseRefusal(
+                200, "unexpected-answer", "The capabilities did not answer as documented.", None
             ) from None
 
     def create_repository(
