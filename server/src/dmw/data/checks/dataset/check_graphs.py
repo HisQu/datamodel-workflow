@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from dmw.data.checks.dataset.held_graphs import HeldVocabularies
     from dmw.data.checks.dataset.ports import (
         DatasetSpec,
+        DlClassification,
         EngineRun,
         GraphName,
         QueryAnswer,
@@ -264,6 +265,12 @@ class CheckGraphs:
                 self._closure_failure = (failure.reason, failure.message)
                 raise
         return self._reasoned
+
+    def classify(self) -> DlClassification:
+        """The OWL 2 DL classification of the checked graphs with the held vocabularies."""
+        self._budget.require_time()
+        inputs = (ASSERTED_GRAPH_IRI, HELD_GRAPH_IRI) if self._held else (ASSERTED_GRAPH_IRI,)
+        return self._run.classify(inputs)
 
     def closure(self) -> tuple[TripleLine, ...]:
         """`reasoned`, less what the held vocabularies hold or entail alone; an asserted triple

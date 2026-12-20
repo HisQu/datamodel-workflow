@@ -32,6 +32,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Final, Self, final
 
+from dmw.data.checks.classification import dl_results
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
 from dmw.data.checks.dataset.check_datasets import CheckDatasets
@@ -43,6 +44,8 @@ from dmw.data.checks.test_data import run_test_data_check
 from dmw.data.native_workers import NativeThreads, forget_frame_locals
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
+    DL_CONSISTENCY_CHECK_ID,
+    DL_UNSATISFIABLE_CLASSES_CHECK_ID,
     UNSATISFIABLE_CLASSES_CHECK_ID,
     CannotRunReason,
     CheckKind,
@@ -148,15 +151,47 @@ class EmbeddedCheckEngine:
         """`NativeComponentUnavailableError` unless the engine is running."""
         return await self._threads.run(partial(self._run_on_engine_thread, request))
 
-    def _run_on_engine_thread(self, request: CheckRequest) -> CheckReport:
-        requested = len(request.requested_check_ids())
-        if requested > self._limits.maximum_checks_per_run:
-            return CheckReport(self.description, 0, None, (self._too_many(requested),))
-        budget = RunBudget(
+    async def classify(self, request: CheckRequest) -> CheckReport:
+        """The OWL 2 DL checks (`classification.py`) of the request's ontology as read, its
+        model and held sources, in a run of their own. Both are `cannot_run`
+        (`PROFILE_UNAVAILABLE`) on an engine without OWL 2 DL. For the DL run (ADR-0049
+        decision 7), which gives it its own budget; until then the run's."""
+        return await self._threads.run(partial(self._classify_on_engine_thread, request))
+
+    def _classify_on_engine_thread(self, request: CheckRequest) -> CheckReport:
+        description = engine_description(ReasoningProfile.OWL_2_DL, self._datasets)
+        sources = tuple(source.name for source in (*request.model, *request.held))
+        spec = DatasetSpec(request.model, held=request.held)
+        try:
+            with self._datasets.open(spec, self._limits, self._budget()) as graphs:
+                results = dl_results(graphs.classify(), sources, self._limits)
+                return CheckReport(description, graphs.asserted_triple_count, None, results)
+        except CheckCannotRun as failure:
+            return CheckReport(
+                description,
+                0,
+                None,
+                tuple(
+                    cannot_run_result(check_id, kind, failure.reason, failure.message)
+                    for check_id, kind in (
+                        (DL_CONSISTENCY_CHECK_ID, CheckKind.CONSISTENCY),
+                        (DL_UNSATISFIABLE_CLASSES_CHECK_ID, CheckKind.UNSATISFIABLE_CLASSES),
+                    )
+                ),
+            )
+
+    def _budget(self) -> RunBudget:
+        return RunBudget(
             deadline=self._clock() + self._limits.maximum_run_seconds,
             clock=self._clock,
             maximum_run_seconds=self._limits.maximum_run_seconds,
         )
+
+    def _run_on_engine_thread(self, request: CheckRequest) -> CheckReport:
+        requested = len(request.requested_check_ids())
+        if requested > self._limits.maximum_checks_per_run:
+            return CheckReport(self.description, 0, None, (self._too_many(requested),))
+        budget = self._budget()
         planned = _planned_checks(request, self._limits)
         wanted = request.reasoning_profile
         if wanted is not None and wanted is not self._reasoning_profile:
@@ -218,11 +253,7 @@ class EmbeddedCheckEngine:
         return await self._threads.run(partial(self._materialise_on_engine_thread, source))
 
     def _materialise_on_engine_thread(self, source: RdfGraphSource) -> MaterialisedGraph:
-        budget = RunBudget(
-            deadline=self._clock() + self._limits.maximum_run_seconds,
-            clock=self._clock,
-            maximum_run_seconds=self._limits.maximum_run_seconds,
-        )
+        budget = self._budget()
         try:
             with self._datasets.open(DatasetSpec((source,)), self._limits, budget) as dataset:
                 turtle = dataset.closure_turtle()
@@ -256,11 +287,7 @@ class EmbeddedCheckEngine:
         data: tuple[RdfGraphSource, ...],
         rules: tuple[DerivationRule, ...],
     ) -> DerivedGraph:
-        budget = RunBudget(
-            deadline=self._clock() + self._limits.maximum_run_seconds,
-            clock=self._clock,
-            maximum_run_seconds=self._limits.maximum_run_seconds,
-        )
+        budget = self._budget()
         try:
             with self._datasets.open(
                 DatasetSpec((*model, *data), (), rules), self._limits, budget

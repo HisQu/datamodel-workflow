@@ -7595,7 +7595,7 @@ export interface components {
          * CannotRunReason
          * @enum {string}
          */
-        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large" | "profile_unavailable";
+        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large" | "profile_unavailable" | "undecided";
         /** CapabilitiesRefreshRequestBody */
         CapabilitiesRefreshRequestBody: {
             /**
@@ -8201,6 +8201,8 @@ export interface components {
             cannot_run_reason: components["schemas"]["CannotRunReason"] | null;
             /** Check Id */
             check_id: string;
+            /** @description For an OWL 2 DL check: the ontology its answer holds for. */
+            classified?: components["schemas"]["ClassifiedOntology"] | null;
             /** Finding Count */
             finding_count: number;
             /**
@@ -8453,6 +8455,24 @@ export interface components {
              * @description For `literal`: its text as written.
              */
             text: string | null;
+        };
+        /**
+         * ClassifiedOntology
+         * @description What an OWL 2 DL answer is decided for: the ontology as read, never more (ADR-0049
+         *     decision 7). Instance data, shapes, test data and context graphs are never classified.
+         */
+        ClassifiedOntology: {
+            /**
+             * Left Out
+             * @description What the engine read past, in its own words: its answer holds without it.
+             * @default []
+             */
+            left_out: string[];
+            /**
+             * Sources
+             * @description The model and held sources classified, by `RdfGraphSource.name`.
+             */
+            sources: string[];
         };
         /** CleanupReportBody */
         CleanupReportBody: {

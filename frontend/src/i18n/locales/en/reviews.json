@@ -30,7 +30,8 @@
       "report_too_large": "The report would be too large to keep, so no results were kept.",
       "result_too_large": "The query gives more results than a check may hold.",
       "time_limit_exceeded": "The run's time limit was reached before this check finished. Running the check again may work.",
-      "too_many_checks": "The run asks for more checks than it may hold, so none ran."
+      "too_many_checks": "The run asks for more checks than it may hold, so none ran.",
+      "undecided": "The OWL 2 DL reasoner did not decide this; the reason is given. It is not a pass."
     },
     "checkVersion": "Check this version",
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",

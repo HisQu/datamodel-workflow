@@ -30,6 +30,12 @@ every graph, the other reasons in OWL 2 RL. Both engines print terms and lines o
 Oxigraph's (`dataset/oxigraph_printing.py`). No setting selects it yet. SHACL on NRESE is
 slice 5, and an inconsistent input waits for NRESE to hold one (G-24).
 `tests/data/nrese_engine_plugin.py` runs the check tests on it.
+OWL 2 DL is NRESE's alone: the port's `classify` sends the ontology as read, the model and
+held sources and never the data, shapes, test data or context graphs, to a third repository and
+reads its classification. `classification.py` turns the answer into the `dl_consistency` and
+`dl_unsatisfiable_classes` results, each naming the sources it holds for (`classified`); what
+NRESE leaves undecided is `cannot_run` (`undecided`) with its reason, never a pass. The embedded
+engine answers `profile_unavailable`. The DL run that calls it is slice 4c (ADR-0049 decision 7).
 
 | Engine | What runs | When to choose it |
 |---|---|---|

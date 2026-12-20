@@ -21,6 +21,9 @@ through `dmw.data.nrese.client`, one run at a time. It holds no check rule: thos
 - **Reasoning.** NRESE's OWL 2 RL closure includes property chains (prp-spo2), so this engine
   adds no rules of its own. NRESE refuses to hold an inconsistent input (until G-24), so `reason`
   cannot run on one; the reason names NRESE's rule.
+- **OWL 2 DL.** `classify` sends what the graphs hold, as one payload without label markers, to
+  a third repository (reasoning disabled) and reads its classification; NRESE stops it when the
+  call's time is up.
 - **SHACL** on NRESE comes in slice 5 (design.md §7). Until then `validate` is not built and the
   engine is never chosen for a run that validates.
 """
@@ -45,6 +48,7 @@ from dmw.data.checks.dataset.oxigraph_printing import (
 from dmw.data.checks.dataset.ports import (
     RUN_GRAPH_PREFIX,
     AskAnswer,
+    DlClassification,
     NotConstruct,
     NotParsed,
     TripleCount,
@@ -118,6 +122,7 @@ class NreseRun:
         name = f"dmw-check-run-{uuid4().hex}"
         self._store = name
         self._reasoner = f"{name}-reasoner"
+        self._classifier = f"{name}-classifier"
         self._created: list[str] = []
         self._prefixes: dict[GraphName, dict[str, str]] = {}
         self._labels: dict[str, str] = {}
@@ -208,6 +213,25 @@ class NreseRun:
     ) -> ShapesRun:
         message = "SHACL on NRESE comes in slice 5 (design.md §7)."
         raise NotImplementedError(message)
+
+    def classify(self, graphs: Sequence[GraphName]) -> DlClassification:
+        if self._classifier not in self._created:
+            self._repository(self._classifier, NreseReasoning.DISABLED)
+        # Without `_put`'s label markers: classification reads every graph, and a marker
+        # would make a blank class expression an individual too. Its answer names IRIs only.
+        payload = "".join(f"{line} .\n" for line in self.lines(graphs)).encode()
+        with self._answer() as seconds:
+            self._client.send_statements(self._classifier, payload, replace=True, seconds=seconds)
+        with self._answer() as seconds:
+            answer = self._client.classification(self._classifier, seconds)
+        return DlClassification(
+            consistent=answer.consistent,
+            unsatisfiable=tuple(answer.unsatisfiable),
+            complete=answer.complete,
+            incomplete=tuple(answer.incomplete),
+            left_out=() if answer.outside_profile is None else tuple(answer.outside_profile.what),
+            procedure=answer.engine,
+        )
 
     def turtle(self, graph: GraphName, prefixes_of: GraphName) -> bytes:
         triples = (

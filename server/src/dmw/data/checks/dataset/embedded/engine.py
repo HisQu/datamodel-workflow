@@ -47,7 +47,9 @@ from dmw.data.checks.dataset.ports import (
     ShapesRun,
     TripleCount,
 )
+from dmw.data.checks.outcomes import CheckCannotRun
 from dmw.data.rdf_answers import SolutionTable
+from dmw.kernel.checks import CannotRunReason
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -56,6 +58,7 @@ if TYPE_CHECKING:
 
     from dmw.data.checks.dataset.embedded.shacl.validators import ShaclValidator
     from dmw.data.checks.dataset.ports import (
+        DlClassification,
         GraphName,
         QueryAnswer,
         ShapeSelection,
@@ -212,6 +215,10 @@ class EmbeddedRun:
 
     def term(self, text: str) -> str | None:
         return term_text(text)
+
+    def classify(self, graphs: Sequence[GraphName]) -> DlClassification:  # noqa: ARG002
+        message = "The embedded engine has no OWL 2 DL reasoner (ADR-0049: NRESE classifies)."
+        raise CheckCannotRun(CannotRunReason.PROFILE_UNAVAILABLE, message)
 
     def _graph(self, graph: GraphName) -> Graph:
         built = self._graphs.get(graph)

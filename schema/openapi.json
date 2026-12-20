@@ -2888,7 +2888,8 @@
           "engine_failed",
           "too_many_checks",
           "report_too_large",
-          "profile_unavailable"
+          "profile_unavailable",
+          "undecided"
         ],
         "title": "CannotRunReason",
         "type": "string"
@@ -3880,6 +3881,13 @@
             ]
           },
           "check_id": {"title": "Check Id", "type": "string"},
+          "classified": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ClassifiedOntology"},
+              {"type": "null"}
+            ],
+            "description": "For an OWL 2 DL check: the ontology its answer holds for."
+          },
           "finding_count": {"title": "Finding Count", "type": "integer"},
           "findings": {
             "description": "At most the engine's listing limit; `finding_count` counts them all.",
@@ -4291,6 +4299,28 @@
           "operands"
         ],
         "title": "ClassExpressionBody",
+        "type": "object"
+      },
+      "ClassifiedOntology": {
+        "additionalProperties": false,
+        "description": "What an OWL 2 DL answer is decided for: the ontology as read, never more (ADR-0049\ndecision 7). Instance data, shapes, test data and context graphs are never classified.",
+        "properties": {
+          "left_out": {
+            "default": [],
+            "description": "What the engine read past, in its own words: its answer holds without it.",
+            "items": {"type": "string"},
+            "title": "Left Out",
+            "type": "array"
+          },
+          "sources": {
+            "description": "The model and held sources classified, by `RdfGraphSource.name`.",
+            "items": {"type": "string"},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["sources"],
+        "title": "ClassifiedOntology",
         "type": "object"
       },
       "CleanupReportBody": {

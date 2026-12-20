@@ -69,6 +69,24 @@ type QueryAnswer = AskAnswer | SolutionTable | TripleCount
 
 
 @dataclass(frozen=True, slots=True)
+class DlClassification:
+    """An OWL 2 DL classification's answer; its reasons in the engine's own words."""
+
+    consistent: bool | None
+    """`None`: not decided."""
+    unsatisfiable: tuple[str, ...]
+    """IRIs of classes that can have no instance: entailed, also where `complete` is false."""
+    complete: bool
+    """Nothing left out and the consistency decided."""
+    incomplete: tuple[str, ...]
+    """Why the answer may be incomplete: a budget, a construct the engines lack."""
+    left_out: tuple[str, ...]
+    """What the engines read past (outside OWL 2 DL, or beyond them)."""
+    procedure: str
+    """The procedure that answered, as the engine names it."""
+
+
+@dataclass(frozen=True, slots=True)
 class ShaclResult:
     """One SHACL validation result. Terms are in N-Triples form, IRIs named by text."""
 
@@ -205,6 +223,11 @@ class EngineRun(Protocol):
     def term(self, text: str) -> str | None:
         """An N-Triples term in the one form this engine's answers print it in (a blank node
         as `_:label`); `None` if `text` does not parse as one term."""
+        ...
+
+    def classify(self, graphs: Sequence[GraphName]) -> DlClassification:
+        """The OWL 2 DL classification of what the graphs hold together. An engine without an
+        OWL 2 DL reasoner raises `PROFILE_UNAVAILABLE`: never an answer from another profile."""
         ...
 
 

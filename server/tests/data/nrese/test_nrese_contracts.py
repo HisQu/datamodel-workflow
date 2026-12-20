@@ -292,3 +292,37 @@ def test_inconsistent_statements_are_refused_with_their_rule(
         "cax-dw",
     )
     assert construct(client, reasoner, DatasetScope(infer=False)) == set()
+
+
+OWL: Final = "http://www.w3.org/2002/07/owl#"
+DISJOINT_BELOW: Final = (
+    f"{ex('Cat')} {TYPE} <{OWL}Class>",
+    f"{ex('Dog')} {TYPE} <{OWL}Class>",
+    f"{ex('CatDog')} {TYPE} <{OWL}Class>",
+    f"{ex('Cat')} <{OWL}disjointWith> {ex('Dog')}",
+    f"{ex('CatDog')} {SUBCLASS} {ex('Cat')}",
+    f"{ex('CatDog')} {SUBCLASS} {ex('Dog')}",
+)
+
+
+def test_classification_lists_unsatisfiable_classes_of_a_consistent_ontology(
+    client: NreseClient, store: str
+) -> None:
+    """Spec: http-api "Classification": the OWL 2 DL classification of what the repository
+    asserts, also without reasoning; `consistent` true, `unsatisfiable` the classes that can have
+    no instance, `complete` when nothing was left out."""
+    put(client, store, *DISJOINT_BELOW)
+    answer = client.classification(store, SECONDS)
+    assert (answer.consistent, answer.complete, answer.unsatisfiable) == (
+        True,
+        True,
+        [f"{EX}CatDog"],
+    )
+
+
+def test_classification_decides_an_inconsistent_ontology(client: NreseClient, store: str) -> None:
+    """Spec: http-api "Classification": `consistent` false when the ontology has no model, and
+    then nothing is listed."""
+    put(client, store, *DISJOINT_BELOW, f"{ex('felix')} {TYPE} {ex('CatDog')}")
+    answer = client.classification(store, SECONDS)
+    assert (answer.consistent, answer.unsatisfiable) == (False, [])

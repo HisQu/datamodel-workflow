@@ -22,7 +22,7 @@ export type CannotRunReason = ApiSchema<"CannotRunReason">;
 export const CANNOT_RUN_REASONS = enumMembers<CannotRunReason>({
   input_too_large: true, inference_too_large: true, time_limit_exceeded: true, result_too_large: true, invalid_input: true,
   invalid_shapes: true, invalid_query: true, invalid_expected_result: true, engine_failed: true, too_many_checks: true,
-  report_too_large: true, profile_unavailable: true,
+  report_too_large: true, profile_unavailable: true, undecided: true,
 });
 /** How far the data a question was asked over answers it, asked without its expected answer: the version's questions over a Run's extraction (K-9). */
 export type QuestionAnswer = "answered" | "unanswered" | "not_runnable";

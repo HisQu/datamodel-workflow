@@ -86,6 +86,23 @@ class NreseBuild(BaseModel):
     version: str
 
 
+class NreseOutsideProfile(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    what: list[str]
+
+
+class NreseClassification(BaseModel):
+    """A classification's JSON answer, as far as DMW reads it (`http-api.md`, Classification)."""
+
+    model_config = ConfigDict(extra="ignore")
+    engine: str
+    complete: bool
+    incomplete: list[str]
+    consistent: bool | None
+    unsatisfiable: list[str]
+    outside_profile: NreseOutsideProfile | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class DatasetScope:
     """A query's dataset (SPARQL Protocol `default-graph-uri`, `named-graph-uri`) and whether
@@ -193,6 +210,19 @@ class NreseClient:
         except (UnicodeDecodeError, ValueError):
             raise NreseRefusal(
                 200, "unexpected-answer", "/size did not answer a number.", None
+            ) from None
+
+    def classification(self, repository: str, seconds: float) -> NreseClassification:
+        """The OWL 2 DL classification of everything the repository asserts; a request that
+        ends early stops it on the server."""
+        body = self._send(
+            "GET", f"{_repository(repository)}/classification", seconds, accept="application/json"
+        )
+        try:
+            return NreseClassification.model_validate_json(body)
+        except ValidationError:
+            raise NreseRefusal(
+                200, "unexpected-answer", "/classification did not answer as documented.", None
             ) from None
 
     def query(
