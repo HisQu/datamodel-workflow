@@ -33,6 +33,9 @@ services:
         condition: service_healthy
 
   server:
+    # tini as PID 1 reaps what the server's children leave after a group kill (NRESE's wrapper,
+    # a check worker), which the server as PID 1 does not (ADR-0049 decision 4).
+    init: true
     build:
       context: ./server
     environment:

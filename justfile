@@ -50,7 +50,9 @@ huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
 # The OWL-RS commit NRESE is built from (Q-79), versions.toml's [[built_image]] nrese. The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 _nrese_commit := replace_regex(_versions, '(?ms)\A.*?^\[\[built_image\]\]\r?\nname = "nrese"\r?\ncommit = "([^"]*)".*\z', '$1')
 nrese_commit := if _nrese_commit =~ '^[0-9a-f]{40}$' { _nrese_commit } else { error("versions.toml pins no [[built_image]] nrese commit") }
-nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
+nrese_target_cpu := "x86-64-v3"
+nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1") + "-" + nrese_target_cpu
+nrese_source := "https://github.com/Krarilotus/OWL-RS.git"
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
 workers := env("CHECK_WORKERS", "")
@@ -118,9 +120,13 @@ down:
 
 # ---------------------------------------------------------------- a server installation (docs/deploy.md)
 
-# Pack a commit for a server: a .tar.gz under .local/ of its tracked files and the pinned GTA its server image installs (copy it over and unpack it there).
+# Pack a commit for a server: a .tar.gz under .local/ of its tracked files, the pinned GTA its server image installs and the NRESE build of its pin (`just nrese-artefact` makes it; without it the archive is refused). Copy it over and unpack it there.
 deploy-archive commit="HEAD":
     {{script}} scripts/deploy_archive.py {{quote(commit)}}
+
+# Build NRESE's binary at the pin of a commit's versions.toml (default HEAD) as a fleet job (owned by FLEET_OWNER), from the image the exchange lane runs, once per pin: the binary, its SHA-256, OWL-RS's licences and build.json, kept on this PC in ~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/ beside the build made before it. Run it whenever the pin moves, and for an older commit whose build is gone from the store.
+nrese-artefact commit="HEAD":
+    {{script}} scripts/nrese_artefact.py submit {{quote(commit)}}
 
 # Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. Then the front: the ACME email address, or `internal` for Caddy's own CA; or `--behind-proxy 127.0.0.1:3012` when the host's own proxy ends https. Keeps what it wrote before.
 deploy-configure domain *options:
@@ -369,9 +375,9 @@ qlever-down:
     docker compose -f compose.exchange.yml rm --stop --force --volumes qlever
     docker volume rm dmw-exchange_qlever-data
 
-# Build the official NRESE Dockerfile from the upstream OWL-RS checkout.
-nrese-build source=("https://github.com/Krarilotus/OWL-RS.git#" + nrese_commit):
-    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} -t {{nrese_image}} "{{source}}"
+# Build the official NRESE Dockerfile from the upstream OWL-RS repository at the pinned commit, and only there, naming that commit as its revision (`/version`'s `build_revision`, which the server's NRESE child checks) and the CPU level it is built for: x86-64-v3 (AVX2), performance first; NRESE refuses, in its own words, to start on a CPU without it.
+nrese-build:
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} --build-arg NRESE_BUILD_REVISION={{nrese_commit}} --build-arg NRESE_TARGET_CPU={{nrese_target_cpu}} -t {{nrese_image}} "{{nrese_source}}#{{nrese_commit}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese

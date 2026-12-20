@@ -4,6 +4,7 @@ once before the cleanup (BV-5)."""
 
 from __future__ import annotations
 
+import importlib
 import os
 import subprocess
 import sys
@@ -93,6 +94,10 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     monkeypatch.setattr(gate.mongo_search, "start_disposable", start_disposable)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "docker_lines", lambda *_args, **_kwargs: ["127.0.0.1:1"])
+    # The binary's copy (one step, nrese_artefact) runs Docker the same way.
+    monkeypatch.setattr(
+        importlib.import_module("nrese_artefact"), "docker_lines", lambda *_a, **_k: ["c"]
+    )
     monkeypatch.setattr(gate, "wait_until", not_ready)
     monkeypatch.setattr(gate, "remove_run", remove_run)
     monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
@@ -146,6 +151,8 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
         return ""
 
     monkeypatch.setattr(gate, "docker_lines", docker_lines)
+    # The binary's copy (one step, nrese_artefact) runs Docker the same way.
+    monkeypatch.setattr(importlib.import_module("nrese_artefact"), "docker_lines", docker_lines)
     monkeypatch.setattr(gate, "run", run)
 
     gate.test_against_databases(

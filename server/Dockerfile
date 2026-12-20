@@ -23,6 +23,15 @@ RUN --mount=type=bind,target=/context,rw \
     if [ -d /context/gta ]; then \
         /app/.venv/bin/python -m dmw.threads.server_keys.installed_gta /context/gta; \
     else mkdir /opt/gta; fi
+# NRESE's build of the pin (ADR-0049 decision 4), from nrese/, which `just deploy-archive` adds
+# (not in git) once it is the pin's: the binary must match the SHA-256 it came with, or the build
+# fails. Without nrese/ the image has none, and the deploy's check says so (dmw.data.nrese.installed).
+RUN --mount=type=bind,target=/context \
+    mkdir /opt/nrese && if [ -d /context/nrese ]; then \
+        cd /context/nrese && sha256sum --check --quiet nrese-server.sha256 \
+        && install -m 0755 nrese-server /opt/nrese/ \
+        && install -m 0644 nrese-server.sha256 build.json LICENSE-MIT LICENSE-APACHE /opt/nrese/; \
+    fi
 # The commit `just deploy-archive` names in build.json (F160), as it is, for the help menu
 # (dmw.api.server_build); an image built from a checkout has none and names no deploy.
 RUN --mount=type=bind,target=/context \
@@ -40,6 +49,7 @@ RUN groupadd --system --gid 10001 dmw \
     && mkdir -p /app/data && chown dmw:dmw /app/data
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /opt/gta /opt/gta
+COPY --from=build /opt/nrese /opt/nrese
 COPY --from=build /opt/dmw-build /opt/dmw-build
 # The DMW library every start installs (ADR-0037 D1), at server.dmw_library_seed_directory.
 COPY seed/library /app/seed/library

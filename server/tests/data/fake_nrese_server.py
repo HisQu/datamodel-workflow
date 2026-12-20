@@ -1,7 +1,7 @@
 """A stand-in for `nrese-server` in the child-process tests: what DMW reads of NRESE's start and
 nothing more. It binds what `NRESE_BIND_ADDR` names (port 0: the system picks), logs its start
 line on standard output as NRESE does, and answers `/readyz`, `/version` (the admin token
-required), its build in the draft-check capabilities (`FAKE_BUILD_ID`, as its binary sets it),
+required; its `build_revision` is `FAKE_BUILD_REVISION`, as its binary sets it, else null),
 `/pid`, `/env` (the names of its environment) and `/flood` (128 KiB of log lines on standard
 output, more than a pipe holds). It writes its PID to `pid` in `NRESE_DATA_DIR`, so a test can
 find it after a start DMW refused. It ignores its standard input, as NRESE does.
@@ -32,9 +32,12 @@ class _Handler(BaseHTTPRequestHandler):
             return
         bodies = {
             "/readyz": {"status": "ready"},
-            "/version": {"service": "nrese-server", "version": "fake"},
+            "/version": {
+                "service": "nrese-server",
+                "version": "fake",
+                "build_revision": os.environ.get("FAKE_BUILD_REVISION") or None,
+            },
             "/pid": {"pid": os.getpid()},
-            "/api/v1/draft-check/capabilities": {"build_id": os.environ["FAKE_BUILD_ID"]},
             "/env": {"names": sorted(os.environ)},
             "/flood": {"flooded": FLOOD_BYTES},
         }
