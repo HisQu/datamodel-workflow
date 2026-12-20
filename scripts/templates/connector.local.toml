@@ -75,8 +75,9 @@ key_hint = "just connector-key kisski"
 # ---------------------------------------------------------------- workspace for reviewed tools
 # A reviewed tool of a DMW project reads files on this PC only through a profile that opts
 # in (`item_tools_workspace`, Q-81). The profile `annual-reports` opens the workspace that
-# `just mvp2-prepare` fills with the annual reports' PDFs (README.md, "MVP 2"). It gives
-# agents no file access; choose it in the **Put live** dialog for "Ingest a report".
+# `just annual-reports-prepare` fills with the annual reports' PDFs (README.md, "3. Load the
+# annual-reports example"). It gives agents no file access; choose it in the **Put live**
+# dialog for "Ingest a report".
 
 [workspaces.annual-reports]
 path = "{workspace_directory}"
@@ -102,6 +103,6 @@ item_tools = "allow"
 item_tools_workspace = "read"
 
 # Python tools get their packages through uv; DMW's own converters come as wheels from this
-# folder, where `just mvp2-prepare` builds the annual-report converter.
+# folder, where `just annual-reports-prepare` builds the annual-report converter.
 [tool_runtimes.python]
 find_links = ["{wheels_directory}"]

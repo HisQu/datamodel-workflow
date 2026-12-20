@@ -380,7 +380,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Loading a seed into a project, through the HTTP API like any client | `server/src/dmw/seeding` | contracts seeding-is-an-api-client, nothing-imports-seeding | — |
 | The DMW library: the generic Workflows, steps and tools every project pins | `server/seed/library`; also `server/src/dmw/api/dmw_library.py` | — | open at the owner: EDGES-2 |
-| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | open at the owner: EDGES-12 |
+| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | — |
 | A real project's own content (RG) | **none: gap** (P2, EDGES-1, SRD-1, SC-7). Target: the project's own home, changed by its people through change sets; DMW tests use fictional fixtures. | — | today: `server/seed/rg` (EDGES-1): RG's content and twelve one-off migration layers in DMW; `tools/rg` (EDGES-14): RG's converter |
 | Corpus converters and research tools developed beside DMW | `tools`; also `scripts/distribution.toml` | check-distribution leaves tools/ out of the release | open at the owner: EDGES-14 |
 

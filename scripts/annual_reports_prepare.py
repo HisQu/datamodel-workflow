@@ -1,4 +1,5 @@
-"""`just mvp2-prepare`: what the connector needs for the MVP 2 example (README.md, "MVP 2").
+"""`just annual-reports-prepare`: what the connector needs for the annual-reports example
+(README.md, "3. Load the annual-reports example").
 
 1. Builds the annual-report converter's reviewed wheel (scripts/tool_wheels.py) into
    `.local/dmw/wheels/`, the folder `[tool_runtimes.python] find_links` names, so the reviewed

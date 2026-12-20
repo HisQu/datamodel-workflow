@@ -15,7 +15,7 @@
 //
 //   just check-graph-ports /workflows/<item id>@<version> [project id]
 //   just check-graph-ports "/workflows/<item id>@<version>?mode=edit" [project id]     (the editor)
-//   just check-graph-ports "fixture:dense-32[?mode=edit]" <project id of `just seed-mvp1`>
+//   just check-graph-ports "fixture:dense-32[?mode=edit]" <project id of `just seed-example-register`>
 //
 // A `fixture:` Workflow is served by the check itself (`graph-fixtures.mjs`): a fictional
 // version built from the demo seed's steps, for cases no seed has, such as 32 dense steps.

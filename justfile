@@ -155,7 +155,7 @@ deploy-restore folder:
 deploy-load $DEPLOY_ORIGIN recipe *arguments:
     just origin={{quote(DEPLOY_ORIGIN)}} {{ if recipe =~ '^seed-[a-z0-9-]+$' { recipe } else { error("deploy-load runs a loader, a seed-* recipe, not " + recipe) } }} {{arguments}}
 
-# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates. `--clean-clone` instead runs README's Path B on the commit's files as a stranger does (`just configure-local docker`, `just up`, the first administrator, `just seed-mvp1`), times each command and records what the seeded project holds (scripts/deploy_rehearsal_clone.py).
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates. `--clean-clone` instead runs README's Path B on the commit's files as a stranger does (`just configure-local docker`, `just up`, the first administrator, `just seed-example-register`), times each command and records what the seeded project holds (scripts/deploy_rehearsal_clone.py).
 [windows]
 [positional-arguments]
 deploy-rehearse *options:
@@ -180,20 +180,20 @@ open:
 seed-repin seed *flags:
     uv run --directory server dmw-seed-repin --seed seed/{{seed}} {{flags}}
 
-# Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
-seed-mvp1 email project="demo" *flags:
+# Load the example register (Valdoria's fictional register: the v1 workflow as processes) into a project; asks for the password.
+seed-example-register email project="demo" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} {{flags}}
 
-# Build the converter's wheel and put the annual reports into the connector's workspace (MVP 2).
-mvp2-prepare:
-    {{script}} scripts/mvp2_prepare.py
+# Build the converter's wheel and put the annual reports into the connector's workspace.
+annual-reports-prepare:
+    {{script}} scripts/annual_reports_prepare.py
 
-# Load the MVP 2 example's starter (annual reports) into a project; asks for the password.
-seed-mvp2 email project="reports" *flags:
+# Load the annual-reports example's starter into a project; asks for the password.
+seed-annual-reports email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports {{flags}}
 
-# Add the MVP 2 example's prepared layer (what the demo builds live) on top of its starter.
-seed-mvp2-prepared email project="reports" *flags:
+# Add the annual-reports example's prepared layer (the items a live session builds) on top of its starter.
+seed-annual-reports-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
 # Build the text converter's wheel for the connector; the documents are uploaded in the web app (Dokumente, Importieren).

@@ -4,10 +4,11 @@
 In a folder beside the job's checkout, the commit's files as a clone holds them, then README's
 commands as they are, each timed: `just configure-local docker`, `just up`, the first
 administrator with `just setup-token`'s token (what the app's setup page sends), and
-`just seed-mvp1 <email> demo --password-stdin`. Then the server's readiness, the web app's page, and
-what the seeded project holds (results/seen/). The commands get the job's own compose project,
-the rehearsal's labels and caps (COMPOSE_FILE) and a free loopback port through the environment
-alone. The stack goes on every way out (RehearsalStack.finish); no secret reaches a log.
+`just seed-example-register <email> demo --password-stdin`. Then the server's readiness, the
+web app's page, and what the seeded project holds (results/seen/). The commands get the job's
+own compose project, the rehearsal's labels and caps (COMPOSE_FILE) and a free loopback port
+through the environment alone. The stack goes on every way out (RehearsalStack.finish); no
+secret reaches a log.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 ADMINISTRATOR: Final = ("ada.curator@example.invalid", "Ada Curator")
-MVP1_PROJECT: Final = "demo"
+EXAMPLE_PROJECT: Final = "demo"
 # What a person finds in the seeded project, read as its administrator (README step 4's answer).
 SEEN: Final[Mapping[str, str]] = {
     "workflows": "/projects/{id}/content/workflows",
@@ -84,7 +85,7 @@ def try_it(commit: str, folder: Path, results: Path, summary: dict[str, object])
         origin = f"http://127.0.0.1:{port}"
         administrator = _first_administrator(origin, checkout, environment, seconds)
         password = f"{administrator.password}\n"
-        seed = ("seed-mvp1", administrator.email, MVP1_PROJECT, "--password-stdin")
+        seed = ("seed-example-register", administrator.email, EXAMPLE_PROJECT, "--password-stdin")
         just("seed", *seed, stdin=password)
         summary["seen"] = _seen(origin, administrator, results / "seen")
     finally:
@@ -146,9 +147,12 @@ def _seen(origin: str, administrator: accounts.Account, folder: Path) -> dict[st
     projects = accounts.api(origin, "GET", "/projects", token=token)
     folder.mkdir(parents=True)
     (folder / "projects.json").write_text(json.dumps(projects, indent=2), encoding="utf-8")  # noqa: TID251
-    ids = [project["id"] for project in _items(projects) if project.get("name") == MVP1_PROJECT]
+    ids = [project["id"] for project in _items(projects) if project.get("name") == EXAMPLE_PROJECT]
     if not ids:
-        message = f"no project {MVP1_PROJECT!r} after `just seed-mvp1`; see seen/projects.json"
+        message = (
+            f"no project {EXAMPLE_PROJECT!r} after `just seed-example-register`; "
+            "see seen/projects.json"
+        )
         raise SandboxError(message)
     counts: dict[str, object] = {}
     for name, path in SEEN.items():

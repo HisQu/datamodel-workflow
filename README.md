@@ -19,7 +19,7 @@ It is the redesign of DMW; the first version is kept on the branch
 | **DMW terms vocabulary** (`dmwt`), release 1.1.0: the terms of the provenance graphs that DMW writes | <https://w3id.org/hisqu/dmw/terms>; in this tree [dmw-terms.ttl](server/src/dmw/kernel/dmw-terms.ttl) | CC BY 4.0 |
 | **Platform** | [server/](server/README.md) (Python, FastAPI, MongoDB), [frontend/](frontend/README.md) (React, TypeScript), [connector/](connector/README.md) (runs agent turns on your own PC, with your own Claude Code or Codex login or your own API keys) | MIT |
 | **Workflow library** | [server/seed/library/](server/seed/library/README.md): the workflows, step definitions, prompts, tools, skills and shapes that every project pins | CC BY 4.0 |
-| **Demonstration project** | [server/seed/processes/](server/seed/processes/README.md): the fictional register of Valdoria with six workflows, loaded by `just seed-mvp1` | CC BY 4.0 |
+| **Demonstration project** | [server/seed/processes/](server/seed/processes/README.md): the fictional register of Valdoria with six workflows, loaded by `just seed-example-register` | CC BY 4.0 |
 | **Reuse kit** | [docs/evaluation/reuse-example/](docs/evaluation/reuse-example/README.md): the ontology applied to records that DMW did not write, a fictional pipeline and a published Workflow Run RO-Crate. It needs Python, `rdflib` and `pySHACL`, and runs in about a minute. | CC BY 4.0 |
 | **Audit kit** | [docs/evaluation/statement-audit/](docs/evaluation/statement-audit/README.md): the SPARQL queries that trace an accepted statement to its passage, versions and decisions, with their expected answers, and the [records of the audit on three vitae of the Repertorium Germanicum](docs/evaluation/statement-audit/README.md#the-audit-on-the-repertorium-germanicum-the-kit) (graphs, answers, the vitae): the ZIP [dmw-audit-kit-2.0.0.zip](docs/evaluation/statement-audit/rg-audit-kit/dmw-audit-kit-2.0.0.zip) and [how to read it](docs/evaluation/statement-audit/rg-audit-kit/README.md) | CC BY 4.0; the regest texts with the permission of the German Historical Institute in Rome |
 | **Design** | [docs/](docs/README.md): requirements, architecture, component specifications and decision records | CC BY 4.0 |
@@ -55,8 +55,8 @@ app's **Connect this PC** page (account menu; Windows only, step 4).
 | Code | `git clone https://github.com/HisQu/datamodel-workflow.git`, `cd datamodel-workflow`, `just check-prerequisites docker` ([B2](#b2-get-the-code-just-check-prerequisites-docker)) | 1 min |
 | Start | `just configure-local docker`, then `just up` ([B4](#b4-write-the-local-configuration-just-configure-local-docker), [B5](#b5-start-the-containers-just-up)) | under 1 s and 28 s (measured 10 Nov, images cached); the first `up` builds the images and downloads MongoDB and mongot, a few minutes |
 | Administrator | `just setup-token`, `just open`, **Sign in → Set up the first administrator** ([1](#1-create-the-first-administrator-just-setup-token-just-open)) | 1 min |
-| Demonstration project | `just seed-mvp1 <your email>` ([2](#2-load-the-demonstration-project-just-seed-mvp1)) | 8 s (measured 10 Nov); the first run also installs the server's Python packages |
-| Annual reports | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-annual-reports-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
+| Demonstration project | `just seed-example-register <your email>` ([2](#2-load-the-demonstration-project-just-seed-example-register)) | 8 s (measured 10 Nov); the first run also installs the server's Python packages |
+| Annual reports | `just annual-reports-prepare`, `just seed-annual-reports <your email>` ([3](#3-load-the-annual-reports-example-just-annual-reports-prepare-just-seed-annual-reports)) | 15 s, plus about 60 MB of PDFs |
 | Agents | `just install` ([B3](#b3-install-the-dependencies-just-install)), then `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a second PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 1–5 min for the install, 3–5 min for the rest, mostly the logins |
 | See the demonstration project work | project **demo**: a Run of **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Run without process schema and a message to the agent ([5](#5-start-a-first-run)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
 | See the annual-reports example work | project **reports**: a Run of **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import when its Run shows **Input** in the Runs sidebar ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
@@ -395,33 +395,33 @@ top bar.
 This works once per database. Further people register on the sign-in page or are
 invited.
 
-### 2. Load the demonstration project [`just seed-mvp1`]
+### 2. Load the demonstration project [`just seed-example-register`]
 
 ```sh
-just seed-mvp1 ada.curator@example.invalid
+just seed-example-register ada.curator@example.invalid
 ```
 
 Use the email of step 1; it asks for the password. It creates the project **demo** with
 the fictional register of Valdoria and the v1 workflow as six process schemas. It prints
 `Items in items/: 41 added, 0 replaced, 0 already there`. Running it again changes nothing. Another project name goes second:
-`just seed-mvp1 ada.curator@example.invalid my-project`. What is in it:
+`just seed-example-register ada.curator@example.invalid my-project`. What is in it:
 [server/seed/processes/README.md](server/seed/processes/README.md).
 
-### 3. Load the annual-reports example [`just mvp2-prepare`, `just seed-mvp2`]
+### 3. Load the annual-reports example [`just annual-reports-prepare`, `just seed-annual-reports`]
 
 The annual-reports example works on six public annual reports (Bayer, Mercedes-Benz and SAP, 2024 and 2025). A
 reviewed converter tool turns each PDF into chapters on your PC; the PDF never leaves it.
 
-1. `just mvp2-prepare` builds the converter's wheel into `.local/dmw/wheels/` and puts the
+1. `just annual-reports-prepare` builds the converter's wheel into `.local/dmw/wheels/` and puts the
    six PDFs into the connector's workspace, `.local/dmw/workspace/annual-reports/`. The
    first run downloads about 60 MB; every PDF is checked against its pinned SHA-256.
-2. `just seed-mvp2 ada.curator@example.invalid` creates the project **reports** with the
+2. `just seed-annual-reports ada.curator@example.invalid` creates the project **reports** with the
    starter: the processes, and the empty corpus "Annual reports" with you as its curator.
 3. Pair and run the connector (step 4). `just configure-local` has already given it the
    permission profile `annual-reports`, which opens that workspace to reviewed tools and
    nothing else; the **Where it runs** dialog picks it for "Ingest a report".
 4. Try it: [docs/demo/mvp2/README.md](docs/demo/mvp2/README.md).
-5. Only if a live step fails: `just seed-mvp2-prepared ada.curator@example.invalid` adds the
+5. Only if a live step fails: `just seed-annual-reports-prepared ada.curator@example.invalid` adds the
    prepared layer, which holds what the demo builds live (data model, glossary, process schemas).
 
 What is in the example: [server/seed/annual-reports/README.md](server/seed/annual-reports/README.md).
@@ -696,13 +696,13 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Open the approvals on** your PC in the Run, for a new one. |
 | **Start** is disabled | The form says why below it, such as "Start needs an LLM for its agent steps". Choose a Claude Code LLM under **Runs with**. |
 | The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |
-| `just mvp2-prepare` says the connector settings have no profile `annual-reports` | They were written before the annual-reports example. Run `just configure-local` again (it keeps the setup token), then `just mvp2-prepare`, and restart `just connector-run`. |
-| `just mvp2-prepare` fails with `No module named 'pdfplumber'` | `UV_NO_SYNC=1` is set in this terminal, so uv did not install the converter's packages. Run it in a terminal without it (`Remove-Item Env:UV_NO_SYNC`). |
-| `just mvp2-prepare` cannot download a report | The company's server refused it, or the file changed. [tools/annual-reports/README.md](tools/annual-reports/README.md) names each source; put the PDF into `.local/dmw/workspace/annual-reports/<report id>.pdf` by hand and run it again: the SHA-256 check decides. |
+| `just annual-reports-prepare` says the connector settings have no profile `annual-reports` | They were written before the annual-reports example. Run `just configure-local` again (it keeps the setup token), then `just annual-reports-prepare`, and restart `just connector-run`. |
+| `just annual-reports-prepare` fails with `No module named 'pdfplumber'` | `UV_NO_SYNC=1` is set in this terminal, so uv did not install the converter's packages. Run it in a terminal without it (`Remove-Item Env:UV_NO_SYNC`). |
+| `just annual-reports-prepare` cannot download a report | The company's server refused it, or the file changed. [tools/annual-reports/README.md](tools/annual-reports/README.md) names each source; put the PDF into `.local/dmw/workspace/annual-reports/<report id>.pdf` by hand and run it again: the SHA-256 check decides. |
 | **Ingest a report** asks for no agent | The first step waits for your answer: type the path, such as `annual-reports/bayer-2025-de.pdf`, **Answer**; then **Runs with** asks for the agent (**Choose**). |
 | `just seed-rg` stops with a replay that "fails checks" | An earlier run stopped halfway, for example because the server stopped. Stop the server and connector, `just reset-local-data`, start again and seed again. |
 | "Convert the report" fails with `workspace_access_denied` | The Run runs with a profile that does not open the workspace. In the **Where it runs** dialog (**Change** beside "Runs on"), choose the **Permission profile** `annual-reports`. |
-| "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing. Run `just mvp2-prepare`, then restart `just connector-run`. |
+| "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing. Run `just annual-reports-prepare`, then restart `just connector-run`. |
 
 ## Check your changes [`just check`]
 

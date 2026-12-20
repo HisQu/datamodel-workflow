@@ -732,7 +732,6 @@ group = "Seeds and library"
 concern = "DMW's fictional example projects (fixtures for tests and the first start)"
 owner = "server/seed/processes"
 also = ["server/seed/text-corpus", "server/seed/annual-reports", "server/seed/dmw-process-ontology"]
-debt = ["EDGES-12"]
 
 [[concerns]]
 id = "seeds.project-content"
