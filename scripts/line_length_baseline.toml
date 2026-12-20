@@ -1847,11 +1847,6 @@ count = 4
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
-path = "frontend/src/features/threads/data/useThreadPlacements.ts"
-count = 2
-reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
-
-[[files]]
 path = "frontend/src/features/threads/entries/AgentSetupView.test.ts"
 count = 1
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
@@ -2192,11 +2187,6 @@ count = 3
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
-path = "frontend/src/features/threads/list/ThreadsSidebar.tsx"
-count = 1
-reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
-
-[[files]]
 path = "frontend/src/features/threads/list/WaitingItemRow.test.ts"
 count = 2
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
@@ -2218,7 +2208,7 @@ reason = "Strings, comments or template literals Prettier can't wrap: break the 
 
 [[files]]
 path = "frontend/src/features/threads/list/runlessWaiting.test.ts"
-count = 7
+count = 6
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
@@ -2643,7 +2633,7 @@ reason = "Strings, comments or template literals Prettier can't wrap: break the 
 
 [[files]]
 path = "frontend/src/features/threads/status/ThreadStatusBadge.test.ts"
-count = 5
+count = 4
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]

@@ -387,9 +387,9 @@ function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<
   });
 }
 
-// Spec: Johannes, 1 Dec 13:07 (seven waiting Runs) and 13:15: Settle all takes the Active Runs whose row says Input, by
-// the status module C serves this person (WEB-1: a ready Run it says waits for them), that may be settled; not a working
-// one, nor one with no input, nor a ready Run module C doesn't say waits for them.
+// Spec: Johannes, 1 Dec 13:07 (seven waiting Runs) and 13:15: Settle all takes the Active Runs whose row says Input,
+// by the status module C serves this person (WEB-1: a ready Run it says waits for them), that may be settled; not a
+// working one, nor one with no input, nor a ready Run module C doesn't say waits for them.
 it("offers Settle all for the Active Runs waiting for input that may be settled", () => {
   const ready = { revision: 1, through_entry: 1, display_status: "ready", waited_on_status: "input" } as const;
   const sections = threadSections(
