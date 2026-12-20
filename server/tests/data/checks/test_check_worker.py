@@ -8,6 +8,7 @@ and its engine stops."""
 from __future__ import annotations
 
 import asyncio
+import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING, Final
@@ -15,6 +16,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 import pytest_asyncio
 
+from dmw.data.checks.check_worker import FRAME_HEADER_BYTES, RunChecks, frame, frame_length
 from dmw.data.checks.worker_engine import ProcessCheckEngine
 from dmw.data.module import CHECK_WORKER_MODULE
 from dmw.kernel.checks import (
@@ -178,3 +180,31 @@ async def test_the_real_workers_refusal_reaches_the_caller_as_itself(
     assert refused.value.code is ErrorCode.INVALID_VALUE
     report = await engine.run_checks(_request("small", _chain(3), consistency=True))
     assert [result.status for result in report.results] == [CheckStatus.PASSED] * 2
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the hang-up watch is POSIX's (select.poll)")
+async def test_a_busy_worker_ends_as_soon_as_its_input_hangs_up() -> None:
+    """No worker outlives its server: in a session of its own, a signal to the server's group
+    never reaches it, so the server dying or stopping is seen only as its input closing, also
+    while a run that would never end holds the main thread."""
+    assert await asyncio.to_thread(_ends_when_its_input_hangs_up) == 0
+
+
+def _ends_when_its_input_hangs_up() -> int | None:
+    """The stand-in worker's exit code after a run that never ends and its input's close."""
+    worker = subprocess.Popen(  # noqa: S603 - this test's own Python and stand-in worker
+        STAND_IN_WORKER, stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
+    assert worker.stdin is not None
+    assert worker.stdout is not None
+    try:
+        with worker.stdout:
+            ready = worker.stdout.read(FRAME_HEADER_BYTES)
+            worker.stdout.read(frame_length(ready))
+            worker.stdin.write(frame(RunChecks(_request(OVERRUN))))
+            worker.stdin.close()  # the server's end goes away mid-run
+            return worker.wait(timeout=10)
+    finally:
+        if worker.poll() is None:  # never leave the worker running on the test host
+            worker.kill()
+            worker.wait()

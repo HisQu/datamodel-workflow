@@ -117,6 +117,44 @@ def test_a_write_nrese_refuses_or_leaves_unanswered_is_the_engines_failure(
     assert stopped.value.reason is reason
 
 
+def test_a_question_past_nreses_memory_budget_is_too_large_to_hold_not_a_failure() -> None:
+    """Spec: http-api, query failures: 413 for "the query's memory past `budgets.query_memory`".
+    The same query is refused again, so the reason is not one a rerun can change."""
+    run = _run(FakeNrese({"query": _refusal(413, "query-memory")}))
+
+    with pytest.raises(CheckCannotRun) as stopped:
+        run.query("SELECT * {}", (GRAPH,), (), maximum=10)
+
+    assert stopped.value.reason is CannotRunReason.RESULT_TOO_LARGE
+    assert not stopped.value.reason.is_transient
+
+
+def test_a_derivation_rule_past_nreses_memory_budget_is_an_inference_too_large() -> None:
+    """A derivation rule is a step of the closure (`derivation.py`): its refusal is the
+    closure's, and every check that reads the closure says so."""
+    run = _run(FakeNrese({"query": _refusal(413, "query-memory")}))
+
+    with pytest.raises(CheckCannotRun) as stopped:
+        run.construct("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }", (GRAPH,))
+
+    assert stopped.value.reason is CannotRunReason.INFERENCE_TOO_LARGE
+    assert not stopped.value.reason.is_transient
+
+
+def test_a_classification_answer_nrese_does_not_document_is_refused_as_unexpected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: http-api "Classification" names the JSON's fields; an answer without them is
+    never read as a classification."""
+    client = NreseClient("http://127.0.0.1:9", token=None, response_limit_bytes=1024)
+    monkeypatch.setattr(NreseClient, "_send", lambda *_, **__: b'{"profile": "OWL 2 DL"}')
+
+    with pytest.raises(NreseRefusal) as refused:
+        client.classification("fictional", 1.0)
+
+    assert refused.value.problem == "unexpected-answer"
+
+
 def test_a_store_whose_creation_went_unanswered_is_deleted() -> None:
     fake = FakeNrese({"create": NreseUnreachable(NoAnswer("TimeoutError", timed_out=True))})
 

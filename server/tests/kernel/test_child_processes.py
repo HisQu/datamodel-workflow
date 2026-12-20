@@ -10,6 +10,7 @@ import asyncio
 import os
 import sys
 import time
+from pathlib import Path
 from typing import Final
 
 import pytest
@@ -27,6 +28,13 @@ SAYS_ITS_ID: Final = (
 )
 """A child whose handshake is its process ID, so a test can find a child never published."""
 IGNORES_INPUT: Final = (sys.executable, "-c", "import time; time.sleep(600)")
+STARTS_ITS_OWN: Final = (
+    "sh",
+    "-c",
+    'trap "" TERM; sleep 600 & echo "$!"; exec 0<&-; wait',
+)
+"""A child whose handshake is the ID of a program it started, which outlives the child's own
+input and SIGTERM: only a kill of the child's whole group ends it."""
 """A child that keeps running when its input closes: only a kill ends it."""
 BACK_OFF: Final = 30.0
 """Far longer than any start: a start within it did not wait, one past a short bound did."""
@@ -44,6 +52,17 @@ def _gone(process_id: int) -> bool:
         os.kill(process_id, 0)
     except ProcessLookupError:
         return True
+    return False
+
+
+def _ends_within(process_id: int, seconds: float) -> bool:
+    """Whether the process is gone, or a zombie its new parent has yet to reap, in time."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        status = Path(f"/proc/{process_id}/status")
+        if _gone(process_id) or (status.exists() and "\nState:\tZ" in status.read_text()):
+            return True
+        time.sleep(0.05)
     return False
 
 
@@ -154,3 +173,21 @@ async def test_a_stop_cancelled_during_its_grace_still_ends_the_child() -> None:
 
     assert _gone(running)
     assert (child.state, child.process_id) == (ChildState.STOPPED, None)
+
+
+@POSIX_ONLY
+async def test_a_restart_ends_what_the_child_started_and_never_a_reaped_childs_group() -> None:
+    """The one group kill (rule stop-processes-by-tree): a restart ends the child's whole
+    process group; once the child is reaped, the kill is not sent at all."""
+
+    async def says_what_it_started(streams: ChildStreams) -> None:
+        started.append(int(await streams.reader.readline()))
+
+    started: list[int] = []
+    child = ChildProcess(STARTS_ITS_OWN, name="fictional-child", ready=says_what_it_started)
+    try:
+        await child.streams()
+        await child.restart("a fictional distrust")
+        assert await asyncio.to_thread(_ends_within, started[0], 5.0)
+    finally:
+        await child.stop()

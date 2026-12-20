@@ -326,3 +326,20 @@ def test_classification_decides_an_inconsistent_ontology(client: NreseClient, st
     put(client, store, *DISJOINT_BELOW, f"{ex('felix')} {TYPE} {ex('CatDog')}")
     answer = client.classification(store, SECONDS)
     assert (answer.consistent, answer.unsatisfiable) == (False, [])
+
+
+def test_classification_leaves_a_datatype_outside_the_owl_2_map_undecided(
+    client: NreseClient, store: str
+) -> None:
+    """Spec: http-api "Classification": `consistent` null where the consistency is not decided,
+    `complete` false, and `incomplete` says why (here: a literal's datatype outside the OWL 2
+    datatype map). DMW reports that as undecided, never as a pass."""
+    put(
+        client,
+        store,
+        f"{ex('p')} {TYPE} <{OWL}DatatypeProperty>",
+        f'{ex("a")} {ex("p")} "1"^^{ex("customType")}',
+    )
+    answer = client.classification(store, SECONDS)
+    assert (answer.consistent, answer.complete) == (None, False)
+    assert any(f"{EX}customType" in reason for reason in answer.incomplete)

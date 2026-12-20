@@ -18,14 +18,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.git_host.git_processes import (
-    OWN_PROCESS_GROUP,
-    GitNotStarted,
-    git_process_environment,
-    run_git,
-)
+from dmw.content.git_host.git_processes import GitNotStarted, git_process_environment, run_git
 from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.public.git_host import ConnectionState, FetchFailure, MirrorIn, UpdatePolicy
+from dmw.kernel.child_processes import OWN_PROCESS_GROUP
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import TEST_FETCH_LIMITS, GitHostHarness
 from tests.threads.waiting import wait_until

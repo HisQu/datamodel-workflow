@@ -13,6 +13,10 @@ pickle. Pickle is safe here only because both ends are this server's own code of
 version, started by the server itself; nothing else writes to the worker's input. The first
 frame out says the worker is ready. Its standard output carries frames only: anything else
 the work prints goes to its standard error, the server's log.
+
+The worker ends the moment its input hangs up, also mid-work (POSIX): it runs in a session
+of its own (`dmw.kernel.child_processes`), so a signal to the server's group never reaches
+it, and a server that dies or stops is seen only as its input closing.
 """
 
 from __future__ import annotations
@@ -20,8 +24,10 @@ from __future__ import annotations
 import logging
 import os
 import pickle
+import select
 import struct
 import sys
+import threading
 from dataclasses import dataclass
 from typing import IO, TYPE_CHECKING, Final, Protocol
 
@@ -130,6 +136,7 @@ def serve(build: Callable[[], CheckWork]) -> None:
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())  # stray output goes to the log
     sys.stdout = sys.stderr
     frames_in = sys.stdin.buffer
+    _end_when_the_input_hangs_up(frames_in.fileno())
     work = build()
     _write(frames_out, READY)
     while (payload := _read(frames_in)) is not None:
@@ -139,6 +146,23 @@ def serve(build: Callable[[], CheckWork]) -> None:
         del unit
         _write(frames_out, answer)
         del answer
+
+
+def _end_when_the_input_hangs_up(input_fd: int) -> None:
+    """End this process once the server's end of its input closes, even while a unit of work
+    runs on the main thread: no worker outlives its server. A thread waits for the hang-up
+    alone (no event asked for, so data arriving never wakes it) and reads nothing. Windows,
+    where a child shares the server's console group, keeps the end at the input's close."""
+    if not hasattr(select, "poll"):
+        return
+    hang_up = select.poll()
+    hang_up.register(input_fd, 0)  # POLLHUP and POLLERR are always reported
+
+    def wait_for_the_hang_up() -> None:
+        hang_up.poll()
+        os._exit(0)
+
+    threading.Thread(target=wait_for_the_hang_up, name="input-hang-up", daemon=True).start()
 
 
 def _answer(work: CheckWork, unit: object) -> object:
