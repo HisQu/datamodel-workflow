@@ -48,9 +48,9 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0040](0040-switching-workflow-within-a-thread.md) | Switching Workflow within a Thread, fed by the outputs so far | Proposed (built provisionally) | 2026-10-29 |
 | [0041](0041-run-and-workflow-naming.md) | A run of a Workflow is a Run (Durchlauf); Workflow names the template | Accepted | 2026-10-30 |
 | [0042](0042-project-checkpoint-is-one-git-bundle.md) | A project checkpoint is its own Git as one repository, downloaded as a Git bundle | Proposed (built provisionally) | 2026-11-02 |
-| [0043](0043-abstract-steps-bound-by-the-nesting-workflow.md) | A Workflow may leave steps abstract; the Workflow that nests it binds them, and one typed fit rule checks the result | Proposed | 2026-11-02 |
+| [0043](0043-abstract-steps-bound-by-the-nesting-workflow.md) | A Workflow may leave steps abstract; the Workflow that nests it binds them, and one typed fit rule checks the result | Accepted | 2026-11-02 |
 | [0044](0044-maintained-items.md) | A project may declare items a tool step keeps up to date; they record what built them | Accepted | 2026-11-03 |
 | [0045](0045-data-model-ready-by-example.md) | A data model earns readiness for a task through reviewed examples | Taken by the orchestrator on delegation | 2026-11-15 |
 | [0046](0046-connector-sets-up-the-pc.md) | The connector sets up the PC from what reviewed tools name by digest | Accepted by the orchestrator on Johannes's delegation; he may reverse | 2026-11-19 |
 | [0047](0047-skip-only-what-nothing-needs.md) | A step can be skipped only when no later step needs what it delivers | Taken by the orchestrator on delegation (built) | 2026-11-19 |
-| [0048](0048-derivation-rules.md) | Derivation rules are items; the derived graph is rebuilt, never stored | Proposed (built provisionally) | 2026-12-09 |
+| [0048](0048-derivation-rules.md) | Derivation rules are items; the derived graph is rebuilt, never stored | Accepted | 2026-12-09 |
