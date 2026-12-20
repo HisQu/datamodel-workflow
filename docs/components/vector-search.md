@@ -185,9 +185,9 @@ reviewed and versioned. The work itself is done by HisQu's own package, not rewr
 
 What the package lacks is added by pull request to `HisQu/Embedding`, not inside DMW
 (V-3 lists the first three). New kinds of search are new tools or new Workflows of these,
-never DMW code. The tools written earlier in `server/seed/processes/upcoming/tools/`
-(`embed_units.py`, `vector_query.py`, calling FAISS and sentence-transformers directly) and
-`expand_abbreviations.mjs` are replaced ([carry-over CO-3](../carry-over/carry-over-matrix.md)).
+never DMW code. The tools written earlier in the example seed's `upcoming/` folder
+(`embed_units.py`, `vector_query.py`, calling FAISS and sentence-transformers directly; removed
+after 6dcbba42a, EDGES-3) and `expand_abbreviations.mjs` are replaced ([carry-over CO-3](../carry-over/carry-over-matrix.md)).
 
 **As built (component).** The package pin moves to branch `dev` of `HisQu/Embedding`,
 commit `581d76294180452bab7be72ddaf920168abc6746`, version 0.4.0. `dev` merges `main`, the
@@ -485,8 +485,8 @@ flowchart LR
 
 Johannes (2026-10-20): the process items (tools, steps, sub-Workflows, settings artifacts)
 are authored inside DMW, proposed by an agent in a Thread and merged by a curator, not
-written as seed files. This section is the framework they build on. The drafts in
-`server/seed/processes/upcoming/` stay parked as reference; no seed loads them.
+written as seed files. This section is the framework they build on. The drafts once parked
+in `server/seed/processes/upcoming/` were removed after 6dcbba42a (EDGES-3).
 
 - **V-2, the package.** `HisQu/Embedding` commit
   `803a4617e3afebee08c1a5cc4f6edb46afae8177`, version 0.5.1: branch `dev` with

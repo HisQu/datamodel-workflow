@@ -733,9 +733,6 @@ concern = "DMW's fictional example projects (fixtures for tests and the first st
 owner = "server/seed/processes"
 also = ["server/seed/text-corpus", "server/seed/annual-reports", "server/seed/dmw-process-ontology"]
 debt = ["EDGES-12"]
-to_merge = [
-  { path = "server/seed/processes/upcoming", finding = "EDGES-3", what = "copies of library items, not loaded" },
-]
 
 [[concerns]]
 id = "seeds.project-content"
@@ -921,7 +918,7 @@ to_merge = [
 
 [baselines]
 "scripts/file_size_baseline.toml" = 3
-"scripts/one_owner_baseline.toml" = 139
+"scripts/one_owner_baseline.toml" = 134
 "scripts/test_waits_baseline.toml" = 36
 "scripts/typing_escapes_baseline.toml" = 26
 "server/src/dmw/content/process/typed_wiring_baseline.toml" = 2

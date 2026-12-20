@@ -144,13 +144,3 @@ def test_a_missing_generated_artifact_is_made_again_from_its_source(tmp_path: Pa
     written = json.loads((tmp_path / "items/artifacts/rules.json").read_bytes())
     assert written["content"] == {"headings": [1, 2]}
     assert seed_problems(tmp_path) == []
-
-
-def test_an_upcoming_definition_the_server_cannot_parse_keeps_its_bytes(tmp_path: Path) -> None:
-    """Spec: `upcoming/` holds a later wave the server may not parse yet
-    (seed/processes/README.md)."""
-    unparsed = b'{"format": "dmw-step/9", "item_id": "' + str(STEP_ID).encode() + b'"}'
-    _write(tmp_path / "upcoming/steps/later.json", unparsed)
-
-    assert repin_seed(tmp_path) == []
-    assert (tmp_path / "upcoming/steps/later.json").read_bytes() == unparsed

@@ -233,7 +233,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-101 concerns: 77 with one owner, 19 with one owner and places to merge into it, 5 with none (gaps).
+101 concerns: 78 with one owner, 18 with one owner and places to merge into it, 5 with none (gaps).
 
 ### Containers and modules
 
@@ -380,7 +380,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Loading a seed into a project, through the HTTP API like any client | `server/src/dmw/seeding` | contracts seeding-is-an-api-client, nothing-imports-seeding | — |
 | The DMW library: the generic Workflows, steps and tools every project pins | `server/seed/library`; also `server/src/dmw/api/dmw_library.py` | — | open at the owner: EDGES-2 |
-| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | to merge: `server/seed/processes/upcoming` (EDGES-3): copies of library items, not loaded; open at the owner: EDGES-12 |
+| DMW's fictional example projects (fixtures for tests and the first start) | `server/seed/processes`; also `server/seed/text-corpus`, `server/seed/annual-reports`, `server/seed/dmw-process-ontology` | — | open at the owner: EDGES-12 |
 | A real project's own content (RG) | **none: gap** (P2, EDGES-1, SRD-1, SC-7). Target: the project's own home, changed by its people through change sets; DMW tests use fictional fixtures. | — | today: `server/seed/rg` (EDGES-1): RG's content and twelve one-off migration layers in DMW; `tools/rg` (EDGES-14): RG's converter |
 | Corpus converters and research tools developed beside DMW | `tools`; also `scripts/distribution.toml` | check-distribution leaves tools/ out of the release | open at the owner: EDGES-14 |
 
@@ -444,7 +444,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 209 |
 | `scripts/file_size_baseline.toml` | 3 |
-| `scripts/one_owner_baseline.toml` | 139 |
+| `scripts/one_owner_baseline.toml` | 134 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |
 | `server/src/dmw/content/process/typed_wiring_baseline.toml` | 2 |

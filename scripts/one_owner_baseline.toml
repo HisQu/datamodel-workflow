@@ -401,18 +401,6 @@ path = "server/seed/library/items/tools/vector-query.py"
 count = 1
 reason = "Today's ranker, over the pinned embedding package's CLI. The old Select similar examples pins it and keeps running unchanged beside the new roots (design §0.2), which rank with rank_examples (the orchestrator, 2 Nov). Goes when CS-10 retires the old roots."
 
-[[sites]]
-rule = "example-ranking"
-path = "server/seed/processes/upcoming/tools/embed_units.py"
-count = 3
-reason = "CO-3's local re-implementation: sentence-transformers and FAISS called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's embed_units already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3: \"The seed tools are not yet switched to it\")."
-
-[[sites]]
-rule = "example-ranking"
-path = "server/seed/processes/upcoming/tools/vector_query.py"
-count = 2
-reason = "CO-3's local re-implementation: cosine ranking with FAISS and NumPy called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's vector_query already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3)."
-
 # outward-http: only dmw.kernel.provider_http sends HTTP from the server (consolidation X-H1,
 # 2 Dec). Hydra, Resend, the graph store and the ResearchSpace ready probe moved onto it.
 
