@@ -33,6 +33,7 @@ from dmw.threads.domain.thread_status import (
     group_display_state,
     step_display_state,
     turn_display_state,
+    waited_on_status,
 )
 from dmw.threads.domain.values import ThreadsModel
 from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
@@ -170,6 +171,9 @@ class ThreadProjection(ThreadsModel):
     through_entry: int
     """The entry the folded facts reflect; the newest entry may be later."""
     display_status: ThreadDisplayStatus
+    waited_on_status: ThreadDisplayStatus
+    """What it shows to a person whose review or result it waits on (`waited_on_status`); which
+    Runs wait on the reader comes with their review inbox (`viewer_waits`)."""
     waits: list[ProjectedWait] = Field(default_factory=list)
     open_human_step: ProjectedHumanStep | None = None
     workflow: ProjectedWorkflow | None = None
@@ -285,15 +289,17 @@ def thread_projection(  # noqa: PLR0913 - the fold, and what the open turn's rec
     current = folded.current_step
     human = folded.open_human_step
     workflow = folded.workflow
+    status = display_status(
+        folded,
+        open_turn_state=open_turn_state,
+        waits=waits,
+        open_turn_on_server=open_turn_on_server,
+    )
     return ThreadProjection(
         revision=revision,
         through_entry=folded.through_entry,
-        display_status=display_status(
-            folded,
-            open_turn_state=open_turn_state,
-            waits=waits,
-            open_turn_on_server=open_turn_on_server,
-        ),
+        display_status=status,
+        waited_on_status=waited_on_status(status),
         waits=[
             ProjectedWait(
                 kind=wait.kind,

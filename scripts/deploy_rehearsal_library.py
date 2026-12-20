@@ -279,6 +279,17 @@ def _merge_reason(change_set: dict[str, object]) -> str:
 # ---------------------------------------------------------------- reads
 
 
+def pages_answer(origin: str, seed_files: Path) -> list[str]:
+    """On either stack, reading only: each staged project's content and its items answer. The
+    way back's read (deploy_rehearsal_way_back): an older release offers no newer library, so
+    what its pins say is not asked."""
+    session = ada_session(origin, seed_files)
+    for project in _read(seed_files).projects.values():
+        session.call("GET", f"/projects/{project}/content")
+        session.call("GET", f"/projects/{project}/content/items")
+    return sorted(_read(seed_files).projects)
+
+
 def ada_session(origin: str, seed_files: Path) -> Session:
     people = json.loads((seed_files / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
     ada = people["administrator"]

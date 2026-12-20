@@ -11,6 +11,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.persistence.thread_projection import PROJECTION_VERSION
 from dmw.threads.persistence.turns import TURN_RECORD_VERSION
+from dmw.threads.services.thread_actions.settling import RunSettling
 
 if TYPE_CHECKING:
     from dmw.kernel.config import ThreadsSettings
@@ -122,6 +123,11 @@ class ThreadsModule:
     """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
     maintained_rebuilds: MaintainedRebuilds
     """Maintained items rebuild by themselves on their host's PC (ADR-0044)."""
+
+    @property
+    def settling(self) -> RunSettling:
+        """The one Settle: it ends a Run waiting for its host's input where they chose so."""
+        return RunSettling(self.hosting, self.placements)
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()

@@ -5,8 +5,14 @@ starts over the same store. Its load ends installed with no seed proposal left w
 publishes this release's library version and moves the project's pin to it (D3 as amended
 on 2 Nov: the installation merges the move), and its next start proposes nothing.
 
-The previous release runs as itself (tests/api/previous_release.py). MongoDB; the shipped
-library; fictional people and project."""
+The previous release runs as itself (tests/api/previous_release.py), the one the deploy record
+names. This release starts on the shipped library's next release (shipped_library.next_release),
+so the library always moves between the two starts, though the deployed release and this commit
+usually ship the same one. So these tests prove the upgrade path on the store the deployed
+release wrote; they no longer prove that this commit's own library is what a project moves to.
+test_dmw_library_upgrade_projects.py's two tests still do: they start this release on its own
+library over the previous release's store and assert each project pins its latest version.
+MongoDB; the shipped library; fictional people and project."""
 
 from __future__ import annotations
 
@@ -25,7 +31,7 @@ from dmw.seeding.process_seed import git_blob_id
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
 from tests.api.library_extraction import LIBRARY
 from tests.api.previous_release import upgraded_store
-from tests.api.shipped_library import _change_sets, shipped_load_outcome
+from tests.api.shipped_library import _change_sets, next_release, shipped_load_outcome
 from tests.api.test_dmw_library import (
     _latest,
     _log_in_headers,
@@ -66,12 +72,13 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
             assert _pins(client, administrator, project) == {library: shipped_before}
         with store.previous() as client:
             assert _installed(client, _log_in_headers(client)) == library
+        moved_to, _, _ = next_release(tmp_path)
 
-        with store.candidate() as client:
+        with store.candidate(moved_to) as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
-            assert shipped != shipped_before, "this release ships another library version"
+            assert shipped != shipped_before, "the next release ships another library version"
             assert _change_sets(client, headers, library, "open") == []
             _wait_for(partial(_pinned_at, client, headers, project, {library: shipped}))
             assert _open_offers(client, headers, project) == []
@@ -79,7 +86,7 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
                 assert _process_ontology(client, moved) in {None, UpgradeState.CURRENT}
             merged = _merged(client, headers, (library, project))
 
-        with store.candidate() as client:
+        with store.candidate(moved_to) as client:
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             assert _latest(client, headers, library) == shipped
@@ -96,7 +103,8 @@ def test_a_project_pinning_an_older_library_tool_step_upgrades_with_the_library(
     """A project created on the previous release holds a Workflow pinning real older versions
     of library tool steps from `server/seed/library/history` (one with explicit declarations
     and an older tool pin, one with derived declarations). After restarting on this release,
-    the pin moves automatically and the checks route answers 200 with no failing process check."""
+    the pin moves automatically and the checks route answers 200 with no failing process check.
+    This release starts on the next release of the library, as the module says."""
     older_coverage = _historical_step_ref(_OLDER_COVERAGE_HISTORY, _COVERAGE_STEP_ID)
     older_checks = _historical_step_ref(_OLDER_CHECKS_HISTORY, _CHECKS_STEP_ID)
     with upgraded_store(tmp_path) as store:
@@ -117,11 +125,15 @@ def test_a_project_pinning_an_older_library_tool_step_upgrades_with_the_library(
             )
             assert before_checks.status_code == 200, before_checks.text
 
-        with caplog.at_level(logging.INFO, logger=_LIBRARY_LOGGER), store.candidate() as client:
+        moved_to, _, _ = next_release(tmp_path)
+        with (
+            caplog.at_level(logging.INFO, logger=_LIBRARY_LOGGER),
+            store.candidate(moved_to) as client,
+        ):
             headers = _log_in_headers(client)
             assert _installed(client, headers) == library
             shipped = _latest(client, headers, library)
-            assert shipped != shipped_before, "this release ships another library version"
+            assert shipped != shipped_before, "the next release ships another library version"
             _wait_for(
                 partial(
                     _pin_moved,

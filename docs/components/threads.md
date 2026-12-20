@@ -1183,8 +1183,8 @@ Thread, its log and the other participants' lists don't change.
   answered, and a person step asked after the settle brings it back (`thread_asked`, Sol,
   1 Dec). Only a Run's host settles it (`require_own_run`, `permission_denied` with
   `details.reason` `not_host`): other people's Runs are hidden, not settled (Johannes, 30 Nov
-  13:40). The top bar's count leaves out what a settled Run decides (the orchestrator, 1 Dec,
-  provisional). The service decides
+  13:40). The top bar's count leaves out what a settled Run decides (the orchestrator, 1 Dec;
+  module C's `set_aside`, below). The service decides
   under the Thread's lock, the one turns are requested under, from the folded log, so no turn
   starts between the check and the write (Sol S4). Un-settling and waking stay open. Each list
   line carries `can_settle` (`can_settle`) and `can_snooze` (`is_idle`); the line is the same
@@ -1200,6 +1200,26 @@ Thread, its log and the other participants' lists don't change.
   (`ApprovedTurnStarted`), as a requested turn's entry does. A placement is written only
   over its row as the writer read it (`PlacementRepository.save`), so no write read before a
   wake (an unpin) puts the snooze back; the writer reads again and decides anew, once.
+- **What waits for the person, and the one Settle** (WEB-1, 20 Dec). Module C decides what a
+  person's waiting work means for their Runs, and the web app words it
+  (`threads/domain/viewer_waits.py`). The waiting work is what the person's review inbox holds
+  (modules B and D): a review by the Run whose step decides it and the Runs it was made in, a
+  knowledge data result by the Run that made it. Those Runs wait for the person; the inbox
+  serves them as `runs_waiting_for_you`. Each list line carries `waited_on_status`, what the
+  Run shows a person it waits on: Input where it is ready (the orchestrator, 5 Nov 08:49, on
+  Johannes's 08:45 words), else its `display_status`. Live list lines stay the same for
+  everyone; the web app joins the two in one place (`api/threads/statusForViewer.ts`). An inbox
+  item whose deciding Run the person settled is `set_aside`: it leaves the count and needs no
+  row of its own until that Run asks them again. Settle is one command for every caller
+  (`RunSettling`; `POST /projects/{id}/threads/settle` for many Runs, and the `settle` event
+  of the placement route, whose answer carries `settle_outcome` and `end_problem`). It
+  settles, then ends the Run (Close, which Reopen undoes) when the Run is the person's own,
+  may be settled, shows them Input, and their `settle_waiting` preference says end (Johannes,
+  15 Dec), and only where the person was told so (`may_end`: the row's or the Settle all
+  dialog's wording); Close is refused once the log moved past the entry that decision read.
+  Each inbox entry also names the Runs it belongs to (`runs`). Each Run's
+  outcome says what it did: `settled`, `ended`, `end_refused` (settled and waiting on, with
+  the problem) or `refused` (nothing done).
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due

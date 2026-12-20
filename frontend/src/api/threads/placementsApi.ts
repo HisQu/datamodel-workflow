@@ -1,3 +1,4 @@
+import type { UiError } from "../../errors/uiError";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "../http/httpClient";
 import {
@@ -8,6 +9,7 @@ import {
   readOneOf,
   readString,
 } from "../http/jsonDecoding";
+import { parseProblemDetails } from "../http/problemDetails";
 
 /**
  * Settling and snoozing Threads in the signed-in person's own list (F44), as T3 Code does.
@@ -65,7 +67,49 @@ export function listThreadPlacements(projectId: string, signal?: AbortSignal): P
   });
 }
 
-/** Settle, un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list. */
+/** What one Settle did (module C's `SettleOutcome`): settled, also ended, settled though its end was refused, or
+ * refused. */
+export type SettleOutcome = ApiSchema<"SettleOutcome">;
+const SETTLE_OUTCOMES = enumMembers<SettleOutcome>({ settled: true, ended: true, end_refused: true, refused: true });
+
+export interface SettledRun {
+  readonly threadId: string;
+  readonly outcome: SettleOutcome;
+  /** Why its end (`end_refused`) or its Settle (`refused`) was refused. */
+  readonly problem: UiError | null;
+}
+
+function decodeSettledRun(body: unknown): SettledRun {
+  const settled = readObject(body, "settled Run");
+  const problem = settled["problem"] === null ? null : parseProblemDetails(settled["problem"]);
+  return {
+    threadId: readString(settled, "thread_id"),
+    outcome: readOneOf(settled, "outcome", SETTLE_OUTCOMES),
+    problem: problem === null ? null : { kind: "problem", problem },
+  };
+}
+
+/**
+ * Settle the person's Runs, each in turn, past any refused: module C's one Settle, which also ends a Run that waits for
+ * their input where their preference says so, and says per Run what it did (IM-THREADS, 1 Dec and 15 Dec).
+ */
+export function settleRuns(
+  projectId: string,
+  threadIds: readonly string[],
+  mayEnd: boolean,
+): Promise<readonly SettledRun[]> {
+  // `mayEnd`: the person was told this Settle may end them; module C still decides which it ends.
+  const body = { thread_ids: [...threadIds], may_end: mayEnd } satisfies ApiSchema<"SettleRunsBody">;
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/threads/settle`,
+    body: jsonBody(body),
+    decodeResponse: (response) => readArray(response, "settled Runs", decodeSettledRun),
+  });
+}
+
+/** Un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list; Settle is
+ * `settleRuns`. */
 export function placeThread(
   threadId: string,
   event: PersonPlacementEvent,

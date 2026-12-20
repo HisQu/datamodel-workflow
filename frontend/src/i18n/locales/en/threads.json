@@ -478,6 +478,7 @@
       "settleEndsTitle": "Ends it, deciding nothing, and takes it out of your list; reopen it to answer.",
       "settleFailed": "Not settled: {{title}}",
       "settleNoLongerWaiting": "Not settled, it no longer waits for input: {{title}}",
+      "settleNotEnded": "Settled, but not ended; it still waits: {{title}}",
       "settleTitle": "Settle: out of the list until you un-settle it",
       "settleWaitingTitle": "Out of your list; it still waits for an answer.",
       "settled": "Settled ({{count}})",

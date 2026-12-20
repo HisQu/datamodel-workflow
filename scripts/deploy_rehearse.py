@@ -14,10 +14,12 @@ may be left in an older one, each staged Run's list line must equal its overview
 staged must sign in, and each library project must pin the latest DMW library with no offer
 waiting and the update recorded, and a corpus OLD searched must answer at once on the new stack
 and find within a bound, nobody's search preparing its index (deploy_rehearsal_search; all in
-logs/check.log). Then it holds the stack for `--hours` or until `fleet cancel`, sampling each
-container's memory, and takes it down with its volumes and built images on every way out. Its
-results: summary.json, ready.json, Caddy's root certificate, the staged people and Runs (seed/)
-and the logs.
+logs/check.log). Then the way back: OLD's stack starts again on what the commit wrote and reads
+it, a verdict reported in summary.json's `way_back` that fails nothing, and the commit's stack
+starts again (deploy_rehearsal_way_back). Then it holds the stack for `--hours` or until
+`fleet cancel`, sampling each container's memory, and takes it down with its volumes and built
+images on every way out. Its results: summary.json, ready.json, Caddy's root certificate, the
+staged people and Runs (seed/) and the logs.
 """
 
 from __future__ import annotations
@@ -35,29 +37,23 @@ from typing import TYPE_CHECKING, Final
 
 import deploy_installation
 import deploy_rehearsal_clone as clone
-import deploy_rehearsal_imports as imports
-import deploy_rehearsal_library as library
-import deploy_rehearsal_rules as rules
-import deploy_rehearsal_search as search
-import deploy_rehearsal_world as world
-import deploy_setup
+import deploy_rehearsal_upgrade as upgrade
+import deploy_rehearsal_way_back as way_back
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
 from gate_runner import checkout_commit, fleet
 from gate_runner.common import run, tool
-from sandbox_runner import SandboxError, accounts, seeds
 from sandbox_runner import job as sandbox_job
+from sandbox_runner import seeds
 from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
-from sandbox_runner.stack import own_environment
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 SAMPLE_SECONDS: Final = 30
 DEFAULT_HTTP_PORT: Final = 18080
 DEFAULT_HTTPS_PORT: Final = 18443
 SUMMARY_FILE: Final = "summary.json"
-CHECK_LOG: Final = "check.log"
 # The step's own share beside its declared containers: the image builds, which run in Docker's
 # daemon where no limit holds them, a stage's `uv sync` and world, and the step itself. Before
 # the move to the fleet's sandbox hosts the job asked 9 GB for the containers' 6.5 GB of limits
@@ -68,13 +64,17 @@ OWN_RAM_GB: Final = 3
 # container of the job does.
 OWN_CORES: Final = 1
 # What the job is expected to hold its host, its hold apart: 1.5 x the longest of seven measured
-# rehearsals on one stack (2.4 to 5.9 min, 30-31 Oct). With `--from` it builds and starts two
-# stacks and stages a world: unmeasured, about twice that.
+# rehearsals on one stack (2.4 to 5.9 min, 30-31 Oct). With `--from`, the longest measured run:
+# 14.5 to 21.0 min in the last five before the way back (5-20 Dec), and 29.1 min with it
+# (dmw-rehearse-b8a3eeca-50ca, 20 Dec), its way back 2.6 min of that and OLD's library wait the
+# rest of the rise.
 EXPECTED_MINUTES: Final = 9
-EXPECTED_MINUTES_FROM: Final = 20
+EXPECTED_MINUTES_FROM: Final = 30
 # The step's deadline before its hold: the stacks' builds and starts and the stage. It holds
-# both stacks' library waits (30 min each at most) and their starts; 16 min on a free host.
-SETUP_MINUTES: Final = 75
+# both stacks' library waits (30 min each at most) and their starts, 16 min on a free host, and
+# the way back's journey, two stops and two starts (2.6 min measured on 20 Dec, each start about
+# 55 s): 5 min more.
+SETUP_MINUTES: Final = 80
 PRIORITY: Final = 500
 
 
@@ -231,37 +231,19 @@ def _rehearse(
         old or new, "configure", "localhost", "internal", "--name", arguments.name,
         "--http-port", str(arguments.http_port), "--https-port", str(arguments.https_port),
     )  # fmt: skip
-    stored_before: dict[str, dict[int, int]] | None = None
-    records_before = 0
+    before: upgrade.StoredBefore | None = None
     if old is not None:
-        summary["old"] = stack.up(old)
-        certificate = stack.trust_caddy(results)
-        _stage(installation, arguments.stage, old, results, certificate)
-        if arguments.stage is None:
-            summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
-            found = search.stage(installation.origin(), results / "seed")
-            _checked(results, f"{arguments.from_commit[:12]} {found}")
-            pinned = imports.stage(installation.origin(), results / "seed")
-            _checked(results, f"{arguments.from_commit[:12]} imports {pinned}")
-            rules.stage(installation.origin(), results / "seed")
-        stored_before = {}
-        for kind in world.STORED_KINDS:
-            stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
-            _checked(results, f"{arguments.from_commit[:12]} stored {_by_shape(stored, kind)}")
-        summary["stored_before"] = stored_before
-        records_before = rules.records(stack.compose)
-        if stack.down("old-down", volumes=False) != 0:
-            message = "the old stack didn't stop; see logs/old-down.log"
-            raise SandboxError(message)
+        before = upgrade.staged_on_old(stack, arguments, old, results, summary)
         # As a deploy of the commit checks the installation; the build inside the server image
         # is left out: its container would carry no job label.
         stack.setup(new, "check", "--host-only")
     summary["new"] = stack.up(new)
     stack.trust_caddy(results)
-    if stored_before is not None:
-        summary["upgrade"] = _upgraded(stack, arguments.commit, stored_before, results)
-        if rules.staged(results / "seed"):
-            summary["rules"] = _rules_moved(stack, new, arguments.commit, records_before, results)
+    if old is not None and before is not None:
+        upgrade.checked_on_new(stack, new, arguments.commit, before, results, summary=summary)
+        summary["way_back"] = way_back.proven(
+            stack, old, new, arguments.from_commit, results, default_world=arguments.stage is None
+        )
     job = os.environ.get("FLEET_JOB", "")
     ready = {
         "origin": installation.origin(),
@@ -287,162 +269,6 @@ def _rehearse(
         summary["held_seconds"] = round(time.monotonic() - held_since)
         summary["ended_by"] = str(stopped)
     return "held"
-
-
-def _stage(
-    installation: deploy_installation.Installation,
-    module: str | None,
-    files: Path,
-    results: Path,
-    certificate: Path,
-) -> None:
-    """A world on the old stack, its people in results/seed/accounts.json: the old commit's own
-    `staged-over-api:` world (seeds.StagedSeed's contract), or else deploy_rehearsal_world's."""
-    seed_files = results / "seed"
-    seed_files.mkdir()
-    origin, token = installation.origin(), deploy_setup.setup_token(installation)
-    if module is None:
-        world.stage(origin, token, seed_files)
-        return
-    run([tool("uv"), "sync", "--directory", "server", "--locked"], files)
-    staged = seeds.StagedSeed(name=f"staged-over-api:{module}", module=module, over_api=True)
-    environment = {
-        **own_environment(),
-        "SANDBOX_ORIGIN": origin,
-        "SANDBOX_SETUP_TOKEN": token,
-        seeds.SEED_OUT_VARIABLE: str(seed_files),
-        # The world's requests trust Caddy's authority alone; nothing else is asked of it.
-        "SSL_CERT_FILE": str(certificate),
-    }
-    seeds.run_seed_command(staged.command, files, results / "logs", environment, None)
-    if not (seed_files / seeds.ACCOUNTS_FILE).is_file():
-        message = f"{module} wrote no {seeds.ACCOUNTS_FILE}; see logs/seed.log"
-        raise SandboxError(message)
-
-
-def _offered_on_restart(
-    stack: RehearsalStack, old: Path, arguments: argparse.Namespace, results: Path
-) -> object:
-    """The DMW library's projects staged on OLD, and OLD's next start, which leaves its offers
-    in them as its release does (deploy_rehearsal_library)."""
-    seed_files = results / "seed"
-    library.stage(stack.installation.origin(), seed_files)
-    if stack.down("old-restart-down", volumes=False) != 0:
-        message = "the old stack didn't stop for its restart; see logs/old-restart-down.log"
-        raise SandboxError(message)
-    restarted = stack.up(old)
-    stack.trust_caddy(results)
-    for line in library.offered(stack.installation.origin(), seed_files):
-        _checked(results, f"{arguments.from_commit[:12]} library {line}")
-    return restarted
-
-
-def _upgraded(
-    stack: RehearsalStack, commit: str, stored_before: dict[str, dict[int, int]], results: Path
-) -> dict[str, object]:
-    """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
-    record OLD stored in an older one and left none there, each staged Run's list line equals
-    its overview, every person staged signs in, and each project staged for the DMW library
-    pins its latest version with no offer waiting (deploy_rehearsal_library), and the staged
-    records upload's connection moved to the import offered now (deploy_rehearsal_imports).
-    First, searches of OLD's corpus answer at once, within a bound (deploy_rehearsal_search)."""
-    seed_files, origin = results / "seed", stack.installation.origin()
-    searched = _staged_checks(results, commit, origin, search=(search.staged, search.answered))
-    upgrades = {
-        kind.label: _written(stack, commit, kind, stored_before[kind.label], results)
-        for kind in world.STORED_KINDS
-    }
-    runs = world.read_back(origin, seed_files) if (seed_files / world.RUNS_FILE).is_file() else []
-    listed = ", ".join(runs) or "none staged"
-    _checked(results, f"each Run's list line equals its overview: {listed}")
-    signed_in = _signed_in(stack.installation, seed_files)
-    _checked(results, f"signed in: {', '.join(signed_in)}")
-    after = _staged_checks(results, commit, origin, library=(library.staged, library.applied))
-    after |= _staged_checks(results, commit, origin, imports=(imports.staged, imports.moved))
-    return {**upgrades, **searched, "runs": runs, "signed_in": signed_in, **after}
-
-
-type _Check = tuple[Callable[[Path], bool], Callable[[str, Path], list[str]]]
-
-
-def _staged_checks(results: Path, commit: str, origin: str, **checks: _Check) -> dict[str, object]:
-    """Each staged world's check on the commit's stack by its label, lines in check.log."""
-    found: dict[str, object] = {}
-    for label, (staged, check) in checks.items():
-        found[label] = lines = check(origin, results / "seed") if staged(results / "seed") else []
-        for line in lines:
-            _checked(results, f"{commit[:12]} {label} {line}")
-    return found
-
-
-def _rules_moved(
-    stack: RehearsalStack, new: Path, commit: str, records_before: int, results: Path
-) -> list[str]:
-    """The merge rules' new defaults reached every project nobody set by hand, and a second
-    start of the commit's stack moves none (deploy_rehearsal_rules)."""
-    seed_files, origin = results / "seed", stack.installation.origin()
-    lines = rules.applied(stack.compose, origin, seed_files, records_before)
-    records_after = rules.records(stack.compose)
-    if stack.down("new-restart-down", volumes=False) != 0:
-        message = "the commit's stack didn't stop for a second start; see logs/new-restart-down.log"
-        raise SandboxError(message)
-    stack.up(new)
-    stack.trust_caddy(results)
-    lines.append(rules.started_again(stack.compose, origin, seed_files, records_after))
-    for line in lines:
-        _checked(results, f"{commit[:12]} rules {line}")
-    return lines
-
-
-def _written(
-    stack: RehearsalStack,
-    commit: str,
-    kind: world.StoredKind,
-    stored_before: dict[int, int],
-    results: Path,
-) -> dict[str, object]:
-    """`recover` wrote in its shape every record of `kind` OLD stored in an older one, and
-    left none there."""
-    recovered, name = world.recovered(stack.compose, kind), commit[:12]
-    shape = recovered.shape
-    written = f"{recovered.written} {kind.label} written in shape {shape}"
-    _checked(results, f"{name}'s recover: {written}")
-    older = sum(records for stored, records in stored_before.items() if stored < shape)
-    stored_after = world.stored_shapes(stack.compose, kind)
-    left = sum(records for stored, records in stored_after.items() if stored < shape)
-    _checked(results, f"{name} stored {_by_shape(stored_after, kind)}, {left} in an older shape")
-    if recovered.written != older or left:
-        message = (
-            f"recover wrote {recovered.written} of the {older} {kind.label} stored in a shape "
-            f"older than {shape}, and left {left} in one"
-        )
-        raise SandboxError(message)
-    return {"written": recovered.written, "shape": shape, "stored_after": stored_after}
-
-
-def _by_shape(stored: dict[int, int], kind: world.StoredKind) -> str:
-    shapes = ", ".join(f"{records} in shape {shape}" for shape, records in stored.items())
-    return f"{sum(stored.values())} {kind.label} ({shapes or 'none'})"
-
-
-def _checked(results: Path, line: str) -> None:
-    """One line of the upgrade's check, in the job's log and in logs/check.log."""
-    _say(f"CHECK {line}")
-    with (results / "logs" / CHECK_LOG).open("a", encoding="utf-8") as log:
-        log.write(line + "\n")
-
-
-def _signed_in(installation: deploy_installation.Installation, seed_files: Path) -> list[str]:
-    """Every person staged on the old stack, signed in on the new one; their roles."""
-    people = json.loads((seed_files / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
-    for role, person in people.items():
-        account = accounts.Account(person["email"], person["name"], person["password"])
-        try:
-            accounts.session_token(installation.origin(), account)
-        except SandboxError as error:
-            message = f"{role}, staged on the old stack, can't sign in on the new one: {error}"
-            raise SandboxError(message) from error
-    return sorted(people)
 
 
 # ---------------------------------------------------------------- command line

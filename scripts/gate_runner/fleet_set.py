@@ -25,6 +25,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import deployed_release
+
 from . import avoided_hosts, fleet, gta_input, supersede
 from .common import COORDINATOR_UNREACHABLE, run, tool
 from .outcomes import NEAR_LIMIT_SHARE
@@ -96,6 +98,8 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
     first failed lane stops the rest."""
     owner = required_owner()
     shipped = shipped_commit(units, checkout)
+    # The upgrade tests' previous release, resolved here: a fleet host's repository has no tags.
+    previous = deployed_release.environment(checkout, units[0].revision)
 
     confirmed = confirms or {}
 
@@ -111,6 +115,9 @@ def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identitie
             )
             for unit in units
         ]
+        for spec in jobs:
+            if isinstance(environment := spec.get("env"), dict):  # fleet.job's own
+                environment.update(previous)
         made: list[dict[str, object]] = []
         for unit, spec in zip(units, jobs, strict=True):
             if (found := confirmed.get(unit.label)) is None:

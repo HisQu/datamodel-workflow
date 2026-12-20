@@ -109,6 +109,7 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
             revision=last_entry_number,
             through_entry=last_entry_number,
             display_status=ThreadDisplayStatus.DONE,
+            waited_on_status=ThreadDisplayStatus.DONE,
         ),
         can_settle=True,
         can_snooze=True,

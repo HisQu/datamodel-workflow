@@ -31,8 +31,8 @@ import { NO_CHANGED_BUMPS } from "../../versions";
  * The decision, kept in view at the top of the review (UX-25, curation-ui.md CU-7), and the page's one answer to what to
  * do now (3 Dec, IM-DATA-MODEL: "first: What to do here now"): module B's next step as one sentence, the sections it
  * covers by name, its action first, then the caller's other actions. An unchecked head is checked as the review opens,
- * for whoever may check it (`useCheckOnOpen`); "Check this version" is offered only where that start failed. An action
- * opens a short form below the bar for its comment, and for a merge the acknowledgement, before it is sent.
+ * for whoever may check it (`useCheckOnOpen`); "Check this version" is offered only where that start failed, with why.
+ * An action opens a short form below the bar for its comment, and for a merge the acknowledgement, before it is sent.
  */
 export default function DecisionBar({
   review,
@@ -197,7 +197,7 @@ export default function DecisionBar({
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {/* Only where the review's own start failed; one who may not check sees the sentence alone (R-3). */}
           {step === "check" && checking.status === "failed" ? (
-            <CheckVersionButton review={review} onChanged={onChanged} />
+            <CheckVersionButton review={review} onChanged={onChanged} failedStart={checking.error} />
           ) : null}
           {actions
             .filter((action) => action !== "scrap")

@@ -6,13 +6,13 @@ import { useReviewInbox } from "./useReviewInbox";
 
 /**
  * How much waits for the user to answer, on the Threads tab, counted from the same snapshot
- * the sidebar's "Waiting for you" shows (ADR-0031 D4, F108). `setAside`: the Runs the user
- * settled, whose items don't count (`waitingCount`).
+ * the sidebar's "Waiting for you" shows (ADR-0031 D4, F108), without what they set aside
+ * (`waitingCount`).
  */
-export default function ReviewInboxBadge({ setAside }: { setAside?: ReadonlySet<string> }) {
+export default function ReviewInboxBadge() {
   const { t } = useTranslation();
   const state = useReviewInbox(useProjects().selectedProjectId);
-  const count = state?.status === "loaded" ? waitingCount(state.value, setAside) : 0;
+  const count = state?.status === "loaded" ? waitingCount(state.value) : 0;
   if (count === 0) {
     return null;
   }

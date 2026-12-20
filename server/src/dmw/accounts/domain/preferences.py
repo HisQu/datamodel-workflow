@@ -80,6 +80,7 @@ class AutoSettleAfter(StrEnum):
         return _INACTIVE_FOR.get(self)
 
 
+# PRV-150: whether ending is what Settle should do to a waiting Run is the owner's to confirm.
 class SettleWaiting(StrEnum):
     """What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
     input threads and autoamtically have it just settled by rejecting without giving areason";

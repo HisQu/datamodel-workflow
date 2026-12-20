@@ -64,6 +64,7 @@ it.each([true, false])(
           revision: 5,
           through_entry: 4,
           display_status: "approval",
+          waited_on_status: "approval",
           waits: [
             {
               kind: "approval",
