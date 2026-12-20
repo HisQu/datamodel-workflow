@@ -548,8 +548,8 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
   does a shapes violation the change set brings that its base did not have
   (`merge_blocked_by_shape_violations`, Q-40 revised 29 Oct); one the base already has does
-  not. A head no check ran on blocks too (`merge_blocked_unchecked`) until its run is
-  requested. Other failing or not-runnable checks do not block; the merging curator
+  not. A head no check ran on blocks too (`merge_blocked_unchecked`) until it is checked;
+  a merge asked on it starts its checks ([reviews.md](reviews.md)). Other failing or not-runnable checks do not block; the merging curator
   acknowledges them, and the acknowledgement is recorded with the merge
   ([reviews.md R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
 - The conflict check runs on the same head right after every check run
@@ -824,8 +824,9 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   a mirror that is connected to this corpus; the first upload creates it with its
   connection (`automatic`), all or none as above, with `propose_change` when it runs an
   import Workflow of the DMW library the server installs, named in the project's bindings or
-  not, and `manage_curators` for any other Workflow (a custom import; the orchestrator,
-  14 Dec, "Frictionless by default", built provisionally); later uploads need
+  not. Any other Workflow (a custom import) a curator of the corpus binds, or anyone the
+  corpus row of the merge rules lets change it alone, as for merging their own import: by
+  default every member with `propose_change` (rule.dmw-product-defaults); later uploads need
   `propose_change`. Two first uploads at once create one source (module B
   holds the corpus's lock while it finds or creates it). Each upload is one commit on `main` whose tree is exactly
   the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
@@ -1323,9 +1324,11 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   per repository at a time. **Departure from the plan row:** the quarantine is a Git namespace in the same
   repository, not a second intake repository; objects of a refused or lost push stay
   unreferenced until Git collects them.
-- **Push policy (provisional).** Project content and corpora: `main` refused, other
+- **Push policy.** Project content and corpora: `main` refused, other
   branches become proposals at `refs/heads/proposals/<user id>/<branch>`. Source: the
-  maintainers (project administrators and curators) push `main`, fast-forward only, and
+  maintainers push `main`, fast-forward only: project administrators and curators, and every
+  member with `propose_change` whom the corpus row of the merge rules lets change each corpus
+  the source feeds alone, by default all of them (`ReviewAuthority.maintains_source`), and
   other branches as pushed; others get proposals. Workspace: members push only
   `users/<own id>/...`; the shared state is merged by the server. `change-sets/` and
   `proposals/` are reserved. Only a member's own workspace branches can be deleted.

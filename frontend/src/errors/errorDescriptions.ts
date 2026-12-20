@@ -215,6 +215,9 @@ export const REASONS_WITH_OWN_TEXT = {
   // A verdict saved after its reading round's lead closed it: the round, not a stale page (workshop rehearsal, 14 Dec).
   // A round deleted after someone judged or commented in it meanwhile: it is closed instead (#292).
   illegal_state_transition: ["reading_round_closed", "reading_round_judged"],
+  // A merge asked on a version no check ran on starts its checks (R-3): they run now, or the last one could not run and
+  // runs again; either way the person merges once they finish, never stuck on a bare refusal.
+  merge_blocked_unchecked: ["checks_running", "checks_failed"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
@@ -272,6 +275,8 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
+  // Why the last check of an unchecked head could not run, as the server's check start said (R-3).
+  "merge_blocked_unchecked",
 ]);
 
 /** Codes whose server explanation is technical: shown folded behind Details, not in the main text. */
@@ -283,6 +288,7 @@ const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<Describ
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
+  "merge_blocked_unchecked",
 ]);
 
 export interface UiErrorDescription {

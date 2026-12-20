@@ -56,6 +56,7 @@ def test_both_routes_bind_the_bearer_to_its_turn(
         threads=threads,
         knowledge=Mock(),
         session_tokens=Mock(),
+        review_authority=Mock(),
     )
     target = {"same": str(turn_id), "other": str(other), "malformed": "bad"}[turn]
     headers = {} if authorization is None else {"Authorization": authorization}

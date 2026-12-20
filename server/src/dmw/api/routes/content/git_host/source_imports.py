@@ -12,8 +12,9 @@ whoever connects hosts the update Threads).
   becomes the next commit of the corpus's upload source; needs `propose_change`. The
   first upload creates that source and its connection: with an import Workflow of the
   DMW library the server installs, named in the project's bindings or not, that is part
-  of uploading; any other Workflow binds a custom import and needs `manage_curators`
-  (permission usability audit E4; PRV-148). Files the
+  of uploading; any other Workflow binds a custom import, which whoever curates the corpus
+  binds, and anyone the corpus row of the merge rules lets change it alone (by default every
+  member who may propose; `ReviewAuthority.require_corpus_import_binding`). Files the
   source holds already ask for their import again, as "Update now" does. The corpus's
   import Workflow takes one kind of file, documents or one document records file: an
   upload of the other kind is refused (`import_kind_mismatch`), and so is a records file
@@ -226,7 +227,7 @@ async def upload_documents(
                     details={"field": "workflow", "rule": "required"},
                 )
             if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
-                await caller.require(Action.MANAGE_CURATORS, record.project_id)
+                await caller.require_corpus_import_binding(record.project_id, corpus)
         if manifest is not None:
             # Under the corpus's lock: the Workflow the upload will run takes its kind.
             runs = existing.connection.workflow if existing is not None else workflow

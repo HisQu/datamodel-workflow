@@ -84,7 +84,7 @@ concern = "Composition root and HTTP door: wiring the modules, filling their por
 owner = "server/src/dmw/api"
 also = ["server/src/dmw/entry_point.py"]
 kept_by = "contracts api-imported-only-by-entry-point, api-route-independence, http-framework-only-in-api"
-debt = ["SC-9", "SRD-9", "SC-2"]
+debt = ["SC-9", "SRD-9"]
 claims = { routes = ["server_build.py"] }
 
 [[concerns]]
@@ -340,10 +340,8 @@ kept_by = "pure functions over the project's settings"
 id = "permissions.review-authority"
 group = "Permissions"
 concern = "Applying those rules to one review decision: which items a person covers, the refusal"
-owner = "server/src/dmw/api/routes/content/dependencies.py"
-also = ["server/src/dmw/api/threads_ports.py"]
-kept_by = "none"
-debt = ["SC-2"]
+owner = "server/src/dmw/api/composition/review_authority.py"
+kept_by = "one ReviewAuthority built in api/application.py for the routes and module C's ports; contract api-support-route-boundary keeps those ports off the route modules"
 
 [[concerns]]
 id = "permissions.web"
