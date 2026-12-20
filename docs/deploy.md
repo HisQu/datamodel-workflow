@@ -311,6 +311,14 @@ switch to 7957a4150 on 1 Nov 2026) goes through 7957a4150 again.
 
 **Roll back:** put the previous commit's code back and `just deploy-up`. If the new version
 changed stored data, also `just deploy-restore` the backup taken before the upgrade.
+A rehearsal with `--from` the deployed commit says beforehand whether that commit still reads
+what the new one writes (D-12, "The way back").
+
+**The deploy record.** Each deploy to live adds an annotated tag `deployed/<UTC time>` at the
+commit it deployed, and never moves one: `python scripts/deployed_release.py tag <commit>`,
+then `git push origin <the tag>`. The gate's upgrade tests start the newest such tag the tested
+commit reaches as the previous release (`server/tests/api/previous_release.py`); without one
+they fail and say so.
 
 ## D-10 · Logs and everyday commands
 
@@ -390,6 +398,15 @@ of it must answer within 10 s, while the index is being prepared or after, and f
 document within 300 s (`deploy_rehearsal_search`; the search guide's SG-8). A package that changes stored data proves
 its migration so; the job fails when any of these fails, and `logs/check.log` holds the check's
 lines.
+
+**The way back.** With the default world, the commit's stack then writes once more (Ada stages
+her kinds of Run again), stops with its volumes kept, and the old stack starts on them. The old
+stack reads what both wrote: each staged Run's list line, every staged person's sign-in, and
+the library projects' pages (reads only: an older release offers no newer library). Then the
+commit's stack starts again. `summary.json`'s `way_back` names the old commit, and `reads` is
+true or lists the failing reads, the old stack failing to start among them; `logs/check.log`
+says the same. The verdict fails nothing: until a release must declare what an older one cannot
+read, it is reported for the deploy's acceptance (D-14) (`deploy_rehearsal_way_back`).
 
 **Holding it.** Once up, the stack is held for `--hours` (default 2; 0: not at all) or until
 `fleet cancel <job>`, and each container's memory is sampled every 30 s. Clients reach it after
