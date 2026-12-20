@@ -6,6 +6,7 @@ Fictional people, devices and texts only."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -16,7 +17,7 @@ from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
-from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
 from tests.api.project_groups import join_project_group, leave_project_group, project_group_id
 from tests.api.threads_setup import (
@@ -27,10 +28,12 @@ from tests.api.threads_setup import (
     connected_connector,
     receive_until,
 )
+from tests.content.conflicts.test_conflict_check import CORE
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
+from tests.fictional_ontologies import PREFIXES
 from tests.support import at, each, facts_of, workflow_of
 
 if TYPE_CHECKING:
@@ -360,6 +363,63 @@ def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
     again = _ok(world, "POST", place, world.headers, json={"event": "settle"})
     assert (at(again, "state"), at(again, "settle_outcome")) == ("settled", "settled")
     assert at(again, "end_problem") is None
+
+
+def test_a_change_set_waits_for_its_curator_in_the_one_run_that_decides_it(
+    api_world: ApiWorld,
+) -> None:
+    """WEB-1 and the orchestrator's rule of 20 Dec: a waiting item waits in the one Run whose
+    step decides it, and that Run answers the person's inbox everywhere: the entry's `run`,
+    the Runs that wait for them, and what settling that Run sets aside."""
+    world = api_world
+    _, recipient_headers = _recipient(world)
+    project = world.project_id
+    proposed = _ok(
+        world,
+        "POST",
+        f"/api/projects/{project}/content/change-sets",
+        recipient_headers,
+        json={
+            "title": "Fictional core",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": {
+                        "kind": "ontology_module",
+                        "name": "Fictional core",
+                        "turtle": CORE + PREFIXES + "ex:Priory a owl:Class .\n",
+                    },
+                }
+            ],
+        },
+    )
+    resources = world.client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert world.client.portal is not None
+    claim = partial(
+        resources.content.review_subjects.claim,
+        ChangeSetId.parse(str(at(proposed, "change_set", "change_set_id"))),
+        thread_id=ThreadId.parse(world.thread_id),
+        step_key="review",
+    )
+    world.client.portal.call(claim)
+
+    def waiting() -> tuple[object, object, object]:
+        inbox = _ok(world, "GET", f"/api/projects/{project}/reviews/inbox", world.headers)
+        (entry,) = each(inbox, "waiting_for_me")
+        return at(inbox, "runs_waiting_for_you"), at(entry, "run"), at(entry, "set_aside")
+
+    assert waiting() == ([world.thread_id], world.thread_id, False)
+    _ok(
+        world,
+        "PATCH",
+        "/api/accounts/users/me/preferences",
+        world.headers,
+        json={"settle_waiting": "keep_waiting"},
+    )
+    settle = f"/api/projects/{project}/threads/settle"
+    _ok(world, "POST", settle, world.headers, json={"thread_ids": [world.thread_id]})
+    assert waiting() == ([world.thread_id], world.thread_id, True)
 
 
 def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:

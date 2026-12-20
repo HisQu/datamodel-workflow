@@ -1203,13 +1203,19 @@ Thread, its log and the other participants' lists don't change.
 - **What waits for the person, and the one Settle** (WEB-1, 20 Dec). Module C decides what a
   person's waiting work means for their Runs, and the web app words it
   (`threads/domain/viewer_waits.py`). The waiting work is what the person's review inbox holds
-  (modules B and D): a review by the Run whose step decides it and the Runs it was made in, a
-  knowledge data result by the Run that made it. Those Runs wait for the person; the inbox
-  serves them as `runs_waiting_for_you`. Each list line carries `waited_on_status`, what the
+  (modules B and D). Each item waits in one Run, which answers its row, Settle all, set-aside
+  and the count (`waiting_run`; the orchestrator, 20 Dec): the Run whose step decides it, where
+  a send-back also makes the rework due; until a step has claimed it, the one Run it was made
+  in; with no origin or several (a batch's change set), none, and it is a row of its own. A
+  knowledge data result waits in the Run that made it. A closed Run asks no one for anything,
+  so closing the Run whose step decides an item takes the item out of the inbox until Reopen;
+  closing a Run a proposal was only made in does not, because a curator still has to decide
+  the change set (the orchestrator, 20 Dec). Those Runs wait for the person; the
+  inbox serves them as `runs_waiting_for_you`. Each list line carries `waited_on_status`, what the
   Run shows a person it waits on: Input where it is ready (the orchestrator, 5 Nov 08:49, on
   Johannes's 08:45 words), else its `display_status`. Live list lines stay the same for
   everyone; the web app joins the two in one place (`api/threads/statusForViewer.ts`). An inbox
-  item whose deciding Run the person settled is `set_aside`: it leaves the count and needs no
+  item whose Run the person settled is `set_aside`: it leaves the count and needs no
   row of its own until that Run asks them again. Settle is one command for every caller
   (`RunSettling`; `POST /projects/{id}/threads/settle` for many Runs, and the `settle` event
   of the placement route, whose answer carries `settle_outcome` and `end_problem`). It
@@ -1217,7 +1223,7 @@ Thread, its log and the other participants' lists don't change.
   may be settled, shows them Input, and their `settle_waiting` preference says end (Johannes,
   15 Dec), and only where the person was told so (`may_end`: the row's or the Settle all
   dialog's wording); Close is refused once the log moved past the entry that decision read.
-  Each inbox entry also names the Runs it belongs to (`runs`). Each Run's
+  Each inbox entry also names the Run it waits in (`run`). Each Run's
   outcome says what it did: `settled`, `ended`, `end_refused` (settled and waiting on, with
   the problem) or `refused` (nothing done).
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes

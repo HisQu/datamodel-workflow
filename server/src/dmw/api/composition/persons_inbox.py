@@ -12,7 +12,7 @@ from dmw.api.knowledge_inbox import KnowledgeInboxBody, KnowledgeInboxEntryBody,
 from dmw.content.public.reviews import InboxEntry, ReviewInbox, asked_by_open_runs
 from dmw.kernel.refs import ResultKey
 from dmw.threads import PlacementState
-from dmw.threads.public.viewer_waits import WaitingWork, runs_waiting
+from dmw.threads.public.viewer_waits import runs_waiting, waiting_run
 
 if TYPE_CHECKING:
     from dmw.accounts import Principal
@@ -31,22 +31,22 @@ class PersonsInbox:
     waiting: frozenset[ThreadId]
     """The Runs that wait for the person (`runs_waiting`)."""
     settled: frozenset[ThreadId]
-    """The Runs the person settled, which set aside what they decide (`set_aside`)."""
+    """The Runs the person settled, which set aside what waits in them (`set_aside`)."""
 
 
-def review_work(entry: InboxEntry) -> WaitingWork:
-    """A review by the Run whose step decides it and the Runs it was made in."""
-    subject = entry.review.subject
-    origin = entry.review.record.origin
-    return WaitingWork(
-        deciding_run=subject.thread_id if subject is not None else None,
-        made_in=tuple(ref.thread_id for ref in origin.thread_entries) if origin else (),
+def review_run(entry: InboxEntry) -> ThreadId | None:
+    """The Run a review waits in (`waiting_run`): the one whose step decides it, else the one
+    it was made in."""
+    subject, origin = entry.review.subject, entry.review.record.origin
+    return waiting_run(
+        subject.thread_id if subject is not None else None,
+        (ref.thread_id for ref in origin.thread_entries) if origin else (),
     )
 
 
-def result_work(entry: KnowledgeInboxEntryBody) -> WaitingWork:
-    """A knowledge data result by the Run that made it, the one whose step decides it."""
-    return WaitingWork(deciding_run=ResultKey.parse(entry.source).thread_id)
+def result_run(entry: KnowledgeInboxEntryBody) -> ThreadId:
+    """The Run a knowledge data result waits in: the one that made it, whose step decides it."""
+    return ResultKey.parse(entry.source).thread_id
 
 
 async def persons_inbox(
@@ -70,17 +70,15 @@ async def persons_inbox(
     knowledge = await knowledge_inbox(resources, principal, project)
     asking = (*inbox.waiting_for_me, *inbox.sent_back_to_me)
     runs = {entry.review.subject.thread_id for entry in asking if entry.review.subject}
-    runs |= {ResultKey.parse(entry.source).thread_id for entry in knowledge.waiting_for_me}
+    runs |= {result_run(entry) for entry in knowledge.waiting_for_me}
     closed = await resources.threads.reads.closed_among(list(runs))
     knowledge.waiting_for_me = [
-        entry
-        for entry in knowledge.waiting_for_me
-        if ResultKey.parse(entry.source).thread_id not in closed
+        entry for entry in knowledge.waiting_for_me if result_run(entry) not in closed
     ]
     inbox = asked_by_open_runs(inbox, closed)
     work = [
-        *(review_work(entry) for entry in (*inbox.waiting_for_me, *inbox.sent_back_to_me)),
-        *(result_work(entry) for entry in knowledge.waiting_for_me),
+        *(review_run(entry) for entry in (*inbox.waiting_for_me, *inbox.sent_back_to_me)),
+        *(result_run(entry) for entry in knowledge.waiting_for_me),
     ]
     placements = await resources.threads.placements.of_project(principal.user_id, project)
     settled = frozenset(

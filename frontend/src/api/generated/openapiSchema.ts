@@ -12655,14 +12655,14 @@ export interface components {
             requests: components["schemas"]["ReviewRequestBody"][];
             review: components["schemas"]["ReviewListEntryBody"];
             /**
-             * Runs
-             * @description The Runs it belongs to: the one whose step decides it, then those it was made in (module C's `WaitingWork`).
+             * Run
+             * @description The one Run it waits in, whose row it is (module C's `waiting_run`): the one whose step decides it, else the one it was made in; none: a row of its own.
              */
-            runs?: string[];
+            run?: string | null;
             sent_back: components["schemas"]["SentBackBody"] | null;
             /**
              * Set Aside
-             * @description The caller settled the Run whose step decides it: it doesn't count as waiting for them until that Run asks them again (module C's rule).
+             * @description The caller settled the Run it waits in: it doesn't count as waiting for them until that Run asks them again (module C's rule).
              * @default false
              */
             set_aside: boolean;
@@ -13856,10 +13856,10 @@ export interface components {
              */
             recorded_at: string;
             /**
-             * Runs
-             * @description The Run it belongs to, the one that made it and whose step decides it.
+             * Run
+             * @description The Run it waits in, the one that made it and whose step decides it.
              */
-            runs?: string[];
+            run?: string | null;
             /**
              * Set Aside
              * @description The caller settled the Run that made it: it doesn't count as waiting for them until that Run asks them again (module C's rule).

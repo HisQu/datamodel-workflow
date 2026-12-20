@@ -18,27 +18,26 @@ export interface RunlessItem {
  * What waits for the person and no Run row in view owns (IM-THREADS: reviews waiting for you show in the sidebar's Input
  * group; Johannes, 4 Nov 23:04: "one run is one thread like in t3 code, we don't dublicate jobs"; the orchestrator, 5 Nov
  * 08:32: an item whose Run is listed is that Run's row). `inView`: pinned, active and shared Runs, including collapsed
- * host groups (5 Nov 15:35). Module C says which Runs an item belongs to (`runs`). A Run folded under Working or
- * Snoozed leaves its item a row of its own, the one entrance (4 Nov 23:27). A Run the person `settled` keeps the item it decides, the request they set aside (1 Dec 13:15: "not being able
- * to settle them clutters the left sidebar"), but a review it only came from, decided elsewhere, keeps its row (Sol, 1 Dec):
- * module C says which (`setAside`).
+ * host groups (5 Nov 15:35). Module C names the one Run an item waits in (`run`); none, or one not in view, leaves it a row
+ * of its own, so a Run folded under Working or Snoozed leaves its item the one entrance (4 Nov 23:27). A Run the person
+ * settled keeps its item, the request they set aside (1 Dec 13:15: "not being able to settle them clutters the left
+ * sidebar"): module C says so (`setAside`).
  */
 export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>): readonly RunlessItem[] {
-  const owned = (runs: readonly string[], setAside: boolean) => setAside || runs.some((run) => inView.has(run));
+  const owned = (entry: { readonly run: string | null; readonly setAside: boolean }) =>
+    entry.setAside || (entry.run !== null && inView.has(entry.run));
   return [
-    ...reviewItems(
-      [...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(entry.runs, entry.setAside)),
-    ),
-    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned(entry.runs, entry.setAside))),
+    ...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !owned(entry))),
+    ...resultItems(inbox.knowledgeData.waitingForMe.filter((entry) => !owned(entry))),
   ];
 }
 
 /** The person's own open proposals no listed Run made: a folded shelf, so nothing is lost (23:17, 23:27). */
 export function runlessProposals(inbox: Inbox, listed: ReadonlySet<string>): readonly RunlessItem[] {
-  const unlisted = (runs: readonly string[]) => !runs.some((run) => listed.has(run));
+  const unlisted = ({ run }: { readonly run: string | null }) => run === null || !listed.has(run);
   return [
-    ...reviewItems(inbox.myOpenProposals.filter((entry) => unlisted(entry.runs))),
-    ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted(entry.runs))),
+    ...reviewItems(inbox.myOpenProposals.filter(unlisted)),
+    ...resultItems(inbox.knowledgeData.myProposals.filter(unlisted)),
   ];
 }
 
