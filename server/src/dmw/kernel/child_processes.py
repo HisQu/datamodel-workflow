@@ -23,8 +23,9 @@ the streams a `use` holds.
   diagnostics and memory measurement.
 - On POSIX a child leads a process group of its own (`OWN_PROCESS_GROUP`), and a kill ends
   the group (`kill_with_children`): a child that starts programs of its own (NRESE's wrapper)
-  leaves none behind (stop by tree). A terminal's Ctrl-C therefore never reaches a child; the
-  server's own stop ends it.
+  leaves none behind (stop by tree). Whenever a child ends, its input is closed too, so a
+  wrapper killed from outside still ends what it started once its input closes. A
+  terminal's Ctrl-C never reaches a child; the server's own stop ends it.
 """
 
 from __future__ import annotations
@@ -206,6 +207,7 @@ class ChildProcess:
         if process is not None and process.returncode is None:
             return _streams_of(process)
         if process is not None:
+            _close_input(process)
             self._exited(f"it exited with code {process.returncode}")
         if self._state is ChildState.STOPPED:
             stopped = self._unavailable("it is stopped")
@@ -236,10 +238,9 @@ class ChildProcess:
     async def _end(self, process: asyncio.subprocess.Process) -> None:
         """Close the child's input, wait the grace for it to end, then kill it."""
         if process.returncode is not None:
+            _close_input(process)
             return
-        if process.stdin is not None:
-            with contextlib.suppress(OSError):
-                process.stdin.close()
+        _close_input(process)
         try:
             await asyncio.wait_for(process.wait(), timeout=self._timing.stop_grace_seconds)
         except TimeoutError:
@@ -328,8 +329,9 @@ whole. Windows, where the server does not run in production, has none."""
 def kill_with_children(process: asyncio.subprocess.Process) -> None:
     """Kill a child started with `OWN_PROCESS_GROUP`, and what it started, by its own handle
     (never by name). The group's ID is the child's own PID, which stays taken while the child
-    is not reaped (`returncode` is `None`), so the kill cannot reach another process. On
-    Windows only the child itself is killed."""
+    is not reaped (`returncode` is `None`); only in asyncio's moment between reaping a child
+    and setting its `returncode` could a PID reused that fast be reached. On Windows only the
+    child itself is killed."""
     if process.returncode is not None:
         return
     with contextlib.suppress(ProcessLookupError, PermissionError):
@@ -339,7 +341,15 @@ def kill_with_children(process: asyncio.subprocess.Process) -> None:
             process.kill()
 
 
+def _close_input(process: asyncio.subprocess.Process) -> None:
+    """Close the child's input; a child that watches it ends what it started."""
+    if process.stdin is not None:
+        with contextlib.suppress(OSError):
+            process.stdin.close()
+
+
 async def _kill(process: asyncio.subprocess.Process) -> None:
-    """End the child and its group; wait until the child is gone."""
+    """End the child and its group, its input closed; wait until the child is gone."""
+    _close_input(process)
     kill_with_children(process)
     await process.wait()

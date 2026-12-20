@@ -11,6 +11,7 @@ outlives a server that is killed. POSIX only, as NRESE is (G-19).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import subprocess
@@ -185,6 +186,25 @@ async def test_restart_ends_the_whole_child_and_the_next_use_starts_a_fresh_one(
 
 
 @pytest.mark.asyncio
+async def test_a_wrapper_killed_from_outside_leaves_no_nrese_after_the_restart(
+    fake_binary: Path, tmp_path: Path
+) -> None:
+    """Its group may outlive it (NRESE and the wrapper's reader), so its closed input ends it."""
+    server = _server(fake_binary, tmp_path)
+    try:
+        before = await _pid(server)
+        wrapper = server.process_id
+        assert wrapper is not None
+        os.kill(wrapper, 9)  # SIGKILL from outside, by its own PID
+        assert await asyncio.to_thread(_gone, wrapper)
+        await server.restart("a fictional distrust")
+        assert await asyncio.to_thread(_gone, before)
+        assert await _pid(server) != before
+    finally:
+        await server.stop()
+
+
+@pytest.mark.asyncio
 async def test_an_idle_child_stops_and_holds_nothing(fake_binary: Path, tmp_path: Path) -> None:
     server = _server(fake_binary, tmp_path, idle_stop_seconds=0.2)
     try:
@@ -225,5 +245,6 @@ asyncio.run(main())
             process.wait(timeout=10)
     gone = _gone(pid, seconds=10.0)
     if not gone:  # never leave the stand-in running on the test host
-        os.kill(pid, 9)
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, 9)
     assert gone
