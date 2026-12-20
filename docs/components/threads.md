@@ -1215,7 +1215,9 @@ Thread, its log and the other participants' lists don't change.
   of the placement route, whose answer carries `settle_outcome` and `end_problem`). It
   settles, then ends the Run (Close, which Reopen undoes) when the Run is the person's own,
   may be settled, shows them Input, and their `settle_waiting` preference says end (Johannes,
-  15 Dec); Close is refused once the log moved past the entry that decision read. Each Run's
+  15 Dec), and only where the person was told so (`may_end`: the row's or the Settle all
+  dialog's wording); Close is refused once the log moved past the entry that decision read.
+  Each inbox entry also names the Runs it belongs to (`runs`). Each Run's
   outcome says what it did: `settled`, `ended`, `end_refused` (settled and waiting on, with
   the problem) or `refused` (nothing done).
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
