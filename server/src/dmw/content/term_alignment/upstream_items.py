@@ -106,12 +106,16 @@ def imported_item(item_id: str, content: AnyItemContent, text: str) -> AnyItemCo
 
 
 _VERSION_NUMBER: Final = re.compile(
-    r"\s*[(\[]?(?<![0-9A-Za-z./])v?[0-9]+(?:\.[0-9]+)+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?"
-    r"(?![0-9A-Za-z/])[)\]]?"
+    r"\s*[(\[]?(?<![0-9A-Za-z./_-])v?[0-9]+(?:\.[0-9]+)+"
+    r"(?:-(?:[0-9A-Za-z]*[0-9][0-9A-Za-z]*|(?i:dev|alpha|beta|rc|pre))(?:\.[0-9A-Za-z]+)*)?"
+    r"(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
+    r"(?![0-9A-Za-z/_-]|\.[0-9])[)\]]?"
 )
-"""A version number a text says, with the space before it and brackets around it: digits with
-at least one dot, optionally after a `v` and with a pre-release suffix (`2.2.0-dev`); never
-part of a word or of a path in a link."""
+"""A version number a text says, whole, with the space before it and brackets around it:
+digits with at least one dot, optionally after a `v`, with a SemVer pre-release that looks
+like one (it holds a digit, or is dev, alpha, beta, rc or pre: `2.2.0-dev`, `1.0.0-rc.1`) and
+build metadata (`2.1.0+179d14eb`). Never part of a word, a file name or a path in a link: a
+number glued to a word ("2.0-compatible", "rgo-0.5.0") stays."""
 
 
 def unversioned(text: str) -> str:
