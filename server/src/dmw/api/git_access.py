@@ -100,10 +100,3 @@ class AccountsGitAccess:
 
     async def can(self, principal: Principal, action: Action, project_id: ProjectId) -> bool:
         return await self._accounts.access.can(principal, action, ProjectResource(project_id))
-
-    async def is_source_maintainer(self, principal: Principal, project_id: ProjectId) -> bool:
-        """A project administrator or a curator of the project (PRV-012, Q-122)."""
-        if await self.can(principal, Action.MANAGE_CURATORS, project_id):
-            return True
-        curators = await self._accounts.curators.kind_curators(project_id)
-        return any(principal.user_id in users for users in curators.values())

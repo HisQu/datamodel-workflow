@@ -15,7 +15,7 @@ from dmw.kernel.ids import ProjectId, UserId
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
-    from dmw.content import ContentModule
+    from dmw.api.composition.review_authority import ReviewAuthority
 
 pytestmark = pytest.mark.asyncio
 
@@ -36,7 +36,7 @@ async def test_module_a_says_which_active_people_may_comment() -> None:
         access=SimpleNamespace(can=can),
     )
     permissions = AccountsPeoplePermissions(
-        cast("AccountsModule", accounts), cast("ContentModule", SimpleNamespace())
+        cast("AccountsModule", accounts), cast("ReviewAuthority", SimpleNamespace())
     )
     assert await permissions.may_comment(project, [commenter, reader, gone]) == frozenset(
         {commenter}

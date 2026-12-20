@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
+from dmw.api.composition.review_authority import ReviewAuthority
 from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
 from dmw.api.dmw_library import (
     PublishedDmwLibrary,
@@ -248,6 +249,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             knowledge_impact = KnowledgeImpact(data.knowledge, content)
             content.impact.add_source(knowledge_impact)
             content.impact.add_term_source(knowledge_impact)
+            # Who may decide or merge a change set: one answer for the routes and C (SC-2).
+            review_authority = ReviewAuthority(accounts, content)
             session_tokens = AccountsSessionTokens(
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),
@@ -270,9 +273,9 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 memory_permissions=AccountsMemoryPermissions(accounts),
                 reasoning_levels=AccountsReasoningLevels(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
-                change_set_curation=AccountsChangeSetCuration(accounts, content),
+                change_set_curation=AccountsChangeSetCuration(accounts, review_authority),
                 result_curation=AccountsResultCuration(accounts),
-                people_permissions=AccountsPeoplePermissions(accounts, content),
+                people_permissions=AccountsPeoplePermissions(accounts, review_authority),
                 auto_settle=AccountsAutoSettlePolicies(accounts),
                 # A deleted project's batches and source updates start nothing (F121).
                 removed_projects=AccountsRemovedProjects(accounts),
@@ -357,6 +360,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 threads=threads,
                 knowledge=data.knowledge,
                 session_tokens=session_tokens,
+                review_authority=review_authority,
                 server_keys=server_keys,
                 git_access=git_access,
                 workspace_notifier=workspace_notifier,

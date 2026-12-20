@@ -184,6 +184,26 @@ describe("describeUiError", () => {
     expect([texts.message, texts.reasons.package_not_carried.message].join(" ")).not.toMatch(/internet/);
   });
 
+  // Spec: R-3, rule.dmw-product-defaults: a merge asked on a version no check ran on starts its checks, so it reads as
+  // checks running, or as their failure with the server's reason behind Details; never as a bare refusal.
+  it("reads a merge on an unchecked version as its checks running, or as why they could not run", () => {
+    const refusal = (details: Record<string, string>) =>
+      describeUiError({ kind: "problem", problem: { ...problem("merge_blocked_unchecked", 409), details } });
+    expect(refusal({ reason: "checks_running" })).toMatchObject({
+      titleKey: "errors.problem.merge_blocked_unchecked.reasons.checks_running.title",
+      messageKey: "errors.problem.merge_blocked_unchecked.reasons.checks_running.message",
+    });
+    expect(refusal({ reason: "checks_failed", check_failure: "dependency_unavailable" })).toMatchObject({
+      titleKey: "errors.problem.merge_blocked_unchecked.reasons.checks_failed.title",
+      messageKey: "errors.problem.merge_blocked_unchecked.reasons.checks_failed.message",
+      technicalDetail: "English detail",
+      technicalDetailFolded: true,
+    });
+    const texts = englishErrors.problem.merge_blocked_unchecked.reasons;
+    expect(texts.checks_running.message).toMatch(/running now/);
+    expect(texts.checks_failed.message).toMatch(/administrator/);
+  });
+
   // Spec (live, 30 Nov): a service that did not answer in time, such as GitHub in a Cloud import's
   // check, reads as having taken too long, with the server's sentence naming it; others keep theirs.
   it("reads a dependency that did not answer in time as taking too long", () => {
