@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAgain, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
+import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { fictionalReview, servedActions } from "../state/reviewFixtures";
@@ -15,7 +16,8 @@ import DecisionBar from "./DecisionBar";
  * Spec: the decision bar is the review's one answer to what to do now (3 Dec, IM-DATA-MODEL: "first: What to do here
  * now"; 8 Dec walk: the page said it four times, with "2 open decisions" that one check settled). An unchecked version is
  * checked as the review opens, once, for whoever may check it (the orchestrator's decision of 8 Dec, within R-3); a reader
- * who may not check sees the sentence alone; "Check this version" is offered where that start failed. Fictional data.
+ * who may not check sees the sentence alone; "Check this version" is offered where that start failed, and why it failed
+ * is said at once (rule.dmw-product-defaults: never stuck on an unexplained refusal). Fictional data.
  */
 
 vi.mock("../../../api/content/reviewsApi", async (original) => ({
@@ -134,14 +136,29 @@ it("starts nothing for a reader who may not check, and offers no button", async 
   expect(buttonNamed("Check this version")).toBe(false);
 });
 
-it("offers Check this version where the version's own check failed", async () => {
-  started.mockRejectedValueOnce(new Error("The fictional check engine stopped."));
+it("offers Check this version where the version's own check failed, and says why at once", async () => {
+  const engineDown = {
+    kind: "problem" as const,
+    problem: {
+      type: "urn:dmw:error:dependency_unavailable",
+      title: "Dependency unavailable",
+      status: 503,
+      detail: "The fictional check engine did not answer.",
+      instance: "/",
+      code: "dependency_unavailable",
+      requestId: "",
+      details: {},
+    },
+  };
+  started.mockRejectedValueOnce(new UiErrorException(engineDown));
   await show(unchecked(true));
   await act(async () => {
     await Promise.resolve();
   });
   expect(started).toHaveBeenCalledTimes(1);
   expect(buttonNamed("Check this version")).toBe(true);
+  expect(container.textContent).toContain("A service DMW needs is not available right now");
+  expect(container.textContent).toContain("The fictional check engine did not answer.");
 });
 
 it("names the sections the one confirmation covers, without a number, and leads with the merge", async () => {
