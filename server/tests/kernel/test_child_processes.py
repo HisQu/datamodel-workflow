@@ -59,11 +59,21 @@ def _ends_within(process_id: int, seconds: float) -> bool:
     """Whether the process is gone, or a zombie its new parent has yet to reap, in time."""
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        status = Path(f"/proc/{process_id}/status")
-        if _gone(process_id) or (status.exists() and "\nState:\tZ" in status.read_text()):
+        if _gone(process_id) or _ended_by_its_status(process_id):
             return True
         time.sleep(0.05)
     return False
+
+
+def _ended_by_its_status(process_id: int) -> bool:
+    """Linux: a zombie, or gone while its status is read (the file vanishes, or its read
+    fails with ESRCH), counts as ended. One read, never a check before it: the process may
+    end between the two. Without /proc (macOS) only `_gone` decides."""
+    try:
+        status = Path(f"/proc/{process_id}/status").read_text()
+    except (FileNotFoundError, ProcessLookupError):
+        return Path("/proc/self").exists()
+    return "\nState:\tZ" in status
 
 
 async def test_a_child_starts_on_use_and_backs_off_after_its_second_exit_in_a_row() -> None:

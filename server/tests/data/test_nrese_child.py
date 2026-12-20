@@ -82,7 +82,7 @@ def _gone(pid: int, seconds: float = 5.0) -> bool:
     while time.monotonic() < deadline:
         try:
             state = Path(f"/proc/{pid}/status").read_text()
-        except FileNotFoundError:
+        except (FileNotFoundError, ProcessLookupError):  # gone, also while it was read
             return True
         if "\nState:\tZ" in state:
             return True
