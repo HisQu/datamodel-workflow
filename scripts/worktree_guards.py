@@ -2,9 +2,10 @@
 
 `retirement` passes only when nothing in a worktree can be lost: its branch and every commit its
 reflogs keep add nothing to origin/v2 (merged by content), its index and its tree match its HEAD
-(index flags can't hide an edit) with nothing ignored but build folders, it holds no other
-repository, bare ones and names by case included, it isn't locked, no other worktree sits where its
-files would go, and nothing on the way to it, in it or beside it is a link a delete could follow.
+(index flags can't hide an edit) with nothing ignored but build folders and folders without a
+file, it holds no other repository, bare ones and names by case included, it isn't locked, no
+other worktree sits where its files would go, and nothing on the way to it, in it or beside it
+is a link a delete could follow.
 It lets pass the commits the owner file records as proofs, and refuses while a link in another
 worktree leads into the tree (WT-L). A retire runs them first with what Lords Command would take
 back set aside, and again once it took it (worktree_lords.py, PI-13); what looks like one of
@@ -308,15 +309,32 @@ def ignored(tree: Path) -> list[str]:
     return [entry[3:].rstrip("/") for entry in status.split("\0") if entry.startswith("!! ")]
 
 
+def beyond_set_aside(tree: Path, path: Path, set_aside: frozenset[Path]) -> list[str]:
+    """What of the ignored `path` could be lost: neither in or under a path `set_aside` nor a
+    folder that holds no file. Git names an ignored folder whole (`.claude/`) where Lords names
+    its copies inside it (`.claude/skills/<skill>`), so a folder holding set-aside paths is named
+    down to them, any other by itself; once Lords took them back, the empty folders it may leave
+    (git still names `.claude/`) pass. A link is named, never followed."""
+    if any(path.is_relative_to(aside) for aside in set_aside):
+        return []
+    folder = tree / path
+    if is_link(folder) or not folder.is_dir():
+        return [path.as_posix()]
+    with os.scandir(folder) as entries:
+        names = sorted(entry.name for entry in entries)
+    found = [each for name in names for each in beyond_set_aside(tree, path / name, set_aside)]
+    holds = any(aside.is_relative_to(path) for aside in set_aside)
+    return found if holds or not found else [path.as_posix()]
+
+
 def outside_build_folders(tree: Path, set_aside: frozenset[str] = frozenset()) -> list[str]:
-    """What git ignores in the tree that no install, build or DMW check makes again, but what is
-    in or under a path `set_aside`; `.local` is read entry by entry, so DMW's own caches there
-    pass and anything else in it is named."""
+    """What git ignores in the tree that no install, build or DMW check makes again and that could
+    be lost (beyond_set_aside); `.local` is read entry by entry, so DMW's own caches there pass and
+    anything else in it is named."""
+    aside = frozenset(map(Path, set_aside))
     outside: list[str] = []
     for path in ignored(tree):
         local = tree / path
-        if any(Path(path).is_relative_to(aside) for aside in set_aside):
-            continue
         if Path(path) == LOCAL and local.is_dir() and not is_link(local):
             with os.scandir(local) as entries:
                 outside += [
@@ -325,7 +343,7 @@ def outside_build_folders(tree: Path, set_aside: frozenset[str] = frozenset()) -
                     if Path(path, entry.name) not in LOCAL_CACHES
                 ]
         elif Path(path).name not in BUILD_FOLDERS:
-            outside.append(path)
+            outside += beyond_set_aside(tree, Path(path), aside)
     return outside
 
 

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import EXPIRES, FakeLords, expire, git, made
+from tests.setup.worktree_support import EXPIRES, FakeLords, expire, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -132,6 +132,84 @@ def test_a_dry_run_asks_lords_without_apply_and_sets_aside_what_it_would_take_ba
 
     assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
     assert (tree / name).exists()
+
+
+SKILLS = (".claude/skills/one", ".claude/skills/two")
+"""Lords' skill copies, inside a folder git ignores whole, as DMW's .gitignore has `/.claude/`."""
+
+
+def lords_skills(tree: Path, shared: Path) -> FakeLords:
+    """Lords' skills in `.claude/`, which git names as one ignored folder, and a Lords that would
+    take back each skill folder whole."""
+    common = Path(git(shared, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+    (common / "info").mkdir(exist_ok=True)
+    (common / "info" / "exclude").write_text("/.claude/\n", encoding="utf-8")
+    for skill in SKILLS:
+        (tree / skill).mkdir(parents=True)
+        (tree / skill / "SKILL.md").write_text("fictional\n", encoding="utf-8")
+    return FakeLords(planned=tuple((skill, "remove") for skill in SKILLS))
+
+
+# Spec: the orchestrator's brief (20 Dec 2026): a merged, clean tree whose only leftovers are
+# Lords' copies retires in one command, also where git names the folder holding them whole
+# (`.claude`) and Lords names each copy inside it (`.claude/skills/<skill>`), and where Lords leaves
+# the emptied folders behind, which git still names.
+def test_retire_moves_a_tree_whose_ignored_folder_holds_only_lords_copies(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    lords = lords_skills(tree, shared)
+    monkeypatch.setattr(LORDS, "capture", lords)
+
+    worktrees.retire(shared, "pkg", act=True)
+
+    asked = ["uninstall", "--repo", "v2", "--place", tree]
+    assert lords.calls == [[*asked, "--json"], [*asked, "--apply", "--json"]]
+    retired = shared.parent / ".local" / "wt-retired" / "pkg"
+    assert (retired / "notes.txt").is_file()
+    assert not (retired / SKILLS[0]).exists()
+
+
+def link_beside_the_skills(tree: Path, elsewhere: Path) -> str:
+    link(elsewhere, tree / ".claude" / "elsewhere")
+    return ".claude/elsewhere"
+
+
+def own_settings(tree: Path, _elsewhere: Path) -> str:
+    (tree / ".claude" / "settings.local.json").write_text("{}\n", encoding="utf-8")
+    return ".claude/settings.local.json"
+
+
+def note_among_the_skills(tree: Path, _elsewhere: Path) -> str:
+    (tree / ".claude" / "skills" / "notes.md").write_text("a note\n", encoding="utf-8")
+    return ".claude/skills/notes.md"
+
+
+# Spec: the same brief: anything else in that folder is not Lords' to take back, so the retire
+# refuses and names it, a link by its own path without following it; Lords is asked only its
+# dry run, and its copies and the tree stay.
+@pytest.mark.parametrize("other", [own_settings, note_among_the_skills, link_beside_the_skills])
+def test_what_else_sits_in_a_folder_with_lords_copies_keeps_the_tree(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    other: Callable[[Path, Path], str],
+) -> None:
+    tree = made(worktrees, shared)
+    lords = lords_skills(tree, shared)
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "elsewhere" / "kept.txt").write_text("not the package's\n", encoding="utf-8")
+    named = other(tree, tmp_path / "elsewhere")
+    monkeypatch.setattr(LORDS, "capture", lords)
+
+    with pytest.raises(worktrees.Refused, match=r"outside build folders:\s+(\S+)\n") as refusal:
+        worktrees.retire(shared, "pkg", act=True)
+
+    assert refusal.value.args[0].split("\n")[1].strip() == named
+    assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
+    assert (tree / SKILLS[0] / "SKILL.md").is_file()
+    assert (tmp_path / "elsewhere" / "kept.txt").is_file()
 
 
 def draft_in_the_tree(tree: Path) -> None:
