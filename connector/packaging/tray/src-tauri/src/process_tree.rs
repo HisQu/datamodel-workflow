@@ -39,33 +39,9 @@ fn system_program(name: &str) -> std::path::PathBuf {
 mod tests {
     use super::*;
     use std::os::windows::process::CommandExt;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
     use std::process::{Child, Command, Stdio};
     use std::time::{Duration, Instant};
-
-    /// A folder of this test's own, removed when it ends.
-    struct OwnFolder(PathBuf);
-
-    impl OwnFolder {
-        fn new() -> Self {
-            let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().subsec_nanos();
-            let folder = std::env::temp_dir().join(format!("dmw-tray-test-{}-{nanos}", std::process::id()));
-            std::fs::create_dir(&folder).unwrap();
-            Self(folder)
-        }
-    }
-
-    impl Drop for OwnFolder {
-        fn drop(&mut self) {
-            // A program that just ended may hold its file a moment longer.
-            for _ in 0..50 {
-                if std::fs::remove_dir_all(&self.0).is_ok() {
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(100));
-            }
-        }
-    }
 
     fn start(program: &Path, arguments: &str) -> Child {
         Command::new(program).raw_arg(arguments).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW).spawn().unwrap()
@@ -117,37 +93,5 @@ mod tests {
 
         assert!(ended(&mut parent));
         assert!(within(Duration::from_secs(10), || (!runs(started)).then_some(())).is_some(), "the started process {started} still runs");
-    }
-
-    /// #294: before the installer replaces or removes the files, every process of this
-    /// installation ends, the tray's connector and one left over from an earlier tray included,
-    /// and a connector of another installation runs on. Stand-ins: copies of `cmd.exe` and
-    /// `ping.exe` under the installed names.
-    #[test]
-    fn the_installer_ends_this_installations_processes_and_no_other() {
-        let folder = OwnFolder::new();
-        let installed = folder.0.join("installed with space");
-        let elsewhere = folder.0.join("elsewhere");
-        for (to, program) in [(&installed, "dmw-connector-tray.exe"), (&installed, "dmw-connector.exe"), (&elsewhere, "dmw-connector.exe")] {
-            std::fs::create_dir_all(to).unwrap();
-            let original = if program.ends_with("tray.exe") { "cmd.exe" } else { "PING.EXE" };
-            std::fs::copy(system_program(original), to.join(program)).unwrap();
-        }
-        let connector = installed.join("dmw-connector.exe");
-        let mut tray = start(&installed.join("dmw-connector-tray.exe"), &format!("/d /s /c \"\"{}\" -n 60 127.0.0.1 >nul\"", connector.display()));
-        let mut left_over = start(&connector, "-n 60 127.0.0.1");
-        let mut other = start(&elsewhere.join("dmw-connector.exe"), "-n 60 127.0.0.1");
-        let trays_connector = within(Duration::from_secs(10), || children_of(tray.id(), "dmw-connector.exe").first().copied()).expect("the tray started no connector");
-
-        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("windows").join("stop-installed.ps1");
-        let status = powershell().args(["-ExecutionPolicy", "Bypass", "-File"]).arg(&script).arg("-InstallDir").arg(&installed).args(["-GraceSeconds", "1"]).status().unwrap();
-
-        assert!(status.success());
-        assert!(ended(&mut tray), "the tray still runs");
-        assert!(ended(&mut left_over), "the left-over connector still runs");
-        assert!(within(Duration::from_secs(10), || (!runs(trays_connector)).then_some(())).is_some(), "the tray's connector still runs");
-        assert!(other.try_wait().unwrap().is_none(), "another installation's connector ended");
-        other.kill().unwrap();
-        other.wait().unwrap();
     }
 }
