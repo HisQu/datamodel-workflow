@@ -16,11 +16,10 @@ from fastapi import Depends, Request
 from dmw.accounts import (
     AccountsModule,
     Action,
-    ItemKindName,
-    ItemResource,
     Principal,
     ProjectResource,
 )
+from dmw.api.composition.result_curation import principal_curates
 from dmw.api.content_reads import ContentReads
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -33,7 +32,6 @@ from dmw.api.run_reading import readable_run
 from dmw.content import ContentModule
 from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState
 from dmw.data import (
-    KNOWLEDGE_DATA_CURATION_KIND,
     CurationDecision,
     CurationDecisionId,
     DatasetId,
@@ -45,11 +43,8 @@ from dmw.data import (
     RunFacts,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId
 from dmw.threads import ThreadRecord, ThreadsModule
-
-LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
 
 DATA_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -206,32 +201,3 @@ async def content_reads(request: Request, caller: Caller) -> ContentReads:
 
 
 ContentReader = Annotated[ContentReads, Depends(content_reads)]
-
-
-async def principal_curates(
-    accounts: AccountsModule, principal: Principal, record: ExtractionRecord
-) -> bool:
-    """Whether the person decides the result, in its acceptance step (K-9a; ADR-0026 slice
-    3a): instance data belongs to project knowledge data, annotations to their label list.
-    The one rule the routes and the step's answers use."""
-    project = ProjectId.parse(record.facts.project_id)
-    if record.facts.instance_data is not None:
-        resource = knowledge_data_curation(project)
-    elif record.facts.label_list is not None:
-        resource = ItemResource(
-            project_id=project,
-            item_kind=LABEL_LIST_ITEM_KIND,
-            item_id=VersionRef.parse(record.facts.label_list).item_id,
-        )
-    else:
-        return False
-    return await accounts.access.can(principal, Action.REVIEW_CHANGE, resource)
-
-
-def knowledge_data_curation(project: ProjectId) -> ItemResource:
-    """What a curator of the project's instance data curates (K-9a): its knowledge data."""
-    return ItemResource(
-        project_id=project,
-        item_kind=ItemKindName(KNOWLEDGE_DATA_CURATION_KIND),
-        item_id=ItemId.parse(str(project)),
-    )

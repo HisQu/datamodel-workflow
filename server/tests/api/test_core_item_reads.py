@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from dmw.accounts import AccountRole, Action, Principal, ProjectResource
-from dmw.api.routes.content.dependencies import ContentCaller
+from dmw.api.content_reads import ContentReads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -30,7 +30,7 @@ ITEM = VersionRef(item_id=ItemId.generate(), version=GitObjectId.parse("1" * 40)
 
 def _caller(
     *, other_pins_the_core: bool, reads_the_core: bool = False, hidden_pins_the_core: bool = False
-) -> ContentCaller:
+) -> ContentReads:
     readable = [CORE, OTHER] if reads_the_core else [OTHER]
 
     async def can(_principal: Principal, _action: Action, resource: ProjectResource) -> bool:
@@ -60,7 +60,7 @@ def _caller(
         project_content=SimpleNamespace(collection_of_item=collection_of_item),
         project_libraries=SimpleNamespace(may_reference=may_reference),
     )
-    return ContentCaller(
+    return ContentReads(
         principal=Principal(user_id=UserId.generate(), account_role=AccountRole.MEMBER),
         accounts=cast("AccountsModule", accounts),
         content=cast("ContentModule", content),
