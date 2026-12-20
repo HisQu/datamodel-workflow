@@ -35916,6 +35916,18 @@
               ],
               "title": "Staged"
             }
+          },
+          {
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Platform"
+            }
           }
         ],
         "responses": {
@@ -35946,6 +35958,52 @@
           }
         },
         "summary": "The offered connector release's update manifest; 204 when nothing is newer",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/packages/{platform}": {
+      "get": {
+        "operationId": "package_api_connectors_releases_packages__platform__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {"title": "Platform", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {"type": "string"},
+                  "title": "Response Package Api Connectors Releases Packages  Platform  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The newest offered release with the package the install script installs here",
         "tags": ["connectors"]
       }
     },

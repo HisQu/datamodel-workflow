@@ -512,6 +512,16 @@ flowchart TB
   exits. A probe's adapter, which the end does not wait for, is killed once the run ended, and
   from then on no program starts. Open: a tree whose `taskkill` fails is reported in the log
   only; the update's `stop_when_idle` end has no deadline yet.
+- **Quit leaves nothing running** (#294, 18 Dec: three connector processes ran on one PC, two
+  of them since 14 Dec). Past its 10 s the tray ends the connector with its tree on Windows
+  (`process_tree.rs`), not the process alone, and Quit also ends a `pair` under way. Before
+  the Windows installer replaces or removes the files, it ends this installation's tray, waits
+  for its connector's own end, then ends with their trees whatever of it still runs, a
+  connector left over from an earlier tray included (`windows/stop-installed.ps1`, matched by
+  full path), so an upgrade never runs beside the old version. A second start of the tray hands
+  over to the running one (Tauri's single-instance plugin), and `connector.lock` keeps a second
+  `run` for the same server off the PC; a lock whose process ID now runs another program than a
+  connector is stale and taken, since a connector ended by force leaves its lock behind.
 - **Agent crash** during a turn: `failed`, `agent_failed`, `provider_contact: possible`;
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.

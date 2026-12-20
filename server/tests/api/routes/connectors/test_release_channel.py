@@ -29,16 +29,34 @@ INSTALL_SCRIPT = (
 )
 
 
-def _publish(folder: Path, version: str) -> None:
+def _publish(
+    folder: Path,
+    version: str,
+    updates: tuple[str, ...] = ("windows-x86_64",),
+    packages: tuple[str, ...] = (),
+) -> None:
+    """A fictional release: the Windows installer, an update for each of `updates` and an
+    install script package for each of `packages`."""
     release = folder / version
     release.mkdir(parents=True)
     installer = f"dmw-connector-{version}-windows-x86_64-setup.exe"
     (release / installer).write_bytes(b"fictional installer " + version.encode())
+    for platform in packages:
+        (release / f"dmw-connector-{version}-{platform}.tar.gz").write_bytes(b"fictional package")
+    platforms = {
+        platform: {
+            "signature": "c2lnbmF0dXJl",
+            "url": installer
+            if platform == "windows-x86_64"
+            else f"dmw-connector-{version}-{platform}.app.tar.gz",
+        }
+        for platform in updates
+    }
     manifest = {
         "version": version,
         "notes": "",
         "pub_date": "2026-10-27T16:00:00Z",
-        "platforms": {"windows-x86_64": {"signature": "c2lnbmF0dXJl", "url": installer}},
+        "platforms": platforms,
     }
     (release / "latest.json").write_text(readable_json_text(manifest), encoding="utf-8")
     entry = {"os": "windows", "arch": "x86_64", "file": installer, "size": 28, "sha256": "ab"}
@@ -89,6 +107,63 @@ def test_offers_the_current_release_and_204_when_nothing_is_newer(tmp_path: Path
 
     assert client.get(url.removeprefix(ORIGIN)).content == b"fictional installer 0.2.0"
     assert client.get("/api/connectors/releases/downloads").json()["downloads"][0]["url"] == url
+
+
+def _release_without_macos(folder: Path) -> TestClient:
+    """0.1.0 has every platform; the offered 0.2.0 lacks macOS's files (another build makes
+    them); 0.3.0 above `current` is not offered yet."""
+    _publish(
+        folder, "0.1.0", ("windows-x86_64", "darwin-aarch64"), ("linux-x86_64", "darwin-aarch64")
+    )
+    _publish(folder, "0.2.0", ("windows-x86_64",), ("linux-x86_64",))
+    _publish(
+        folder, "0.3.0", ("windows-x86_64", "darwin-aarch64"), ("linux-x86_64", "darwin-aarch64")
+    )
+    (folder / "current").write_text("0.2.0", encoding="utf-8")
+    return _client(folder)
+
+
+def test_a_release_that_lacks_a_platform_keeps_that_platforms_tray_on_its_version(
+    tmp_path: Path,
+) -> None:
+    client = _release_without_macos(tmp_path)
+    latest = "/api/connectors/releases/latest.json"
+
+    # A macOS tray that names its platform gets "no update" and keeps its version: never 0.2.0,
+    # which lacks it, and never an older release, whose folder may be a withdrawn one.
+    for asking in (
+        {"current": "0.1.0", "platform": "darwin-aarch64"},
+        {"current": "0.0.9", "platform": "darwin-aarch64"},
+        {"current": "0.0.9", "platform": "linux-arm64"},
+    ):
+        assert client.get(latest, params=asking).status_code == 204, asking
+    # A platform the offered release has gets it, as a tray from before 0.1.17 that names none does.
+    for asking in ({"current": "0.1.0", "platform": "windows-x86_64"}, {"current": "0.1.0"}):
+        offered = client.get(latest, params=asking)
+        assert offered.status_code == 200, asking
+        assert offered.json()["version"] == "0.2.0", asking
+    # A tray newer than the offered release is never offered an older one.
+    assert client.get(latest, params={"current": "0.3.0"}).status_code == 204
+
+
+def test_the_install_script_gets_the_newest_release_with_its_platforms_package(
+    tmp_path: Path,
+) -> None:
+    client = _release_without_macos(tmp_path)
+    packages = "/api/connectors/releases/packages"
+
+    assert client.get(f"{packages}/darwin-aarch64").json() == {
+        "version": "0.1.0",
+        "file": "dmw-connector-0.1.0-darwin-aarch64.tar.gz",
+    }
+    assert client.get(f"{packages}/linux-x86_64").json()["version"] == "0.2.0"
+    # None offered for that system, or no system at all: a plain 404 the script reports.
+    for platform in ("linux-aarch64", "windows-x86_64", "x"):
+        missing = client.get(f"{packages}/{platform}")
+        assert missing.status_code == 404, platform
+        assert "no DMW Connector package" in missing.text, platform
+    assert client.get(f"{packages}/..%2F0.1.0").status_code == 404
+    assert _client(None).get(f"{packages}/linux-x86_64").status_code == 404
 
 
 def test_keeps_older_releases_for_the_recovery_route(tmp_path: Path) -> None:

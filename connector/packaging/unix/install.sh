@@ -159,11 +159,20 @@ connector() {
 }
 
 install_connector() {
-    files="$server_origin/api/connectors/releases/files/$release_version"
-    package="dmw-connector-$release_version-$platform.tar.gz"
     work=$(mktemp -d "${TMPDIR:-/tmp}/dmw-connector-install.XXXXXX") || fail "couldn't make a temporary folder."
     trap 'rm -rf "$work"' EXIT
     trap 'exit 130' INT TERM
+    # The newest release the server offers for this system: an older one when the offered
+    # release lacks its package. A server without that answer leaves the offered one, which
+    # then says below whether it has this system.
+    if fetch "$server_origin/api/connectors/releases/packages/$platform" "$work/package.json" 2>/dev/null; then
+        for_platform=$(sed -n 's/.*"version" *: *"\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' "$work/package.json")
+        if [ -n "$for_platform" ]; then
+            release_version=$for_platform
+        fi
+    fi
+    files="$server_origin/api/connectors/releases/files/$release_version"
+    package="dmw-connector-$release_version-$platform.tar.gz"
 
     say "Downloading DMW Connector $release_version for $platform from $server_origin"
     fetch "$files/SHA256SUMS" "$work/SHA256SUMS" || fail "couldn't download the release's SHA256SUMS from $server_origin."

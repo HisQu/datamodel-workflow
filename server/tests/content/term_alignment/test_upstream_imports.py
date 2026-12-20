@@ -7,6 +7,8 @@ import hashlib
 
 import pytest
 
+from dmw.content.project.item_contents import OntologyModuleContent
+from dmw.content.services.project.upstream_import_edits import ImportedFiles
 from dmw.content.term_alignment.upstream_imports import (
     ModuleSource,
     PinnedRepository,
@@ -27,7 +29,9 @@ from dmw.content.term_alignment.upstream_modules import (
     require_one_pin_per_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.remote_addresses import remote_identity
+from tests.seed.seed_files import item_file_codec
 
 REPOSITORY = "https://github.com/Fictional/Ontology"
 STANDARD = "https://github.com/fictional-w3c/time"
@@ -365,6 +369,63 @@ def test_an_edit_beside_the_file_never_blocks_the_next_import(*, kept: bool, los
         given=lambda _: THEIRS,
     )
 
+    assert found == ((old.module,) if lost else ())
+
+
+FILE = "@prefix fo: <http://example.invalid/fo#> .\nfo:Monk a fo:Class .\n"
+EDIT = "fo:Abbot a fo:Class .\n"
+
+
+@pytest.mark.parametrize(
+    ("new_file", "lost"),
+    [
+        (FILE + EDIT, False),  # the edit made in DMW went upstream: the import drops nothing
+        (FILE + "fo:Prior a fo:Class .\n", True),  # the new file lacks it: taking it drops it
+    ],
+)
+def test_a_module_named_with_a_number_and_edited_in_dmw_takes_a_file_that_holds_the_edit(
+    new_file: str, *, lost: bool
+) -> None:
+    item_id = ItemId.generate()
+    codec = item_file_codec()
+
+    def module(turtle: str) -> OntologyModuleContent:
+        return OntologyModuleContent(kind="ontology_module", name="Fictional 1.2.0", turtle=turtle)
+
+    def stored_sha256(content: OntologyModuleContent) -> str:
+        return hashlib.sha256(codec.serialise(item_id, content)).hexdigest()
+
+    edited = module(FILE + EDIT)
+    files = ImportedFiles(codec, {str(item_id): (item_id, edited)})
+    old = UpstreamModule(
+        module=str(item_id),
+        repository=REPOSITORY,
+        commit=OLD,
+        path="fictional.ttl",
+        sha256=_sha(FILE),
+        item_sha256=stored_sha256(module(FILE)),
+    )
+    new = old.model_copy(
+        update={
+            "commit": NEW,
+            "sha256": _sha(new_file),
+            "item_sha256": files.item_sha256(old, new_file),
+        }
+    )
+    plan = PlannedImport(
+        pins=UpstreamModules(modules=(new,)), changed=(ModuleSource(pin=new, text=new_file),)
+    )
+
+    found = lost_local_edits(
+        UpstreamModules(modules=(old,)),
+        plan,
+        {old.module: stored_sha256(edited)},
+        given=files.given,
+    )
+
+    stored_by_import = files.imported(old.module, new_file)
+    assert isinstance(stored_by_import, OntologyModuleContent)
+    assert stored_by_import.name == "Fictional", "the import still drops the number"
     assert found == ((old.module,) if lost else ())
 
 
