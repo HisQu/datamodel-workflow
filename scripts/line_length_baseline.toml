@@ -1427,11 +1427,6 @@ count = 2
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
-path = "frontend/src/features/reviews/inbox/inboxRuns.ts"
-count = 1
-reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
-
-[[files]]
 path = "frontend/src/features/reviews/inbox/useReviewInbox.test.ts"
 count = 3
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."

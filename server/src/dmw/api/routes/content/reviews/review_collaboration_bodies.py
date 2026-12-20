@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.composition.persons_inbox import result_work, review_work
-from dmw.api.knowledge_inbox import KnowledgeInboxBody
+from dmw.api.knowledge_inbox import KnowledgeInboxBody, KnowledgeInboxEntryBody
 from dmw.api.routes.content.reviews.review_bodies import ReviewListEntryBody
 from dmw.content.public.reviews import ReviewRequestState
 from dmw.threads.public.viewer_waits import set_aside
@@ -106,12 +106,18 @@ class InboxEntryBody(_Body):
         description="The caller settled the Run whose step decides it: it doesn't count as "
         "waiting for them until that Run asks them again (module C's rule).",
     )
+    runs: list[str] = Field(
+        default_factory=list,
+        description="The Runs it belongs to: the one whose step decides it, then those it "
+        "was made in (module C's `WaitingWork`).",
+    )
 
     @classmethod
     def of(
         cls, entry: InboxEntry, project_id: ProjectId, *, settled: Collection[ThreadId] = ()
     ) -> Self:
         sent_back = entry.sent_back
+        work = review_work(entry)
         return cls(
             review=ReviewListEntryBody.of(entry.review, project_id),
             to_approve=entry.to_approve,
@@ -122,7 +128,8 @@ class InboxEntryBody(_Body):
                 if sent_back is not None
                 else None
             ),
-            set_aside=set_aside(review_work(entry), settled),
+            set_aside=set_aside(work, settled),
+            runs=[str(run) for run in work.runs],
         )
 
 
@@ -150,12 +157,23 @@ class InboxBody(_Body):
                 for entry in entries
             ]
 
+        def result(entry: KnowledgeInboxEntryBody, *, asks: bool) -> KnowledgeInboxEntryBody:
+            work = result_work(entry)
+            return entry.model_copy(
+                update={
+                    "set_aside": asks and set_aside(work, settled),
+                    "runs": [str(run) for run in work.runs],
+                }
+            )
+
         knowledge = persons.knowledge.model_copy(
             update={
                 "waiting_for_me": [
-                    entry.model_copy(update={"set_aside": set_aside(result_work(entry), settled)})
-                    for entry in persons.knowledge.waiting_for_me
-                ]
+                    result(entry, asks=True) for entry in persons.knowledge.waiting_for_me
+                ],
+                "my_proposals": [
+                    result(entry, asks=False) for entry in persons.knowledge.my_proposals
+                ],
             }
         )
         return cls(

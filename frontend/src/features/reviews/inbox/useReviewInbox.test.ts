@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Inbox } from "../../../api/content/reviewCollaborationApi";
 import { notifyChangeSetsChanged } from "../../changeSets/changeSetEvents";
-import { revalidateReviewInbox, useReviewInbox } from "./useReviewInbox";
+import { rereadReviewInbox, revalidateReviewInbox, useReviewInbox } from "./useReviewInbox";
 
 /** The one reader of a project's review inbox, for the sidebar and the badge alike (TR-B3-04, F108). Fictional data only. */
 
@@ -25,6 +25,7 @@ const inboxWith = (waiting: number): Inbox => ({
       recordedAt: "2026-10-29T01:00:00Z",
       newerPendingCount: 0,
       setAside: false,
+      runs: [],
     })),
     myProposals: [],
   },
@@ -107,4 +108,24 @@ it("reads once when a view asks again while the first read is on its way, and ag
   });
   revalidateReviewInbox("project");
   expect(getInbox).toHaveBeenCalledTimes(2);
+});
+
+// Spec: WEB-1 review round 2, F4: Settle all announces one placement change per Run; the inbox, a full read on the
+// server, is read again once for the whole burst, not once per Run.
+it("reads the inbox once for a burst of placement changes", async () => {
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      root.render(createElement(Shows, { name: "badge" }));
+      await Promise.resolve();
+    });
+    expect(getInbox).toHaveBeenCalledTimes(1);
+    for (let change = 0; change < 7; change += 1) rereadReviewInbox("project");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(getInbox).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

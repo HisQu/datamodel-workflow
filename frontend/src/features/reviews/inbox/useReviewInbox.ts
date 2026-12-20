@@ -54,9 +54,20 @@ function read(projectId: string): void {
   );
 }
 
-/** Read it again now, past a read already on its way: after the person's own change of what it serves (a settle). */
+/** How long a burst of changes waits to be read once: Settle all announces one placement change per Run. */
+const REREAD_AFTER_MILLISECONDS = 400;
+const rereads = new Map<string, number>();
+
+/** Read it again past a read already on its way, after what it serves changed (a settle): once per burst of changes. */
 export function rereadReviewInbox(projectId: string): void {
-  read(projectId);
+  window.clearTimeout(rereads.get(projectId));
+  rereads.set(
+    projectId,
+    window.setTimeout(() => {
+      rereads.delete(projectId);
+      read(projectId);
+    }, REREAD_AFTER_MILLISECONDS),
+  );
 }
 
 /** Read it again as a view shows it, unless a read is already on its way (the first one, say). */

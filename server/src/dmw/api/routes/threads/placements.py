@@ -111,6 +111,9 @@ MAXIMUM_SETTLED_AT_ONCE: Final = 200
 class SettleRunsBody(_Body):
     thread_ids: list[str] = Field(min_length=1, max_length=MAXIMUM_SETTLED_AT_ONCE)
     """Your Runs in the project to settle, each in turn, past any that is refused."""
+    may_end: bool = True
+    """You were told this Settle may end them. `false`: each is only settled, so a Run your
+    list did not yet show waiting for you is never ended unseen (review round 2, F2)."""
 
 
 class SettledRunBody(_Body):
@@ -121,14 +124,19 @@ class SettledRunBody(_Body):
 
 
 async def _settle(
-    caller: ThreadCaller, request: Request, project: ProjectId, thread_ids: Sequence[str]
+    caller: ThreadCaller,
+    request: Request,
+    project: ProjectId,
+    thread_ids: Sequence[str],
+    *,
+    may_end: bool,
 ) -> list[tuple[str, Settled | DmwError]]:
     """Module C's one Settle for each Run in turn, past any refused, with the caller's
     `settle_waiting` preference and, where it may end a Run, what waits for them
-    (`persons_inbox`, read once)."""
+    (`persons_inbox`, read once). `may_end`: the person was told this Settle may end them."""
     person = caller.principal.user_id
     preferences = await caller.accounts.preferences.read(caller.principal)
-    ends_waiting = preferences.settle_waiting is SettleWaiting.END
+    ends_waiting = may_end and preferences.settle_waiting is SettleWaiting.END
     waiting = (
         (await persons_inbox(application_resources(request), caller.principal, project)).waiting
         if ends_waiting
@@ -186,7 +194,9 @@ async def place_thread(
             details={"field": "event"},
         )
     if body.event is PlacementEvent.SETTLE:
-        ((_, settled),) = await _settle(caller, request, thread.project_id, [thread_id])
+        ((_, settled),) = await _settle(
+            caller, request, thread.project_id, [thread_id], may_end=True
+        )
         if isinstance(settled, DmwError):
             raise settled
         return ThreadPlacementBody.of(settled.placement).model_copy(
@@ -222,7 +232,9 @@ async def settle_runs(
         else SettledRunBody(
             thread_id=thread_id, outcome=done.outcome, problem=_problem(request, done.end_refusal)
         )
-        for thread_id, done in await _settle(caller, request, project, body.thread_ids)
+        for thread_id, done in await _settle(
+            caller, request, project, body.thread_ids, may_end=body.may_end
+        )
     ]
 
 

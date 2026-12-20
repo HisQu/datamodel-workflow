@@ -187,7 +187,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
   const waitingRuns = read?.runsWaitingForYou ?? NONE_WAITING;
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, order, waitingRuns);
   // Where a row's Settle says it ends the Run: the person's own Runs waiting for their input, as they chose (15 Dec).
-  // Module C's Settle decides it again when it settles (`settleRuns`).
+  // Module C's Settle decides again, and ends only what the person was told it may end (`settleRuns`' `mayEnd`).
   const ending = new Set(
     endsWaiting
       ? waitingForInput(
@@ -246,7 +246,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
     return run === undefined ? undefined : t("threads.list.placement.settleNotEnded", { title: run.title });
   };
   const dropOn = (target: DropTarget) => {
-    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
+    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target), ending);
     setDragged(null);
   };
   const dropZone = (section: DropSection) => ({
@@ -296,7 +296,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
             endsOnSettle={ending.has(summary.threadId)}
             shown={shown}
             onPlace={(event, until) => {
-              placements.place(summary.threadId, event, until);
+              placements.place(summary.threadId, event, until, ending.has(summary.threadId));
             }}
             drag={
               // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
@@ -315,7 +315,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
                             dropOn(pinRowTarget(sections, summary.threadId, upperHalf));
                           },
                           onMove: (direction: "up" | "down") => {
-                            placements.drop(planPinMove(sections, pins, summary.threadId, direction));
+                            placements.drop(planPinMove(sections, pins, summary.threadId, direction), ending);
                           },
                         }
                       : {}),
@@ -357,7 +357,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
         <SettleWaitingRuns
           runs={waitingForInput(sections.active, waitingRuns)}
           ends={endsWaiting}
-          settleAll={placements.settleAll}
+          settleAll={(threadIds) => placements.settleAll(threadIds, endsWaiting)}
         />
         <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />
         {waiting}

@@ -279,6 +279,7 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
       openCandidateCount: 0,
       sentBack: null,
       setAside: false,
+      runs: ["bo-review"],
     },
   ];
   // Module C says the Run the proposal was made in waits for Ada.
@@ -428,7 +429,8 @@ it("orders the Runs by the person's remembered choice and says which time each r
 // Spec: Johannes, 1 Dec 13:07 ("settle input threads and autoamtically have it just settled by rejecting without giving
 // areason") and 15 Dec ("can't i have some setting to autodecline them?"); the orchestrator, 15 Dec: by default Settle
 // ends a Run the person hosts that waits for their input, and says so; "keep it waiting" keeps today's Settle. Whether
-// it ends is module C's Settle's to decide (WEB-1, 20 Dec): the row only words it and asks for a Settle.
+// it ends is module C's Settle's to decide (WEB-1, 20 Dec): the row words it, and its Settle may end the Run only where
+// the row said so (review round 2, F2: never end a Run the person wasn't told would end).
 it.each(["end", "keep_waiting"] as const)(
   "settles a waiting Run as the person's preference says (%s)",
   (settleWaiting) => {
@@ -472,8 +474,8 @@ it.each(["end", "keep_waiting"] as const)(
       settle("quiet")?.click();
     });
     expect(place.mock.calls).toEqual([
-      ["asks", "settle", undefined],
-      ["quiet", "settle", undefined],
+      ["asks", "settle", undefined, ends],
+      ["quiet", "settle", undefined, false],
     ]);
   },
 );

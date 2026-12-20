@@ -93,8 +93,13 @@ function decodeSettledRun(body: unknown): SettledRun {
  * Settle the person's Runs, each in turn, past any refused: module C's one Settle, which also ends a Run that waits for
  * their input where their preference says so, and says per Run what it did (IM-THREADS, 1 Dec and 15 Dec).
  */
-export function settleRuns(projectId: string, threadIds: readonly string[]): Promise<readonly SettledRun[]> {
-  const body = { thread_ids: [...threadIds] } satisfies ApiSchema<"SettleRunsBody">;
+export function settleRuns(
+  projectId: string,
+  threadIds: readonly string[],
+  mayEnd: boolean,
+): Promise<readonly SettledRun[]> {
+  // `mayEnd`: the person was told this Settle may end them; module C still decides which it ends.
+  const body = { thread_ids: [...threadIds], may_end: mayEnd } satisfies ApiSchema<"SettleRunsBody">;
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/threads/settle`,

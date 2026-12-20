@@ -30,6 +30,8 @@ function review(
       reviewSubject: subject === null ? null : { threadId: subject, stepKey: "review" },
     },
     setAside,
+    // As module C serves them: the deciding Run, then the Runs it was made in.
+    runs: [...(subject === null ? [] : [subject]), ...origins.map((origin) => origin.split("#")[0])],
   } as unknown as InboxEntry;
 }
 
@@ -43,6 +45,7 @@ function result(source: string, setAside = false): KnowledgeInboxEntry {
     recordedAt: "2026-11-04T21:00:00Z",
     newerPendingCount: 0,
     setAside,
+    runs: [source.split("#")[0] ?? source],
   };
 }
 

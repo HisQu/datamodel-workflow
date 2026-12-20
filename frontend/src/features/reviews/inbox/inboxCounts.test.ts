@@ -8,6 +8,7 @@ function review(changeSetId: string, setAside: boolean): InboxEntry {
       changeSet: { changeSetId, title: `Fictional change ${changeSetId}`, state: "open", originThreadEntries: [] },
     },
     setAside,
+    runs: [],
   } as unknown as InboxEntry;
 }
 
@@ -21,6 +22,7 @@ function result(source: string, setAside: boolean): KnowledgeInboxEntry {
     recordedAt: "2026-11-04T21:00:00Z",
     newerPendingCount: 0,
     setAside,
+    runs: [],
   };
 }
 

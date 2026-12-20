@@ -12654,6 +12654,11 @@ export interface components {
              */
             requests: components["schemas"]["ReviewRequestBody"][];
             review: components["schemas"]["ReviewListEntryBody"];
+            /**
+             * Runs
+             * @description The Runs it belongs to: the one whose step decides it, then those it was made in (module C's `WaitingWork`).
+             */
+            runs?: string[];
             sent_back: components["schemas"]["SentBackBody"] | null;
             /**
              * Set Aside
@@ -13850,6 +13855,11 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /**
+             * Runs
+             * @description The Run it belongs to, the one that made it and whose step decides it.
+             */
+            runs?: string[];
             /**
              * Set Aside
              * @description The caller settled the Run that made it: it doesn't count as waiting for them until that Run asks them again (module C's rule).
@@ -19737,6 +19747,11 @@ export interface components {
         SettleOutcome: "settled" | "ended" | "end_refused" | "refused";
         /** SettleRunsBody */
         SettleRunsBody: {
+            /**
+             * May End
+             * @default true
+             */
+            may_end: boolean;
             /** Thread Ids */
             thread_ids: string[];
         };

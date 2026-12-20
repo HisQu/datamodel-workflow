@@ -31,19 +31,18 @@ class WaitingWork:
     made_in: tuple[ThreadId, ...] = ()
     """The Runs it was made in, beside the deciding one."""
 
+    @property
+    def runs(self) -> tuple[ThreadId, ...]:
+        """The Runs it belongs to: the deciding one first, then those it was made in."""
+        deciding = () if self.deciding_run is None else (self.deciding_run,)
+        return (*deciding, *self.made_in)
+
 
 def runs_waiting(work: Iterable[WaitingWork]) -> frozenset[ThreadId]:
     """The Runs that wait for the person: each item's deciding Run and the Runs it was made
     in (PRV-166). Each shows the person its `waited_on_status` and stays in their Active list (the
     orchestrator, 5 Nov 08:32 and 08:49: an item whose Run is listed is that Run's row)."""
-    return frozenset(
-        run
-        for item in work
-        for run in (
-            *((item.deciding_run,) if item.deciding_run is not None else ()),
-            *item.made_in,
-        )
-    )
+    return frozenset(run for item in work for run in item.runs)
 
 
 def set_aside(item: WaitingWork, settled: Collection[ThreadId]) -> bool:
