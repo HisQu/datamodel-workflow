@@ -80,14 +80,13 @@ class NreseServer:
         self,
         binary: Path,
         *,
-        expected_revision: str | None,
+        expected_revision: str,
         data_directory: Path,
         response_limit_bytes: int,
         idle_stop_seconds: float | None,
         start_deadline_seconds: float = 30,
     ) -> None:
-        """`expected_revision`: the OWL-RS commit the binary must be built from; `None` only
-        for a binary built without one (the gate's, from OWL-RS's image), never on a server.
+        """`expected_revision`: the OWL-RS commit the binary must be built from.
         `data_directory`: a directory of this server's own; NRESE locks it while it runs."""
         if os.name != "posix":
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "NRESE has no Windows build (G-19).")
@@ -170,10 +169,11 @@ class NreseServer:
             if await asyncio.to_thread(client.ready, 1.0):
                 break
             await asyncio.sleep(_READY_POLL_SECONDS)
-        build = await asyncio.to_thread(client.build_id, 5.0)
+        build = await asyncio.to_thread(client.build, 5.0)
         expected = self._expected_revision
-        if expected is not None and build.split()[-1:] != [expected]:
-            message = f"NRESE's build is {build!r}, not the pinned {expected}."
+        if build.build_revision != expected:
+            revision = build.build_revision or "no revision"
+            message = f"NRESE's build names {revision}, not the pinned {expected}."
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, message)
         self._root = root
 

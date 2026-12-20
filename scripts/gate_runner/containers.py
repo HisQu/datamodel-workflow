@@ -1,4 +1,3 @@
-# ruff: noqa: PLR0913, PLR0917
 """Owned database stacks and readiness checks."""
 
 from __future__ import annotations
@@ -16,6 +15,7 @@ import deployed_release
 import mongo_search
 from docker_command import START_SECONDS
 from mongo_search import SearchStackError
+from nrese_artefact import copied_binary
 
 from .common import (
     CPU_LIMIT,
@@ -39,7 +39,6 @@ if TYPE_CHECKING:
     from .runs import GateRun
 
 EXCHANGE_SERVICES: Final = ("qlever", "nrese")
-NRESE_BINARY_IN_IMAGE: Final = "/usr/local/bin/nrese-server"
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,11 +118,11 @@ def wait_until(label: str, ready: Callable[[], bool]) -> None:
 
 
 def http_ok(url: str, token: str = "") -> bool:
-    request = urllib.request.Request(  # noqa: S310 - gate builds loopback URLs
+    request = urllib.request.Request(
         url, headers={"Authorization": f"Bearer {token}"} if token else {}
     )
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=5) as response:
             return bool(response.status == 200)
     except (OSError, urllib.error.URLError):
         return False
@@ -140,7 +139,7 @@ def test_against_databases(
     rerun: list[str],
     with_exchange: bool,
     profile: mongo_search.Profile,
-    expect_failures: bool = False,  # noqa: PT028 - a gate step whose name starts with test_
+    expect_failures: bool = False,
 ) -> str:
     """Start the run's databases on the lane's `profile`, run the server tests against them
     while watching them (watch.py), rerun the failed ones once (`rerun`: the same pytest without
@@ -198,7 +197,7 @@ def test_against_databases(
                 watch.stop()
                 if watch.death is not None:
                     message = f"the databases died as the server tests ended: {watch.death}"
-                    raise GateError(message)  # noqa: TRY301 - the handler below names it
+                    raise GateError(message)
                 return output
         except GateError as error:
             if (reason := watch.death) is not None:
@@ -215,7 +214,7 @@ def test_against_databases(
     finally:
         watch.stop()
         phases.containers = watch.summary()
-        print(f"\nRemoving the resources labelled {gate_run.run_id}.", flush=True)  # noqa: T201
+        print(f"\nRemoving the resources labelled {gate_run.run_id}.", flush=True)
         with phases.phase("cleanup"):
             cleanup_errors = remove_run(docker, gate_run.run_id)
         if cleanup_errors:
@@ -258,20 +257,11 @@ def nrese_binary(
     docker: str, image: str, gate_run: GateRun, snapshot: Path, environment: Mapping[str, str]
 ) -> Path:
     """NRESE's binary copied out of the image the stack runs, for the test that runs it as the
-    server's child (tests/data/nrese/test_nrese_child_binary.py). The container made for the
-    copy never starts; it carries the run's labels, so a run's cleanup finds it if the copy
-    is cut short. Docker runs with the stack's own `environment`."""
+    server's child (tests/data/nrese/test_nrese_child_binary.py), by the one copy step
+    (nrese_artefact.copied_binary) with the run's labels, so a run's cleanup finds what a cut
+    copy left. Docker runs with the stack's own `environment`."""
     target = snapshot / ".local" / "nrese-server"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    labels = [f"--label={key}={value}" for key, value in gate_run.labels.items()]
-    created = docker_lines(docker, "create", *labels, image, env=environment)[-1].strip()
-    try:
-        docker_lines(
-            docker, "cp", f"{created}:{NRESE_BINARY_IN_IMAGE}", str(target), env=environment
-        )
-    finally:
-        docker_lines(docker, "rm", "--volumes", created, env=environment)  # its image's volume too
-    return target
+    return copied_binary(docker, image, target, labels=gate_run.labels, environment=environment)
 
 
 def start_databases(
@@ -294,7 +284,7 @@ def start_databases(
     readiness: list[tuple[str, Callable[[], bool]]] = []
     if with_exchange:
         services = ", ".join(EXCHANGE_SERVICES)
-        print(f"\nStarting {services} ({gate_run.exchange_project}).", flush=True)  # noqa: T201
+        print(f"\nStarting {services} ({gate_run.exchange_project}).", flush=True)
         up = [*compose, "up", "--detach", *EXCHANGE_SERVICES]
         docker_lines(*up, seconds=START_SECONDS, cwd=snapshot, env=compose_environment)
         qlever_url, nrese_url = (
@@ -329,7 +319,7 @@ def start_databases(
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }
     stack = gate_run.search_stack
-    print(f"\nStarting {stack.mongo} and {stack.mongot} (MongoDB Search).", flush=True)  # noqa: T201
+    print(f"\nStarting {stack.mongo} and {stack.mongot} (MongoDB Search).", flush=True)
     try:
         environment["DMW_TEST_MONGO_URL"] = mongo_search.start_disposable(
             docker, stack, gate_run.labels, profile, snapshot

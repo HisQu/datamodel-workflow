@@ -36,11 +36,12 @@ PINNED: Final = "0123456789abcdef0123456789abcdef01234567"
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="NRESE runs on POSIX only (G-19)")
 
 
-def _binary(tmp_path: Path, build_id: str) -> Path:
-    """An executable that runs the stand-in with this test's Python, as a build `build_id`."""
+def _binary(tmp_path: Path, revision: str) -> Path:
+    """An executable that runs the stand-in with this test's Python, as a build of `revision`
+    (empty: a build given none)."""
     binary = tmp_path / "nrese-server"
     binary.write_text(
-        f'#!/bin/sh\nexport FAKE_BUILD_ID="{build_id}"\nexec "{sys.executable}" "{FAKE}"\n'
+        f'#!/bin/sh\nexport FAKE_BUILD_REVISION="{revision}"\nexec "{sys.executable}" "{FAKE}"\n'
     )
     binary.chmod(0o755)
     return binary
@@ -48,7 +49,7 @@ def _binary(tmp_path: Path, build_id: str) -> Path:
 
 @pytest.fixture
 def fake_binary(tmp_path: Path) -> Path:
-    return _binary(tmp_path, f"nrese-server fake nrese:draft-check/2 {PINNED}")
+    return _binary(tmp_path, PINNED)
 
 
 def _server(binary: Path, tmp_path: Path, idle_stop_seconds: float | None = None) -> NreseServer:
@@ -117,24 +118,21 @@ async def test_the_child_sees_none_of_the_servers_environment(
     assert isinstance(names, list)
     assert "DMW_FICTIONAL_SECRET" not in names
     # What NRESE gets, and what the stand-in's own script, shell and Python (locale) add.
-    allowed = {"PATH", "NO_COLOR", "PWD", "FAKE_BUILD_ID", "SHLVL", "_", "LC_CTYPE"}
+    allowed = {"PATH", "NO_COLOR", "PWD", "FAKE_BUILD_REVISION", "SHLVL", "_", "LC_CTYPE"}
     assert {name for name in names if not name.startswith("NRESE_")} <= allowed
 
 
 @pytest.mark.parametrize(
-    "build_id",
-    [
-        "nrese-server fake nrese:draft-check/2 ffffffffffffffffffffffffffffffffffffffff",
-        "nrese-server fake nrese:draft-check/2",
-    ],
+    "revision",
+    ["ffffffffffffffffffffffffffffffffffffffff", ""],
     ids=["another revision", "no revision"],
 )
 @pytest.mark.asyncio
 async def test_a_build_other_than_the_pinned_one_is_never_used(
-    tmp_path: Path, build_id: str
+    tmp_path: Path, revision: str
 ) -> None:
     """ADR-0049, version skew: the start fails, and no process of the child is left."""
-    server = _server(_binary(tmp_path, build_id), tmp_path)
+    server = _server(_binary(tmp_path, revision), tmp_path)
     try:
         with pytest.raises(DmwError) as refused:
             async with server.client():

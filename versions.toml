@@ -35,7 +35,7 @@ huggingface_hub = "0.36.0"
 # builds OWL-RS at this commit; the justfile reads it and derives the local image tag from it.
 [[built_image]]
 name = "nrese"
-commit = "a06bdda473f8619c9b2e2ee7beb2447754c1199a"
+commit = "f635a6cec6d45d3af55b4a124b21a1da71f563d5"
 
 # Each [[tool]] carries its Linux x86_64 release for the fleet hosts (scripts/fleet/README.md).
 # Each sha256 is copied from the release's own checksum file, named in `checksum_source`.

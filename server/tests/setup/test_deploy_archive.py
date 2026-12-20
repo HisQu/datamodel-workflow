@@ -1,7 +1,9 @@
-"""Deploy archives work in fresh worktrees, without a pre-existing .local folder."""
+"""Deploy archives work in fresh worktrees, without a pre-existing .local folder, and carry NRESE's
+build of the pin where the commit's server image installs it (ADR-0049 decision 4)."""
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import json
 import subprocess
@@ -9,8 +11,10 @@ import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import pytest
+
 if TYPE_CHECKING:
-    import pytest
+    from types import ModuleType
 
 SCRIPTS: Final = Path(__file__).resolve().parents[3] / "scripts"
 
@@ -64,6 +68,7 @@ def test_deploy_archive_creates_its_missing_output_folder(
         checkout,
         {
             "README.md": "Fictional DMW\n",
+            "server/Dockerfile": "FROM fictional\n",
             "server/src/dmw/kernel/configuration_defaults.toml": (
                 f'[threads.server_keys]\ngta_requirement = "{requirement}"\n'
             ),
@@ -91,3 +96,86 @@ def test_deploy_archive_creates_its_missing_output_folder(
         build = archive.extractfile("dmw/server/build.json")
         assert build is not None
         assert json.loads(build.read()) == {"commit": commit}
+
+
+PIN: Final = "f" * 40
+
+
+def _nrese_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, str]:
+    """deploy_archive over a fictional commit whose server image installs NRESE at `PIN`, with
+    the artefacts kept under tmp_path; the module and the commit."""
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    deploy = importlib.import_module("deploy_archive")
+    gta = tmp_path / "gta"
+    gta_commit = committed(gta, {"gta.txt": "Fictional GTA\n"})
+    requirement = f"gta @ git+ssh://git@example.invalid/gta.git@{gta_commit}"
+    checkout = tmp_path / "dmw"
+    versions = (
+        'python = "3.13"\nimage = []\ntool = []\naction = []\n'
+        f'[[built_image]]\nname = "nrese"\ncommit = "{PIN}"\n'
+    )
+    commit = committed(
+        checkout,
+        {
+            "server/Dockerfile": "RUN if [ -d /context/nrese ]; then true; fi\n",
+            "versions.toml": versions,
+            "server/src/dmw/kernel/configuration_defaults.toml": (
+                f'[threads.server_keys]\ngta_requirement = "{requirement}"\n'
+            ),
+        },
+    )
+    monkeypatch.setattr(deploy, "REPOSITORY_ROOT", checkout)
+    monkeypatch.setattr(deploy, "mirrored", lambda _commit: gta)
+    monkeypatch.setattr(deploy, "ARTEFACTS", tmp_path / "artefacts")
+    return deploy, commit
+
+
+def _built(folder: Path, pin: str, binary: bytes = b"fictional NRESE") -> None:
+    """A complete fictional artefact of `pin`, as `just nrese-artefact` keeps it."""
+    folder.mkdir(parents=True)
+    digest = hashlib.sha256(binary).hexdigest()
+    (folder / "nrese-server").write_bytes(binary)
+    (folder / "nrese-server.sha256").write_text(f"{digest}  nrese-server\n")
+    (folder / "LICENSE-MIT").write_text("Fictional MIT\n")
+    (folder / "LICENSE-APACHE").write_text("Fictional Apache\n")
+    (folder / "build.json").write_text(f'{{"commit": "{pin}", "sha256": "{digest}"}}')
+
+
+def test_an_archive_carries_the_pins_nrese_build_with_a_runnable_binary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    deploy, commit = _nrese_commit(tmp_path, monkeypatch)
+    _built(tmp_path / "artefacts" / PIN, PIN)
+
+    assert deploy.main([commit]) == 0
+
+    with tarfile.open(tmp_path / "dmw" / ".local" / f"dmw-{commit[:12]}.tar.gz") as archive:
+        binary = archive.getmember("dmw/server/nrese/nrese-server")
+        assert binary.mode & 0o111 == 0o111  # executable where the image's build runs it
+        names = set(archive.getnames())
+    assert {
+        f"dmw/server/nrese/{name}"
+        for name in ("nrese-server.sha256", "LICENSE-MIT", "LICENSE-APACHE", "build.json")
+    } <= names
+
+
+@pytest.mark.parametrize(
+    "kept",
+    ["none", "another pin", "a changed binary"],
+)
+def test_an_archive_without_the_pins_nrese_build_is_refused_naming_the_recipe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], kept: str
+) -> None:
+    """An operator reads which recipe builds what is missing, and no archive is written."""
+    deploy, commit = _nrese_commit(tmp_path, monkeypatch)
+    folder = tmp_path / "artefacts" / PIN
+    if kept == "another pin":
+        _built(folder, "0" * 40)
+    if kept == "a changed binary":
+        _built(folder, PIN)
+        (folder / "nrese-server").write_bytes(b"something else")
+
+    assert deploy.main([commit]) == 1
+
+    assert "just nrese-artefact" in capsys.readouterr().err
+    assert not list((tmp_path / "dmw" / ".local").glob("*.tar.gz*"))

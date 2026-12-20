@@ -29,7 +29,7 @@ pytestmark = [
 ]
 
 
-def _server(tmp_path: Path, expected_revision: str | None) -> NreseServer:
+def _server(tmp_path: Path, expected_revision: str) -> NreseServer:
     assert BINARY is not None
     data = tmp_path / "nrese-data"
     data.mkdir(parents=True)
@@ -43,7 +43,8 @@ def _server(tmp_path: Path, expected_revision: str | None) -> NreseServer:
 
 
 async def test_the_pinned_nrese_runs_as_a_child_and_leaves_nothing(tmp_path: Path) -> None:
-    server = _server(tmp_path, expected_revision=None)
+    """The lane's binary is built with the pin's revision (`just nrese-build`), so R3 takes it."""
+    server = _server(tmp_path, expected_revision=_pinned_nrese_commit())
     try:
         async with server.client() as client:
             repository = "dmw-child-test"
@@ -73,28 +74,16 @@ def _pinned_nrese_commit() -> str:
     return commit
 
 
-async def test_a_pinned_server_takes_this_binary_exactly_when_it_names_the_pin(
+async def test_a_server_pinned_to_another_revision_never_uses_this_binary(
     tmp_path: Path,
 ) -> None:
-    """R3 on the real binary. OWL-RS's image builds without NRESE_BUILD_REVISION, so the
-    exchange lane's binary names no revision and is refused; a binary built with the pin (the
-    fleet's, and the server image's under R2) is taken."""
-    unchecked = _server(tmp_path, expected_revision=None)
+    """R3 on the real binary: a build that names another revision than the pin is refused."""
+    server = _server(tmp_path, expected_revision="f" * 40)
     try:
-        async with unchecked.client() as client:
-            build = await asyncio.to_thread(client.build_id, 10.0)
-    finally:
-        await unchecked.stop()
-    pinned = _pinned_nrese_commit()
-    server = _server(tmp_path / "pinned", expected_revision=pinned)
-    try:
-        if build.split()[-1] == pinned:
+        with pytest.raises(DmwError) as refused:
             async with server.client():
                 pass
-        else:
-            with pytest.raises(DmwError) as refused:
-                async with server.client():
-                    pass
-            assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+        assert refused.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+        assert server.process_id is None
     finally:
         await server.stop()

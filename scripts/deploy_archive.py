@@ -1,10 +1,16 @@
-"""The deploy archive: a DMW commit with the pinned GTA its server image installs.
+"""The deploy archive: a DMW commit with the pinned GTA and NRESE its server image installs.
 
 `git archive` of the commit under `dmw/`, and the GTA that commit pins under `dmw/server/gta/`,
 where server/Dockerfile installs it, with the requirement it is in `.dmw-requirement`
 (dmw.threads.server_keys.installed_gta). The deploy host needs no GitHub access: the GTA commit
 comes from this PC's mirror, fetched if missing, as the gate's fleet jobs get it
 (gate_runner/gta_input.py). Nothing of GTA is committed to DMW.
+
+NRESE's build of the pin the commit's versions.toml names goes under `dmw/server/nrese/`, from
+`.local/nrese-artefacts/<pin>/` (`just nrese-artefact`), when the commit's server image installs
+it (its server/Dockerfile reads `NRESE_CONTEXT`; an older commit's image installs none, so its
+archive, a rollback's, carries none). Without the build, or with one of another pin or a changed
+binary, the archive is refused and the message names that recipe.
 
 It also names its commit in `dmw/server/build.json`, which the server image carries to the help
 menu (dmw.api.routes.server_build, F160): the deployed server says which commit it runs."""
@@ -23,6 +29,8 @@ from typing import TYPE_CHECKING, Final
 from gate_runner.common import GateError, tool
 from gate_runner.gta_input import mirrored
 from local_setup import REPOSITORY_ROOT
+from nrese_artefact import ARTEFACTS, BINARY, PARTS, verified
+from pinned_versions import parse
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -31,6 +39,10 @@ if TYPE_CHECKING:
 PREFIX: Final = "dmw/"
 GTA_FOLDER: Final = "server/gta/"
 """In the server image's build context; ignored by git."""
+NRESE_FOLDER: Final = "server/nrese/"
+"""NRESE's build in the server image's build context; ignored by git."""
+NRESE_CONTEXT: Final = "/context/nrese"
+"""What a server/Dockerfile that installs NRESE's build reads."""
 SERVER_DEFAULTS: Final = "server/src/dmw/kernel/configuration_defaults.toml"
 """Where a commit pins its server's GTA, as the image's build reads it."""
 REQUIREMENT_FILE: Final = ".dmw-requirement"
@@ -47,6 +59,7 @@ def gta_requirement(commit: str) -> str:
 
 def write_archive(commit: str, output: Path) -> None:
     requirement = gta_requirement(commit)
+    nrese = _nrese_entries(commit)  # refused before anything is written
     gta_commit = requirement.rsplit("@", 1)[1]
     parts = (
         (REPOSITORY_ROOT, commit, PREFIX),
@@ -60,14 +73,25 @@ def write_archive(commit: str, output: Path) -> None:
                 for member in members:
                     content = members.extractfile(member) if member.isfile() else None
                     archive.addfile(member, content)
-        for name, text in (
-            (GTA_FOLDER + REQUIREMENT_FILE, f"{requirement}\n"),
-            (BUILD_FILE, f"{json.dumps({'commit': commit})}\n"),  # noqa: TID251 - bare Python
+        for name, data in (
+            (GTA_FOLDER + REQUIREMENT_FILE, f"{requirement}\n".encode()),
+            (BUILD_FILE, f"{json.dumps({'commit': commit})}\n".encode()),  # noqa: TID251
+            *nrese,
         ):
-            recorded = text.encode()
             record = tarfile.TarInfo(PREFIX + name)
-            record.size, record.mode = len(recorded), 0o644
-            archive.addfile(record, io.BytesIO(recorded))
+            # This PC's files carry no exec bit: the archive gives NRESE's binary its own.
+            record.size, record.mode = len(data), 0o755 if name.endswith(BINARY) else 0o644
+            archive.addfile(record, io.BytesIO(data))
+
+
+def _nrese_entries(commit: str) -> list[tuple[str, bytes]]:
+    """The verified build of `commit`'s NRESE pin as archive entries; none where its server
+    image installs none."""
+    if NRESE_CONTEXT not in _git(REPOSITORY_ROOT, "show", f"{commit}:server/Dockerfile").decode():
+        return []
+    pins = parse(_git(REPOSITORY_ROOT, "show", f"{commit}:versions.toml").decode()).built_images
+    build = verified(ARTEFACTS / pins["nrese"], pins["nrese"])
+    return [(NRESE_FOLDER + part, (build / part).read_bytes()) for part in PARTS]
 
 
 def _git(repository: Path, *arguments: str) -> bytes:
