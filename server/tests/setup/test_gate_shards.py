@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 plan: ModuleType = importlib.import_module("gate_runner.plan")
+selecting: ModuleType = importlib.import_module("gate_runner.selection")
 OWN_CONTAINER_TESTS = plan.OWN_CONTAINER_TESTS
 
 
@@ -31,7 +32,7 @@ def test_every_shard_path_exists_and_each_test_runs_in_one_shard() -> None:
     assert len(paths) == sum(len(declared) for declared in plan.SHARDS.values())
     inner = {path for path in paths for outer in paths if Path(path).parent.is_relative_to(outer)}
     assert all((server / path).is_file() for path in inner)
-    assert {path: plan.shard_holding(path, plan.SHARDS) for path in paths} == paths
+    assert {path: selecting.shard_holding(path, plan.SHARDS) for path in paths} == paths
 
 
 # Spec: gate-speed (the orchestrator's brief, 1 Dec 2026): the shipped library installs once a
@@ -46,28 +47,34 @@ def test_every_module_of_the_shipped_library_runs_in_its_shard() -> None:
     )
 
     assert group
-    assert {test: plan.shard_holding(test, plan.SHARDS) for test in group} == dict.fromkeys(
+    assert {test: selecting.shard_holding(test, plan.SHARDS) for test in group} == dict.fromkeys(
         group, "library"
     )
 
 
-# Spec: the gate-tool-lanes brief (18 Nov 2026): a focused selection holding more test modules than
-# the lane was measured for (plan.FOCUSED_MODULES) runs as the merge gate's shards, each path in
-# the job of the shard holding it, others in the rest shard's; one within it stays one job. As in
-# the merge gate (gate-speed, 1 Dec 2026), the shipped library's modules inside a selected folder
-# run in the library shard's job alone, so it installs once.
+# Spec: the gate-tool-lanes brief (18 Nov 2026): a focused selection holding more test modules
+# than the lane was measured for (selection.FOCUSED_MODULES) runs as the merge gate's shards, each
+# path in the job of the shard holding it, others in the rest shard's; one within it stays one
+# job. As in the merge gate (gate-speed, 1 Dec 2026), the shipped library's modules inside a
+# selected folder run in the library shard's job alone, so it installs once; within the limit too
+# (#303). A selection named with --tests runs as a mirrored one does (#303: one was never split).
+@pytest.mark.parametrize("source", ["mirrored", "named"])
 @pytest.mark.parametrize("extra", [0, 1])
-def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) -> None:
+def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int, source: str) -> None:
     def modules(folder: str, count: int) -> set[str]:
         return {f"{folder}/test_{number}.py" for number in range(count)}
 
-    limit = plan.FOCUSED_MODULES
+    limit = selecting.FOCUSED_MODULES
     selection = ("tests/api", "tests/content", OWN_CONTAINER_TESTS[0], "tests/threads/a")
     tests = modules("tests/api", limit // 2) | modules("tests/threads/a", limit // 2 - 1)
     tests |= modules("tests/content", extra) | {OWN_CONTAINER_TESTS[0]}
     tests |= modules("tests/threads/b", limit) | {"tests/api/support.py"}
-    change = found(focused=selection, server_tests=frozenset(tests))
-    units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, change)[1:]
+    if source == "named":
+        request = plan.Request(tests=selection)
+        units = plan.units_for(request, FICTIONAL_COMMIT, found(server_tests=frozenset(tests)))
+    else:
+        change = found(focused=selection, server_tests=frozenset(tests))
+        units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, change)[1:]
 
     library: tuple[str, ...] = plan.SHARDS["library"]
     in_api = tuple(test for test in library if test.startswith("tests/api/"))
@@ -80,6 +87,32 @@ def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) ->
         ("focused-threads", {"server-tests"}, ("tests/threads/a",)),
         ("focused-library", {"server-tests"}, (*in_api, in_content)),
     ]
-    assert lanes(units) == (shards if extra else [("focused", {"server-tests"}, selection)])
+    apart = [("focused", {"server-tests"}, selection), shards[-1]]
+    assert lanes(units) == (shards if extra else apart)
     ignores = {unit.label: unit.ignores for unit in units if unit.ignores}
-    assert ignores == ({"server-api": in_api, "server-content": (in_content,)} if extra else {})
+    split = {"server-api": in_api, "server-content": (in_content,)}
+    assert ignores == (split if extra else {"focused": (*in_api, in_content)})
+
+
+# Spec (#303, 20 Dec 2026): the shipped library's modules never run in a focused job, whose ask
+# was measured without them: of 1,626 focused jobs, all 20 the fleet ended at their memory had
+# selected 12 to 14 of them. Named by module or by node id, they run in the library shard's job at
+# that shard's measured ask (plan.SHARD_ASKS) and its declared stack; the rest stays focused.
+def test_the_shipped_librarys_modules_run_apart_at_the_library_shards_ask(
+    fleet: ModuleType,
+) -> None:
+    library: tuple[str, ...] = plan.SHARDS["library"]
+    one, other = f"{library[0]}::test_x", library[1]
+    request = plan.Request(tests=("tests/accounts", one, other))
+
+    focused, apart = plan.units_for(request, FICTIONAL_COMMIT, found())
+
+    assert lanes((focused, apart)) == [
+        ("focused", {"server-tests"}, ("tests/accounts",)),
+        ("focused-library", {"server-tests"}, (one, other)),
+    ]
+    declared = 2  # the focused profile's mongod and mongot, 1 GB each
+    asks = (plan.LANES["focused"].ask.ram_gb, plan.SHARD_ASKS["library"].ram_gb)
+    assert [fleet.job(unit, Path("/c"))["requires"]["ram_gb"] for unit in (focused, apart)] == [
+        ask + declared for ask in asks
+    ]

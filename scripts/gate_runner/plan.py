@@ -17,7 +17,7 @@ import mongo_search
 
 from .common import EXCHANGE_TESTS, GateError
 from .phases import Scope
-from .selection import held_modules, nested, reaches, shard_holding
+from .selection import focused_parts, nested, reaches
 from .shards import OWN_CONTAINER_TESTS, SHARDS, WEB_PACKAGE_TESTS
 
 if TYPE_CHECKING:
@@ -221,15 +221,6 @@ SHARD_ASKS: Final[Mapping[str, Ask]] = {
 LONGEST_RUN: Final = max(
     ask.est_min for ask in (*SHARD_ASKS.values(), *(lane.ask for lane in LANES.values()))
 )
-
-
-# The most test modules a builder's focused lane runs as one job; a larger selection runs as the
-# merge gate's shards do. Measured in the focused lanes of 15 to 18 Nov 2026 (2 workers, 3 GB
-# ask): up to 246 modules a job's own peak stayed at 1.8 GB and its tests within 11 min, so the
-# ask holds 1.5 times the peak; 287 rose to 2.4 GB, and 291 to 412 to 3.0 to 4.0 GB of the 4 GB
-# limit in 23 to 39 min, two of them losing MongoDB for minutes (dmw-gate-focused-2912df2b-18fb4ecf
-# and -2cf46e46-f1354d34).
-FOCUSED_MODULES: Final = 250
 
 
 def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
@@ -447,8 +438,25 @@ def units_for(
         stages = {Stage.STATIC} if name == "static" else set(LANES[name].stages)
         return unit(name, stages, EXCHANGE_TESTS if name == "exchange" else ())
 
+    def selected(focused: Sequence[str]) -> list[GateUnit]:
+        """A selection's server tests, named or mirrored, by job (selection.focused_parts): the
+        focused lane's, or a shard's. A builder's split keeps `fail: continue` (fleet_set.py), so
+        one round names every shard's failures under one verdict: the orchestrator's exception,
+        18 Nov 2026."""
+        known = found.server_tests if found is not None else None
+        return [
+            unit(
+                "server" if shard else "focused",
+                {Stage.SERVER_TESTS},
+                paths,
+                shard=shard,
+                ignores=ignores,
+            )
+            for shard, paths, ignores in focused_parts(focused, known)
+        ]
+
     if request.tests or request.stages:
-        named = [unit("focused", {Stage.SERVER_TESTS}, request.tests)] if request.tests else []
+        named = selected(request.tests) if request.tests else []
         return (*named, *(stage_lane(name) for name in request.stages))
     if request.purpose is not None or found is None:
         # The shards run the database-free tests too: the static lane leaves them out.
@@ -479,25 +487,7 @@ def units_for(
     named_exchange = {"exchange"} if exchange_tests else set()
     at_tip = {str(tag) for tag in found.stages_at_tip} | named_exchange
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
-    focused = tuple(test for test in found.focused_tests if test not in exchange_tests)
-    if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
-        # As the merge gate's shards run: each selected path in the job of the shard holding it,
-        # and another shard's path inside a selected folder in that shard's job, not the folder's.
-        # A builder's split keeps `fail: continue` (fleet_set.py), so one round names every
-        # shard's failures under one verdict: the orchestrator's exception, 18 Nov 2026.
-        parts: dict[str, list[str]] = {}
-        for test in focused:
-            parts.setdefault(shard_holding(test, SHARDS), []).append(test)
-        for name, paths in list(parts.items()):
-            for inner in nested(name, paths, SHARDS):
-                if inner not in (moved := parts.setdefault(shard_holding(inner, SHARDS), [])):
-                    moved.append(inner)
-        units += [
-            unit("server", {Stage.SERVER_TESTS}, tuple(p), shard=s, ignores=nested(s, p, SHARDS))
-            for s, p in parts.items()
-        ]
-    elif focused:
-        units.append(unit("focused", {Stage.SERVER_TESTS}, focused))
+    units += selected([test for test in found.focused_tests if test not in exchange_tests])
     for tag, name in (("exchange", "exchange"), ("packaged-narrow", "packaged"), ("tray", "tray")):
         if tag in at_tip:
             units.append(stage_lane(name))
