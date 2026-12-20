@@ -24,10 +24,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections import deque
 import os
 import re
 import secrets
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Final, final
 

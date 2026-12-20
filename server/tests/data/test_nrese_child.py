@@ -13,7 +13,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -221,6 +220,6 @@ asyncio.run(main())
         assert process.stdout is not None
         pid = int(process.stdout.readline())
     finally:
-        process.send_signal(signal.SIGKILL)
+        process.kill()  # SIGKILL on POSIX: no stop of the parent runs
         process.wait(timeout=10)
     assert _gone(pid, seconds=10.0)
