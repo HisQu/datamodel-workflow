@@ -41,17 +41,24 @@ def test_the_build_of_its_pin_on_a_cpu_that_has_the_level_passes(tmp_path: Path)
     assert installed_nrese_problems(installed) == []
 
 
-def test_a_host_below_the_builds_cpu_level_is_told_it_cannot_run_nrese(tmp_path: Path) -> None:
-    installed = _installed(tmp_path, f'echo "{CPU_REFUSAL}" >&2; exit 1')
+@pytest.mark.parametrize(
+    ("script", "reason"),
+    [(f'echo "{CPU_REFUSAL}" >&2; exit 1', CPU_REFUSAL), ("kill -ILL $$", "nothing")],
+    ids=["NRESE refuses", "an illegal instruction before it can"],
+)
+def test_a_host_below_the_builds_cpu_level_is_told_it_cannot_run_nrese(
+    tmp_path: Path, script: str, reason: str
+) -> None:
+    installed = _installed(tmp_path, script)
 
     (problem,) = installed_nrese_problems(installed)
 
     # The operator learns which level is missing, that this host cannot run it, what to do,
-    # and NRESE's own reason.
+    # and NRESE's own reason, if it could give one.
     assert "this host's CPU lacks x86-64-v3" in problem
     assert "cannot run here" in problem
     assert "deploy on a host whose CPU has it" in problem
-    assert CPU_REFUSAL in problem
+    assert f"NRESE says: {reason}" in problem
 
 
 def test_a_binary_naming_another_revision_than_its_archived_pin_is_refused(
@@ -62,9 +69,10 @@ def test_a_binary_naming_another_revision_than_its_archived_pin_is_refused(
 
     (problem,) = installed_nrese_problems(installed)
 
-    # Both revisions are named, and the way out: pack the archive again.
+    # Both revisions are named, and the way out: build it again, then pack the archive again.
     assert other in problem
     assert f"not the pin it was archived for ({PIN})" in problem
+    assert "just nrese-artefact" in problem
     assert "just deploy-archive" in problem
 
 

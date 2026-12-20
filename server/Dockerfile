@@ -29,7 +29,8 @@ RUN --mount=type=bind,target=/context,rw \
 RUN --mount=type=bind,target=/context \
     mkdir /opt/nrese && if [ -d /context/nrese ]; then \
         cd /context/nrese && sha256sum --check --quiet nrese-server.sha256 \
-        && cp -p nrese-server nrese-server.sha256 build.json LICENSE-MIT LICENSE-APACHE /opt/nrese/; \
+        && install -m 0755 nrese-server /opt/nrese/ \
+        && install -m 0644 nrese-server.sha256 build.json LICENSE-MIT LICENSE-APACHE /opt/nrese/; \
     fi
 # The commit `just deploy-archive` names in build.json (F160), as it is, for the help menu
 # (dmw.api.server_build); an image built from a checkout has none and names no deploy.

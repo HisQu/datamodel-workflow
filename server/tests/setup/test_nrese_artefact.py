@@ -21,6 +21,7 @@ def test_it_keeps_the_pin_and_the_one_before_and_nothing_it_did_not_make(
     artefact = importlib.import_module("nrese_artefact")
     monkeypatch.setattr(artefact, "ARTEFACTS", tmp_path)
     (tmp_path / "kept by hand").mkdir()
+    (tmp_path / "made.json").write_text('["kept by hand"]')  # a record that names no pin
 
     for pin in PINS:
         (tmp_path / pin).mkdir()

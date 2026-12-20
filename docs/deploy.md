@@ -128,14 +128,15 @@ line says which commit runs and since when (F160); an image built from a clone n
 It also carries, in `server/nrese/`, NRESE's server binary built from the OWL-RS commit
 `versions.toml` pins, with its SHA-256, OWL-RS's two licence texts and `build.json` (ADR-0049
 decision 4). The server image installs it in `/opt/nrese` once its SHA-256 holds. `just
-nrese-artefact` builds it once per pin as a fleet job (about 6 minutes where the host lacks the
-image) and keeps it in `.local/nrese-artefacts/<pin>/`, beside the pin before it. Run it whenever
-the pin moves: without the pin's build, `just deploy-archive` refuses and says so. The binary is
-built for x86-64-v3 (AVX2); `just deploy-check` runs it in the built image and refuses a host
-whose CPU lacks that, in NRESE's own words.
+nrese-artefact` builds it once per pin as a fleet job (about 8 minutes where the host lacks the
+image) and keeps it on the PC that packs, in `~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/`,
+beside the pin before it. Run it whenever the pin moves: without the pin's build, `just
+deploy-archive` refuses and says so. The binary is built for x86-64-v3 (AVX2); `just
+deploy-check` runs it in the built image and refuses a host whose CPU lacks that, in NRESE's own
+words.
 
 ```sh
-just nrese-artefact                       # once per NRESE pin: .local/nrese-artefacts/<pin>/
+just nrese-artefact                       # once per NRESE pin, on the PC that packs
 just deploy-archive                       # writes .local/dmw-<commit>.tar.gz
 scp .local/dmw-<commit>.tar.gz you@server:
 ssh you@server 'tar xzf dmw-<commit>.tar.gz'   # unpacks into dmw/

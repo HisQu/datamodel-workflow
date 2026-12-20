@@ -1,3 +1,4 @@
+# ruff: noqa: PLR0913, PLR0917
 """Owned database stacks and readiness checks."""
 
 from __future__ import annotations
@@ -118,11 +119,11 @@ def wait_until(label: str, ready: Callable[[], bool]) -> None:
 
 
 def http_ok(url: str, token: str = "") -> bool:
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - gate builds loopback URLs
         url, headers={"Authorization": f"Bearer {token}"} if token else {}
     )
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
             return bool(response.status == 200)
     except (OSError, urllib.error.URLError):
         return False
@@ -139,7 +140,7 @@ def test_against_databases(
     rerun: list[str],
     with_exchange: bool,
     profile: mongo_search.Profile,
-    expect_failures: bool = False,
+    expect_failures: bool = False,  # noqa: PT028 - a gate step whose name starts with test_
 ) -> str:
     """Start the run's databases on the lane's `profile`, run the server tests against them
     while watching them (watch.py), rerun the failed ones once (`rerun`: the same pytest without
@@ -197,7 +198,7 @@ def test_against_databases(
                 watch.stop()
                 if watch.death is not None:
                     message = f"the databases died as the server tests ended: {watch.death}"
-                    raise GateError(message)
+                    raise GateError(message)  # noqa: TRY301 - the handler below names it
                 return output
         except GateError as error:
             if (reason := watch.death) is not None:
@@ -214,7 +215,7 @@ def test_against_databases(
     finally:
         watch.stop()
         phases.containers = watch.summary()
-        print(f"\nRemoving the resources labelled {gate_run.run_id}.", flush=True)
+        print(f"\nRemoving the resources labelled {gate_run.run_id}.", flush=True)  # noqa: T201
         with phases.phase("cleanup"):
             cleanup_errors = remove_run(docker, gate_run.run_id)
         if cleanup_errors:
@@ -284,7 +285,7 @@ def start_databases(
     readiness: list[tuple[str, Callable[[], bool]]] = []
     if with_exchange:
         services = ", ".join(EXCHANGE_SERVICES)
-        print(f"\nStarting {services} ({gate_run.exchange_project}).", flush=True)
+        print(f"\nStarting {services} ({gate_run.exchange_project}).", flush=True)  # noqa: T201
         up = [*compose, "up", "--detach", *EXCHANGE_SERVICES]
         docker_lines(*up, seconds=START_SECONDS, cwd=snapshot, env=compose_environment)
         qlever_url, nrese_url = (
@@ -319,7 +320,7 @@ def start_databases(
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }
     stack = gate_run.search_stack
-    print(f"\nStarting {stack.mongo} and {stack.mongot} (MongoDB Search).", flush=True)
+    print(f"\nStarting {stack.mongo} and {stack.mongot} (MongoDB Search).", flush=True)  # noqa: T201
     try:
         environment["DMW_TEST_MONGO_URL"] = mongo_search.start_disposable(
             docker, stack, gate_run.labels, profile, snapshot

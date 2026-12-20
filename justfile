@@ -50,8 +50,8 @@ huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
 # The OWL-RS commit NRESE is built from (Q-79), versions.toml's [[built_image]] nrese. The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 _nrese_commit := replace_regex(_versions, '(?ms)\A.*?^\[\[built_image\]\]\r?\nname = "nrese"\r?\ncommit = "([^"]*)".*\z', '$1')
 nrese_commit := if _nrese_commit =~ '^[0-9a-f]{40}$' { _nrese_commit } else { error("versions.toml pins no [[built_image]] nrese commit") }
-nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
 nrese_target_cpu := "x86-64-v3"
+nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1") + "-" + nrese_target_cpu
 nrese_source := "https://github.com/Krarilotus/OWL-RS.git"
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
@@ -124,7 +124,7 @@ down:
 deploy-archive commit="HEAD":
     {{script}} scripts/deploy_archive.py {{quote(commit)}}
 
-# Build NRESE's binary at versions.toml's pin as a fleet job (owned by FLEET_OWNER), from the image the exchange lane runs, once per pin: the binary, its SHA-256, OWL-RS's licences and build.json, kept in .local/nrese-artefacts/<pin>/ beside the pin before it. Run it whenever the pin moves.
+# Build NRESE's binary at versions.toml's pin as a fleet job (owned by FLEET_OWNER), from the image the exchange lane runs, once per pin: the binary, its SHA-256, OWL-RS's licences and build.json, kept on this PC in ~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/ beside the pin before it. Run it whenever the pin moves.
 nrese-artefact:
     {{script}} scripts/nrese_artefact.py submit
 

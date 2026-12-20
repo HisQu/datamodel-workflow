@@ -161,7 +161,7 @@ def test_an_archive_carries_the_pins_nrese_build_with_a_runnable_binary(
 
 @pytest.mark.parametrize(
     "kept",
-    ["none", "another pin", "a changed binary"],
+    ["none", "another pin", "a changed binary", "an unreadable record"],
 )
 def test_an_archive_without_the_pins_nrese_build_is_refused_naming_the_recipe(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], kept: str
@@ -174,6 +174,9 @@ def test_an_archive_without_the_pins_nrese_build_is_refused_naming_the_recipe(
     if kept == "a changed binary":
         _built(folder, PIN)
         (folder / "nrese-server").write_bytes(b"something else")
+    if kept == "an unreadable record":
+        _built(folder, PIN)
+        (folder / "build.json").write_text("{not json")
 
     assert deploy.main([commit]) == 1
 

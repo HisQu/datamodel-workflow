@@ -10,6 +10,7 @@ not the one archived."""
 
 from __future__ import annotations
 
+import signal
 import subprocess
 from pathlib import Path
 from typing import Final
@@ -50,16 +51,18 @@ def installed_nrese_problems(installed: Path = INSTALL_DIRECTORY) -> list[str]:
     except (OSError, subprocess.TimeoutExpired) as error:
         return [f"the image's NRESE does not run here ({type(error).__name__})"]
     said = (done.stderr or done.stdout).strip()
-    if done.returncode != 0 and _CPU_REFUSAL in said:
+    # NRESE's own refusal, or an illegal instruction before it could print one.
+    if done.returncode == -signal.SIGILL or (done.returncode != 0 and _CPU_REFUSAL in said):
         return [
             f"this host's CPU lacks {build.cpu}, which the image's NRESE is built for, so it "
-            f"cannot run here; deploy on a host whose CPU has it. NRESE says: {said}"
+            f"cannot run here; deploy on a host whose CPU has it. NRESE says: {said or 'nothing'}"
         ]
     if done.returncode != 0:
         return [f"the image's NRESE does not run here: {said}"]
     if done.stdout.split()[-1:] != [build.commit]:
         return [
             f"the image's NRESE names itself {done.stdout.strip()!r}, not the pin it was "
-            f"archived for ({build.commit}): pack the archive again (just deploy-archive)"
+            f"archived for ({build.commit}): build it again (just nrese-artefact), then pack the "
+            "archive again (just deploy-archive)"
         ]
     return []
