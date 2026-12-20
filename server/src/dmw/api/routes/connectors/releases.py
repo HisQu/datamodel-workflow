@@ -43,9 +43,21 @@ def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
         summary="The offered connector release's update manifest; 204 when nothing is newer",
     )
     async def latest_manifest(
-        request: Request, current: str | None = None, staged: str | None = None
+        request: Request,
+        current: str | None = None,
+        staged: str | None = None,
+        platform: str | None = None,
     ) -> Response:
         version = channel.current_version() if channel is not None else None
+        # A tray that names its platform (`<os>-<arch>`) and the offered release lacks it keeps
+        # its version; one that names none, from before 0.1.17, gets the offered release.
+        if (
+            channel is not None
+            and version is not None
+            and platform is not None
+            and not channel.has_update_for(version, platform)
+        ):
+            version = None
         # No release, or none newer than what the tray runs or has downloaded: "no update".
         if channel is None or version is None or nothing_newer(version, current, staged):
             return Response(status_code=204)
@@ -77,6 +89,21 @@ def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
             "downloads": channel.downloads(version, file_url_for(request)),
             "install_script": script_url if has_script else None,
         }
+
+    @router.get(
+        "/packages/{platform}",
+        summary="The newest offered release with the package the install script installs here",
+    )
+    async def package(platform: str) -> dict[str, str]:
+        # The install script asks once it knows its platform, so a release that lacks that
+        # platform's package installs the newest one that has it.
+        version = channel.newest_package_for(platform) if channel is not None else None
+        if version is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This server offers no DMW Connector package for that system.",
+            )
+        return {"version": version, "file": f"dmw-connector-{version}-{platform}.tar.gz"}
 
     @router.get(
         "/files/{version}/{name}",
