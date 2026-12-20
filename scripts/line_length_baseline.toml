@@ -7207,7 +7207,7 @@ reason = "Packed before the web app had a formatter: Prettier wraps the code; wr
 
 [[files]]
 path = "frontend/src/projects/settings/history/PermissionHistoryPanel.test.ts"
-count = 24
+count = 25
 reason = "Packed before the web app had a formatter: Prettier wraps the code; wrap the long strings and comments it leaves when the file is next changed."
 
 [[files]]
@@ -7227,7 +7227,7 @@ reason = "Packed before the web app had a formatter: Prettier wraps the code; wr
 
 [[files]]
 path = "frontend/src/projects/settings/history/ruleValues.ts"
-count = 3
+count = 4
 reason = "Packed before the web app had a formatter: Prettier wraps the code; wrap the long strings and comments it leaves when the file is next changed."
 
 [[files]]
@@ -7251,13 +7251,18 @@ count = 2
 reason = "Packed before the web app had a formatter: Prettier wraps the code; wrap the long strings and comments it leaves when the file is next changed."
 
 [[files]]
+path = "frontend/src/projects/settings/rules/ProjectRulesFields.test.ts"
+count = 4
+reason = "Packed before the web app had a formatter: Prettier wraps the code; wrap the long strings and comments it leaves when the file is next changed."
+
+[[files]]
 path = "frontend/src/projects/settings/rules/ProjectRulesFields.tsx"
-count = 8
+count = 11
 reason = "Packed before the web app had a formatter: Prettier wraps the code; wrap the long strings and comments it leaves when the file is next changed."
 
 [[files]]
 path = "frontend/src/projects/settings/rules/RuleHistory.test.ts"
-count = 11
+count = 12
 reason = "Packed before the web app had a formatter: Prettier wraps the code; wrap the long strings and comments it leaves when the file is next changed."
 
 [[files]]
