@@ -5,100 +5,36 @@
 // after a link the running form leaves live, sends no second request. LoginForm.test.ts covers the companion
 // continuation on a doubled session; this file adds the provider's own path and repeats none of it.
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { createMemoryRouter } from "react-router";
+import { beforeEach, expect, it } from "vitest";
 import i18n from "../../i18n";
-import SessionProvider from "../../session/SessionProvider";
 import { appPaths } from "../../shared/routing/appPaths";
-import ThemeProvider from "../../theme/ThemeProvider";
+import {
+  ACCOUNT,
+  STARTED,
+  answerSignIn,
+  json,
+  mountAuthPage,
+  problem,
+  settle,
+  signIns,
+  withAuthFetch,
+} from "./authFetchTestFixture";
 import LoginForm from "./LoginForm";
 
-const ACCOUNT = { id: "fictional-user", email: "ida@example.org", display_name: "Ida Fiktiv", account_role: "member" };
-const STARTED = {
-  session: {
-    user: ACCOUNT,
-    csrf_token: "fictional-csrf",
-    session_tag: "fictional-tag",
-    expires_at: "2026-12-31T10:00:00Z",
-    decisions: [],
-    lists_every_project: false,
-  },
-};
-const problem = (code: string, status: number) =>
-  new Response(
-    JSON.stringify({
-      type: `urn:dmw:error:${code}`,
-      title: code,
-      status,
-      detail: "",
-      instance: "/",
-      code,
-      request_id: "r",
-      details: {},
-    }),
-    { status, headers: { "Content-Type": "application/problem+json" } },
-  );
-const json = (body: object, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-
-/** The sign-ins sent, each answered when the test chooses. */
-let signIns: ((answer: Response) => void)[] = [];
-const fetchMock = vi.fn<typeof fetch>((input, init) => {
-  const address = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
-  const path = new URL(address, "http://localhost").pathname;
-  if (path === "/api/accounts/sessions" && init?.method === "POST")
-    return new Promise<Response>((resolve) => signIns.push(resolve));
-  if (path === "/api/accounts/sessions/current") return Promise.resolve(problem("authentication_required", 401));
-  if (path === "/api/accounts/first-administrator") return Promise.resolve(json({ setup_open: false }));
-  if (path === "/api/accounts/registration")
-    return Promise.resolve(json({ self_registration: "off", email_delivery: false }));
-  return Promise.resolve(problem("resource_not_found", 404));
-});
-
 let container: HTMLDivElement;
-let root: Root;
 let router: ReturnType<typeof createMemoryRouter>;
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
+withAuthFetch();
 beforeEach(async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  await i18n.changeLanguage("en");
-  vi.stubGlobal("fetch", fetchMock);
-  signIns = [];
-  router = createMemoryRouter(
+  ({ container, router } = await mountAuthPage(
     [
       { path: appPaths.login(), element: createElement(LoginForm) },
       { path: appPaths.forgotPassword(), element: createElement("p", null, "Fictional forgot page") },
       { path: appPaths.projects(), element: createElement("p", null, "Fictional projects page") },
     ],
-    { initialEntries: [{ pathname: appPaths.login(), state: { returnTo: appPaths.projects() } }] },
-  );
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-  await act(async () => {
-    // As App mounts them: the theme, the session, then the window's router.
-    root.render(
-      createElement(
-        ThemeProvider,
-        null,
-        createElement(SessionProvider, null, createElement(RouterProvider, { router })),
-      ),
-    );
-    await Promise.resolve();
-  });
-  await settle();
-});
-
-afterEach(() => {
-  act(() => {
-    root.unmount();
-  });
-  container.remove();
-  router.dispose();
-  fetchMock.mockClear();
-  vi.unstubAllGlobals();
+    { pathname: appPaths.login(), state: { returnTo: appPaths.projects() } },
+  ));
 });
 
 function field(selector: string): HTMLInputElement {
@@ -123,12 +59,6 @@ async function submit(password: string) {
     container.querySelector("form")?.requestSubmit();
     await Promise.resolve();
   });
-  await settle();
-}
-
-async function answerSignIn(index: number, answer: Response) {
-  signIns[index]?.(answer);
-  await settle();
   await settle();
 }
 
