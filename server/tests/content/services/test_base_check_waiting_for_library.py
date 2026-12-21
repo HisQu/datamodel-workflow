@@ -17,7 +17,7 @@ from dmw.content.public.project import CheckedGraph, CreateItem, OntologyModuleC
 from dmw.content.services.change_sets.check_runs import base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
-from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.ids import UserId
 from tests.content.process.test_project_libraries import (
     fictional_library,
     merged,
@@ -27,6 +27,8 @@ from tests.seeding.test_library_basis import older_core_turtle
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.kernel.ids import ChangeSetId
+    from dmw.kernel.refs import CollectionVersionRef
 
 
 @pytest.mark.asyncio
@@ -55,7 +57,10 @@ async def test_a_base_waiting_for_its_library_update_is_checked_without_its_proc
     ), "the fixture's base must wait for its library update"
 
     run = await base_check_run(
-        context, change_set_id=ChangeSetId.generate(), base=base, project_id=project
+        context,
+        change_set_id=await _change_set_on(content_module, base),
+        base=base,
+        project_id=project,
     )
 
     assert run.version == base
@@ -86,8 +91,19 @@ async def test_a_base_holding_an_older_core_itself_is_checked_without_its_proces
     assert not closure.waits_for_library_update(), "its own core, not a pinned library's"
 
     run = await base_check_run(
-        context, change_set_id=ChangeSetId.generate(), base=base, project_id=project
+        context,
+        change_set_id=await _change_set_on(content_module, base),
+        base=base,
+        project_id=project,
     )
 
     assert run.version == base
     assert run.process_report is None, "no process graph this server cannot check"
+
+
+async def _change_set_on(content: ContentModule, base: CollectionVersionRef) -> ChangeSetId:
+    """A change set the base run is stored on: the check store keeps runs of open ones only."""
+    record = await content.change_sets.open_change_set(
+        collection_id=base.collection_id, title="Fictional.", actor=UserId.generate()
+    )
+    return record.change_set_id
