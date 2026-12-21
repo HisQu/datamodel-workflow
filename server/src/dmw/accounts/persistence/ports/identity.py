@@ -45,6 +45,14 @@ class AccountInsert(StrEnum):
     """The account was to be the first administrator, and there is one."""
 
 
+class OwnAccountRecords(Protocol):
+    """What a person changes in their own account, on the users collection."""
+
+    async def change_display_name(self, user_id: UserId, name: DisplayName) -> bool:
+        """Set the name and nothing else; false if there is no such account."""
+        ...
+
+
 class UserRecords(Protocol):
     async def insert(
         self, user: User, password_hash: PasswordHash | None, *, first_administrator: bool

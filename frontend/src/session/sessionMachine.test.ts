@@ -81,6 +81,32 @@ describe("session state machine", () => {
     expect(() => transitionSession(state, event)).toThrow(IllegalStateTransitionError);
   });
 
+  // Spec: #338 (F82, "Name: edit in place"): a rename changes the signed-in account's name and nothing else; its answer
+  // may come late, so in every other state, or for another account signed in meanwhile, it changes nothing.
+  it("renames only the signed-in account, and only its name", () => {
+    const renamed = transitionSession(SIGNED_IN, {
+      type: "accountRenamed",
+      userId: SESSION.account.userId,
+      displayName: "Erika Umbenannt",
+    });
+    expect(renamed).toEqual({
+      status: "signedIn",
+      session: { ...SESSION, account: { ...SESSION.account, displayName: "Erika Umbenannt" } },
+    });
+    const otherAccount = { type: "accountRenamed", userId: "fictional-other-account", displayName: "X" } as const;
+    expect(transitionSession(SIGNED_IN, otherAccount)).toBe(SIGNED_IN);
+  });
+
+  it.each([
+    ["checking", INITIAL_SESSION_STATE],
+    ["signed out", { status: "signedOut" }],
+    ["expired", { status: "expired" }],
+    ["check failed", { status: "checkFailed", error: { kind: "serverUnreachable" } }],
+  ] as const)("ignores a rename's late answer while %s", (_case, state) => {
+    const event = { type: "accountRenamed", userId: SESSION.account.userId, displayName: "Erika Umbenannt" } as const;
+    expect(transitionSession(state, event)).toBe(state);
+  });
+
   it("opens the app, sends a CSRF token and permits actions only when signed in", () => {
     expect(sessionAllowsAppAccess(SIGNED_IN)).toBe(true);
     expect(csrfTokenOf(SIGNED_IN)).toBe("fictional-csrf-token");
