@@ -267,3 +267,35 @@ it("refuses a tick past 200 references, keeps the picks and drops the reason onc
   });
   expect([alert(), held().length]).toEqual([null, 198]);
 });
+
+// Spec: IM-DOCUMENTS, 16 Nov ("the navigation keeps its proportions while a search runs"), with W-15 S-1 (one corpus
+// version) and the review of 21 Dec, finding 1: the first tick narrows the search to its corpus version; while that
+// search loads, the other corpus's rows keep their place and their corpus name, and can't be ticked.
+it("keeps the rows of the wider search in place but out of reach while the first tick narrows it", async () => {
+  const OTHERS = { ...DOCUMENTS, corpusId: "others", name: "Fictional others" };
+  const other = { ...partHit("x", 1), corpusVersion: { collectionId: "others", commit: COMMIT } };
+  vi.mocked(listCorpora).mockResolvedValue([DOCUMENTS, { ...OTHERS, latestVersion: other.corpusVersion }]);
+  const answer = { corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, cleared: false };
+  const page = { ...answer, total: 2, nextOffset: null, index: "ready" as const, hits: [partHit("a", 1), other] };
+  let narrowed: (found: typeof page) => void = () => undefined;
+  vi.mocked(searchCorpora)
+    .mockResolvedValueOnce(page)
+    .mockReturnValueOnce(new Promise((resolve) => (narrowed = resolve)));
+  // Mounted anew, so Documents reads both corpora.
+  await act(async () => {
+    root.render(createElement("div"));
+    await Promise.resolve();
+  });
+  await mount([]);
+  await searchParts();
+  await tick(0);
+  const otherRow = () => boxes()[1]?.closest("li");
+  expect([boxes().length, otherRow()?.closest("[inert]") != null]).toEqual([2, true]);
+  expect(otherRow()?.textContent).toContain("Fictional others");
+  expect(held().map((entry) => entry.document.documentId)).toEqual(["a"]);
+  await act(async () => {
+    narrowed({ ...page, total: 1, hits: [partHit("a", 1)] });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect([boxes().length, boxes()[0]?.closest("[inert]") != null, boxes()[0]?.checked]).toEqual([1, false, true]);
+});

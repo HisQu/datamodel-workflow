@@ -144,6 +144,36 @@
       "as": "administrator",
       "locale": "de-DE",
       "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"exact": true, "place": "Start", "role": "button"},
+        {"click": true, "nth": 0, "selector": "li input[type=checkbox]", "wait": 300},
+        {"exact": true, "place": "Start", "role": "button"},
+        {"wait": 3000},
+        {"exact": true, "place": "Start", "role": "button", "shot": "first-tick-600-en"}
+      ],
+      "as": "administrator",
+      "height": 600,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 4000},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 3000},
+        {"full": true, "shot": "sidebar-first-query-en", "wait": 300},
+        {"fill": "Gerlach", "label": "Search text or key", "wait": 3000},
+        {"dump": true, "full": true, "shot": "sidebar-second-query-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
     }
   ]
 }
