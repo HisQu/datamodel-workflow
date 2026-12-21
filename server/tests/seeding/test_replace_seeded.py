@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final, cast, override
 
 import pytest
 
@@ -327,15 +327,17 @@ def test_canonical_match_returns_none_for_same_rdf_with_different_formatting(
 
 
 @pytest.mark.parametrize(
-    "pins_made_by",
+    ("pins_made_by", "raced"),
     [
-        LOADER_CS,
+        (LOADER_CS, False),
         # a followed import merged as the installation: no seed load made the pins (#321)
-        CURATOR_CS,
+        (CURATOR_CS, False),
+        # a person's merge between the loader's two reads: their file is no import base
+        (CURATOR_CS, True),
     ],
 )
 def test_pin_drafts_refreshes_a_stale_hash_whenever_the_loader_made_the_draft(
-    pins_made_by: str,
+    pins_made_by: str, *, raced: bool
 ) -> None:
     artifacts = SEED_ONTOLOGY / "items" / "artifacts"
     raw_pins = read_item_file(
@@ -402,6 +404,16 @@ def test_pin_drafts_refreshes_a_stale_hash_whenever_the_loader_made_the_draft(
         def merge(self, change_set_id: str, reviewed_head: str, reason: str, **_: object) -> None:
             pass
 
+        @override
+        def item_origins(
+            self, project_id: str, item_id: str, version: str
+        ) -> list[ItemVersionOrigin]:
+            origins = super().item_origins(project_id, item_id, version)
+            if not raced or item_id != PROCESS_DRAFT:
+                return origins
+            loaders = f"{item_id}@{git_blob_id(b'# the loader version\n')}"
+            return [origins[0].model_copy(update={"reference": loaders})]
+
     api = cast(
         "DmwApiClient",
         _PinApi(
@@ -412,6 +424,9 @@ def test_pin_drafts_refreshes_a_stale_hash_whenever_the_loader_made_the_draft(
     report = pin_drafts(api, PROJECT, read_process_seed(SEED_ONTOLOGY))
 
     assert report is not None
+    if raced:
+        assert (report.recorded, proposed_edits) == ((), []), "the person's file keeps no hash"
+        return
     assert report.recorded == (PROCESS_DRAFT,)
     assert report.edited == ()
     assert len(proposed_edits) == 1
