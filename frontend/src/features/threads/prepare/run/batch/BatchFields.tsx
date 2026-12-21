@@ -95,7 +95,7 @@ export default function BatchFields({
         </OptionLabel>
       )}
       {"problem" in plan ? <p className={FORM_HELP_TEXT_CLASS}>{t(`batches.start.problem.${plan.problem}`)}</p> : null}
-      {/* A batch runs whole documents or each unit of them, never the picked parts alone: said, not done silently (P-B). */}
+      {/* A batch runs whole documents or each unit of them, never the picked parts alone: said, not silent (P-B). */}
       {pickedParts && form.documents === "chosen" ? (
         <p className={FORM_HELP_TEXT_CLASS}>
           {form.unitType === null

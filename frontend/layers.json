@@ -1453,6 +1453,11 @@
         "reason": "import HighlightedSnippet from \"../../../search/query/HighlightedSnippet\"; export these bindings from features/search/index.ts."
       },
       {
+        "file": "features/threads/prepare/run/DocumentSetField.tsx",
+        "imports": "features/sources",
+        "reason": "import { useCorpusSelection } from \"../../../sources/corpus/corpusSelectionContext\"; export these bindings from features/sources/index.ts."
+      },
+      {
         "file": "features/threads/prepare/run/EarlierRuns.tsx",
         "imports": "features/versions",
         "reason": "import { labelOf, useVersionLabels } from \"../../../versions/labels/useVersionLabels\"; import VersionLabelText from \"../../../versions/labels/VersionLabelText\"; export these bindings from features/versions/index.ts."

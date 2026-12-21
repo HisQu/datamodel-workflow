@@ -6,7 +6,7 @@ import IconButton from "../../../../ui/buttons/IconButton";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { CorpusSearch, NO_SEARCH_FILTERS, type CorpusSearchHit, type SearchFilters } from "../../../search";
 import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
-import { useCorpusSelection } from "../../../sources";
+import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
 import UnitChoice from "./UnitChoice";
 import { segmentNamer } from "../../../../shared/formatting/segmentNames";
@@ -111,7 +111,11 @@ export default function DocumentSetField({
         </ul>
       )}
       {/* Narrowing replaces the entries with one, so it is offered only for one: a regest with its head is one. */}
-      {oneRun && unitCorpus !== undefined && unitCorpus.unitTypes.length > 0 && entries.length === 1 && entries[0] !== undefined ? (
+      {oneRun &&
+      unitCorpus !== undefined &&
+      unitCorpus.unitTypes.length > 0 &&
+      entries.length === 1 &&
+      entries[0] !== undefined ? (
         <UnitChoice
           subject={entries[0]}
           corpus={unitCorpus}

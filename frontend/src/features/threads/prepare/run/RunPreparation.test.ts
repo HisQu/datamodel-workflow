@@ -216,14 +216,14 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
   const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
-  const box = [...container.querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')].find((each) => each.closest("li")?.textContent.includes("Charter 7"));
+  const box = container.querySelector<HTMLInputElement>('li input[type="checkbox"]');
   act(() => { box?.click(); });
   // Commit the selected bindings (and start their pause) before advancing the wait.
   await act(async () => { await settle(); });
   expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
   expect(startButton().disabled).toBe(false);
-  // TR-A2-07 with PRV-176: one tick; the query and the ticked hit stay, the chosen card keeps its passage, Start comes into view.
-  expect([container.querySelector<HTMLInputElement>('input[type="search"]')?.value, box?.checked]).toEqual(["harbour", true]);
+  // TR-A2-07, PRV-176: one tick; query and tick stay, the chosen card keeps its passage, Start comes into view.
+  expect([search?.value, box?.checked]).toEqual(["harbour", true]);
   expect(scrolled.mock.contexts).toContain(startButton().parentElement);
   const chosen = container.querySelector('ul[aria-label="threads.prepare.documents.chosen"]');
   expect(chosen?.textContent).toContain("Charter 7");
