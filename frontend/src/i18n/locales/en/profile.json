@@ -61,6 +61,12 @@
     "memories": "My memories",
     "preferences": "Personal preferences"
   },
+  "password": {
+    "change": "Change password",
+    "current": "Current password",
+    "effects": "You are signed out everywhere else, and your PCs can no longer run steps until you connect them again on the Connect this PC page.",
+    "wrongCurrent": "The current password is not correct."
+  },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your DMW Connector's permission profile, and when a Run asks you. See",
   "reasoningLevel": "Reasoning effort: {{agent}}",
   "rename": "Rename",
