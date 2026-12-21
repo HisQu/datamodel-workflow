@@ -50,10 +50,12 @@ export default function ItemDataModel({ item }: { item: ItemVersion }) {
   // It opens on the first kind of term the graph declares; a shapes graph's shapes, and a graph without terms, say
   // where their text is.
   const declared = ONTOLOGY_ENTITY_TYPES.find((type) => model.entitiesByType[type].length > 1);
+  // The tab reads the tree's rows, the notices the served terms: a graph declaring only the root has a term, no row.
+  const none = state.status === "loaded" && state.value.terms.length === 0;
   const note =
     item.kind === "shapes"
-      ? t(declared === undefined ? "ontologyViewer.shapesWithoutTerms" : "ontologyViewer.shapesUnderTurtle")
-      : declared === undefined
+      ? t(none ? "ontologyViewer.shapesWithoutTerms" : "ontologyViewer.shapesUnderTurtle")
+      : none
         ? t("ontologyViewer.noTermsInGraph")
         : null;
   const viewer = (

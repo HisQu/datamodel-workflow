@@ -103,13 +103,13 @@ interface ViewerProps {
 
 /**
  * One component per viewer module B names (#287): the item page renders the named one and chooses none. A name with no
- * component here fails the type check. Without a project, a viewer that reads the project shows the stored text.
+ * component here fails the type check. A viewer that cannot show its version says why (`CannotShow`).
  */
 const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
   stored_text: StoredText,
   // A prompt or a skill reads as the text it is written in; its stored definition on request.
   markdown: ({ item }) =>
-    item.markdown === null || item.markdown === "" ? (
+    item.markdown === null || item.markdown.trim() === "" ? (
       <CannotShow why="noMarkdown" item={item} />
     ) : (
       <>

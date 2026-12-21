@@ -101,19 +101,24 @@ const NOTES = [
   { graph: "a shapes graph with terms", kind: "shapes", terms: ["Noon"], note: "ontologyViewer.shapesUnderTurtle" },
   { graph: "a shapes graph without terms", kind: "shapes", terms: [], note: "ontologyViewer.shapesWithoutTerms" },
   { graph: "a module without terms", kind: "ontology_module", terms: [], note: "ontologyViewer.noTermsInGraph" },
+  { graph: "a module declaring only the root", kind: "ontology_module", terms: ["owl:Thing"], note: null },
 ] as const;
 
 it.each(NOTES)("opens $graph where it has terms, and says what it must", async ({ kind, terms, note }) => {
   vi.mocked(listItemTerms).mockResolvedValue({
     reference: REFERENCE,
-    terms: terms.map((name) => ({ ...card(name), kind: "individual" })),
+    terms: terms.map((name) =>
+      name === "owl:Thing"
+        ? { ...card("Thing"), iri: "http://www.w3.org/2002/07/owl#Thing" }
+        : { ...card(name), kind: "individual" },
+    ),
     namespaces: [],
   });
   await shown({ ...item, kind });
   await vi.waitFor(() => {
     expect(container.textContent).not.toContain(i18n.t("ontologyViewer.loading"));
   });
-  for (const name of terms) expect(container.textContent).toContain(name);
+  for (const name of terms.filter((each) => each !== "owl:Thing")) expect(container.textContent).toContain(name);
   const notes = NOTES.flatMap((each) => (each.note === null ? [] : [i18n.t(each.note)]));
   expect(notes.filter((text) => container.textContent.includes(text))).toEqual(note === null ? [] : [i18n.t(note)]);
 });
