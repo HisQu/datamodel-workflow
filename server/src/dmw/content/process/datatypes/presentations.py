@@ -76,7 +76,8 @@ class ResolvedPresentation:
     presentation: Presentation
     via: PresentationVia
     tied: tuple[str, ...]
-    """The ancestors with a view that tied, when the base's view or a preference settled it."""
+    """The ancestors with a view that tied, ordered by IRI, when the base's view or a preference
+    settled it; empty without a tie."""
 
 
 @dataclass(frozen=True, slots=True)

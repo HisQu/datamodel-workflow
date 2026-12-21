@@ -51,8 +51,8 @@ class LineageClass:
 
 @dataclass(frozen=True, slots=True)
 class TypeLineage:
-    """A data type's ancestry in one pinned closure (ADR-0032 D8): what the web app's
-    presentation fallback and the type contract read take from the type model."""
+    """A data type's ancestry in one pinned closure (ADR-0032 D8): what module B's choice of a
+    view (`presentations.py`) and the type contract read take from the type model."""
 
     type: str
     base: BaseType | None

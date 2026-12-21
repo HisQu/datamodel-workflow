@@ -10,6 +10,7 @@ from dmw.content.process.datatypes.presentations import (
     TypePresentation,
     type_presentation,
 )
+from dmw.content.process.declarations.input_types import route_pick
 
 __all__ = [
     "EditView",
@@ -18,5 +19,6 @@ __all__ = [
     "PresentationVia",
     "ResolvedPresentation",
     "TypePresentation",
+    "route_pick",
     "type_presentation",
 ]

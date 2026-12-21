@@ -19,6 +19,7 @@ const plan = (input: Record<string, unknown>) => ({
       accepts: [],
       required: true,
       default: null,
+      presentations: [],
       ...input,
     },
   ],
@@ -53,6 +54,13 @@ describe("a planned input an earlier step filled", () => {
   });
 });
 
+// Spec: ADR-0032 Amendment 3: module B names every input's views; an answer that names none comes from another
+// release of the server, so it is a contract error, which offers a reload, never "no view".
+it("refuses a planned input without the views module B names for it", () => {
+  const { presentations: _dropped, ...older } = plan({ value_source: "missing", value: null }).inputs[0] ?? {};
+  expect(() => readStepPlan({ ...plan({}), inputs: [older] })).toThrow(JsonContractError);
+});
+
 // Spec: #230 (the orchestrator's brief of 25 Nov): what a tool parameter declares reaches every field that gives it a
 // value, a start's and a step's alike, from the one body module B answers with.
 describe("a planned input's declared values", () => {
@@ -77,6 +85,7 @@ describe("a planned input's declared values", () => {
           value: null,
           destination: "select.pool",
           constraints,
+          presentations: [],
         },
       ],
       steps: [],

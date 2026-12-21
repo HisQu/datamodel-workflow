@@ -259,7 +259,7 @@ function readLlmRequirements(object: JsonObject): LlmRequirements {
         throw new JsonContractError("Expected a requirement to have equals or at_least.");
       return { capability, equals };
     }),
-    routePick: readResolvedView(object["route_pick"], PICK_VIEWS),
+    routePick: readResolvedView(object, "route_pick", PICK_VIEWS),
   };
 }
 
@@ -299,10 +299,7 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
     takesAnnotationSet:
       object["takes_annotation_set"] === undefined ? false : readBoolean(object, "takes_annotation_set"),
-    presentations:
-      object["presentations"] === undefined
-        ? []
-        : readArray(object["presentations"], "type presentations", readTypePresentation),
+    presentations: readArray(object["presentations"], "type presentations", readTypePresentation),
     itemKinds:
       object["item_kinds"] === undefined
         ? []

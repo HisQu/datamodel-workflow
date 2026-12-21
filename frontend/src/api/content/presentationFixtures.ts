@@ -41,7 +41,8 @@ export const LLM_ROUTE_PICK: ResolvedView<PickView> = {
   tied: [],
 };
 
-/** DMW's own views of the core types tests use, as module B serves each for its own class. */
+/** DMW's own views of the core types tests use, as module B serves each for its own class
+ * (test_presentations.py states each row). */
 export const CORE_PRESENTATIONS: readonly TypePresentation[] = [
   served(literalType("boolean"), { edit: "checkbox" }),
   served(literalType("decimal"), { edit: "number" }),

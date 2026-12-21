@@ -301,6 +301,7 @@ to_merge = [
   { path = "frontend/src/features/items/ItemPage.tsx", finding = "ARCH-2", what = "the item page picks its body by item kind" },
   { path = "frontend/src/features/processAuthoring/artifacts/artifactTables.ts", finding = "ARCH-2", what = "editorOf picks an artifact's view by schema; stays until those schemas have classes (a process-ontology release)" },
   { path = "frontend/src/features/knowledgeData/abox/aboxViewProfile.ts", finding = "ARCH-2", what = "a result's view profile, with its own fallback to the project's current view (#297)" },
+  { path = "server/src/dmw/api/content_reads.py", finding = "ARCH-2", what = "bound_view: which view a result's release binds, chosen in the api layer, not in B (#297)" },
 ]
 
 [[concerns]]

@@ -18,7 +18,7 @@ from dmw.content.public.presentations import (
     PresentationVia,
     ResolvedPresentation,
     TypePresentation,
-    type_presentation,
+    route_pick,
 )
 from dmw.content.public.process import (
     ROUTE_TYPE,
@@ -35,7 +35,6 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WorkflowInputDeclaration,
-    core_types,
     translated_label,
 )
 from dmw.content.public.project import ProjectItemKind
@@ -282,11 +281,10 @@ class LlmRequirementsBody(Body):
 
     @classmethod
     def of(cls, llm_requirements: LlmRequirements) -> Self:
-        route = type_presentation(core_types().lineage(ROUTE_TYPE))
         return cls(
             route_type=ROUTE_TYPE,
             requirements=list(llm_requirements.requirements),
-            route_pick=PickViewBody.of(route.pick),
+            route_pick=PickViewBody.of(route_pick()),
         )
 
 

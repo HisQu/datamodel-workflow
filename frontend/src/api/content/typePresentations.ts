@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readArray, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import type { DataTypeRef } from "./workflowsApi";
 
 /**
@@ -33,11 +33,16 @@ export const PICK_VIEWS = enumMembers<PickView>({ library: true, llm_route: true
 const INSPECT_VIEWS = enumMembers<InspectView>({ thread_binding: true, item: true });
 const VIA = enumMembers<PresentationVia>({ own: true, ancestor: true, base: true });
 
+/** `object[member]`: a view module B resolved, or `null` where it resolved none. Absent is a contract error, so an
+ * answer from a server that serves no views offers a reload instead of reading as "no view". */
 export function readResolvedView<View extends string>(
-  value: unknown,
+  object: JsonObject,
+  member: string,
   views: readonly View[],
 ): ResolvedView<View> | null {
-  if (value === null || value === undefined) return null;
+  if (!(member in object)) throw new JsonContractError(`Expected "${member}" to be a resolved view or null.`);
+  const value = object[member];
+  if (value === null) return null;
   const resolved = readObject(value, "resolved view");
   return {
     view: readOneOf(resolved, "view", views),
@@ -51,9 +56,9 @@ export function readTypePresentation(value: unknown): TypePresentation {
   const presentation = readObject(value, "type presentation");
   return {
     type: readString(presentation, "type"),
-    edit: readResolvedView(presentation["edit"], EDIT_VIEWS),
-    pick: readResolvedView(presentation["pick"], PICK_VIEWS),
-    inspect: readResolvedView(presentation["inspect"], INSPECT_VIEWS),
+    edit: readResolvedView(presentation, "edit", EDIT_VIEWS),
+    pick: readResolvedView(presentation, "pick", PICK_VIEWS),
+    inspect: readResolvedView(presentation, "inspect", INSPECT_VIEWS),
   };
 }
 

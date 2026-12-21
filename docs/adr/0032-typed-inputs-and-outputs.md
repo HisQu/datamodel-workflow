@@ -155,10 +155,12 @@ Option A.
   - The order is: the type's own view, else the most specific ancestor with a view, else its
     base's view. Module B gives each input's types with their lineage from the same pinned
     closure the input is fitted in (`TypeModel.lineage`: each class with every class it
-    extends). Module B owns the choice and the registry (`datatypes/presentations.py`) and
+    extends). The web app owns the views and the choice (`features/workflows/presentation/`);
+    it walks no subclass chain of its own.
+    *Amended by [Amendment 3](#amendment-3-21-dec-module-b-owns-d8s-choice) (awaiting his
+    acceptance): module B owns the choice and the registry (`datatypes/presentations.py`) and
     serves each input's presentation; the web app owns the views and renders the one it is
-    named ([Amendment 3](#amendment-3-21-dec-module-b-owns-d8s-choice); before it, the web app
-    chose). Nothing walks a subclass chain of its own.
+    named.*
   - Views are registered by the class they were built for and by what they do: enter a value
     (`edit`), choose one (`pick`), show what fills an input (`inspect`).
   - Several nearest ancestors with a view, none extending another (multiple inheritance), take
@@ -211,7 +213,7 @@ Option A.
 | R | What | Owner | Here |
 |---|---|---|---|
 | R1 | Open classes over a few runtime bases, cardinality on the port, one fit rule | B | D1, D2, D6, D7 |
-| R2 | A type's view: its own, its nearest ancestor's, its base's; never widen an input | web app (views); B (lineage, choice; Amendment 3) | D8, built provisionally |
+| R2 | A type's view: its own, its nearest ancestor's, its base's; never widen an input | web app (views); B (lineage; the choice by Amendment 3, awaiting acceptance) | D8, built provisionally |
 | R3 | Forms from schemas, shapes and port declarations, composed from existing controls | B (descriptors); web app (controls) | later; needs a descriptor format |
 | R4 | Conversions and integrations as pinned typed tools, steps and Workflows, visible and recorded | B (definitions); C (runs); connector (item tools) | D7, D11; no silent coercion |
 | R5 | One bounded read of a type from the pinned closure | B; MCP as transport | D9, built provisionally |

@@ -20,9 +20,8 @@ from dmw.content.process.datatypes.presentations import (
 )
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
-from dmw.content.process.declarations.input_types import presentations_of
+from dmw.content.process.declarations.input_types import presentations_of, route_pick
 from dmw.content.process.declarations.model import InputDeclaration
-from dmw.content.process.declarations.step_declarations import ROUTE_TYPE
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 
@@ -129,7 +128,7 @@ def test_each_plain_value_gets_the_control_it_needs() -> None:
 
 def test_what_is_picked_where() -> None:
     types = core_types()
-    route = type_presentation(types.lineage(ROUTE_TYPE)).pick
+    route = route_pick()
     result = type_presentation(types.lineage(BaseType.RECORDED_RESULT.value)).pick
     label_list = type_presentation(types.lineage(DMWP.term("LabelList").value))
     assert route is not None
@@ -142,6 +141,23 @@ def test_what_is_picked_where() -> None:
     assert label_list.pick.via is PresentationVia.BASE
     assert label_list.inspect is not None
     assert label_list.inspect.via is PresentationVia.OWN
+
+
+def test_an_item_is_shown_as_an_item_and_a_document_as_its_thread_binding() -> None:
+    """The web app's tests feed these rows as module B serves them (`presentationFixtures.ts`)."""
+    types = core_types()
+    item = type_presentation(types.lineage(DMWP.term("ItemVersion").value))
+    document = type_presentation(types.lineage(DOCUMENT))
+    assert item.inspect is not None
+    assert (item.inspect.presentation.view, item.inspect.via) == (
+        InspectView.ITEM,
+        PresentationVia.OWN,
+    )
+    assert document.inspect is not None
+    assert (document.inspect.presentation.view, document.inspect.via) == (
+        InspectView.THREAD_BINDING,
+        PresentationVia.OWN,
+    )
 
 
 def test_an_input_says_how_each_accepted_type_is_shown_in_order() -> None:

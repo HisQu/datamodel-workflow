@@ -9,7 +9,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS
-from dmw.content.process.datatypes.presentations import TypePresentation, type_presentation
+from dmw.content.process.datatypes.presentations import (
+    ResolvedPresentation,
+    TypePresentation,
+    type_presentation,
+)
+from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.declarations.step_declarations import ROUTE_TYPE
 from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.item_terms import stored_kind_classes
 from dmw.content.process.value_kinds import ValueKind
@@ -32,6 +38,12 @@ def presentations_of(
     """How each accepted type's value is entered, chosen and shown, in the order of `accepts`
     (ADR-0032 D8): what the web app renders, by name."""
     return tuple(type_presentation(lineage) for lineage in lineages_of(declaration, types))
+
+
+def route_pick() -> ResolvedPresentation | None:
+    """How an agent step's LLM route is chosen (ADR-0032 D8, F106): the core's pick view of
+    `ROUTE_TYPE`, which the Thread's settings fill, not an input."""
+    return type_presentation(core_types().lineage(ROUTE_TYPE)).pick
 
 
 def held_item_kinds(
