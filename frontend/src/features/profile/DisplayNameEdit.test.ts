@@ -2,14 +2,15 @@
 // Spec: #338 (F82, "Name: edit in place"): the Account page renames one's own account where the name is shown. The
 // session then shows the name the server kept, not what was typed; a name the server refuses leaves the field open
 // with the reason, and the session as it was.
-import { act, createElement } from "react";
+import { act, createElement, useReducer } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { renameOwnAccount, type SignedInAccount } from "../../api/accountsApi";
+import { renameOwnAccount, type BrowserSession, type SignedInAccount } from "../../api/accountsApi";
 import type * as AccountsApi from "../../api/accountsApi";
 import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
 import { SessionContext, type SessionContextValue } from "../../session/sessionContext";
+import { transitionSession } from "../../session/sessionMachine";
 import DisplayNameEdit from "./DisplayNameEdit";
 
 vi.mock("../../api/accountsApi", async (importOriginal) => ({
@@ -23,16 +24,25 @@ const ACCOUNT: SignedInAccount = {
   displayName: "Erika Beispiel",
   accountRole: "member",
 };
-const accountRenamed = vi.fn<SessionContextValue["accountRenamed"]>();
 let container: HTMLDivElement;
 let root: Root;
 
+/** The Account page's row: the field shows the signed-in account, kept by the real session machine. */
+function SignedInRow() {
+  const signedIn = { status: "signedIn", session: { account: ACCOUNT } as BrowserSession } as const;
+  const [session, apply] = useReducer(transitionSession, signedIn);
+  const value = {
+    accountRenamed: (userId: string, displayName: string) => {
+      apply({ type: "accountRenamed", userId, displayName });
+    },
+  } as unknown as SessionContextValue;
+  const account = session.status === "signedIn" ? session.session.account : ACCOUNT;
+  return createElement(SessionContext.Provider, { value }, createElement(DisplayNameEdit, { account }));
+}
+
 async function renameTo(typed: string) {
-  const session = { accountRenamed } as unknown as SessionContextValue;
   await act(async () => {
-    root.render(
-      createElement(SessionContext.Provider, { value: session }, createElement(DisplayNameEdit, { account: ACCOUNT })),
-    );
+    root.render(createElement(SignedInRow));
     await Promise.resolve();
   });
   await act(async () => {
@@ -72,7 +82,6 @@ afterEach(async () => {
     root.unmount();
   });
   container.remove();
-  accountRenamed.mockReset();
   vi.mocked(renameOwnAccount).mockReset();
 });
 
@@ -82,8 +91,8 @@ it("renames the account and the session shows the name the server kept", async (
   await renameTo("  Erika Neu ");
 
   expect(renameOwnAccount).toHaveBeenCalledExactlyOnceWith("  Erika Neu ");
-  expect(accountRenamed).toHaveBeenCalledExactlyOnceWith(ACCOUNT.userId, "Erika Neu");
   expect(container.querySelector("input")).toBeNull();
+  expect(container.textContent).toBe("Erika NeuRename");
 });
 
 it("keeps the field open with the reason when the server refuses the name", async () => {
@@ -94,7 +103,13 @@ it("keeps the field open with the reason when the server refuses the name", asyn
 
   await renameTo("Erika Neu");
 
-  expect(accountRenamed).not.toHaveBeenCalled();
-  expect(container.querySelector("input")).not.toBeNull();
-  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(container.querySelector("input")?.value).toBe("Erika Neu");
+  const reason = container.querySelector('[role="alert"]')?.textContent;
+  expect(reason).toContain("One of the values does not meet the server's rules. Correct it and try again.");
+  expect(reason).toContain("Too long.");
+  await act(async () => {
+    button("Cancel").click();
+    await Promise.resolve();
+  });
+  expect(container.textContent).toBe("Erika BeispielRename");
 });

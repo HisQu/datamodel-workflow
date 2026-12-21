@@ -11,18 +11,17 @@ export default function DisplayNameEdit({ account }: { account: SignedInAccount 
   const { t } = useTranslation();
   const { accountRenamed } = useSession();
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="min-w-0 break-words">{account.displayName}</span>
-      <RenameInPlace
-        name={account.displayName}
-        label={t("profile.displayName")}
-        renameLabel={t("profile.rename")}
-        saveLabel={t("common.settings.save")}
-        save={async (typed) => {
-          const renamed = await renameOwnAccount(typed);
-          accountRenamed(renamed.userId, renamed.displayName);
-        }}
-      />
-    </div>
+    <RenameInPlace
+      name={account.displayName}
+      shown={<span className="min-w-0 break-words">{account.displayName}</span>}
+      label={t("profile.displayName")}
+      labelHidden
+      renameLabel={t("profile.rename")}
+      saveLabel={t("common.settings.save")}
+      save={async (typed) => {
+        const renamed = await renameOwnAccount(typed);
+        accountRenamed(renamed.userId, renamed.displayName);
+      }}
+    />
   );
 }

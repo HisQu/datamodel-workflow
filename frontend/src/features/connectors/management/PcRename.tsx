@@ -12,10 +12,7 @@ const MAXIMUM_NAME_LENGTH = 80;
  */
 export default function PcRename({ connector, onRenamed }: { connector: ListedConnector; onRenamed: () => void }) {
   const { t } = useTranslation();
-  const rename = async (given: string | null) => {
-    await renameConnector(connector.connectorId, given);
-    onRenamed();
-  };
+  const rename = (given: string | null) => renameConnector(connector.connectorId, given);
   return (
     <RenameInPlace
       name={connector.name}
@@ -23,6 +20,7 @@ export default function PcRename({ connector, onRenamed }: { connector: ListedCo
       renameLabel={t("connectors.list.rename")}
       saveLabel={t("connectors.list.saveName")}
       maxLength={MAXIMUM_NAME_LENGTH}
+      onKept={onRenamed}
       save={(typed) => rename(typed.trim() === "" ? null : typed.trim())}
       moreActions={(run, saving) =>
         connector.givenName === null ? null : (
