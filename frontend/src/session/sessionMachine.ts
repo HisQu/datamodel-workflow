@@ -14,6 +14,9 @@ import { defineStateMachine, type TransitionTable } from "../shared/state/stateM
  * `signingIn` is a sign-in this tab sent and the server has not answered: the only state a
  * started session is adopted from (#339). It holds no session, so the tab names none, and
  * `resume` is where a failed sign-in goes back to.
+ *
+ * Every new `checking` state is one session check: the provider starts exactly one for it, and
+ * drops its answer once the state has moved on.
  */
 export type SessionState =
   | { readonly status: "checking" }
@@ -71,7 +74,8 @@ const SESSION_TRANSITIONS: TransitionTable<SessionState, SessionEvent> = {
   },
   signingIn: {
     signedIn: (_state, event) => ({ status: "signedIn", session: event.session }),
-    signInFailed: (state) => state.resume,
+    // Back where it started; to the check as a new one, since the superseded check's answer was dropped.
+    signInFailed: (state) => (state.resume.status === "checking" ? { status: "checking" } : state.resume),
     // The superseded session check's answer, if it came before the check was dropped, changes nothing.
     sessionFound: keepState,
     noSessionFound: keepState,

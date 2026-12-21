@@ -3,15 +3,16 @@
 // with the account API's answers held until the test gives them. The browser's cookie is the session of the last
 // answered sign-in (the server sets it unconditionally, accounts.md Transports); the tab's session is the tag its
 // requests name. No sign-in may leave the two belonging to different people.
-import { act, createElement } from "react";
+import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { allowing } from "../api/access/decisionFixtures";
 import type { BrowserSession } from "../api/accountsApi";
-import { SESSION_TAG_HEADER, sessionHeadersForRequest } from "../api/http/sessionCredentials";
+import { reportEndedSession, SESSION_TAG_HEADER, sessionHeadersForRequest } from "../api/http/sessionCredentials";
 import { UiErrorException, type UiError } from "../errors/uiError";
 import SessionProvider from "./SessionProvider";
 import { useSession, type SessionContextValue } from "./sessionContext";
+import { onSignOut } from "./signOutCleanups";
 
 const sessionOf = (name: string): BrowserSession => ({
   account: { userId: `fictional-${name}`, email: `${name}@example.org`, displayName: name, accountRole: "member" },
@@ -67,14 +68,20 @@ vi.mock("../api/accountsApi", () => ({
   },
 }));
 
+const forgotten = vi.fn<(userId: string) => void>();
+onSignOut(forgotten);
+
 let root: Root;
 let current: SessionContextValue;
+/** The session states the provider rendered, in order. */
+let rendered: string[] = [];
 function Probe({ seen }: { seen: (value: SessionContextValue) => void }) {
   seen(useSession());
   return null;
 }
 const keep = (value: SessionContextValue) => {
   current = value;
+  rendered.push(value.session.status);
 };
 const tabTag = () => sessionHeadersForRequest("GET").find(([name]) => name === SESSION_TAG_HEADER)?.[1] ?? null;
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -89,17 +96,24 @@ function outcome(call: Promise<void>): { readonly error: () => UiError | "none" 
   return { error: () => seen };
 }
 
+async function mount(strict: boolean) {
+  root = createRoot(document.createElement("div"));
+  const provider = createElement(SessionProvider, null, createElement(Probe, { seen: keep }));
+  await act(async () => {
+    root.render(strict ? createElement(StrictMode, null, provider) : provider);
+    await Promise.resolve();
+  });
+}
+
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   server.checks = [];
   server.signIns = [];
   server.signOuts = [];
   server.cookie = null;
-  root = createRoot(document.createElement("div"));
-  await act(async () => {
-    root.render(createElement(SessionProvider, null, createElement(Probe, { seen: keep })));
-    await Promise.resolve();
-  });
+  rendered = [];
+  forgotten.mockReset();
+  await mount(false);
 });
 afterEach(() => {
   act(() => {
@@ -202,4 +216,72 @@ it("sends no sign-out while a sign-in runs", async () => {
   expect(signingOut.error()).toBe("other");
   expect(server.signOuts).toHaveLength(0);
   expect(current.session.status).toBe("signingIn");
+});
+
+/** Lets pending promise callbacks run, with no render in between when called inside one `act`. */
+async function callbacks() {
+  for (let step = 0; step < 6; step += 1) await Promise.resolve();
+}
+
+// Spec: #339 review B1: every new `checking` state is one session check. A sign-in during the check that fails before
+// any render goes back to a new check, which runs, so the tab never sits in `checking` with no check under way.
+it.each([
+  ["the check's answer first", true, false],
+  ["the failed sign-in first", false, false],
+  ["the check's answer first, under StrictMode", true, true],
+  ["the failed sign-in first, under StrictMode", false, true],
+])("checks again after a failed sign-in, %s, both before a render", async (_case, checkFirst, strict) => {
+  if (strict) {
+    act(() => {
+      root.unmount();
+    });
+    await mount(true);
+  }
+  const checksBefore = server.checks.length;
+  rendered = [];
+  let attempt = outcome(Promise.resolve());
+  await act(async () => {
+    attempt = outcome(current.signIn(credentials));
+    await callbacks();
+    if (checkFirst) server.checks.at(-1)?.give(ERIKA);
+    server.signIns[0]?.fail(new UiErrorException({ kind: "serverUnreachable" }));
+    await callbacks();
+  });
+  expect(rendered).not.toContain("signingIn");
+  expect(attempt.error()).toEqual({ kind: "serverUnreachable" });
+  expect(server.checks).toHaveLength(checksBefore + 1);
+  await checkAnswers(ERIKA);
+  expect(current.session).toEqual({ status: "signedIn", session: ERIKA });
+  expect(tabTag()).toBe(ERIKA.sessionTag);
+});
+
+it("starts no check when a signed-in session changes state", async () => {
+  await checkAnswers(ERIKA);
+  act(() => {
+    reportEndedSession();
+  });
+  expect(current.session.status).toBe("expired");
+  expect(server.checks).toHaveLength(1);
+});
+
+// Spec: #339 review B2: sign-out runs once at a time. Two overlapping calls send one sign-out and forget the account
+// once, and a sign-in after it keeps its new session: no late answer of the old session signs it out.
+it("runs one sign-out for two overlapping calls, and a sign-in after it keeps its session", async () => {
+  await checkAnswers(ERIKA);
+  const first = outcome(current.signOut());
+  const second = outcome(current.signOut());
+  await settle();
+  expect(server.signOuts).toHaveLength(1);
+  server.signOuts[0]?.give(undefined);
+  await settle();
+  expect([first.error(), second.error()]).toEqual(["none", "none"]);
+  expect(forgotten).toHaveBeenCalledExactlyOnceWith(ERIKA.account.userId);
+  const attempt = outcome(current.signIn(credentials));
+  await settle();
+  server.signIns[0]?.give(MAX);
+  await settle();
+  expect(attempt.error()).toBe("none");
+  expect(current.session).toEqual({ status: "signedIn", session: MAX });
+  expect(tabTag()).toBe(MAX.sessionTag);
+  expect(server.cookie).toBe(MAX.sessionTag);
 });

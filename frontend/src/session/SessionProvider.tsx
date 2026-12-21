@@ -37,6 +37,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     setSession(next);
   }, []);
 
+  // One session check per `checking` state (the contract at `SessionState`): keyed on the state, not its status, so a
+  // new `checking` that follows another before any render still starts its own check; in any other state it returns.
   useEffect(() => {
     if (session.status !== "checking") {
       return;
@@ -62,7 +64,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       controller.abort();
     };
-  }, [session.status, apply, handedOn]);
+  }, [session, apply, handedOn]);
 
   useEffect(() => {
     listenForEndedSession((reason) => {
@@ -78,8 +80,10 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
-  // A sign-out still waiting for its answer: a sign-in waits for it, so the old session's late
-  // answer can't sign the new session out.
+  // The sign-out under way, if any. It runs once at a time: a second call gets the same one (#339 review B2). A
+  // sign-in waits until all of it settled, its answer, cleanups and state change, so no late answer of the old
+  // session can sign the new session out.
+  const runningSignOut = useRef<Promise<void> | null>(null);
   const pendingSignOut = useRef<Promise<unknown>>(Promise.resolve());
 
   /**
@@ -104,23 +108,32 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
-  const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
-  const signOut = useCallback(async () => {
+  const endSession = useCallback(async () => {
     // Where the machine has no sign-out (no session held, or a sign-in running), nothing is sent: this throws first.
     transitionSession(current.current, { type: "signedOut" });
-    const ending = accountsApi.endCurrentSession();
-    pendingSignOut.current = ending.catch(() => undefined);
+    const signingOut = current.current.status === "signedIn" ? current.current.session.account.userId : null;
     try {
-      await ending;
+      await accountsApi.endCurrentSession();
     } catch (caught) {
       // The session ended while signing out (another request's refusal came first, and the HTTP
       // client dropped this answer): what signing out asks for is done, so the account is forgotten.
       if (!isAbortError(caught)) throw caught;
     }
     // What features kept in this browser for this account goes with it (W-06).
-    if (signedInUserId !== null) runSignOutCleanups(signedInUserId);
+    if (signingOut !== null) runSignOutCleanups(signingOut);
     apply({ type: "signedOut" });
-  }, [signedInUserId, apply]);
+  }, [apply]);
+
+  const signOut = useCallback((): Promise<void> => {
+    if (runningSignOut.current !== null) return runningSignOut.current;
+    const run = endSession();
+    runningSignOut.current = run;
+    const settled = () => {
+      runningSignOut.current = null;
+    };
+    pendingSignOut.current = run.then(settled, settled);
+    return run;
+  }, [endSession]);
 
   const retrySessionCheck = useCallback(() => {
     apply({ type: "retryRequested" });

@@ -161,9 +161,16 @@ describe("session state machine", () => {
     "a failed sign-in from $status goes back there",
     (from) => {
       const signingIn = transitionSession(from, { type: "signInStarted" });
-      expect(transitionSession(signingIn, { type: "signInFailed" })).toBe(from);
+      expect(transitionSession(signingIn, { type: "signInFailed" })).toEqual(from);
     },
   );
+
+  // Spec: every new `checking` state is one session check (the contract at SessionState, #339 review B1): a failed sign-in
+  // that superseded the check goes back to a new check, never to the one whose answer was dropped.
+  it("goes back to a new check after a failed sign-in that superseded the check", () => {
+    const signingIn = transitionSession(INITIAL_SESSION_STATE, { type: "signInStarted" });
+    expect(transitionSession(signingIn, { type: "signInFailed" })).not.toBe(INITIAL_SESSION_STATE);
+  });
 
   // Spec: #339: the refusal is named in one place, for exactly the states with no sign-in edge, and names only the
   // tab's own account.
