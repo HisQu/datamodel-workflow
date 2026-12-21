@@ -1,5 +1,5 @@
 {
-  "message": "Bitte bestätigen Sie Ihre E-Mail-Adresse. Danach prüft eine Administratorin oder ein Administrator Ihr Konto. Wir senden Ihnen die Entscheidung per E-Mail. Nach der Freigabe können Sie sich anmelden.",
+  "message": "Ihr Konto wartet auf eine bestätigte E-Mail-Adresse oder auf eine Freigabe. Melden Sie sich an, um zu sehen, worauf.",
   "title": "Ihr Konto ist noch nicht aktiv",
   "waitsFor": {
     "approval": "Eine Administratorin oder ein Administrator muss Ihr Konto noch freigeben. Danach können Sie sich anmelden.",

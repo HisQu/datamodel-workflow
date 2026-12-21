@@ -5,12 +5,14 @@ import { useNavigate, useSearchParams } from "react-router";
 import { confirmPasswordReset } from "../../api/accountsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { isProblemWithCode } from "../../errors/uiError";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
+import EmailLinkRequest from "./EmailLinkRequest";
 
 const RETURN_TO_SIGN_IN_AFTER_MILLISECONDS = 3000;
 
@@ -63,15 +65,27 @@ export default function ResetPasswordPage() {
     );
   }
 
-  return (
-    <AuthCardPage title={t("reset.title")}>
-      <form onSubmit={handleSubmit}>
-        {token === "" ? (
+  // A link that is missing or does not work sets no password: the page's way on is a new one (#335).
+  if (token === "" || (state.status === "failed" && isProblemWithCode(state.error, "email_link_invalid"))) {
+    return (
+      <AuthCardPage title={t("reset.title")}>
+        {state.status === "failed" ? (
+          <ErrorNotice error={state.error} className="mb-3" />
+        ) : (
           <StatusMessage tone="error" className="mb-3">
             {t("reset.noToken")}
           </StatusMessage>
-        ) : null}
-        <fieldset disabled={state.status === "submitting" || token === ""}>
+        )}
+        <EmailLinkRequest purpose="passwordReset" />
+        <BackToSignInLink />
+      </AuthCardPage>
+    );
+  }
+
+  return (
+    <AuthCardPage title={t("reset.title")}>
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={state.status === "submitting"}>
           <input
             type="password"
             aria-label={t("reset.newPassword")}

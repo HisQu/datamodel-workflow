@@ -1,6 +1,7 @@
 {
   "forEmail": "For {{email}}",
   "join": "You join {{groups}}",
+  "linkNotFound": "This invitation link does not work. Check that you opened the whole link, or ask whoever invited you for a new one.",
   "may": "You may:",
   "notPending": {
     "accepted": "This invitation was used already. Sign in instead.",
@@ -12,5 +13,6 @@
   "ready": "Your account is ready. Sign in.",
   "submit": "Create account",
   "title": "Accept an invitation",
-  "token": "Invitation token"
+  "token": "Invitation token",
+  "tokenNotFound": "No invitation has this token. Check that you copied all of it."
 }

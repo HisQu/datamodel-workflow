@@ -85,10 +85,11 @@ export default function LoginForm() {
         const error = toUiError(caught);
         if (error.kind === "problem" && isProblemWithCode(error, "account_pending")) {
           setPassword("");
-          // The page says what the account waits for, as the server said (F133); its way back to
-          // sign-in keeps where sign-in returns to (a join link's).
+          // The page says what the account waits for, as the server said (F133), and sends a new
+          // link to the address typed here (#335); its way back to sign-in keeps where sign-in
+          // returns to (a join link's).
           await navigate(appPaths.waitingApproval(), {
-            state: carryingReturnAfterSignIn({ waitsFor: error.problem.details["waits_for"] }, location.state),
+            state: carryingReturnAfterSignIn({ waitsFor: error.problem.details["waits_for"], email }, location.state),
           });
           return;
         }

@@ -90,9 +90,15 @@ export const ACCOUNT_WAITS = enumMembers<AccountWait>({
   approval: true,
 });
 
-/** Accept an invitation: creates the account (and its project membership), and says what it
- * waits for; `null`: it is active, its owner signs in. */
-export function acceptInvitation(acceptance: InvitationAcceptance): Promise<AccountWait | null> {
+/** An accepted invitation: the new account's address, and what it waits for; `null`: it is
+ * active, its owner signs in. */
+export interface AcceptedInvitation {
+  readonly email: string;
+  readonly waitsFor: AccountWait | null;
+}
+
+/** Accept an invitation: creates the account (and its project membership). */
+export function acceptInvitation(acceptance: InvitationAcceptance): Promise<AcceptedInvitation> {
   const body = {
     acceptance_token: acceptance.acceptanceToken,
     display_name: acceptance.displayName,
@@ -104,7 +110,10 @@ export function acceptInvitation(acceptance: InvitationAcceptance): Promise<Acco
     body: jsonBody(body),
     decodeResponse: (response) => {
       const accepted = readObject(response, "accepted invitation");
-      return accepted["waits_for"] === null ? null : readOneOf(accepted, "waits_for", ACCOUNT_WAITS);
+      return {
+        email: readString(readObject(accepted["user"], "accepted invitation's user"), "email"),
+        waitsFor: accepted["waits_for"] === null ? null : readOneOf(accepted, "waits_for", ACCOUNT_WAITS),
+      };
     },
   });
 }
@@ -163,7 +172,7 @@ export async function endCurrentSession(): Promise<void> {
 /** What the sign-in page offers (Q-36): self-registration, and whether the server sends mail. */
 export interface RegistrationStatus {
   readonly selfRegistration: SelfRegistration;
-  /** False when the server sends no mail: the operator must configure email for verification. */
+  /** False when the server sends no mail: no link can be sent, and an administrator approves new accounts. */
   readonly emailDelivery: boolean;
 }
 
