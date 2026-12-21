@@ -4,13 +4,20 @@ import { useTranslation } from "react-i18next";
 import type { CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import IconButton from "../../../../ui/buttons/IconButton";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { CorpusSearch, type CorpusSearchHit } from "../../../search";
+import { CorpusSearch, NO_SEARCH_FILTERS, type CorpusSearchHit, type SearchFilters } from "../../../search";
 import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
 import UnitChoice from "./UnitChoice";
 import { segmentNamer } from "../../../../shared/formatting/segmentNames";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError, withContext } from "./entrySelection";
+import {
+  addEntry,
+  entryReference,
+  MAXIMUM_ENTRIES,
+  selectionError,
+  withContext,
+  type SelectionError,
+} from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -53,27 +60,30 @@ export default function DocumentSetField({
       ? undefined
       : corpora.value.find((corpus) => corpus.corpusId === searchIn.collectionId);
   const nameSegment = segmentNamer(unitCorpus === undefined ? [] : [unitCorpus], i18n.language);
-  const [message, setMessage] = useState<string | null>(null);
-  // A new search after each pick: the results close once their entry is chosen (TR-A2-07).
-  const [searchRound, setSearchRound] = useState(0);
+  // A refused pick, for the entries it was refused against: any change of them clears it.
+  const [refused, setRefused] = useState<{
+    readonly error: SelectionError;
+    readonly at: readonly ThreadSubject[];
+  } | null>(null);
+  const message =
+    refused?.at === entries ? t(`threads.prepare.documents.${refused.error}`, { count: MAXIMUM_ENTRIES }) : null;
+  // The search stays as typed and filtered while its hits are ticked and unticked (PRV-176).
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
+  const chosen = new Set(entries.map(entryReference));
 
-  // A unit hit, such as one regest, comes with the segment that leads it, as a start from it on its document does (#104, #218).
-  const add = (hit: CorpusSearchHit) => {
-    const found = withContext(
-      {
-        document: hit.document,
-        label: hit.documentKey,
-        passage: hit.snippet,
-        ...(hit.unitPath === null ? {} : { segmentPath: hit.unitPath }),
-      },
-      hit.contextPath,
-    );
-    const error = selectionError(entries, found);
-    setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
-    if (error === null) {
-      onChange(addEntry(entries, found), hit.corpusVersion);
-      setSearchRound((round) => round + 1);
+  const pick = (hit: CorpusSearchHit, picked: boolean) => {
+    const found = hitEntry(hit);
+    if (!picked) {
+      onChange(
+        entries.filter((entry) => entryReference(entry) !== entryReference(found)),
+        null,
+      );
+      return;
     }
+    const error = selectionError(entries, found);
+    setRefused(error === null ? null : { error, at: entries });
+    if (error === null) onChange(addEntry(entries, found), hit.corpusVersion);
   };
 
   return (
@@ -112,11 +122,12 @@ export default function DocumentSetField({
           ))}
         </ul>
       )}
+      {/* Narrowing replaces the entries with one, so it is offered only for one; a unit with its context is one. */}
       {oneRun &&
       unitCorpus !== undefined &&
       unitCorpus.unitTypes.length > 0 &&
-      entries[0] !== undefined &&
-      entries.every((entry) => entry.document.documentId === entries[0]?.document.documentId) ? (
+      entries.length === 1 &&
+      entries[0] !== undefined ? (
         <UnitChoice
           subject={entries[0]}
           corpus={unitCorpus}
@@ -129,11 +140,16 @@ export default function DocumentSetField({
       {needed === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{needed}</p>}
       {disabled ? null : (
         <CorpusSearch
-          key={searchRound}
           projectId={projectId}
           corpora={{ list: corpora?.status === "loaded" ? corpora.value : NO_CORPORA, excluded: hiddenCorpusIds }}
           version={searchIn ?? undefined}
-          hitAction={{ kind: "pick", onPick: add }}
+          query={{ value: query, onChange: setQuery }}
+          filters={{ value: filters, onChange: setFilters }}
+          hitAction={{
+            kind: "pick",
+            onPick: pick,
+            picked: (hit) => chosen.has(entryReference(hitEntry(hit))),
+          }}
         />
       )}
       {message === null ? null : (
@@ -142,5 +158,18 @@ export default function DocumentSetField({
         </p>
       )}
     </div>
+  );
+}
+
+/** The entry a hit stands for. A unit hit comes with the segment that leads it, as a start from it on its document does (#104, #218). */
+function hitEntry(hit: CorpusSearchHit): ThreadSubject {
+  return withContext(
+    {
+      document: hit.document,
+      label: hit.documentKey,
+      passage: hit.snippet,
+      ...(hit.unitPath === null ? {} : { segmentPath: hit.unitPath }),
+    },
+    hit.contextPath,
   );
 }

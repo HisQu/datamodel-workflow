@@ -684,8 +684,8 @@
     "documents": {
       "chosen_one": "{{count}} document",
       "chosen_other": "{{count}} documents",
-      "limit_one": "Work can cover at most {{count}} document.",
-      "limit_other": "Work can cover at most {{count}} documents.",
+      "limit_one": "A Run reads at most {{count}} document or part, counting the parts it is read with.",
+      "limit_other": "A Run reads at most {{count}} documents and parts, counting the parts they are read with.",
       "overlap": "This document is already chosen, or it contains or lies inside a chosen segment.",
       "part": "Part",
       "remove": "Remove {{document}}",

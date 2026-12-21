@@ -20,10 +20,19 @@ it("adds distinct entries and rejects duplicate, parent and child entries", () =
   expect(selectionError(entries, entry("a", "part.2"))).toBeNull();
 });
 
-it("limits a selection to 200 entries", () => {
+// Spec: W-15 S-1 ("0 to 200 references"): the check counts what `entryBindings` sends, a shared context once; an untick
+// makes room again. It doesn't depend on one Run or a batch, so switching back to one Run never sends more.
+it("limits a selection to 200 bound references, contexts included", () => {
   const entries = Array.from({ length: 200 }, (_, index) => entry(String(index)));
   expect(selectionError(entries, entry("extra"))).toBe("limit");
   expect(addEntry(entries, entry("extra"))).toBe(entries);
+  const part = (id: string, ordinal: number) => withContext(entry(id, `part.${ordinal}`), "head");
+  const shared = Array.from({ length: 199 }, (_, index) => part("a", index + 1));
+  expect(selectionError(shared.slice(1), part("a", 1))).toBeNull();
+  expect(selectionError(shared, part("a", 200))).toBe("limit");
+  const separate = Array.from({ length: 100 }, (_, index) => part(`d${index}`, 1));
+  expect(selectionError(separate, part("new", 1))).toBe("limit");
+  expect(selectionError(separate.slice(1), part("new", 1))).toBeNull();
 });
 
 it("keeps the order and makes the first entry the subject", () => {

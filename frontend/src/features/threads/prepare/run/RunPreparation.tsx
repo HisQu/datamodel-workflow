@@ -339,7 +339,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
               </OptionLabel>
             )}
             {batch === null ? null : (
-              <BatchFields projectId={projectId} form={batch} onChange={(changed) => { if (changed.keepsVetted !== batch.keepsVetted) setChosenRoutes(null); setBatch(changed); }} chosenKeys={chosenDocuments} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
+              <BatchFields projectId={projectId} form={batch} onChange={(changed) => { if (changed.keepsVetted !== batch.keepsVetted) setChosenRoutes(null); setBatch(changed); }} chosenKeys={chosenDocuments} pickedParts={entries.some((entry) => entry.segmentPath !== undefined)} corpus={runCorpusSummary} corpusVersion={corpusVersion} vetted={vetted} disabled={starting} />
             )}
           </section>
         ) : null}

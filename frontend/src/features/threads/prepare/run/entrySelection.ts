@@ -10,8 +10,12 @@ export function entryReference(entry: ThreadSubject): string {
     : formatSegmentRef(entry.document, entry.segmentPath);
 }
 
+/**
+ * Why `candidate` can't join: over W-15 S-1's 200 bound references, counted as `entryBindings` sends them
+ * (contexts included), or overlapping.
+ */
 export function selectionError(entries: readonly ThreadSubject[], candidate: ThreadSubject): SelectionError | null {
-  if (entries.length >= MAXIMUM_ENTRIES) return "limit";
+  if ((entryBindings([...entries, candidate]).selection?.length ?? 1) > MAXIMUM_ENTRIES) return "limit";
   const path = candidate.segmentPath ?? "";
   const overlaps = entries.some((entry) => {
     if (formatDocumentVersionRef(entry.document) !== formatDocumentVersionRef(candidate.document)) return false;
