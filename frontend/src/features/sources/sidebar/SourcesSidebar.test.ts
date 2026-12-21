@@ -191,23 +191,6 @@ describe("Documents sidebar with several corpora", () => {
     expect(shownPath).toBe("/documents");
   });
 
-  // Spec: IM-DOCUMENTS (16 Nov: "the navigation keeps its proportions while a search runs"), picked-set's I1: the
-  // sidebar keeps its rows, marked busy, while the next answer loads, and a row still opens its document.
-  it("keeps its search rows, marked busy, while the next answer loads", async () => {
-    const engine = { engine: "sqlite_fts5", features: [] };
-    const answer = { corpusVersions: [], engine, cleared: false, total: 1, nextOffset: null, index: "ready" as const };
-    vi.mocked(searchApi.searchCorpora).mockResolvedValueOnce({ ...answer, hits: [LETTER_HIT] })
-      .mockReturnValueOnce(new Promise(() => undefined));
-    await render();
-    await search("charter");
-    await search("charters");
-    expect(host.querySelector("ul[aria-busy]")?.getAttribute("aria-busy")).toBe("true");
-    const rows = [...host.querySelectorAll<HTMLAnchorElement>("li a")];
-    const row = rows.find((link) => link.textContent.includes("charter"));
-    await act(async () => { row?.click(); await Promise.resolve(); });
-    expect(workspaceOpen.mock.lastCall).toEqual(["/documents/letters-1@d1", { placement: "content" }]);
-  });
-
   // Spec: Johannes, 2 Nov ("we can do better for user focus") with the shot critique (C1): while the
   // field holds a query, the corpora's lists step aside, so nothing but the results is there to pick;
   // cleared, the lists are back as they were. Previous, random and next stay at the top.

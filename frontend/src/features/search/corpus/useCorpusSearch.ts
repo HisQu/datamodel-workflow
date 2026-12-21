@@ -57,12 +57,6 @@ export interface CorpusSearchHosting {
   query?: { readonly value: string; readonly onChange: (query: string) => void };
 }
 
-/** An answer as it was shown: what was found, after the pages shown before it. */
-interface Answer {
-  readonly found: Found | null;
-  readonly earlier: readonly CorpusSearchHit[];
-}
-
 /** What the search found: the documents its text matches, or the one document, version or segment its text names (F135). */
 export type Found =
   | { readonly kind: "hits"; readonly result: CorpusSearchResult }
@@ -97,8 +91,6 @@ export interface CorpusSearchState {
   readonly fuzzy: FuzzySupport;
   readonly results: LoadState<Found | null>;
   readonly rows: readonly ResultRow[] | null;
-  /** The rows are the last answer's while the next one loads. */
-  readonly reloading: boolean;
   /** How many hits the search matches in all; `null` without hits to count. */
   readonly total: number | null;
   /** The server is still preparing a corpus version's search index: only key matches are listed, and the search runs again by itself. */
@@ -215,16 +207,8 @@ export function useCorpusSearch(
     [projectId, searched, scope, filters, offset, earlierVersions, opensResults],
   );
   const { state: results, reload, refresh } = useLoad(load);
-  // The last answer stays in view, marked busy, while the next one loads: the list keeps its place (IM-DOCUMENTS,
-  // 16 Nov: "the navigation keeps its proportions while a search runs"). Render-time adjustment, as `useLoad`'s.
-  const [kept, setKept] = useState<Answer | null>(null);
-  if (results.status === "loaded" && (kept?.found !== results.value || kept.earlier !== earlier))
-    setKept({ found: results.value, earlier });
-  const shown =
-    results.status === "loaded" ? { found: results.value, earlier } : results.status === "loading" ? kept : null;
-  const rows = shown === null || shown.found === null ? null : rowsOf(shown.found, shown.earlier);
-  const reloading = results.status === "loading" && rows !== null && rows.length > 0;
-  const total = shown?.found?.kind === "hits" ? shown.found.result.total : null;
+  const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value, earlier) : null;
+  const total = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result.total : null;
   const shownPage = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result : null;
   // The server says where the next page starts, within what a search may list.
   const hasMore = shownPage?.nextOffset != null;
@@ -287,7 +271,6 @@ export function useCorpusSearch(
     fuzzy,
     results,
     rows,
-    reloading,
     total: indexPreparing ? null : total,
     indexPreparing,
     hasMore,

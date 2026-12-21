@@ -123,7 +123,7 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
       {search.scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
       {results.status === "failed" && isFuzzyRefusal(results.error) ? (
         <StatusMessage tone="warning">{t("search.fuzzyRefused")}</StatusMessage>
-      ) : results.status !== "loaded" && !search.reloading ? (
+      ) : results.status !== "loaded" ? (
         <LoadStatus state={results} loadingLabel={t("search.searching")} onRetry={search.reload} compact />
       ) : rows === null ? null : rows.length === 0 ? (
         search.indexPreparing ? (
@@ -134,11 +134,10 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
       ) : (
         <>
           {search.indexPreparing ? <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage> : null}
-          {search.reloading ? <LoadStatus state={results} loadingLabel={t("search.searching")} compact /> : null}
           {search.total === null ? null : (
             <p className="app-text-muted text-xs">{t("search.total", { count: search.total })}</p>
           )}
-          <ul className="space-y-1" aria-busy={search.reloading}>
+          <ul className="space-y-1">
             {rows.map((row) => (
               <li key={row.id}>
                 <ResultRowControl
