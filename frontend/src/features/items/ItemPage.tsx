@@ -105,11 +105,18 @@ interface ViewerProps {
  * One component per viewer module B names (#287): the item page renders the named one and chooses none. A name with no
  * component here fails the type check. A viewer that cannot show its version says why (`CannotShow`).
  */
+/**
+ * A text that is only white space (Unicode's White_Space: `\s` and U+0085, which `\s` misses) shows the notice.
+ * Characters that are no white space but draw nothing (a zero-width space, a word joiner) are content somebody
+ * stored, rendered as is.
+ */
+const BLANK = /^[\s\u0085]*$/u;
+
 const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
   stored_text: StoredText,
   // A prompt or a skill reads as the text it is written in; its stored definition on request.
   markdown: ({ item }) =>
-    item.markdown === null || item.markdown.trim() === "" ? (
+    item.markdown === null || BLANK.test(item.markdown) ? (
       <CannotShow why="noMarkdown" item={item} />
     ) : (
       <>

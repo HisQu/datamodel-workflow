@@ -136,6 +136,12 @@ describe("an item's page", () => {
     { viewer: "markdown", markdown: null, project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
     { viewer: "markdown", markdown: "", project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
     { viewer: "markdown", markdown: "\n", project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    {
+      viewer: "markdown",
+      markdown: "\u0085",
+      project: "fictional-project",
+      says: "authoring.item.cannotShow.noMarkdown",
+    },
     { viewer: "artifact_content", markdown: null, project: null, says: "authoring.item.cannotShow.noProject" },
   ] as const)("says why $viewer cannot show the version (text $markdown, project $project)", async (shown) => {
     Object.assign(named, shown);
