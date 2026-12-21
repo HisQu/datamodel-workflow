@@ -4,11 +4,18 @@ only the signed-in person renames, and a cookie session needs its CSRF token. Fi
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import hashlib
+from datetime import timedelta
+from functools import partial
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.accounts import TokenScope
 from dmw.accounts.domain.values import DISPLAY_NAME_MAXIMUM_LENGTH
+from dmw.api.resources import ApplicationResources
+from dmw.api.threads_ports import THREAD_AGENT_SESSION_SCOPE
+from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from tests.accounts.support import PASSWORD
 from tests.api.browser_tab import act_as_tab_of
 from tests.api.routes.accounts.test_accounts_routes import (
@@ -30,6 +37,20 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 PATH = "/api/accounts/users/me/display-name"
+GATEWAY_TOKEN: Final = "fictional-gateway-token"  # noqa: S105 - fictional
+COMPANION_APP: Final = f"""
+[accounts.companion_identity]
+engine_admin_url = "http://engine.invalid"
+issuer = "https://auth.example.invalid"
+revocation_retry_seconds = 1
+
+[[accounts.companion_identity.apps]]
+app_id = "fictional_app"
+client_id = "fictional-app"
+scopes = ["openid"]
+roles = []
+service_token_sha256 = "{hashlib.sha256(GATEWAY_TOKEN.encode()).hexdigest()}"
+"""
 
 
 def _signed_in_member(client: TestClient) -> tuple[str, str]:
@@ -92,4 +113,35 @@ def test_renaming_needs_a_session_and_a_cookie_session_its_csrf_token(tmp_path: 
 
         assert nobody.status_code == 401, nobody.text
         assert without_token.json()["code"] == "csrf_token_invalid"
+        assert _names(client, administrator)[MEMBER_EMAIL] == "Bo Member"
+
+
+def test_neither_an_agents_token_nor_a_companion_apps_token_renames_the_person(
+    tmp_path: Path,
+) -> None:
+    """The threat for this route: an agent, or a companion app's save gateway, renaming the
+    person it acts for. Neither credential is a session of that person."""
+    with _open_client(tmp_path, COMPANION_APP) as client:
+        administrator, member = _signed_in_member(client)
+        current = client.get("/api/accounts/sessions/current", headers=_bearer(member))
+        resources = client.app_state["application_resources"]
+        assert isinstance(resources, ApplicationResources)
+        assert client.portal is not None
+        agent = client.portal.call(
+            partial(
+                resources.accounts.scoped_tokens.issue,
+                user_id=UserId.parse(current.json()["user"]["id"]),
+                project_id=ProjectId.generate(),
+                scope=TokenScope(
+                    kind=THREAD_AGENT_SESSION_SCOPE,
+                    attributes={"thread_id": str(ThreadId.generate())},
+                ),
+                lifetime=timedelta(hours=1),
+            )
+        )
+
+        for token in (agent.token.value, GATEWAY_TOKEN):
+            refused = client.put(PATH, headers=_bearer(token), json={"display_name": "Chosen"})
+            assert refused.status_code == 401, refused.text
+            assert refused.json()["code"] == "authentication_required"
         assert _names(client, administrator)[MEMBER_EMAIL] == "Bo Member"
