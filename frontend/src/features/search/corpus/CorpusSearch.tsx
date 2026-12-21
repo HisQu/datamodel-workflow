@@ -6,6 +6,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { TabOpenActions, useWorkspace, WorkspaceLink, type AppPath, type Placement } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import AttachedStatus from "../attached/AttachedStatus";
@@ -23,8 +24,17 @@ import { useCorpusSearch, type CorpusSearchHosting, type ResultRow } from "./use
  * be picked, as a Thread's input list picks documents. A host that opens results opens what the
  * field names too: a document's version or segment typed after its key or as a reference (F135).
  */
-export type CorpusHitAction =
-  OpenHitAction | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+export type CorpusHitAction = OpenHitAction | PickHitAction;
+
+/**
+ * Results that are picked. A host that says which hits it holds (`picked`) gets tick rows, which
+ * stay while several are ticked and unticked (PRV-176); `onPick` then names the tick's new state.
+ */
+interface PickHitAction {
+  readonly kind: "pick";
+  readonly onPick: (hit: CorpusSearchHit, picked: boolean) => void;
+  readonly picked?: (hit: CorpusSearchHit) => boolean;
+}
 
 /** Results open their page at `routeOf`; a plain click and Enter use the host's placement (F140: the Documents sidebar follows the content preference). */
 interface OpenHitAction {
@@ -53,7 +63,7 @@ export default function CorpusSearch(props: CorpusSearchProps) {
     <SearchBody
       {...props}
       activate={(row) => {
-        if (row.hit !== null) hitAction.onPick(row.hit);
+        if (row.hit !== null) hitAction.onPick(row.hit, !(hitAction.picked?.(row.hit) ?? false));
       }}
     />
   );
@@ -191,7 +201,8 @@ const ROW_CLASS = "app-card block w-full min-w-0 space-y-0.5 p-2 text-left hover
 
 /**
  * A result that opens its page is a link that a plain click opens where the host says, with
- * the other places beside it (F140); one that is picked is a button.
+ * the other places beside it (F140); one that is picked is a tick row where the host says what
+ * it holds, else a button.
  */
 function ResultRowControl({
   row,
@@ -205,6 +216,13 @@ function ResultRowControl({
   children: ReactNode;
 }) {
   if (action.kind === "pick") {
+    if (action.picked !== undefined && row.hit !== null)
+      return (
+        <OptionLabel align="start" className="app-card w-full min-w-0 p-2 hover:shadow">
+          <input type="checkbox" checked={action.picked(row.hit)} onChange={onActivate} />
+          <span className="min-w-0 flex-1 space-y-0.5">{children}</span>
+        </OptionLabel>
+      );
     return (
       <button type="button" className={ROW_CLASS} onClick={onActivate}>
         {children}

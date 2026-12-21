@@ -121,7 +121,23 @@ it("searches the ticked corpora, names a hit's corpus only while several are sea
   expect(row?.textContent).not.toContain("Fictional letters");
   expect(row?.querySelector("mark")?.textContent).toBe("charter");
   await act(async () => { await Promise.resolve(); (row as HTMLButtonElement | undefined)?.click(); });
-  expect(onSelectHit).toHaveBeenCalledWith(hit);
+  expect(onSelectHit).toHaveBeenCalledWith(hit, true);
+});
+
+// Spec: FR-MODEL-9 ("Experts select 1–N entries as one subject") with PRV-176: a host that holds its picks gets tick
+// rows, ticked as it holds them; ticking names the tick's new state, and the results and the query stay.
+it("shows a host's picks as ticks and names each tick's new state", async () => {
+  const hits = ["Letter 1", "Letter 2"].map((key, index) => ({ ...keyHit(key, `doc-${index}`), byKey: false }));
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, total: 2, nextOffset: null, index: "ready", hits });
+  const onPick = vi.fn();
+  await render("mongodb_search", ["fuzzy"], { kind: "pick", onPick, picked: (hit) => hit.documentKey === "Letter 2" });
+  await type("letter");
+  const boxes = [...host.querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')];
+  expect(boxes.map((box) => box.checked)).toEqual([false, true]);
+  await act(async () => { boxes[0]?.click(); boxes[1]?.click(); await Promise.resolve(); });
+  expect(onPick.mock.calls).toEqual([[hits[0], true], [hits[1], false]]);
+  expect(queryField().value).toBe("letter");
+  expect(host.querySelectorAll('li input[type="checkbox"]')).toHaveLength(2);
 });
 
 // Spec: F140 (Johannes, 2 Nov: "it should NOT open the head only"; "always open in new tab when you

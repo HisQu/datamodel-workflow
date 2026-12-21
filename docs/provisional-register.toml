@@ -186,6 +186,14 @@ decision = "Being in one of a project's own groups gives View there, fixed and s
 source = "The orchestrator, 21 Dec, package curators-view, issue #334 (accounts.md GS-1, GS-2, GS-5)"
 exit = "He accepts or declines the amended wording of GS-1, GS-2 and GS-5; undo is one commit, after which a person in Curators only is locked out again"
 
+[[open]]
+id = "PRV-176"
+date = 2026-12-21
+owner = "orchestrator"
+decision = "In Run preparation's document-set field the search stays as typed and filtered after a pick, and its hits are tick rows a person ticks and unticks, in place of TR-A2-07's results that closed after each pick."
+source = "The orchestrator's R2 of 21 Dec, package picked-set (T-17; WA-11, FR-MODEL-9; TR-A2-07 of 28 Oct)"
+exit = "He or the orchestrator accepts the tick rows from S1's pictures; undo: DocumentSetField remounts its search after each pick again and passes no `picked`, so its hits are buttons as before"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

@@ -21,6 +21,8 @@ interface BatchFieldsProps {
   onChange: (form: BatchForm) => void;
   /** The documents the preparation lists, by their exact versions, for "the chosen documents". */
   chosenKeys: readonly string[];
+  /** Whether the entries chosen above include parts of documents, such as regests, which a batch widens. */
+  pickedParts: boolean;
   /** The corpus the batch runs in, at the version it binds; its units name the per-unit choice. */
   corpus: CorpusSummary | null;
   corpusVersion: string | null;
@@ -38,6 +40,7 @@ export default function BatchFields({
   form,
   onChange,
   chosenKeys,
+  pickedParts,
   corpus,
   corpusVersion,
   vetted,
@@ -92,6 +95,14 @@ export default function BatchFields({
         </OptionLabel>
       )}
       {"problem" in plan ? <p className={FORM_HELP_TEXT_CLASS}>{t(`batches.start.problem.${plan.problem}`)}</p> : null}
+      {/* A batch runs whole documents or each unit of them, never the picked parts alone: said, not done silently (P-B). */}
+      {pickedParts && form.documents === "chosen" ? (
+        <p className={FORM_HELP_TEXT_CLASS}>
+          {form.unitType === null
+            ? t("batches.start.widened.documents", { count: chosenKeys.length })
+            : t("batches.start.widened.units", { count: chosenKeys.length, unit: nameSegment(form.unitType) })}
+        </p>
+      ) : null}
       <ExpandableSection
         title={t("batches.start.howItRuns")}
         expanded={!folded}

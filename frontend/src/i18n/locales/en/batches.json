@@ -122,7 +122,13 @@
     "value": "Value",
     "vettedSettings_one": "Permissions: {{profile}} · {{count}} tool",
     "vettedSettings_other": "Permissions: {{profile}} · {{count}} tools",
-    "wholeCorpus": "The whole corpus version"
+    "wholeCorpus": "The whole corpus version",
+    "widened": {
+      "documents_one": "This runs the {{count}} whole document your picks lie in, not only the picked parts.",
+      "documents_other": "This runs the {{count}} whole documents your picks lie in, not only the picked parts.",
+      "units_one": "This runs every {{unit}} of the {{count}} document your picks lie in, not only the picked ones.",
+      "units_other": "This runs every {{unit}} of the {{count}} documents your picks lie in, not only the picked ones."
+    }
   },
   "state": {
     "cancelled": "Cancelled",
