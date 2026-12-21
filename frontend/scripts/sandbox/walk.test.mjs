@@ -163,6 +163,7 @@ describe("a walk that signs its person in through the form", () => {
   });
 
   it("types the person's email and password into the form, the password only into its password field", async () => {
+    // A literal value is no secret and goes into any field, a password field too: a walk types a wrong one so.
     capture();
     const double = browserDouble();
     const { done } = walkWith(
@@ -173,6 +174,7 @@ describe("a walk that signs its person in through the form", () => {
           actions: [
             { goto: "/login" },
             { fill: "@email", selector: "#email" },
+            { fill: "A wrong fictional password", selector: "#password" },
             { fill: "@password", selector: "#password" },
             { fill: "@password", selector: "#name" },
           ],
@@ -184,6 +186,7 @@ describe("a walk that signs its person in through the form", () => {
 
     expect(double.seen.filled).toEqual([
       { context: 1, selector: "#email", value: EMAIL },
+      { context: 1, selector: "#password", value: "A wrong fictional password" },
       { context: 1, selector: "#password", value: PASSWORD },
     ]);
     expect(written.join("")).toContain(
