@@ -197,7 +197,7 @@ const accept = async (token?: string) => {
   });
 };
 
-it("signs the person in with the accepted account's address and the password typed, then hands on to sign-in", async () => {
+it("signs the person in with the accepted address and the typed password, then hands on to sign-in", async () => {
   vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
   const router = await renderAt("/invitation#token=first");
   await accept();

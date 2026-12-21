@@ -159,7 +159,7 @@ it("offers no reset form where the server sends no mail", async () => {
   expect(container.textContent).not.toContain(i18n.t("emailLink.sent"));
 });
 
-it("says an administrator approves a registration where the server sends no mail, before and after it is sent, and nothing of a link", async () => {
+it("says, without mail, that an administrator approves a registration, and nothing of a link", async () => {
   vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: false });
   await open("/register");
   expect(container.textContent).toContain(i18n.t("register.introApproval"));
