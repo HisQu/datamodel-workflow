@@ -3,9 +3,9 @@
   "checkEmailTitle": "Sehen Sie in Ihr Postfach",
   "closed": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
   "intro": "Wir senden einen Link an Ihre E-Mail-Adresse. Öffnen Sie ihn, um die Adresse zu bestätigen.",
-  "noEmailDelivery": "Diese Installation versendet keine E-Mails. Bitten Sie den Betreiber, den E-Mail-Versand für die Bestätigung einzurichten.",
-  "resend": "Link erneut senden",
-  "resent": "Wenn die Adresse auf ihre Bestätigung wartet, ist ein neuer Link unterwegs.",
+  "introApproval": "Neue Konten gibt hier eine Administratorin oder ein Administrator frei. Danach können Sie sich anmelden.",
+  "requestedMessage": "Wenn sich {{email}} registrieren lässt, gibt nun eine Administratorin oder ein Administrator das Konto frei. Danach können Sie sich anmelden.",
+  "requestedTitle": "Konto beantragt",
   "submit": "Konto anlegen",
   "title": "Konto anlegen"
 }
