@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-// Spec: #336, reviews.md R-3 and ADR-0044 ("the person's actions sit with the fix that names them"): a block of the merge
-// offers what module B serves as its way on (`mergeBlocks.remedies`), each by its existing name and where the caller may
-// take it: Send back opens the bar's form, "Check this version" checks the head again, and in a Run whose step offers a
-// talk, "Talk with the agent" opens it with the block report. The page adds no remedy B does not serve. Real path: the
-// served review as decoded; the talk and the bar's opener are stand-ins (doubles). Fictional data.
+// Spec: #336, reviews.md R-3 and ADR-0044 ("the person's actions sit with the fix that names them"): a block of the
+// merge offers what module B serves as its way on (`mergeBlocks.remedies`), each by its existing name and where the
+// caller may take it: Send back opens the bar's form, "Check this version" checks the head again, and in a Run whose
+// step offers a talk, "Talk with the agent" opens it with the block report. The page adds no remedy B does not serve.
+// Real path: the served review as decoded; the talk and the bar's opener are stand-ins (doubles). Fictional data.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

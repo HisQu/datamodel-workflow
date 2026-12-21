@@ -94,7 +94,8 @@ export interface MergeBlocks {
   readonly documentView: readonly DocumentViewBlock[];
   /** The update of the view that clears `documentView` in this change set; null where a person must revise the view (#283). */
   readonly documentViewUpdate: DocumentViewUpdate | null;
-  /** Module B's review actions that move each blocking group on (R-3); the review's `actions` say which the caller may take. */
+  /** Module B's review actions that move each blocking group on (R-3); the review's `actions` say which the caller
+   * may take. */
   readonly remedies: Readonly<Partial<Record<BlockGroup, readonly ReviewActionName[]>>>;
 }
 export type BlockGroup = ApiSchema<"BlockGroup">;
