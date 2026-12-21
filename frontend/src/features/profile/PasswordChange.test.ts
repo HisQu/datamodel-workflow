@@ -123,7 +123,7 @@ it("sends nothing while the new password and its repetition differ", async () =>
   expect(container.textContent).toContain("The passwords do not match.");
 });
 
-it("ends the session when the same request is answered authentication_required, so the assertions above can fail", async () => {
+it("ends the session on authentication_required, so the assertions above can fail", async () => {
   fetchMock.mockResolvedValue(refusal("authentication_required", 401));
 
   await fill();
