@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { abortedByNetworkChange } from "../networkChange.mjs";
-import { capture, controls, firstLine, networkChanged, run, say, shoot, steady } from "./walkActions.ts";
+import { capture, controls, firstLine, networkChanged, run, shoot, steady } from "./walkActions.ts";
 import { accounts, pages, segments, type Account, type Segment, type SegmentResult } from "./walkFormat.ts";
+import { cut, say } from "./walkOutput.ts";
 
 // No separate GPU process. Fleet hosts' WSL hands Chromium the host's GPU (/dev/dxg). There the
 // GPU process stopped the page's frames (D2b), and with --disable-gpu alone it still started and
@@ -49,7 +50,9 @@ function lostBrowser(browser: Browser, closing: () => boolean): Promise<never> {
   lost.catch(() => undefined);
   return lost;
 }
-/** A page in a new context for the segment, signed in as its person's account if it has one. */
+
+/** A page in a new context for the segment, signed in as its person's account if it has one, unless the segment
+ * starts signed out to sign in on the page. */
 async function openedPage(
   browser: Browser,
   origin: string,
@@ -67,7 +70,7 @@ async function openedPage(
       },
       ["app.theme", segment.theme] as const,
     );
-  if (account !== undefined) {
+  if (account !== undefined && !segment.signedOutAtStart) {
     const signIn = await context.request.post(`${origin}/api/accounts/sessions`, {
       data: { email: account.email, password: account.password, transport: "cookie" },
     });
@@ -79,10 +82,10 @@ async function openedPage(
       networkChanged.set(page, new Date().toISOString());
   });
   page.on("pageerror", (error) => {
-    say(`PAGE ERROR: ${error.message.slice(0, 300)}`);
+    say(`PAGE ERROR: ${cut(error.message, 300)}`);
   });
   page.on("console", (message) => {
-    if (message.type() === "error") say(`CONSOLE ERROR: ${message.text().slice(0, 300)}`);
+    if (message.type() === "error") say(`CONSOLE ERROR: ${cut(message.text(), 300)}`);
   });
   return page;
 }
@@ -95,9 +98,20 @@ interface Walk {
   readonly out: string;
 }
 
+/** Starts the walk's browser: headless Chromium, or a test's double. */
+export type Launch = () => Promise<Browser>;
+
+function headlessChromium(): Promise<Browser> {
+  return chromium.launch({
+    headless: true,
+    args: BROWSER_ARGS,
+    ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}),
+  });
+}
+
 /** The walk's segments in one browser, each segment's result into `results` as it ends; throws
  * when the walk can't go on at all (no browser, or the browser gone). */
-export async function walk(given: Walk, results: SegmentResult[]): Promise<void> {
+export async function walk(given: Walk, results: SegmentResult[], launch: Launch = headlessChromium): Promise<void> {
   const planned = segments(JSON.parse(fs.readFileSync(given.file, "utf8")));
   const people = accounts(given.accounts);
   const named = pages(given.pages);
@@ -106,11 +120,7 @@ export async function walk(given: Walk, results: SegmentResult[]): Promise<void>
     throw new Error(`the seed made no ${unseeded.person}, and this walk signs in as one`);
   const shots = path.join(given.out, "shots");
   fs.mkdirSync(shots, { recursive: true });
-  const browser = await chromium.launch({
-    headless: true,
-    args: BROWSER_ARGS,
-    ...(process.env["CHECK_CHROMIUM"] ? { executablePath: process.env["CHECK_CHROMIUM"] } : {}),
-  });
+  const browser = await launch();
   let closing = false;
   const lost = lostBrowser(browser, () => closing);
   try {
@@ -140,14 +150,18 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
     const account = segment.person === undefined ? undefined : prepared.people.get(segment.person);
     const theme = segment.theme === undefined ? "" : ` ${segment.theme}`;
     const size = `${String(segment.width)}x${String(segment.height)}`;
-    const context = `${segment.person ?? "signed out"} ${segment.locale} ${size}${theme}`;
-    const page = opened.get(context) ?? (await openedPage(browser, prepared.origin, account, segment));
-    opened.set(context, page);
+    const start = segment.signedOutAtStart ? " starting signed out" : "";
+    const context = `${segment.person ?? "signed out"}${start} ${segment.locale} ${size}${theme}`;
+    // A context is shared only by segments alike in all of these: one that started signed out is never one an API
+    // sign-in touched, and the other way round.
+    const key = JSON.stringify([segment.person ?? null, segment.signedOutAtStart, segment.locale, size, theme]);
+    const page = opened.get(key) ?? (await openedPage(browser, prepared.origin, account, segment));
+    opened.set(key, page);
     say(`SEGMENT ${String(index + 1)}: ${context}`);
     let completed = 0;
     try {
       for (const planned of segment.actions) {
-        await run(page, prepared.origin, prepared.named, planned.step);
+        await run(page, prepared.origin, prepared.named, planned.step, account);
         if (planned.pause > 0) await page.waitForTimeout(planned.pause);
         steady(page);
         if (planned.dump) await controls(page);

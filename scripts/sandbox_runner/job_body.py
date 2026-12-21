@@ -48,6 +48,7 @@ DRIVER_FILES: Final = (
     "scripts/sandbox/walk.ts",
     "scripts/sandbox/walkActions.ts",
     "scripts/sandbox/walkFormat.ts",
+    "scripts/sandbox/walkOutput.ts",
     "scripts/sandbox/crop.ts",
     "scripts/sandbox/rowLayout.ts",
     "scripts/networkChange.mjs",

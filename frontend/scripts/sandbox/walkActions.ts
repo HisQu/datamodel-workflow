@@ -5,7 +5,17 @@ import { addressIn } from "../disposableTarget.mjs";
 import { NETWORK_CHANGED } from "../networkChange.mjs";
 import { panelBounds } from "./crop.ts";
 import { rowProblems, rowSpans } from "./rowLayout.ts";
-import { fieldsOf, matcher, type Aim, type Field, type Segment, type Step } from "./walkFormat.ts";
+import {
+  fieldsOf,
+  matcher,
+  OWN_EMAIL,
+  type Account,
+  type Aim,
+  type Field,
+  type Segment,
+  type Step,
+} from "./walkFormat.ts";
+import { cut, jsonText, OWN_PASSWORD, say } from "./walkOutput.ts";
 
 // A full shot's window never grows past this, however tall a pane's content is.
 const FULL_HEIGHT_CAP = 8000;
@@ -32,10 +42,6 @@ export function steady(page: Page): void {
         "rerun the walk once",
     );
   }
-}
-
-export function say(line: string): void {
-  process.stdout.write(`${line}\n`);
 }
 
 function located(page: Page, where: Field): Locator {
@@ -125,17 +131,20 @@ export async function controls(page: Page): Promise<void> {
         ""
       )
         .trim()
-        .replace(/\s+/g, " ")
-        .slice(0, 80);
+        .replace(/\s+/g, " ");
     const selector =
       "button, a[href], input, textarea, select, " +
       "[role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio], [role=combobox]";
     return [...document.querySelectorAll(selector)].filter(visible).map((element) => {
       const disabled = element instanceof HTMLButtonElement && element.disabled ? "(disabled)" : "";
-      return `${element.getAttribute("role") ?? element.tagName.toLowerCase()}${disabled}: ${name(element)}`;
+      return {
+        kind: `${element.getAttribute("role") ?? element.tagName.toLowerCase()}${disabled}`,
+        name: name(element),
+      };
     });
   });
-  say(`CONTROLS: ${JSON.stringify([...new Set(found)])}`);
+  // Each name is cut, and the list serialised, only after its passwords are hidden (walkOutput.ts).
+  say(`CONTROLS: ${jsonText([...new Set(found.map((control) => `${control.kind}: ${cut(control.name, 80)}`))])}`);
 }
 export function firstLine(error: unknown): string {
   return error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
@@ -184,7 +193,38 @@ export async function shoot(
   await page.setViewportSize({ width: segment.width, height: segment.height });
 }
 
-export async function run(page: Page, origin: string, named: Map<string, string>, todo: Step): Promise<void> {
+/** What a fill types: for "@email" and "@password", the segment person's own; any other value as written. */
+function typed(value: string, account: Account | undefined): string {
+  if (value !== OWN_EMAIL && value !== OWN_PASSWORD) return value;
+  if (account === undefined) throw new Error(`"${value}" types what the segment's person signs in with`);
+  return value === OWN_EMAIL ? account.email : account.password;
+}
+
+/** The field as the walk names it, never what it holds. */
+function fieldName(where: Field): string {
+  return where.by === "selector" ? `the field ${where.selector}` : `the field labelled ${where.label}`;
+}
+
+/** Types the value; a password only into a password field, so it never shows on a shot but as dots. */
+async function fill(page: Page, where: Field, value: string, account: Account | undefined): Promise<void> {
+  const field = located(page, where);
+  if (value === OWN_PASSWORD) {
+    const concealed = await field.evaluate(
+      (element) => element instanceof HTMLInputElement && element.type === "password",
+    );
+    if (!concealed)
+      throw new Error(`"${OWN_PASSWORD}" goes only into a password field, and ${fieldName(where)} is not one`);
+  }
+  await field.fill(typed(value, account));
+}
+
+export async function run(
+  page: Page,
+  origin: string,
+  named: Map<string, string>,
+  todo: Step,
+  account: Account | undefined,
+): Promise<void> {
   switch (todo.kind) {
     case "goto": {
       const address = todo.path.startsWith("@") ? named.get(todo.path.slice(1)) : todo.path;
@@ -220,7 +260,7 @@ export async function run(page: Page, origin: string, named: Map<string, string>
       await mark(page, todo.aim);
       return;
     case "fill":
-      await located(page, todo.field).fill(todo.value);
+      await fill(page, todo.field, todo.value, account);
       return;
     case "select":
       await located(page, todo.field).selectOption({ label: todo.option });
@@ -316,7 +356,7 @@ async function request(page: Page, origin: string, named: Map<string, string>, n
   const answer = await page.request.fetch(target, { method, data: call["body"], headers: { "X-CSRF-Token": token } });
   say(`REQUEST ${method} ${target}: ${String(answer.status())}`);
   if (!answer.ok())
-    throw new Error(`${method} ${target} answered ${String(answer.status())}: ${(await answer.text()).slice(0, 300)}`);
+    throw new Error(`${method} ${target} answered ${String(answer.status())}: ${cut(await answer.text(), 300)}`);
 }
 
 /** How often `until` looks again while it waits. */

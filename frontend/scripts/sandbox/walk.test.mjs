@@ -1,0 +1,241 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { walk } from "./walk.ts";
+import { writeVerdict } from "./walkOutput.ts";
+
+// Spec: the walk tool's contract (orchestrator, 21 Dec): "a walk can type its person's own password into a password
+// field, and nothing a walk writes carries a password". The real walk() runs against a page double: the few Browser,
+// context and Page calls the driver makes. A segment that starts signed out signs in on the page and never shares a
+// context with an API sign-in. Its person's password goes only into a password field. No line, dump or verdict carries
+// it, whatever carried it in: an error, a call log, a page or console error. Fictional account only. The password
+// starts with a mark no other text has, so even a cut part of it is found.
+const PASSWORD = "Zq9Wx-Fictional-5a6b7c8d-Walk!";
+const EMAIL = "member@example.invalid";
+const ACCOUNTS = { member: { email: EMAIL, password: PASSWORD } };
+
+// The driver asks a field `element instanceof HTMLInputElement` in the page; the double's fields answer it here.
+class FakeInput {
+  constructor(type) {
+    this.type = type;
+  }
+}
+const FIELDS = { "#email": "email", "#password": "password", "#name": "text" };
+
+/** A browser double: what it was asked to do, and pages that fail as told, each failure carrying the password. */
+function browserDouble({ noisy = false } = {}) {
+  const seen = { contexts: [], filled: [], shots: [] };
+  const pageIn = (context) => {
+    const handlers = {};
+    let address = "about:blank";
+    const located = (selector) => ({
+      nth: () => located(selector),
+      evaluate: async (inPage) => inPage(new FakeInput(FIELDS[selector] ?? "text")),
+      fill: async (value) => {
+        seen.filled.push({ context: context.number, selector, value });
+      },
+      click: async () => {
+        if (selector === "#fails")
+          throw new Error(
+            `locator.click: the form still holds "${PASSWORD}"\n` +
+              `Call log:\n  - waiting for ${selector} beside "${PASSWORD}"`,
+          );
+      },
+    });
+    return {
+      on: (event, handler) => {
+        handlers[event] = handler;
+      },
+      goto: async (url) => {
+        address = url;
+        context.visited.push(new URL(url).pathname);
+        if (!noisy) return;
+        handlers.pageerror?.({ message: `${"y".repeat(290)}${PASSWORD}` });
+        handlers.console?.({ type: () => "error", text: () => `rejected ${PASSWORD}` });
+      },
+      url: () => address,
+      locator: located,
+      waitForTimeout: async () => {},
+      screenshot: async ({ path: file }) => {
+        seen.shots.push(path.basename(file));
+      },
+      // The page's controls, as the dump reads them: one shows the password in its placeholder, one at its cut.
+      evaluate: async () => [
+        { kind: "input", name: `placeholder ${PASSWORD}` },
+        { kind: "button", name: `${"z".repeat(75)}${PASSWORD}` },
+      ],
+    };
+  };
+  const browser = {
+    newBrowserCDPSession: async () => ({
+      send: async () => ({ gpu: { featureStatus: { gpu_compositing: "double" } } }),
+      detach: async () => {},
+    }),
+    on: () => {},
+    close: async () => {},
+    newContext: async () => {
+      const context = { number: seen.contexts.length + 1, signIns: [], visited: [] };
+      seen.contexts.push(context);
+      return {
+        addInitScript: async () => {},
+        request: {
+          post: async (url, { data }) => {
+            context.signIns.push({ url, email: data.email });
+            return { ok: () => true, status: () => 201 };
+          },
+        },
+        newPage: async () => pageIn(context),
+      };
+    },
+  };
+  return { browser, seen };
+}
+
+let folder;
+let written;
+
+function walkWith(segments, double) {
+  const file = path.join(folder, `walk-${String(Date.now())}-${String(Math.random()).slice(2)}.json`);
+  fs.writeFileSync(file, JSON.stringify({ segments }));
+  const results = [];
+  const done = walk(
+    {
+      file,
+      origin: "http://127.0.0.1:5173",
+      accounts: path.join(folder, "accounts.json"),
+      pages: undefined,
+      out: folder,
+    },
+    results,
+    async () => double.browser,
+  );
+  return { done, results };
+}
+
+beforeAll(() => {
+  globalThis.HTMLInputElement = FakeInput;
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), "walk-double-"));
+  fs.writeFileSync(path.join(folder, "accounts.json"), JSON.stringify(ACCOUNTS));
+});
+
+afterAll(() => {
+  delete globalThis.HTMLInputElement;
+  fs.rmSync(folder, { recursive: true });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function capture() {
+  written = [];
+  for (const stream of [process.stdout, process.stderr])
+    vi.spyOn(stream, "write").mockImplementation((text) => {
+      written.push(String(text));
+      return true;
+    });
+}
+
+describe("a walk that signs its person in through the form", () => {
+  it("never shares a context between a segment that started signed out and one an API sign-in opened", async () => {
+    capture();
+    const double = browserDouble();
+    const form = { as: "member", start: "signed out" };
+    const { done, results } = walkWith(
+      [
+        { ...form, actions: [{ goto: "/login" }] },
+        { as: "member", actions: [{ goto: "/profile" }] },
+        { ...form, actions: [{ goto: "/projects" }] },
+        { as: "member", actions: [{ goto: "/threads" }] },
+      ],
+      double,
+    );
+    await done;
+
+    expect(results.every((result) => result.failed === undefined)).toBe(true);
+    const [signedOut, signedIn, ...more] = double.seen.contexts;
+    expect(more).toEqual([]);
+    expect(signedOut.signIns).toEqual([]);
+    expect(signedOut.visited).toEqual(["/login", "/projects"]);
+    expect(signedIn.signIns).toEqual([{ url: "http://127.0.0.1:5173/api/accounts/sessions", email: EMAIL }]);
+    expect(signedIn.visited).toEqual(["/profile", "/threads"]);
+  });
+
+  it("types the person's email and password into the form, the password only into its password field", async () => {
+    capture();
+    const double = browserDouble();
+    const { done } = walkWith(
+      [
+        {
+          as: "member",
+          start: "signed out",
+          actions: [
+            { goto: "/login" },
+            { fill: "@email", selector: "#email" },
+            { fill: "@password", selector: "#password" },
+            { fill: "@password", selector: "#name" },
+          ],
+        },
+      ],
+      double,
+    );
+    await done;
+
+    expect(double.seen.filled).toEqual([
+      { context: 1, selector: "#email", value: EMAIL },
+      { context: 1, selector: "#password", value: PASSWORD },
+    ]);
+    expect(written.join("")).toContain(
+      'ACTION FAILED: "@password" goes only into a password field, and the field #name is not one',
+    );
+  });
+});
+
+describe("what a walk writes", () => {
+  it("carries no part of the password in a line, a dump or the verdict, whatever carried it in", async () => {
+    capture();
+    const double = browserDouble({ noisy: true });
+    const { done, results } = walkWith(
+      [
+        {
+          as: "member",
+          start: "signed out",
+          actions: [
+            { goto: "/login", dump: true },
+            { fill: "@password", selector: "#password" },
+            { click: true, selector: "#fails" },
+          ],
+        },
+      ],
+      double,
+    );
+    await done;
+    writeVerdict(folder, { segments: results });
+    const lines = written.join("");
+    const verdict = fs.readFileSync(path.join(folder, "walk.json"), "utf8");
+
+    // Each carrier reached the output, with the password hidden in it.
+    expect(lines).toMatch(/PAGE ERROR: y+@password/);
+    expect(lines).toContain("CONSOLE ERROR: rejected @password");
+    expect(lines).toContain('CONTROLS: ["input: placeholder @password","button: zzz');
+    expect(lines).toContain('ACTION FAILED: locator.click: the form still holds "@password"');
+    expect(lines).toContain('  - waiting for #fails beside "@password"');
+    expect(JSON.parse(verdict).segments[0].failed.error).toBe('locator.click: the form still holds "@password"');
+    for (const text of [lines, verdict]) expect(text).not.toContain(PASSWORD.slice(0, 6));
+  });
+
+  it("names an accounts file that isn't JSON without quoting it", async () => {
+    capture();
+    const broken = path.join(folder, "broken-accounts.json");
+    fs.writeFileSync(broken, `{"member": {"password": "${PASSWORD}"`);
+    const file = path.join(folder, "walk-broken.json");
+    fs.writeFileSync(file, JSON.stringify({ segments: [{ as: "member", actions: [] }] }));
+
+    await expect(
+      walk({ file, origin: "http://127.0.0.1:5173", accounts: broken, pages: undefined, out: folder }, [], async () => {
+        throw new Error("no browser starts for a walk whose accounts can't be read");
+      }),
+    ).rejects.toThrow(/^the accounts file is not readable JSON$/);
+  });
+});

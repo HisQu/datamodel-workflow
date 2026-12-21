@@ -3,12 +3,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type RowSelectors } from "./rowLayout.ts";
+import { hidePasswords, OWN_PASSWORD } from "./walkOutput.ts";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
 const ARIA_ROLES: readonly AriaRole[] = ["button", "link", "tab", "option", "menuitem", "checkbox", "radio"];
 const DEFAULT_LOCALE = "de-DE";
 const DEFAULT_WIDTH = 1280;
 const DEFAULT_HEIGHT = 1000;
+// A fill of this types the segment person's email (OWN_PASSWORD: their password).
+export const OWN_EMAIL = "@email";
+const SIGNED_OUT = "signed out";
 
 /** Where a fill types: the field by its label, or a CSS selector. */
 export type Field =
@@ -72,6 +76,8 @@ interface Action {
 export interface Segment {
   // A name in the seed's accounts, or undefined: signed out.
   readonly person: string | undefined;
+  // "start": "signed out" beside "as": the context opens without the person's API sign-in, for the sign-in form.
+  readonly signedOutAtStart: boolean;
   readonly locale: string;
   readonly width: number;
   readonly height: number;
@@ -280,8 +286,17 @@ export function segments(walk: unknown): Segment[] {
     if (person === "") throw new Error(`${where}: "as" names a person the seed made`);
     const actions = fields["actions"];
     if (!Array.isArray(actions)) throw new Error(`${where}: "actions" is a list`);
+    const start = optionalText(fields, "start");
+    if (start !== undefined && (start !== SIGNED_OUT || person === undefined))
+      throw new Error(`${where}: "start" is "${SIGNED_OUT}", beside "as"`);
+    const own = actions.some((entry: unknown) =>
+      [OWN_EMAIL, OWN_PASSWORD].includes(String(fieldsOf(entry, where)["fill"])),
+    );
+    if (person === undefined && own)
+      throw new Error(`${where}: "${OWN_EMAIL}" and "${OWN_PASSWORD}" need a person ("as")`);
     return {
       person,
+      signedOutAtStart: start === SIGNED_OUT,
       locale: optionalText(fields, "locale") ?? DEFAULT_LOCALE,
       width: count(fields, "width", DEFAULT_WIDTH),
       height: count(fields, "height", DEFAULT_HEIGHT),
@@ -297,15 +312,24 @@ export function segments(walk: unknown): Segment[] {
   return planned;
 }
 
-/** The people the seed made, by the names its walks sign in as. */
+/** The people the seed made, by the names its walks sign in as. Reading them registers their passwords, so no text
+ * the walk writes after it carries one; a file that isn't JSON is named without quoting it. */
 export function accounts(file: string): Map<string, Account> {
-  const people = fieldsOf(JSON.parse(fs.readFileSync(file, "utf8")), "the accounts");
-  return new Map(
-    Object.keys(people).map((name) => {
+  let read: unknown;
+  try {
+    read = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    throw new Error("the accounts file is not readable JSON");
+  }
+  const people = fieldsOf(read, "the accounts");
+  const found = new Map(
+    Object.keys(people).map((name): [string, Account] => {
       const person = fieldsOf(people[name], `the account of ${name}`);
       return [name, { email: text(person, "email"), password: text(person, "password") }];
     }),
   );
+  hidePasswords([...found.values()].map((account) => account.password));
+  return found;
 }
 
 /** The pages a staged seed names (name: path), for "@name" in a goto. */

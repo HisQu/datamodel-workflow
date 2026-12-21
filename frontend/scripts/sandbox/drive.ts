@@ -50,13 +50,12 @@
 //    item drawn is wholly in its view or wholly out (none cut) and "next" starts within "gap" px after the last in view,
 //    inside the window, as a tab strip's buttons do (rowLayout.ts); else the walk fails, naming what is wrong
 // Only what walks use is here; README.md says how to add an action.
-import fs from "node:fs";
-import path from "node:path";
 import { parseArgs } from "node:util";
 import { originOrExit } from "../disposableTarget.mjs";
 import { walk } from "./walk.ts";
-import { firstLine, say, staged } from "./walkActions.ts";
+import { firstLine, staged } from "./walkActions.ts";
 import { type SegmentResult } from "./walkFormat.ts";
+import { complain, say, writeVerdict } from "./walkOutput.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -74,7 +73,7 @@ if (
   values.accounts === undefined ||
   values.out === undefined
 ) {
-  console.error(
+  complain(
     "usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]",
   );
   process.exit(2);
@@ -89,14 +88,11 @@ try {
   walkFailure = firstLine(error);
   say(`WALK FAILED: ${walkFailure}`);
 }
-fs.writeFileSync(
-  path.join(values.out, "walk.json"),
-  JSON.stringify({
-    segments: results,
-    ...(staged.size === 0 ? {} : { staged: [...staged] }),
-    ...(walkFailure === undefined ? {} : { failed: walkFailure }),
-  }),
-);
+writeVerdict(values.out, {
+  segments: results,
+  ...(staged.size === 0 ? {} : { staged: [...staged] }),
+  ...(walkFailure === undefined ? {} : { failed: walkFailure }),
+});
 const passed =
   walkFailure === undefined && results.length > 0 && results.every((result) => result.failed === undefined);
 process.exit(passed ? 0 : 1);
