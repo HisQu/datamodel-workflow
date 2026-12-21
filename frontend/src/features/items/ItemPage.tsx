@@ -113,7 +113,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
     ) : (
       <>
         <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
-        <Fold title="workflows.view.definition" item={item} />
+        <Fold of="definition" item={item} />
       </>
     ),
   // A tool reads as the script it is (IM-WORKFLOW-LISTS), never as its stored JSON.
@@ -124,7 +124,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
     ) : (
       <>
         <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
-        <Fold title="authoring.artifactPage.storedFile" item={item} />
+        <Fold of="storedFile" item={item} />
       </>
     ),
   data_model: ({ item, projectId }) =>
@@ -143,11 +143,16 @@ function StoredText({ item }: ViewerProps | { readonly item: ItemVersion }) {
 }
 
 /** The stored file on request: a closed disclosure still mounts its content, the editor loads only when opened. */
-function Fold({ title, item }: { readonly title: string; readonly item: ItemVersion }) {
+const FOLD_TITLES = {
+  definition: "workflows.view.definition",
+  storedFile: "authoring.artifactPage.storedFile",
+} as const;
+
+function Fold({ of, item }: { readonly of: keyof typeof FOLD_TITLES; readonly item: ItemVersion }) {
   const { t } = useTranslation();
   return (
     <details className="app-card p-3">
-      <summary className="app-title cursor-pointer text-sm font-semibold">{t(title)}</summary>
+      <summary className="app-title cursor-pointer text-sm font-semibold">{t(FOLD_TITLES[of])}</summary>
       <SourceView label={item.name} language="json" value={item.text} className="mt-2" />
     </details>
   );

@@ -7,13 +7,20 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from fastapi.testclient import TestClient
 
+from dmw.api.application import create_app
 from tests.api.routes.data.knowledge_world import ok
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_role_item_reads import _created
+from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
+from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.support import at, each
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
     from pydantic import JsonValue
 
     from tests.api.threads_setup import ApiWorld
@@ -24,6 +31,21 @@ _PREFIXES = (
     "@prefix e: <https://example.invalid/birds#> .\n"
     "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
 )
+
+
+@pytest.fixture
+def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
+    settings = mongo_test_settings(
+        tmp_path,
+        extra_configuration=(
+            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+        ),
+    )
+    try:
+        with TestClient(create_app(settings)) as client:
+            yield build_api_world(client)
+    finally:
+        release_test_database(settings)
 
 
 def _new(merged: dict[str, JsonValue], kind: str) -> str:
