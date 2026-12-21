@@ -39,10 +39,13 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 async function show(purpose: EmailLinkPurpose, email?: string) {
-  await act(async () => {
+  act(() => {
     root.render(createElement(EmailLinkRequest, { purpose, email }));
   });
   await settle();
@@ -53,7 +56,7 @@ const buttons = () => [...container.querySelectorAll("button")];
 async function press(name: string) {
   const button = buttons().find((each) => each.textContent === name);
   if (button === undefined) throw new Error(`No button ${name}`);
-  await act(async () => {
+  act(() => {
     button.click();
   });
   await settle();
@@ -62,11 +65,11 @@ async function press(name: string) {
 async function sendTyped(address: string) {
   const input = container.querySelector<HTMLInputElement>("#email-link-address");
   if (input === null) throw new Error("No address field");
-  await act(async () => {
+  act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, address);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await act(async () => {
+  act(() => {
     container.querySelector("form")?.requestSubmit();
   });
   await settle();
@@ -101,7 +104,7 @@ it("answers every address with the same words, naming none of them", async () =>
     const answer = [...container.querySelectorAll(".app-status")].map((each) => each.textContent).join(" ");
     expect(answer).not.toContain(address);
     answers.push(answer);
-    await act(async () => {
+    act(() => {
       root.unmount();
     });
     root = createRoot(container);

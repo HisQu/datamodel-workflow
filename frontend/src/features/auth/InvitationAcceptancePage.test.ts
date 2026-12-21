@@ -234,7 +234,9 @@ it("sends a new confirmation link to the accepted account's address where it wai
 it("names a link that matches no invitation as the invitation's, and offers no form", async () => {
   vi.mocked(previewInvitation).mockRejectedValue(notFound);
   await renderAt("/invitation#token=mistyped");
-  await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   expect(container.textContent).toContain(i18n.t("invitation.linkNotFound"));
   expect(container.querySelector("form")).toBeNull();
 });

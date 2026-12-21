@@ -89,11 +89,14 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 async function open(path: string) {
   const router = createMemoryRouter(ROUTES, { initialEntries: [path] });
-  await act(async () => {
+  act(() => {
     root.render(
       createElement(SessionContext.Provider, { value: pendingSession }, createElement(RouterProvider, { router })),
     );
@@ -101,10 +104,10 @@ async function open(path: string) {
   await settle();
 }
 
-async function type(selector: string, value: string) {
+function type(selector: string, value: string) {
   const input = container.querySelector<HTMLInputElement>(selector);
   if (input === null) throw new Error(`No field ${selector}`);
-  await act(async () => {
+  act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
@@ -112,7 +115,7 @@ async function type(selector: string, value: string) {
 
 async function submit(form: Element | null | undefined) {
   if (!(form instanceof HTMLFormElement)) throw new Error("No form");
-  await act(async () => {
+  act(() => {
     form.requestSubmit();
   });
   await settle();
@@ -121,7 +124,7 @@ async function submit(form: Element | null | undefined) {
 async function press(name: string) {
   const button = [...container.querySelectorAll("button")].find((each) => each.textContent === name);
   if (button === undefined) throw new Error(`No button ${name}`);
-  await act(async () => {
+  act(() => {
     button.click();
   });
   await settle();
@@ -133,7 +136,7 @@ it("offers a new verification link where the server refused the link, and where 
   vi.mocked(confirmEmailVerification).mockRejectedValue(refusal("email_link_invalid"));
   for (const path of ["/verify?token=fictional-used-token", "/verify"]) {
     await open(path);
-    await type("#email-link-address", "tessa@example.org");
+    type("#email-link-address", "tessa@example.org");
     await submit(container.querySelector("#email-link-address")?.closest("form"));
     expect(requestEmailVerification).toHaveBeenLastCalledWith("tessa@example.org");
   }
@@ -142,11 +145,11 @@ it("offers a new verification link where the server refused the link, and where 
 it("replaces a refused reset link's password fields with a way to a new reset link", async () => {
   vi.mocked(confirmPasswordReset).mockRejectedValue(refusal("email_link_invalid"));
   await open("/reset?token=fictional-expired-token");
-  await type("input[aria-label='New password']", "fictional-password-1234");
-  await type("input[aria-label='Repeat the new password']", "fictional-password-1234");
+  type("input[aria-label='New password']", "fictional-password-1234");
+  type("input[aria-label='Repeat the new password']", "fictional-password-1234");
   await submit(container.querySelector("form"));
   expect(passwordFields()).toHaveLength(0);
-  await type("#email-link-address", "tessa@example.org");
+  type("#email-link-address", "tessa@example.org");
   await submit(container.querySelector("form"));
   expect(requestPasswordReset).toHaveBeenCalledWith("tessa@example.org");
 });
@@ -163,21 +166,21 @@ it("says, without mail, that an administrator approves a registration, and nothi
   vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: false });
   await open("/register");
   expect(container.textContent).toContain(i18n.t("register.introApproval"));
-  await type("#register-email", "tessa@example.org");
-  await type("#register-name", "Tessa Example");
+  type("#register-email", "tessa@example.org");
+  type("#register-name", "Tessa Example");
   for (const field of passwordFields()) {
-    await type(`#${field.id}`, "fictional-password-1234");
+    type(`#${field.id}`, "fictional-password-1234");
   }
   await submit(container.querySelector("form"));
   expect(container.textContent).toContain(i18n.t("register.requestedMessage", { email: "tessa@example.org" }));
-  expect(container.textContent?.toLowerCase()).not.toContain("link");
+  expect(container.textContent.toLowerCase()).not.toContain("link");
   expect(container.querySelectorAll("button")).toHaveLength(0);
 });
 
 it("sends a new confirmation link from the waiting page to the address typed at sign-in", async () => {
   await open("/login");
-  await type("input[type='email']", "tessa@example.org");
-  await type("input[type='password']", "fictional-password-1234");
+  type("input[type='email']", "tessa@example.org");
+  type("input[type='password']", "fictional-password-1234");
   await submit(container.querySelector("form"));
   expect(container.textContent).toContain(i18n.t("waitingApproval.waitsFor.confirm_email"));
   await press(i18n.t("emailLink.resend"));
