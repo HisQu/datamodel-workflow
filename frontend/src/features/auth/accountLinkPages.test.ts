@@ -132,14 +132,21 @@ async function press(name: string) {
 
 const passwordFields = () => container.querySelectorAll("input[type='password']");
 
-it("offers a new verification link where the server refused the link, and where the link has no token", async () => {
+it.each([
+  {
+    case: "the server refused",
+    path: "/verify?token=fictional-used-token",
+    says: "errors.problem.email_link_invalid.title",
+  },
+  { case: "has no token", path: "/verify", says: "verify.noToken" },
+])("offers one new verification link where the link $case", async ({ path, says }) => {
   vi.mocked(confirmEmailVerification).mockRejectedValue(refusal("email_link_invalid"));
-  for (const path of ["/verify?token=fictional-used-token", "/verify"]) {
-    await open(path);
-    type("#email-link-address", "tessa@example.org");
-    await submit(container.querySelector("#email-link-address")?.closest("form"));
-    expect(requestEmailVerification).toHaveBeenLastCalledWith("tessa@example.org");
-  }
+  await open(path);
+  expect(container.textContent).toContain(i18n.t(says));
+  type("#email-link-address", "tessa@example.org");
+  await submit(container.querySelector("#email-link-address")?.closest("form"));
+  expect(requestEmailVerification).toHaveBeenCalledTimes(1);
+  expect(requestEmailVerification).toHaveBeenCalledWith("tessa@example.org");
 });
 
 it("replaces a refused reset link's password fields with a way to a new reset link", async () => {
@@ -184,5 +191,12 @@ it("sends a new confirmation link from the waiting page to the address typed at 
   await submit(container.querySelector("form"));
   expect(container.textContent).toContain(i18n.t("waitingApproval.waitsFor.confirm_email"));
   await press(i18n.t("emailLink.resend"));
+  expect(requestEmailVerification).toHaveBeenCalledWith("tessa@example.org");
+});
+
+it("asks for the address and sends a new confirmation link where the waiting page is opened directly", async () => {
+  await open("/waiting-for-approval");
+  type("#email-link-address", "tessa@example.org");
+  await submit(container.querySelector("#email-link-address")?.closest("form"));
   expect(requestEmailVerification).toHaveBeenCalledWith("tessa@example.org");
 });

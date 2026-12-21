@@ -15,7 +15,8 @@ function signInReportOf(state: unknown): { wait: AccountWait | null; email: stri
 }
 
 /** No session or product access is granted while the account waits; the page says for what, and
- * where it waits for a confirmed address, sends a new link (#335). */
+ * unless it waits for approval alone, sends a new confirmation link (#335). Opened directly, it
+ * asks for the address. */
 export default function WaitingForApprovalPage() {
   const { t } = useTranslation();
   const { wait, email } = signInReportOf(useLocation().state);
@@ -24,9 +25,7 @@ export default function WaitingForApprovalPage() {
       <p className="app-text-muted mb-4">
         {wait === null ? t("waitingApproval.message") : t(`waitingApproval.waitsFor.${wait}`)}
       </p>
-      {wait === "confirm_email" || wait === "confirm_email_then_approval" ? (
-        <EmailLinkRequest purpose="verification" email={email} />
-      ) : null}
+      {wait === "approval" ? null : <EmailLinkRequest purpose="verification" email={email} />}
       <BackToSignInLink />
     </AuthCardPage>
   );

@@ -62,13 +62,17 @@ async function press(name: string) {
   await settle();
 }
 
-async function sendTyped(address: string) {
+function typeAddress(address: string) {
   const input = container.querySelector<HTMLInputElement>("#email-link-address");
   if (input === null) throw new Error("No address field");
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, address);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
+}
+
+async function sendTyped(address: string) {
+  typeAddress(address);
   act(() => {
     container.querySelector("form")?.requestSubmit();
   });
@@ -127,4 +131,26 @@ it("shows why a request was refused instead of saying a link is on its way", asy
   await press(i18n.t("emailLink.resend"));
   expect(container.textContent).not.toContain(i18n.t("emailLink.sent"));
   expect(container.textContent).toContain(i18n.t("errors.serverUnreachable.title"));
+});
+
+// Review S6: the answer belongs to the address it was asked for, not to one typed afterwards.
+it("shows no answer for an address typed after the request, whether before or after it answered", async () => {
+  await show("passwordReset");
+  await sendTyped("tessa@example.org");
+  typeAddress("other@example.org");
+  expect(container.textContent).not.toContain(i18n.t("emailLink.sent"));
+
+  let answer: () => void = () => undefined;
+  vi.mocked(requestPasswordReset).mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      answer = resolve;
+    }),
+  );
+  await sendTyped("other@example.org");
+  typeAddress("third@example.org");
+  await act(async () => {
+    answer();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(container.textContent).not.toContain(i18n.t("emailLink.sent"));
 });

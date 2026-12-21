@@ -30,6 +30,8 @@ export default function EmailLinkRequest({ purpose, email }: { purpose: EmailLin
   const { state: status, reload } = useLoad(loadStatus);
   const { state, submit } = useSubmission();
   const [typed, setTyped] = useState("");
+  // The address the last request was for: its answer shows only while that address is the one shown.
+  const [askedFor, setAskedFor] = useState<string | null>(null);
 
   if (status.status !== "loaded") {
     return <LoadStatus state={status} loadingLabel={t("common.loading")} onRetry={reload} />;
@@ -38,8 +40,10 @@ export default function EmailLinkRequest({ purpose, email }: { purpose: EmailLin
     return <StatusMessage tone="info">{t("emailLink.noDelivery")}</StatusMessage>;
   }
   const send = (address: string) => {
+    setAskedFor(address);
     submit(() => REQUEST_OF[purpose](address));
   };
+  const answered = askedFor === (email ?? typed);
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     send(typed);
@@ -80,8 +84,10 @@ export default function EmailLinkRequest({ purpose, email }: { purpose: EmailLin
           {t("emailLink.resend")}
         </AppButton>
       )}
-      {state.status === "succeeded" ? <StatusMessage tone="success">{t("emailLink.sent")}</StatusMessage> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {answered && state.status === "succeeded" ? (
+        <StatusMessage tone="success">{t("emailLink.sent")}</StatusMessage>
+      ) : null}
+      {answered && state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState, type SubmitEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
@@ -135,8 +135,13 @@ function AcceptedMessage({ accepted: { email, waitsFor, signInError } }: { accep
 function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccepted: (accepted: Accepted) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { signIn } = useSession();
+  const { session, signIn } = useSession();
   const { state, submit } = useSubmission();
+  // Read when the answer comes: a tab that holds a session by then keeps it (review B1).
+  const sessionStatus = useRef(session.status);
+  useEffect(() => {
+    sessionStatus.current = session.status;
+  }, [session.status]);
   const [typedToken, setTypedToken] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -150,7 +155,8 @@ function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccept
       return;
     }
     setMismatch(false);
-    submit(async () => {
+    submit(async (unmounted) => {
+      const left = (): boolean => unmounted.aborted;
       const { email, waitsFor } = await acceptInvitation({
         acceptanceToken: (linkToken === "" ? typedToken : linkToken).trim(),
         displayName,
@@ -158,15 +164,20 @@ function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccept
       });
       setPassword("");
       setConfirmation("");
-      if (waitsFor === null) {
+      // A person who left the form (back to sign-in, another invitation's link) is not signed in or sent on.
+      if (left()) return;
+      const signedOut = sessionStatus.current === "signedOut" || sessionStatus.current === "expired";
+      if (waitsFor === null && signedOut) {
         // The password typed here goes to this one sign-in and nowhere else; where a fresh
         // session goes next is the sign-in page's decision (the first sign-in's guide, OB-5).
+        // A tab that holds a session is not switched to another account here.
         try {
           await signIn({ email, password });
         } catch (caught) {
           onAccepted({ email, waitsFor, signInError: toUiError(caught) });
           return;
         }
+        if (left()) return;
         await navigate(appPaths.login(), { replace: true });
         return;
       }
