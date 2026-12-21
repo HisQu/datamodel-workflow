@@ -2,7 +2,7 @@ import type { ApiSchema } from "../api/apiSchema";
 import { RETRY_HELPS_CODES } from "../api/generated/problemCodes";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import { causeOf } from "./problemCauses";
-import type { UiError } from "./uiError";
+import type { SignInRefusal, UiError } from "./uiError";
 
 /**
  * Problem codes of the DMW server (`server/src/dmw/kernel/error_codes.py`, `ErrorCode`) that the
@@ -380,19 +380,25 @@ export function describeUiError(error: UiError): UiErrorDescription {
         ...simpleDescription("invalidAddress", "warning", false),
         messageValues: { address: error.address },
       };
+    case "signInRefused":
+      // Signing in again cannot help: one runs, or the tab holds a session; the text says which (#339).
+      return {
+        ...simpleDescription(`signInRefused.${error.reason}`, "warning", false),
+        messageValues: error.reason === "alreadySignedIn" ? { email: error.email } : {},
+      };
     case "unexpected":
       return simpleDescription("unexpected", "error", true);
   }
 }
 
 function simpleDescription(
-  kind: Exclude<UiError["kind"], "problem">,
+  key: Exclude<UiError["kind"], "problem" | "signInRefused"> | `signInRefused.${SignInRefusal["reason"]}`,
   tone: UiErrorDescription["tone"],
   retryable: boolean,
 ): UiErrorDescription {
   return {
-    titleKey: `errors.${kind}.title`,
-    messageKey: `errors.${kind}.message`,
+    titleKey: `errors.${key}.title`,
+    messageKey: `errors.${key}.message`,
     messageValues: {},
     tone,
     retryable,

@@ -19,8 +19,10 @@ interface RequireSessionProps {
 export default function RequireSession({ router, children }: RequireSessionProps) {
   const { t } = useTranslation();
   const { session, retrySessionCheck } = useSession();
-  const allowed = session.status !== "checking" && session.status !== "checkFailed" && sessionAllowsAppAccess(session);
-  const signedOut = session.status !== "checking" && session.status !== "checkFailed" && !allowed;
+  // A sign-in under way is waited for, as the check is: it ends signed in or where it started.
+  const deciding = session.status === "checking" || session.status === "signingIn";
+  const allowed = !deciding && session.status !== "checkFailed" && sessionAllowsAppAccess(session);
+  const signedOut = !deciding && session.status !== "checkFailed" && !allowed;
   // The ontology's words for its terms, which every view names types and kinds by (V23).
   useEffect(() => {
     if (allowed) void loadProcessTerms();
@@ -31,7 +33,7 @@ export default function RequireSession({ router, children }: RequireSessionProps
     void router.navigate(appPaths.login(), { replace: true, state });
   }, [signedOut, router]);
 
-  if (session.status === "checking") {
+  if (deciding) {
     return (
       <div className="app-main flex h-screen items-center justify-center">
         <LoadingIndicator label={t("session.checking")} />
