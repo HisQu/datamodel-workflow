@@ -2512,6 +2512,18 @@
         "title": "Block",
         "type": "string"
       },
+      "BlockGroup": {
+        "description": "What blocks a merge, grouped by the way it is moved on (R-3, ADR-0044, DV-3).",
+        "enum": [
+          "unchecked",
+          "inconsistency",
+          "shape_violations",
+          "maintained_items",
+          "document_view"
+        ],
+        "title": "BlockGroup",
+        "type": "string"
+      },
       "BoardCardBody": {
         "additionalProperties": false,
         "properties": {
@@ -13868,6 +13880,16 @@
               {"type": "null"}
             ],
             "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
+          },
+          "remedies": {
+            "additionalProperties": {
+              "items": {"$ref": "#/components/schemas/ReviewActionName"},
+              "type": "array"
+            },
+            "description": "For each group that blocks, the review actions that move it on; whether the caller may take one is its refusal in the review's `actions`. None merges past it.",
+            "propertyNames": {"$ref": "#/components/schemas/BlockGroup"},
+            "title": "Remedies",
+            "type": "object"
           },
           "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"},
           "unchecked": {

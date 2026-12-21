@@ -18,6 +18,7 @@ import {
 } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
 import CheckVersionButton from "../checks/CheckVersionButton";
+import type { DecisionRequest } from "./useDecisionOpeners";
 import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import { useSignedInUserId } from "../../../session/sessionContext";
@@ -51,7 +52,7 @@ export default function DecisionBar({
   unmarked: number;
   prefill: string;
   /** An action asked for by key (`a`, `r`, `m`), with a count so the same key opens it again. */
-  requested: { readonly action: DecisionAction; readonly count: number } | null;
+  requested: DecisionRequest | null;
   /** The units that show and clear what the confirmation covers (`findingUnits`), by name. */
   findings: readonly { readonly key: string; readonly name: string }[];
   onOpenUnit: (key: string) => void;
@@ -62,11 +63,18 @@ export default function DecisionBar({
   const checking = useCheckOnOpen(review, onChanged);
   const actions = offeredActions(review, useSignedInUserId());
   const [pending, setPending] = useState<DecisionAction | null>(null);
-  // A key asks for an action; open its form once per request (state adjusted while rendering).
+  // A key or a block's remedy asks for an action; open its form once per request (state adjusted while rendering),
+  // never over a decision being sent, whose form it would replace (#336).
   const [answered, setAnswered] = useState(requested);
   if (answered !== requested) {
     setAnswered(requested);
-    if (requested !== null && actions.includes(requested.action) && actionAvailable(requested.action, review, state)) {
+    const sending = submission.state.status === "submitting";
+    if (
+      requested !== null &&
+      !sending &&
+      actions.includes(requested.action) &&
+      actionAvailable(requested.action, review, state)
+    ) {
       setPending(requested.action);
     }
   }

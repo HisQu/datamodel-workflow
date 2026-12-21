@@ -1,6 +1,7 @@
 import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { MergeBlocks, Review, ShapeViolation } from "../../../api/content/reviewDecoders";
+import type { BlockGroup } from "../../../api/content/mergeBlockDecoders";
 import { rebuildOnMyPc, updateFromMain } from "../../../api/threads/maintainedRebuildsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -15,7 +16,11 @@ import { withItemNames } from "../checks/checkFindings";
 import ContradictingItems from "./ContradictingItems";
 import DocumentViewTerms from "./DocumentViewTerms";
 import { commitItemEdits } from "../../../api/content/changeSetsApi";
-import { allows } from "../state/decisionRules";
+import { allows, offeredActions, type DecisionAction } from "../state/decisionRules";
+import { decisionComment } from "../state/mergeBlockReport";
+import CheckVersionButton from "../checks/CheckVersionButton";
+import { useSignedInUserId } from "../../../session/sessionContext";
+import { useStatementCorrection } from "../../chatReferences";
 
 /**
  * R-3: what blocks the merge, each reason with its fix, and baseline violations apart. What to do now, an unchecked
@@ -25,10 +30,13 @@ export default function MergeBlocksNotice({
   review,
   technical,
   onChanged,
+  onOpenDecision,
 }: {
   review: Review;
   technical: boolean;
   onChanged: () => void;
+  /** Opens the decision bar's form for an action, as its key does. */
+  onOpenDecision: (action: DecisionAction) => void;
 }) {
   const { t } = useTranslation();
   const blocks = review.mergeBlocks;
@@ -82,6 +90,7 @@ export default function MergeBlocksNotice({
               ) : null}
             </div>
           ) : null}
+          <BlockRemedies review={review} onOpenDecision={onOpenDecision} onChanged={onChanged} />
         </div>
       ) : null}
       {uncompared.length > 0 ? <p>{t("reviews.mergeBlocks.uncompared", { checks: uncompared.join(", ") })}</p> : null}
@@ -92,6 +101,60 @@ export default function MergeBlocksNotice({
         </details>
       ) : null}
     </StatusMessage>
+  );
+}
+
+/**
+ * #336: what moves the listed blocks on, as module B serves it for each (`remedies`), shown where the caller may take
+ * it: Send back opens the bar's form with the block report, "Check this version" checks the head again, and in a Run
+ * whose step offers a talk, Talk opens it with that report. None of them merges past a block (R-3).
+ */
+/** The groups this notice lists; an unchecked head's check stays with the bar, which starts it (R-3). */
+const LISTED_GROUPS: readonly BlockGroup[] = ["inconsistency", "shape_violations", "maintained_items", "document_view"];
+
+function BlockRemedies({
+  review,
+  onOpenDecision,
+  onChanged,
+}: {
+  review: Review;
+  onOpenDecision: (action: DecisionAction) => void;
+  onChanged: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const correction = useStatementCorrection();
+  const offered = offeredActions(review, useSignedInUserId());
+  const remedies = new Set(LISTED_GROUPS.flatMap((group) => review.mergeBlocks.remedies[group] ?? []));
+  const sendBack = remedies.has("request_changes");
+  // The talk opens on the send-back report, made only where the talk is offered.
+  const report =
+    sendBack && correction !== null ? decisionComment("request_changes", review, "", t, i18n.language) : "";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {sendBack && offered.includes("request_changes") && allows(review, "request_changes") ? (
+        <AppButton
+          size="xs"
+          onClick={() => {
+            onOpenDecision("request_changes");
+          }}
+        >
+          {t("reviews.decisions.actions.request_changes")}
+        </AppButton>
+      ) : null}
+      {remedies.has("rerun_conflict_check") ? (
+        <CheckVersionButton review={review} onChanged={onChanged} quiet={true} />
+      ) : null}
+      {correction !== null && report !== "" ? (
+        <AppButton
+          size="xs"
+          onClick={() => {
+            correction.correct(report);
+          }}
+        >
+          {t("threads.talk.open")}
+        </AppButton>
+      ) : null}
+    </div>
   );
 }
 

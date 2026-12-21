@@ -53,7 +53,12 @@ from dmw.content.impact.model import (
     ImpactDecisionKind,
     ImpactDecisionRequest,
 )
-from dmw.content.reviews.actions import ReviewAction, ReviewRefusal, review_actions
+from dmw.content.reviews.actions import (
+    ReviewAction,
+    ReviewActionName,
+    ReviewRefusal,
+    review_actions,
+)
 from dmw.content.reviews.bulk import BulkRefusal
 from dmw.content.reviews.history import (
     ActorMapping,
@@ -88,7 +93,9 @@ from dmw.content.reviews.model import (
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.rules import (
+    BlockGroup,
     SecondReviewerRequired,
+    block_remedies,
     merge_approvals,
     no_author,
     open_decisions,
@@ -140,6 +147,7 @@ __all__ = [
     "UPSTREAM_MODULES_SCHEMA",
     "AcknowledgementRequest",
     "ActorMapping",
+    "BlockGroup",
     "BulkRefusal",
     "CandidateId",
     "CandidateScores",
@@ -206,6 +214,7 @@ __all__ = [
     "ResolutionReport",
     "ResolutionRequest",
     "ReviewAction",
+    "ReviewActionName",
     "ReviewDecision",
     "ReviewDecisionId",
     "ReviewDecisionKind",
@@ -240,6 +249,7 @@ __all__ = [
     "UpstreamModules",
     "VersionBump",
     "asked_by_open_runs",
+    "block_remedies",
     "findings_beside",
     "is_commit",
     "may_share_changed",
