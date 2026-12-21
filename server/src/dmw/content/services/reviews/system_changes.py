@@ -121,7 +121,10 @@ class SystemChanges:
                 second_reviewer_required=no_author,  # a scrap counts no coverage
             )
         except DmwError as error:
-            if error.code is not ErrorCode.REVIEW_DECISION_STALE:
+            moved = error.code is ErrorCode.CONTENT_VERSION_CONFLICT and (
+                await self._project_change_sets.displayed_head(record, collection) != head
+            )  # a commit after the review's read, before Git's: as stale
+            if error.code is not ErrorCode.REVIEW_DECISION_STALE and not moved:
                 raise
             return False
         return True

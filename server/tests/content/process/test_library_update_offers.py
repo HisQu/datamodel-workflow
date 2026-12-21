@@ -104,6 +104,29 @@ async def test_a_commit_while_the_installation_withdraws_keeps_the_offer(
     assert (await content_module.change_sets.change_set(offer)).open_for_commits
 
 
+async def test_a_commit_just_before_the_scraps_git_step_keeps_the_offer_and_the_pass(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The review accepted the head the installation read; a person's commit lands before
+    Git closes the branch, which refuses: the offer stays theirs and the update goes on."""
+    project, library, offer = await _waiting_offer(content_module)
+    await merged(content_module, library, [CreateItem(CURATOR_NOTE)])
+    scrap = ChangeSetService.scrap_change_set
+
+    async def a_commit_lands_first(
+        self: ChangeSetService, change_set_id: ChangeSetId, **kwargs: object
+    ) -> object:
+        if change_set_id == offer:
+            await _a_person_commits(content_module, offer)
+        return await scrap(self, change_set_id, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(ChangeSetService, "scrap_change_set", a_commit_lands_first)
+
+    await _keep_current(content_module, project, library)
+
+    assert (await content_module.change_sets.change_set(offer)).open_for_commits
+
+
 class _Stopped(BaseException):
     """The server stopped between two writes."""
 
