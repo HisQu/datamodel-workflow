@@ -7,8 +7,9 @@ items only."""
 
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final, cast, override
 
 import pytest
 
@@ -40,7 +41,7 @@ from dmw.seeding.api_client import (
 )
 from dmw.seeding.command import main as command_main
 from dmw.seeding.draft_pins import pins_binding
-from dmw.seeding.item_replacement import replacement_for
+from dmw.seeding.item_replacement import replacement_for, require_seeded_versions
 from dmw.seeding.process_seed import git_blob_id
 
 if TYPE_CHECKING:
@@ -256,6 +257,37 @@ def test_replace_seeded_refuses_before_writing_when_a_differing_item_was_edited_
         SeedingFailedError, match=rf"edited outside a seed load.*mod\.ttl is at {MODULE_ID}@"
     ):
         seed_processes(api, seed, project_name="Fictional", user=None, project_id=PROJECT)  # type: ignore[arg-type]
+
+
+class _OtherLatestApi(_ReadOnlyApi):
+    """Origins whose latest version, the loader's, is not the one the caller read and acts on.
+    The server reads origins at `main`'s head after the caller's read, so this is the check's
+    contract rather than a sequence a person's merge produces there."""
+
+    @override
+    def item_origins(self, project_id: str, item_id: str, version: str) -> list[ItemVersionOrigin]:
+        (origin,) = super().item_origins(project_id, item_id, version)
+        return [origin.model_copy(update={"reference": f"{item_id}@{'0' * 40}"})]
+
+
+@pytest.mark.parametrize("step", ["pre-write", "layer"])
+def test_replace_seeded_refuses_a_version_other_than_the_one_the_check_finds_latest(
+    tmp_path: Path, step: str
+) -> None:
+    seed = read_process_seed(_seed_folder(tmp_path, term="NewTerm"), replace_seeded=True)
+    files = {
+        MODULE_ID: _canonical(_module(MODULE_ID, "CuratorTerm")),
+        SHAPES_ID: _canonical(_shapes(SHAPES_ID, "UnchangedTarget")),
+        BINDINGS_ID: _bindings(BINDINGS_ID, {LIBRARY_ID: f"{CollectionId.generate()}@{'b' * 40}"}),
+        PINS_ID: _upstream_pins(PINS_ID, "f" * 64),
+    }
+    api = cast("DmwApiClient", _OtherLatestApi(files, dict.fromkeys(files, LOADER_CS)))
+
+    layer = partial(process_seeding._layer_edits, api, PROJECT, seed.layers[0])  # noqa: SLF001
+    act = partial(require_seeded_versions, api, PROJECT, seed) if step == "pre-write" else layer
+
+    with pytest.raises(SeedingFailedError, match=rf"edited outside a seed load.*{MODULE_ID}@"):
+        act()
 
 
 def test_replace_seeded_never_creates_a_missing_project(tmp_path: Path) -> None:

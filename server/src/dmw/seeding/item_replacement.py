@@ -182,17 +182,17 @@ def require_seeded_versions(api: DmwApiClient, project_id: str, seed: ProcessSee
         for item in layer.items
         if (reference := api.item_reference(project_id, str(item.file.item_id))) is not None
         and replacement_for(api, layer.existing_items, reference, item) is not None
-        and not by_loader(str(item.file.item_id))
+        and not by_loader(str(item.file.item_id), reference)
     ]
     _refuse_edited(edited)
 
 
 def require_seeded_version(
-    item: SeedItem, reference: str, by_loader: Callable[[str], bool] | None
+    item: SeedItem, reference: str, by_loader: Callable[[str, str], bool] | None
 ) -> None:
     """The same, when planning a replace edit for `item`: a human edit merged after the
     pre-write check is refused, never replaced."""
-    if by_loader is not None and not by_loader(str(item.file.item_id)):
+    if by_loader is not None and not by_loader(str(item.file.item_id), reference):
         _refuse_edited([f"{item.path.name} is at {reference}"])
 
 
