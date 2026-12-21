@@ -96,7 +96,7 @@ export interface ListedGroup extends NamedGroup {
   readonly overrides: readonly GrantOverride[];
   /** What the group gives in this scope. */
   readonly effective: readonly Grant[];
-  /** What can't be switched off here: a project's Administrators. */
+  /** What can't be switched off here: a project's Administrators' set, View on its other groups. */
   readonly fixed: readonly Grant[];
   /** The people put into it themselves. */
   readonly memberIds: readonly string[];

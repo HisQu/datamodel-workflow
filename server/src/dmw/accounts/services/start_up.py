@@ -1,8 +1,8 @@
 """Module A's one-time preparation before its first use (`AccountsModule.ensure_storage_ready`):
 indexes, the refusal of a database that never moved to groups as permission sets, the repair of
 history lines a failed write left out, the first start's settings, the installation's account and
-its groups, the permission defaults of 25 Nov for existing projects, and See others' Runs for
-existing groups."""
+its groups, the permission defaults of 25 Nov for existing projects, See others' Runs for
+existing groups, and the mark of when project groups first gave View (PRV-173)."""
 
 from __future__ import annotations
 
@@ -88,4 +88,5 @@ class OneTimePreparation:
                 await self._defaults_update.apply_once(installation.id, first_start=first_start)
                 await self._others_runs_update.apply_once(installation.id, first_start=first_start)
                 await self._start.make_on_first_start(installation.id)
+                await self._start.mark_project_groups_view()
                 self._done = True

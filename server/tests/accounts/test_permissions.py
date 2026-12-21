@@ -193,7 +193,8 @@ def test_each_starter_group_allows_what_the_spec_gives_it(
     holdings: tuple[Holding, ...], expected: frozenset[Action]
 ) -> None:
     """GS-5: Administrators (View, Propose, Releases, Manage people and groups, Change rules,
-    Delete), Contributors (View, Propose), Readers (View); GS-2 names each one's actions."""
+    Delete), Curators (Curate, See others' Runs and, since #334, View, as every project group
+    gives it), Contributors (View, Propose), Readers (View); GS-2 names each one's actions."""
     assert allowed_in_the_project(MEMBER, *holdings) == expected
 
 

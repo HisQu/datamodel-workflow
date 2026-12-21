@@ -103,6 +103,9 @@ class PermissionState:
     item_curations: Mapping[tuple[ProjectId, UserId], frozenset[CurationScope]] = field(
         default_factory=dict
     )
+    project_groups_view: bool = True
+    """Whether a project's groups give View there (PRV-173); false only for history before
+    the installation first ran with it."""
 
     def system_group(
         self, system: SystemGroup, project_id: ProjectId | None = None
@@ -159,7 +162,8 @@ class PermissionState:
         if group is None:
             return frozenset()
         if group.project_id == project_id:
-            return project_grants(self.own_grants(group_id)) | PROJECT_GROUP_GRANTS
+            implied = PROJECT_GROUP_GRANTS if self.project_groups_view else frozenset()
+            return project_grants(self.own_grants(group_id)) | implied
         inclusion = self.inclusions.get((project_id, group_id))
         if group.project_id is None and inclusion is not None:
             return project_grants(granted_here(self.own_grants(group_id), inclusion.overrides))

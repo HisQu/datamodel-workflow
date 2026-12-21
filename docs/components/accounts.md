@@ -582,6 +582,9 @@ Earlier approvals keep counting after a curator assignment is removed. A records
 grant and revocation as an immutable event with actor and time, right after the change
 (no transactions: a failed second write fails the request and is logged). The pure fold
 `permissions_at(project, events, T)` answers who held which role and curation at `T`.
+A project group gives View in this history only from the installation's first start with
+PRV-173 (its mark, built provisionally); after a rollback and a later redeploy, that first
+time still counts.
 Memberships and assignments older than the history were reconstructed once, marked
 `reconstructed`, by the starts up to the upgrade stop 7957a4150, before its move
 ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). A review decision stores `reviewer_grants`, the IDs of the reviewer's
