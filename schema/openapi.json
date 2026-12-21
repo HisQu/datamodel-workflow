@@ -12343,6 +12343,11 @@
         "title": "ItemVersionOriginBody",
         "type": "object"
       },
+      "ItemViewer": {
+        "enum": ["stored_text", "markdown", "tool_script", "artifact_content", "data_model"],
+        "title": "ItemViewer",
+        "type": "string"
+      },
       "ItemsOf": {
         "additionalProperties": false,
         "properties": {
@@ -22237,6 +22242,33 @@
         "enum": ["pass", "fail", "cannot_run", "not_determined"],
         "title": "ShapesOutcome",
         "type": "string"
+      },
+      "ShowViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/ItemViewer",
+            "description": "The viewer an item version's page shows it in."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "ShowViewBody",
+        "type": "object"
       },
       "SignUpNotificationPreference": {
         "additionalProperties": false,
@@ -40877,6 +40909,85 @@
         "tags": ["project content"]
       }
     },
+    "/api/content/items/{reference}/presentation": {
+      "get": {
+        "description": "Module B decides by the version's class and ADR-0032 D8's rule (`show`, #287); the web app renders the viewer it is named. DMW's own rows decide for every project. Refused and not found exactly as the item itself is.",
+        "operationId": "item_presentation_api_content_items__reference__presentation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ShowViewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The viewer an exact item version's page shows it in",
+        "tags": ["project content"]
+      }
+    },
     "/api/content/items/{reference}/projects": {
       "get": {
         "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.",
@@ -48132,6 +48243,91 @@
         },
         "summary": "An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named)",
         "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/items/{reference}/terms": {
+      "get": {
+        "description": "What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, as the project's latest model version's listing, which its term links open. An item of another kind has no terms: not found.",
+        "operationId": "list_item_terms_api_projects__project_id__content_items__reference__terms_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/OntologyTermListingBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The terms an exact ontology module or shapes graph declares, read on its own",
+        "tags": ["ontology"]
       }
     },
     "/api/projects/{project_id}/content/library/search": {

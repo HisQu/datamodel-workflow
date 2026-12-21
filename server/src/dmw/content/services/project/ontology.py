@@ -32,6 +32,7 @@ from dmw.content.ontology.term_lookup import closure_entries, ranked_hits, resol
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import ClosureView, model_closure, version_types
+from dmw.content.services.project.ontology_item_terms import item_term_listing
 from dmw.content.services.project.ontology_results import (
     EntrySlice,
     ModuleOrigin,
@@ -223,6 +224,14 @@ class OntologyService:
             return ()
         used = await self.terms_in(content_version, turtle)
         return tuple(iri for iri in used if model.terms[iri].deprecated)
+
+    async def item_terms(
+        self, content_version: CollectionVersionRef, reference: VersionRef, content: bytes
+    ) -> OntologyTermListing:
+        """One ontology module's or shapes graph's own terms, from its stored file at the exact
+        version (`ontology_item_terms.py`)."""
+        stored = await in_worker_thread(lambda: self._context.item_files.rdf.parse(content))
+        return item_term_listing(content_version, reference, stored)
 
     async def terms_in(self, content_version: CollectionVersionRef, turtle: str) -> tuple[str, ...]:
         """The version's declared terms a Turtle text names, sorted: what an example's model

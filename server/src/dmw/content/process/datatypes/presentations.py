@@ -10,6 +10,7 @@ else the base's view, never the registry's order.
 - `edit`: the field a value is entered in.
 - `pick`: the control a value is chosen with.
 - `inspect`: how a card shows what fills an input.
+- `show`: the viewer an item version's page shows it in (#287).
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ class PresentationOperation(StrEnum):
     EDIT = "edit"
     PICK = "pick"
     INSPECT = "inspect"
+    SHOW = "show"
 
 
 class EditView(StrEnum):
@@ -51,7 +53,20 @@ class InspectView(StrEnum):
     ITEM = "item"
 
 
-type View = EditView | PickView | InspectView
+class ItemViewer(StrEnum):
+    STORED_TEXT = "stored_text"
+    """The stored file as text: Turtle or JSON, as the server stores it."""
+    MARKDOWN = "markdown"
+    """The Markdown a prompt or a skill is written in, its definition on request."""
+    TOOL_SCRIPT = "tool_script"
+    """A tool's declaration and code."""
+    ARTIFACT_CONTENT = "artifact_content"
+    """An artifact's content by its media type and schema, with its versions."""
+    DATA_MODEL = "data_model"
+    """An RDF graph's terms as the Data model page lists them, its Turtle one tab away."""
+
+
+type View = EditView | PickView | InspectView | ItemViewer
 
 
 class PresentationVia(StrEnum):
@@ -144,6 +159,23 @@ PRESENTATIONS: Final[tuple[Presentation, ...]] = (
         {
             **{DMWP.term(name).value: InspectView.THREAD_BINDING for name in _THREAD_BINDINGS},
             **{DMWP.term(name).value: InspectView.ITEM for name in _ITEM_CLASSES},
+        },
+    ),
+    # Every item version has a viewer: its stored text where nothing nearer has one.
+    *_registered(
+        PresentationOperation.SHOW,
+        {
+            DMWP.term("ItemVersion").value: ItemViewer.STORED_TEXT,
+            **{DMWP.term(name).value: ItemViewer.MARKDOWN for name in ("Prompt", "Skill")},
+            DMWP.term("Tool").value: ItemViewer.TOOL_SCRIPT,
+            **{
+                DMWP.term(name).value: ItemViewer.ARTIFACT_CONTENT
+                for name in ("CuratedFile", "Bindings", "AnnotationSet", "WorkBoard")
+            },
+            **{
+                DMWP.term(name).value: ItemViewer.DATA_MODEL
+                for name in ("OntologyModule", "ShapesGraph")
+            },
         },
     ),
 )

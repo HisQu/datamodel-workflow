@@ -190,7 +190,8 @@ async function readListing(
   }
 }
 
-function itemPath(reference: string): `/${string}` {
+/** An exact item version's path; its `@` stays readable. */
+export function itemPath(reference: string): `/${string}` {
   return `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}`;
 }
 

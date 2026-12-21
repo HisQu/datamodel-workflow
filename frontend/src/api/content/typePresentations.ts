@@ -1,6 +1,9 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { JsonContractError, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import type { DataTypeRef } from "./workflowsApi";
+import { requestJson } from "../http/httpClient";
+import { readOntologyTermListing, type OntologyTermListing } from "./ontologyApi";
+import { itemPath } from "./processItemsApi";
 
 /**
  * How a value of one type is entered, chosen and shown, as module B decides it (ADR-0032 D8):
@@ -85,4 +88,37 @@ export function pickViewsOf(
   return new Set(
     accepts.filter((type) => !type.many).flatMap((type) => presentationOf(type, presentations)?.pick?.view ?? []),
   );
+}
+
+export type ItemViewer = ApiSchema<"ItemViewer">;
+const ITEM_VIEWERS = enumMembers<ItemViewer>({
+  stored_text: true,
+  markdown: true,
+  tool_script: true,
+  artifact_content: true,
+  data_model: true,
+});
+
+/** The viewer module B names for an exact item version's page (#287); the page decides none. */
+export function getItemViewer(reference: string, signal?: AbortSignal): Promise<ItemViewer> {
+  return requestJson({
+    method: "GET",
+    path: `${itemPath(reference)}/presentation`,
+    signal,
+    decodeResponse: (body) => readOneOf(readObject(body, "item presentation"), "view", ITEM_VIEWERS),
+  });
+}
+
+/** The terms an exact ontology module or shapes graph declares on its own, as the Data model page lists them. */
+export function listItemTerms(
+  projectId: string,
+  reference: string,
+  signal?: AbortSignal,
+): Promise<OntologyTermListing> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}${itemPath(reference)}/terms`,
+    signal,
+    decodeResponse: readOntologyTermListing,
+  });
 }

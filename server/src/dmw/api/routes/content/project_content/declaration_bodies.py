@@ -14,6 +14,7 @@ from dmw.content.public.form_schema import parameter_constraints
 from dmw.content.public.presentations import (
     EditView,
     InspectView,
+    ItemViewer,
     PickView,
     PresentationVia,
     ResolvedPresentation,
@@ -136,8 +137,10 @@ class ResolvedViewBody(Body):
     @classmethod
     def of(cls, resolved: ResolvedPresentation | None) -> Self | None:
         """`None` where no view applies; `view` is the subclass's, by operation."""
-        if resolved is None:
-            return None
+        return None if resolved is None else cls.resolved(resolved)
+
+    @classmethod
+    def resolved(cls, resolved: ResolvedPresentation) -> Self:
         return cls.model_validate(
             {
                 "view": resolved.presentation.view,
@@ -158,6 +161,10 @@ class PickViewBody(ResolvedViewBody):
 
 class InspectViewBody(ResolvedViewBody):
     view: InspectView = Field(description="How a card shows what fills the input.")
+
+
+class ShowViewBody(ResolvedViewBody):
+    view: ItemViewer = Field(description="The viewer an item version's page shows it in.")
 
 
 class TypePresentationBody(Body):

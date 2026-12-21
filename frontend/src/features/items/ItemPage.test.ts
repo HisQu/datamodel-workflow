@@ -62,6 +62,12 @@ vi.mock("../../api/content/itemsApi", () => ({
     }),
   readItemFile: () => Promise.resolve(storedFile),
 }));
+// The viewer module B names for the version (#287): a tool's script, unless a test says otherwise.
+const { named } = vi.hoisted(() => ({ named: { viewer: "tool_script" } }));
+vi.mock("../../api/content/typePresentations", async (original) => ({
+  ...(await original()),
+  getItemViewer: () => Promise.resolve(named.viewer),
+}));
 // The page's other parts read the server; they are not what this test is about.
 vi.mock("./ItemLifecycleBadge", () => ({ default: () => null }));
 vi.mock("./KindOfLine", () => ({ default: () => null }));
@@ -82,6 +88,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  named.viewer = "tool_script";
 });
 afterEach(async () => {
   await act(async () => {
@@ -109,6 +116,17 @@ async function openToolPage() {
     expect(container.querySelector('[data-testid="code-view"]')).not.toBeNull();
   });
 }
+
+describe("an item's page", () => {
+  // Spec: #287 and the design note's viewer contract: the page renders the viewer module B names and chooses none.
+  it("shows a version in the viewer module B names, whatever its kind", async () => {
+    named.viewer = "stored_text";
+    await openToolPage();
+    const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
+    expect(views.map((view) => view.dataset["language"])).toEqual(["json"]);
+    expect(container.textContent).not.toContain(i18n.t("authoring.toolPage.takes"));
+  });
+});
 
 describe("a tool's page", () => {
   it("shows the tool's code as code and its declaration in words, never its stored JSON", async () => {

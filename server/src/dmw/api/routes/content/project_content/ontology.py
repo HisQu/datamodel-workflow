@@ -22,7 +22,9 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.refs import VersionRef
 
 DEFAULT_SEARCH_RESULTS: Final = 20
 ALL_TERM_KINDS: Final = frozenset(OntologyTermKind)
@@ -63,6 +65,36 @@ async def list_ontology_terms(
         else await caller.content.term_alignments.modified_upstream(model_version)
     )
     return OntologyTermListingBody.of(listing, pins, modified)
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/items/{reference}/terms",
+    summary="The terms an exact ontology module or shapes graph declares, read on its own",
+    description="What the item page's data-model viewer lists (#287): that one graph at the "
+    "version the reference names, nothing it imports, as the project's latest model version's "
+    "listing, which its term links open. An item of another kind has no terms: not found.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_item_terms(
+    project_id: str, reference: str, caller: Caller
+) -> OntologyTermListingBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    version_reference = VersionRef.parse(reference)
+    await caller.require_readable_item(version_reference)
+    items = caller.content.project_content
+    if not (await items.open_item(version_reference)).kind.is_rdf_graph:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "Only an ontology module or a shapes graph declares terms.",
+            details={"resource_kind": "item_terms", "reference": reference},
+        )
+    listing = await caller.content.ontology.item_terms(
+        await caller.model_version(project, None),
+        version_reference,
+        await items.item_file(version_reference),
+    )
+    return OntologyTermListingBody.of(listing, None)
 
 
 @ontology_router.get(

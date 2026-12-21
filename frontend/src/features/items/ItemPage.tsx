@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { itemLifecycle } from "../../api/content/itemLifecycle";
 import { getItemVersion } from "../../api/content/itemsApi";
+import { getItemViewer } from "../../api/content/typePresentations";
 import { isBoardOrIssue } from "../../api/content/workItemsApi";
 import { useProjects } from "../../projects/projectContext";
 import { useTabTitle } from "../../shell/workspace";
@@ -13,15 +14,20 @@ import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import KindOfLine from "./KindOfLine";
 import { ItemOriginLine } from "./home/ItemOrigin";
 import UpstreamFileLine from "./home/UpstreamFileLine";
-import ArtifactDetails from "./artifact/ArtifactDetails";
 import ItemTakeOver from "./ItemTakeOver";
 import ProcessItemActions from "./ProcessItemActions";
-import ToolDetails from "./tool/ToolDetails";
 import Chip from "../../ui/feedback/Chip";
-import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
-import SourceView from "../../ui/content/source/SourceView";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { itemKindText } from "../workflows";
+
+import type { ReactNode } from "react";
+import type { ItemVersion } from "../../api/content/itemsApi";
+import type { ItemViewer } from "../../api/content/typePresentations";
+import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
+import SourceView from "../../ui/content/source/SourceView";
+import { ItemDataModel } from "../ontology";
+import ArtifactDetails from "./artifact/ArtifactDetails";
+import ToolDetails from "./tool/ToolDetails";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
@@ -35,17 +41,21 @@ export default function ItemPage() {
   const { t } = useTranslation();
   const { itemReference = "" } = useParams();
   const projectId = useProjects().selectedProjectId;
-  const load = useCallback((signal: AbortSignal) => getItemVersion(itemReference, signal), [itemReference]);
+  // The version and the viewer module B names for it (#287), read together.
+  const load = useCallback(
+    (signal: AbortSignal) => Promise.all([getItemVersion(itemReference, signal), getItemViewer(itemReference, signal)]),
+    [itemReference],
+  );
   const { state, reload } = useLoad(load);
   // A Workflow opened as an item is still a Workflow (IM-SHELL: "Workflow: …").
   useTabTitle(
     state.status === "loaded"
-      ? { kind: state.value.kind === "workflow" ? "workflow" : "other", name: state.value.name }
+      ? { kind: state.value[0].kind === "workflow" ? "workflow" : "other", name: state.value[0].name }
       : null,
   );
   if (state.status !== "loaded")
     return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
-  const item = state.value;
+  const [item, viewer] = state.value;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <header className="space-y-2">
@@ -67,44 +77,7 @@ export default function ItemPage() {
           </div>
         )}
       </header>
-      {item.kind === "artifact" && projectId !== null ? (
-        <>
-          <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
-          <details className="app-card p-3">
-            <summary className="app-title cursor-pointer text-sm font-semibold">
-              {t("authoring.artifactPage.storedFile")}
-            </summary>
-            {/* The light view: a closed disclosure still mounts its content, and the editor loads only when opened in full. */}
-            <SourceView
-              label={t("authoring.artifactPage.storedFile")}
-              language="json"
-              value={item.text}
-              className="mt-2"
-            />
-          </details>
-        </>
-      ) : item.kind === "tool" ? (
-        // A tool reads as the script it is (IM-WORKFLOW-LISTS), never as its stored JSON.
-        <ToolDetails item={item} />
-      ) : item.markdown !== null ? (
-        // A prompt or a skill reads as the text it is written in; its stored definition on request.
-        <>
-          <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
-          <details className="app-card p-3">
-            <summary className="app-title cursor-pointer text-sm font-semibold">
-              {t("workflows.view.definition")}
-            </summary>
-            <SourceView label={item.name} language="json" value={item.text} className="mt-2" />
-          </details>
-        </>
-      ) : (
-        <SourceView
-          label={item.name}
-          language={item.textIsTurtle ? "turtle" : "json"}
-          value={item.text}
-          presentation="full"
-        />
-      )}
+      {ITEM_VIEWERS[viewer]({ item, projectId })}
       {projectId !== null ? (
         <DiscussionPanel
           projectId={projectId}
@@ -119,5 +92,63 @@ export default function ItemPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+interface ViewerProps {
+  readonly item: ItemVersion;
+  readonly projectId: string | null;
+}
+
+/**
+ * One component per viewer module B names (#287): the item page renders the named one and chooses none. A name with no
+ * component here fails the type check. Without a project, a viewer that reads the project shows the stored text.
+ */
+const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
+  stored_text: StoredText,
+  // A prompt or a skill reads as the text it is written in; its stored definition on request.
+  markdown: ({ item }) =>
+    item.markdown === null ? (
+      <StoredText item={item} />
+    ) : (
+      <>
+        <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
+        <Fold title="workflows.view.definition" item={item} />
+      </>
+    ),
+  // A tool reads as the script it is (IM-WORKFLOW-LISTS), never as its stored JSON.
+  tool_script: ({ item }) => <ToolDetails item={item} />,
+  artifact_content: ({ item, projectId }) =>
+    projectId === null ? (
+      <StoredText item={item} />
+    ) : (
+      <>
+        <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
+        <Fold title="authoring.artifactPage.storedFile" item={item} />
+      </>
+    ),
+  data_model: ({ item, projectId }) =>
+    projectId === null ? <StoredText item={item} /> : <ItemDataModel projectId={projectId} item={item} />,
+};
+
+function StoredText({ item }: ViewerProps | { readonly item: ItemVersion }) {
+  return (
+    <SourceView
+      label={item.name}
+      language={item.textIsTurtle ? "turtle" : "json"}
+      value={item.text}
+      presentation="full"
+    />
+  );
+}
+
+/** The stored file on request: a closed disclosure still mounts its content, the editor loads only when opened. */
+function Fold({ title, item }: { readonly title: string; readonly item: ItemVersion }) {
+  const { t } = useTranslation();
+  return (
+    <details className="app-card p-3">
+      <summary className="app-title cursor-pointer text-sm font-semibold">{t(title)}</summary>
+      <SourceView label={item.name} language="json" value={item.text} className="mt-2" />
+    </details>
   );
 }

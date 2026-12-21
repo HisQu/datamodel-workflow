@@ -2365,6 +2365,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/items/{reference}/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The viewer an exact item version's page shows it in
+         * @description Module B decides by the version's class and ADR-0032 D8's rule (`show`, #287); the web app renders the viewer it is named. DMW's own rows decide for every project. Refused and not found exactly as the item itself is.
+         */
+        get: operations["item_presentation_api_content_items__reference__presentation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/items/{reference}/projects": {
         parameters: {
             query?: never;
@@ -3625,6 +3645,26 @@ export interface paths {
         };
         /** An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named) */
         get: operations["read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/items/{reference}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The terms an exact ontology module or shapes graph declares, read on its own
+         * @description What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, as the project's latest model version's listing, which its term links open. An item of another kind has no terms: not found.
+         */
+        get: operations["list_item_terms_api_projects__project_id__content_items__reference__terms_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13624,6 +13664,11 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /**
+         * ItemViewer
+         * @enum {string}
+         */
+        ItemViewer: "stored_text" | "markdown" | "tool_script" | "artifact_content" | "data_model";
         /** ItemsOf */
         ItemsOf: {
             filter?: components["schemas"]["ScopeItemFilter"];
@@ -19917,6 +19962,23 @@ export interface components {
          * @enum {string}
          */
         ShapesOutcome: "pass" | "fail" | "cannot_run" | "not_determined";
+        /** ShowViewBody */
+        ShowViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The viewer an item version's page shows it in. */
+            view: components["schemas"]["ItemViewer"];
+        };
         /** SignUpNotificationPreference */
         SignUpNotificationPreference: {
             /** Enabled */
@@ -35479,6 +35541,87 @@ export interface operations {
             };
         };
     };
+    item_presentation_api_content_items__reference__presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowViewBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     item_projects_api_content_items__reference__projects_get: {
         parameters: {
             query?: never;
@@ -42423,6 +42566,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemUsageBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_item_terms_api_projects__project_id__content_items__reference__terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologyTermListingBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
