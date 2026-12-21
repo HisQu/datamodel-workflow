@@ -127,8 +127,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
         <Fold of="storedFile" item={item} />
       </>
     ),
-  data_model: ({ item, projectId }) =>
-    projectId === null ? <StoredText item={item} /> : <ItemDataModel projectId={projectId} item={item} />,
+  data_model: ({ item }) => <ItemDataModel item={item} />,
 };
 
 function StoredText({ item }: ViewerProps | { readonly item: ItemVersion }) {

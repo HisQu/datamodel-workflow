@@ -12,21 +12,25 @@ import type { OntologyDisplayMode, OntologyViewerPane } from "../viewer/types";
 
 /**
  * The `data_model` viewer (#287): the terms an ontology module or shapes graph declares at the exact version the item
- * page shows, in the Data model page's viewer, its Turtle one tab away. Read-only: a term's proposals stay on the Data
- * model page, which reads the whole model.
+ * page shows, read without a project, in the Data model page's viewer, its Turtle one tab away. Read-only: a term's
+ * proposals stay on the Data model page, which reads the whole model.
  */
-export default function ItemDataModel({ projectId, item }: { projectId: string; item: ItemVersion }) {
+export default function ItemDataModel({ item }: { item: ItemVersion }) {
   const { t, i18n } = useTranslation();
-  const load = useCallback(
-    (signal: AbortSignal) => listItemTerms(projectId, item.reference, signal),
-    [projectId, item.reference],
-  );
+  const load = useCallback((signal: AbortSignal) => listItemTerms(item.reference, signal), [item.reference]);
   const { state, reload } = useLoad(load);
   const [displayMode, setDisplayMode] = useState<OntologyDisplayMode>("structured");
   const [pane, setPane] = useState<OntologyViewerPane>("classes");
   const [selected, setSelected] = useState<string | null>(null);
   const model = useMemo(
-    () => (state.status === "loaded" ? buildOntologyViewerModel(state.value, i18n.language, "oneGraph") : null),
+    () =>
+      state.status === "loaded"
+        ? buildOntologyViewerModel(
+            { version: state.value.reference, terms: state.value.terms },
+            i18n.language,
+            "oneGraph",
+          )
+        : null,
     [state, i18n.language],
   );
   if (model === null)

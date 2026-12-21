@@ -35,10 +35,12 @@ export function entityTypeOfKind(kind: TermKind): OntologyEntityType {
 /** What a listing is read against: `whole`, the listing of every module the version sees, so a parent it declares is
  * held even when the listing shows only one module or a slice; or `oneGraph`, one graph read alone (an item version's
  * page, #287), which cannot know whether another graph declares a parent. */
-export type ListingScope = { readonly whole: OntologyTermListing } | "oneGraph";
+export type ListingScope = { readonly whole: Listed } | "oneGraph";
+/** The version shown and its terms: a model version's listing, or one item version's graph. */
+type Listed = Pick<OntologyTermListing, "version" | "terms">;
 
 export function buildOntologyViewerModel(
-  listing: OntologyTermListing,
+  listing: Listed,
   preferredLanguage: string,
   scope: ListingScope = { whole: listing },
 ): OntologyViewerModel {

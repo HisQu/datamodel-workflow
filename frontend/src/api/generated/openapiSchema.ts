@@ -2405,6 +2405,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/items/{reference}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The terms an exact ontology module or shapes graph declares, read on its own
+         * @description What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, read without a project. Refused and not found exactly as the item itself is; an item of another kind has no terms: not found.
+         */
+        get: operations["list_item_terms_api_content_items__reference__terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/process-terms": {
         parameters: {
             query?: never;
@@ -3645,26 +3665,6 @@ export interface paths {
         };
         /** An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named) */
         get: operations["read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/content/items/{reference}/terms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The terms an exact ontology module or shapes graph declares, read on its own
-         * @description What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, as the project's latest model version's listing, which its term links open. An item of another kind has no terms: not found.
-         */
-        get: operations["list_item_terms_api_projects__project_id__content_items__reference__terms_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13551,6 +13551,24 @@ export interface components {
              * @description Commit ID of the model version the moves were read at.
              */
             version: string;
+        };
+        /** ItemTermsBody */
+        ItemTermsBody: {
+            /**
+             * Namespaces
+             * @description The graph's own namespaces, by prefix.
+             */
+            namespaces: components["schemas"]["NamespaceBody"][];
+            /**
+             * Reference
+             * @description The exact item version read.
+             */
+            reference: string;
+            /**
+             * Terms
+             * @description The terms that one graph declares.
+             */
+            terms: components["schemas"]["TermCardBody"][];
         };
         /**
          * ItemToolsWorkspace
@@ -35703,6 +35721,87 @@ export interface operations {
             };
         };
     };
+    list_item_terms_api_content_items__reference__terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTermsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_process_terms_api_content_process_terms_get: {
         parameters: {
             query?: {
@@ -42566,88 +42665,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemUsageBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    list_item_terms_api_projects__project_id__content_items__reference__terms_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-                reference: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OntologyTermListingBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

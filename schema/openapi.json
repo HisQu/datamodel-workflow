@@ -12150,6 +12150,31 @@
         "title": "ItemTakeOverBody",
         "type": "object"
       },
+      "ItemTermsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "namespaces": {
+            "description": "The graph's own namespaces, by prefix.",
+            "items": {"$ref": "#/components/schemas/NamespaceBody"},
+            "title": "Namespaces",
+            "type": "array"
+          },
+          "reference": {
+            "description": "The exact item version read.",
+            "title": "Reference",
+            "type": "string"
+          },
+          "terms": {
+            "description": "The terms that one graph declares.",
+            "items": {"$ref": "#/components/schemas/TermCardBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["reference", "terms", "namespaces"],
+        "title": "ItemTermsBody",
+        "type": "object"
+      },
       "ItemToolsWorkspace": {
         "description": "Whether reviewed item tools may use a profile's workspace (Q-81).",
         "enum": ["none", "read", "read_write"],
@@ -41067,6 +41092,85 @@
         "tags": ["project content"]
       }
     },
+    "/api/content/items/{reference}/terms": {
+      "get": {
+        "description": "What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, read without a project. Refused and not found exactly as the item itself is; an item of another kind has no terms: not found.",
+        "operationId": "list_item_terms_api_content_items__reference__terms_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemTermsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The terms an exact ontology module or shapes graph declares, read on its own",
+        "tags": ["ontology"]
+      }
+    },
     "/api/content/process-terms": {
       "get": {
         "operationId": "read_process_terms_api_content_process_terms_get",
@@ -48243,91 +48347,6 @@
         },
         "summary": "An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named)",
         "tags": ["project content"]
-      }
-    },
-    "/api/projects/{project_id}/content/items/{reference}/terms": {
-      "get": {
-        "description": "What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, as the project's latest model version's listing, which its term links open. An item of another kind has no terms: not found.",
-        "operationId": "list_item_terms_api_projects__project_id__content_items__reference__terms_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "reference",
-            "required": true,
-            "schema": {"title": "Reference", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/OntologyTermListingBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The terms an exact ontology module or shapes graph declares, read on its own",
-        "tags": ["ontology"]
       }
     },
     "/api/projects/{project_id}/content/library/search": {

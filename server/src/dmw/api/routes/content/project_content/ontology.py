@@ -15,6 +15,7 @@ from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.project_content.ontology_bodies import (
     BoundVocabulariesBody,
+    ItemTermsBody,
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
@@ -68,18 +69,14 @@ async def list_ontology_terms(
 
 
 @ontology_router.get(
-    "/projects/{project_id}/content/items/{reference}/terms",
+    "/content/items/{reference}/terms",
     summary="The terms an exact ontology module or shapes graph declares, read on its own",
     description="What the item page's data-model viewer lists (#287): that one graph at the "
-    "version the reference names, nothing it imports, as the project's latest model version's "
-    "listing, which its term links open. An item of another kind has no terms: not found.",
+    "version the reference names, nothing it imports, read without a project. Refused and not "
+    "found exactly as the item itself is; an item of another kind has no terms: not found.",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_item_terms(
-    project_id: str, reference: str, caller: Caller
-) -> OntologyTermListingBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
+async def list_item_terms(reference: str, caller: Caller) -> ItemTermsBody:
     version_reference = VersionRef.parse(reference)
     await caller.require_readable_item(version_reference)
     items = caller.content.project_content
@@ -89,12 +86,10 @@ async def list_item_terms(
             "Only an ontology module or a shapes graph declares terms.",
             details={"resource_kind": "item_terms", "reference": reference},
         )
-    listing = await caller.content.ontology.item_terms(
-        await caller.model_version(project, None),
-        version_reference,
-        await items.item_file(version_reference),
+    read = await caller.content.ontology.item_terms(
+        version_reference, await items.item_file(version_reference)
     )
-    return OntologyTermListingBody.of(listing, None)
+    return ItemTermsBody.of(read)
 
 
 @ontology_router.get(

@@ -30,7 +30,7 @@ export interface OntologyEntity {
 }
 
 export interface OntologyViewerSource {
-  /** The model version shown: `<project content id>@<commit>`. */
+  /** The version shown: a model version, `<project content id>@<commit>`, or one item version, `<item id>@<blob>`. */
   version: string;
 }
 

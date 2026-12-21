@@ -110,6 +110,7 @@ from dmw.content.services.project.item_usage import (
 )
 from dmw.content.services.project.item_usage_reads import ItemRead, ItemReader, ItemReadKind
 from dmw.content.services.project.ontology import OntologyService
+from dmw.content.services.project.ontology_item_terms import ItemTerms
 from dmw.content.services.project.ontology_results import (
     ModuleOrigin,
     OntologyModuleSummary,
@@ -207,6 +208,7 @@ __all__ = [
     "ItemReadKind",
     "ItemReader",
     "ItemReview",
+    "ItemTerms",
     "ItemUsageReport",
     "ItemUsageService",
     "ItemVersionOrigin",

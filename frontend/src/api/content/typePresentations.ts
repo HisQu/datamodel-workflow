@@ -2,7 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { JsonContractError, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import type { DataTypeRef } from "./workflowsApi";
 import { requestJson } from "../http/httpClient";
-import { readOntologyTermListing, type OntologyTermListing } from "./ontologyApi";
+import { readItemTerms, type ItemTerms } from "./ontologyApi";
 import { itemPath } from "./processItemsApi";
 
 /**
@@ -110,15 +110,6 @@ export function getItemViewer(reference: string, signal?: AbortSignal): Promise<
 }
 
 /** The terms an exact ontology module or shapes graph declares on its own, as the Data model page lists them. */
-export function listItemTerms(
-  projectId: string,
-  reference: string,
-  signal?: AbortSignal,
-): Promise<OntologyTermListing> {
-  return requestJson({
-    method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}${itemPath(reference)}/terms`,
-    signal,
-    decodeResponse: readOntologyTermListing,
-  });
+export function listItemTerms(reference: string, signal?: AbortSignal): Promise<ItemTerms> {
+  return requestJson({ method: "GET", path: `${itemPath(reference)}/terms`, signal, decodeResponse: readItemTerms });
 }

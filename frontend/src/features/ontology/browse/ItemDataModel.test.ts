@@ -9,7 +9,7 @@ import i18n from "../../../i18n";
 import ItemDataModel from "./ItemDataModel";
 
 // Spec: #287 and the design note's viewer contract (§3): an ontology module's page lists the terms of the exact version
-// it shows, read for that version and that project, in the Data model page's viewer. Fictional terms only.
+// it shows, read for that version alone (S2 review B2), in the Data model page's viewer. Fictional terms only.
 vi.mock("../../../api/content/typePresentations", () => ({ listItemTerms: vi.fn() }));
 
 const EX = "https://example.invalid/birds#";
@@ -46,37 +46,27 @@ afterEach(() => {
 
 it("lists the terms of the exact version the page shows, below their parents", async () => {
   vi.mocked(listItemTerms).mockResolvedValue({
-    version: `fictional@${"a".repeat(40)}`,
-    modules: [],
+    reference: REFERENCE,
     terms: [card("Bird"), card("Wren", ["Bird"])],
     namespaces: [],
-    upstreamRepositories: [],
   });
   await act(async () => {
-    root.render(createElement(ItemDataModel, { projectId: "fictional-project", item }));
+    root.render(createElement(ItemDataModel, { item }));
     await Promise.resolve();
   });
   await vi.waitFor(() => {
     expect(container.textContent).toContain("Wren");
   });
-  expect(vi.mocked(listItemTerms).mock.calls.map(([project, reference]) => [project, reference])).toEqual([
-    ["fictional-project", REFERENCE],
-  ]);
+  expect(vi.mocked(listItemTerms).mock.calls.map(([reference]) => reference)).toEqual([REFERENCE]);
   expect(container.textContent).toContain("Bird");
 });
 
 it("says a parent another module may declare is not in this graph, never that the project lacks it", async () => {
   // Spec: S2 review B1 (orchestrator, 21 Dec): the page reads one graph alone, so a parent it does not declare reads as
   // what is known, "not in this graph"; whether another of the project's modules declares it is not known here.
-  vi.mocked(listItemTerms).mockResolvedValue({
-    version: `fictional@${"a".repeat(40)}`,
-    modules: [],
-    terms: [card("Wren", ["Bird"])],
-    namespaces: [],
-    upstreamRepositories: [],
-  });
+  vi.mocked(listItemTerms).mockResolvedValue({ reference: REFERENCE, terms: [card("Wren", ["Bird"])], namespaces: [] });
   await act(async () => {
-    root.render(createElement(ItemDataModel, { projectId: "fictional-project", item }));
+    root.render(createElement(ItemDataModel, { item }));
     await Promise.resolve();
   });
   await vi.waitFor(() => {
