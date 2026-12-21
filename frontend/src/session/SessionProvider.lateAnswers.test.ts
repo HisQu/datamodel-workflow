@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// Spec: #339 (the session owner guards a second sign-in; design note accepted 21 Dec). An answer applies only to the state it was started for, and
-// whoever waited looks again: the session check, the sign-in and the sign-out answered after the state moved on.
+// Spec: #339 (the session owner guards a second sign-in; design note accepted 21 Dec). An answer applies only to the
+// state it was started for, and whoever waited looks again: the session check, the sign-in and the sign-out answered
+// after the state moved on.
 import { act } from "react";
 import { expect, it, vi } from "vitest";
 import { reportEndedSession } from "../api/http/sessionCredentials";
@@ -49,9 +50,10 @@ const OLD_ANSWERS = [
   ],
 ] as const;
 
-// Spec: #339 review B1 (rounds 1 and 2): each `checking` state current at a commit is one session check; an answer applies only
-// to the state it was started for. A sign-in during the check that fails before any render goes back to a new check;
-// the old check's answer, before or after the failure, changes nothing, and the new check's answer decides.
+// Spec: #339 review B1 (rounds 1 and 2): each `checking` state current at a commit is one session check; an answer
+// applies only to the state it was started for. A sign-in during the check that fails before any render goes back to
+// a new check; the old check's answer, before or after the failure, changes nothing, and the new check's answer
+// decides.
 it.each(
   OLD_ANSWERS.flatMap(([answer, give]) =>
     [false, true].flatMap((oldFirst) => [false, true].map((strict) => ({ answer, give, oldFirst, strict }))),
@@ -179,10 +181,15 @@ it("gives both callers of one failed sign-out its error, and a second sign-out r
  * |---|---|---|
  * | session check | signingIn, a new checking, signedIn, expired, signedOut (no render between) | the table below |
  * | session check | checkFailed (only after a render, so the old check was also aborted) | the table below |
- * | session check | checking again by retry, while the old check runs | reachable (round 3): dropped, the retried check alone decides (its own test below) |
- * | sign-in | any state | unreachable: the machine leaves signingIn only by the sign-in's own answer (sessionMachine.test, "signingIn is left only by its own answer"); a sign-out and a second sign-in are refused there (above) |
- * | sign-out | signedIn of its account, or expired | not moved on: still its session, the sign-out applies ("completes a sign-out whose session ended", SessionProvider.test) |
- * | sign-out | signingIn, signedIn of another, checking, checkFailed, signedOut | unreachable: a sign-in waits while it runs (above), no check runs from signedIn or expired, and only the sign-out itself signs out |
+ * | session check | checking again by retry, while the old check runs | reachable (round 3): dropped, the |
+ * |   |   | retried check alone decides (its own test below) |
+ * | sign-in | any state | unreachable: the machine leaves signingIn only by the sign-in's own answer |
+ * |   |   | (sessionMachine.test, "signingIn is left only by its own answer"); a sign-out and a second |
+ * |   |   | sign-in are refused there (SessionProvider.signIn.test) |
+ * | sign-out | signedIn of its account, or expired | not moved on: still its session, the sign-out applies |
+ * |   |   | ("completes a sign-out whose session ended", SessionProvider.test) |
+ * | sign-out | signingIn, signedIn of another, checking, | unreachable: a sign-in waits while it runs (above), no |
+ * |   | checkFailed, signedOut | check runs from signedIn or expired, and only the sign-out itself signs out |
  */
 const MOVED_TO: Record<string, unknown> = {
   signingIn: { status: "signingIn", resume: { status: "checking" } },

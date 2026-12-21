@@ -175,8 +175,8 @@ describe("session state machine", () => {
     },
   );
 
-  // Spec: each `checking` state current at a commit is one session check (the contract at SessionState, #339 B1): a failed sign-in
-  // that superseded the check goes back to a new check, never to the one whose answer was dropped.
+  // Spec: each `checking` state current at a commit is one session check (the contract at SessionState, #339 B1): a
+  // failed sign-in that superseded the check goes back to a new check, never to the one whose answer was dropped.
   it("goes back to a new check after a failed sign-in that superseded the check", () => {
     const signingIn = transitionSession(INITIAL_SESSION_STATE, { type: "signInStarted" });
     expect(transitionSession(signingIn, { type: "signInFailed" })).not.toBe(INITIAL_SESSION_STATE);

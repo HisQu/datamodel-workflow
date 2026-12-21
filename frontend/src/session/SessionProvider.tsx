@@ -43,13 +43,15 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // One session check for each `checking` state still current when React commits (the contract at `SessionState`):
-  // keyed on the state, not its status, so a new `checking` after another starts its own; in any other state it returns.
+  // keyed on the state, not its status, so a new `checking` after another starts its own; in any other state it
+  // returns.
   useEffect(() => {
     if (session.status !== "checking") {
       return;
     }
     const controller = new AbortController();
-    // The answer belongs to this `checking` state only: once the state moved on, even before a render, it changes nothing.
+    // The answer belongs to this `checking` state only: once the state moved on, even before a render, it changes
+    // nothing.
     const movedOn = () => controller.signal.aborted || current.current !== session;
     accountsApi.readCurrentSession(controller.signal, handedOn).then(
       (found) => {

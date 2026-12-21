@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Spec: #339 (the session owner guards a second sign-in; design note accepted 21 Dec). Who may sign in, and when: one sign-in at a time, never
-// from a held session, and only an operation that was sent counts as running.
+// Spec: #339 (the session owner guards a second sign-in; design note accepted 21 Dec). Who may sign in, and when: one
+// sign-in at a time, never from a held session, and only an operation that was sent counts as running.
 import { act } from "react";
 import { expect, it, vi } from "vitest";
 import { UiErrorException } from "../errors/uiError";
@@ -77,7 +77,7 @@ it("signs in after the session check failed", async () => {
   expect(tabTag()).toBe(server.cookie);
 });
 
-it("refuses a sign-in that waited for a sign-out which failed, so the tab keeps its session and its cookie", async () => {
+it("refuses a sign-in that waited for a failed sign-out, so the tab keeps its session and its cookie", async () => {
   await checkAnswers(ERIKA);
   const signingOut = outcome(tab.current.signOut());
   const attempt = outcome(tab.current.signIn(credentials));
