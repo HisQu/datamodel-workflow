@@ -15,8 +15,9 @@ import { defineStateMachine, type TransitionTable } from "../shared/state/stateM
  * started session is adopted from (#339). It holds no session, so the tab names none, and
  * `resume` is where a failed sign-in goes back to.
  *
- * Every new `checking` state is one session check: the provider starts exactly one for it, and
- * drops its answer once the state has moved on.
+ * Every `checking` state still current when React commits is one session check: the provider
+ * starts exactly one for it and drops its answer once the state has moved on. A `checking` state
+ * superseded before a commit sends none; the last one decides.
  */
 export type SessionState =
   | { readonly status: "checking" }

@@ -20,8 +20,9 @@ import {
 import { mayReloadOutOfStep } from "./outOfStepReload";
 
 /**
- * The browser session's owner. It sends three things: the session check, a sign-in and a sign-out. Their one rule
- * (#339): an answer applies only to the state it was started for; whoever waited looks again before acting.
+ * The browser session's owner. It sends three things: the session check, a sign-in and a sign-out. Their rule (#339):
+ * an answer applies only to the state it was started for; whoever waited looks again before acting; only an operation
+ * that was sent counts as running.
  */
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionState>(INITIAL_SESSION_STATE);
@@ -41,8 +42,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     setSession(next);
   }, []);
 
-  // One session check per `checking` state (the contract at `SessionState`): keyed on the state, not its status, so a
-  // new `checking` that follows another before any render still starts its own check; in any other state it returns.
+  // One session check for each `checking` state still current when React commits (the contract at `SessionState`):
+  // keyed on the state, not its status, so a new `checking` after another starts its own; in any other state it returns.
   useEffect(() => {
     if (session.status !== "checking") {
       return;
@@ -110,8 +111,6 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const endSession = useCallback(async () => {
-    // Where the machine has no sign-out (no session held, or a sign-in running), nothing is sent: this throws first.
-    transitionSession(current.current, { type: "signedOut" });
     const signingOut = current.current.status === "signedIn" ? current.current.session.account.userId : null;
     try {
       await accountsApi.endCurrentSession();
@@ -127,6 +126,13 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback((): Promise<void> => {
     if (runningSignOut.current !== null) return runningSignOut.current;
+    // Where the machine has no sign-out (no session held, or a sign-in running), nothing is sent or published.
+    try {
+      transitionSession(current.current, { type: "signedOut" });
+    } catch (caught) {
+      return Promise.reject(caught instanceof Error ? caught : new Error("No sign-out here."));
+    }
+    // Sent before it is published: the DELETE goes out before the first wait inside.
     const run = (async () => {
       try {
         await endSession();
