@@ -36,11 +36,17 @@ export default function OntologyHierarchyTree({
   const entitiesByIri = useMemo(() => new Map(entities.map((entity) => [entity.iri, entity])), [entities]);
   const topLevel = useMemo(() => topLevelEntities(entities, entityType), [entities, entityType]);
 
-  const [expanded, setExpanded] = useState<Set<string>>(() =>
+  const stored = () =>
     storageKey === null
       ? new Set(entities.map((entity) => entity.iri))
-      : (readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]])),
-  );
+      : (readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]]));
+  const [expanded, setExpanded] = useState<Set<string>>(stored);
+  // Another key (another kind of term's tree) reads its own open branches, never the ones of the tree it replaces.
+  const [expandedKey, setExpandedKey] = useState(storageKey);
+  if (expandedKey !== storageKey) {
+    setExpandedKey(storageKey);
+    setExpanded(stored());
+  }
 
   // When the entity type or the selection changes, open the root and the selected entity's
   // ancestors once; the user may close them again. Adjusted during render, not in an effect.
