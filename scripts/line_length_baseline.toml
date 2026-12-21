@@ -747,11 +747,6 @@ count = 1
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
-path = "frontend/src/features/items/ItemPage.tsx"
-count = 1
-reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
-
-[[files]]
 path = "frontend/src/features/items/ItemTakeOver.test.ts"
 count = 2
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
@@ -2668,7 +2663,7 @@ reason = "Strings, comments or template literals Prettier can't wrap: break the 
 
 [[files]]
 path = "frontend/src/features/threads/stepPlans/PlannedInputsList.test.ts"
-count = 57
+count = 56
 reason = "Packed: left unformatted until it is split by job (frontend/.prettierignore); the split wraps these lines."
 
 [[files]]

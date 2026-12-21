@@ -1,11 +1,9 @@
 import type { TFunction } from "i18next";
 import type { LlmRequirements } from "../../../api/content/stepPlans";
-import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort, RouteUnavailability } from "../../../api/connectorStatus";
 import type { OfferedPermissionMode, RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
 import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
-import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
 import { gapsText } from "../hosting/routeFitText";
 import {
   optionOf,
@@ -226,14 +224,9 @@ export function notOfferedText(pc: string, reason: RouteUnavailability, t: TFunc
   return t("threads.llm.notOffered", { pc, reason: t(`threads.hosting.unavailable.${reason}`) });
 }
 
-/** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */
+/** Whether module B shows what a step runs with in the LLM picker (ADR-0032 D8). */
 export function picksLlm(llmRequirements: LlmRequirements): boolean {
-  return (
-    resolvePresentation(
-      lineageOf({ type: llmRequirements.routeType, many: false, segmentType: null, holds: [] }, []),
-      "pick",
-    )?.presentation.view === "llmRoute"
-  );
+  return llmRequirements.routePick?.view === "llm_route";
 }
 
 /** The agent route the Run's one permission mode is shown for: its default, else the first step's own (Sol R1 F6). */

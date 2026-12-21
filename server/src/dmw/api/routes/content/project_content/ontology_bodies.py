@@ -24,6 +24,8 @@ from dmw.content.public.reviews import is_commit, may_share_changed, pinned_repo
 from dmw.kernel.remote_addresses import file_at_commit, public_remote
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.public.project import (
         OntologyHeader,
         OntologyTerm,
@@ -39,6 +41,7 @@ if TYPE_CHECKING:
     )
     from dmw.content.public.services import (
         BoundVocabularies,
+        ItemTerms,
         OntologyTermDetails,
         OntologyTermListing,
         TermSearchResult,
@@ -220,6 +223,11 @@ class NamespaceBody(_Body):
     prefix: str
     namespace: str
 
+    @classmethod
+    def listed(cls, namespaces: Mapping[str, str]) -> list[Self]:
+        """Each prefix → namespace, by prefix."""
+        return [cls(prefix=prefix, namespace=found) for prefix, found in sorted(namespaces.items())]
+
 
 class UpstreamVersionLineBody(_Body):
     """A person's line naming the version to import, in the body: a pasted address may hold a
@@ -253,6 +261,20 @@ class UpstreamRepositoryBody(_Body):
         description="The branch or tag its pins follow, or the branch, tag or commit a line "
         "names; none for none."
     )
+
+
+class ItemTermsBody(_Body):
+    reference: str = Field(description="The exact item version read.")
+    terms: list[TermCardBody] = Field(description="The terms that one graph declares.")
+    namespaces: list[NamespaceBody] = Field(description="The graph's own namespaces, by prefix.")
+
+    @classmethod
+    def of(cls, read: ItemTerms) -> Self:
+        return cls(
+            reference=str(read.reference),
+            terms=[TermCardBody.of(term) for term in read.terms],
+            namespaces=NamespaceBody.listed(read.namespaces),
+        )
 
 
 class OntologyTermListingBody(_Body):
@@ -303,10 +325,7 @@ class OntologyTermListingBody(_Body):
                 for module in listing.modules
             ],
             terms=[TermCardBody.of(term) for term in listing.terms],
-            namespaces=[
-                NamespaceBody(prefix=prefix, namespace=namespace)
-                for prefix, namespace in sorted(listing.namespaces.items())
-            ],
+            namespaces=NamespaceBody.listed(listing.namespaces),
             upstream_repositories=[]
             if pins is None
             else [

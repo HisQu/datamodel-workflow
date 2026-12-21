@@ -234,7 +234,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-102 concerns: 82 with one owner, 16 with one owner and places to merge into it, 4 with none (gaps).
+103 concerns: 82 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -285,9 +285,10 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Live messages to the browser | `server/src/dmw/threads/live`; also `schema/thread-live` | generated Ajv validators (live:validators:check) | — |
 | The GTA contract (API-key LLM calls), as DMW pins it from the GTA repository | `connector/schema/gta`; also `connector/src/gta`, `versions.toml` | generated types in connector/src/gta/generated (not in check-generated: the export needs SSH to GTA); gate risk `contract` | to merge: `server/src/dmw/threads/server_keys/gta_client.py` (ARCH-1): the server's GTA client pins the contract version by hand; read it from contract.json; `connector/src/gta/gtaContract.ts` (ARCH-1): the connector's version constant repeats contract.json |
 | The DMW process ontology: the IRIs, classes and alignments every process item uses | `server/src/dmw/content/process/graph/dmw-process.ttl`; also `server/src/dmw/kernel/dmw-terms.ttl`, `schema/process-vocabulary.schema.json`, `server/seed/dmw-process-ontology` | check-one-owner process-vocabulary; check-process-model; generated processVocabulary.ts | — |
+| Which view shows a value of a type (the field it is entered in, the control it is chosen with, how its card shows it; ADR-0032 D8), an item version or a result | `server/src/dmw/content/process/datatypes/presentations.py`; also `server/src/dmw/content/process/item_viewers.py`, `frontend/src/api/content/typePresentations.ts` | test_presentations.py and test_item_viewers.py state the rule; the web app renders the view it is named and keeps none of the rule | to merge: `frontend/src/features/processAuthoring/artifacts/artifactTables.ts` (ARCH-2): editorOf picks an artifact's view by schema; stays until those schemas have classes (a process-ontology release); `frontend/src/features/knowledgeData/abox/aboxViewProfile.ts` (ARCH-2): a result's view profile, with its own fallback to the project's current view (#297); `server/src/dmw/api/content_reads.py` (ARCH-2): bound_view: which view a result's release binds, chosen in the api layer, not in B (#297) |
 | The JSON forms DMW writes (the only json.dumps) | `server/src/dmw/kernel/json_forms`; also `schema/readable-json` | check-json-layout; the golden file for the two TypeScript copies | open at the owner: WEB-14 |
 | Reading and writing a version reference <id>@<version> on the server | `server/src/dmw/kernel/refs.py`; also `server/src/dmw/kernel/reference_texts.py` | check-one-owner version-reference; its 10 baseline rows in scripts/one_owner_baseline.toml are the places still to merge, each with its reason | — |
-| Reading a version reference in the web app | `frontend/src/shared/references/contentReferences.ts` | none yet (WEB-10 proposes check-one-owner for the web) | to merge: `frontend/src/features/items/itemReferences.ts` (WEB-10): accepts other ids and lengths; `frontend/src/features/threads/prepare/author/editedItem.ts` (WEB-10): a stricter parse of its own; `frontend/src/shared/references/shortReferences.ts` (WEB-10): parses again |
+| Reading a version reference in the web app | `frontend/src/shared/references/contentReferences.ts` | none yet (WEB-10 proposes check-one-owner for the web) | to merge: `frontend/src/features/items/itemReferences.ts` (WEB-10): accepts other ids and lengths; `frontend/src/features/threads/prepare/author/editedItem.ts` (WEB-10): a stricter parse of its own; `frontend/src/shared/references/shortReferences.ts` (WEB-10): parses again; `frontend/src/api/content/contextSourcesApi.ts` (WEB-10): a private copy of `itemPath` (the reference in a path, its `@` kept); processItemsApi.ts exports the one to keep |
 
 ### Permissions
 
@@ -437,7 +438,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 |---|---|
 | `connector/layers.json` | 1 |
 | `frontend/.prettierignore` | 30 |
-| `frontend/layers.json` | 378 |
+| `frontend/layers.json` | 374 |
 | `frontend/scripts/entry-cycles-baseline.json` | 2 |
 | `frontend/scripts/model-wording-baseline.json` | 104 |
 | `frontend/scripts/permission-gates-baseline.json` | 15 |
@@ -448,7 +449,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/shared-components.json` | 209 |
 | `scripts/core_boundary_baseline.toml` | 2996 |
 | `scripts/file_size_baseline.toml` | 3 |
-| `scripts/line_length_baseline.toml` | 2550 |
+| `scripts/line_length_baseline.toml` | 2548 |
 | `scripts/one_owner_baseline.toml` | 134 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |
@@ -533,7 +534,7 @@ Baseline: 10 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 368 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 364 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

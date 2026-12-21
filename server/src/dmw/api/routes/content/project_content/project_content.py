@@ -21,6 +21,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     RequestLanguage,
 )
+from dmw.api.routes.content.project_content.declaration_bodies import ShowViewBody
 from dmw.api.routes.content.project_content.document_annotation_bodies import (
     DocumentAnnotationSetBody,
     DocumentAnnotationSetListBody,
@@ -38,6 +39,7 @@ from dmw.api.routes.content.project_content.project_bodies import (
     ProjectItemListingBody,
     StepPortsBody,
 )
+from dmw.content.public.presentations import item_viewer
 from dmw.content.public.process import RoleItemSelector, StepContent
 from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetRecord
@@ -165,6 +167,22 @@ async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
         project_ids=[str(project) for project in showing.projects],
         own_project_id=None if showing.holder is None else str(showing.holder),
     )
+
+
+@project_content_router.get(
+    "/content/items/{reference}/presentation",
+    summary="The viewer an exact item version's page shows it in",
+    description="Module B decides by the version's class and ADR-0032 D8's rule (`show`, "
+    "#287); the web app renders the viewer it is named. DMW's own rows decide for every "
+    "project. Refused and not found exactly as the item itself is.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def item_presentation(reference: str, caller: Caller) -> ShowViewBody:
+    version_reference = VersionRef.parse(reference)
+    await caller.require_readable_item(version_reference)
+    item = await caller.content.project_content.open_item(version_reference)
+    content = item.content if isinstance(item, ProcessItemVersion) else None
+    return ShowViewBody.resolved(item_viewer(item.kind, content))
 
 
 @project_content_router.get(

@@ -41,7 +41,7 @@ from dmw.content.process.declarations.fitting import (
     takes,
     value_fits,
 )
-from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
+from dmw.content.process.declarations.input_types import item_kinds_of, presentations_of
 from dmw.content.process.declarations.item_references import (
     picked_annotation_set,
     picked_reference,
@@ -72,7 +72,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
+    from dmw.content.process.datatypes.presentations import TypePresentation
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType
     from dmw.content.process.declarations.fitting import Offered
     from dmw.content.process.declarations.model import InputDeclaration
@@ -144,8 +145,9 @@ class PlannedInput:
     takes_annotation_set: bool = False
     """It takes a value and annotations: a picked annotation set's version reference fills
     it, and the run reads its annotations if the set fits (#230, `picked_annotation_set`)."""
-    lineages: tuple[TypeLineage, ...] = ()
-    """Each accepted type's lineage (`input_types.lineages_of`)."""
+    presentations: tuple[TypePresentation, ...] = ()
+    """How each accepted type's value is entered, chosen and shown
+    (`input_types.presentations_of`)."""
     item_kinds: tuple[ProjectItemKind, ...] = ()
     """With `takes_item`: the kinds whose versions may fill it (`input_types.item_kinds_of`)."""
     translations: Mapping[str, Translation] | None = None
@@ -338,7 +340,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 takes_value=takes,
                 takes_item=takes and takes_one_item(declaration, types),
                 takes_annotation_set=takes and takes_annotation_set(declaration, types),
-                lineages=lineages_of(declaration, types),
+                presentations=presentations_of(declaration, types),
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
                 translations=definition.translations,
                 takes_output=target is InputTarget.SLOT,

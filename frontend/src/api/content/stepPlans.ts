@@ -1,7 +1,14 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
-import { readTypeLineage, type TypeLineage } from "./typeLineage";
+import {
+  PICK_VIEWS,
+  readResolvedView,
+  readTypePresentation,
+  type PickView,
+  type ResolvedView,
+  type TypePresentation,
+} from "./typePresentations";
 import { readThreadBinding, readTypeRef, type DataTypeRef, type ThreadBinding } from "./workflowsApi";
 
 export type { ThreadBinding };
@@ -84,8 +91,11 @@ export interface PlannedInput {
   readonly takesItem: boolean;
   /** It takes annotations: a picked annotation set's version fills it, and the server reads its annotations if the set fits (#230). */
   readonly takesAnnotationSet: boolean;
-  /** Each accepted type's lineage, in the order of `accepts` (ADR-0032 D8): what a view is picked by. */
-  readonly lineages: readonly TypeLineage[];
+  /**
+   * How each accepted type's value is entered, chosen and shown, in the order of `accepts`, as module B
+   * decides (ADR-0032 D8).
+   */
+  readonly presentations: readonly TypePresentation[];
   /** With `takesItem`: the kinds whose versions may fill it; a project subtype is checked on the version when the step runs. */
   readonly itemKinds: readonly ItemKind[];
   /** With what has run and this run's values, a person gives it: required, a value fills it, and nothing else does. */
@@ -127,12 +137,13 @@ export type CapabilityRequirement =
   | { readonly capability: string; readonly atLeast: number };
 
 /**
- * What an agent step needs of the LLM it runs with (F106): a route of `routeType` that meets
- * `requirements`. Who carries it out, not an input; the Thread chooses the route.
+ * What an agent step needs of the LLM it runs with (F106): a route that meets `requirements`. Who
+ * carries it out, not an input; the Thread chooses the route.
  */
 export interface LlmRequirements {
-  readonly routeType: string;
   readonly requirements: readonly CapabilityRequirement[];
+  /** How the route is chosen, as module B decides (ADR-0032 D8); `null` where no picker shows it. */
+  readonly routePick: ResolvedView<PickView> | null;
 }
 
 export interface StepPlan {
@@ -239,7 +250,6 @@ export function readStepPlan(value: unknown): StepPlan {
 
 function readLlmRequirements(object: JsonObject): LlmRequirements {
   return {
-    routeType: readString(object, "route_type"),
     requirements: readArray(object["requirements"], "requirements", (item): CapabilityRequirement => {
       const requirement = readObject(item, "requirement");
       const capability = readString(requirement, "capability");
@@ -249,6 +259,7 @@ function readLlmRequirements(object: JsonObject): LlmRequirements {
         throw new JsonContractError("Expected a requirement to have equals or at_least.");
       return { capability, equals };
     }),
+    routePick: readResolvedView(object, "route_pick", PICK_VIEWS),
   };
 }
 
@@ -288,7 +299,7 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
     takesAnnotationSet:
       object["takes_annotation_set"] === undefined ? false : readBoolean(object, "takes_annotation_set"),
-    lineages: object["lineages"] === undefined ? [] : readArray(object["lineages"], "type lineages", readTypeLineage),
+    presentations: readArray(object["presentations"], "type presentations", readTypePresentation),
     itemKinds:
       object["item_kinds"] === undefined
         ? []

@@ -134,6 +134,9 @@ pinned by tree ID. Design: the UI standard and the catalogue of shared parts in
 `ui/`, their jobs in `frontend/shared-components.json`. Texts: `i18n/`, English and German.
 Where the web app decides a rule again today, the owner map marks it *to merge* (WEB-1, WEB-3,
 WEB-5, WEB-6).
+Module B names the viewer an item version's page shows it in (`item_viewers.py`, #287). Which
+view shows an artifact's content or a result is still decided outside it (the schema table behind
+`editorOf`; `aboxViewProfile`'s fallback and `bound_view` in the api layer) (ARCH-2).
 
 ### 4.5 Connector
 

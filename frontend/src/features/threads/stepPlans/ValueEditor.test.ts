@@ -7,6 +7,7 @@ import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import i18n from "../../../i18n";
 import ValueEditor from "./ValueEditor";
+import { CORE_PRESENTATIONS } from "../../../api/content/presentationFixtures";
 
 /**
  * Spec: #230 (the orchestrator's brief of 25 Nov, and the review's P2-01). A value field takes
@@ -46,7 +47,16 @@ function show(
 ): ReturnType<typeof vi.fn> {
   const onChange = vi.fn();
   act(() => {
-    root.render(createElement(ValueEditor, { label: "Count", accepts, domain, value, onChange }));
+    root.render(
+      createElement(ValueEditor, {
+        label: "Count",
+        accepts,
+        presentations: CORE_PRESENTATIONS,
+        domain,
+        value,
+        onChange,
+      }),
+    );
   });
   return onChange;
 }
@@ -73,6 +83,7 @@ it("forwards a whole number as a number, and refuses a fraction where it is type
       createElement(ValueEditor, {
         label: "Count",
         accepts: [INTEGER],
+        presentations: CORE_PRESENTATIONS,
         domain: OPEN_DOMAIN,
         value: null,
         onChange: () => undefined,
@@ -138,7 +149,8 @@ it("keeps one line for a single value with no view, as a memory's ID, which modu
       createElement(ValueEditor, {
         label: "Memory",
         accepts: [{ type: memory, many: false, segmentType: null, holds: [] }],
-        lineages: [{ type: memory, base: memory, classes: [{ iri: memory, extends: [] }] }],
+        // Module B names no view for it.
+        presentations: [{ type: memory, edit: null, pick: null, inspect: null }],
         value: "memory-fictional-1",
         onChange: vi.fn(),
       }),

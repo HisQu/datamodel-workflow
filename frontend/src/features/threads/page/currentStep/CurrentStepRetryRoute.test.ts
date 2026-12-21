@@ -15,6 +15,7 @@ import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import CurrentStep from "./CurrentStep";
 import type { StepFocusView } from "./useStepFocus";
+import { LLM_ROUTE_PICK } from "../../../../api/content/presentationFixtures";
 
 /**
  * #234 through the step's own Try again: a failed agent step whose LLM the Run's PC no longer
@@ -121,7 +122,10 @@ const plan = {
   inputs: [],
   asked: [],
   prompt: null,
-  llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] },
+  llmRequirements: {
+    requirements: [],
+    routePick: LLM_ROUTE_PICK,
+  },
   needsPerson: false,
   usesLlm: true,
   runsWith: { route: modelA, own: false },

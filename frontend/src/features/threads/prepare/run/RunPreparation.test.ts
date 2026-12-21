@@ -94,7 +94,7 @@ vi.mock("../../../profile/preferences/userPreferences", async () => {
   return { useUserPreferences: () => ({ ...stars, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: starred } }), changePreferences: vi.fn() };
 });
 
-const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, destination: "expand.subject" };
+const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, destination: "expand.subject" };
 /** The prepared annotation Workflow: it reads the entry; without one the server names it missing. */
 function annotation(subject: string | null): PreparedWorkflow {
   return {
@@ -104,7 +104,7 @@ function annotation(subject: string | null): PreparedWorkflow {
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
     steps: [
       { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: false },
-      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null, needsPerson: false, usesLlm: true },
+      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { requirements: [], routePick: { view: "llm_route", target: "https://w3id.org/hisqu/dmw/process#LlmRoute", via: "own", tied: [] } } : null, needsPerson: false, usesLlm: true },
     ],
     asked: [],
   };

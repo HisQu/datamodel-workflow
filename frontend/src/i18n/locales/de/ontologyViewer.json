@@ -98,8 +98,11 @@
   "noProjectBody": "Die Ontologie gehört zu einem Projekt. Wählen Sie eines in der oberen Leiste.",
   "noProjectTitle": "Zuerst ein Projekt wählen",
   "noRange": "Nicht eingeschränkt.",
+  "noTermsInGraph": "Dieser Graph deklariert keine Klassen, Eigenschaften oder Individuen; sein Text steht unter „Turtle (Rohtext)“.",
   "notHeld": "nicht enthalten",
   "notHeldDetail": "Dieses Projekt enthält das Vokabular nicht, das diesen Begriff definiert; bekannt ist nur seine Adresse. Ein Begriff des Projekts nennt ihn als Oberbegriff; fügen Sie das Vokabular als Ontologiemodul hinzu, um seine Bezeichnungen und Definition zu sehen.",
+  "notInGraph": "nicht in diesem Graphen",
+  "notInGraphDetail": "Dieser Graph nennt diesen Begriff als Oberbegriff, deklariert ihn aber nicht; hier ist nur seine Adresse bekannt.",
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
@@ -206,6 +209,8 @@
     "placeholder": "Bezeichnung, Abkürzung oder IRI",
     "searching": "Suche läuft …"
   },
+  "shapesUnderTurtle": "Diese Ansicht listet die Begriffe, die ein Graph deklariert; die Shapes selbst stehen unter „Turtle (Rohtext)“.",
+  "shapesWithoutTerms": "Dieser Shapes-Graph deklariert keine Begriffe; seine Shapes stehen unter „Turtle (Rohtext)“.",
   "slice": {
     "close": "Ganzes Datenmodell zeigen",
     "editInReview": "Im Review bearbeiten",

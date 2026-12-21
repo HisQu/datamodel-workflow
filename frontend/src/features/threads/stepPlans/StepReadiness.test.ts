@@ -24,7 +24,7 @@ const asked: AskedInput = {
   takesValue: true,
   takesItem: false,
   takesAnnotationSet: false,
-  lineages: [],
+  presentations: [],
   itemKinds: [],
   asksPerson: true,
   asksEntry: false,

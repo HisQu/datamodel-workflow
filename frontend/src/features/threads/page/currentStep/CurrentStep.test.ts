@@ -227,7 +227,7 @@ it.each([
 // Spec: the #230/#231 review of 25 Nov, P2-01: Try again sends what Run would, so a value the plan refuses, such as
 // a fraction typed for a whole number, keeps it from sending, as it keeps Run and Start.
 it("offers no Try again while the plan refuses the step's values", async () => {
-  const count: PlannedInput = { name: "count", label: "Count", description: "", accepts: [TEXT], required: false, source: "run_value", value: null, default: 5, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+  const count: PlannedInput = { name: "count", label: "Count", description: "", accepts: [TEXT], required: false, source: "run_value", value: null, default: 5, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "tool", ready: false, waitsFor: [], reasons: [{ code: "invalid_value", input: "count", accepts: [TEXT] }], inputs: [count], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: false, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, plans: new Map([["extract", plan]]) });
   expect(button("threads.current.tryAgain")?.disabled).toBe(true);
@@ -238,7 +238,7 @@ it("offers no Try again while the plan refuses the step's values", async () => {
 // Spec: the #230/#231 review of 25 Nov, P2-03: an agent step waiting for what a person gives shows its prompt with
 // the question, never inside the fold.
 it("shows the prompt of an agent step that needs input beside its question, outside the fold", async () => {
-  const notes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const notes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: "Summarise {notes}.", llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "ready" }, plans: new Map([["extract", plan]]) });
   const asked = container.querySelector("section > ul");
@@ -249,7 +249,7 @@ it("shows the prompt of an agent step that needs input beside its question, outs
   // read it while they press Run, not folded away.
   // keeps the prompt beside the question once the answer makes the step ready.
   {
-    const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+    const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
     const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: "Follow {guide}.", llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
     draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
     await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
@@ -261,7 +261,7 @@ it("shows the prompt of an agent step that needs input beside its question, outs
 
 // Spec: usability audit A3-1 (run-recovery brief, 26 Nov): a later person step asks for a required input nothing filled.
 it("lets a person enter a later person step's missing input and run it with that value", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "review", name: "Review", stepKind: "human", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: false, runsWith: null };
   draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
   const atReview = { ...context, overview: { ...overview, viewer: { actions: [{ action: "run_step", target: "review", refusal: null }] } } } as unknown as ThreadContextValue;
@@ -290,7 +290,7 @@ it.each([
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
-  const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
   expect(button("threads.current.run")?.disabled).toBe(true);
@@ -303,7 +303,7 @@ it("asks for a missing input instead of naming a state, so nothing competes with
 });
 
 it("folds what the plan fills under Filled automatically, the prompt first (F56)", async () => {
-  const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+  const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline}.", llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) });
   const fold = container.querySelector("details");
@@ -315,7 +315,7 @@ it("folds what the plan fills under Filled automatically, the prompt first (F56)
   // first; the context it was given (the entry, the examples, the guideline) stays folded, on demand, each once.
   // shows a stopped agent step's prompt first and leaves the context it was given folded.
   {
-    const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+    const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
     const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline} with {labels}.", llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
     promptParts.current = {
       prompt: "Summarise Three points. with the invented labels.",
@@ -338,7 +338,7 @@ it("folds what the plan fills under Filled automatically, the prompt first (F56)
 });
 
 it("asks Which entry? when the Thread works on none, and makes the picked one its subject (F56)", async () => {
-  const units: PlannedInput = { name: "units", label: "Units", description: "", accepts: [DOCUMENT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: false, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: true, domain: OPEN_DOMAIN };
+  const units: PlannedInput = { name: "units", label: "Units", description: "", accepts: [DOCUMENT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: false, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: true, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "tool", ready: false, waitsFor: [], reasons: [{ code: "missing_context", input: "units", accepts: [DOCUMENT] }], inputs: [units], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: false, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
   expect(container.textContent).toContain("threads.current.entry.question");
@@ -373,7 +373,7 @@ it("derives the step's Workflow as this Run's Workflow runs it, so its save copi
 });
 
 it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
   draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
@@ -393,7 +393,7 @@ it("says why the host's edits are unavailable once the project refuses them a ne
     // No project named and no Ask here: the Access page link and Ask are BlockedState's own, tested with it.
     decision: { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: null },
   };
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, plans: new Map([["extract", plan]]) });
   expect(labels()).not.toContain("workflows.inputCard.edit");
@@ -408,7 +408,7 @@ it("says why the host's edits are unavailable once the project refuses them a ne
 });
 
 it("shows a prefilled item by its class, version and origin, with Edit opening its Thread (F61)", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) });
   const card = container.querySelector("details li");

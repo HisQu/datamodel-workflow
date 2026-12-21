@@ -3,35 +3,22 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { literalType, type LiteralTypeName } from "../../../api/content/processTerms";
-import type { TypeLineage } from "../../../api/content/typeLineage";
+import { served } from "../../../api/content/presentationFixtures";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import ValueEditor from "../../threads/stepPlans/ValueEditor";
 
 /**
  * Plain values in dmw-process 3.0.0 are XML Schema datatypes (V2, V15). A person still gets the
  * control the value needs (AR-05): yes or no is a checkbox, a whole number and a number are
- * number fields, text a text field. Lineages are as the server gives them (`TypeModel.lineage`):
- * `xsd:integer` extends `xsd:decimal`, as XML Schema derives it.
+ * number fields, text a text field. Which field a type takes is module B's (`presentations.py`,
+ * `test_presentations.py`); here, the web app renders the field it is told.
  */
 
-const INTEGER = literalType("integer");
-const DECIMAL = literalType("decimal");
-const LINEAGES: readonly TypeLineage[] = [
-  {
-    type: literalType("boolean"),
-    base: literalType("boolean"),
-    classes: [{ iri: literalType("boolean"), extends: [] }],
-  },
-  { type: literalType("string"), base: literalType("string"), classes: [{ iri: literalType("string"), extends: [] }] },
-  { type: DECIMAL, base: DECIMAL, classes: [{ iri: DECIMAL, extends: [] }] },
-  {
-    type: INTEGER,
-    base: INTEGER,
-    classes: [
-      { iri: INTEGER, extends: [DECIMAL] },
-      { iri: DECIMAL, extends: [] },
-    ],
-  },
+const PRESENTATIONS = [
+  served(literalType("boolean"), { edit: "checkbox" }),
+  served(literalType("string"), { edit: "text" }),
+  served(literalType("decimal"), { edit: "number" }),
+  served(literalType("integer"), { edit: "integer" }),
 ];
 const ref = (name: LiteralTypeName): DataTypeRef => ({
   type: literalType(name),
@@ -62,7 +49,13 @@ function field(
 ): HTMLInputElement {
   act(() => {
     root.render(
-      createElement(ValueEditor, { label: "Value", accepts: [ref(name)], lineages: LINEAGES, value, onChange }),
+      createElement(ValueEditor, {
+        label: "Value",
+        accepts: [ref(name)],
+        presentations: PRESENTATIONS,
+        value,
+        onChange,
+      }),
     );
   });
   const input = container.querySelector("input");
@@ -112,7 +105,7 @@ describe("controls for plain values (AR-05)", () => {
         createElement(ValueEditor, {
           label: "Forschungsanliegen",
           accepts: [ref("string")],
-          lineages: LINEAGES,
+          presentations: PRESENTATIONS,
           value: "",
           onChange,
         }),

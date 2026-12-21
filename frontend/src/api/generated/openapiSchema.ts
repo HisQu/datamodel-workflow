@@ -2365,6 +2365,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/items/{reference}/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The viewer an exact item version's page shows it in
+         * @description Module B decides by the version's class and ADR-0032 D8's rule (`show`, #287); the web app renders the viewer it is named. DMW's own rows decide for every project. Refused and not found exactly as the item itself is.
+         */
+        get: operations["item_presentation_api_content_items__reference__presentation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/items/{reference}/projects": {
         parameters: {
             query?: never;
@@ -2377,6 +2397,26 @@ export interface paths {
          * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.
          */
         get: operations["item_projects_api_content_items__reference__projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/items/{reference}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The terms an exact ontology module or shapes graph declares, read on its own
+         * @description What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, read without a project. Refused and not found exactly as the item itself is; an item of another kind has no terms: not found.
+         */
+        get: operations["list_item_terms_api_content_items__reference__terms_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7046,13 +7086,13 @@ export interface components {
             item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -10897,6 +10937,28 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * EditView
+         * @enum {string}
+         */
+        EditView: "checkbox" | "integer" | "number" | "text";
+        /** EditViewBody */
+        EditViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The field a value is entered in. */
+            view: components["schemas"]["EditView"];
+        };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
             /**
@@ -12813,6 +12875,28 @@ export interface components {
             source: "input";
         };
         /**
+         * InspectView
+         * @enum {string}
+         */
+        InspectView: "thread_binding" | "item";
+        /** InspectViewBody */
+        InspectViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description How a card shows what fills the input. */
+            view: components["schemas"]["InspectView"];
+        };
+        /**
          * InstallationSettingName
          * @enum {string}
          */
@@ -13468,6 +13552,24 @@ export interface components {
              */
             version: string;
         };
+        /** ItemTermsBody */
+        ItemTermsBody: {
+            /**
+             * Namespaces
+             * @description The graph's own namespaces, by prefix.
+             */
+            namespaces: components["schemas"]["NamespaceBody"][];
+            /**
+             * Reference
+             * @description The exact item version read.
+             */
+            reference: string;
+            /**
+             * Terms
+             * @description The terms that one graph declares.
+             */
+            terms: components["schemas"]["TermCardBody"][];
+        };
         /**
          * ItemToolsWorkspace
          * @description Whether reviewed item tools may use a profile's workspace (Q-81).
@@ -13580,6 +13682,11 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /**
+         * ItemViewer
+         * @enum {string}
+         */
+        ItemViewer: "stored_text" | "markdown" | "tool_script" | "artifact_content" | "data_model";
         /** ItemsOf */
         ItemsOf: {
             filter?: components["schemas"]["ScopeItemFilter"];
@@ -14070,16 +14177,6 @@ export interface components {
             /** Pending */
             pending?: components["schemas"]["PendingProposalBody"][];
         };
-        /** LineageClassBody */
-        LineageClassBody: {
-            /**
-             * Extends
-             * @description Every class it extends, itself left out.
-             */
-            extends: string[];
-            /** Iri */
-            iri: string;
-        };
         /** ListedGroupBody */
         ListedGroupBody: {
             /**
@@ -14193,6 +14290,8 @@ export interface components {
              * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
              */
             requirements: components["schemas"]["CapabilityRequirement"][];
+            /** @description How the route is chosen (ADR-0032 D8); `null` where no picker shows it. */
+            route_pick: components["schemas"]["PickViewBody"] | null;
             /**
              * Route Type
              * @description What it runs with: the range of `dmwp:runsWith`.
@@ -15757,6 +15856,28 @@ export interface components {
             sha256: string;
         };
         /**
+         * PickView
+         * @enum {string}
+         */
+        PickView: "library" | "llm_route" | "result";
+        /** PickViewBody */
+        PickViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The control a value is chosen with. */
+            view: components["schemas"]["PickView"];
+        };
+        /**
          * PictureMediaType
          * @enum {string}
          */
@@ -15902,13 +16023,13 @@ export interface components {
             item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -16033,13 +16154,13 @@ export interface components {
             destination: string;
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -16116,6 +16237,11 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /**
+         * PresentationVia
+         * @enum {string}
+         */
+        PresentationVia: "own" | "ancestor" | "base";
         /**
          * PreviewedInvitationBody
          * @description A pending invitation as its link's holder sees it before accepting: what they get once
@@ -19854,6 +19980,23 @@ export interface components {
          * @enum {string}
          */
         ShapesOutcome: "pass" | "fail" | "cannot_run" | "not_determined";
+        /** ShowViewBody */
+        ShowViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The viewer an item version's page shows it in. */
+            view: components["schemas"]["ItemViewer"];
+        };
         /** SignUpNotificationPreference */
         SignUpNotificationPreference: {
             /** Enabled */
@@ -22944,18 +23087,15 @@ export interface components {
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
         };
-        /** TypeLineageBody */
-        TypeLineageBody: {
-            /**
-             * Base
-             * @description Its most specific base type; `null` when it has none or two.
-             */
-            base: string | null;
-            /**
-             * Classes
-             * @description The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.
-             */
-            classes: components["schemas"]["LineageClassBody"][];
+        /**
+         * TypePresentationBody
+         * @description How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B
+         *     decides by the type's lineage in the pinned closure; `null` where no view applies.
+         */
+        TypePresentationBody: {
+            edit: components["schemas"]["EditViewBody"] | null;
+            inspect: components["schemas"]["InspectViewBody"] | null;
+            pick: components["schemas"]["PickViewBody"] | null;
             /** Type */
             type: string;
         };
@@ -35419,6 +35559,87 @@ export interface operations {
             };
         };
     };
+    item_presentation_api_content_items__reference__presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowViewBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     item_projects_api_content_items__reference__projects_get: {
         parameters: {
             query?: never;
@@ -35437,6 +35658,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemProjectsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_item_terms_api_content_items__reference__terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTermsBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

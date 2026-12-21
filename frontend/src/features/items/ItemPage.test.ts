@@ -35,7 +35,7 @@ const definition = {
 };
 const storedFile = `# /// dmw-tool\n# name = "convert_fictional_register"\n# ///\n${code}`;
 
-vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: named.project }) }));
 vi.mock("../../api/content/itemsApi", () => ({
   getItemVersion: () =>
     Promise.resolve({
@@ -47,7 +47,7 @@ vi.mock("../../api/content/itemsApi", () => ({
       text: readableJsonText(definition),
       textIsTurtle: false,
       definition,
-      markdown: null,
+      markdown: named.markdown,
       environment: {
         requires_python: "==3.13.*",
         dependencies: ["dmw-fictional-converter==1.0.0"],
@@ -61,6 +61,14 @@ vi.mock("../../api/content/itemsApi", () => ({
       },
     }),
   readItemFile: () => Promise.resolve(storedFile),
+}));
+// The viewer module B names for the version (#287): a tool's script, unless a test says otherwise.
+const { named } = vi.hoisted(() => ({
+  named: { viewer: "tool_script", project: "fictional-project", markdown: null as string | null },
+}));
+vi.mock("../../api/content/typePresentations", async (original) => ({
+  ...(await original()),
+  getItemViewer: () => Promise.resolve(named.viewer),
 }));
 // The page's other parts read the server; they are not what this test is about.
 vi.mock("./ItemLifecycleBadge", () => ({ default: () => null }));
@@ -82,6 +90,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  Object.assign(named, { viewer: "tool_script", project: "fictional-project", markdown: null });
 });
 afterEach(async () => {
   await act(async () => {
@@ -91,7 +100,8 @@ afterEach(async () => {
   container.remove();
 });
 
-async function openToolPage() {
+/** Opens the tool's page and waits until `shown` is on it: the code view unless a test names another part. */
+async function openToolPage(shown = '[data-testid="code-view"]') {
   await act(async () => {
     const page = createElement(
       MemoryRouter,
@@ -106,9 +116,43 @@ async function openToolPage() {
     await Promise.resolve();
   });
   await vi.waitFor(() => {
-    expect(container.querySelector('[data-testid="code-view"]')).not.toBeNull();
+    expect(container.querySelector(shown)).not.toBeNull();
   });
 }
+
+describe("an item's page", () => {
+  // Spec: #287 and the design note's viewer contract: the page renders the viewer module B names and chooses none.
+  it("shows a version in the viewer module B names, whatever its kind", async () => {
+    named.viewer = "stored_text";
+    await openToolPage();
+    const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
+    expect(views.map((view) => view.dataset["language"])).toEqual(["json"]);
+    expect(container.textContent).not.toContain(i18n.t("authoring.toolPage.takes"));
+  });
+
+  // Spec: S2 review B3 (the orchestrator, 21 Dec): a named viewer that cannot show says so in its own frame; the page
+  // never shows the stored text in its place as if it were the view, and keeps it one click away.
+  it.each([
+    { viewer: "markdown", markdown: null, project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    { viewer: "markdown", markdown: "", project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    { viewer: "markdown", markdown: "\n", project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    {
+      viewer: "markdown",
+      markdown: "\u0085",
+      project: "fictional-project",
+      says: "authoring.item.cannotShow.noMarkdown",
+    },
+    { viewer: "artifact_content", markdown: null, project: null, says: "authoring.item.cannotShow.noProject" },
+  ] as const)("says why $viewer cannot show the version (text $markdown, project $project)", async (shown) => {
+    Object.assign(named, shown);
+    await openToolPage("details");
+    expect(container.textContent).toContain(i18n.t(shown.says));
+    // The stored file, closed, holds the version's text.
+    const fold = container.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("pre")?.textContent).toBe(readableJsonText(definition));
+  });
+});
 
 describe("a tool's page", () => {
   it("shows the tool's code as code and its declaration in words, never its stored JSON", async () => {

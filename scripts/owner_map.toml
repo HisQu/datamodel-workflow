@@ -291,6 +291,19 @@ also = ["server/src/dmw/kernel/dmw-terms.ttl", "schema/process-vocabulary.schema
 kept_by = "check-one-owner process-vocabulary; check-process-model; generated processVocabulary.ts"
 
 [[concerns]]
+id = "types.presentation"
+group = "Types and contracts"
+concern = "Which view shows a value of a type (the field it is entered in, the control it is chosen with, how its card shows it; ADR-0032 D8), an item version or a result"
+owner = "server/src/dmw/content/process/datatypes/presentations.py"
+also = ["server/src/dmw/content/process/item_viewers.py", "frontend/src/api/content/typePresentations.ts"]
+kept_by = "test_presentations.py and test_item_viewers.py state the rule; the web app renders the view it is named and keeps none of the rule"
+to_merge = [
+  { path = "frontend/src/features/processAuthoring/artifacts/artifactTables.ts", finding = "ARCH-2", what = "editorOf picks an artifact's view by schema; stays until those schemas have classes (a process-ontology release)" },
+  { path = "frontend/src/features/knowledgeData/abox/aboxViewProfile.ts", finding = "ARCH-2", what = "a result's view profile, with its own fallback to the project's current view (#297)" },
+  { path = "server/src/dmw/api/content_reads.py", finding = "ARCH-2", what = "bound_view: which view a result's release binds, chosen in the api layer, not in B (#297)" },
+]
+
+[[concerns]]
 id = "types.readable-json"
 group = "Types and contracts"
 concern = "The JSON forms DMW writes (the only json.dumps)"
@@ -317,6 +330,7 @@ to_merge = [
   { path = "frontend/src/features/items/itemReferences.ts", finding = "WEB-10", what = "accepts other ids and lengths" },
   { path = "frontend/src/features/threads/prepare/author/editedItem.ts", finding = "WEB-10", what = "a stricter parse of its own" },
   { path = "frontend/src/shared/references/shortReferences.ts", finding = "WEB-10", what = "parses again" },
+  { path = "frontend/src/api/content/contextSourcesApi.ts", finding = "WEB-10", what = "a private copy of `itemPath` (the reference in a path, its `@` kept); processItemsApi.ts exports the one to keep" },
 ]
 
 # ---------------------------------------------------------------------------------------------
@@ -924,7 +938,7 @@ to_merge = [
 [baselines]
 "scripts/core_boundary_baseline.toml" = 2996
 "scripts/file_size_baseline.toml" = 3
-"scripts/line_length_baseline.toml" = 2550
+"scripts/line_length_baseline.toml" = 2548
 "frontend/.prettierignore" = { entries = 30, table = "packed" }
 "scripts/one_owner_baseline.toml" = 134
 "scripts/test_waits_baseline.toml" = 36
@@ -941,6 +955,6 @@ to_merge = [
 "frontend/scripts/screen-wording-baseline.json" = 31
 "frontend/scripts/ui-boundary-baseline.json" = 3
 "frontend/scripts/visible-ids-baseline.json" = 0
-"frontend/layers.json" = 378
+"frontend/layers.json" = 374
 "connector/layers.json" = 1
 "frontend/shared-components.json" = 209

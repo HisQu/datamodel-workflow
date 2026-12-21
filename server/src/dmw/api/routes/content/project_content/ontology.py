@@ -15,6 +15,7 @@ from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.project_content.ontology_bodies import (
     BoundVocabulariesBody,
+    ItemTermsBody,
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
@@ -22,7 +23,9 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.services import ClosureView
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.refs import VersionRef
 
 DEFAULT_SEARCH_RESULTS: Final = 20
 ALL_TERM_KINDS: Final = frozenset(OntologyTermKind)
@@ -63,6 +66,28 @@ async def list_ontology_terms(
         else await caller.content.term_alignments.modified_upstream(model_version)
     )
     return OntologyTermListingBody.of(listing, pins, modified)
+
+
+@ontology_router.get(
+    "/content/items/{reference}/terms",
+    summary="The terms an exact ontology module or shapes graph declares, read on its own",
+    description="What the item page's data-model viewer lists (#287): that one graph at the "
+    "version the reference names, nothing it imports, read without a project. Refused and not "
+    "found exactly as the item itself is; an item of another kind has no terms: not found.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_item_terms(reference: str, caller: Caller) -> ItemTermsBody:
+    version_reference = VersionRef.parse(reference)
+    await caller.require_readable_item(version_reference)
+    record = await caller.content.project_content.collection_of_item(version_reference.item_id)
+    read = await caller.content.ontology.item_terms(record.collection_id, version_reference)
+    if read is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "Only an ontology module or a shapes graph declares terms.",
+            details={"resource_kind": "item_terms", "reference": reference},
+        )
+    return ItemTermsBody.of(read)
 
 
 @ontology_router.get(

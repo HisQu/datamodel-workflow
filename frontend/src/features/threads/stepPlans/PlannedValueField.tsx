@@ -3,7 +3,7 @@ import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import ResultPicker from "../../knowledgeData/results/ResultPicker";
 import { LibraryPicker } from "../../search";
-import { pickViewsOf } from "../../workflows/presentation/resolvePresentation";
+import { pickViewsOf } from "../../../api/content/typePresentations";
 import AnnotationSetPicker from "./AnnotationSetPicker";
 import ValueEditor from "./ValueEditor";
 import type { PickedIn } from "./valuePicking";
@@ -27,14 +27,14 @@ interface PlannedValueFieldProps {
 export default function PlannedValueField({ input, value, onChange, pickedIn, itemName }: PlannedValueFieldProps) {
   const { t } = useTranslation();
   const pickIn = input.takesItem ? pickedIn.items : undefined;
-  const pickResultIn = pickViewsOf(input.accepts, input.lineages).has("result") ? pickedIn.results : undefined;
+  const pickResultIn = pickViewsOf(input.accepts, input.presentations).has("result") ? pickedIn.results : undefined;
   const pickSetFor = input.takesAnnotationSet ? pickedIn.annotationSets : undefined;
   const reference = input.takesItem && typeof value === "string" ? value : null;
   // Beside the library picker, a field only for the types it doesn't pick: an item is never typed (#230).
   const typed =
     pickIn === undefined
       ? input.accepts
-      : input.accepts.filter((type) => !pickViewsOf([type], input.lineages).has("library"));
+      : input.accepts.filter((type) => !pickViewsOf([type], input.presentations).has("library"));
   return (
     <>
       {pickIn === undefined ? null : (
@@ -72,7 +72,7 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
         <ValueEditor
           label={input.label}
           accepts={typed}
-          lineages={input.lineages}
+          presentations={input.presentations}
           domain={input.domain}
           value={value}
           onChange={onChange}

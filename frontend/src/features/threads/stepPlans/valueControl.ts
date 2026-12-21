@@ -1,10 +1,9 @@
 import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
-import type { TypeLineage } from "../../../api/content/typeLineage";
+import { editViewsOf, type TypePresentation } from "../../../api/content/typePresentations";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { editViewsOf } from "../../workflows";
 
 /**
- * The control one typed step value is given in, from its types' views (ADR-0032 D8) and what its
+ * The control one typed step value is given in, from its types' views as module B names them (ADR-0032 D8) and what its
  * tool parameter declares (#230): one of the declared values (`choice`), yes or no, a number, a
  * whole number, `text` (a string: it may take sentences and line breaks, so it wraps and
  * grows), or `line`: one line that wraps, for a type with no view; an item is picked in the library,
@@ -15,11 +14,11 @@ export type ValueControl = "choice" | "checkbox" | "number" | "integer" | "text"
 
 export function valueControlOf(
   accepts: readonly DataTypeRef[],
-  lineages: readonly TypeLineage[],
+  presentations: readonly TypePresentation[],
   domain: ValueDomain = OPEN_DOMAIN,
 ): ValueControl {
   if (domain.choices.length > 0) return "choice";
-  const views = editViewsOf(accepts, lineages);
+  const views = editViewsOf(accepts, presentations);
   if (views.has("checkbox")) return "checkbox";
   // A decimal takes any fraction, so it wins over a whole number where both are accepted.
   if (views.has("number")) return "number";

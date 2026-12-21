@@ -262,6 +262,10 @@
     "withAgent": "Elemente dieser Art schreibt der Agent: Text und Code kommen als Text ins Review."
   },
   "item": {
+    "cannotShow": {
+      "noMarkdown": "Diese Version enthält keinen Text für ihre Leseansicht. Die gespeicherte Datei steht unten.",
+      "noProject": "Die Versionen und Quellen einer Datei zeigt ihr Projekt. Wählen Sie das Projekt im Menü; die gespeicherte Datei steht unten."
+    },
     "derivedFrom": "Abgeleitet von",
     "edit": "Bearbeiten (neue Version)",
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",

@@ -31,7 +31,7 @@ from dmw.api.routes.content.project_content.declaration_bodies import (
     DeclaredWorkflowInputBody,
     DisabledReasonBody,
     StepPlanBody,
-    TypeLineageBody,
+    TypePresentationBody,
 )
 from dmw.api.routes.content.project_content.process_listing_bodies import (
     StepListingBody,
@@ -94,9 +94,10 @@ class PrepareBody(Body):
 class PreparedInputBody(DeclaredWorkflowInputBody):
     value_source: ValueSource
     value: JsonValue = Field(description="The value from its source; `null` from the context.")
-    lineages: list[TypeLineageBody] = Field(
+    presentations: list[TypePresentationBody] = Field(
         default_factory=list,
-        description="Each accepted type's lineage, in the order of `accepts`.",
+        description="How each accepted type's value is entered, chosen and shown, in the "
+        "order of `accepts`.",
     )
     takes_annotation_set: bool = Field(
         default=False,
@@ -123,7 +124,7 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
             **{**fields, "default": prepared.default, "label": label},
             value_source=prepared.source,
             value=prepared.value,
-            lineages=[TypeLineageBody.of(lineage) for lineage in prepared.lineages],
+            presentations=[TypePresentationBody.of(shown) for shown in prepared.presentations],
             takes_annotation_set=prepared.takes_annotation_set,
         )
 

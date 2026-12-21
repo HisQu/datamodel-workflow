@@ -23,13 +23,14 @@ export interface OntologyEntity {
   /** Retired (`owl:deprecated`), with the terms that replace it. */
   deprecated?: boolean;
   replacedBy?: readonly string[];
-  /** A parent no module of the version declares: the project does not hold the vocabulary that
-   * defines it, so only its IRI is known (WebVOWL's and Protégé's external stub). */
-  notHeld?: boolean;
+  /** A parent the listing does not declare, so only its IRI is known (WebVOWL's and Protégé's external stub):
+   * `notHeld`, no module of the version declares it, so the project does not hold its vocabulary; `notInGraph`, one
+   * graph read alone does not declare it, and whether another graph does is not known (#287). */
+  undeclared?: "notHeld" | "notInGraph";
 }
 
 export interface OntologyViewerSource {
-  /** The model version shown: `<project content id>@<commit>`. */
+  /** The version shown: a model version, `<project content id>@<commit>`, or one item version, `<item id>@<blob>`. */
   version: string;
 }
 

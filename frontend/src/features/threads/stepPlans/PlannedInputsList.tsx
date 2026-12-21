@@ -190,7 +190,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({
         const writesText =
           editable &&
           !ownEditor &&
-          valueControlOf(input.accepts, input.lineages, input.domain) === "text" &&
+          valueControlOf(input.accepts, input.presentations, input.domain) === "text" &&
           textNeedsRow(input.default);
         return (
           <InputCard
@@ -243,7 +243,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({
               <ValueEditor
                 label={input.label}
                 accepts={input.accepts}
-                lineages={input.lineages}
+                presentations={input.presentations}
                 value={prefilled}
                 disabled={true}
                 onChange={() => undefined}

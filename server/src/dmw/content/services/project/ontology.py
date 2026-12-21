@@ -32,6 +32,7 @@ from dmw.content.ontology.term_lookup import closure_entries, ranked_hits, resol
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import ClosureView, model_closure, version_types
+from dmw.content.services.project.ontology_item_terms import stored_terms
 from dmw.content.services.project.ontology_results import (
     EntrySlice,
     ModuleOrigin,
@@ -62,7 +63,8 @@ if TYPE_CHECKING:
     from dmw.content.ontology.term_lookup import LexicalEntry, TermHit
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.services.context import ContentContext
-    from dmw.kernel.ids import ItemId
+    from dmw.content.services.project.ontology_item_terms import ItemTerms
+    from dmw.kernel.ids import CollectionId, ItemId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 CACHED_MODEL_VERSIONS: Final = 4
@@ -223,6 +225,15 @@ class OntologyService:
             return ()
         used = await self.terms_in(content_version, turtle)
         return tuple(iri for iri in used if model.terms[iri].deprecated)
+
+    async def item_terms(self, collection: CollectionId, reference: VersionRef) -> ItemTerms | None:
+        """One ontology module's or shapes graph's own terms at its exact version, read in one
+        worker from its stored file, its graph parsed once (`ontology_item_terms.py`); `None`
+        for an item of another kind."""
+        store, rdf = self._context.open_store(collection), self._context.item_files.rdf
+        return await in_worker_thread(
+            lambda: stored_terms(reference, store.read_blob(reference.version), rdf)
+        )
 
     async def terms_in(self, content_version: CollectionVersionRef, turtle: str) -> tuple[str, ...]:
         """The version's declared terms a Turtle text names, sorted: what an example's model

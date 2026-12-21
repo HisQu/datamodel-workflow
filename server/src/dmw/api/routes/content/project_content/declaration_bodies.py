@@ -11,6 +11,16 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.content.public.form_schema import parameter_constraints
+from dmw.content.public.presentations import (
+    EditView,
+    InspectView,
+    ItemViewer,
+    PickView,
+    PresentationVia,
+    ResolvedPresentation,
+    TypePresentation,
+    route_pick,
+)
 from dmw.content.public.process import (
     ROUTE_TYPE,
     AskedInput,
@@ -23,7 +33,6 @@ from dmw.content.public.process import (
     PlannedInput,
     StepKind,
     StepPlan,
-    TypeLineage,
     TypeRef,
     ValueSource,
     WorkflowInputDeclaration,
@@ -114,31 +123,66 @@ class DisabledReasonBody(Body):
         )
 
 
-class LineageClassBody(Body):
-    iri: str
-    extends: list[str] = Field(description="Every class it extends, itself left out.")
-
-
-class TypeLineageBody(Body):
-    type: str
-    base: str | None = Field(
-        description="Its most specific base type; `null` when it has none or two."
+class ResolvedViewBody(Body):
+    target: str = Field(description="The class the view was built for.")
+    via: PresentationVia = Field(
+        description="`own`: built for the type; `ancestor`: a nearer class's; `base`: its base "
+        "type's. A view of an ancestor never widens what the input accepts."
     )
-    classes: list[LineageClassBody] = Field(
-        description="The type and every data type it extends in the pinned closure, more "
-        "specific before less (ADR-0032 D8): what the web app picks a view by. A view of "
-        "an ancestor never widens what the input accepts."
+    tied: list[str] = Field(
+        description="The ancestors with a view that tied, when the base's view or a "
+        "preference settled it."
     )
 
     @classmethod
-    def of(cls, lineage: TypeLineage) -> Self:
+    def of(cls, resolved: ResolvedPresentation | None) -> Self | None:
+        """`None` where no view applies; `view` is the subclass's, by operation."""
+        return None if resolved is None else cls.resolved(resolved)
+
+    @classmethod
+    def resolved(cls, resolved: ResolvedPresentation) -> Self:
+        return cls.model_validate(
+            {
+                "view": resolved.presentation.view,
+                "target": resolved.presentation.target,
+                "via": resolved.via,
+                "tied": list(resolved.tied),
+            }
+        )
+
+
+class EditViewBody(ResolvedViewBody):
+    view: EditView = Field(description="The field a value is entered in.")
+
+
+class PickViewBody(ResolvedViewBody):
+    view: PickView = Field(description="The control a value is chosen with.")
+
+
+class InspectViewBody(ResolvedViewBody):
+    view: InspectView = Field(description="How a card shows what fills the input.")
+
+
+class ShowViewBody(ResolvedViewBody):
+    view: ItemViewer = Field(description="The viewer an item version's page shows it in.")
+
+
+class TypePresentationBody(Body):
+    """How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B
+    decides by the type's lineage in the pinned closure; `null` where no view applies."""
+
+    type: str
+    edit: EditViewBody | None
+    pick: PickViewBody | None
+    inspect: InspectViewBody | None
+
+    @classmethod
+    def of(cls, presentation: TypePresentation) -> Self:
         return cls(
-            type=lineage.type,
-            base=None if lineage.base is None else lineage.base.value,
-            classes=[
-                LineageClassBody(iri=found.iri, extends=sorted(found.extends))
-                for found in lineage.classes
-            ],
+            type=presentation.type,
+            edit=EditViewBody.of(presentation.edit),
+            pick=PickViewBody.of(presentation.pick),
+            inspect=InspectViewBody.of(presentation.inspect),
         )
 
 
@@ -173,9 +217,10 @@ class PlannedInputBody(DeclaredInputBody):
         description="It takes a value and annotations: a picked annotation set's version "
         "reference fills it, and the server reads its annotations if the set fits (#230).",
     )
-    lineages: list[TypeLineageBody] = Field(
+    presentations: list[TypePresentationBody] = Field(
         default_factory=list,
-        description="Each accepted type's lineage, in the order of `accepts`.",
+        description="How each accepted type's value is entered, chosen and shown, in the "
+        "order of `accepts`.",
     )
     item_kinds: list[ProjectItemKind] = Field(
         default_factory=list,
@@ -208,7 +253,7 @@ class PlannedInputBody(DeclaredInputBody):
             takes_value=planned.takes_value,
             takes_item=planned.takes_item,
             takes_annotation_set=planned.takes_annotation_set,
-            lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
+            presentations=[TypePresentationBody.of(shown) for shown in planned.presentations],
             item_kinds=list(planned.item_kinds),
             asks_person=planned.asks_person,
             asks_entry=planned.asks_entry,
@@ -237,10 +282,17 @@ class LlmRequirementsBody(Body):
     requirements: list[CapabilityRequirement] = Field(
         description="What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5)."
     )
+    route_pick: PickViewBody | None = Field(
+        description="How the route is chosen (ADR-0032 D8); `null` where no picker shows it."
+    )
 
     @classmethod
     def of(cls, llm_requirements: LlmRequirements) -> Self:
-        return cls(route_type=ROUTE_TYPE, requirements=list(llm_requirements.requirements))
+        return cls(
+            route_type=ROUTE_TYPE,
+            requirements=list(llm_requirements.requirements),
+            route_pick=PickViewBody.of(route_pick()),
+        )
 
 
 class StepPlanBody(Body):

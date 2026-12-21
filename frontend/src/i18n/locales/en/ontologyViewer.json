@@ -98,8 +98,11 @@
   "noProjectBody": "The ontology belongs to a project. Choose one in the top bar.",
   "noProjectTitle": "Choose a project first",
   "noRange": "Not restricted.",
+  "noTermsInGraph": "This graph declares no classes, properties or individuals; its text is under Turtle.",
   "notHeld": "not held",
   "notHeldDetail": "This project does not hold the vocabulary that defines this term, so only its address is known. A term of the project names it as a parent; add that vocabulary as an ontology module to see its labels and definition.",
+  "notInGraph": "not in this graph",
+  "notInGraphDetail": "This graph names this term as a parent but does not declare it, so only its address is shown here.",
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
@@ -203,6 +206,8 @@
     "placeholder": "Label, abbreviation or IRI",
     "searching": "Searching…"
   },
+  "shapesUnderTurtle": "This view lists the terms a graph declares; the shapes themselves are under Turtle.",
+  "shapesWithoutTerms": "This shapes graph declares no terms; its shapes are under Turtle.",
   "slice": {
     "close": "Show the whole data model",
     "editInReview": "Edit in the review",

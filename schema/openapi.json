@@ -1777,13 +1777,13 @@
             "type": "array"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "step_key": {
             "description": "The step the value goes to.",
@@ -7876,6 +7876,38 @@
         "title": "EditMemoryBody",
         "type": "object"
       },
+      "EditView": {
+        "enum": ["checkbox", "integer", "number", "text"],
+        "title": "EditView",
+        "type": "string"
+      },
+      "EditViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/EditView",
+            "description": "The field a value is entered in."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "EditViewBody",
+        "type": "object"
+      },
       "EmailLinkConfirmationBody": {
         "additionalProperties": false,
         "properties": {
@@ -11054,6 +11086,38 @@
         "title": "InputSource",
         "type": "object"
       },
+      "InspectView": {
+        "enum": ["thread_binding", "item"],
+        "title": "InspectView",
+        "type": "string"
+      },
+      "InspectViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/InspectView",
+            "description": "How a card shows what fills the input."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "InspectViewBody",
+        "type": "object"
+      },
       "InstallationSettingName": {
         "enum": [
           "members_create_projects",
@@ -12086,6 +12150,31 @@
         "title": "ItemTakeOverBody",
         "type": "object"
       },
+      "ItemTermsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "namespaces": {
+            "description": "The graph's own namespaces, by prefix.",
+            "items": {"$ref": "#/components/schemas/NamespaceBody"},
+            "title": "Namespaces",
+            "type": "array"
+          },
+          "reference": {
+            "description": "The exact item version read.",
+            "title": "Reference",
+            "type": "string"
+          },
+          "terms": {
+            "description": "The terms that one graph declares.",
+            "items": {"$ref": "#/components/schemas/TermCardBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["reference", "terms", "namespaces"],
+        "title": "ItemTermsBody",
+        "type": "object"
+      },
       "ItemToolsWorkspace": {
         "description": "Whether reviewed item tools may use a profile's workspace (Q-81).",
         "enum": ["none", "read", "read_write"],
@@ -12278,6 +12367,11 @@
         "required": ["reference", "introduced_in", "made_by"],
         "title": "ItemVersionOriginBody",
         "type": "object"
+      },
+      "ItemViewer": {
+        "enum": ["stored_text", "markdown", "tool_script", "artifact_content", "data_model"],
+        "title": "ItemViewer",
+        "type": "string"
       },
       "ItemsOf": {
         "additionalProperties": false,
@@ -13006,21 +13100,6 @@
         "title": "LineageBody",
         "type": "object"
       },
-      "LineageClassBody": {
-        "additionalProperties": false,
-        "properties": {
-          "extends": {
-            "description": "Every class it extends, itself left out.",
-            "items": {"type": "string"},
-            "title": "Extends",
-            "type": "array"
-          },
-          "iri": {"title": "Iri", "type": "string"}
-        },
-        "required": ["iri", "extends"],
-        "title": "LineageClassBody",
-        "type": "object"
-      },
       "ListedGroupBody": {
         "additionalProperties": false,
         "properties": {
@@ -13187,13 +13266,20 @@
             "title": "Requirements",
             "type": "array"
           },
+          "route_pick": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PickViewBody"},
+              {"type": "null"}
+            ],
+            "description": "How the route is chosen (ADR-0032 D8); `null` where no picker shows it."
+          },
           "route_type": {
             "description": "What it runs with: the range of `dmwp:runsWith`.",
             "title": "Route Type",
             "type": "string"
           }
         },
-        "required": ["route_type", "requirements"],
+        "required": ["route_type", "requirements", "route_pick"],
         "title": "LlmRequirementsBody",
         "type": "object"
       },
@@ -15620,6 +15706,38 @@
         "title": "PersonalSkill",
         "type": "object"
       },
+      "PickView": {
+        "enum": ["library", "llm_route", "result"],
+        "title": "PickView",
+        "type": "string"
+      },
+      "PickViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/PickView",
+            "description": "The control a value is chosen with."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "PickViewBody",
+        "type": "object"
+      },
       "PictureMediaType": {
         "enum": ["image/png", "image/jpeg", "image/webp"],
         "title": "PictureMediaType",
@@ -15886,13 +16004,13 @@
             "type": "array"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_annotation_set": {
             "default": false,
@@ -16085,13 +16203,13 @@
             "type": "string"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_annotation_set": {
             "default": false,
@@ -16217,6 +16335,11 @@
         "required": ["user_id", "unit_key", "since"],
         "title": "PresentPersonBody",
         "type": "object"
+      },
+      "PresentationVia": {
+        "enum": ["own", "ancestor", "base"],
+        "title": "PresentationVia",
+        "type": "string"
       },
       "PreviewedInvitationBody": {
         "additionalProperties": false,
@@ -22145,6 +22268,33 @@
         "title": "ShapesOutcome",
         "type": "string"
       },
+      "ShowViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/ItemViewer",
+            "description": "The viewer an item version's page shows it in."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "ShowViewBody",
+        "type": "object"
+      },
       "SignUpNotificationPreference": {
         "additionalProperties": false,
         "properties": {
@@ -27445,27 +27595,32 @@
         "title": "TurnUsage",
         "type": "object"
       },
-      "TypeLineageBody": {
+      "TypePresentationBody": {
         "additionalProperties": false,
+        "description": "How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B\ndecides by the type's lineage in the pinned closure; `null` where no view applies.",
         "properties": {
-          "base": {
+          "edit": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/EditViewBody"},
               {"type": "null"}
-            ],
-            "description": "Its most specific base type; `null` when it has none or two.",
-            "title": "Base"
+            ]
           },
-          "classes": {
-            "description": "The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.",
-            "items": {"$ref": "#/components/schemas/LineageClassBody"},
-            "title": "Classes",
-            "type": "array"
+          "inspect": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InspectViewBody"},
+              {"type": "null"}
+            ]
+          },
+          "pick": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PickViewBody"},
+              {"type": "null"}
+            ]
           },
           "type": {"title": "Type", "type": "string"}
         },
-        "required": ["type", "base", "classes"],
-        "title": "TypeLineageBody",
+        "required": ["type", "edit", "pick", "inspect"],
+        "title": "TypePresentationBody",
         "type": "object"
       },
       "TypeRef": {
@@ -40779,6 +40934,85 @@
         "tags": ["project content"]
       }
     },
+    "/api/content/items/{reference}/presentation": {
+      "get": {
+        "description": "Module B decides by the version's class and ADR-0032 D8's rule (`show`, #287); the web app renders the viewer it is named. DMW's own rows decide for every project. Refused and not found exactly as the item itself is.",
+        "operationId": "item_presentation_api_content_items__reference__presentation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ShowViewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The viewer an exact item version's page shows it in",
+        "tags": ["project content"]
+      }
+    },
     "/api/content/items/{reference}/projects": {
       "get": {
         "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.",
@@ -40856,6 +41090,85 @@
         },
         "summary": "The projects in which the caller may see an exact item version",
         "tags": ["project content"]
+      }
+    },
+    "/api/content/items/{reference}/terms": {
+      "get": {
+        "description": "What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, read without a project. Refused and not found exactly as the item itself is; an item of another kind has no terms: not found.",
+        "operationId": "list_item_terms_api_content_items__reference__terms_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemTermsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The terms an exact ontology module or shapes graph declares, read on its own",
+        "tags": ["ontology"]
       }
     },
     "/api/content/process-terms": {

@@ -170,6 +170,14 @@ decision = "Where the installation does not merge its own system change in a tea
 source = "PRV-047's fallback; it follows the general review rule (reviews.md R-2, ADR-0028); rule.dmw-product-defaults"
 exit = "The owner accepts or declines an amendment of ADR-0028's team defaults, under which curator-only becomes a project setting, off by default; this fallback then follows the general review rule"
 
+[[open]]
+id = "PRV-172"
+date = 2026-12-21
+owner = "orchestrator"
+decision = "Item viewers (#287, S2): DMW's rows alone name an item version's viewer, over a lineage without the item's own P-19 classes; the presentation read is project-free like the item read; the item page keeps its folds under their UI-baseline entries."
+source = "The orchestrator, 21 Dec (package viewer-choice, S2 hand-over): taken as provisional, one row"
+exit = "Slice S3: a project's own viewer rows, read at the content version, the item's P-19 classes in the lineage, and the presentation read taking the project and version; with a project, the data-model viewer's term links can open the Data model page again at a version that is true"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

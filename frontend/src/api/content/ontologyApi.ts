@@ -223,6 +223,11 @@ export function listOntologyTerms(
 }
 
 /** The terms listing as module B serves it; `namespaces` is optional (b89), absent meaning none. */
+export function readDeclaredNamespace(item: unknown): DeclaredNamespace {
+  const declared = readObject(item, "declared namespace");
+  return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
+}
+
 export function readOntologyTermListing(body: unknown): OntologyTermListing {
   const listing = readObject(body, "ontology term listing");
   const namespaces = listing["namespaces"];
@@ -252,13 +257,7 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),
-    namespaces:
-      namespaces === undefined
-        ? []
-        : readArray(namespaces, "namespaces", (item) => {
-            const declared = readObject(item, "declared namespace");
-            return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
-          }),
+    namespaces: namespaces === undefined ? [] : readArray(namespaces, "namespaces", readDeclaredNamespace),
     upstreamRepositories:
       repositories === undefined ? [] : readArray(repositories, "upstream repositories", readUpstreamRepository),
   };
