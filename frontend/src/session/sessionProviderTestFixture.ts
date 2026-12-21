@@ -76,13 +76,20 @@ export const forgotten = vi.fn<(userId: string) => void>();
 onSignOut(forgotten);
 
 /** The provider's value at its last render, and the session states it rendered, in order. */
-export const tab = { current: null as unknown as SessionContextValue, rendered: [] as string[] };
+let lastRendered: SessionContextValue | null = null;
+export const tab = {
+  get current(): SessionContextValue {
+    if (lastRendered === null) throw new Error("The provider has not rendered yet.");
+    return lastRendered;
+  },
+  rendered: [] as string[],
+};
 function Probe({ seen }: { seen: (value: SessionContextValue) => void }) {
   seen(useSession());
   return null;
 }
 const keep = (value: SessionContextValue) => {
-  tab.current = value;
+  lastRendered = value;
   tab.rendered.push(value.session.status);
 };
 export const tabTag = () => sessionHeadersForRequest("GET").find(([name]) => name === SESSION_TAG_HEADER)?.[1] ?? null;
