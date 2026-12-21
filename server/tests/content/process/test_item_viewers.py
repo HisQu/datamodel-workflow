@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from dmw.content.process import item_viewers
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.datatypes.presentations import (
     ItemViewer,
@@ -16,9 +17,12 @@ from dmw.content.process.datatypes.presentations import (
     resolve_presentation,
 )
 from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.item_viewers import item_viewer
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.rdf.terms import Iri
+from dmw.kernel.errors import DmwError, ErrorCode
 
 
 @pytest.mark.parametrize(
@@ -80,3 +84,18 @@ def test_a_curated_file_is_shown_by_its_version_class() -> None:
     shown = item_viewer(ProjectItemKind.ARTIFACT, notes)
     assert shown.presentation.view is ItemViewer.ARTIFACT_CONTENT
     assert shown.via is PresentationVia.OWN
+
+
+def test_a_version_whose_class_reaches_no_viewer_is_stored_content_dmw_cannot_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: S2 review B3 (the orchestrator, 21 Dec): a version no viewer shows is reported as
+    stored content DMW cannot read, never shown as some text by default."""
+    unknown = {
+        **KIND_CLASSES,
+        ProjectItemKind.PROMPT: Iri("https://example.invalid/fictional#Note"),
+    }
+    monkeypatch.setattr(item_viewers, "KIND_CLASSES", unknown)
+    with pytest.raises(DmwError) as raised:
+        item_viewer(ProjectItemKind.PROMPT, None)
+    assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID

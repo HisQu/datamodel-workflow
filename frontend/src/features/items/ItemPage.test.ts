@@ -98,7 +98,8 @@ afterEach(async () => {
   container.remove();
 });
 
-async function openToolPage() {
+/** Opens the tool's page and waits until `shown` is on it: the code view unless a test names another part. */
+async function openToolPage(shown = '[data-testid="code-view"]') {
   await act(async () => {
     const page = createElement(
       MemoryRouter,
@@ -113,7 +114,7 @@ async function openToolPage() {
     await Promise.resolve();
   });
   await vi.waitFor(() => {
-    expect(container.querySelector('[data-testid="code-view"]')).not.toBeNull();
+    expect(container.querySelector(shown)).not.toBeNull();
   });
 }
 
@@ -125,6 +126,17 @@ describe("an item's page", () => {
     const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
     expect(views.map((view) => view.dataset["language"])).toEqual(["json"]);
     expect(container.textContent).not.toContain(i18n.t("authoring.toolPage.takes"));
+  });
+
+  it("says why where the viewer it is named cannot show the version, its stored file one click away", async () => {
+    // Spec: S2 review B3 (the orchestrator, 21 Dec): a named viewer that cannot show says so in its own frame; the page
+    // never shows the stored text in its place as if it were the view. This version holds no Markdown text.
+    named.viewer = "markdown";
+    await openToolPage("details");
+    expect(container.textContent).toContain(i18n.t("authoring.item.cannotShow.noMarkdown"));
+    expect(container.querySelector("details summary")?.textContent).toBe(i18n.t("authoring.artifactPage.storedFile"));
+    const views = [...container.querySelectorAll('[data-testid="code-view"]')];
+    expect(views.every((view) => view.closest("details") !== null)).toBe(true);
   });
 });
 

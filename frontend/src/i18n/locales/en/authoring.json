@@ -258,6 +258,10 @@
     "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text."
   },
   "item": {
+    "cannotShow": {
+      "noMarkdown": "This version holds no text for its reading view. Its stored file is below.",
+      "noProject": "A file's versions and sources show within its project. Choose the project in the menu; its stored file is below."
+    },
     "derivedFrom": "Derived from",
     "edit": "Edit",
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",

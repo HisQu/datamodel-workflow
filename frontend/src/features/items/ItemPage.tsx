@@ -18,6 +18,7 @@ import ItemTakeOver from "./ItemTakeOver";
 import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import StatusMessage from "../../ui/feedback/StatusMessage";
 import { itemKindText } from "../workflows";
 
 import type { ReactNode } from "react";
@@ -109,7 +110,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
   // A prompt or a skill reads as the text it is written in; its stored definition on request.
   markdown: ({ item }) =>
     item.markdown === null ? (
-      <StoredText item={item} />
+      <CannotShow why="noMarkdown" item={item} />
     ) : (
       <>
         <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
@@ -120,7 +121,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
   tool_script: ({ item }) => <ToolDetails item={item} />,
   artifact_content: ({ item, projectId }) =>
     projectId === null ? (
-      <StoredText item={item} />
+      <CannotShow why="noProject" item={item} />
     ) : (
       <>
         <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
@@ -130,7 +131,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
   data_model: ({ item }) => <ItemDataModel item={item} />,
 };
 
-function StoredText({ item }: ViewerProps | { readonly item: ItemVersion }) {
+function StoredText({ item }: ViewerProps) {
   return (
     <SourceView
       label={item.name}
@@ -138,6 +139,22 @@ function StoredText({ item }: ViewerProps | { readonly item: ItemVersion }) {
       value={item.text}
       presentation="full"
     />
+  );
+}
+
+/** A viewer module B names that cannot show this version says why in its own frame; the stored file stays one click away. */
+const CANNOT_SHOW = {
+  noMarkdown: "authoring.item.cannotShow.noMarkdown",
+  noProject: "authoring.item.cannotShow.noProject",
+} as const;
+
+function CannotShow({ why, item }: { readonly why: keyof typeof CANNOT_SHOW; readonly item: ItemVersion }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <StatusMessage tone="warning">{t(CANNOT_SHOW[why])}</StatusMessage>
+      <Fold of="storedFile" item={item} />
+    </>
   );
 }
 
