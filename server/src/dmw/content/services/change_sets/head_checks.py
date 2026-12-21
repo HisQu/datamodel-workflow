@@ -10,8 +10,9 @@ second. A run that failed stores nothing, so the next start runs again; the flig
 it failed, for a merge asked on that head to say. A merge asked on a head no check ran on starts
 its check and waits for nothing (`start_unawaited`; R-3): the person merges once it ended. The
 head is resolved once and checked as resolved, so a commit landing meanwhile never makes a
-start for one head store a run of another. A write's own check still runs when a merge or scrap
-landed between the write and its check: the write stands and its command must not fail after it.
+start for one head store a run of another. A check run and a conflict check are stored only
+while their change set is open (`store_while_open`, #329): a write's own check that a merge or
+scrap overtook stores nothing, and the write stands, its command not failing after it.
 Owned by one content module and event loop, as `CheckResultCache` is.
 """
 
@@ -39,11 +40,31 @@ class CheckStart(StrEnum):
     """Who starts a check of a head, which decides what it may do."""
 
     AFTER_WRITE = "after_write"
-    """A write's own check of the head it left; runs whatever the change set's state."""
+    """A write's own check of the head it left; stores nothing once the change set closed."""
     REQUESTED = "requested"
     """A person's or an agent's request; refused once the change set is closed."""
     REVIEW_OPEN = "review_open"
     """The review page's own start; as `REQUESTED`, and takes the head's stored run."""
+    RESUME = "resume"
+    """A resume after a stop: checks an open head that lacks its check run or its conflict
+    check, stored one after the other, so a stop between them is checked in full."""
+
+
+_REQUESTS: Final = frozenset({CheckStart.REQUESTED, CheckStart.REVIEW_OPEN})
+
+
+async def store_while_open(
+    context: ContentContext, change_set_id: ChangeSetId, store: Callable[[], Awaitable[None]]
+) -> None:
+    """`store` a check run or conflict check of the change set only while it is open, so one
+    that ends after a merge or scrap stores nothing (`require_open_for_checks`). The record is
+    read right before the write: a close inside that one read still lets it through. No record:
+    a scrapped change set erased meanwhile (`run_proposal_erasure`), refused as closed."""
+    record = await context.records.change_sets.find(change_set_id)
+    if record is None:
+        raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "An erased change set is not checked.")
+    require_open_for_checks(record)
+    await store()
 
 
 def require_open_for_checks(record: ChangeSetRecord) -> None:
@@ -63,21 +84,45 @@ async def check_head(
     head: GitObjectId,
     check: Callable[[GitObjectId], Awaitable[CheckRun]],
     start: CheckStart,
-) -> CheckRun:
+) -> CheckRun | None:
     """`check` of `head`, joining a run of it in progress; the page's start takes its stored
-    run first."""
-    if start is not CheckStart.AFTER_WRITE:
+    run first. `None` for a write's or a resume's check of a closed change set, which stores
+    nothing and never fails, and for a resume of a head checked in full."""
+    change_set_id, records = record.change_set_id, context.records
+    if start in _REQUESTS:
         require_open_for_checks(record)
-    change_set_id = record.change_set_id
+    elif start is CheckStart.RESUME and (
+        not record.open_for_commits
+        or (
+            await records.check_runs.latest_for(change_set_id, head) is not None
+            and await records.conflict_checks.latest_for(change_set_id, head) is not None
+        )
+    ):
+        return None
     once = start is CheckStart.REVIEW_OPEN
-    stored = partial(context.records.check_runs.latest_for, change_set_id, head) if once else None
-    return await context.head_checks.join(change_set_id, head, partial(check, head), stored)
+    stored = partial(records.check_runs.latest_for, change_set_id, head) if once else None
+    try:
+        return await context.head_checks.join(change_set_id, head, partial(check, head), stored)
+    except DmwError as error:
+        if start in _REQUESTS or error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
+            raise
+        now = await records.change_sets.find(change_set_id)
+        if now is not None and now.open_for_commits:
+            raise
+        return None  # it closed while the check ran: nothing is stored, the write stands
+
+
+def requested_run(run: CheckRun | None) -> CheckRun:
+    """A request's run: a request is refused, never answered without one (`check_head`)."""
+    if run is None:
+        raise DmwError(ErrorCode.INTERNAL_ERROR, "A requested check ended without a run.")
+    return run
 
 
 _KEPT_FAILURES: Final = 512
 """How many heads' last failed checks the flights remember; the oldest goes first."""
 
-type HeadChecker = Callable[[ChangeSetId, CheckStart], Coroutine[object, object, CheckRun]]
+type HeadChecker = Callable[[ChangeSetId, CheckStart], Coroutine[object, object, CheckRun | None]]
 """The module's check of a change set's head (`ProjectChangeSetService.run_checks`)."""
 
 
@@ -98,7 +143,7 @@ class HeadCheckFlights:
     def __init__(self) -> None:
         self._pending: dict[tuple[ChangeSetId, GitObjectId], _Flight] = {}
         self._failures: dict[tuple[ChangeSetId, GitObjectId], HeadCheckFailure] = {}
-        self._unawaited: set[asyncio.Task[CheckRun]] = set()
+        self._unawaited: set[asyncio.Task[CheckRun | None]] = set()
         self._checker: HeadChecker | None = None
 
     def attach(self, checker: HeadChecker) -> None:
@@ -165,7 +210,7 @@ class HeadCheckFlights:
         self._remember(key, task)
 
     def _unawaited_landed(
-        self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun]
+        self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun | None]
     ) -> None:
         """Keep a failure as the head's newest, one before the check reached its flight
         included. A success is the flight's to clear, under the head it checked, which a commit
@@ -174,7 +219,7 @@ class HeadCheckFlights:
         if not task.cancelled() and task.exception() is not None:
             self._remember(key, task)
 
-    def _remember(self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[CheckRun]) -> None:
+    def _remember(self, key: tuple[ChangeSetId, GitObjectId], task: asyncio.Task[object]) -> None:
         """Keep why the head's check failed, or forget it once one ran."""
         if task.cancelled():
             return

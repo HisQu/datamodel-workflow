@@ -493,7 +493,8 @@ takes that write as its own only if it is the author; records kept before 8 Dec 
 author and are taken as no one's (Johannes, 8 Dec 17:24).
 
 A unique Mongo index reserves the change-set ID and base before its Git branch is made.
-Recovery uses that reservation to finish a missing branch, initial commit or check run.
+Recovery uses that reservation to finish a missing branch, initial commit or check run; the
+check run only while the change set is open.
 Git compare-and-swap admits one initial commit even for concurrent retries. Empty initial
 proposals are marked complete too. A transient Git lock conflict may be retried with the
 same key. Permission checks still run at each HTTP or MCP call. This uses the creation
@@ -540,10 +541,17 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
 - B calls D's `CheckEngine` (the contract in [checks.md](checks.md), in the kernel so B
   never imports D) and stores the report as a **check run**: change set, commit, time,
   report. Runs are kept, newest first; the change set shows the run for its current head.
+  A check run and a conflict check are stored only while their change set is open (#329):
+  one that ends after a merge or scrap stores nothing, a request for it is refused, and a
+  write it followed still stands. The record is read right before each store, so a close
+  inside that one read still lets it through; a closed change set's other findings stay as
+  they closed.
 - Checks run when a change set is opened with changes, after every commit that changes
   something, on resubmit, and on request. A proposal's edits are validated before the
   change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
-  has no run; the change set shows "not checked" and the run can be requested.
+  has no run; the change set shows "not checked" and the run can be requested. A stop
+  between the check run and the conflict check leaves the head half checked; a keyed
+  proposal's resume, B's own or a tool turn's, checks it in full while the change set is open.
 - A logically inconsistent data model blocks a merge: a failing consistency check at the head
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
   does a shapes violation the change set brings that its base did not have

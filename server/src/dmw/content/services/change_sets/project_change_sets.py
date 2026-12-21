@@ -234,9 +234,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             first = FirstCommit(plan.changes, description) if plan.changes else None
             await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
-        if view.diff.head != record.base_commit and view.check_run is None:
-            await self.run_checks(record.change_set_id)
-            view = await self.change_set_view(record.change_set_id)
+        if view.diff.head != record.base_commit:
+            await self.run_checks(record.change_set_id, checks.CheckStart.RESUME)
         await complete_proposal(self._context, view.record, head=view.diff.head)
         return await self.change_set_view(record.change_set_id)
 
@@ -361,8 +360,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
 
     async def run_checks(
         self, change_set_id: ChangeSetId, start: checks.CheckStart = checks.CheckStart.AFTER_WRITE
-    ) -> CheckRun:
-        """Check the data model, then the conflicts, at the change set's head (`head_checks`)."""
+    ) -> CheckRun | None:
+        """Check the data model, then the conflicts, at the change set's head (`head_checks`);
+        `None` where a write's or a resume's check stores nothing (`check_head`)."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
 
