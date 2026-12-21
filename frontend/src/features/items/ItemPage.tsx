@@ -109,7 +109,7 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
   stored_text: StoredText,
   // A prompt or a skill reads as the text it is written in; its stored definition on request.
   markdown: ({ item }) =>
-    item.markdown === null ? (
+    item.markdown === null || item.markdown === "" ? (
       <CannotShow why="noMarkdown" item={item} />
     ) : (
       <>
