@@ -10,18 +10,31 @@ export function entryReference(entry: ThreadSubject): string {
     : formatSegmentRef(entry.document, entry.segmentPath);
 }
 
-/** The same document version, and one of the two is the whole document or lies inside the other. */
+/** A segment path strictly inside another; "" is the whole document. */
+function within(path: string, outer: string): boolean {
+  return outer === "" ? path !== "" : path.startsWith(`${outer}/`);
+}
+
+/** The segment paths an entry binds: its own ("" for the whole document) and its context's. */
+function boundPaths(entry: ThreadSubject): readonly string[] {
+  return [entry.segmentPath ?? "", ...(entry.context === undefined ? [] : [entry.context])];
+}
+
+/**
+ * The same document version, and the same entry, or a path one of the two binds lies strictly inside one the other
+ * binds (W-15 S-1: "No entry lies inside another"). Two parts that share one head don't overlap.
+ */
 function overlap(entry: ThreadSubject, other: ThreadSubject): boolean {
   if (formatDocumentVersionRef(entry.document) !== formatDocumentVersionRef(other.document)) return false;
-  const path = entry.segmentPath ?? "";
-  const prior = other.segmentPath ?? "";
-  return prior === "" || path === "" || prior === path || prior.startsWith(`${path}/`) || path.startsWith(`${prior}/`);
+  if ((entry.segmentPath ?? "") === (other.segmentPath ?? "")) return true;
+  const theirs = boundPaths(other);
+  return boundPaths(entry).some((path) => theirs.some((prior) => within(path, prior) || within(prior, path)));
 }
 
 /**
  * The newer tick wins: `candidate` replaces every entry it overlaps, at the place of the first, the rest keeping their
  * order; else it is added at the end. A part narrows its whole document (WA-11); a whole document takes the place of
- * its parts (PRV-177).
+ * its parts, and an entry and a context it lies in replace each other the same way (PRV-177).
  */
 function withEntry(entries: readonly ThreadSubject[], candidate: ThreadSubject): readonly ThreadSubject[] {
   const first = entries.findIndex((entry) => overlap(entry, candidate));

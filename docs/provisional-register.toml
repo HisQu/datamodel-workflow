@@ -198,8 +198,8 @@ exit = "He or the orchestrator accepts the tick rows from S1's pictures; undo: D
 id = "PRV-177"
 date = 2026-12-21
 owner = "orchestrator"
-decision = "In Run preparation's document-set field a whole document ticked while parts of it are chosen takes the place of those parts, as the newer tick wins in the other direction."
-source = "The orchestrator's answer of 21 Dec to the S1b note, package picked-set (no record decides the reverse; WA-11 decides the narrowing)"
+decision = "In Run preparation's document-set field a whole document ticked while parts of it are chosen takes the place of those parts, as the newer tick wins in the other direction; an entry and the context another entry brings (a part's head) replace each other the same way when one lies inside the other."
+source = "The orchestrator's answers of 21 Dec to the S1b note and to its review (finding 3, option a; held against W-15 S-1: \"No entry lies inside another\"), package picked-set (no record decides the reverse; WA-11 decides the narrowing)"
 exit = "He or the orchestrator accepts it from S1b's walk picture; undo: entrySelection refuses a whole document over chosen parts with a sentence that says why"
 
 [[closed]]

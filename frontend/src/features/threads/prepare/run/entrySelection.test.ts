@@ -25,6 +25,19 @@ it("lets the newer tick replace what it overlaps, in either direction, at the fi
   expect(selectionError(full, a)).toBeNull();
 });
 
+// Spec: W-15 S-1 ("No entry lies inside another") with PRV-177: the newer tick wins through a context too, in either
+// order, at the first one's place; a head two parts share, or a head ticked beside its part, is bound once.
+it("lets a tick replace an entry inside the context it brings, and the reverse, binding nothing twice", () => {
+  const [note, line, other] = [entry("a", "head/note.1"), entry("a", "part.1/line.1"), entry("b")];
+  const [part, second] = [withContext(entry("a", "part.1"), "head"), withContext(entry("a", "part.2"), "head")];
+  const replaced = addEntry([other, note, line], part);
+  expect(replaced).toEqual([other, part]);
+  expect(entryBindings(replaced)).toEqual({ subject: "b@v1", selection: ["b@v1", "a@v1#part.1", "a@v1#head"] });
+  expect(addEntry([part, other], note)).toEqual([note, other]);
+  const shared = addEntry(addEntry([part], second), entry("a", "head"));
+  expect(entryBindings(shared).selection).toEqual(["a@v1#part.1", "a@v1#head", "a@v1#part.2"]);
+});
+
 // Spec: W-15 S-1 ("0 to 200 references"): the check counts what `entryBindings` sends, a shared context once; an untick
 // makes room again. It doesn't depend on one Run or a batch, so switching back to one Run never sends more.
 it("limits a selection to 200 bound references, contexts included", () => {
