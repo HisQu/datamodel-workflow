@@ -279,6 +279,14 @@ export async function run(
     case "hover":
       await aimed(page, todo.aim).hover();
       return;
+    case "place": {
+      // Only says where it stands, in px from the window's top; it asserts nothing and changes nothing.
+      const box = await aimed(page, todo.aim).boundingBox({ timeout: CLICK_TIMEOUT });
+      const named = todo.aim.by === "text" ? todo.aim.text : todo.aim.selector;
+      const where = box === null ? "not drawn" : `top ${Math.round(box.y)}, bottom ${Math.round(box.y + box.height)}`;
+      say(`PLACE ${named}: ${where}, in a window ${String(page.viewportSize()?.height ?? 0)} px high`);
+      return;
+    }
     case "mark":
       await mark(page, todo.aim);
       return;
