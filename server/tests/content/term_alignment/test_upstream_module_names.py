@@ -1,107 +1,105 @@
-"""An import renames each module of the imported repository whose file it leaves as it is and
-whose stored name still says a version number (#284), in the same change set, and its pin then
-names the renamed item, so the next import sees no edit made in DMW. A module edited in DMW
-keeps its pin's hash and stays an edit; a name without a number gets no edit. Pure; fictional
-pins and modules."""
+"""Spec (#284; checks.md: a module's name says no version): an import renames each module of the
+imported repository whose file it leaves as it is and whose stored name still says a version
+number, in the import's own change set, and its pin then names the renamed item, so the next
+import sees no edit made in DMW. A name that says no number gets no edit. A module edited in DMW
+is renamed and stays an edit: its pin keeps the hash it had, so the next import of a changed
+file refuses to drop the edit (`local_edits`). Fictional; the upstream is a local repository."""
 
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
-from typing import Final
+from typing import TYPE_CHECKING
 
-from dmw.content.project.item_contents import OntologyModuleContent
-from dmw.content.services.project.upstream_import_edits import (
-    ImportedFiles,
-    edited_since_import,
+import pytest
+
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import OntologyModuleContent, ReplaceItem, read_item_file
+from dmw.content.public.reviews import UPSTREAM_MODULES_SCHEMA, UpstreamModules
+from dmw.kernel.errors import DmwError
+from tests.content.process.test_project_libraries import merged
+from tests.content.term_alignment.upstream_follow_support import (
+    CHAPTER,
+    FEAST,
+    HEAD,
+    PATH,
+    _followed,
+    _merge,
+    _module,
+    _pinned_project,
+    settings,  # noqa: F401 - the fixture that allows a local upstream
 )
-from dmw.content.term_alignment.upstream_imports import ModuleSource, PlannedImport
-from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
-from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import GitObjectId, VersionRef
-from tests.seed.seed_files import item_file_codec
+from tests.source_control.git_harness import GitUpstream
 
-REPOSITORY: Final = "https://github.com/Fictional/Ontology"
-FILE: Final = "@prefix fo: <https://example.org/fictional#> .\nfo:Abbey a fo:Class .\n"
-NEW_FILE: Final = FILE + "fo:Priory a fo:Class .\n"
-CODEC: Final = item_file_codec()
+if TYPE_CHECKING:
+    from pathlib import Path
 
+    from dmw.content import ContentModule
+    from dmw.kernel.ids import ItemId, ProjectId
 
-@dataclass(frozen=True, slots=True)
-class _Stored:
-    reference: VersionRef
-    content: OntologyModuleContent
-    stored_sha256: str
+pytestmark = pytest.mark.asyncio
+VERSIONED = "Fictional core 0.11.0"
 
 
-def _module(name: str, turtle: str = FILE) -> OntologyModuleContent:
-    return OntologyModuleContent(kind="ontology_module", name=name, turtle=turtle)
-
-
-def _sha(item_id: ItemId, content: OntologyModuleContent) -> str:
-    return hashlib.sha256(CODEC.serialise(item_id, content)).hexdigest()
-
-
-def _stored(item_id: ItemId, content: OntologyModuleContent) -> _Stored:
-    version = VersionRef(item_id=item_id, version=GitObjectId("c" * 40))
-    return _Stored(reference=version, content=content, stored_sha256=_sha(item_id, content))
-
-
-def _pin(item_id: ItemId, path: str, item_sha256: str) -> UpstreamModule:
-    return UpstreamModule(
-        module=str(item_id),
-        repository=REPOSITORY,
-        commit="b" * 40,
-        path=path,
-        sha256=hashlib.sha256(FILE.encode()).hexdigest(),
-        item_sha256=item_sha256,
-    )
-
-
-def test_an_import_renames_a_module_it_leaves_whose_name_says_a_version() -> None:
-    moved, left, plain = ItemId.generate(), ItemId.generate(), ItemId.generate()
-    stored = {
-        str(moved): _stored(moved, _module("Fictional core")),
-        str(left): _stored(left, _module("Fictional events 0.11.0")),
-        str(plain): _stored(plain, _module("Fictional places")),
+async def _imported_beside(
+    content: ContentModule, upstream: GitUpstream, project: ProjectId
+) -> dict[str, bytes]:
+    """The import of an upstream commit that changes only a file no pin names, merged: the
+    stored files it wrote, by item ID. The pinned module's file is left as it is."""
+    upstream.commit("main", {"notes.md": b"Fictional notes.\n"})
+    view = await _followed(content, project)
+    assert view is not None
+    written = {
+        str(item.item_id): await content.project_content.item_file(item.new)
+        for item in view.diff.items
+        if item.new is not None
     }
-    pins = tuple(
-        _pin(item_id, f"{item_id}.ttl", stored[str(item_id)].stored_sha256)
-        for item_id in (moved, left, plain)
+    await _merge(content, view)
+    return written
+
+
+def _pinned_hash(written: dict[str, bytes], module: ItemId) -> str | None:
+    (pins,) = (
+        content
+        for content in (read_item_file(file).content for file in written.values())
+        if isinstance(content, ArtifactContent) and content.schema_name == UPSTREAM_MODULES_SCHEMA
     )
-    plan = PlannedImport(
-        pins=UpstreamModules(modules=pins), changed=(ModuleSource(pin=pins[0], text=NEW_FILE),)
-    )
-    files = ImportedFiles(
-        CODEC, {key: (item.reference.item_id, item.content) for key, item in stored.items()}
-    )
-
-    edits, kept = files.renamed(plan, stored)
-
-    assert [edit.item_id for edit in edits] == [str(left)]
-    renamed = edits[0].content
-    assert isinstance(renamed, OntologyModuleContent)
-    assert renamed.name == "Fictional events"
-    after = {str(left): (renamed, _sha(left, renamed))}
-    assert edited_since_import(kept, after) == (), "the next import sees no edit made in DMW"
-    assert kept[0] == pins[0]
-    assert kept[2] == pins[2]
+    pin = UpstreamModules.model_validate(pins.content).pin_of(str(module))
+    assert pin is not None
+    return pin.item_sha256
 
 
-def test_a_module_edited_in_dmw_is_renamed_and_stays_an_edit() -> None:
-    edited = ItemId.generate()
-    imported = _module("Fictional events 0.11.0")
-    ours = _module("Fictional events 0.11.0", FILE + "fo:Grange a fo:Class .\n")
-    stored = {str(edited): _stored(edited, ours)}
-    pin = _pin(edited, "events.ttl", _sha(edited, imported))
-    plan = PlannedImport(pins=UpstreamModules(modules=(pin,)), changed=())
-    files = ImportedFiles(CODEC, {str(edited): (edited, stored[str(edited)].content)})
+@pytest.mark.parametrize(("name", "renamed"), [(VERSIONED, "Fictional core"), ("Core:", None)])
+async def test_an_import_renames_a_module_it_leaves_whose_name_says_a_version(
+    content_module: ContentModule, tmp_path: Path, name: str, renamed: str | None
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream, name=name)
 
-    edits, kept = files.renamed(plan, stored)
+    written = await _imported_beside(content_module, upstream, project)
 
-    renamed = edits[0].content
-    assert isinstance(renamed, OntologyModuleContent)
-    assert renamed.name == "Fictional events"
-    assert kept == (pin,)
-    after = {str(edited): (renamed, _sha(edited, renamed))}
-    assert [found[0] for found in edited_since_import(kept, after)] == [pin]
+    if renamed is None:
+        assert str(module) not in written, "a name that says no number gets no edit"
+        return
+    stored = read_item_file(written[str(module)]).content
+    assert isinstance(stored, OntologyModuleContent)
+    assert stored.name == renamed
+    assert _pinned_hash(written, module) == hashlib.sha256(written[str(module)]).hexdigest()
+
+
+async def test_a_module_edited_in_dmw_is_renamed_and_stays_an_edit(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    upstream = GitUpstream(tmp_path / "upstream")
+    project, module = await _pinned_project(content_module, upstream, name=VERSIONED)
+    await merged(content_module, project, [ReplaceItem(module, _module(HEAD + CHAPTER, VERSIONED))])
+
+    written = await _imported_beside(content_module, upstream, project)
+    upstream.commit("main", {PATH: (HEAD + FEAST).encode()})
+    with pytest.raises(DmwError) as refused:
+        await _followed(content_module, project)
+
+    stored = read_item_file(written[str(module)]).content
+    assert isinstance(stored, OntologyModuleContent)
+    assert stored.name == "Fictional core"
+    assert "Chapter" in stored.turtle, "the edit made in DMW is kept"
+    assert (refused.value.details or {}).get("rule") == "local_edits", "and stays an edit"
