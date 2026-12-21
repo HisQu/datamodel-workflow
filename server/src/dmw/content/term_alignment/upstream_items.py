@@ -123,9 +123,10 @@ def unversioned(text: str) -> str:
     "Core 0.8.1" becomes "Core". A module's name and the pins' description say no release:
     each file declares its own (`owl:versionInfo`), shown beside the module's name wherever
     it is listed, so neither goes stale (Johannes, 16 Dec: "the version is not in the
-    filename but in the file itself"). A text that would be left empty keeps its words."""
-    stripped = _VERSION_NUMBER.sub("", text).strip(" -\u2013:")
-    return stripped or text
+    filename but in the file itself"). A text that says no number, or would be left empty,
+    stays as it is, its punctuation too."""
+    stripped = _VERSION_NUMBER.sub("", text)
+    return (stripped != text and stripped.strip(" -\u2013:")) or text
 
 
 @dataclass(frozen=True, slots=True)
