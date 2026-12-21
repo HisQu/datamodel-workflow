@@ -64,3 +64,31 @@ it("lists the terms of the exact version the page shows, below their parents", a
   ]);
   expect(container.textContent).toContain("Bird");
 });
+
+it("says a parent another module may declare is not in this graph, never that the project lacks it", async () => {
+  // Spec: S2 review B1 (orchestrator, 21 Dec): the page reads one graph alone, so a parent it does not declare reads as
+  // what is known, "not in this graph"; whether another of the project's modules declares it is not known here.
+  vi.mocked(listItemTerms).mockResolvedValue({
+    version: `fictional@${"a".repeat(40)}`,
+    modules: [],
+    terms: [card("Wren", ["Bird"])],
+    namespaces: [],
+    upstreamRepositories: [],
+  });
+  await act(async () => {
+    root.render(createElement(ItemDataModel, { projectId: "fictional-project", item }));
+    await Promise.resolve();
+  });
+  await vi.waitFor(() => {
+    expect(container.querySelector(`[title="${EX}Bird"]`)).not.toBeNull();
+  });
+  expect(container.textContent).toContain(i18n.t("ontologyViewer.notInGraph"));
+  expect(container.textContent).not.toContain(i18n.t("ontologyViewer.notHeld"));
+  act(() => {
+    container.querySelector<HTMLElement>(`[title="${EX}Bird"]`)?.click();
+  });
+  expect(container.textContent).toContain(
+    "This graph names this term as a parent but does not declare it, so only its address is shown here.",
+  );
+  expect(container.textContent).not.toContain(i18n.t("ontologyViewer.notHeldDetail"));
+});

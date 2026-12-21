@@ -91,7 +91,10 @@ export default function OntologyVersionView({
     [loaded, slice],
   );
   const model = useMemo(
-    () => (shown === null || loaded === null ? null : buildOntologyViewerModel(shown, i18n.language, loaded.whole)),
+    () =>
+      shown === null || loaded === null
+        ? null
+        : buildOntologyViewerModel(shown, i18n.language, { whole: loaded.whole }),
     [shown, loaded, i18n.language],
   );
 

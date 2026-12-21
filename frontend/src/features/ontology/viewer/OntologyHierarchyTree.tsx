@@ -135,7 +135,11 @@ export default function OntologyHierarchyTree({
               <span className={storageKey === null ? "min-w-0 break-words" : "truncate"}>
                 {entityDisplayName(entity)}
               </span>
-              {entity.notHeld === true ? <Chip size="compact">{t("ontologyViewer.notHeld")}</Chip> : null}
+              {entity.undeclared === undefined ? null : (
+                <Chip size="compact">
+                  {t(entity.undeclared === "notHeld" ? "ontologyViewer.notHeld" : "ontologyViewer.notInGraph")}
+                </Chip>
+              )}
               {entity.deprecated === true ? (
                 <Chip size="compact">{t("reviews.lifecycle.state.deprecated")}</Chip>
               ) : null}

@@ -32,14 +32,18 @@ export function entityTypeOfKind(kind: TermKind): OntologyEntityType {
   return ENTITY_TYPE_OF_KIND[kind];
 }
 
-/** `whole` is the listing of every module the version sees: a parent it declares is held even
- * when `listing` shows only one module or a slice. */
+/** What a listing is read against: `whole`, the listing of every module the version sees, so a parent it declares is
+ * held even when the listing shows only one module or a slice; or `oneGraph`, one graph read alone (an item version's
+ * page, #287), which cannot know whether another graph declares a parent. */
+export type ListingScope = { readonly whole: OntologyTermListing } | "oneGraph";
+
 export function buildOntologyViewerModel(
   listing: OntologyTermListing,
   preferredLanguage: string,
-  whole: OntologyTermListing = listing,
+  scope: ListingScope = { whole: listing },
 ): OntologyViewerModel {
-  const declaredAnywhere = new Set(whole.terms.map((term) => term.iri));
+  const declaredAnywhere = new Set((scope === "oneGraph" ? listing : scope.whole).terms.map((term) => term.iri));
+  const undeclared = scope === "oneGraph" ? "notInGraph" : "notHeld";
   const entitiesByType = Object.fromEntries(
     ONTOLOGY_ENTITY_TYPES.map((type) => [
       type,
@@ -48,6 +52,7 @@ export function buildOntologyViewerModel(
         listing.terms.filter((term) => entityTypeOfKind(term.kind) === type),
         preferredLanguage,
         declaredAnywhere,
+        undeclared,
       ),
     ]),
   ) as Record<OntologyEntityType, OntologyEntity[]>;
@@ -59,6 +64,7 @@ function buildTree(
   terms: readonly TermCard[],
   preferredLanguage: string,
   declaredAnywhere: ReadonlySet<string>,
+  undeclared: NonNullable<OntologyEntity["undeclared"]>,
 ): OntologyEntity[] {
   const rootIri = ONTOLOGY_ROOT_IRIS[type];
   const declared = new Set(terms.map((term) => term.iri));
@@ -96,7 +102,7 @@ function buildTree(
       children: [],
       domain: [],
       range: [],
-      notHeld: true,
+      undeclared,
     });
   }
   const root: OntologyEntity = {

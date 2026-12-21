@@ -114,7 +114,11 @@ export default function OntologyViewer({
         lookup={lookup}
       />
     );
-  } else if (selectedEntity !== null && !isOntologyRootIri(selectedEntity.iri) && selectedEntity.notHeld !== true) {
+  } else if (
+    selectedEntity !== null &&
+    !isOntologyRootIri(selectedEntity.iri) &&
+    selectedEntity.undeclared === undefined
+  ) {
     details = renderTermDetails(selectedEntity, lookup);
   } else {
     details = <OntologyEntityDetails entity={selectedEntity} lookup={lookup} />;

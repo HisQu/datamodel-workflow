@@ -48,7 +48,7 @@ describe("buildOntologyViewerModel", () => {
     expect(childrenOf(classes, `${EX}Person`)).toEqual([`${EX}Monk`]);
     expect(childrenOf(classes, `${EX}External`)).toEqual([`${EX}Monk`]);
     expect(classes.find((entity) => entity.iri === `${EX}Monk`)?.parents).toEqual([`${EX}Person`, `${EX}External`]);
-    expect(classes.find((entity) => entity.iri === `${EX}External`)?.notHeld).toBe(true);
+    expect(classes.find((entity) => entity.iri === `${EX}External`)?.undeclared).toBe("notHeld");
     // A parent declared as another kind (a class named as a property's parent) is no stub in the property tree.
     expect(childrenOf(model.entitiesByType.objectProperties, ONTOLOGY_ROOT_IRIS.objectProperties)).toEqual([
       `${EX}livesIn`,
@@ -85,10 +85,10 @@ describe("buildOntologyViewerModel", () => {
     // Spec (D12; Sol review of 10 Dec): one module shown alone, its parent declared in another module the version
     // holds. The parent is no stub, and the term sits below the root, as it did before D12.
     const monk = card("Monk", "class", ["Person"]);
-    const model = buildOntologyViewerModel(listing([monk]), "en", listing([card("Person", "class"), monk]));
+    const model = buildOntologyViewerModel(listing([monk]), "en", { whole: listing([card("Person", "class"), monk]) });
     const classes = model.entitiesByType.classes;
 
-    expect(classes.some((entity) => entity.notHeld === true)).toBe(false);
+    expect(classes.some((entity) => entity.undeclared !== undefined)).toBe(false);
     expect(childrenOf(classes, ONTOLOGY_ROOT_IRIS.classes)).toEqual([`${EX}Monk`]);
   });
 

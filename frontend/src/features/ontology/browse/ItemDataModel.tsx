@@ -26,7 +26,7 @@ export default function ItemDataModel({ projectId, item }: { projectId: string; 
   const [pane, setPane] = useState<OntologyViewerPane>("classes");
   const [selected, setSelected] = useState<string | null>(null);
   const model = useMemo(
-    () => (state.status === "loaded" ? buildOntologyViewerModel(state.value, i18n.language) : null),
+    () => (state.status === "loaded" ? buildOntologyViewerModel(state.value, i18n.language, "oneGraph") : null),
     [state, i18n.language],
   );
   if (model === null)

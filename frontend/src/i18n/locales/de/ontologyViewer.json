@@ -100,6 +100,8 @@
   "noRange": "Nicht eingeschränkt.",
   "notHeld": "nicht enthalten",
   "notHeldDetail": "Dieses Projekt enthält das Vokabular nicht, das diesen Begriff definiert; bekannt ist nur seine Adresse. Ein Begriff des Projekts nennt ihn als Oberbegriff; fügen Sie das Vokabular als Ontologiemodul hinzu, um seine Bezeichnungen und Definition zu sehen.",
+  "notInGraph": "nicht in diesem Graphen",
+  "notInGraphDetail": "Dieser Graph nennt diesen Begriff als Oberbegriff, deklariert ihn aber nicht; hier ist nur seine Adresse bekannt.",
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
