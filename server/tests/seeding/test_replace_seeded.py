@@ -2,14 +2,13 @@
 replaces existing items whose canonical content differs from the seed only if a seed load made
 their current version, keeping load-time library pins and draft hashes untouched; any differing
 item edited outside a seed load stops the run before any write; missing projects are never
-created; and `pin_drafts` refreshes stale draft hashes after a loader update. Pure: API
-stand-ins and fictional items only."""
+created (`pin_drafts` in test_draft_pins.py). Pure: API stand-ins and fictional
+items only."""
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, cast, override
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
@@ -21,11 +20,6 @@ from dmw.content.public.project import (
     read_item_file,
 )
 from dmw.content.public.reviews import UPSTREAM_MODULES_SCHEMA, UpstreamModules
-from dmw.content.term_alignment.upstream_imports import (
-    ModuleSource,
-    PlannedImport,
-    lost_local_edits,
-)
 from dmw.kernel.config import load_settings
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
@@ -45,7 +39,7 @@ from dmw.seeding.api_client import (
     ProjectSummary,
 )
 from dmw.seeding.command import main as command_main
-from dmw.seeding.draft_pins import pin_drafts, pins_binding
+from dmw.seeding.draft_pins import pins_binding
 from dmw.seeding.item_replacement import replacement_for
 from dmw.seeding.process_seed import git_blob_id
 
@@ -324,124 +318,6 @@ def test_canonical_match_returns_none_for_same_rdf_with_different_formatting(
         )
         is None
     )
-
-
-@pytest.mark.parametrize(
-    ("pins_made_by", "raced"),
-    [
-        (LOADER_CS, False),
-        # a followed import merged as the installation: no seed load made the pins (#321)
-        (CURATOR_CS, False),
-        # a person's merge between the loader's two reads: their file is no import base
-        (CURATOR_CS, True),
-    ],
-)
-def test_pin_drafts_refreshes_a_stale_hash_whenever_the_loader_made_the_draft(
-    pins_made_by: str, *, raced: bool
-) -> None:
-    artifacts = SEED_ONTOLOGY / "items" / "artifacts"
-    raw_pins = read_item_file(
-        (artifacts / "dmw-process-ontology-upstream-modules.json").read_bytes()
-    ).content
-    assert isinstance(raw_pins, ArtifactContent)
-    pins_model = UpstreamModules.model_validate(raw_pins.content)
-    stale_pins = pins_model.model_copy(
-        update={
-            "modules": tuple(
-                pin.model_copy(update={"item_sha256": "0" * 64}) for pin in pins_model.modules
-            )
-        }
-    )
-    stale_artifact = readable_json_bytes(
-        {
-            **raw_pins.model_dump(mode="json", by_alias=True),
-            "item_id": ONTOLOGY_PINS,
-            "format": "dmw-artifact/1",
-            "content": stale_pins.model_dump(mode="json", exclude_none=True),
-        }
-    )
-    process_bytes = b"# fictional updated process draft\n"
-    terms_bytes = b"# fictional curator-edited terms draft\n"
-    files = {
-        ONTOLOGY_PINS: stale_artifact,
-        ONTOLOGY_BINDINGS: (artifacts / "dmw-process-ontology-bindings.json").read_bytes(),
-        PROCESS_DRAFT: process_bytes,
-        TERMS_DRAFT: terms_bytes,
-    }
-    proposed_edits: list[object] = []
-
-    class _PinApi(_ReadOnlyApi):
-        def propose_change_set(
-            self, _project_id: str, _title: str, edits: list[object], **_: object
-        ) -> object:
-            proposed_edits.extend(edits)
-
-            class _Head:
-                class _CS:
-                    change_set_id = "pin-cs"
-
-                change_set = _CS()
-
-            return _Head()
-
-        def review(self, _change_set_id: str) -> object:
-            class _R:
-                class _OF:
-                    needs_acknowledgement = False
-
-                class _S:
-                    caller_can_merge = True
-
-                class _Rev:
-                    head = "h" * 40
-
-                open_findings = _OF()
-                summary = _S()
-                review = _Rev()
-
-            return _R()
-
-        def merge(self, change_set_id: str, reviewed_head: str, reason: str, **_: object) -> None:
-            pass
-
-        @override
-        def item_origins(
-            self, project_id: str, item_id: str, version: str
-        ) -> list[ItemVersionOrigin]:
-            origins = super().item_origins(project_id, item_id, version)
-            if not raced or item_id != PROCESS_DRAFT:
-                return origins
-            loaders = f"{item_id}@{git_blob_id(b'# the loader version\n')}"
-            return [origins[0].model_copy(update={"reference": loaders})]
-
-    api = cast(
-        "DmwApiClient",
-        _PinApi(
-            files,
-            {ONTOLOGY_PINS: pins_made_by, PROCESS_DRAFT: LOADER_CS, TERMS_DRAFT: CURATOR_CS},
-        ),
-    )
-    report = pin_drafts(api, PROJECT, read_process_seed(SEED_ONTOLOGY))
-
-    assert report is not None
-    if raced:
-        assert (report.recorded, proposed_edits) == ((), []), "the person's file keeps no hash"
-        return
-    assert report.recorded == (PROCESS_DRAFT,)
-    assert report.edited == ()
-    assert len(proposed_edits) == 1
-    written = UpstreamModules.model_validate(proposed_edits[0]["content"]["content"])  # type: ignore[index]
-    assert written.pin_of(PROCESS_DRAFT).item_sha256 == hashlib.sha256(process_bytes).hexdigest()  # type: ignore[union-attr]
-    assert written.pin_of(TERMS_DRAFT).item_sha256 == "0" * 64  # type: ignore[union-attr]
-    # The next import of a newer file finds no edit made in the project to keep (`local_edits`)
-    recorded = written.pin_of(PROCESS_DRAFT)
-    assert recorded is not None
-    newer = recorded.model_copy(update={"commit": "d" * 40})
-    plan = PlannedImport(
-        pins=UpstreamModules(modules=(newer,)), changed=(ModuleSource(pin=newer, text="new\n"),)
-    )
-    stored = {PROCESS_DRAFT: hashlib.sha256(process_bytes).hexdigest()}
-    assert lost_local_edits(written, plan, stored, given=lambda _: "e" * 64) == ()
 
 
 def test_replace_seeded_adds_held_pins_while_keeping_draft_hashes() -> None:
