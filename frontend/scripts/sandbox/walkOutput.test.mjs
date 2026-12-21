@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { complain, cut, hidePasswords, jsonText, say, writeVerdict } from "./walkOutput.ts";
+import { complain, cut, hidePasswords, jsonText, lines, say, writeVerdict } from "./walkOutput.ts";
 
 // Spec: the walk tool's contract (orchestrator, 21 Dec): "nothing a walk writes carries a password". Every text the
 // driver writes passes walkOutput.ts, which hides each password of the seed's accounts whatever carried it, before any
@@ -14,7 +15,9 @@ const SHORT = "Kx7-Fictional";
 const LONG = "Kx7-Fictional-Longer-Walk!";
 // JSON escapes these characters, so a password holding them changes when serialised.
 const ESCAPED = 'Fict"ional\\Walk';
-hidePasswords([TYPED, OTHER, SHORT, LONG, ESCAPED]);
+// A password over two lines must go whole before a message is split into its lines.
+const SPLIT = "Fict-4a5b\nional-Walk!";
+hidePasswords([TYPED, OTHER, SHORT, LONG, ESCAPED, SPLIT]);
 
 function written(line, boundary) {
   const out = [];
@@ -43,11 +46,18 @@ describe("what a walk writes", () => {
     expect(text).toBe("typed @password and @password\n");
   });
 
+  it("splits a message into lines only after its passwords are hidden, so one over two lines goes whole", () => {
+    expect(lines(`ACTION FAILED: kept ${SPLIT}\nCall log: done`)).toEqual([
+      "ACTION FAILED: kept @password",
+      "Call log: done",
+    ]);
+  });
+
   it("cuts a text only after its passwords are hidden, so no part of one is left at the cut", () => {
     const shown = cut(`${"x".repeat(290)}${TYPED}`, 300);
 
     expect(shown).toBe(`${"x".repeat(290)}@password`);
-    expect(shown).not.toContain(TYPED.slice(0, 6));
+    expect(shown).not.toContain(TYPED.slice(0, 4));
   });
 
   it("serialises a value only after its passwords are hidden, so escaping never hides one from the search", () => {
@@ -75,51 +85,92 @@ describe("what a walk writes", () => {
   });
 });
 
+// What a driver file imports and how it reaches the file system, the process's streams and the console, read from its
+// syntax tree, so no spelling (a renamed import, an alias, a line break) hides a write.
+const MODULES = new Set(["node:fs", "node:path", "node:util", "playwright-core"]);
+const BANNED = new Set(["console", "globalThis", "require", "eval"]);
+
+function reaches(source, file) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const found = { imports: [], banned: [], fs: [], streams: [], process: [] };
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node)) {
+      const clause = node.importClause;
+      found.imports.push({
+        module: node.moduleSpecifier.text,
+        name: clause?.name?.text,
+        bindings: clause?.namedBindings?.getText(tree),
+      });
+      return;
+    }
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+      found.banned.push("import()");
+    if (ts.isIdentifier(node) && BANNED.has(node.text)) found.banned.push(node.text);
+    if (ts.isIdentifier(node) && (node.text === "fs" || node.text === "process")) {
+      const member = ts.isPropertyAccessExpression(node.parent) && node.parent.expression === node ? node.parent : null;
+      if (member === null) found[node.text].push({ member: null, text: node.parent.getText(tree) });
+      else {
+        const call = ts.isCallExpression(member.parent) && member.parent.expression === member ? member.parent : null;
+        found[node.text].push({ member: member.name.text, call: call?.getText(tree) ?? null });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return found;
+}
+
 describe("where the driver writes", () => {
   const folder = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
-  const sources = Object.fromEntries(
+  const files = Object.fromEntries(
     fs
       .readdirSync(folder)
       .filter((name) => name.endsWith(".ts"))
-      .map((name) => [name, fs.readFileSync(path.join(folder, name), "utf8")]),
+      .map((name) => [name, reaches(fs.readFileSync(path.join(folder, name), "utf8"), name)]),
   );
 
   it("reads every file of the driver", () => {
-    expect(Object.keys(sources)).toEqual(
+    expect(Object.keys(files)).toEqual(
       expect.arrayContaining(["drive.ts", "walk.ts", "walkActions.ts", "walkFormat.ts", "walkOutput.ts"]),
     );
   });
 
-  it("writes stdout and stderr only through walkOutput.ts, and never through the console", () => {
-    for (const [name, source] of Object.entries(sources)) {
-      expect(source, name).not.toMatch(/\bconsole\./);
-      if (name !== "walkOutput.ts") expect(source, name).not.toMatch(/process\.std(out|err)/);
+  it("imports the file system only as `fs` from node:fs, and nothing that could write by another way", () => {
+    for (const [name, found] of Object.entries(files)) {
+      expect(found.banned, name).toEqual([]);
+      for (const imported of found.imports) {
+        if (imported.module.startsWith(".")) continue;
+        expect(MODULES.has(imported.module), `${name} imports ${imported.module}`).toBe(true);
+        if (imported.module === "node:fs") expect(imported, name).toEqual({ module: "node:fs", name: "fs" });
+      }
     }
   });
 
-  it("reaches the file system only through `fs` by that name, never through another handle to it", () => {
-    for (const [name, source] of Object.entries(sources)) {
-      expect(source, name).not.toMatch(/=\s*fs\b|\bfs\[|\bfs\.promises|createWriteStream|appendFile|node:fs\/promises/);
-      for (const imported of source.match(/^import .* from "(node:)?fs"/gm) ?? [])
-        expect(imported, name).toBe('import fs from "node:fs"');
+  it("uses `fs` and `process` only by their own members, the streams only in walkOutput.ts", () => {
+    for (const [name, found] of Object.entries(files)) {
+      for (const use of found.fs)
+        expect(["readFileSync", "readdirSync", "mkdirSync", "writeFileSync"], name).toContain(use.member);
+      for (const use of found.process) {
+        expect(["env", "exit", "stdout", "stderr"], name).toContain(use.member);
+        if (name !== "walkOutput.ts") expect(["stdout", "stderr"], name).not.toContain(use.member);
+      }
     }
   });
 
   it("writes two files of text: a clipped shot's metadata, and walk.json through the boundary", () => {
-    const writes = Object.entries(sources).flatMap(([name, source]) =>
-      (source.match(/fs\.\w*[wW]rite\w*\([^;]*;/gs) ?? []).map((call) => [name, call]),
+    const writes = Object.entries(files).flatMap(([name, found]) =>
+      found.fs.filter((use) => use.member === "writeFileSync").map((use) => [name, use.call]),
     );
 
     expect(writes).toHaveLength(2);
-    const [shot, verdict] = [
-      writes.find(([name]) => name === "walkActions.ts"),
-      writes.find(([name]) => name === "walkOutput.ts"),
-    ];
-    // A clipped shot's metadata: its selector, bounds and viewport only.
-    expect(shot?.[1]).toMatch(/\{ selector: clip, bounds, viewport: page\.viewportSize\(\) \}/);
-    // The verdict, every string hidden.
-    expect(verdict?.[1]).toMatch(/"walk\.json"\), jsonText\(verdict\)\)/);
-    // drive.ts hands its verdict to that boundary.
-    expect(sources["drive.ts"]).toMatch(/writeVerdict\(values\.out, \{/);
+    expect(writes).toEqual([
+      // A clipped shot's metadata: its selector, bounds and viewport only.
+      [
+        "walkActions.ts",
+        "fs.writeFileSync(`${file}.json`, JSON.stringify({ selector: clip, bounds, viewport: page.viewportSize() }))",
+      ],
+      // The verdict, every string hidden.
+      ["walkOutput.ts", 'fs.writeFileSync(path.join(out, "walk.json"), jsonText(verdict))'],
+    ]);
   });
 });

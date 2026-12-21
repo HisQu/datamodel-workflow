@@ -5,7 +5,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { abortedByNetworkChange } from "../networkChange.mjs";
 import { capture, controls, firstLine, networkChanged, run, shoot, steady } from "./walkActions.ts";
 import { accounts, pages, segments, type Account, type Segment, type SegmentResult } from "./walkFormat.ts";
-import { cut, say } from "./walkOutput.ts";
+import { cut, lines, say } from "./walkOutput.ts";
 
 // No separate GPU process. Fleet hosts' WSL hands Chromium the host's GPU (/dev/dxg). There the
 // GPU process stopped the page's frames (D2b), and with --disable-gpu alone it still started and
@@ -177,7 +177,7 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
       say(`ACTION FAILED: ${message}`);
       // Playwright's call log, below the first line, names the stage a timeout hung in (D2b).
       if (error instanceof Error) {
-        for (const line of error.message.split("\n").slice(1)) say(`  ${line}`);
+        for (const line of lines(error.message).slice(1)) say(`  ${line}`);
       }
       results.push({
         person: segment.person ?? null,

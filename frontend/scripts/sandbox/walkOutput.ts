@@ -23,9 +23,15 @@ function hidden(text: string): string {
   return shown;
 }
 
-/** At most `length` characters of the text, cut only after its passwords are hidden. */
+/** The text's lines, split only after its passwords are hidden, so a password over several lines goes whole. */
+export function lines(text: string): string[] {
+  return hidden(text).split("\n");
+}
+
+/** The text on one line of at most `length` characters, its passwords hidden before its spaces close up or it is
+ * cut. */
 export function cut(text: string, length: number): string {
-  return hidden(text).slice(0, length);
+  return hidden(text).trim().replace(/\s+/g, " ").slice(0, length);
 }
 
 /** A value as JSON, each string in it hidden first, so escaping never changes a password before it is found. */

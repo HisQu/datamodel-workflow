@@ -15,12 +15,23 @@ const PASSWORD = "Zq9Wx-Fictional-5a6b7c8d-Walk!";
 const EMAIL = "member@example.invalid";
 const ACCOUNTS = { member: { email: EMAIL, password: PASSWORD } };
 
-// The driver asks a field `element instanceof HTMLInputElement` in the page; the double's fields answer it here.
+// The driver asks a field `element instanceof HTMLInputElement` in the page and sets a password through the input's
+// own value setter; the double's fields answer both here, and note each value set, with the field's type then.
 class FakeInput {
-  constructor(type) {
+  constructor(type, written) {
     this.type = type;
+    this.written = written;
+  }
+  set value(text) {
+    this.written(this.type, text);
+  }
+  focus() {}
+  dispatchEvent() {
+    return true;
   }
 }
+// "#swap" is a password field when first found and a text field after: a page that changes its field between two
+// looks at it.
 const FIELDS = { "#email": "email", "#password": "password", "#name": "text" };
 
 /** A browser double: what it was asked to do, and pages that fail as told, each failure carrying the password. */
@@ -29,11 +40,23 @@ function browserDouble({ noisy = false } = {}) {
   const pageIn = (context) => {
     const handlers = {};
     let address = "about:blank";
+    const found = {};
+    const element = (selector) => {
+      found[selector] = (found[selector] ?? 0) + 1;
+      const type = selector === "#swap" ? (found[selector] === 1 ? "password" : "text") : (FIELDS[selector] ?? "text");
+      return new FakeInput(type, (as, value) =>
+        seen.filled.push({ context: context.number, selector, type: as, value }),
+      );
+    };
     const located = (selector) => ({
       nth: () => located(selector),
-      evaluate: async (inPage) => inPage(new FakeInput(FIELDS[selector] ?? "text")),
+      evaluate: async (inPage) => inPage(element(selector)),
+      elementHandle: async () => {
+        const once = element(selector);
+        return { evaluate: async (inPage, argument) => inPage(once, argument) };
+      },
       fill: async (value) => {
-        seen.filled.push({ context: context.number, selector, value });
+        element(selector).value = value;
       },
       click: async () => {
         if (selector === "#fails")
@@ -185,13 +208,26 @@ describe("a walk that signs its person in through the form", () => {
     await done;
 
     expect(double.seen.filled).toEqual([
-      { context: 1, selector: "#email", value: EMAIL },
-      { context: 1, selector: "#password", value: "A wrong fictional password" },
-      { context: 1, selector: "#password", value: PASSWORD },
+      { context: 1, selector: "#email", type: "email", value: EMAIL },
+      { context: 1, selector: "#password", type: "password", value: "A wrong fictional password" },
+      { context: 1, selector: "#password", type: "password", value: PASSWORD },
     ]);
     expect(written.join("")).toContain(
       'ACTION FAILED: "@password" goes only into a password field, and the field #name is not one',
     );
+  });
+
+  it("writes the password into the very password field it found, though the page then swaps it", async () => {
+    capture();
+    const double = browserDouble();
+    const { done } = walkWith(
+      [{ as: "member", start: "signed out", actions: [{ goto: "/login" }, { fill: "@password", selector: "#swap" }] }],
+      double,
+    );
+    await done;
+
+    const typed = double.seen.filled.filter((entry) => entry.value === PASSWORD);
+    expect(typed).toEqual([{ context: 1, selector: "#swap", type: "password", value: PASSWORD }]);
   });
 });
 
@@ -225,7 +261,7 @@ describe("what a walk writes", () => {
     expect(lines).toContain('ACTION FAILED: locator.click: the form still holds "@password"');
     expect(lines).toContain('  - waiting for #fails beside "@password"');
     expect(JSON.parse(verdict).segments[0].failed.error).toBe('locator.click: the form still holds "@password"');
-    for (const text of [lines, verdict]) expect(text).not.toContain(PASSWORD.slice(0, 6));
+    for (const text of [lines, verdict]) expect(text).not.toContain(PASSWORD.slice(0, 4));
   });
 
   it("names an accounts file that isn't JSON without quoting it", async () => {

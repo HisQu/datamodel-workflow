@@ -15,7 +15,7 @@ import {
   type Segment,
   type Step,
 } from "./walkFormat.ts";
-import { cut, jsonText, OWN_PASSWORD, say } from "./walkOutput.ts";
+import { cut, jsonText, lines, OWN_PASSWORD, say } from "./walkOutput.ts";
 
 // A full shot's window never grows past this, however tall a pane's content is.
 const FULL_HEIGHT_CAP = 8000;
@@ -122,16 +122,12 @@ export async function controls(page: Page): Promise<void> {
       const box = element.getBoundingClientRect();
       return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden";
     };
-    // The first name that isn't empty, as a person reads the control.
+    // The first name that isn't empty, as a person reads the control; cut() closes up its spaces.
     const name = (element: Element): string =>
-      (
-        element.getAttribute("aria-label") ||
-        (element instanceof HTMLElement ? element.innerText : "") ||
-        element.getAttribute("placeholder") ||
-        ""
-      )
-        .trim()
-        .replace(/\s+/g, " ");
+      element.getAttribute("aria-label") ||
+      (element instanceof HTMLElement ? element.innerText : "") ||
+      element.getAttribute("placeholder") ||
+      "";
     const selector =
       "button, a[href], input, textarea, select, " +
       "[role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio], [role=combobox]";
@@ -147,7 +143,7 @@ export async function controls(page: Page): Promise<void> {
   say(`CONTROLS: ${jsonText([...new Set(found.map((control) => `${control.kind}: ${cut(control.name, 80)}`))])}`);
 }
 export function firstLine(error: unknown): string {
-  return error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
+  return error instanceof Error ? (lines(error.message)[0] ?? "") : lines(String(error)).join(" ");
 }
 
 /** One capture of the window, still: animations stopped and the caret hidden, so a page that
@@ -205,17 +201,30 @@ function fieldName(where: Field): string {
   return where.by === "selector" ? `the field ${where.selector}` : `the field labelled ${where.label}`;
 }
 
-/** Types the value; a password only into a password field, so it never shows on a shot but as dots. */
+/** Types the value. The person's password goes only into a password field, so a shot shows it as dots: the field is
+ * found once, and one step in the page checks it and sets the value, so nothing can change between the two. React
+ * reads a value set so through the input's own setter and the events a typing person causes. */
 async function fill(page: Page, where: Field, value: string, account: Account | undefined): Promise<void> {
   const field = located(page, where);
-  if (value === OWN_PASSWORD) {
-    const concealed = await field.evaluate(
-      (element) => element instanceof HTMLInputElement && element.type === "password",
-    );
-    if (!concealed)
-      throw new Error(`"${OWN_PASSWORD}" goes only into a password field, and ${fieldName(where)} is not one`);
+  if (value !== OWN_PASSWORD) {
+    await field.fill(typed(value, account));
+    return;
   }
-  await field.fill(typed(value, account));
+  const element = await field.elementHandle({ timeout: CLICK_TIMEOUT });
+  const written = await element.evaluate(
+    (input, password) => {
+      if (!(input instanceof HTMLInputElement) || input.type !== "password") return false;
+      input.focus();
+      // The input's own value setter, which React's value tracking watches, applied to this input.
+      if (!Reflect.set(HTMLInputElement.prototype, "value", password, input)) return false;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    },
+    typed(value, account),
+  );
+  if (!written)
+    throw new Error(`"${OWN_PASSWORD}" goes only into a password field, and ${fieldName(where)} is not one`);
 }
 
 export async function run(

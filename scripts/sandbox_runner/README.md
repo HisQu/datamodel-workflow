@@ -94,6 +94,11 @@ Absent descriptors retain the neutral default. The same declaration works with
     {"fill": "@password", "selector": "input[type=password]"},
     {"click": true, "selector": "button[type=submit]", "wait": 1500, "shot": "signed-in"}]}
   ```
+
+  What this protects is a fictional account's random password, for the life of a disposable stack.
+  The harm it guards against is that the password ends up in what a walk writes and people keep or
+  pass on: its logs, walk.json and pictures. It is no defence against a page that attacks its own
+  walk, or a seed written to defeat it.
 - **Actions:** `goto` (a path from `/`, or `@name` from the seed's pages; it stays on the
   stack's origin, and the driver takes no origin but one on this PC: F144), `click` and `hover` (a text, or
   `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
