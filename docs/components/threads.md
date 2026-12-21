@@ -38,7 +38,7 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
 | **Entry** | One numbered fact in a Thread's log: a message, a turn request, a tool call, a result, a host change. Immutable. |
 | **Path** | The entries a Thread consists of: its ancestors' entries up to each fork point, then its own. |
 | **Thread version** | A `ThreadEntryRef` `<thread id>#<number>`: the path up to that entry. Because the log only grows, it never changes (FR-THREAD-1, NFR-16). |
-| **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment, Q-49). |
+| **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment), or a selection of entries whose first is the subject (W-15 S-1: "`ThreadBindings.selection`: 0 to 200 references"; Q-49). |
 | **Turn** | One unit of agent work: a `reply` to messages or a `step`. One turn is open at a time per Thread. |
 | **Agent session** | A conversation inside an agent on the host's PC. A cache that saves context and cost; never the source of truth (T-5). |
 | **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101): on the host's PC a participant's message waits until they hold the Thread; a server host runs anyone's, charged to them (T-6, which follows FR-THREAD-4 as accepted on 29 Oct). |
@@ -971,7 +971,7 @@ reconnect.
 ## Open points
 
 Q-42 (who may write and host; whose rights the agent uses), Q-43 (where accepted
-annotations live), Q-47 (redaction), Q-49 (one subject per Thread), Q-50 (cost limits).
+annotations live), Q-47 (redaction), Q-50 (cost limits).
 Proposed 2026-10-20: tool turns, Workflow flattening and `seen_through_entry`
 ([processes.md](processes.md)); capability facts instead of the manifest
 ([capabilities.md](capabilities.md)).

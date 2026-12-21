@@ -877,7 +877,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** a Thread binds at most one subject, a document or segment, for its selectors ([threads spec](components/threads.md#concepts)). A batch is many Threads (FR-WF-5). The overview's session begins with "pick documents".
 - **Options:** (a) one subject; several documents through batches or through tools; (b) a list of subjects, with selectors over all of them.
 - **Proposal:** (a). A list can be added later without breaking anything; `subject_text` would gain an index.
-- **Status:** open
+- **Status:** decided 2026-10-21 for (b) by FR-MODEL-9 ("Experts select 1–N entries as one subject") and W-15 S-1 ("`ThreadBindings.selection`: 0 to 200 references, ordered and distinct … When it is set, `subject` is its first entry") ([requirements](requirements.md), [workflows.md W-15](components/workflows.md#w-15--selected-entries-and-the-plan-executor-lane-x-design-2026-10-21))
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
 ### Q-50 · Cost limits before the orchestrator
