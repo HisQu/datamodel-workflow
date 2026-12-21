@@ -45,6 +45,10 @@ DRIVER: Final = "scripts/sandbox/drive.ts"
 # at another commit, which may lack them (Sol r1, 1 Nov 2026; test_sandbox_driver.py).
 DRIVER_FILES: Final = (
     DRIVER,
+    "scripts/sandbox/walk.ts",
+    "scripts/sandbox/walkActions.ts",
+    "scripts/sandbox/walkFormat.ts",
+    "scripts/sandbox/walkOutput.ts",
     "scripts/sandbox/crop.ts",
     "scripts/sandbox/rowLayout.ts",
     "scripts/networkChange.mjs",
