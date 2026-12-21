@@ -959,7 +959,7 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor, `client_key?` | `ChangeSetView` (record, head, diff, check run) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
 | `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView` | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
-| `project_change_sets.run_checks` | change set | `CheckRun` for its current head | not found | no (a new run) |
+| `project_change_sets.run_checks` | change set, start (`CheckStart`) | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
 | `process_items.list_workflows` | data model version, optional text filter | `WorkflowListing` | not found | yes |

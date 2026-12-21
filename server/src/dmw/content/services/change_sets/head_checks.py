@@ -53,6 +53,11 @@ class CheckStart(StrEnum):
 _REQUESTS: Final = frozenset({CheckStart.REQUESTED, CheckStart.REVIEW_OPEN})
 
 
+class ChangeSetClosedError(DmwError):
+    """The refusal of a check of a merged, scrapped or erased change set: a request sees it as
+    `CONTENT_VERSION_CONFLICT`; a write's or a resume's check returns no run (`check_head`)."""
+
+
 async def store_while_open(
     context: ContentContext, change_set_id: ChangeSetId, store: Callable[[], Awaitable[None]]
 ) -> None:
@@ -62,7 +67,9 @@ async def store_while_open(
     a scrapped change set erased meanwhile (`run_proposal_erasure`), refused as closed."""
     record = await context.records.change_sets.find(change_set_id)
     if record is None:
-        raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "An erased change set is not checked.")
+        raise ChangeSetClosedError(
+            ErrorCode.CONTENT_VERSION_CONFLICT, "An erased change set is not checked."
+        )
     require_open_for_checks(record)
     await store()
 
@@ -71,7 +78,7 @@ def require_open_for_checks(record: ChangeSetRecord) -> None:
     """`CONTENT_VERSION_CONFLICT` for a merged or scrapped change set: its findings stay as
     they were when it closed, as module B's `rerun_conflict_check` refuses it."""
     if not record.open_for_commits:
-        raise DmwError(
+        raise ChangeSetClosedError(
             ErrorCode.CONTENT_VERSION_CONFLICT,
             "A merged or scrapped change set is not checked again.",
             details={"change_set_id": str(record.change_set_id), "state": record.state.value},
@@ -103,11 +110,8 @@ async def check_head(
     stored = partial(records.check_runs.latest_for, change_set_id, head) if once else None
     try:
         return await context.head_checks.join(change_set_id, head, partial(check, head), stored)
-    except DmwError as error:
-        if start in _REQUESTS or error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
-            raise
-        now = await records.change_sets.find(change_set_id)
-        if now is not None and now.open_for_commits:
+    except ChangeSetClosedError:
+        if start in _REQUESTS:
             raise
         return None  # it closed while the check ran: nothing is stored, the write stands
 
@@ -224,7 +228,7 @@ class HeadCheckFlights:
         if task.cancelled():
             return
         error = task.exception()
-        if error is None:
+        if error is None or isinstance(error, ChangeSetClosedError):  # not the checks' failure
             self._failures.pop(key, None)
             return
         self._failures.pop(key, None)

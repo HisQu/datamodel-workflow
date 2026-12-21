@@ -25,7 +25,12 @@ from dmw.content.public.reviews import (
     review_actions,
 )
 from dmw.content.public.versioning import ChangeSetState
-from dmw.content.services.change_sets.head_checks import HeadCheckFlights, store_while_open
+from dmw.content.services.change_sets import check_runs
+from dmw.content.services.change_sets.head_checks import (
+    ChangeSetClosedError,
+    HeadCheckFlights,
+    store_while_open,
+)
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
@@ -383,14 +388,18 @@ async def test_a_check_that_ends_after_its_change_set_closed_stores_nothing(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("closed", [False, True], ids=["open", "closed"])
 async def test_a_writes_check_that_ends_in_another_version_conflict_still_fails(
-    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch, *, closed: bool
 ) -> None:
-    """#329: only a close makes a write's check return no run; another version conflict
-    fails. A double raises it in the conflict check: no real check does so today."""
-    unchecked, _ = await _unchecked_change_set(content_module)
+    """#329: only the store's refusal (`ChangeSetClosedError`) makes a write's check return no run;
+    another version conflict fails, also once the change set closed. A double raises it in the
+    conflict check, as the term candidates' refresh does when another curator moved one."""
+    unchecked, module = await _unchecked_change_set(content_module)
 
     async def conflicting(*_args: object, **_kwargs: object) -> None:
+        if closed:
+            await _close(content_module, unchecked, module, None)
         raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "A fictional conflict.")
 
     monkeypatch.setattr(ProjectChangeSetService, "_run_conflict_check", conflicting)
@@ -441,3 +450,59 @@ async def test_a_check_that_ends_after_an_erasure_stores_no_orphan_run(
     refused = store_while_open(context, ChangeSetId.generate(), store)
     assert await _error_code(refused) is ErrorCode.CONTENT_VERSION_CONFLICT
     assert stored == []
+
+
+@pytest.mark.asyncio
+async def test_a_request_that_joined_a_writes_check_is_refused_as_before_when_a_scrap_lands(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#329: a scrap lands while a write's check runs and a request joined it; a reopen
+    follows the store's refusal. The write's check returns no run, the request is refused as
+    a person is told today, nothing is stored. Stand-in: the check held at its store."""
+    changes = content_module.project_change_sets
+    unchecked, module = await _unchecked_change_set(content_module)
+    change_set, head = unchecked.record.change_set_id, unchecked.diff.head
+    held, joined, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    join = HeadCheckFlights.join
+
+    async def held_store(
+        context: ContentContext, change_set_id: ChangeSetId, store: Callable[[], Awaitable[None]]
+    ) -> None:
+        held.set()
+        await release.wait()
+        try:
+            await store_while_open(context, change_set_id, store)
+        except ChangeSetClosedError:
+            await content_module.change_sets.reopen_change_set(
+                change_set, actor=PROPOSER, reason="Needed after all."
+            )
+            raise
+
+    async def joining(
+        flights: HeadCheckFlights,
+        change_set_id: ChangeSetId,
+        head: GitObjectId,
+        run: Callable[[], Awaitable[CheckRun]],
+        stored: Callable[[], Awaitable[CheckRun | None]] | None,
+    ) -> CheckRun:
+        if held.is_set():  # the request joins the write's flight
+            joined.set()
+        return await join(flights, change_set_id, head, run, stored)
+
+    monkeypatch.setattr(check_runs, "store_while_open", held_store)
+    monkeypatch.setattr(HeadCheckFlights, "join", joining)
+    written = asyncio.create_task(changes.run_checks(change_set))
+    await held.wait()
+    requested = asyncio.create_task(changes.run_checks(change_set, CheckStart.REQUESTED))
+    await joined.wait()
+    await _close(content_module, unchecked, module, None)
+    release.set()
+
+    assert await written is None
+    refusal = await _refusal(requested)
+    assert refusal.code is ErrorCode.CONTENT_VERSION_CONFLICT
+    assert refusal.message == "A merged or scrapped change set is not checked again."
+    assert await content_records.check_runs.latest_for(change_set, head) is None
+    assert (await changes.change_set_view(change_set)).record.state is ChangeSetState.OPEN
