@@ -204,6 +204,15 @@ class SessionService:
         client_address: ClientAddress,
     ) -> StartedSession:
         """`RATE_LIMITED` while the email or the address backs off after failed logins."""
+        authentication = await self.confirm_password(credentials, client_address=client_address)
+        return await self.start(authentication, transport)
+
+    async def confirm_password(
+        self, credentials: PasswordCredentials, *, client_address: ClientAddress
+    ) -> Authentication:
+        """The password checked as a login checks it, and counted with the logins: for a
+        login, and for a signed-in person who changes a credential (#338), so guessing there
+        is no faster than here."""
         self._login_throttle.admit(credentials.email, client_address)
         try:
             authentication = await self._password_provider.authenticate(credentials)
@@ -212,7 +221,7 @@ class SessionService:
                 self._login_throttle.record_failure(credentials.email, client_address)
             raise
         self._login_throttle.record_success(credentials.email)
-        return await self.start(authentication, transport)
+        return authentication
 
     async def start(
         self, authentication: Authentication, transport: SessionTransport
@@ -269,6 +278,13 @@ class SessionService:
         target = SESSION_STATE_MACHINE.apply(SessionState.ACTIVE, SessionEvent.REVOKE)
         return await self._sessions.finish_all_of_user(
             user_id, target=target, now=self._clock.now()
+        )
+
+    async def revoke_others_of(self, user_id: UserId, *, keep: SessionId) -> int:
+        """Revoke every active session of a user but `keep`; return how many."""
+        target = SESSION_STATE_MACHINE.apply(SessionState.ACTIVE, SessionEvent.REVOKE)
+        return await self._sessions.finish_others_of_user(
+            user_id, keep=keep, target=target, now=self._clock.now()
         )
 
     async def _finish(self, session_id: SessionId, event: SessionEvent) -> Session:

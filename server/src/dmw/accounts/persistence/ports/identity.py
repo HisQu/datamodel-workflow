@@ -52,6 +52,13 @@ class OwnAccountRecords(Protocol):
         """Set the name and nothing else; false if there is no such account."""
         ...
 
+    async def change_password(
+        self, user_id: UserId, *, generation: int, password_hash: PasswordHash
+    ) -> bool:
+        """Set a new credential: the hash, and the next credential generation, only while the
+        active account is still at `generation`; false otherwise."""
+        ...
+
 
 class UserRecords(Protocol):
     async def insert(
@@ -194,6 +201,12 @@ class SessionRecords(Protocol):
     async def finish_all_of_user(
         self, user_id: UserId, *, target: SessionState, now: datetime
     ) -> int: ...
+
+    async def finish_others_of_user(
+        self, user_id: UserId, *, keep: SessionId, target: SessionState, now: datetime
+    ) -> int:
+        """`finish_all_of_user` for every session but `keep`."""
+        ...
 
 
 class InvitationRecords(Protocol):
