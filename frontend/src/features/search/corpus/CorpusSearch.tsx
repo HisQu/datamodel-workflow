@@ -152,7 +152,7 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
               </li>
             ))}
           </ul>
-          {!search.hasMore ? null : results.status === "loading" ? (
+          {!search.hasMore ? null : results.status === "loading" && !search.stale ? (
             <LoadStatus state={results} loadingLabel={t("search.searching")} compact />
           ) : (
             <AppButton variant="secondary" size="xs" onClick={search.showMore}>

@@ -205,7 +205,10 @@ describe("Documents sidebar with several corpora", () => {
     await search("charters");
     const links = () => [...host.querySelectorAll<HTMLAnchorElement>("li a")];
     const row = () => links().find((link) => link.textContent.includes("charter"));
-    expect(row()?.closest("[inert]")).not.toBeNull();
+    // The old link itself, still there and out of reach: a vanished row would not do.
+    const first = row();
+    const kept = [first?.getAttribute("href")?.includes("letters-1@d1"), first?.closest("[inert]") != null];
+    expect(kept).toEqual([true, true]);
     const later = { ...LETTER_HIT, document: { documentId: "letters-2", version: "d2" } };
     await act(async () => { second({ ...answer, hits: [later] }); await Promise.resolve(); });
     expect(row()?.closest("[inert]")).toBeNull();

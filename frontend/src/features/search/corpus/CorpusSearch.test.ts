@@ -158,6 +158,7 @@ function held() {
 const documentHit = (index: number) => ({ ...keyHit(`Letter ${index}`, `doc-${index}`), byKey: false });
 const inert = (element: Element | undefined) => element?.closest("[inert]") != null;
 const searching = () => host.textContent.includes("Searching…");
+const searchingLines = () => host.textContent.split("Searching…").length - 1;
 
 it("keeps the last answer's rows in place but out of reach while another search loads", async () => {
   const next = held();
@@ -184,10 +185,57 @@ it("keeps the rows live and listed once while the next page loads", async () => 
   const more = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Show more");
   await act(async () => { more()?.click(); await Promise.resolve(); });
   const hrefs = () => new Set(rowLinks().map((link) => link.getAttribute("href")));
-  expect([rowLinks().length, hrefs().size, inert(rowLinks()[0]), searching()]).toEqual([20, 20, false, true]);
+  expect([rowLinks().length, hrefs().size, inert(rowLinks()[0]), searchingLines()]).toEqual([20, 20, false, 1]);
   expect(more()).toBeUndefined();
   await second.answer(answerOf([documentHit(20)], { total: 21 }));
   expect([rowLinks().length, hrefs().size, searching()]).toEqual([21, 21, false]);
+});
+
+// An answer applies only to the state it was started for (review of 22 Dec, finding 1): the last answer to an older
+// search, arriving in the render where the next search starts, stays out of reach under it and drives no refresh;
+// a second page of the older search arriving so is not mixed into the next one either.
+it("keeps a late answer to an older search out of reach under the next one", async () => {
+  const late = held();
+  const next = held();
+  vi.mocked(searchCorpora).mockReturnValueOnce(late.promise).mockReturnValueOnce(next.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  await type("letters", { pause: false });
+  await act(async () => {
+    await late.answer(answerOf([documentHit(1)], { index: "preparing" }));
+    await Promise.resolve();
+    vi.advanceTimersByTime(TYPING_PAUSE_MILLISECONDS);
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+  expect(queriesSearched()).toEqual(["letter", "letters"]);
+  expect([rowLinks().filter((link) => !inert(link)).length, searchingLines()]).toEqual([0, 1]);
+  await next.answer(answerOf([documentHit(2)]));
+  expect([rowLinks().length, inert(rowLinks()[0]), rowLinks()[0]?.getAttribute("href")?.includes("doc-2")])
+    .toEqual([1, false, true]);
+});
+
+it("keeps a late second page of an older search out of reach and apart from the next one", async () => {
+  const page = held();
+  const next = held();
+  const first = Array.from({ length: 20 }, (_, index) => documentHit(index));
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf(first, { total: 41, nextOffset: 20 }))
+    .mockReturnValueOnce(page.promise).mockReturnValueOnce(next.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  const more = [...host.querySelectorAll("button")].find((button) => button.textContent === "Show more");
+  await act(async () => { more?.click(); await Promise.resolve(); });
+  await type("letters", { pause: false });
+  await act(async () => {
+    await page.answer(answerOf([documentHit(20)], { total: 41, nextOffset: 40 }));
+    await Promise.resolve();
+    vi.advanceTimersByTime(TYPING_PAUSE_MILLISECONDS);
+  });
+  expect(vi.mocked(searchCorpora).mock.calls.map(([, request]) => [request.query, request.offset])).toEqual([
+    ["letter", 0], ["letter", 20], ["letters", 0],
+  ]);
+  expect([rowLinks().filter((link) => !inert(link)).length, searchingLines()]).toEqual([0, 1]);
+  await next.answer(answerOf([documentHit(40)]));
+  expect(rowLinks().map((link) => link.getAttribute("href")?.includes("doc-40"))).toEqual([true]);
 });
 
 // A failed or refused search keeps nothing, so the answer before it never comes back (review, finding 4).

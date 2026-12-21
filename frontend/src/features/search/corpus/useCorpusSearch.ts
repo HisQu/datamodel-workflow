@@ -63,14 +63,14 @@ export type Found =
   | { readonly kind: "named"; readonly named: NamedAddress };
 
 /**
- * An answer with what it answers: the search it was asked for (its identity, without the page) and the earlier pages
- * it follows, and whether it was searched over several corpora, so its rows name theirs.
+ * An answer with what it answers, made by the request that asked: the search (its identity, without the page), the
+ * scope searched and the earlier pages it follows.
  */
-interface Answer {
+export interface SearchAnswer {
   readonly search: string;
-  readonly found: Found;
+  readonly scope: CorpusSearchScope;
   readonly earlier: readonly CorpusSearchHit[];
-  readonly namesCorpora: boolean;
+  readonly found: Found;
 }
 
 /** One result: what it opens, and the document it shows. */
@@ -100,13 +100,14 @@ export interface CorpusSearchState {
   /** `null` when the user unticked every corpus. */
   readonly scope: CorpusSearchScope | null;
   readonly fuzzy: FuzzySupport;
-  readonly results: LoadState<Found | null>;
+  readonly results: LoadState<SearchAnswer | null>;
   /**
    * `rows`, `total`, `indexPreparing`, `hasMore` and `namesCorpora` all come from one answer: the last one that came,
    * kept while the next loads and dropped when a search fails. `stale` says it answers another search than the one
    * asked now (another query, scope or filter): its rows stay for the layout and are not to be acted on
    * (IM-DOCUMENTS, 16 Nov: "the navigation keeps its proportions while a search runs"). "Show more" asks the same
-   * search, so its rows stay live.
+   * search, so its rows stay live. An answer applies only to the state it was started for: the request makes the
+   * record, and a render keeps or drops it, never stamps it.
    */
   readonly rows: readonly ResultRow[] | null;
   readonly stale: boolean;
@@ -200,12 +201,13 @@ export function useCorpusSearch(
   // newer typing. Set after each render, so the answer reaches the latest field and filters.
   const clearAnswered = useRef<(cleared: string) => void>(() => undefined);
   const load = useCallback(
-    async (signal: AbortSignal): Promise<Found | null> => {
+    async (signal: AbortSignal): Promise<SearchAnswer | null> => {
       if (searched === "" || scope === null) return null;
+      const asked = { search: searchIdentity, scope, earlier };
       const named = opensResults
         ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal)
         : null;
-      if (named !== null) return { kind: "named", named };
+      if (named !== null) return { ...asked, found: { kind: "named", named } };
       const request = {
         query: searched,
         scope,
@@ -223,22 +225,15 @@ export function useCorpusSearch(
         return null;
       }
       if (result.cleared && !signal.aborted) clearAnswered.current(searched);
-      return { kind: "hits", result };
+      return { ...asked, found: { kind: "hits", result } };
     },
-    [projectId, searched, scope, filters, offset, earlierVersions, opensResults],
+    [projectId, searched, scope, filters, searchIdentity, earlier, offset, earlierVersions, opensResults],
   );
   const { state: results, reload, refresh } = useLoad(load);
-  // Kept as it came, with the search it answers; a new answer replaces it, a failure drops it, a load keeps it.
-  // Render-time adjustment, as `useLoad`'s own.
-  const [kept, setKept] = useState<Answer | null>(null);
-  const answer =
-    results.status === "loading"
-      ? kept
-      : results.status === "failed" || results.value === null
-        ? null
-        : results.value === kept?.found
-          ? kept
-          : { search: searchIdentity, found: results.value, earlier, namesCorpora: searchedCorpora.length > 1 };
+  // Kept as it came; a new answer replaces it, a failure drops it, a load keeps it. Render-time adjustment, as
+  // `useLoad`'s own.
+  const [kept, setKept] = useState<SearchAnswer | null>(null);
+  const answer = results.status === "loading" ? kept : results.status === "failed" ? null : results.value;
   if (answer !== kept) setKept(answer);
   // By identity, not by the load: the scope changes at a tick a render before the load starts again.
   const stale = answer !== null && answer.search !== searchIdentity;
@@ -305,7 +300,9 @@ export function useCorpusSearch(
     results,
     rows,
     stale,
-    namesCorpora: answer?.namesCorpora ?? false,
+    // All corpora (no IDs, no versions) are the ones listed.
+    namesCorpora:
+      answer !== null && (answer.scope.corpusIds.length + answer.scope.versions.length || corpusList.length) > 1,
     total: indexPreparing || shownPage === null ? null : shownPage.total,
     indexPreparing,
     hasMore,
