@@ -48,11 +48,12 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.process_seed import read_seed_manifest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from pydantic import JsonValue
 
     from dmw.content.public.reviews import UpstreamModule
     from dmw.seeding.api_client import DmwApiClient
-    from dmw.seeding.loader_change_sets import MadeByLoader
     from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
 PINS_LAYER: Final = "pin the drafts"
@@ -129,7 +130,7 @@ def _updated_pin(  # noqa: PLR0913 - one pin's refresh decision
     pin: UpstreamModule,
     *,
     candidate_drafts: frozenset[str],
-    by_loader: MadeByLoader | None,
+    by_loader: Callable[[str, str], bool] | None,
     recorded: list[str],
     edited: list[str],
 ) -> UpstreamModule:
