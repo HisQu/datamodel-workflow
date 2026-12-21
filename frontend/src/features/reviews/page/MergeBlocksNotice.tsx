@@ -126,7 +126,9 @@ function BlockRemedies({
   const offered = offeredActions(review, useSignedInUserId());
   const remedies = new Set(LISTED_GROUPS.flatMap((group) => review.mergeBlocks.remedies[group] ?? []));
   const sendBack = remedies.has("request_changes");
-  const report = decisionComment("request_changes", review, "", t, i18n.language);
+  // The talk opens on the send-back report, made only where the talk is offered.
+  const report =
+    sendBack && correction !== null ? decisionComment("request_changes", review, "", t, i18n.language) : "";
   return (
     <div className="flex flex-wrap items-center gap-2">
       {sendBack && offered.includes("request_changes") && allows(review, "request_changes") ? (
@@ -142,7 +144,7 @@ function BlockRemedies({
       {remedies.has("rerun_conflict_check") ? (
         <CheckVersionButton review={review} onChanged={onChanged} quiet={true} />
       ) : null}
-      {sendBack && correction !== null && report !== "" ? (
+      {correction !== null && report !== "" ? (
         <AppButton
           size="xs"
           onClick={() => {
