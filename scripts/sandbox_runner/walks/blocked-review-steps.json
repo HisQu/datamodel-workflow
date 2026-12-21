@@ -1,0 +1,177 @@
+{
+  "seed": "staged:tests.e2e.blocked_review_step_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@run",
+          "shot": "en-1280-01-run-review-blocked",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@review",
+          "shot": "en-1280-02-review-page-blocked",
+          "wait": 6000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@refused-acceptance",
+          "shot": "en-1280-03-acceptance-waits",
+          "wait": 6000
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-1280-04-acceptance-refused",
+          "until": "Its checks block acceptance",
+          "wait": 500,
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@run",
+          "shot": "en-360-01-run-review-blocked",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@review",
+          "shot": "en-360-02-review-page-blocked",
+          "wait": 6000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@refused-acceptance",
+          "shot": "en-360-03-acceptance-waits",
+          "wait": 6000
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-360-04-acceptance-refused",
+          "until": "Its checks block acceptance",
+          "wait": 500,
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@run",
+          "shot": "de-1280-01-run-review-blocked",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@review",
+          "shot": "de-1280-02-review-page-blocked",
+          "wait": 6000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@refused-acceptance",
+          "shot": "de-1280-03-acceptance-waits",
+          "wait": 6000
+        },
+        {
+          "click": "In die Wissensdaten des Projekts übernehmen",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-1280-04-acceptance-refused",
+          "until": "Die Prüfungen verhindern die Annahme",
+          "wait": 500,
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@run",
+          "shot": "de-360-01-run-review-blocked",
+          "wait": 8000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@review",
+          "shot": "de-360-02-review-page-blocked",
+          "wait": 6000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@refused-acceptance",
+          "shot": "de-360-03-acceptance-waits",
+          "wait": 6000
+        },
+        {
+          "click": "In die Wissensdaten des Projekts übernehmen",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 500
+        },
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-360-04-acceptance-refused",
+          "until": "Die Prüfungen verhindern die Annahme",
+          "wait": 500,
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

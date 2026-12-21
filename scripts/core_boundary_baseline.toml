@@ -197,7 +197,7 @@ reason = "Web app, threads (WEB-2): run preparation and entries show batch plans
 
 [[folders]]
 folder = "frontend/src/features/threads/prepare/run"
-count = 86
+count = 85
 reason = "Web app, threads (WEB-2): run preparation and entries show batch plans in the genre's names. Wave 3 of the consolidation plan renames it with module C."
 
 [[folders]]
