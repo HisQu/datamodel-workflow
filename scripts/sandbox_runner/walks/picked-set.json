@@ -89,6 +89,7 @@
         {"dump": true, "full": true, "shot": "from-document-en", "wait": 300}
       ],
       "as": "administrator",
+      "height": 1100,
       "locale": "en-GB",
       "width": 1280
     },
@@ -104,6 +105,7 @@
         {"dump": true, "full": true, "shot": "from-document-de", "wait": 300}
       ],
       "as": "administrator",
+      "height": 1100,
       "locale": "de-DE",
       "width": 1280
     }

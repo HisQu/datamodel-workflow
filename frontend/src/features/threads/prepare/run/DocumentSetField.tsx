@@ -10,7 +10,14 @@ import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionConte
 import type { ThreadSubject } from "../threadIntent";
 import UnitChoice from "./UnitChoice";
 import { segmentNamer } from "../../../../shared/formatting/segmentNames";
-import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError, withContext } from "./entrySelection";
+import {
+  addEntry,
+  entryReference,
+  MAXIMUM_ENTRIES,
+  selectionError,
+  withContext,
+  type SelectionError,
+} from "./entrySelection";
 
 const NO_CORPORA = [] as const;
 
@@ -53,7 +60,13 @@ export default function DocumentSetField({
       ? undefined
       : corpora.value.find((corpus) => corpus.corpusId === searchIn.collectionId);
   const nameSegment = segmentNamer(unitCorpus === undefined ? [] : [unitCorpus], i18n.language);
-  const [message, setMessage] = useState<string | null>(null);
+  // A refused pick, for the entries it was refused against: any change of them clears it.
+  const [refused, setRefused] = useState<{
+    readonly error: SelectionError;
+    readonly at: readonly ThreadSubject[];
+  } | null>(null);
+  const message =
+    refused?.at === entries ? t(`threads.prepare.documents.${refused.error}`, { count: MAXIMUM_ENTRIES }) : null;
   // The search stays as typed and filtered while its hits are ticked and unticked (PRV-176).
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
@@ -62,7 +75,6 @@ export default function DocumentSetField({
   const pick = (hit: CorpusSearchHit, picked: boolean) => {
     const found = hitEntry(hit);
     if (!picked) {
-      setMessage(null);
       onChange(
         entries.filter((entry) => entryReference(entry) !== entryReference(found)),
         null,
@@ -70,7 +82,7 @@ export default function DocumentSetField({
       return;
     }
     const error = selectionError(entries, found);
-    setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
+    setRefused(error === null ? null : { error, at: entries });
     if (error === null) onChange(addEntry(entries, found), hit.corpusVersion);
   };
 

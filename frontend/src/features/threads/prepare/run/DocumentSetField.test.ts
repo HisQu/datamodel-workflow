@@ -222,3 +222,29 @@ it("offers the Part chooser for one ticked section with its head, and not once a
   expect(offersPart()).toBe(false);
   expect(held()).toHaveLength(2);
 });
+
+// Spec: review round 1, B1 and I2: a refused tick keeps every pick, the field and its reason; any change of the
+// entries (here the Part chooser) drops the reason.
+it("keeps the picks on a refused tick and drops its reason once the entries change", async () => {
+  const choosePart = async (path: string) => {
+    const part = container.querySelector('option[value="section.1"]')?.parentElement as HTMLSelectElement;
+    await act(async () => {
+      part.value = path;
+      part.dispatchEvent(new Event("change", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+    });
+  };
+  const alert = () => container.querySelector('[role="alert"]')?.textContent ?? null;
+  await searchSections();
+  await tick(0);
+  await choosePart("");
+  await tick(1);
+  expect([alert(), held().length, held()[0]?.segmentPath, field()?.value]).toEqual([
+    "threads.prepare.documents.overlap",
+    1,
+    undefined,
+    "Ortwin",
+  ]);
+  await choosePart("section.1");
+  expect(alert()).toBeNull();
+});
