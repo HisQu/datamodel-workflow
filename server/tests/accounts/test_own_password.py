@@ -83,12 +83,12 @@ async def test_a_reset_between_the_check_and_the_write_wins(
             await accounts.password_resets.confirm(link, RESET_PASSWORD)
             return checked
 
-        monkeypatch.setattr(SessionService, "confirm_password", check_then_reset)
-
-        with pytest.raises(DmwError) as refused:
-            await accounts.own_account.change_password(
-                signed_in, PASSWORD, NEW_PASSWORD, client_address=CLIENT_ADDRESS
-            )
+        with monkeypatch.context() as patched:
+            patched.setattr(SessionService, "confirm_password", check_then_reset)
+            with pytest.raises(DmwError) as refused:
+                await accounts.own_account.change_password(
+                    signed_in, PASSWORD, NEW_PASSWORD, client_address=CLIENT_ADDRESS
+                )
 
         assert refused.value.code is ErrorCode.INVALID_CREDENTIALS
         await _log_in(accounts, administrator.email, RESET_PASSWORD)

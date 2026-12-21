@@ -183,10 +183,14 @@ def test_the_new_password_is_written_before_the_others_are_ended(
 
     with _open_client(tmp_path) as client:
         acting, other, _ = _member_with_a_connector(client)
-        monkeypatch.setattr(SessionService, "revoke_others_of", _failing)
-
-        failed = _change(client, acting, PASSWORD.plaintext)
+        with monkeypatch.context() as patched:
+            patched.setattr(SessionService, "revoke_others_of", _failing)
+            failed = _change(client, acting, PASSWORD.plaintext)
 
         assert failed.status_code == 500
         assert _signed_in(client, other)
         assert _log_in(client, NEW).status_code == 201
+        again = _change(client, acting, NEW, new="a third fictional passphrase")
+        assert again.status_code == 204, again.text
+        assert not _signed_in(client, other)
+        assert _signed_in(client, acting)
