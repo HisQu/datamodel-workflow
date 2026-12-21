@@ -142,6 +142,32 @@ it("shows a host's picks as ticks and names each tick's new state", async () => 
   expect(host.querySelectorAll('li input[type="checkbox"]')).toHaveLength(2);
 });
 
+// Spec: IM-DOCUMENTS (16 Nov: "the navigation keeps its proportions while a search runs"), picked-set's I1: while the
+// next answer loads, the last answer's rows stay, marked busy, and a row still opens or picks what it did.
+it.each(["open", "pick"] as const)("keeps the rows, marked busy, while the next answer loads (%s)", async (kind) => {
+  type Answer = Awaited<ReturnType<typeof searchCorpora>>;
+  const engine = { engine: "mongodb_search", features: ["fuzzy"] };
+  const page = (hits: CorpusSearchHit[]): Answer =>
+    ({ corpusVersions: [], engine, cleared: false, total: hits.length, nextOffset: null, index: "ready", hits });
+  let answer: (found: Answer) => void = () => undefined;
+  const pending = new Promise<Answer>((resolve) => { answer = resolve; });
+  const shown = { ...keyHit("Letter 1"), byKey: false };
+  vi.mocked(searchCorpora).mockResolvedValueOnce(page([shown])).mockReturnValueOnce(pending);
+  const onPick = vi.fn();
+  await render("mongodb_search", ["fuzzy"], kind === "open" ? OPEN : { kind, onPick, picked: () => false });
+  await type("letter");
+  await type("letters");
+  const busy = () => host.querySelector("ul[aria-busy]")?.getAttribute("aria-busy");
+  const row = () => (kind === "open" ? rowLinks()[0] : host.querySelector<HTMLInputElement>("ul input[type=checkbox]"));
+  expect([busy(), host.textContent.includes("Searching…")]).toEqual(["true", true]);
+  await act(async () => { row()?.click(); await Promise.resolve(); });
+  const opened = [[`/documents/${ENTRY}@${BLOB}`, { placement: "beside" }]];
+  if (kind === "open") expect(workspaceOpen.mock.calls).toEqual(opened);
+  else expect(onPick.mock.calls).toEqual([[shown, true]]);
+  await act(async () => { answer(page([])); await Promise.resolve(); });
+  expect([row() ?? null, host.textContent.includes("Nothing found.")]).toEqual([null, true]);
+});
+
 // Spec: F140 (Johannes, 2 Nov: "it should NOT open the head only"; "always open in new tab when you
 // click on the result and as full document"; the split icon's behaviour "should be the default"): a
 // plain click opens the whole document beside, as a new tab there, so the results stay in view. A hit

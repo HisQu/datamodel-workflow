@@ -8,16 +8,21 @@ const entry = (id: string, segmentPath?: string): ThreadSubject => ({
   ...(segmentPath === undefined ? {} : { segmentPath }),
 });
 
-it("adds distinct entries and rejects duplicate, parent and child entries", () => {
-  const first = entry("a", "part.1");
-  const entries = addEntry([first], entry("b"));
-  expect(entries).toHaveLength(2);
-  expect(addEntry(entries, first)).toBe(entries);
-  expect(selectionError(entries, entry("a", "part.1/line.2"))).toBe("overlap");
-  expect(selectionError(entries, entry("a"))).toBe("overlap");
-  expect(selectionError([entry("a")], first)).toBe("overlap");
-  expect(selectionError(entries, entry("a", "part.10"))).toBeNull();
-  expect(selectionError(entries, entry("a", "part.2"))).toBeNull();
+// Spec: WA-11 ("one document can be narrowed there to one of the units its corpus declares") with PRV-177: the newer
+// tick wins. It replaces every entry it overlaps, at the place of the first, the rest keeping their order; a whole
+// document takes the place of its parts; an entry that overlaps none is added at the end.
+it("lets the newer tick replace what it overlaps, in either direction, at the first one's place", () => {
+  const [a, b] = [entry("a"), entry("b")];
+  expect(addEntry([a, b], entry("a", "part.1"))).toEqual([entry("a", "part.1"), b]);
+  const parts = [entry("a", "part.1"), b, entry("a", "part.2"), entry("c")];
+  expect(addEntry(parts, a)).toEqual([a, b, entry("c")]);
+  expect(addEntry([entry("a", "part.1")], entry("a", "part.1/line.2"))).toEqual([entry("a", "part.1/line.2")]);
+  expect(addEntry([entry("a", "part.1")], entry("a", "part.10"))).toEqual([
+    entry("a", "part.1"),
+    entry("a", "part.10"),
+  ]);
+  const full = Array.from({ length: 199 }, (_, index) => withContext(entry("a", `part.${index + 1}`), "head"));
+  expect(selectionError(full, a)).toBeNull();
 });
 
 // Spec: W-15 S-1 ("0 to 200 references"): the check counts what `entryBindings` sends, a shared context once; an untick

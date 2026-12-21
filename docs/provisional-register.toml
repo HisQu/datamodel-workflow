@@ -194,6 +194,14 @@ decision = "In Run preparation's document-set field the search stays as typed an
 source = "The orchestrator's R2 of 21 Dec, package picked-set (T-17; WA-11, FR-MODEL-9; TR-A2-07 of 28 Oct)"
 exit = "He or the orchestrator accepts the tick rows from S1's pictures; undo: DocumentSetField remounts its search after each pick again and passes no `picked`, so its hits are buttons as before"
 
+[[open]]
+id = "PRV-177"
+date = 2026-12-21
+owner = "orchestrator"
+decision = "In Run preparation's document-set field a whole document ticked while parts of it are chosen takes the place of those parts, as the newer tick wins in the other direction."
+source = "The orchestrator's answer of 21 Dec to the S1b note, package picked-set (no record decides the reverse; WA-11 decides the narrowing)"
+exit = "He or the orchestrator accepts it from S1b's walk picture; undo: entrySelection refuses a whole document over chosen parts with a sentence that says why"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

@@ -108,6 +108,42 @@
       "height": 1100,
       "locale": "de-DE",
       "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"click": "/V12\\/0101/", "nth": 1, "role": "checkbox", "wait": 2500},
+        {"full": true, "shot": "reverse-two-parts-en", "wait": 300},
+        {"select": "Whole documents", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"dump": true, "full": true, "shot": "reverse-whole-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"click": "/V12\\/0101/", "nth": 1, "role": "checkbox", "wait": 2500},
+        {"full": true, "shot": "reverse-two-parts-de", "wait": 300},
+        {"select": "Ganze Dokumente", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"dump": true, "full": true, "shot": "reverse-whole-de", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
     }
   ]
 }
