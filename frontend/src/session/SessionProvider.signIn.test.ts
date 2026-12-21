@@ -87,12 +87,19 @@ const tabTag = () => sessionHeadersForRequest("GET").find(([name]) => name === S
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 const credentials = { email: "fictional@example.org", password: "fictional-password" };
 
-/** The outcome of a call, kept so a refusal can be read after the fact. */
-function outcome(call: Promise<void>): { readonly error: () => UiError | "none" | "other" } {
-  let seen: UiError | "none" | "other" = "none";
-  call.catch((caught: unknown) => {
-    seen = caught instanceof UiErrorException ? caught.uiError : "other";
-  });
+/** How a call ended so far: still pending, resolved, its typed error, or the name of any other error. */
+/** `"pending"`, `"resolved"`, an error's name, or its typed error. */
+type Outcome = string | UiError;
+function outcome(call: Promise<void>): { readonly error: () => Outcome } {
+  let seen: Outcome = "pending";
+  call.then(
+    () => {
+      seen = "resolved";
+    },
+    (caught: unknown) => {
+      seen = caught instanceof UiErrorException ? caught.uiError : caught instanceof Error ? caught.name : "thrown";
+    },
+  );
   return { error: () => seen };
 }
 
@@ -136,7 +143,7 @@ it("refuses a second sign-in while one runs: one sign-in is sent and the tab hol
   expect(server.signIns).toHaveLength(1);
   server.signIns[0]?.give(ERIKA);
   await settle();
-  expect(first.error()).toBe("none");
+  expect(first.error()).toBe("resolved");
   expect(current.session).toEqual({ status: "signedIn", session: ERIKA });
   expect(tabTag()).toBe(server.cookie);
 });
@@ -161,7 +168,7 @@ it.each([
   server.signIns[0]?.give(MAX);
   await settle();
   if (!checkFirst) await checkAnswers(ERIKA);
-  expect(attempt.error()).toBe("none");
+  expect(attempt.error()).toBe("resolved");
   expect(current.session).toEqual({ status: "signedIn", session: MAX });
   expect(tabTag()).toBe(server.cookie);
 });
@@ -176,7 +183,7 @@ it("signs in after the session check failed", async () => {
   await settle();
   server.signIns[0]?.give(MAX);
   await settle();
-  expect(attempt.error()).toBe("none");
+  expect(attempt.error()).toBe("resolved");
   expect(current.session).toEqual({ status: "signedIn", session: MAX });
   expect(tabTag()).toBe(server.cookie);
 });
@@ -213,7 +220,7 @@ it("sends no sign-out while a sign-in runs", async () => {
   await settle();
   const signingOut = outcome(current.signOut());
   await settle();
-  expect(signingOut.error()).toBe("other");
+  expect(signingOut.error()).toBe("IllegalStateTransitionError");
   expect(server.signOuts).toHaveLength(0);
   expect(current.session.status).toBe("signingIn");
 });
@@ -223,37 +230,67 @@ async function callbacks() {
   for (let step = 0; step < 6; step += 1) await Promise.resolve();
 }
 
-// Spec: #339 review B1: every new `checking` state is one session check. A sign-in during the check that fails before
-// any render goes back to a new check, which runs, so the tab never sits in `checking` with no check under way.
-it.each([
-  ["the check's answer first", true, false],
-  ["the failed sign-in first", false, false],
-  ["the check's answer first, under StrictMode", true, true],
-  ["the failed sign-in first, under StrictMode", false, true],
-])("checks again after a failed sign-in, %s, both before a render", async (_case, checkFirst, strict) => {
-  if (strict) {
-    act(() => {
-      root.unmount();
+/** The old check's answers: a session found, none, or a failed check. */
+const OLD_ANSWERS = [
+  [
+    "finds a session",
+    (check: Held<unknown>) => {
+      check.give(ERIKA);
+    },
+  ],
+  [
+    "finds none",
+    (check: Held<unknown>) => {
+      check.give(null);
+    },
+  ],
+  [
+    "fails",
+    (check: Held<unknown>) => {
+      check.fail(new UiErrorException({ kind: "serverUnreachable" }));
+    },
+  ],
+] as const;
+
+// Spec: #339 review B1 (rounds 1 and 2): every new `checking` state is one session check, and an answer applies only
+// to the state it was started for. A sign-in during the check that fails before any render goes back to a new check;
+// the old check's answer, before or after the failure, changes nothing, and the new check's answer decides.
+it.each(
+  OLD_ANSWERS.flatMap(([answer, give]) =>
+    [false, true].flatMap((oldFirst) => [false, true].map((strict) => ({ answer, give, oldFirst, strict }))),
+  ),
+)(
+  "checks again after a failed sign-in; the old check $answer (first: $oldFirst, StrictMode: $strict)",
+  async ({ give, oldFirst, strict }) => {
+    if (strict) {
+      act(() => {
+        root.unmount();
+      });
+      await mount(true);
+    }
+    const oldCheck = server.checks.at(-1);
+    if (oldCheck === undefined) throw new Error("No check ran");
+    const checksBefore = server.checks.length;
+    rendered = [];
+    let attempt = outcome(Promise.resolve());
+    await act(async () => {
+      attempt = outcome(current.signIn(credentials));
+      await callbacks();
+      if (oldFirst) give(oldCheck);
+      server.signIns[0]?.fail(new UiErrorException({ kind: "serverUnreachable" }));
+      await callbacks();
+      if (!oldFirst) give(oldCheck);
+      await callbacks();
     });
-    await mount(true);
-  }
-  const checksBefore = server.checks.length;
-  rendered = [];
-  let attempt = outcome(Promise.resolve());
-  await act(async () => {
-    attempt = outcome(current.signIn(credentials));
-    await callbacks();
-    if (checkFirst) server.checks.at(-1)?.give(ERIKA);
-    server.signIns[0]?.fail(new UiErrorException({ kind: "serverUnreachable" }));
-    await callbacks();
-  });
-  expect(rendered).not.toContain("signingIn");
-  expect(attempt.error()).toEqual({ kind: "serverUnreachable" });
-  expect(server.checks).toHaveLength(checksBefore + 1);
-  await checkAnswers(ERIKA);
-  expect(current.session).toEqual({ status: "signedIn", session: ERIKA });
-  expect(tabTag()).toBe(ERIKA.sessionTag);
-});
+    expect(rendered).not.toContain("signingIn");
+    expect(attempt.error()).toEqual({ kind: "serverUnreachable" });
+    expect(current.session.status).toBe("checking");
+    expect(server.checks).toHaveLength(checksBefore + 1);
+    await checkAnswers(MAX);
+    expect(current.session).toEqual({ status: "signedIn", session: MAX });
+    expect(tabTag()).toBe(MAX.sessionTag);
+  },
+);
 
 it("starts no check when a signed-in session changes state", async () => {
   await checkAnswers(ERIKA);
@@ -274,14 +311,167 @@ it("runs one sign-out for two overlapping calls, and a sign-in after it keeps it
   expect(server.signOuts).toHaveLength(1);
   server.signOuts[0]?.give(undefined);
   await settle();
-  expect([first.error(), second.error()]).toEqual(["none", "none"]);
+  expect([first.error(), second.error()]).toEqual(["resolved", "resolved"]);
   expect(forgotten).toHaveBeenCalledExactlyOnceWith(ERIKA.account.userId);
   const attempt = outcome(current.signIn(credentials));
   await settle();
   server.signIns[0]?.give(MAX);
   await settle();
-  expect(attempt.error()).toBe("none");
+  expect(attempt.error()).toBe("resolved");
   expect(current.session).toEqual({ status: "signedIn", session: MAX });
   expect(tabTag()).toBe(MAX.sessionTag);
   expect(server.cookie).toBe(MAX.sessionTag);
+});
+
+// Spec: #339 review B2: a sign-in waits only while a sign-out runs and looks again after it; called in one turn with a
+// sign-out, the one that comes second is refused before it sends anything.
+it("refuses a sign-out called right after a sign-in in an expired tab, before it sends", async () => {
+  await checkAnswers(ERIKA);
+  act(() => {
+    reportEndedSession();
+  });
+  let signingIn = outcome(Promise.resolve());
+  let signingOut = outcome(Promise.resolve());
+  await act(async () => {
+    signingIn = outcome(current.signIn(credentials));
+    signingOut = outcome(current.signOut());
+    await callbacks();
+  });
+  expect(signingOut.error()).toBe("IllegalStateTransitionError");
+  expect(server.signOuts).toHaveLength(0);
+  server.signIns[0]?.give(MAX);
+  await settle();
+  expect(signingIn.error()).toBe("resolved");
+  expect(current.session).toEqual({ status: "signedIn", session: MAX });
+  expect(tabTag()).toBe(server.cookie);
+});
+
+it("gives both callers of one failed sign-out its error, and a second sign-out runs afresh", async () => {
+  await checkAnswers(ERIKA);
+  const first = outcome(current.signOut());
+  const second = outcome(current.signOut());
+  await settle();
+  server.signOuts[0]?.fail(new UiErrorException({ kind: "serverUnreachable" }));
+  await settle();
+  expect([first.error(), second.error()]).toEqual([{ kind: "serverUnreachable" }, { kind: "serverUnreachable" }]);
+  expect(current.session).toEqual({ status: "signedIn", session: ERIKA });
+  const retry = outcome(current.signOut());
+  await settle();
+  expect(server.signOuts).toHaveLength(2);
+  server.signOuts[1]?.give(undefined);
+  await settle();
+  expect(retry.error()).toBe("resolved");
+  expect(current.session.status).toBe("signedOut");
+  expect(forgotten).toHaveBeenCalledExactlyOnceWith(ERIKA.account.userId);
+});
+
+it("lets a sign-in called in the same stack as the check's answer win", async () => {
+  let attempt = outcome(Promise.resolve());
+  await act(async () => {
+    server.checks[0]?.give(ERIKA);
+    attempt = outcome(current.signIn(credentials));
+    await callbacks();
+  });
+  expect(server.signIns).toHaveLength(1);
+  server.signIns[0]?.give(MAX);
+  await settle();
+  expect(attempt.error()).toBe("resolved");
+  expect(current.session).toEqual({ status: "signedIn", session: MAX });
+  expect(tabTag()).toBe(server.cookie);
+});
+
+/**
+ * Spec: #339, the provider's rule (orchestrator, 21 Dec): an answer applies only to the state it was started for. Each
+ * operation the provider sends, answered after the state moved on, in every state it can have moved to; nothing changes
+ * and nothing throws (a throw in an answer's callback fails the run as an unhandled rejection).
+ *
+ * | Operation | Moved on to | Here |
+ * |---|---|---|
+ * | session check | signingIn, a new checking, signedIn, expired, signedOut (no render between) | the table below |
+ * | session check | checkFailed (only after a render, so the old check was also aborted) | the table below |
+ * | session check | checking again by retry | as checkFailed: retry is offered only in checkFailed |
+ * | sign-in | any state | unreachable: the machine leaves signingIn only by the sign-in's own answer (sessionMachine.test, "signingIn is left only by its own answer"); a sign-out and a second sign-in are refused there (above) |
+ * | sign-out | signedIn of its account, or expired | not moved on: still its session, the sign-out applies ("completes a sign-out whose session ended", SessionProvider.test) |
+ * | sign-out | signingIn, signedIn of another, checking, checkFailed, signedOut | unreachable: a sign-in waits while it runs (above), no check runs from signedIn or expired, and only the sign-out itself signs out |
+ */
+const MOVED_TO: Record<string, unknown> = {
+  signingIn: { status: "signingIn", resume: { status: "checking" } },
+  signedIn: { status: "signedIn", session: MAX },
+  expired: { status: "expired" },
+  signedOut: { status: "signedOut" },
+};
+const MOVES: readonly (readonly [string, () => Promise<void>])[] = [
+  [
+    "signingIn",
+    async () => {
+      void current.signIn(credentials).catch(() => undefined);
+      await callbacks();
+    },
+  ],
+  [
+    "signedIn",
+    async () => {
+      void current.signIn(credentials);
+      await callbacks();
+      server.signIns[0]?.give(MAX);
+      await callbacks();
+    },
+  ],
+  [
+    "expired",
+    async () => {
+      void current.signIn(credentials);
+      await callbacks();
+      server.signIns[0]?.give(MAX);
+      await callbacks();
+      reportEndedSession();
+    },
+  ],
+  [
+    "signedOut",
+    async () => {
+      void current.signIn(credentials);
+      await callbacks();
+      server.signIns[0]?.give(MAX);
+      await callbacks();
+      void current.signOut();
+      await callbacks();
+      server.signOuts[0]?.give(undefined);
+      await callbacks();
+    },
+  ],
+];
+
+it.each(OLD_ANSWERS.flatMap(([answer, give]) => MOVES.map(([movedTo, move]) => ({ answer, give, movedTo, move }))))(
+  "drops a check's answer once the state moved on to $movedTo, before a render: it $answer",
+  async ({ give, movedTo, move }) => {
+    const oldCheck = server.checks[0];
+    if (oldCheck === undefined) throw new Error("No check ran");
+    await act(async () => {
+      await move();
+      give(oldCheck);
+      await callbacks();
+    });
+    // What the moves alone lead to: no render came between, so only the state the provider holds can tell.
+    expect(current.session).toEqual(MOVED_TO[movedTo]);
+    expect(tabTag()).toBe(movedTo === "signedIn" ? MAX.sessionTag : null);
+    expect(server.checks).toHaveLength(1);
+  },
+);
+
+it.each(OLD_ANSWERS)("drops a check's answer once a newer check failed: it %s", async (_answer, give) => {
+  const oldCheck = server.checks[0];
+  if (oldCheck === undefined) throw new Error("No check ran");
+  const attempt = outcome(current.signIn(credentials));
+  await settle();
+  server.signIns[0]?.fail(new UiErrorException({ kind: "serverUnreachable" }));
+  await settle();
+  server.checks[1]?.fail(new UiErrorException({ kind: "serverTimedOut" }));
+  await settle();
+  const failed = current.session;
+  expect(failed).toEqual({ status: "checkFailed", error: { kind: "serverTimedOut" } });
+  give(oldCheck);
+  await settle();
+  expect(attempt.error()).toEqual({ kind: "serverUnreachable" });
+  expect(current.session).toBe(failed);
 });

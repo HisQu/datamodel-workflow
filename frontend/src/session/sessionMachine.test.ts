@@ -172,6 +172,13 @@ describe("session state machine", () => {
     expect(transitionSession(signingIn, { type: "signInFailed" })).not.toBe(INITIAL_SESSION_STATE);
   });
 
+  // Spec: #339, the provider's rule: a sign-in's answer always finds the state it was started for, because nothing
+  // else moves the tab out of signingIn: every other event keeps that very state or is refused.
+  it("signingIn is left only by its own answer", () => {
+    const others = Object.entries(TABLE.signingIn).filter(([type]) => type !== "signedIn" && type !== "signInFailed");
+    expect(others.every(([, cell]) => cell === "keep" || cell === "throws")).toBe(true);
+  });
+
   // Spec: #339: the refusal is named in one place, for exactly the states with no sign-in edge, and names only the
   // tab's own account.
   it.each(Object.values(STATES))("refuses a sign-in in $status exactly where none may start", (state) => {

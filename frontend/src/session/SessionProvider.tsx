@@ -19,6 +19,10 @@ import {
 } from "./sessionMachine";
 import { mayReloadOutOfStep } from "./outOfStepReload";
 
+/**
+ * The browser session's owner. It sends three things: the session check, a sign-in and a sign-out. Their one rule
+ * (#339): an answer applies only to the state it was started for; whoever waited looks again before acting.
+ */
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionState>(INITIAL_SESSION_STATE);
   const current = useRef<SessionState>(INITIAL_SESSION_STATE);
@@ -44,18 +48,16 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     const controller = new AbortController();
+    // The answer belongs to this `checking` state only: once the state moved on, even before a render, it changes nothing.
+    const movedOn = () => controller.signal.aborted || current.current !== session;
     accountsApi.readCurrentSession(controller.signal, handedOn).then(
       (found) => {
-        if (controller.signal.aborted) {
-          return;
-        }
+        if (movedOn()) return;
         dropHandedOnSessionTag();
         apply(found === null ? { type: "noSessionFound" } : { type: "sessionFound", session: found });
       },
       (caught: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
+        if (movedOn()) return;
         const error = toUiError(caught);
         reportUiError(error);
         apply({ type: "sessionCheckFailed", error });
@@ -80,11 +82,9 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
-  // The sign-out under way, if any. It runs once at a time: a second call gets the same one (#339 review B2). A
-  // sign-in waits until all of it settled, its answer, cleanups and state change, so no late answer of the old
-  // session can sign the new session out.
+  // The sign-out under way, if any: its answer, cleanups and state change, cleared before anyone waiting goes on. It
+  // runs once at a time, a second call gets the same one, and a sign-in waits for it (#339 review B2).
   const runningSignOut = useRef<Promise<void> | null>(null);
-  const pendingSignOut = useRef<Promise<unknown>>(Promise.resolve());
 
   /**
    * Sends a sign-in only where the tab can adopt it (#339): the state is read and `signingIn` entered with no wait
@@ -92,7 +92,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
    */
   const signIn = useCallback(
     async (credentials: accountsApi.SignInCredentials) => {
-      await pendingSignOut.current;
+      // Waits only while a sign-out runs, and looks again after each wait: another may have started meanwhile.
+      while (runningSignOut.current !== null) await runningSignOut.current.catch(() => undefined);
       const refusal = signInRefusalIn(current.current);
       if (refusal !== null) throw new UiErrorException({ kind: "signInRefused", ...refusal });
       apply({ type: "signInStarted" });
@@ -126,12 +127,14 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback((): Promise<void> => {
     if (runningSignOut.current !== null) return runningSignOut.current;
-    const run = endSession();
+    const run = (async () => {
+      try {
+        await endSession();
+      } finally {
+        runningSignOut.current = null;
+      }
+    })();
     runningSignOut.current = run;
-    const settled = () => {
-      runningSignOut.current = null;
-    };
-    pendingSignOut.current = run.then(settled, settled);
     return run;
   }, [endSession]);
 
