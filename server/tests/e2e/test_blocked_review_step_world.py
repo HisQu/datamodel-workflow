@@ -63,6 +63,12 @@ def test_the_world_stages_a_blocked_review_in_a_run_beside_one_no_run_owns_and_a
         _offers_its_talk(demo, world.run, "review")
         in_run = _blocked_by_new_violations(demo, world.run_change_set)
         assert at(in_run, "review_subject") == {"thread_id": world.run, "step_key": "review"}
+        # Its host may take both ways on; the agent, not she, proposed it, so she may send it back.
+        offered = {
+            at(action, "action"): at(action, "refusal") for action in each(in_run, "actions")
+        }
+        assert (offered["request_changes"], offered["rerun_conflict_check"]) == (None, None)
+        assert at(in_run, "review", "change_set", "origin_thread_entries"), in_run
         standalone = _blocked_by_new_violations(demo, world.standalone_change_set)
         assert standalone.get("review_subject") is None, standalone
 
@@ -83,6 +89,11 @@ def test_the_world_stages_a_blocked_review_in_a_run_beside_one_no_run_owns_and_a
             409,
             "acceptance_blocked_by_checks",
         ), refused.text
+        # The checks ran and name the one statement, so the walk lists it with the talk below.
+        details = at(refused.json(), "details")
+        (problem,) = each(details, "problems")
+        assert (at(details, "status"), at(problem, "index")) == ("fail", 0), details
+        assert "interpretive" in str(at(problem, "reason")), problem
         assert waiting_step(demo, world.refused_acceptance) == step
         assert world.seed.pages == {
             "run": f"/threads/{world.run}",

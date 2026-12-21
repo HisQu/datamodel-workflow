@@ -50,6 +50,7 @@ from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
 from tests.fictional_ontologies import PREFIXES
 from tests.support import at
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, instance_data_step
+from tests.threads.process_support import use, workflow
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -61,6 +62,7 @@ DRAFT_SHAPES: Final = "01a15989-1bda-77a6-93be-234f644fb1e9"
 ACCEPT_STEP: Final = "01a1813d-96f0-7556-9642-44e51e280ae0"
 """The library's "Accept the knowledge data" step (`decide_results`, with a talk)."""
 PROMPT: Final = "Asks the agent for the fictional entry's instance data."
+WORKFLOW: Final = "Extract the entry's instance data, then accept or reject it."
 REQUEST: Final = "Every fictional person should name the monastery they live in."
 RESIDENCE: Final = (
     PREFIXES
@@ -151,32 +153,17 @@ def _extract_and_accept(project: PinnedProject) -> str:
         return _new(view, str(at(content, "kind")))
 
     step = instance_data_step(_new(view, "prompt"), project.roles["label_list"])
-    steps: list[JsonValue] = [
-        {
-            "key": "extract",
-            "role": "main",
-            "start": "automatic",
-            "step": created(step.model_dump(mode="json")),
-            "input_bindings": {},
-        },
-        {
-            "key": "accept",
-            "role": "main",
-            "start": "automatic",
-            "step": project.library_reference(ACCEPT_STEP),
-            "input_bindings": {"result": {"from_step": "extract", "part": "result"}},
-        },
-    ]
-    workflow: JsonValue = {
-        "kind": "workflow",
-        "name": "Extract and accept",
-        "description": "Extract the entry's instance data, then accept or reject it.",
-        "structure": {"kind": "sequence"},
-        "exports": {},
-        "steps": steps,
-        "derived_from": None,
-    }
-    reference = created(workflow)
+    extract_and_accept = workflow(
+        [
+            use("extract", created(step.model_dump(mode="json"))),
+            use(
+                "accept",
+                project.library_reference(ACCEPT_STEP),
+                {"result": {"from_step": "extract", "part": "result"}},
+            ),
+        ]
+    ).model_copy(update={"name": "Extract and accept", "description": WORKFLOW})
+    reference = created(extract_and_accept.model_dump(mode="json"))
     merge(demo, change_set, "The project's own extraction, accepted as the library accepts.")
     return reference
 
