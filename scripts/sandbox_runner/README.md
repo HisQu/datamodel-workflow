@@ -81,7 +81,8 @@ Absent descriptors retain the neutral default. The same declaration works with
   browser context; later segments with the same go on where it left off.
 - **Actions:** `goto` (a path from `/`, or `@name` from the seed's pages; it stays on the
   stack's origin, and the driver takes no origin but one on this PC: F144), `click` and `hover` (a text, or
-  `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
+  `true` with a `selector`), `fill` (`@password` types the segment person's own password, which
+  the driver writes nowhere), `select` (an option of a `<select>`, by its text), `press`,
   `wait`, and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
   `clicking`, each such button that shows meanwhile is clicked, as a tool's **Approve**), and
   `attach` (files beside the walk file, set on a file input by `selector`; read from the walk's

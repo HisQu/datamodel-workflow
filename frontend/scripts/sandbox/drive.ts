@@ -24,7 +24,8 @@
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"mark": "words", "nth"?}, or {"mark": true, "selector": "css", "nth"?}: selects the words (or the
 //    element's first line of text) by dragging the mouse over them, as a reader marks a passage
-//   {"fill": "value", "label" | "selector", "nth"?}
+//   {"fill": "value", "label" | "selector", "nth"?}: "@password" types the segment person's own password, which no
+//    line, dump, verdict or error shows (ownPassword.ts)
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 //   {"attach": "file" or ["file", ...], "label" | "selector", "nth"?, "optional"?: false}: sets
 //    a file input's files (a hidden one too), named beside the walk file; `just sandbox walk`
@@ -53,6 +54,7 @@ import { chromium, type Browser, type Locator, type Page } from "playwright-core
 import { addressIn, originOrExit } from "../disposableTarget.mjs";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "../networkChange.mjs";
 import { panelBounds } from "./crop.ts";
+import { OWN_PASSWORD, typedValue, withoutPassword } from "./ownPassword.ts";
 import { rowProblems, rowSpans, type RowSelectors } from "./rowLayout.ts";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
@@ -365,6 +367,8 @@ function segments(walk: unknown): Segment[] {
     if (person === "") throw new Error(`${where}: "as" names a person the seed made`);
     const actions = fields["actions"];
     if (!Array.isArray(actions)) throw new Error(`${where}: "actions" is a list`);
+    const ownPassword = actions.some((entry: unknown) => fieldsOf(entry, where)["fill"] === OWN_PASSWORD);
+    if (person === undefined && ownPassword) throw new Error(`${where}: "${OWN_PASSWORD}" needs a person ("as")`);
     return {
       person,
       locale: optionalText(fields, "locale") ?? DEFAULT_LOCALE,
@@ -590,7 +594,13 @@ async function shoot(
   await page.setViewportSize({ width: segment.width, height: segment.height });
 }
 
-async function run(page: Page, origin: string, named: Map<string, string>, todo: Step): Promise<void> {
+async function run(
+  page: Page,
+  origin: string,
+  named: Map<string, string>,
+  todo: Step,
+  password: string | undefined,
+): Promise<void> {
   switch (todo.kind) {
     case "goto": {
       const address = todo.path.startsWith("@") ? named.get(todo.path.slice(1)) : todo.path;
@@ -625,9 +635,15 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
     case "mark":
       await mark(page, todo.aim);
       return;
-    case "fill":
-      await located(page, todo.field).fill(todo.value);
+    case "fill": {
+      const value = typedValue(todo.value, password);
+      try {
+        await located(page, todo.field).fill(value);
+      } catch (error) {
+        throw todo.value === OWN_PASSWORD ? withoutPassword(error, value) : error;
+      }
       return;
+    }
     case "select":
       await located(page, todo.field).selectOption({ label: todo.option });
       return;
@@ -842,7 +858,7 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
     let completed = 0;
     try {
       for (const planned of segment.actions) {
-        await run(page, prepared.origin, prepared.named, planned.step);
+        await run(page, prepared.origin, prepared.named, planned.step, account?.password);
         if (planned.pause > 0) await page.waitForTimeout(planned.pause);
         steady(page);
         if (planned.dump) await controls(page);
