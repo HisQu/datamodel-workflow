@@ -3,7 +3,8 @@
 narrower one, `item_terms.version_class`) and its lineage in the core type model. The web app
 renders the viewer it is named. Pure.
 
-DMW's rows alone decide: a project's own rows (role `viewers`) are a later slice.
+DMW's rows alone decide, provisionally (PRV-172): a project's own rows (role `viewers`) are a
+later slice.
 """
 
 from __future__ import annotations
