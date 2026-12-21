@@ -201,9 +201,11 @@ class LibraryUpdates:
                     and (record.client_key or "").startswith(_KEY_PREFIX)
                     and record.change_set_id != keeping
                 ):
-                    await self._system_changes.withdraw(
+                    withdrawn = await self._system_changes.withdraw(
                         record.change_set_id, actor=actor, reason=reason
                     )
+                    if not withdrawn:  # a person committed to it: theirs to decide
+                        continue
                     _logger.info(
                         "A DMW library offer was withdrawn as superseded",
                         extra=log_fields(

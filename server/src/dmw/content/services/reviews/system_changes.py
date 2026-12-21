@@ -4,7 +4,7 @@ A's composition gives the installation (`SystemMergeStanding`). The merge rules 
 to anyone, and one they refuse raises and stays open with its findings, for its curators.
 Where the project's rules withhold the standing (MA-C1), or a person has committed to it, it
 stays open for them too. One a later release replaces, the installation withdraws as a
-curator scraps a change set.
+curator scraps a change set, unless a person committed to it meanwhile.
 
 Its callers: the move to the DMW process ontology 1.0.0 (V21) and the DMW library's updates
 (ADR-0037 D2 and D3 as amended on 2 Nov). Without the standing, the project's
@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.reviews.rules import no_author
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -87,17 +88,27 @@ class SystemChanges:
         )
         return True
 
-    async def withdraw(self, change_set_id: ChangeSetId, *, actor: UserId, reason: str) -> None:
+    async def withdraw(self, change_set_id: ChangeSetId, *, actor: UserId, reason: str) -> bool:
         """Scrap the installation's own system change at its head, as a curator would, with
-        `reason`: the decision is recorded and the review requests on it settle."""
+        `reason`: the decision is recorded and the review requests on it settle. `False`,
+        leaving it open, where a person committed to it: the head is read before its authors,
+        so a commit after that read moves the head and the scrap is refused as stale."""
         record, collection = await self._project_change_sets.project_change_set(change_set_id)
         head = await self._project_change_sets.displayed_head(record, collection)
-        await self._reviews.decide(
-            change_set_id,
-            kind=ReviewDecisionKind.SCRAP,
-            reviewed_head=head,
-            covered_items=frozenset(),
-            comment=reason,
-            actor=actor,
-            second_reviewer_required=no_author,  # a scrap counts no coverage
-        )
+        if await self._project_change_sets.authors(change_set_id) != {actor}:
+            return False
+        try:
+            await self._reviews.decide(
+                change_set_id,
+                kind=ReviewDecisionKind.SCRAP,
+                reviewed_head=head,
+                covered_items=frozenset(),
+                comment=reason,
+                actor=actor,
+                second_reviewer_required=no_author,  # a scrap counts no coverage
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.REVIEW_DECISION_STALE:
+                raise
+            return False
+        return True
