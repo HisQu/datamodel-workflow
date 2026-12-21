@@ -27,6 +27,7 @@ from dmw.accounts.domain.member_changes import (
 )
 from dmw.accounts.domain.permission_sets import (
     FIXED_PROJECT_ADMINISTRATOR_GRANTS,
+    PROJECT_GROUP_GRANTS,
     PROJECT_PERMISSIONS,
     Grant,
     Permission,
@@ -58,7 +59,8 @@ class ListedGroup:
     effective: GrantSet
     """What the group gives in this scope."""
     fixed: GrantSet
-    """What can't be switched off here (a project's Administrators)."""
+    """What can't be switched off here: a project's Administrators' set, View on any other
+    project group (PRV-173)."""
     members: frozenset[UserId]
     """The people put into it themselves; none for Everyone, which is every account."""
     people: frozenset[UserId]
@@ -251,6 +253,8 @@ def _listed(  # noqa: PLR0913 - the group, its scope, who asks and what the rout
         effective=effective,
         fixed=FIXED_PROJECT_ADMINISTRATOR_GRANTS
         if system is SystemGroup.PROJECT_ADMINISTRATORS
+        else PROJECT_GROUP_GRANTS
+        if group.project_id is not None
         else frozenset(),
         members=members,
         people=people,

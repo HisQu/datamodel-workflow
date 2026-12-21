@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from dmw.accounts.domain.groups import with_enclosing_groups, with_inner_groups
 from dmw.accounts.domain.permission_sets import (
+    PROJECT_GROUP_GRANTS,
     SystemGroup,
     granted_here,
     installation_grants,
@@ -102,6 +103,9 @@ class PermissionState:
     item_curations: Mapping[tuple[ProjectId, UserId], frozenset[CurationScope]] = field(
         default_factory=dict
     )
+    project_groups_view: bool = True
+    """Whether a project's groups give View there (PRV-173); false only for history before
+    the installation first ran with it."""
 
     def system_group(
         self, system: SystemGroup, project_id: ProjectId | None = None
@@ -151,13 +155,15 @@ class PermissionState:
         )
 
     def grants_in(self, group_id: GroupId, project_id: ProjectId) -> GrantSet:
-        """What the group gives in the project: a project group in its own project, an
-        installation group where it is included; otherwise nothing."""
+        """What the group gives in the project: a project group in its own project, View
+        always (PRV-173); an installation group where it is included, as included; otherwise
+        nothing."""
         group = self.groups.get(group_id)
         if group is None:
             return frozenset()
         if group.project_id == project_id:
-            return project_grants(self.own_grants(group_id))
+            implied = PROJECT_GROUP_GRANTS if self.project_groups_view else frozenset()
+            return project_grants(self.own_grants(group_id)) | implied
         inclusion = self.inclusions.get((project_id, group_id))
         if group.project_id is None and inclusion is not None:
             return project_grants(granted_here(self.own_grants(group_id), inclusion.overrides))

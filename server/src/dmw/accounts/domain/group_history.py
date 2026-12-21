@@ -9,6 +9,7 @@ account, so it is given apart. Nothing here reads a database or a clock.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.accounts.domain.groups import Group, GroupName
@@ -39,9 +40,11 @@ def group_permissions_at(
     at: datetime,
     *,
     everyone: GroupId | None,
+    project_groups_view: bool,
 ) -> ProjectPermissions:
     """`events`: the project's and the installation's own, in any order. `everyone`: the
-    Everyone group, whose members are every account."""
+    Everyone group, whose members are every account. `project_groups_view`: whether the
+    installation ran with PRV-173 at `at`."""
     state = PermissionState(groups={}, permissions={}, members={}, inclusions={}, orders={})
     curations: dict[CuratorAssignmentId, HeldCuration] = {}
     for event in sorted(events, key=lambda event: event.id.value):
@@ -58,6 +61,7 @@ def group_permissions_at(
                 )
             elif event.change is PermissionChange.CURATION_REVOKED:
                 curations.pop(event.curation.assignment_id, None)
+    state = replace(state, project_groups_view=project_groups_view)
     people = {person for members in state.members.values() for person in members}
     held = {
         person: frozenset(
