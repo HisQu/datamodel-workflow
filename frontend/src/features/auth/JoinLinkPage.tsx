@@ -12,7 +12,7 @@ import {
   type JoinLinkPreview,
 } from "../../api/joinLinksApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { toUiError, type UiError } from "../../errors/uiError";
+import { lockMinutesOf, toUiError, type UiError } from "../../errors/uiError";
 import { HeldPermissions, systemGroupName } from "../access";
 import { useSession } from "../../session/sessionContext";
 import { sessionAllowsAppAccess } from "../../session/sessionMachine";
@@ -77,21 +77,13 @@ async function openLink(secret: string, onBusy: (busy: boolean) => void, signal:
     preview = await retryWhileBusy(() => previewJoinLink(secret, signal), onBusy, signal);
   } catch (caught) {
     const error = toUiError(caught);
-    const lockedForMinutes = lockOf(error);
+    const lockedForMinutes = lockMinutesOf(error);
     if (lockedForMinutes !== null) return { lockedForMinutes };
     if (error.kind === "problem" && error.problem.code === "resource_not_found") return { notWorking: "doesNotWork" };
     throw caught;
   }
   if (preview.offer !== null) return { offer: preview.offer };
   return { notWorking: preview.state === "active" ? "doesNotWork" : preview.state };
-}
-
-/** The server's lock on this address after too many secrets that matched nothing (sign-in's
- * backoff): how many whole minutes it holds, or `null` for any other failure. */
-function lockOf(error: UiError): number | null {
-  if (error.kind !== "problem" || error.problem.code !== "rate_limited") return null;
-  const seconds = error.problem.details["retry_after_seconds"];
-  return typeof seconds === "number" && seconds > 0 ? Math.ceil(seconds / 60) : 1;
 }
 
 function JoinLink({ secret }: { secret: string }) {
@@ -134,7 +126,7 @@ function refusalText(t: TFunction, refusal: Refusal): string {
 
 /** A refused join's reason, `alreadyIn` for a person in the group already, or `null` for a failure the page does not word itself. */
 function joinRefusalOf(error: UiError): Refusal | "alreadyIn" | null {
-  const lockedForMinutes = lockOf(error);
+  const lockedForMinutes = lockMinutesOf(error);
   if (lockedForMinutes !== null) return { lockedForMinutes };
   if (error.kind !== "problem") return null;
   const { code, details } = error.problem;
