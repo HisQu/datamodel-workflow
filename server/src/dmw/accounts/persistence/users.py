@@ -29,6 +29,7 @@ from dmw.accounts.domain.users import (
     UserCredentials,
 )
 from dmw.accounts.domain.values import DisplayName, EmailAddress
+from dmw.accounts.persistence.credential_generations import at_generation, next_generation
 from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.persistence.preference_documents import (
     PreferencesDocument,
@@ -160,25 +161,12 @@ def _may_join_projects() -> Document:
     return {"state": AccountState.ACTIVE.value, "invited": {"$ne": True}, **_persons()}
 
 
-def _at_generation(generation: int) -> Document:
-    """The filter for an account still at credential `generation`. Records written before
-    generations existed have none: they are at the initial one."""
-    if generation == INITIAL_CREDENTIAL_GENERATION:
-        return {"credential_generation": {"$in": [INITIAL_CREDENTIAL_GENERATION, None]}}
-    return {"credential_generation": generation}
-
-
 def _in_guide_state(state: ConnectorSetupGuideState) -> Document:
     """The filter for a user whose guide is in `state`. Records written before the guide
     existed have none: they have not met it."""
     if state is ConnectorSetupGuideState.NOT_INTRODUCED:
         return {"connector_setup_guide.state": {"$in": [state.value, None]}}
     return {"connector_setup_guide.state": state.value}
-
-
-def _next_generation() -> Document:
-    """The update that starts the next credential generation."""
-    return {"$inc": {"credential_generation": 1}}
 
 
 class UserRepository:
@@ -326,9 +314,9 @@ class UserRepository:
         update: Document = {"$set": values}
         if password_hash is not None:
             values.update({"password_hash": password_hash.encoded, "invited": False})
-            update.update(_next_generation())
+            update.update(next_generation())
         document = await self._collection.find_one_and_update(
-            {"_id": user.id.value, "state": user.state.value, **_at_generation(generation)},
+            {"_id": user.id.value, "state": user.state.value, **at_generation(generation)},
             update,
         )
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
@@ -359,7 +347,7 @@ class UserRepository:
                 "state": AccountState.PENDING_VERIFICATION.value,
                 "email_verified": {"$ne": True},
             },
-            {"$set": values, **_next_generation()},
+            {"$set": values, **next_generation()},
         )
         return None if document is None else _user_from(_UserDocument.from_document(document))
 

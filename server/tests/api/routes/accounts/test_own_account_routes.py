@@ -123,25 +123,30 @@ def test_neither_an_agents_token_nor_a_companion_apps_token_renames_the_person(
     person it acts for. Neither credential is a session of that person."""
     with _open_client(tmp_path, COMPANION_APP) as client:
         administrator, member = _signed_in_member(client)
-        current = client.get("/api/accounts/sessions/current", headers=_bearer(member))
-        resources = client.app_state["application_resources"]
-        assert isinstance(resources, ApplicationResources)
-        assert client.portal is not None
-        agent = client.portal.call(
-            partial(
-                resources.accounts.scoped_tokens.issue,
-                user_id=UserId.parse(current.json()["user"]["id"]),
-                project_id=ProjectId.generate(),
-                scope=TokenScope(
-                    kind=THREAD_AGENT_SESSION_SCOPE,
-                    attributes={"thread_id": str(ThreadId.generate())},
-                ),
-                lifetime=timedelta(hours=1),
-            )
-        )
+        agent = agent_token(client, member)
 
-        for token in (agent.token.value, GATEWAY_TOKEN):
+        for token in (agent, GATEWAY_TOKEN):
             refused = client.put(PATH, headers=_bearer(token), json={"display_name": "Chosen"})
             assert refused.status_code == 401, refused.text
             assert refused.json()["code"] == "authentication_required"
         assert _names(client, administrator)[MEMBER_EMAIL] == "Bo Member"
+
+
+def agent_token(client: TestClient, member: str) -> str:
+    """A real scoped token of a Run's agent session, for the person of bearer `member`."""
+    current = client.get("/api/accounts/sessions/current", headers=_bearer(member))
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    issued = client.portal.call(
+        partial(
+            resources.accounts.scoped_tokens.issue,
+            user_id=UserId.parse(current.json()["user"]["id"]),
+            project_id=ProjectId.generate(),
+            scope=TokenScope(
+                kind=THREAD_AGENT_SESSION_SCOPE, attributes={"thread_id": str(ThreadId.generate())}
+            ),
+            lifetime=timedelta(hours=1),
+        )
+    )
+    return issued.token.value
