@@ -79,16 +79,14 @@ async def list_ontology_terms(
 async def list_item_terms(reference: str, caller: Caller) -> ItemTermsBody:
     version_reference = VersionRef.parse(reference)
     await caller.require_readable_item(version_reference)
-    items = caller.content.project_content
-    if not (await items.open_item(version_reference)).kind.is_rdf_graph:
+    record = await caller.content.project_content.collection_of_item(version_reference.item_id)
+    read = await caller.content.ontology.item_terms(record.collection_id, version_reference)
+    if read is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "Only an ontology module or a shapes graph declares terms.",
             details={"resource_kind": "item_terms", "reference": reference},
         )
-    read = await caller.content.ontology.item_terms(
-        version_reference, await items.item_file(version_reference)
-    )
     return ItemTermsBody.of(read)
 
 
