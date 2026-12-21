@@ -11,7 +11,9 @@
 // A segment's person ("as": a name in the seed's accounts; none runs signed out), locale (default
 // de-DE), window (width default 1280, height 1000) and theme (an app theme such as "dark", as the
 // app keeps it in the browser; default the app's own) pick its browser context: the first segment
-// with a combination opens it and signs in, later ones go on where it left off. A person the seed
+// with a combination opens it and signs in, later ones go on where it left off. "start": "signed
+// out" beside "as" opens it without signing in, so the walk signs in on the page; such a context
+// is never one an API sign-in touched, nor the other way round. A person the seed
 // didn't make is refused before the browser starts. The walk stops at the first action that
 // fails, with failed-<segment>.png and
 // the page's controls. A shot name used twice in a walk is refused before anything starts.
@@ -24,7 +26,9 @@
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"mark": "words", "nth"?}, or {"mark": true, "selector": "css", "nth"?}: selects the words (or the
 //    element's first line of text) by dragging the mouse over them, as a reader marks a passage
-//   {"fill": "value", "label" | "selector", "nth"?}
+//   {"fill": "value", "label" | "selector", "nth"?}: in a segment with "as", "@email" types the person's
+//    email and "@password" their password, only into an <input type="password"> (else the action fails, naming
+//    the field, and types nothing); no line, dump, verdict or error shows a password of the seed's accounts
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 //   {"attach": "file" or ["file", ...], "label" | "selector", "nth"?, "optional"?: false}: sets
 //    a file input's files (a hidden one too), named beside the walk file; `just sandbox walk`
