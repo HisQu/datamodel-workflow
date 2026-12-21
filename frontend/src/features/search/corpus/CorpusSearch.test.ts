@@ -142,6 +142,80 @@ it("shows a host's picks as ticks and names each tick's new state", async () => 
   expect(host.querySelectorAll('li input[type="checkbox"]')).toHaveLength(2);
 });
 
+// Spec: IM-DOCUMENTS, 16 Nov ("the navigation keeps its proportions while a search runs"), with the orchestrator's
+// contract of 21 Dec ("while the shared search reloads, the page keeps its place and nothing stale can be acted on").
+type Answer = Awaited<ReturnType<typeof searchCorpora>>;
+const answerOf = (hits: CorpusSearchHit[], more: Partial<Answer> = {}): Answer => ({
+  corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false,
+  total: hits.length, nextOffset: null, index: "ready", hits, ...more,
+});
+/** An answer that comes only when the test says so. */
+function held() {
+  let answer: (found: Answer) => void = () => undefined;
+  const promise = new Promise<Answer>((resolve) => { answer = resolve; });
+  return { promise, answer: (found: Answer) => act(async () => { answer(found); await Promise.resolve(); }) };
+}
+const documentHit = (index: number) => ({ ...keyHit(`Letter ${index}`, `doc-${index}`), byKey: false });
+const inert = (element: Element | undefined) => element?.closest("[inert]") != null;
+const searching = () => host.textContent.includes("Searching…");
+
+it("keeps the last answer's rows in place but out of reach while another search loads", async () => {
+  const next = held();
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf([documentHit(1)])).mockReturnValueOnce(next.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  expect([rowLinks().length, inert(rowLinks()[0]), searching()]).toEqual([1, false, false]);
+  await type("letters");
+  expect([rowLinks().length, inert(rowLinks()[0]), searching()]).toEqual([1, true, true]);
+  await next.answer(answerOf([documentHit(2)]));
+  expect([rowLinks().length, inert(rowLinks()[0]), searching()]).toEqual([1, false, false]);
+  expect(rowLinks()[0]?.getAttribute("href")).toContain("doc-2");
+});
+
+// "Show more" asks the same search: its rows stay live, each once, and the next page loads where the button was
+// (review of 21 Dec, finding 2: the first page was listed twice while the next one loaded).
+it("keeps the rows live and listed once while the next page loads", async () => {
+  const second = held();
+  const first = Array.from({ length: 20 }, (_, index) => documentHit(index));
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf(first, { total: 21, nextOffset: 20 }))
+    .mockReturnValueOnce(second.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  const more = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Show more");
+  await act(async () => { more()?.click(); await Promise.resolve(); });
+  const hrefs = () => new Set(rowLinks().map((link) => link.getAttribute("href")));
+  expect([rowLinks().length, hrefs().size, inert(rowLinks()[0]), searching()]).toEqual([20, 20, false, true]);
+  expect(more()).toBeUndefined();
+  await second.answer(answerOf([documentHit(20)], { total: 21 }));
+  expect([rowLinks().length, hrefs().size, searching()]).toEqual([21, 21, false]);
+});
+
+// A failed or refused search keeps nothing, so the answer before it never comes back (review, finding 4).
+it("shows no older answer after a refused search", async () => {
+  const third = held();
+  const refusal = problem("invalid_value", { field: "query", search_feature: "fuzzy", search_engine: "sqlite_fts5" });
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf([documentHit(1)]))
+    .mockRejectedValueOnce(new UiErrorException(refusal)).mockReturnValueOnce(third.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  await type("letter~1");
+  expect(rowLinks()).toHaveLength(0);
+  await type("letters");
+  expect([rowLinks().length, searching()]).toEqual([0, true]);
+});
+
+// The same search asked again while its index is prepared (SG-8) is not another search: its rows stay live.
+it("keeps the rows live while the search asks again for an index being prepared", async () => {
+  const again = held();
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf([documentHit(1)], { index: "preparing" }))
+    .mockReturnValueOnce(again.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+  expect(vi.mocked(searchCorpora)).toHaveBeenCalledTimes(2);
+  expect([rowLinks().length, inert(rowLinks()[0])]).toEqual([1, false]);
+});
+
 // Spec: F140 (Johannes, 2 Nov: "it should NOT open the head only"; "always open in new tab when you
 // click on the result and as full document"; the split icon's behaviour "should be the default"): a
 // plain click opens the whole document beside, as a new tab there, so the results stay in view. A hit
