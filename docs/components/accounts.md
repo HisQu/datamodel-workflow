@@ -146,6 +146,7 @@ tag `accounts`.
 | `registration.status` · `register` | → mode, and whether mail is delivered · email, password, name, mail language → nothing (202) | `self_registration_closed`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
 | `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
 | `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session ends | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
+| `own_account.change_display_name` · `change_password` | principal, name → user · the signed-in session, current and new password, client address → nothing; every other session ends and every connector is revoked, this session stays (#338, PRV-174) | `invalid_value` · `invalid_value`, `invalid_credentials` (counted as a failed login), `rate_limited` | no |
 | `users.list_pending` · `approve` · `reject` | administrator, user → user (approval mails its owner) | `permission_denied`, `illegal_state_transition` | no |
 | `permission_history.history` · `permissions_at` | principal, project (, time) → events · each person's grants, Everyone's and the item curators then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
@@ -308,7 +309,7 @@ stateDiagram-v2
   state "Session" as S {
     [*] --> active
     active --> ended: log_out
-    active --> revoked: revoke (user disabled)
+    active --> revoked: revoke (user disabled, password reset or change)
     active --> expired: expire (observed)
   }
   state "Account" as U {
@@ -449,18 +450,25 @@ example's signature as a test vector.
 
 - **Q-29** Curation scope rules: additive scopes; administrators are not implicit curators;
   do scopes need "outputs of Workflow X"?
-- Own-password change is not built. Without mail (`sender = none`), a forgotten password
-  needs an administrator, who can only disable the account. Proposal: an
-  administrator-issued reset link, shown once as invitation tokens are.
+- **As built (#338, built provisionally, awaiting acceptance, PRV-174):** a person changes
+  their own password on the Account page with the current one, which is checked and counted
+  as a login is. The new one is one conditional write at the credential generation the check
+  read, and starts the next one, so earlier email links prove nothing. Then every other
+  session ends and every connector is revoked, as after a reset (L-2), in the reset's
+  order; the session that changed it stays.
+- Without mail (`sender = none`), a forgotten password needs an administrator, who can only
+  disable the account. Proposal: an administrator-issued reset link, shown once as
+  invitation tokens are.
 - **As built (security review M-2, 2026-10-20):** login backs off in the app.
   `LoginThrottle` (`accounts/services/login_throttle.py`) counts failed logins per
   normalised email and per client address (`server.trusted_proxy_addresses`, M-1). After
   the free failures each failure locks its key for twice as long as the one before, up to
   the maximum. While either key is locked, `POST /accounts/sessions` answers
   `rate_limited` (429) with `retry_after_seconds` before any password is checked. A
-  success clears its email's count, not its address's. Counts live in memory, like the
-  mail throttle; at most 10,000 keys, the oldest dropped first. The web container's
-  `limit_req` stays a second layer. Tests: `tests/accounts/test_login_throttle.py`,
+  success clears its email's count, not its address's. Changing one's own password counts
+  its current password with the logins (`SessionService.confirm_password`). Counts live in
+  memory, like the mail throttle; at most 10,000 keys, the oldest dropped first. The web
+  container's `limit_req` stays a second layer. Tests: `tests/accounts/test_login_throttle.py`,
   `test_sessions.py`.
 - Registrations that never verify stay `pending_verification`; an administrator rejects
   them. A clean-up after some days may follow.

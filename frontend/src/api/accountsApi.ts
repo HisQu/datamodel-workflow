@@ -145,6 +145,13 @@ export async function renameOwnAccount(displayName: string): Promise<SignedInAcc
   });
 }
 
+/** Change one's own password with the current one; the server ends every other session and
+ * revokes every PC's connector, and keeps this session (#338, PRV-174). */
+export async function changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+  const body = { current_password: currentPassword, new_password: newPassword } satisfies ApiSchema<"PasswordChange">;
+  return requestWithoutContent({ method: "PUT", path: "/accounts/users/me/password", body: jsonBody(body) });
+}
+
 /** The session of this browser, or `null` when it has none (or it has ended). */
 /**
  * The session the browser holds, or null. With `handedOn`, the session a browser entry handed this page on to: the check

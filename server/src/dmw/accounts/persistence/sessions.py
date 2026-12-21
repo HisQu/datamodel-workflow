@@ -128,3 +128,16 @@ class SessionRepository:
             },
             {"$set": {"stored_state": target.value, "finished_at": now}},
         )
+
+    async def finish_others_of_user(
+        self, user_id: UserId, *, keep: SessionId, target: SessionState, now: datetime
+    ) -> int:
+        return await self._collection.update_many(
+            {
+                "_id": {"$ne": keep.value},
+                "user_id": user_id.value,
+                "stored_state": SessionState.ACTIVE.value,
+                "expires_at": {"$gt": now},
+            },
+            {"$set": {"stored_state": target.value, "finished_at": now}},
+        )

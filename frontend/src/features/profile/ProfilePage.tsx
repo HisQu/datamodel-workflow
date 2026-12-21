@@ -12,6 +12,7 @@ import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
 import DisplayNameEdit from "./DisplayNameEdit";
+import PasswordChange from "./PasswordChange";
 import ExternalConnections from "./connections/ExternalConnections";
 
 /** `/profile`: the account and its outside connections. Personal preferences are a profile page of their own (F79). */
@@ -74,6 +75,9 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
           <DisplayNameEdit account={account} />
         </DefinitionListItem>
         <DefinitionListItem term={t("profile.email")}>{account.email}</DefinitionListItem>
+        <DefinitionListItem term={t("newAccount.password")}>
+          <PasswordChange />
+        </DefinitionListItem>
         <DefinitionListItem term={t("profile.accountRole")}>
           <Chip className="font-medium">{t(`profile.accountRoles.${account.accountRole}`)}</Chip>
         </DefinitionListItem>

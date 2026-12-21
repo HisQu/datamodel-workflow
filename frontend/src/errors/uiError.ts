@@ -48,6 +48,14 @@ export function toUiError(caught: unknown): UiError {
 }
 
 /** Whether the server answered with problem details of this code. */
+/** The server's lock after too many failed attempts (sign-in's backoff, `rate_limited`): how many whole
+ * minutes it holds, or `null` for any other failure. */
+export function lockMinutesOf(error: UiError): number | null {
+  if (error.kind !== "problem" || error.problem.code !== "rate_limited") return null;
+  const seconds = error.problem.details["retry_after_seconds"];
+  return typeof seconds === "number" && seconds > 0 ? Math.ceil(seconds / 60) : 1;
+}
+
 export function isProblemWithCode(error: UiError, code: string): boolean {
   return error.kind === "problem" && error.problem.code === code;
 }
