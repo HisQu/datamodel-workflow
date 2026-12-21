@@ -1,0 +1,83 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
+import { readArray, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import type { DataTypeRef } from "./workflowsApi";
+
+/**
+ * How a value of one type is entered, chosen and shown, as module B decides it (ADR-0032 D8):
+ * its own view, else its nearest ancestor's, else its base's. The web app renders the named
+ * view and decides none of this; a view never widens what an input accepts.
+ */
+export type EditView = ApiSchema<"EditView">;
+export type PickView = ApiSchema<"PickView">;
+export type InspectView = ApiSchema<"InspectView">;
+export type PresentationVia = ApiSchema<"PresentationVia">;
+
+export interface ResolvedView<View extends string> {
+  readonly view: View;
+  /** The class the view was built for. */
+  readonly target: string;
+  readonly via: PresentationVia;
+  /** The ancestors with a view that tied, where the base's view or a preference settled it. */
+  readonly tied: readonly string[];
+}
+
+export interface TypePresentation {
+  readonly type: string;
+  readonly edit: ResolvedView<EditView> | null;
+  readonly pick: ResolvedView<PickView> | null;
+  readonly inspect: ResolvedView<InspectView> | null;
+}
+
+const EDIT_VIEWS = enumMembers<EditView>({ checkbox: true, integer: true, number: true, text: true });
+export const PICK_VIEWS = enumMembers<PickView>({ library: true, llm_route: true, result: true });
+const INSPECT_VIEWS = enumMembers<InspectView>({ thread_binding: true, item: true });
+const VIA = enumMembers<PresentationVia>({ own: true, ancestor: true, base: true });
+
+export function readResolvedView<View extends string>(
+  value: unknown,
+  views: readonly View[],
+): ResolvedView<View> | null {
+  if (value === null || value === undefined) return null;
+  const resolved = readObject(value, "resolved view");
+  return {
+    view: readOneOf(resolved, "view", views),
+    target: readString(resolved, "target"),
+    via: readOneOf(resolved, "via", VIA),
+    tied: readArray(resolved["tied"], "tied classes", (iri) => readString({ iri }, "iri")),
+  };
+}
+
+export function readTypePresentation(value: unknown): TypePresentation {
+  const presentation = readObject(value, "type presentation");
+  return {
+    type: readString(presentation, "type"),
+    edit: readResolvedView(presentation["edit"], EDIT_VIEWS),
+    pick: readResolvedView(presentation["pick"], PICK_VIEWS),
+    inspect: readResolvedView(presentation["inspect"], INSPECT_VIEWS),
+  };
+}
+
+/** What module B said of `type`; `null` from an answer that names it not. */
+export function presentationOf(type: DataTypeRef, presentations: readonly TypePresentation[]): TypePresentation | null {
+  return presentations.find((presentation) => presentation.type === type.type) ?? null;
+}
+
+/** The field each single-valued accepted type is entered in. */
+export function editViewsOf(
+  accepts: readonly DataTypeRef[],
+  presentations: readonly TypePresentation[],
+): ReadonlySet<EditView> {
+  return new Set(
+    accepts.filter((type) => !type.many).flatMap((type) => presentationOf(type, presentations)?.edit?.view ?? []),
+  );
+}
+
+/** The picker each single-valued accepted type is chosen with. */
+export function pickViewsOf(
+  accepts: readonly DataTypeRef[],
+  presentations: readonly TypePresentation[],
+): ReadonlySet<PickView> {
+  return new Set(
+    accepts.filter((type) => !type.many).flatMap((type) => presentationOf(type, presentations)?.pick?.view ?? []),
+  );
+}

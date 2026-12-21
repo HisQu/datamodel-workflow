@@ -1777,13 +1777,13 @@
             "type": "array"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "step_key": {
             "description": "The step the value goes to.",
@@ -7876,6 +7876,38 @@
         "title": "EditMemoryBody",
         "type": "object"
       },
+      "EditView": {
+        "enum": ["checkbox", "integer", "number", "text"],
+        "title": "EditView",
+        "type": "string"
+      },
+      "EditViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/EditView",
+            "description": "The field a value is entered in."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "EditViewBody",
+        "type": "object"
+      },
       "EmailLinkConfirmationBody": {
         "additionalProperties": false,
         "properties": {
@@ -11054,6 +11086,38 @@
         "title": "InputSource",
         "type": "object"
       },
+      "InspectView": {
+        "enum": ["thread_binding", "item"],
+        "title": "InspectView",
+        "type": "string"
+      },
+      "InspectViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/InspectView",
+            "description": "How a card shows what fills the input."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "InspectViewBody",
+        "type": "object"
+      },
       "InstallationSettingName": {
         "enum": [
           "members_create_projects",
@@ -13006,21 +13070,6 @@
         "title": "LineageBody",
         "type": "object"
       },
-      "LineageClassBody": {
-        "additionalProperties": false,
-        "properties": {
-          "extends": {
-            "description": "Every class it extends, itself left out.",
-            "items": {"type": "string"},
-            "title": "Extends",
-            "type": "array"
-          },
-          "iri": {"title": "Iri", "type": "string"}
-        },
-        "required": ["iri", "extends"],
-        "title": "LineageClassBody",
-        "type": "object"
-      },
       "ListedGroupBody": {
         "additionalProperties": false,
         "properties": {
@@ -13187,13 +13236,20 @@
             "title": "Requirements",
             "type": "array"
           },
+          "route_pick": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PickViewBody"},
+              {"type": "null"}
+            ],
+            "description": "How the route is chosen (ADR-0032 D8); `null` where no picker shows it."
+          },
           "route_type": {
             "description": "What it runs with: the range of `dmwp:runsWith`.",
             "title": "Route Type",
             "type": "string"
           }
         },
-        "required": ["route_type", "requirements"],
+        "required": ["route_type", "requirements", "route_pick"],
         "title": "LlmRequirementsBody",
         "type": "object"
       },
@@ -15620,6 +15676,38 @@
         "title": "PersonalSkill",
         "type": "object"
       },
+      "PickView": {
+        "enum": ["library", "llm_route", "result"],
+        "title": "PickView",
+        "type": "string"
+      },
+      "PickViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/PickView",
+            "description": "The control a value is chosen with."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "PickViewBody",
+        "type": "object"
+      },
       "PictureMediaType": {
         "enum": ["image/png", "image/jpeg", "image/webp"],
         "title": "PictureMediaType",
@@ -15886,13 +15974,13 @@
             "type": "array"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_annotation_set": {
             "default": false,
@@ -16085,13 +16173,13 @@
             "type": "string"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_annotation_set": {
             "default": false,
@@ -16217,6 +16305,11 @@
         "required": ["user_id", "unit_key", "since"],
         "title": "PresentPersonBody",
         "type": "object"
+      },
+      "PresentationVia": {
+        "enum": ["own", "ancestor", "base"],
+        "title": "PresentationVia",
+        "type": "string"
       },
       "PreviewedInvitationBody": {
         "additionalProperties": false,
@@ -27445,27 +27538,32 @@
         "title": "TurnUsage",
         "type": "object"
       },
-      "TypeLineageBody": {
+      "TypePresentationBody": {
         "additionalProperties": false,
+        "description": "How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B\ndecides by the type's lineage in the pinned closure; `null` where no view applies.",
         "properties": {
-          "base": {
+          "edit": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/EditViewBody"},
               {"type": "null"}
-            ],
-            "description": "Its most specific base type; `null` when it has none or two.",
-            "title": "Base"
+            ]
           },
-          "classes": {
-            "description": "The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.",
-            "items": {"$ref": "#/components/schemas/LineageClassBody"},
-            "title": "Classes",
-            "type": "array"
+          "inspect": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InspectViewBody"},
+              {"type": "null"}
+            ]
+          },
+          "pick": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PickViewBody"},
+              {"type": "null"}
+            ]
           },
           "type": {"title": "Type", "type": "string"}
         },
-        "required": ["type", "base", "classes"],
-        "title": "TypeLineageBody",
+        "required": ["type", "edit", "pick", "inspect"],
+        "title": "TypePresentationBody",
         "type": "object"
       },
       "TypeRef": {

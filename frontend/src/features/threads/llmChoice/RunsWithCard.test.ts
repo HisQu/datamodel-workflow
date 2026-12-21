@@ -13,6 +13,7 @@ import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
 import { StartStepRoute } from "./StartRoutes";
 import { StartRoutesContext } from "./startRoutesContext";
 import type { StepPlan } from "../../../api/content/stepPlans";
+import { LLM_ROUTE_PICK } from "../../../api/content/presentationFixtures";
 
 /**
  * W-07 (DR-C-02): "Runs on" says where; "Runs with" says with what, in one component. The
@@ -93,7 +94,7 @@ it("says the Thread's default once, with Choose while none is chosen, and writes
   expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } }) as unknown, {});
 });
 
-const plan = (own: boolean) => ({ stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] }, runsWith: { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" }, own } }) as unknown as ThreadStepPlan;
+const plan = (own: boolean) => ({ stepKey: "annotate", llmRequirements: { requirements: [], routePick: LLM_ROUTE_PICK }, runsWith: { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" }, own } }) as unknown as ThreadStepPlan;
 
 it("says nothing on a step that runs with the Thread's default; its host may give it its own", async () => {
   await render(createElement(RunsWithCard, { plan: plan(false) }));
@@ -172,7 +173,7 @@ it("judges a saved Thread's LLM on the PC that offers it", async () => {
   expect(container.textContent).not.toContain("Choose another");
 });
 
-const startStep = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
+const startStep = { stepKey: "annotate", llmRequirements: { requirements: [], routePick: LLM_ROUTE_PICK } } as unknown as StepPlan;
 
 // Spec: R2-01 (SOT-06a) with CP-11: a step's own LLM picked while listed stays chosen once its ready agent lists no LLMs, since the server still runs it.
 it("keeps a start step's own LLM its agent no longer lists, as the server answers it", async () => {

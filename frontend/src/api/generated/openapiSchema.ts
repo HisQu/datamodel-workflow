@@ -7046,13 +7046,13 @@ export interface components {
             item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -10897,6 +10897,28 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * EditView
+         * @enum {string}
+         */
+        EditView: "checkbox" | "integer" | "number" | "text";
+        /** EditViewBody */
+        EditViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The field a value is entered in. */
+            view: components["schemas"]["EditView"];
+        };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
             /**
@@ -12813,6 +12835,28 @@ export interface components {
             source: "input";
         };
         /**
+         * InspectView
+         * @enum {string}
+         */
+        InspectView: "thread_binding" | "item";
+        /** InspectViewBody */
+        InspectViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description How a card shows what fills the input. */
+            view: components["schemas"]["InspectView"];
+        };
+        /**
          * InstallationSettingName
          * @enum {string}
          */
@@ -14070,16 +14114,6 @@ export interface components {
             /** Pending */
             pending?: components["schemas"]["PendingProposalBody"][];
         };
-        /** LineageClassBody */
-        LineageClassBody: {
-            /**
-             * Extends
-             * @description Every class it extends, itself left out.
-             */
-            extends: string[];
-            /** Iri */
-            iri: string;
-        };
         /** ListedGroupBody */
         ListedGroupBody: {
             /**
@@ -14193,6 +14227,8 @@ export interface components {
              * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
              */
             requirements: components["schemas"]["CapabilityRequirement"][];
+            /** @description How the route is chosen (ADR-0032 D8); `null` where no picker shows it. */
+            route_pick: components["schemas"]["PickViewBody"] | null;
             /**
              * Route Type
              * @description What it runs with: the range of `dmwp:runsWith`.
@@ -15757,6 +15793,28 @@ export interface components {
             sha256: string;
         };
         /**
+         * PickView
+         * @enum {string}
+         */
+        PickView: "library" | "llm_route" | "result";
+        /** PickViewBody */
+        PickViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The control a value is chosen with. */
+            view: components["schemas"]["PickView"];
+        };
+        /**
          * PictureMediaType
          * @enum {string}
          */
@@ -15902,13 +15960,13 @@ export interface components {
             item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -16033,13 +16091,13 @@ export interface components {
             destination: string;
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -16116,6 +16174,11 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /**
+         * PresentationVia
+         * @enum {string}
+         */
+        PresentationVia: "own" | "ancestor" | "base";
         /**
          * PreviewedInvitationBody
          * @description A pending invitation as its link's holder sees it before accepting: what they get once
@@ -22944,18 +23007,15 @@ export interface components {
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
         };
-        /** TypeLineageBody */
-        TypeLineageBody: {
-            /**
-             * Base
-             * @description Its most specific base type; `null` when it has none or two.
-             */
-            base: string | null;
-            /**
-             * Classes
-             * @description The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.
-             */
-            classes: components["schemas"]["LineageClassBody"][];
+        /**
+         * TypePresentationBody
+         * @description How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B
+         *     decides by the type's lineage in the pinned closure; `null` where no view applies.
+         */
+        TypePresentationBody: {
+            edit: components["schemas"]["EditViewBody"] | null;
+            inspect: components["schemas"]["InspectViewBody"] | null;
+            pick: components["schemas"]["PickViewBody"] | null;
             /** Type */
             type: string;
         };

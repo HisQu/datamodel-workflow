@@ -291,6 +291,14 @@ also = ["server/src/dmw/kernel/dmw-terms.ttl", "schema/process-vocabulary.schema
 kept_by = "check-one-owner process-vocabulary; check-process-model; generated processVocabulary.ts"
 
 [[concerns]]
+id = "types.presentation"
+group = "Types and contracts"
+concern = "Which view shows a value of a type: the field it is entered in, the control it is chosen with, how its card shows it (ADR-0032 D8)"
+owner = "server/src/dmw/content/process/datatypes/presentations.py"
+also = ["frontend/src/api/content/typePresentations.ts"]
+kept_by = "test_presentations.py states the rule; the web app renders the view it is named and keeps none of the rule"
+
+[[concerns]]
 id = "types.readable-json"
 group = "Types and contracts"
 concern = "The JSON forms DMW writes (the only json.dumps)"
@@ -941,6 +949,6 @@ to_merge = [
 "frontend/scripts/screen-wording-baseline.json" = 31
 "frontend/scripts/ui-boundary-baseline.json" = 3
 "frontend/scripts/visible-ids-baseline.json" = 0
-"frontend/layers.json" = 378
+"frontend/layers.json" = 374
 "connector/layers.json" = 1
 "frontend/shared-components.json" = 209

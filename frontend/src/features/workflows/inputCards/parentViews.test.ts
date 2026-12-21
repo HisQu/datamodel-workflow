@@ -5,44 +5,28 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { decodeWorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import { literalType } from "../../../api/content/processTerms";
 import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
-import type { TypeLineage } from "../../../api/content/typeLineage";
+import { served } from "../../../api/content/presentationFixtures";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import { processVocabulary } from "../../../api/generated/processVocabulary";
 import i18n from "../../../i18n";
 import ValueEditor from "../../threads/stepPlans/ValueEditor";
-import { plannedCardFacts } from "../inputCards/inputCardFacts";
+import { plannedCardFacts } from "./inputCardFacts";
 
 /**
  * A project's subtype shown with its parent's view (ADR-0032 D8): the card says which view and
  * that only the subtype fits; a scalar subtype is entered in its base's field; and the editor
- * keeps what it does not edit. Fictional types only.
+ * keeps what it does not edit. Module B chooses the view (`test_presentations.py`); these state
+ * what the web app makes of its answer. Fictional types only.
  */
 
 const P = processVocabulary.namespace;
 const EX = "https://example.org/fictional/reports#";
-const INTEGER = literalType("integer");
-const DECIMAL = literalType("decimal");
 const ref = (type: string): DataTypeRef => ({ type, many: false, segmentType: null, holds: [] });
 
-const ANNUAL_REPORT: TypeLineage = {
-  type: `${EX}AnnualReport`,
-  base: `${P}Document`,
-  classes: [
-    { iri: `${EX}AnnualReport`, extends: [`${P}Document`, `${P}CorpusEntry`, `${P}Data`] },
-    { iri: `${P}Document`, extends: [`${P}CorpusEntry`, `${P}Data`] },
-    { iri: `${P}CorpusEntry`, extends: [`${P}Data`] },
-    { iri: `${P}Data`, extends: [] },
-  ],
-};
-const FISCAL_YEAR: TypeLineage = {
-  type: `${EX}FiscalYear`,
-  base: INTEGER,
-  classes: [
-    { iri: `${EX}FiscalYear`, extends: [INTEGER, DECIMAL] },
-    { iri: INTEGER, extends: [DECIMAL] },
-    { iri: DECIMAL, extends: [] },
-  ],
-};
+// As module B serves them: an annual report shows with its base's Document view, a fiscal year
+// is entered in its base's whole-number field.
+const ANNUAL_REPORT = served(`${EX}AnnualReport`, { inspect: "thread_binding", target: `${P}Document`, via: "base" });
+const FISCAL_YEAR = served(`${EX}FiscalYear`, { edit: "integer", target: literalType("integer"), via: "base" });
 
 function planned(changes: Partial<PlannedInput>): PlannedInput {
   return {
@@ -59,7 +43,7 @@ function planned(changes: Partial<PlannedInput>): PlannedInput {
     takesValue: false,
     takesItem: false,
     takesAnnotationSet: false,
-    lineages: [ANNUAL_REPORT],
+    presentations: [ANNUAL_REPORT],
     itemKinds: [],
     asksPerson: false,
     asksEntry: false,
@@ -94,7 +78,14 @@ describe("parent-type views (ADR-0032 D8)", () => {
   });
 
   it("says nothing more where a core type has its own view", () => {
-    const facts = plannedCardFacts(planned({ accepts: [ref(`${P}Document`)], lineages: [] }), null, i18n.t.bind(i18n));
+    const facts = plannedCardFacts(
+      planned({
+        accepts: [ref(`${P}Document`)],
+        presentations: [served(`${P}Document`, { inspect: "thread_binding" })],
+      }),
+      null,
+      i18n.t.bind(i18n),
+    );
     expect(facts.shownAs).toBeNull();
   });
 
@@ -104,7 +95,7 @@ describe("parent-type views (ADR-0032 D8)", () => {
         createElement(ValueEditor, {
           label: "Year",
           accepts: [ref(`${EX}FiscalYear`)],
-          lineages: [FISCAL_YEAR],
+          presentations: [FISCAL_YEAR],
           value: 2025,
           onChange: () => undefined,
         }),

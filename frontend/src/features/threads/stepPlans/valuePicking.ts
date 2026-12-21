@@ -1,5 +1,5 @@
 import type { PlannedInput } from "../../../api/content/stepPlans";
-import { pickViewsOf } from "../../workflows/presentation/resolvePresentation";
+import { pickViewsOf } from "../../../api/content/typePresentations";
 import type { AnnotationSetSource } from "./AnnotationSetPicker";
 
 /** Where a value field picks: items in a project's library, recorded results in a project, annotation sets for a Run. */
@@ -16,7 +16,7 @@ export interface PickedIn {
 export function picksItsValue(input: PlannedInput, pickedIn: PickedIn): boolean {
   return (
     (input.takesItem && pickedIn.items !== undefined) ||
-    (pickViewsOf(input.accepts, input.lineages).has("result") && pickedIn.results !== undefined) ||
+    (pickViewsOf(input.accepts, input.presentations).has("result") && pickedIn.results !== undefined) ||
     (input.takesAnnotationSet && pickedIn.annotationSets !== undefined)
   );
 }

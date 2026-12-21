@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
-import type { TypeLineage } from "../../../api/content/typeLineage";
+import type { TypePresentation } from "../../../api/content/typePresentations";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import { spaced, typesHint } from "../../workflows";
 import TextArea from "../../../ui/forms/TextArea";
@@ -14,8 +14,8 @@ interface ValueEditorProps {
   label: string;
   /** The input's data types: they pick the control (`valueControlOf`). */
   accepts: readonly DataTypeRef[];
-  /** Each accepted type's lineage from module B: a project's subtype of `xsd:integer` takes the whole-number field. */
-  lineages?: readonly TypeLineage[];
+  /** How module B enters each accepted type: a project's subtype of `xsd:integer` takes the whole-number field. */
+  presentations?: readonly TypePresentation[];
   /** What its tool parameter declares: the values to pick from, or a number's bounds (#230). */
   domain?: ValueDomain;
   value: unknown;
@@ -36,7 +36,7 @@ interface ValueEditorProps {
 export default function ValueEditor({
   label,
   accepts,
-  lineages = [],
+  presentations = [],
   domain = OPEN_DOMAIN,
   value,
   disabled = false,
@@ -45,7 +45,7 @@ export default function ValueEditor({
   const { t } = useTranslation();
   // Text a number field can't take stays in view, with why, while the value forwarded is `null` (review P2-01).
   const [unread, setUnread] = useState<string | null>(null);
-  const control = valueControlOf(accepts, lineages, domain);
+  const control = valueControlOf(accepts, presentations, domain);
   const hint = typesHint(accepts, t) ?? undefined;
   if (control === "none") return <p className="app-text-muted text-xs">{t("threads.current.inputs.notTyped")}</p>;
   if (control === "checkbox") {

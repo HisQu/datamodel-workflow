@@ -7,8 +7,7 @@ import { sourceItemKind } from "../model/graphSources";
 import type { SourceGraphNode } from "../model/workflowGraph";
 import type { ItemFacts, ItemOrigin } from "./itemFacts";
 import { itemTypeText, typesHint, typesText } from "./typeWords";
-import { lineageOf } from "../../../api/content/typeLineage";
-import { resolvePresentation } from "../presentation/resolvePresentation";
+import { presentationOf } from "../../../api/content/typePresentations";
 
 /**
  * One input card's facts (F61, F56), built here once for both places that show inputs: the
@@ -73,14 +72,14 @@ export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t:
   };
 }
 
-/** Which ancestor's view shows the input's first type, where it has none of its own. */
+/** Which ancestor's view shows the input's first type, where it has none of its own, as module B says (ADR-0032 D8). */
 function shownAsText(input: PlannedInput, t: TFunction): string | null {
   const [first] = input.accepts;
   if (first === undefined) return null;
-  const operation = input.takesValue && !input.takesItem ? "edit" : "inspect";
-  const resolved = resolvePresentation(lineageOf(first, input.lineages), operation);
-  if (resolved === null || resolved.via === "own") return null;
-  const view = typesText([{ ...first, type: resolved.presentation.target, many: false }], t);
+  const presentation = presentationOf(first, input.presentations);
+  const resolved = input.takesValue && !input.takesItem ? presentation?.edit : presentation?.inspect;
+  if (resolved === undefined || resolved === null || resolved.via === "own") return null;
+  const view = typesText([{ ...first, type: resolved.target, many: false }], t);
   return t("workflows.inputCard.shownAs", { view, type: typesText([{ ...first, many: false }], t) });
 }
 
