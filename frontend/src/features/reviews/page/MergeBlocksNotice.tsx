@@ -15,7 +15,11 @@ import { withItemNames } from "../checks/checkFindings";
 import ContradictingItems from "./ContradictingItems";
 import DocumentViewTerms from "./DocumentViewTerms";
 import { commitItemEdits } from "../../../api/content/changeSetsApi";
-import { allows } from "../state/decisionRules";
+import { allows, offeredActions, type DecisionAction } from "../state/decisionRules";
+import { decisionComment } from "../state/mergeBlockReport";
+import CheckVersionButton from "../checks/CheckVersionButton";
+import { useSignedInUserId } from "../../../session/sessionContext";
+import { useStatementCorrection } from "../../chatReferences";
 
 /**
  * R-3: what blocks the merge, each reason with its fix, and baseline violations apart. What to do now, an unchecked
@@ -25,10 +29,13 @@ export default function MergeBlocksNotice({
   review,
   technical,
   onChanged,
+  onOpenDecision,
 }: {
   review: Review;
   technical: boolean;
   onChanged: () => void;
+  /** Opens the decision bar's form for an action, as its key does. */
+  onOpenDecision: (action: DecisionAction) => void;
 }) {
   const { t } = useTranslation();
   const blocks = review.mergeBlocks;
@@ -82,6 +89,7 @@ export default function MergeBlocksNotice({
               ) : null}
             </div>
           ) : null}
+          <BlockRemedies review={review} onOpenDecision={onOpenDecision} onChanged={onChanged} />
         </div>
       ) : null}
       {uncompared.length > 0 ? <p>{t("reviews.mergeBlocks.uncompared", { checks: uncompared.join(", ") })}</p> : null}
@@ -92,6 +100,54 @@ export default function MergeBlocksNotice({
         </details>
       ) : null}
     </StatusMessage>
+  );
+}
+
+/**
+ * #336: what moves the listed blocks on, as module B serves it for each (`remedies`), shown where the caller may take
+ * it: Send back opens the bar's form with the block report, "Check this version" checks the head again, and in a Run
+ * whose step offers a talk, Talk opens it with that report. None of them merges past a block (R-3).
+ */
+function BlockRemedies({
+  review,
+  onOpenDecision,
+  onChanged,
+}: {
+  review: Review;
+  onOpenDecision: (action: DecisionAction) => void;
+  onChanged: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const correction = useStatementCorrection();
+  const offered = offeredActions(review, useSignedInUserId());
+  const remedies = new Set(Object.values(review.mergeBlocks.remedies).flat());
+  const sendBack = remedies.has("request_changes");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {sendBack && offered.includes("request_changes") && allows(review, "request_changes") ? (
+        <AppButton
+          size="xs"
+          onClick={() => {
+            onOpenDecision("request_changes");
+          }}
+        >
+          {t("reviews.decisions.actions.request_changes")}
+        </AppButton>
+      ) : null}
+      {remedies.has("rerun_conflict_check") ? (
+        <CheckVersionButton review={review} onChanged={onChanged} quiet={true} />
+      ) : null}
+      {sendBack && correction !== null ? (
+        <AppButton
+          size="xs"
+          onClick={() => {
+            correction.correct(decisionComment("request_changes", review, "", t, i18n.language));
+          }}
+        >
+          {t("threads.talk.open")}
+        </AppButton>
+      ) : null}
+    </div>
   );
 }
 

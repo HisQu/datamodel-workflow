@@ -11,6 +11,7 @@ import {
 } from "../http/jsonDecoding";
 import { readRecordedProblem, type RecordedProblem } from "../threads/recordedProblem";
 import { readFindingItem, type FindingItem } from "./conflictCheckDecoders";
+import { REVIEW_ACTIONS, type ReviewActionName } from "./reviewActions";
 import { readStringList } from "./contentDecoders";
 
 /**
@@ -93,7 +94,17 @@ export interface MergeBlocks {
   readonly documentView: readonly DocumentViewBlock[];
   /** The update of the view that clears `documentView` in this change set; null where a person must revise the view (#283). */
   readonly documentViewUpdate: DocumentViewUpdate | null;
+  /** Module B's review actions that move each blocking group on (R-3); the review's `actions` say which the caller may take. */
+  readonly remedies: Readonly<Partial<Record<BlockGroup, readonly ReviewActionName[]>>>;
 }
+export type BlockGroup = ApiSchema<"BlockGroup">;
+const BLOCK_GROUPS = enumMembers<BlockGroup>({
+  unchecked: true,
+  inconsistency: true,
+  shape_violations: true,
+  maintained_items: true,
+  document_view: true,
+});
 /** The bound document view's new version that drops the terms the change removes and names renamed ones anew (#283). */
 export interface DocumentViewUpdate {
   readonly itemId: string;
@@ -217,6 +228,17 @@ function readContradictingItem(value: unknown): ContradictingItem {
   };
 }
 
+function readRemedies(value: unknown): MergeBlocks["remedies"] {
+  if (value === undefined) return {};
+  const remedies = readObject(value, "merge block remedies");
+  return Object.fromEntries(
+    BLOCK_GROUPS.filter((group) => remedies[group] !== undefined).map((group) => [
+      group,
+      readArray(remedies[group], "remedies", (action) => readOneOf({ action }, "action", REVIEW_ACTIONS)),
+    ]),
+  );
+}
+
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
@@ -239,5 +261,6 @@ export function readMergeBlocks(value: unknown): MergeBlocks {
         ? []
         : readArray(blocks["document_view"], "document view blocks", readDocumentViewBlock),
     documentViewUpdate: readDocumentViewUpdate(blocks["document_view_update"]),
+    remedies: readRemedies(blocks["remedies"]),
   };
 }

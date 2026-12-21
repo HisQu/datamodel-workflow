@@ -197,6 +197,10 @@ def test_the_review_shows_what_the_view_would_lose_before_the_merge(client: Test
             "message": f"<{EX}Person> is no class of the data model.",
         }
     ]
+    # #336: the merge is not offered while only the view blocks it, and the block names its way on.
+    assert blocks["remedies"] == {"document_view": ["request_changes"]}
+    [merge] = [action for action in review.json()["actions"] if action["action"] == "merge"]
+    assert merge["refusal"] == "merge_blocked"
 
 
 def test_the_review_offers_the_view_update_that_clears_it_in_the_same_change(

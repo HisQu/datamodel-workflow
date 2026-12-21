@@ -15,11 +15,19 @@ beforeEach(async () => {
 });
 
 const onChanged = (): void => undefined;
+const onOpenDecision = (): void => undefined;
 
 // Spec: FR-MODEL-2 / CU-7: the page names checks, shapes, focus and message before deciding.
 it("lists introduced violations and keeps the base's violations collapsed and explicitly non-blocking", () => {
   const markup = renderToStaticMarkup(
-    withWorkspace(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: false, onChanged })),
+    withWorkspace(
+      createElement(MergeBlocksNotice, {
+        onOpenDecision,
+        review: fictionalBlockedReview(),
+        technical: false,
+        onChanged,
+      }),
+    ),
   );
   // P2: the decision bar owns this sentence; the notice retains the reasons and fixes.
   expect(markup).not.toContain("This version cannot be merged");
@@ -37,7 +45,14 @@ it("lists introduced violations and keeps the base's violations collapsed and ex
 // Spec: CU-3: full IRIs in the report follow the review's existing technical-details state.
 it("shows the full focus only in technical details", () => {
   const markup = renderToStaticMarkup(
-    withWorkspace(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: true, onChanged })),
+    withWorkspace(
+      createElement(MergeBlocksNotice, {
+        onOpenDecision,
+        review: fictionalBlockedReview(),
+        technical: true,
+        onChanged,
+      }),
+    ),
   );
   expect(markup).toContain(`<code class="break-all font-mono text-xs">&lt;${EX}Benefice&gt;</code>`);
 });
@@ -54,13 +69,15 @@ it("shows a non-blocking baseline alone, and no notice for a clean head", () => 
     },
   });
   const markup = renderToStaticMarkup(
-    withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })),
+    withWorkspace(createElement(MergeBlocksNotice, { onOpenDecision, review, technical: false, onChanged })),
   );
   expect(markup).not.toContain("This version cannot be merged");
   expect(markup).toContain("these do not block merging");
   expect(
     renderToStaticMarkup(
-      withWorkspace(createElement(MergeBlocksNotice, { review: fictionalReview(), technical: false, onChanged })),
+      withWorkspace(
+        createElement(MergeBlocksNotice, { onOpenDecision, review: fictionalReview(), technical: false, onChanged }),
+      ),
     ),
   ).toBe("");
 });
@@ -98,7 +115,7 @@ it("names each kept-up-to-date item the merge waits for, with its fix", () => {
           onOpenUnit: onChanged,
           onChanged,
         }),
-        createElement(MergeBlocksNotice, { review, technical: false, onChanged }),
+        createElement(MergeBlocksNotice, { onOpenDecision, review, technical: false, onChanged }),
       ),
     ),
   );
@@ -117,6 +134,7 @@ it("offers the action each kept-up-to-date item's fix names", () => {
     renderToStaticMarkup(
       withWorkspace(
         createElement(MergeBlocksNotice, {
+          onOpenDecision,
           technical: false,
           onChanged,
           review: fictionalReview({
@@ -158,6 +176,7 @@ it("shows the rebuild of the kept-up-to-date items, why it failed, and its Run",
           MemoryRouter,
           null,
           createElement(MergeBlocksNotice, {
+            onOpenDecision,
             technical: false,
             onChanged,
             review: fictionalReview({ mergeBlocks: { ...blocks, maintainedRebuild } }),
@@ -196,7 +215,7 @@ it("names checks that could not be compared with the base", () => {
     },
   });
   const markup = renderToStaticMarkup(
-    withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged })),
+    withWorkspace(createElement(MergeBlocksNotice, { onOpenDecision, review, technical: false, onChanged })),
   );
   expect(markup).toContain("Not compared with the base version");
   expect(markup).toContain("shapes@big");
@@ -211,7 +230,9 @@ it("leaves an unchecked version to the decision bar", () => {
     mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, unchecked: true },
   });
   expect(
-    renderToStaticMarkup(withWorkspace(createElement(MergeBlocksNotice, { review, technical: false, onChanged }))),
+    renderToStaticMarkup(
+      withWorkspace(createElement(MergeBlocksNotice, { onOpenDecision, review, technical: false, onChanged })),
+    ),
   ).toBe("");
 });
 
@@ -237,7 +258,11 @@ it("names each term the document view would lose, its field and its new name", (
   });
   const markup = renderToStaticMarkup(
     withWorkspace(
-      createElement(MemoryRouter, null, createElement(MergeBlocksNotice, { review, technical: false, onChanged })),
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(MergeBlocksNotice, { onOpenDecision, review, technical: false, onChanged }),
+      ),
     ),
   );
   expect(markup).toContain("The project&#x27;s document view names terms this version no longer has");

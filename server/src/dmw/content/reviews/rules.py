@@ -7,11 +7,14 @@ service gathers the inputs and enforces the outcomes; nothing here reads or writ
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from enum import StrEnum
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
 from dmw.content.project.check_requests import check_key
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.reviews.actions import ReviewActionName
 from dmw.content.reviews.model import (
     NO_MERGE_BLOCKS,
     ContradictingItem,
@@ -28,7 +31,7 @@ from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 
     from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.conflicts.model import ConflictCheckRun
@@ -375,3 +378,35 @@ def approvals_missing(
             },
         },
     )
+
+
+class BlockGroup(StrEnum):
+    """What blocks a merge, grouped by the way it is moved on (R-3, ADR-0044, DV-3)."""
+
+    UNCHECKED = "unchecked"
+    INCONSISTENCY = "inconsistency"
+    SHAPE_VIOLATIONS = "shape_violations"
+    MAINTAINED_ITEMS = "maintained_items"
+    DOCUMENT_VIEW = "document_view"
+
+
+_SEND_BACK, _CHECK = ReviewActionName.REQUEST_CHANGES, ReviewActionName.RERUN_CONFLICT_CHECK
+_REMEDIES: Final[Mapping[BlockGroup, tuple[ReviewActionName, ...]]] = MappingProxyType(
+    {
+        BlockGroup.UNCHECKED: (_CHECK,),
+        BlockGroup.INCONSISTENCY: (_SEND_BACK, _CHECK),
+        BlockGroup.SHAPE_VIOLATIONS: (_SEND_BACK, _CHECK),
+        BlockGroup.MAINTAINED_ITEMS: (_SEND_BACK,),
+        BlockGroup.DOCUMENT_VIEW: (_SEND_BACK,),
+    }
+)
+
+
+def block_remedies(
+    groups: Iterable[BlockGroup],
+) -> dict[BlockGroup, tuple[ReviewActionName, ...]]:
+    """The review actions that move each blocking group on, beside the fixes its own items
+    carry (a retirement, a rebuild, the view's update): the way back is the send-back, which
+    carries the report (R-3), and a head is checked again (#336). None merges or acknowledges
+    past a block; whether the caller may take one is that action's refusal."""
+    return {group: _REMEDIES[group] for group in groups}
