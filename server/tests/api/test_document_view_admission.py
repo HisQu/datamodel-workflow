@@ -152,7 +152,7 @@ def test_a_renamed_term_blocks_the_merge_until_the_view_is_repaired_in_the_same_
 
 def test_the_review_shows_what_the_view_would_lose_before_the_merge(client: TestClient) -> None:
     """The owner's 16 Dec case: an import removed a class the bound view named, and the merge
-    refused it only at the click."""
+    refused it only at the click. Real path: the routes over MongoDB."""
     project_id, administrator, administrator_id, _reader = _project_with_reader(client)
     let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
     module: dict[str, JsonValue] = {
