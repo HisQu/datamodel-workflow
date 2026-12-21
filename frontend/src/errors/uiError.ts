@@ -23,10 +23,16 @@ export type UiError =
   | { readonly kind: "appOutdated" }
   /** A link in the address bar that does not name anything the app can open. */
   | { readonly kind: "invalidAddress"; readonly address: string }
+  /** The session owner started no sign-in: one runs, or the tab holds a session (`signInRefusalIn`, #339). */
+  | ({ readonly kind: "signInRefused" } & SignInRefusal)
   /** A programming error or an exception nobody expected. Always logged. */
   | { readonly kind: "unexpected"; readonly cause: unknown };
 
 export type UnexpectedResponseReason = "notProblemDetails" | "invalidJson" | "contractViolation";
+
+/** Why no sign-in started; it names only the tab's own account. */
+export type SignInRefusal =
+  { readonly reason: "signInRunning" } | { readonly reason: "alreadySignedIn"; readonly email: string };
 
 /** Carries a `UiError` through `throw` and promise rejection. */
 export class UiErrorException extends Error {
@@ -77,6 +83,7 @@ export function reportUiError(error: UiError): void {
     case "requestTooLarge":
     case "appOutdated":
     case "invalidAddress":
+    case "signInRefused":
       return;
   }
 }

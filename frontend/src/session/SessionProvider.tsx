@@ -7,10 +7,16 @@ import {
   listenForEndedSession,
   rememberSession,
 } from "../api/http/sessionCredentials";
-import { reportUiError, toUiError } from "../errors/uiError";
+import { reportUiError, toUiError, UiErrorException } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
 import { runSignOutCleanups } from "./signOutCleanups";
-import { INITIAL_SESSION_STATE, transitionSession, type SessionEvent, type SessionState } from "./sessionMachine";
+import {
+  INITIAL_SESSION_STATE,
+  signInRefusalIn,
+  transitionSession,
+  type SessionEvent,
+  type SessionState,
+} from "./sessionMachine";
 import { mayReloadOutOfStep } from "./outOfStepReload";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
@@ -76,10 +82,23 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   // answer can't sign the new session out.
   const pendingSignOut = useRef<Promise<unknown>>(Promise.resolve());
 
+  /**
+   * Sends a sign-in only where the tab can adopt it (#339): the state is read and `signingIn` entered with no wait
+   * between, so a second call sees the first, and a tab that holds a session never takes another's cookie.
+   */
   const signIn = useCallback(
     async (credentials: accountsApi.SignInCredentials) => {
       await pendingSignOut.current;
-      const started = await accountsApi.startSession(credentials);
+      const refusal = signInRefusalIn(current.current);
+      if (refusal !== null) throw new UiErrorException({ kind: "signInRefused", ...refusal });
+      apply({ type: "signInStarted" });
+      let started: accountsApi.BrowserSession;
+      try {
+        started = await accountsApi.startSession(credentials);
+      } catch (caught) {
+        apply({ type: "signInFailed" });
+        throw caught;
+      }
       apply({ type: "signedIn", session: started });
     },
     [apply],
@@ -87,6 +106,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
   const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {
+    // Where the machine has no sign-out (no session held, or a sign-in running), nothing is sent: this throws first.
+    transitionSession(current.current, { type: "signedOut" });
     const ending = accountsApi.endCurrentSession();
     pendingSignOut.current = ending.catch(() => undefined);
     try {

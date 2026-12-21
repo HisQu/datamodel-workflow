@@ -587,6 +587,16 @@
     "message": "Prüfen Sie, ob der DMW-Server läuft und dieser Rechner online ist, und versuchen Sie es erneut.",
     "title": "Der Server antwortet nicht"
   },
+  "signInRefused": {
+    "alreadySignedIn": {
+      "message": "Dieser Tab ist als {{email}} angemeldet. Melden Sie sich zuerst ab, um sich mit einem anderen Konto anzumelden.",
+      "title": "Bereits angemeldet"
+    },
+    "signInRunning": {
+      "message": "In diesem Tab läuft bereits eine Anmeldung. Warten Sie, bis sie abgeschlossen ist.",
+      "title": "Anmeldung läuft"
+    }
+  },
   "technicalDetail": "Erklärung des Servers: {{detail}}",
   "unexpected": {
     "message": "Der Fehler wurde in der Browser-Konsole protokolliert. Laden Sie die Seite neu und melden Sie den Fehler, wenn er wieder auftritt.",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProblemDetails } from "../api/http/problemDetails";
+import i18n from "../i18n";
 import englishErrors from "../i18n/locales/en/errors.json";
 import { DESCRIBED_PROBLEM_CODES, describeUiError, UNDESCRIBED_PROBLEM_CODES } from "./errorDescriptions";
 
@@ -362,4 +363,16 @@ describe("the catalogue against the server's codes (ratchet, rule ratchet-baseli
     const described = new Set<string>(DESCRIBED_PROBLEM_CODES);
     expect(UNDESCRIBED_PROBLEM_CODES.filter((code) => described.has(code))).toEqual([]);
   });
+});
+
+// Spec: #339: a sign-in the session owner refused says why, naming only the tab's own account, in every language, and
+// offers no retry: signing in again cannot help.
+it.each(["en", "de"])("words a refused sign-in in %s, naming the tab's own account", (language) => {
+  const t = i18n.getFixedT(language);
+  const signedIn = describeUiError({ kind: "signInRefused", reason: "alreadySignedIn", email: "erika@example.org" });
+  expect(t(signedIn.messageKey, signedIn.messageValues)).toContain("erika@example.org");
+  const running = describeUiError({ kind: "signInRefused", reason: "signInRunning" });
+  expect([signedIn.retryable, running.retryable]).toEqual([false, false]);
+  for (const key of [signedIn.titleKey, signedIn.messageKey, running.titleKey, running.messageKey])
+    expect(i18n.exists(key, { lng: language })).toBe(true);
 });
