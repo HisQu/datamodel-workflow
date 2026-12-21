@@ -207,6 +207,7 @@
     "searching": "Searching…"
   },
   "shapesUnderTurtle": "This view lists the terms a graph declares; the shapes themselves are under Turtle.",
+  "shapesWithoutTerms": "This shapes graph declares no terms; its shapes are under Turtle.",
   "slice": {
     "close": "Show the whole data model",
     "editInReview": "Edit in the review",

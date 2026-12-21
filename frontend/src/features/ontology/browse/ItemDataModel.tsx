@@ -52,7 +52,7 @@ export default function ItemDataModel({ item }: { item: ItemVersion }) {
   const declared = ONTOLOGY_ENTITY_TYPES.find((type) => model.entitiesByType[type].length > 1);
   const note =
     item.kind === "shapes"
-      ? t("ontologyViewer.shapesUnderTurtle")
+      ? t(declared === undefined ? "ontologyViewer.shapesWithoutTerms" : "ontologyViewer.shapesUnderTurtle")
       : declared === undefined
         ? t("ontologyViewer.noTermsInGraph")
         : null;

@@ -94,27 +94,28 @@ const shown = async (version: ItemVersion) => {
   });
 };
 
-it("opens a shapes graph on the first kind of term it declares and says its shapes are under Turtle", async () => {
-  // Spec: the orchestrator, 21 Dec (S2 walk): a shapes graph declaring only node shapes and a few individuals opened on
-  // an empty Classes tree and said nothing of the shapes a person came to see.
+// Spec: the orchestrator, 21 Dec (S2 walk and review): the view opens on the first kind of term the graph declares, and
+// says where a graph's text is when its terms do not show it. Which text answers which case:
+const NOTES = [
+  { graph: "a module whose terms are all individuals", kind: "ontology_module", terms: ["Noon"], note: null },
+  { graph: "a shapes graph with terms", kind: "shapes", terms: ["Noon"], note: "ontologyViewer.shapesUnderTurtle" },
+  { graph: "a shapes graph without terms", kind: "shapes", terms: [], note: "ontologyViewer.shapesWithoutTerms" },
+  { graph: "a module without terms", kind: "ontology_module", terms: [], note: "ontologyViewer.noTermsInGraph" },
+] as const;
+
+it.each(NOTES)("opens $graph where it has terms, and says what it must", async ({ kind, terms, note }) => {
   vi.mocked(listItemTerms).mockResolvedValue({
     reference: REFERENCE,
-    terms: [{ ...card("Noon"), kind: "individual" }],
+    terms: terms.map((name) => ({ ...card(name), kind: "individual" })),
     namespaces: [],
   });
-  await shown({ ...item, kind: "shapes" });
+  await shown({ ...item, kind });
   await vi.waitFor(() => {
-    expect(container.textContent).toContain("Noon");
+    expect(container.textContent).not.toContain(i18n.t("ontologyViewer.loading"));
   });
-  expect(container.textContent).toContain(i18n.t("ontologyViewer.shapesUnderTurtle"));
-});
-
-it("says a graph that declares no terms does so", async () => {
-  vi.mocked(listItemTerms).mockResolvedValue({ reference: REFERENCE, terms: [], namespaces: [] });
-  await shown(item);
-  await vi.waitFor(() => {
-    expect(container.textContent).toContain(i18n.t("ontologyViewer.noTermsInGraph"));
-  });
+  for (const name of terms) expect(container.textContent).toContain(name);
+  const notes = NOTES.flatMap((each) => (each.note === null ? [] : [i18n.t(each.note)]));
+  expect(notes.filter((text) => container.textContent.includes(text))).toEqual(note === null ? [] : [i18n.t(note)]);
 });
 
 it("keeps the stored Turtle in reach when its terms cannot be read", async () => {

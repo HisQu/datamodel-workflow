@@ -210,6 +210,7 @@
     "searching": "Suche läuft …"
   },
   "shapesUnderTurtle": "Diese Ansicht listet die Begriffe, die ein Graph deklariert; die Shapes selbst stehen unter „Turtle (Rohtext)“.",
+  "shapesWithoutTerms": "Dieser Shapes-Graph deklariert keine Begriffe; seine Shapes stehen unter „Turtle (Rohtext)“.",
   "slice": {
     "close": "Ganzes Datenmodell zeigen",
     "editInReview": "Im Review bearbeiten",
