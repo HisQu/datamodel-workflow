@@ -294,3 +294,21 @@ it("does not send on a person who left while signing in", async () => {
   expect(router.state.location.pathname).toBe("/invitation");
   expect(router.state.location.hash).toBe("#token=second");
 });
+
+it("still reports a sign-in that fails after the person left", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const started = deferred<undefined>();
+  signIn.mockReturnValueOnce(started.promise.then(() => Promise.reject(new Error("fictional failure"))));
+  const router = await renderAt("/invitation#token=first");
+  await accept();
+  await act(async () => {
+    await router.navigate("/invitation#token=second");
+  });
+  await act(async () => {
+    started.settle(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(reported).toHaveBeenCalledWith("Unexpected error in the web app.", expect.any(Error));
+  reported.mockRestore();
+});

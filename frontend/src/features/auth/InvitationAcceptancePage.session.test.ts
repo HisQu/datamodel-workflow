@@ -36,11 +36,36 @@ const FOUND = {
 let container: HTMLDivElement;
 let router: ReturnType<typeof createMemoryRouter>;
 
+/** The first and the second link's invitees, in the order the page asks about them. */
+const INVITEES = [ACCOUNT.email, "iris@example.org"];
+const preview = (email: string) => ({
+  id: `fictional-invitation-${email}`,
+  email,
+  account_role: "member",
+  state: "pending",
+  expires_at: "2026-12-31T10:00:00Z",
+  invited_by_name: "Ada Fiktiv",
+  project_name: null,
+  group_names: [],
+  holding: null,
+  joins: [],
+  kind_words: {
+    core: "https://example.org/fictional-core#",
+    terms: [],
+    item_kinds: {},
+    step_kinds: {},
+    step_kind_axes: {},
+  },
+});
+
 withAuthFetch();
 beforeEach(() => {
-  server.pageAnswers.set("POST /api/accounts/invitations/preview", () => json({ state: "pending", preview: null }));
+  const [previewed, accepted] = [[...INVITEES], [...INVITEES]];
+  server.pageAnswers.set("POST /api/accounts/invitations/preview", () =>
+    json({ state: "pending", preview: preview(previewed.shift() ?? "") }),
+  );
   server.pageAnswers.set("POST /api/accounts/invitations/acceptance", () =>
-    json({ user: { email: ACCOUNT.email }, waits_for: null }, 201),
+    json({ user: { email: accepted.shift() ?? "" }, waits_for: null }, 201),
   );
 });
 

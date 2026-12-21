@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
 import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { isProblemWithCode, toUiError, type UiError } from "../../errors/uiError";
+import { isProblemWithCode, reportUiError, toUiError, type UiError } from "../../errors/uiError";
 import { HeldPermissions, systemGroupName } from "../access";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -169,7 +169,10 @@ function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccept
         try {
           await signIn({ email, password });
         } catch (caught) {
-          onAccepted({ email, waitsFor, signInError: toUiError(caught) });
+          // Reported here, as useSubmission reports what it catches: the page may be gone by now.
+          const signInError = toUiError(caught);
+          reportUiError(signInError);
+          onAccepted({ email, waitsFor, signInError });
           return;
         }
         if (left()) return;
