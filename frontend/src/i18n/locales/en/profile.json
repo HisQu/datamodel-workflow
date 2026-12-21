@@ -63,6 +63,7 @@
   },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your DMW Connector's permission profile, and when a Run asks you. See",
   "reasoningLevel": "Reasoning effort: {{agent}}",
+  "rename": "Rename",
   "signUpEmails": {
     "hint": "An email for each new sign-up, when this installation sends email.",
     "label": "Emails about sign-ups",

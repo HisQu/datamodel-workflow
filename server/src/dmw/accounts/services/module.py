@@ -42,6 +42,7 @@ from dmw.accounts.services.installation_settings import (
 from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.join_links import JoinLinkService
 from dmw.accounts.services.onboarding import AccountOnboarding
+from dmw.accounts.services.own_account import OwnAccountService
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_defaults_update import PermissionDefaultsUpdate
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
@@ -103,6 +104,8 @@ class AccountsModule:
     join_links: JoinLinkService
     """Shareable links into a project's group, which a signed-in account joins (#192.2)."""
     users: UserAdministrationService
+    own_account: OwnAccountService
+    """What a signed-in person changes in their own account (F82)."""
     seed_accounts: SeedAccountService
     v1_accounts: V1AccountsImport
     """Brings DMW v1's user accounts in, once (dmw.import_v1_accounts)."""
@@ -378,6 +381,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             reader=reader,
             starter=starter,
         ),
+        own_account=OwnAccountService(users=storage.users, own_accounts=storage.own_accounts),
         users=UserAdministrationService(
             onboarding=onboarding,
             users=storage.users,

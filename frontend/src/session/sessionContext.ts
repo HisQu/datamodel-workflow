@@ -11,6 +11,8 @@ export interface SessionContextValue {
   readonly signIn: (credentials: SignInCredentials) => Promise<void>;
   readonly signOut: () => Promise<void>;
   readonly retrySessionCheck: () => void;
+  /** The server's answer to renaming `userId`: the signed-in account shows the new name (#338). */
+  readonly accountRenamed: (userId: string, displayName: string) => void;
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null);

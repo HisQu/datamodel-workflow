@@ -134,6 +134,17 @@ export function startSession(credentials: SignInCredentials): Promise<BrowserSes
   });
 }
 
+/** Renames one's own account (F82); the name as the server keeps it (trimmed). */
+export async function renameOwnAccount(displayName: string): Promise<SignedInAccount> {
+  const body = { display_name: displayName } satisfies ApiSchema<"DisplayNameChange">;
+  return requestJson({
+    method: "PUT",
+    path: "/accounts/users/me/display-name",
+    body: jsonBody(body),
+    decodeResponse: (response) => decodeUser(readObject(response, "user")),
+  });
+}
+
 /** The session of this browser, or `null` when it has none (or it has ended). */
 /**
  * The session the browser holds, or null. With `handedOn`, the session a browser entry handed this page on to: the check

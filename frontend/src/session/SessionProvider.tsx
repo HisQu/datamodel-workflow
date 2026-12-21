@@ -148,9 +148,16 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     apply({ type: "retryRequested" });
   }, [apply]);
 
+  const accountRenamed = useCallback(
+    (userId: string, displayName: string) => {
+      apply({ type: "accountRenamed", userId, displayName });
+    },
+    [apply],
+  );
+
   const value = useMemo<SessionContextValue>(
-    () => ({ session, signIn, signOut, retrySessionCheck }),
-    [session, signIn, signOut, retrySessionCheck],
+    () => ({ session, signIn, signOut, retrySessionCheck, accountRenamed }),
+    [session, signIn, signOut, retrySessionCheck, accountRenamed],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

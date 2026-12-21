@@ -58,6 +58,7 @@ const EVENTS: Record<SessionEvent["type"], SessionEvent> = {
   signedIn: { type: "signedIn", session: OTHER_SESSION },
   signedOut: { type: "signedOut" },
   sessionEnded: { type: "sessionEnded" },
+  accountRenamed: { type: "accountRenamed", userId: SESSION.account.userId, displayName: "Erika Umbenannt" },
 };
 
 type Cell = SessionState | "keep" | "throws";
@@ -79,6 +80,7 @@ const TABLE: Record<SessionState["status"], Record<SessionEvent["type"], Cell>> 
     signedIn: "throws",
     signedOut: "throws",
     sessionEnded: "keep",
+    accountRenamed: "keep",
   },
   checkFailed: {
     sessionFound: "throws",
@@ -90,6 +92,7 @@ const TABLE: Record<SessionState["status"], Record<SessionEvent["type"], Cell>> 
     signedIn: "throws",
     signedOut: "throws",
     sessionEnded: "keep",
+    accountRenamed: "keep",
   },
   signedOut: {
     sessionFound: "throws",
@@ -101,6 +104,7 @@ const TABLE: Record<SessionState["status"], Record<SessionEvent["type"], Cell>> 
     signedIn: "throws",
     signedOut: "throws",
     sessionEnded: "keep",
+    accountRenamed: "keep",
   },
   signingIn: {
     // A superseded check's answer that came before the check was dropped.
@@ -113,6 +117,7 @@ const TABLE: Record<SessionState["status"], Record<SessionEvent["type"], Cell>> 
     signedIn: { status: "signedIn", session: OTHER_SESSION },
     signedOut: "throws",
     sessionEnded: "keep",
+    accountRenamed: "keep",
   },
   signedIn: {
     sessionFound: "keep",
@@ -124,6 +129,10 @@ const TABLE: Record<SessionState["status"], Record<SessionEvent["type"], Cell>> 
     signedIn: "throws",
     signedOut: SIGNED_OUT,
     sessionEnded: EXPIRED,
+    accountRenamed: {
+      status: "signedIn",
+      session: { ...SESSION, account: { ...SESSION.account, displayName: "Erika Umbenannt" } },
+    },
   },
   expired: {
     sessionFound: "throws",
@@ -135,6 +144,7 @@ const TABLE: Record<SessionState["status"], Record<SessionEvent["type"], Cell>> 
     signedIn: "throws",
     signedOut: SIGNED_OUT,
     sessionEnded: "keep",
+    accountRenamed: "keep",
   },
 };
 
@@ -189,6 +199,32 @@ describe("session state machine", () => {
   it("says why: a sign-in runs, or the tab is signed in as its own account", () => {
     expect(signInRefusalIn(STATES.signingIn)).toEqual({ reason: "signInRunning" });
     expect(signInRefusalIn(SIGNED_IN)).toEqual({ reason: "alreadySignedIn", email: "erika@example.org" });
+  });
+
+  // Spec: #338 (F82, "Name: edit in place"): a rename changes the signed-in account's name and nothing else; its answer
+  // may come late, so in every other state, or for another account signed in meanwhile, it changes nothing.
+  it("renames only the signed-in account, and only its name", () => {
+    const renamed = transitionSession(SIGNED_IN, {
+      type: "accountRenamed",
+      userId: SESSION.account.userId,
+      displayName: "Erika Umbenannt",
+    });
+    expect(renamed).toEqual({
+      status: "signedIn",
+      session: { ...SESSION, account: { ...SESSION.account, displayName: "Erika Umbenannt" } },
+    });
+    const otherAccount = { type: "accountRenamed", userId: "fictional-other-account", displayName: "X" } as const;
+    expect(transitionSession(SIGNED_IN, otherAccount)).toBe(SIGNED_IN);
+  });
+
+  it.each([
+    ["checking", INITIAL_SESSION_STATE],
+    ["signed out", { status: "signedOut" }],
+    ["expired", { status: "expired" }],
+    ["check failed", { status: "checkFailed", error: { kind: "serverUnreachable" } }],
+  ] as const)("ignores a rename's late answer while %s", (_case, state) => {
+    const event = { type: "accountRenamed", userId: SESSION.account.userId, displayName: "Erika Umbenannt" } as const;
+    expect(transitionSession(state, event)).toBe(state);
   });
 
   it("opens the app, sends a CSRF token and permits actions only when signed in", () => {

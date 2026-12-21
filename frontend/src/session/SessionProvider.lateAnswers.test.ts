@@ -87,8 +87,18 @@ it.each(
   },
 );
 
+// Spec: the check effect is keyed on the state (#339 review B1); it runs on every state change and returns at once
+// outside `checking`, so a rename (#338) or the session's end while signed in sends no check.
 it("starts no check when a signed-in session changes state", async () => {
   await checkAnswers(ERIKA);
+  act(() => {
+    tab.current.accountRenamed(ERIKA.account.userId, "Erika Umbenannt");
+  });
+  expect(tab.current.session).toMatchObject({
+    status: "signedIn",
+    session: { account: { displayName: "Erika Umbenannt" } },
+  });
+  expect(server.checks).toHaveLength(1);
   act(() => {
     reportEndedSession();
   });

@@ -39,7 +39,9 @@ export type SessionEvent =
   | { readonly type: "signInFailed" }
   | { readonly type: "signedIn"; readonly session: BrowserSession }
   | { readonly type: "signedOut" }
-  | { readonly type: "sessionEnded" };
+  | { readonly type: "sessionEnded" }
+  /** The server renamed the account `userId` (F82): its answer, which may come late. */
+  | { readonly type: "accountRenamed"; readonly userId: string; readonly displayName: string };
 
 export const INITIAL_SESSION_STATE: SessionState = { status: "checking" };
 
@@ -56,8 +58,22 @@ const keepState = <S extends SessionState>(state: S): S => state;
  */
 const startSignIn = (state: SignInResume): SessionState => ({ status: "signingIn", resume: state });
 
+/**
+ * A rename changes only the signed-in account's name. A late answer, after a sign-out or
+ * another account's sign-in, changes nothing (#338).
+ */
+const renamed = (
+  state: Extract<SessionState, { status: "signedIn" }>,
+  event: Extract<SessionEvent, { type: "accountRenamed" }>,
+): SessionState => {
+  const { account } = state.session;
+  if (account.userId !== event.userId) return state;
+  return { ...state, session: { ...state.session, account: { ...account, displayName: event.displayName } } };
+};
+
 const SESSION_TRANSITIONS: TransitionTable<SessionState, SessionEvent> = {
   checking: {
+    accountRenamed: keepState,
     sessionFound: (_state, event) => ({ status: "signedIn", session: event.session }),
     noSessionFound: () => ({ status: "signedOut" }),
     sessionCheckFailed: (_state, event) => ({ status: "checkFailed", error: event.error }),
@@ -65,15 +81,19 @@ const SESSION_TRANSITIONS: TransitionTable<SessionState, SessionEvent> = {
     sessionEnded: keepState,
   },
   checkFailed: {
+    accountRenamed: keepState,
     retryRequested: () => ({ status: "checking" }),
     signInStarted: startSignIn,
     sessionEnded: keepState,
   },
   signedOut: {
+    accountRenamed: keepState,
     signInStarted: startSignIn,
     sessionEnded: keepState,
   },
   signingIn: {
+    // A rename's late answer belongs to an account this tab no longer holds.
+    accountRenamed: keepState,
     signedIn: (_state, event) => ({ status: "signedIn", session: event.session }),
     // Back where it started; to the check as a new one, since the superseded check's answer was dropped.
     signInFailed: (state) => (state.resume.status === "checking" ? { status: "checking" } : state.resume),
@@ -84,6 +104,7 @@ const SESSION_TRANSITIONS: TransitionTable<SessionState, SessionEvent> = {
     sessionEnded: keepState,
   },
   signedIn: {
+    accountRenamed: renamed,
     signedOut: () => ({ status: "signedOut" }),
     sessionEnded: () => ({ status: "expired" }),
     // The session check's late answer, after a sign-in that completed first, changes nothing.
@@ -92,6 +113,7 @@ const SESSION_TRANSITIONS: TransitionTable<SessionState, SessionEvent> = {
     sessionCheckFailed: keepState,
   },
   expired: {
+    accountRenamed: keepState,
     signInStarted: startSignIn,
     signedOut: () => ({ status: "signedOut" }),
     sessionEnded: keepState,

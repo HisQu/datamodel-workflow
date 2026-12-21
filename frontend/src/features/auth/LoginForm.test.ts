@@ -55,6 +55,7 @@ function Page({ initial }: { initial: SessionState }) {
       return Promise.resolve();
     },
     retrySessionCheck: () => undefined,
+    accountRenamed: () => undefined,
   };
   return createElement(
     SessionContext.Provider,
