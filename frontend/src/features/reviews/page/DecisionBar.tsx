@@ -63,11 +63,18 @@ export default function DecisionBar({
   const checking = useCheckOnOpen(review, onChanged);
   const actions = offeredActions(review, useSignedInUserId());
   const [pending, setPending] = useState<DecisionAction | null>(null);
-  // A key asks for an action; open its form once per request (state adjusted while rendering).
+  // A key or a block's remedy asks for an action; open its form once per request (state adjusted while rendering),
+  // never over a decision being sent, whose form it would replace (#336).
   const [answered, setAnswered] = useState(requested);
   if (answered !== requested) {
     setAnswered(requested);
-    if (requested !== null && actions.includes(requested.action) && actionAvailable(requested.action, review, state)) {
+    const sending = submission.state.status === "submitting";
+    if (
+      requested !== null &&
+      !sending &&
+      actions.includes(requested.action) &&
+      actionAvailable(requested.action, review, state)
+    ) {
       setPending(requested.action);
     }
   }

@@ -1,6 +1,7 @@
 import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import type { MergeBlocks, Review, ShapeViolation } from "../../../api/content/reviewDecoders";
+import type { BlockGroup } from "../../../api/content/mergeBlockDecoders";
 import { rebuildOnMyPc, updateFromMain } from "../../../api/threads/maintainedRebuildsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -108,6 +109,9 @@ export default function MergeBlocksNotice({
  * it: Send back opens the bar's form with the block report, "Check this version" checks the head again, and in a Run
  * whose step offers a talk, Talk opens it with that report. None of them merges past a block (R-3).
  */
+/** The groups this notice lists; an unchecked head's check stays with the bar, which starts it (R-3). */
+const LISTED_GROUPS: readonly BlockGroup[] = ["inconsistency", "shape_violations", "maintained_items", "document_view"];
+
 function BlockRemedies({
   review,
   onOpenDecision,
@@ -120,8 +124,9 @@ function BlockRemedies({
   const { t, i18n } = useTranslation();
   const correction = useStatementCorrection();
   const offered = offeredActions(review, useSignedInUserId());
-  const remedies = new Set(Object.values(review.mergeBlocks.remedies).flat());
+  const remedies = new Set(LISTED_GROUPS.flatMap((group) => review.mergeBlocks.remedies[group] ?? []));
   const sendBack = remedies.has("request_changes");
+  const report = decisionComment("request_changes", review, "", t, i18n.language);
   return (
     <div className="flex flex-wrap items-center gap-2">
       {sendBack && offered.includes("request_changes") && allows(review, "request_changes") ? (
@@ -137,11 +142,11 @@ function BlockRemedies({
       {remedies.has("rerun_conflict_check") ? (
         <CheckVersionButton review={review} onChanged={onChanged} quiet={true} />
       ) : null}
-      {sendBack && correction !== null ? (
+      {sendBack && correction !== null && report !== "" ? (
         <AppButton
           size="xs"
           onClick={() => {
-            correction.correct(decisionComment("request_changes", review, "", t, i18n.language));
+            correction.correct(report);
           }}
         >
           {t("threads.talk.open")}
