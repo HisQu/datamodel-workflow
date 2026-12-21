@@ -223,23 +223,7 @@ export function listOntologyTerms(
 }
 
 /** The terms listing as module B serves it; `namespaces` is optional (b89), absent meaning none. */
-/** One graph's own terms at the exact item version read, read without a project (#287's data-model viewer). */
-export interface ItemTerms {
-  readonly reference: string;
-  readonly terms: readonly TermCard[];
-  readonly namespaces: readonly DeclaredNamespace[];
-}
-
-export function readItemTerms(body: unknown): ItemTerms {
-  const read = readObject(body, "item terms");
-  return {
-    reference: readString(read, "reference"),
-    terms: readArray(read["terms"], "terms", readTermCard),
-    namespaces: readArray(read["namespaces"], "namespaces", readDeclaredNamespace),
-  };
-}
-
-function readDeclaredNamespace(item: unknown): DeclaredNamespace {
+export function readDeclaredNamespace(item: unknown): DeclaredNamespace {
   const declared = readObject(item, "declared namespace");
   return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
 }

@@ -2,7 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { JsonContractError, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import type { DataTypeRef } from "./workflowsApi";
 import { requestJson } from "../http/httpClient";
-import { readItemTerms, type ItemTerms } from "./ontologyApi";
+import { readDeclaredNamespace, readTermCard, type DeclaredNamespace, type TermCard } from "./ontologyApi";
 import { itemPath } from "./processItemsApi";
 
 /**
@@ -107,6 +107,22 @@ export function getItemViewer(reference: string, signal?: AbortSignal): Promise<
     signal,
     decodeResponse: (body) => readOneOf(readObject(body, "item presentation"), "view", ITEM_VIEWERS),
   });
+}
+
+/** One graph's own terms at the exact item version read, read without a project (#287's data-model viewer). */
+export interface ItemTerms {
+  readonly reference: string;
+  readonly terms: readonly TermCard[];
+  readonly namespaces: readonly DeclaredNamespace[];
+}
+
+function readItemTerms(body: unknown): ItemTerms {
+  const read = readObject(body, "item terms");
+  return {
+    reference: readString(read, "reference"),
+    terms: readArray(read["terms"], "terms", readTermCard),
+    namespaces: readArray(read["namespaces"], "namespaces", readDeclaredNamespace),
+  };
 }
 
 /** The terms an exact ontology module or shapes graph declares on its own, as the Data model page lists them. */
