@@ -91,6 +91,11 @@ async def test_a_module_edited_in_dmw_is_renamed_and_stays_an_edit(
 ) -> None:
     upstream = GitUpstream(tmp_path / "upstream")
     project, module = await _pinned_project(content_module, upstream, name=VERSIONED)
+    pins = await content_module.term_alignments.upstream_pins(
+        await content_module.project_content.latest_version(project)
+    )
+    imported = pins.pin_of(str(module)) if pins is not None else None
+    assert imported is not None
     await merged(content_module, project, [ReplaceItem(module, _module(HEAD + CHAPTER, VERSIONED))])
 
     written = await _imported_beside(content_module, upstream, project)
@@ -102,4 +107,5 @@ async def test_a_module_edited_in_dmw_is_renamed_and_stays_an_edit(
     assert isinstance(stored, OntologyModuleContent)
     assert stored.name == "Fictional core"
     assert "Chapter" in stored.turtle, "the edit made in DMW is kept"
+    assert _pinned_hash(written, module) == imported.item_sha256, "its pin keeps the import's hash"
     assert (refused.value.details or {}).get("rule") == "local_edits", "and stays an edit"
