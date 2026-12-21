@@ -13,13 +13,13 @@ import { NEW_BATCH, type BatchForm } from "./batchForm";
  */
 
 const COMMIT = "c".repeat(40);
-const VITAE = {
-  corpusId: "vitae",
-  name: "Fictional vitae",
-  latestVersion: { collectionId: "vitae", commit: COMMIT },
+const LETTERS = {
+  corpusId: "letters",
+  name: "Fictional letters",
+  latestVersion: { collectionId: "letters", commit: COMMIT },
   segmentation: {},
   segmentTypes: [],
-  unitTypes: ["subentry"],
+  unitTypes: ["section"],
   writesShortKeys: false,
   segmentLabels: {},
 };
@@ -51,8 +51,8 @@ async function render(form: BatchForm, chosenKeys: readonly string[], pickedPart
         onChange: () => undefined,
         chosenKeys,
         pickedParts,
-        corpus: VITAE,
-        corpusVersion: `vitae@${COMMIT}`,
+        corpus: LETTERS,
+        corpusVersion: `letters@${COMMIT}`,
         vetted: null,
         disabled: false,
       }),
@@ -65,23 +65,23 @@ async function render(form: BatchForm, chosenKeys: readonly string[], pickedPart
 // still start a batch; the batch says, with the real count, that it runs the whole documents the picks lie in, or every
 // unit of them; whole documents picked need no such word.
 it("says a batch over picked parts runs their whole documents, or every unit of them, in both languages", async () => {
-  await render(NEW_BATCH, ["vita-a@v", "vita-b@v"], true);
+  await render(NEW_BATCH, ["letter-a@v", "letter-b@v"], true);
   expect(container.textContent).toContain(
     "This runs the 2 whole documents your picks lie in, not only the picked parts.",
   );
-  await render(NEW_BATCH, ["vita-a@v"], true);
+  await render(NEW_BATCH, ["letter-a@v"], true);
   expect(container.textContent).toContain("This runs the 1 whole document your picks lie in");
-  await render({ ...NEW_BATCH, unitType: "subentry" }, ["vita-a@v", "vita-b@v"], true);
+  await render({ ...NEW_BATCH, unitType: "section" }, ["letter-a@v", "letter-b@v"], true);
   expect(container.textContent).toMatch(
     /This runs every .+ of the 2 documents your picks lie in, not only the picked ones\./,
   );
   await act(async () => {
     await i18n.changeLanguage("de");
   });
-  await render(NEW_BATCH, ["vita-a@v", "vita-b@v"], true);
+  await render(NEW_BATCH, ["letter-a@v", "letter-b@v"], true);
   expect(container.textContent).toContain("Das läuft über die 2 ganzen Dokumente, in denen Ihre Auswahl liegt");
-  await render(NEW_BATCH, ["vita-a@v", "vita-b@v"], false);
+  await render(NEW_BATCH, ["letter-a@v", "letter-b@v"], false);
   expect(container.textContent).not.toContain("Ihre Auswahl");
-  await render({ ...NEW_BATCH, documents: "corpus" }, ["vita-a@v"], true);
+  await render({ ...NEW_BATCH, documents: "corpus" }, ["letter-a@v"], true);
   expect(container.textContent).not.toContain("Ihre Auswahl");
 });

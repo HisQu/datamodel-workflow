@@ -16,22 +16,23 @@ import { entryBindings } from "./entrySelection";
 
 /**
  * Choosing the entries one Run reads together (WA-11, FR-MODEL-9: "Experts select 1–N entries as one subject"), as a
- * researcher does who searches a register for one person: the regests that name them, in several vitae, ticked from one
- * search that stays as typed and filtered (PRV-176), each read with its vita's head (#104). Fictional data only.
+ * researcher does who searches a register for one person: the sections that name them, in several letters, ticked
+ * from one search that stays as typed and filtered (PRV-176), each read with its letter's head (#104). Fictional data
+ * only.
  */
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en", resolvedLanguage: "en" } }),
 }));
 const COMMIT = "c".repeat(40);
-/** A register whose vitae hold regests, each led by its vita's head: its units. */
-const VITAE = {
-  corpusId: "vitae",
-  name: "Fictional vitae",
-  latestVersion: { collectionId: "vitae", commit: COMMIT },
+/** A register whose letters hold sections, each led by its letter's head: its units. */
+const LETTERS = {
+  corpusId: "letters",
+  name: "Fictional letters",
+  latestVersion: { collectionId: "letters", commit: COMMIT },
   segmentation: {},
   segmentTypes: [],
-  unitTypes: ["subentry"],
+  unitTypes: ["section"],
   writesShortKeys: false,
   segmentLabels: {},
 };
@@ -45,24 +46,24 @@ vi.mock("../../../../api/content/searchApi", async (original) => ({
   readAttachedChoices: vi.fn(() => new Promise(() => undefined)),
 }));
 
-const vita = (documentId: string) => ({ documentId, version: "d".repeat(40) });
-/** One regest of a vita that names the fictional Ortwin Fabelmann, found as a unit hit with its head. */
-const regestHit = (documentId: string, ordinal: number): CorpusSearchHit => ({
-  corpusVersion: VITAE.latestVersion,
-  document: vita(documentId),
-  segmentPath: `subentry.${ordinal}`,
-  documentKey: `Vita ${documentId}`,
+const letter = (documentId: string) => ({ documentId, version: "d".repeat(40) });
+/** One section of a letter that names the fictional Ortwin Fabelmann, found as a unit hit with its head. */
+const sectionHit = (documentId: string, ordinal: number): CorpusSearchHit => ({
+  corpusVersion: LETTERS.latestVersion,
+  document: letter(documentId),
+  segmentPath: `section.${ordinal}`,
+  documentKey: `Letter ${documentId}`,
   shortKey: null,
-  snippet: { text: `Ortwin Fabelmann, regest ${ordinal}`, matches: [[0, 6]] },
-  unitPath: `subentry.${ordinal}`,
+  snippet: { text: `Ortwin Fabelmann, section ${ordinal}`, matches: [[0, 6]] },
+  unitPath: `section.${ordinal}`,
   context: { text: "Ortwin Fabelmann cler.", matches: [[0, 6]] },
   contextPath: "head",
   attached: [],
   byKey: false,
 });
-const HITS = [regestHit("a", 1), regestHit("a", 2), regestHit("b", 1)];
+const HITS = [sectionHit("a", 1), sectionHit("a", 2), sectionHit("b", 1)];
 const at = (documentId: string, path: string) => `${documentId}@${"d".repeat(40)}#${path}`;
-// Vita a as the session reads it, for the Part chooser: its head and two regests.
+// Letter a as the session reads it, for the Part chooser: its head and two sections.
 const node = (
   path: string,
   segmentType: string,
@@ -70,26 +71,26 @@ const node = (
   end: number,
   children: readonly SegmentNode[] = [],
 ): SegmentNode => ({ path, segmentType, start, end, context: null, children });
-const VITA_A = {
-  ref: vita("a"),
-  corpusId: "vitae",
-  key: "Vita a",
+const LETTER_A = {
+  ref: letter("a"),
+  corpusId: "letters",
+  key: "Letter a",
   metadata: {},
   fullText: "Fictional head. First. Second.",
   segments: [],
   unitContexts: new Map([
-    ["subentry.1", "head"],
-    ["subentry.2", "head"],
+    ["section.1", "head"],
+    ["section.2", "head"],
   ]),
   tree: node("", "entry", 0, 30, [
     node("head", "head", 0, 15),
-    node("subentry.1", "subentry", 16, 22),
-    node("subentry.2", "subentry", 23, 30),
+    node("section.1", "section", 16, 22),
+    node("section.2", "section", 23, 30),
   ]),
 };
 const READER = {
-  read: () => Promise.resolve(VITA_A),
-  name: () => Promise.resolve("Vita a"),
+  read: () => Promise.resolve(LETTER_A),
+  name: () => Promise.resolve("Letter a"),
   watch: () => () => undefined,
 };
 
@@ -105,7 +106,7 @@ function Holder() {
   return createElement(DocumentSetField, {
     projectId: "fictional-project",
     entries,
-    searchIn: entries.length === 0 ? null : VITAE.latestVersion,
+    searchIn: entries.length === 0 ? null : LETTERS.latestVersion,
     onChange: (next) => {
       setEntries(next);
       changed(next);
@@ -121,7 +122,7 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   vi.mocked(searchCorpora).mockResolvedValue({
-    corpusVersions: [VITAE.latestVersion],
+    corpusVersions: [LETTERS.latestVersion],
     engine: { engine: "mongodb_search", features: [] },
     cleared: false,
     total: 3,
@@ -129,7 +130,7 @@ beforeEach(async () => {
     index: "ready",
     hits: HITS,
   });
-  vi.mocked(listCorpora).mockResolvedValue([VITAE]);
+  vi.mocked(listCorpora).mockResolvedValue([LETTERS]);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -155,8 +156,8 @@ const field = () => container.querySelector<HTMLInputElement>('input[type="searc
 const boxes = () => [...container.querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')];
 const offersPart = () => container.textContent.includes("threads.prepare.documents.wholeDocument");
 
-/** Types the name and asks for one hit per regest, as the researcher does before ticking. */
-async function searchRegests(): Promise<void> {
+/** Types the name and asks for one hit per section, as the researcher does before ticking. */
+async function searchSections(): Promise<void> {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field(), "Ortwin");
     field()?.dispatchEvent(new Event("input", { bubbles: true }));
@@ -167,7 +168,7 @@ async function searchRegests(): Promise<void> {
   });
   const hits = container.querySelector<HTMLSelectElement>('select[data-filter="unit"]');
   await act(async () => {
-    if (hits !== null) hits.value = "subentry";
+    if (hits !== null) hits.value = "section";
     hits?.dispatchEvent(new Event("change", { bubbles: true }));
     await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
   });
@@ -182,40 +183,40 @@ async function tick(index: number): Promise<void> {
 
 // Spec: WA-11 and FR-MODEL-9 with PRV-176 and #104 (T-17: "I search, tick the passages and documents I mean, and start
 // one Run that reads them together, each passage with its document's head"): the search keeps its query and its "Hits"
-// filter while several regests of two vitae are ticked; each comes with its head, a shared head once;
+// filter while several sections of two letters are ticked; each comes with its head, a shared head once;
 // unticking drops it.
-it("ticks regests of two vitae from one search that stays, each read with its head, and unticks one", async () => {
-  await searchRegests();
+it("ticks sections of two letters from one search that stays, each read with its head, and unticks one", async () => {
+  await searchSections();
   await tick(0);
   await tick(1);
   await tick(2);
   expect(field()?.value).toBe("Ortwin");
-  expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "Ortwin", unit: "subentry" });
+  expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "Ortwin", unit: "section" });
   expect(boxes().map((box) => box.checked)).toEqual([true, true, true]);
   expect(entryBindings(held()).selection).toEqual([
-    at("a", "subentry.1"),
+    at("a", "section.1"),
     at("a", "head"),
-    at("a", "subentry.2"),
-    at("b", "subentry.1"),
+    at("a", "section.2"),
+    at("b", "section.1"),
     at("b", "head"),
   ]);
   await tick(1);
   expect(boxes().map((box) => box.checked)).toEqual([true, false, true]);
   expect(entryBindings(held()).selection).toEqual([
-    at("a", "subentry.1"),
+    at("a", "section.1"),
     at("a", "head"),
-    at("b", "subentry.1"),
+    at("b", "section.1"),
     at("b", "head"),
   ]);
 });
 
 // Spec: WA-11 ("one document can be narrowed there to one of the units its corpus declares") with #258: narrowing
-// replaces the entries with one, so it is offered only while one entry is chosen; one regest with its head is one.
-it("offers the Part chooser for one ticked regest with its head, and not once a second is ticked", async () => {
-  await searchRegests();
+// replaces the entries with one, so it is offered only while one entry is chosen; one section with its head is one.
+it("offers the Part chooser for one ticked section with its head, and not once a second is ticked", async () => {
+  await searchSections();
   await tick(0);
   expect(held()).toHaveLength(1);
-  expect(held()[0]).toMatchObject({ segmentPath: "subentry.1", context: "head" });
+  expect(held()[0]).toMatchObject({ segmentPath: "section.1", context: "head" });
   expect(offersPart()).toBe(true);
   await tick(1);
   expect(offersPart()).toBe(false);

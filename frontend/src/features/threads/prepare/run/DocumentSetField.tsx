@@ -110,7 +110,7 @@ export default function DocumentSetField({
           ))}
         </ul>
       )}
-      {/* Narrowing replaces the entries with one, so it is offered only for one: a regest with its head is one. */}
+      {/* Narrowing replaces the entries with one, so it is offered only for one; a unit with its context is one. */}
       {oneRun &&
       unitCorpus !== undefined &&
       unitCorpus.unitTypes.length > 0 &&
@@ -149,7 +149,7 @@ export default function DocumentSetField({
   );
 }
 
-/** The entry a hit stands for. A unit hit, such as one regest, comes with the segment that leads it, as a start from it on its document does (#104, #218). */
+/** The entry a hit stands for. A unit hit comes with the segment that leads it, as a start from it on its document does (#104, #218). */
 function hitEntry(hit: CorpusSearchHit): ThreadSubject {
   return withContext(
     {

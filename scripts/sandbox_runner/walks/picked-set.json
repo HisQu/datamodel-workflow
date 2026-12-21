@@ -5,7 +5,7 @@
       "actions": [
         {"goto": "@start", "wait": 4000},
         {"click": "Extraction mode: extract knowledge", "wait": 2500},
-        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 300},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
         {"click": "Filters", "exact": true, "role": "button", "wait": 800},
         {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
         {"full": true, "shot": "hits-en", "wait": 300},
@@ -24,7 +24,7 @@
       "actions": [
         {"goto": "@start", "wait": 4000},
         {"click": "Extraction mode: extract knowledge", "wait": 2500},
-        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 300},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
         {"click": "Filters", "exact": true, "role": "button", "wait": 800},
         {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
         {"full": true, "shot": "hits-en-360", "wait": 300},
@@ -43,7 +43,7 @@
       "actions": [
         {"goto": "@start", "wait": 4000},
         {"click": "Extraction mode: extract knowledge", "wait": 2500},
-        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 300},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
         {"click": "Filter", "exact": true, "role": "button", "wait": 800},
         {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
         {"full": true, "shot": "hits-de", "wait": 300},
@@ -62,7 +62,7 @@
       "actions": [
         {"goto": "@start", "wait": 4000},
         {"click": "Extraction mode: extract knowledge", "wait": 2500},
-        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 300},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
         {"click": "Filter", "exact": true, "role": "button", "wait": 800},
         {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
         {"full": true, "shot": "hits-de-360", "wait": 300},
@@ -79,10 +79,10 @@
     },
     {
       "actions": [
-        {"goto": "@vita", "wait": 4000},
+        {"goto": "@document", "wait": 4000},
         {"click": "Start a Run with this document", "role": "button", "wait": 3000},
         {"click": "Extraction mode: extract knowledge", "wait": 2500},
-        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 300},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
         {"click": "Filters", "exact": true, "role": "button", "wait": 800},
         {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
         {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
@@ -94,10 +94,10 @@
     },
     {
       "actions": [
-        {"goto": "@vita", "wait": 4000},
+        {"goto": "@document", "wait": 4000},
         {"click": "Durchlauf mit diesem Dokument starten", "role": "button", "wait": 3000},
         {"click": "Extraction mode: extract knowledge", "wait": 2500},
-        {"fill": "Fabelmann", "selector": "input[type=search]", "wait": 300},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
         {"click": "Filter", "exact": true, "role": "button", "wait": 800},
         {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
         {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},

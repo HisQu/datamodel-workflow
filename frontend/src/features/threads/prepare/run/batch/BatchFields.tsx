@@ -21,7 +21,7 @@ interface BatchFieldsProps {
   onChange: (form: BatchForm) => void;
   /** The documents the preparation lists, by their exact versions, for "the chosen documents". */
   chosenKeys: readonly string[];
-  /** Whether the entries chosen above include parts of documents, such as regests, which a batch widens. */
+  /** Whether the entries chosen above include parts of documents, which a batch widens. */
   pickedParts: boolean;
   /** The corpus the batch runs in, at the version it binds; its units name the per-unit choice. */
   corpus: CorpusSummary | null;
