@@ -142,6 +142,7 @@ describe("where the driver writes", () => {
         if (imported.module.startsWith(".")) continue;
         expect(MODULES.has(imported.module), `${name} imports ${imported.module}`).toBe(true);
         if (imported.module === "node:fs") expect(imported, name).toEqual({ module: "node:fs", name: "fs" });
+        if (imported.module === "node:util") expect(imported.bindings, name).toBe("{ parseArgs }");
       }
     }
   });

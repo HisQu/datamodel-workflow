@@ -18,21 +18,29 @@ const ACCOUNTS = { member: { email: EMAIL, password: PASSWORD } };
 // The driver asks a field `element instanceof HTMLInputElement` in the page and sets a password through the input's
 // own value setter; the double's fields answer both here, and note each value set, with the field's type then.
 class FakeInput {
+  isConnected = true;
+  readOnly = false;
   constructor(type, written) {
     this.type = type;
     this.written = written;
   }
+  matches() {
+    return false;
+  }
   set value(text) {
     this.written(this.type, text);
   }
-  focus() {}
+  focus() {
+    globalThis.document.activeElement = this;
+  }
   dispatchEvent() {
     return true;
   }
 }
 // "#swap" is a password field when first found and a text field after: a page that changes its field between two
-// looks at it.
-const FIELDS = { "#email": "email", "#password": "password", "#name": "text" };
+// looks at it. "#late" is a password field that a page renders a moment after it loads; "#never" never comes.
+const FIELDS = { "#email": "email", "#password": "password", "#name": "text", "#late": "password" };
+const LATE_MS = 200;
 
 /** A browser double: what it was asked to do, and pages that fail as told, each failure carrying the password. */
 function browserDouble({ noisy = false } = {}) {
@@ -41,7 +49,10 @@ function browserDouble({ noisy = false } = {}) {
     const handlers = {};
     let address = "about:blank";
     const found = {};
+    const lateAt = Date.now() + LATE_MS;
+    const absent = (selector) => selector === "#never" || (selector === "#late" && Date.now() < lateAt);
     const element = (selector) => {
+      if (absent(selector)) throw new Error(`no element for ${selector} yet`);
       found[selector] = (found[selector] ?? 0) + 1;
       const type = selector === "#swap" ? (found[selector] === 1 ? "password" : "text") : (FIELDS[selector] ?? "text");
       return new FakeInput(type, (as, value) =>
@@ -58,7 +69,14 @@ function browserDouble({ noisy = false } = {}) {
       fill: async (value) => {
         element(selector).value = value;
       },
-      click: async () => {
+      click: async (options) => {
+        if (options?.trial) {
+          if (selector === "#never")
+            throw new Error(`locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for ${selector}`);
+          if (selector === "#late")
+            await new Promise((resolve) => setTimeout(resolve, Math.max(0, lateAt - Date.now())));
+          return;
+        }
         if (selector === "#fails")
           throw new Error(
             `locator.click: the form still holds "${PASSWORD}"\n` +
@@ -138,12 +156,14 @@ function walkWith(segments, double) {
 
 beforeAll(() => {
   globalThis.HTMLInputElement = FakeInput;
+  globalThis.document = { activeElement: null };
   folder = fs.mkdtempSync(path.join(os.tmpdir(), "walk-double-"));
   fs.writeFileSync(path.join(folder, "accounts.json"), JSON.stringify(ACCOUNTS));
 });
 
 afterAll(() => {
   delete globalThis.HTMLInputElement;
+  delete globalThis.document;
   fs.rmSync(folder, { recursive: true });
 });
 
@@ -214,6 +234,31 @@ describe("a walk that signs its person in through the form", () => {
     ]);
     expect(written.join("")).toContain(
       'ACTION FAILED: "@password" goes only into a password field, and the field #name is not one',
+    );
+  });
+
+  it("waits for a field the page renders late, as a typed fill does, and names one that never comes", async () => {
+    capture();
+    const double = browserDouble();
+    const { done } = walkWith(
+      [
+        {
+          as: "member",
+          start: "signed out",
+          actions: [
+            { goto: "/login" },
+            { fill: "@password", selector: "#late" },
+            { fill: "@password", selector: "#never" },
+          ],
+        },
+      ],
+      double,
+    );
+    await done;
+
+    expect(double.seen.filled).toEqual([{ context: 1, selector: "#late", type: "password", value: PASSWORD }]);
+    expect(written.join("")).toContain(
+      'ACTION FAILED: "@password" found no visible, enabled field: the field #never, within 10000 ms',
     );
   });
 

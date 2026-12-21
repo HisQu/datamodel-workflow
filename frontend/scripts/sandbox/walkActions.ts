@@ -201,30 +201,44 @@ function fieldName(where: Field): string {
   return where.by === "selector" ? `the field ${where.selector}` : `the field labelled ${where.label}`;
 }
 
-/** Types the value. The person's password goes only into a password field, so a shot shows it as dots: the field is
- * found once, and one step in the page checks it and sets the value, so nothing can change between the two. React
- * reads a value set so through the input's own setter and the events a typing person causes. */
+/** Types the value. The person's password goes only into a password field, so a shot shows it as dots. As fill()
+ * does, it first waits until the field is visible, stable and enabled (a trial click, which clicks nothing). Then the
+ * field is found once, and one step in the page checks that it is still that enabled password input and only then
+ * sets the value, so nothing can change between the check and the write. React reads a value set so through the
+ * input's own setter and the events a typing person causes. */
 async function fill(page: Page, where: Field, value: string, account: Account | undefined): Promise<void> {
   const field = located(page, where);
   if (value !== OWN_PASSWORD) {
     await field.fill(typed(value, account));
     return;
   }
+  try {
+    await field.click({ trial: true, timeout: CLICK_TIMEOUT });
+  } catch {
+    const within = `within ${String(CLICK_TIMEOUT)} ms`;
+    throw new Error(`"${OWN_PASSWORD}" found no visible, enabled field: ${fieldName(where)}, ${within}`);
+  }
   const element = await field.elementHandle({ timeout: CLICK_TIMEOUT });
-  const written = await element.evaluate(
+  const outcome = await element.evaluate(
     (input, password) => {
-      if (!(input instanceof HTMLInputElement) || input.type !== "password") return false;
+      if (!(input instanceof HTMLInputElement) || !input.isConnected || input.matches(":disabled") || input.readOnly)
+        return "not ready";
       input.focus();
+      // After focus, which a page may answer: the type the value meets is the one checked.
+      if (input.type !== "password") return "not a password field";
+      if (document.activeElement !== input) return "not ready";
       // The input's own value setter, which React's value tracking watches, applied to this input.
-      if (!Reflect.set(HTMLInputElement.prototype, "value", password, input)) return false;
+      if (!Reflect.set(HTMLInputElement.prototype, "value", password, input)) return "not ready";
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
-      return true;
+      return "written";
     },
     typed(value, account),
   );
-  if (!written)
+  if (outcome === "not a password field")
     throw new Error(`"${OWN_PASSWORD}" goes only into a password field, and ${fieldName(where)} is not one`);
+  if (outcome === "not ready")
+    throw new Error(`"${OWN_PASSWORD}" found ${fieldName(where)} gone or disabled at the write`);
 }
 
 export async function run(
