@@ -211,8 +211,8 @@ outputs are released unfetched.
 
 ## Extend
 
-- **An action:** add it to `ACTION_KEYS`, `Step`, `step()` and `run()` in drive.ts, and to its
-  header, when a walk needs it.
+- **An action:** add it to `ACTION_KEYS`, `Step` and `step()` in walkFormat.ts, to `run()` in
+  walkActions.ts, and to drive.ts's header, when a walk needs it.
 - **A seed recipe here:** an `ApiSeed` in `RECIPES` ([seeds.py](seeds.py)); a world the app owns
   needs none (`staged:`).
 
