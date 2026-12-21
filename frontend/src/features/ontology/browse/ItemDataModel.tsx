@@ -8,7 +8,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import OntologyEntityDetails from "../viewer/OntologyEntityDetails";
 import OntologyViewer from "../viewer/OntologyViewer";
 import { buildOntologyViewerModel } from "../viewer/ontologyModel";
-import type { OntologyDisplayMode, OntologyViewerPane } from "../viewer/types";
+import { ONTOLOGY_ENTITY_TYPES, type OntologyDisplayMode, type OntologyViewerPane } from "../viewer/types";
 
 /**
  * The `data_model` viewer (#287): the terms an ontology module or shapes graph declares at the exact version the item
@@ -20,8 +20,9 @@ export default function ItemDataModel({ item }: { item: ItemVersion }) {
   const load = useCallback((signal: AbortSignal) => listItemTerms(item.reference, signal), [item.reference]);
   const { state, reload } = useLoad(load);
   const [displayMode, setDisplayMode] = useState<OntologyDisplayMode>("structured");
-  const [pane, setPane] = useState<OntologyViewerPane>("classes");
+  const [pane, setPane] = useState<OntologyViewerPane | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const turtle = <SourceView label={item.name} language="turtle" value={item.text} presentation="full" />;
   const model = useMemo(
     () =>
       state.status === "loaded"
@@ -33,17 +34,35 @@ export default function ItemDataModel({ item }: { item: ItemVersion }) {
         : null,
     [state, i18n.language],
   );
+  // A failed read keeps the stored Turtle in reach.
   if (model === null)
     return (
-      <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />
+      <>
+        <LoadStatus
+          state={state}
+          loadingLabel={t("ontologyViewer.loading")}
+          loadingClassName="py-10"
+          onRetry={reload}
+        />
+        {state.status === "failed" ? turtle : null}
+      </>
     );
-  return (
+  // It opens on the first kind of term the graph declares; a shapes graph's shapes, and a graph without terms, say
+  // where their text is.
+  const declared = ONTOLOGY_ENTITY_TYPES.find((type) => model.entitiesByType[type].length > 1);
+  const note =
+    item.kind === "shapes"
+      ? t("ontologyViewer.shapesUnderTurtle")
+      : declared === undefined
+        ? t("ontologyViewer.noTermsInGraph")
+        : null;
+  const viewer = (
     <OntologyViewer
       model={model}
       failingIris={null}
-      rawPanel={<SourceView label={item.name} language="turtle" value={item.text} presentation="full" />}
+      rawPanel={turtle}
       displayMode={displayMode}
-      entityType={pane}
+      entityType={pane ?? declared ?? "classes"}
       selectedEntityIri={selected}
       storageScope={`ontologyViewer:item:${item.reference}`}
       onDisplayModeChange={setDisplayMode}
@@ -57,5 +76,13 @@ export default function ItemDataModel({ item }: { item: ItemVersion }) {
       }}
       renderTermDetails={(entity, lookup) => <OntologyEntityDetails entity={entity} lookup={lookup} />}
     />
+  );
+  return note === null ? (
+    viewer
+  ) : (
+    <div className="space-y-2">
+      <p className="app-text-muted text-sm">{note}</p>
+      {viewer}
+    </div>
   );
 }

@@ -142,7 +142,8 @@ function StoredText({ item }: ViewerProps) {
   );
 }
 
-/** A viewer module B names that cannot show this version says why in its own frame; the stored file stays one click away. */
+/** A viewer module B names that cannot show this version says why in its own frame; the stored file stays one click
+ * away. */
 const CANNOT_SHOW = {
   noMarkdown: "authoring.item.cannotShow.noMarkdown",
   noProject: "authoring.item.cannotShow.noProject",

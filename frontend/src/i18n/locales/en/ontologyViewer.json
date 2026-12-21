@@ -102,6 +102,7 @@
   "notHeldDetail": "This project does not hold the vocabulary that defines this term, so only its address is known. A term of the project names it as a parent; add that vocabulary as an ontology module to see its labels and definition.",
   "notInGraph": "not in this graph",
   "notInGraphDetail": "This graph names this term as a parent but does not declare it, so only its address is shown here.",
+  "noTermsInGraph": "This graph declares no classes, properties or individuals; its text is under Turtle.",
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
@@ -205,6 +206,7 @@
     "placeholder": "Label, abbreviation or IRI",
     "searching": "Searching…"
   },
+  "shapesUnderTurtle": "This view lists the terms a graph declares; the shapes themselves are under Turtle.",
   "slice": {
     "close": "Show the whole data model",
     "editInReview": "Edit in the review",
