@@ -13,6 +13,8 @@ import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { EX, fictionalBlockedReview, fictionalReview } from "../state/reviewFixtures";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 
+const onOpenDecision = (): void => undefined;
+
 const { commits } = vi.hoisted(() => ({ commits: [] as unknown[][] }));
 vi.mock("../../../api/content/changeSetsApi", () => ({
   commitItemEdits: (...args: unknown[]) => {
@@ -75,7 +77,7 @@ it("updates the document view in this change set in one step, then reads the rev
         createElement(
           MemoryRouter,
           null,
-          createElement(MergeBlocksNotice, { review, technical: false, onChanged: changed }),
+          createElement(MergeBlocksNotice, { onOpenDecision, review, technical: false, onChanged: changed }),
         ),
       ),
     );
@@ -109,7 +111,12 @@ it("says to revise the view where no update clears it", () => {
         createElement(
           MemoryRouter,
           null,
-          createElement(MergeBlocksNotice, { review: blockedOnTheView(null), technical: false, onChanged: vi.fn() }),
+          createElement(MergeBlocksNotice, {
+            onOpenDecision,
+            review: blockedOnTheView(null),
+            technical: false,
+            onChanged: vi.fn(),
+          }),
         ),
       ),
     );

@@ -285,12 +285,6 @@ async def _review_body(
     may = caller.accounts.access.can
     threads = application_resources(request).threads
     step = threads.change_set_reviews
-    actions = review_actions(
-        view,
-        may_propose=await may(caller.principal, Action.PROPOSE_CHANGE, project),
-        may_comment=await may(caller.principal, Action.COMMENT, project),
-        answering=await step.subject_refusal(view.change_set.record.change_set_id),
-    )
     change_set = view.change_set.record.change_set_id
     maintained = (
         await caller.content.maintained_items.blocks_now(change_set)
@@ -309,6 +303,13 @@ async def _review_body(
         )
         if document_view and view.conflict_check is not None
         else None
+    )
+    actions = review_actions(
+        view,
+        may_propose=await may(caller.principal, Action.PROPOSE_CHANGE, project),
+        may_comment=await may(caller.principal, Action.COMMENT, project),
+        answering=await step.subject_refusal(change_set),
+        blocked_beside=maintained.any or bool(document_view),
     )
     rebuild = (
         MaintainedRebuildBody.of(

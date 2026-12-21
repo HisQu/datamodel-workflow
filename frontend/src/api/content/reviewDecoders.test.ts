@@ -53,6 +53,7 @@ function response() {
       blocked: true,
       unchecked: false,
       inconsistency_check_ids: ["consistency"],
+      remedies: { inconsistency: ["request_changes", "rerun_conflict_check"] },
       shape_violations: {
         introduced: [violation],
         pre_existing: [violation],
@@ -65,7 +66,8 @@ function response() {
   };
 }
 
-// Spec: reviews.md R-3 and MergeBlocksBody: decode the server's verdict and full listed finding.
+// Spec: reviews.md R-3 and MergeBlocksBody: decode the server's verdict and full listed finding. Real decoder; the
+// response is a double of the server's body.
 describe("review merge blocks", () => {
   // Spec: 3 Dec 12:05: the warnings and infos come split by the same rule, beside the violations.
   it("keeps introduced and pre-existing violations separate, including focus and omitted count, and the warnings beside them", () => {
@@ -126,6 +128,7 @@ describe("review merge blocks", () => {
       maintainedRebuild: null,
       documentView: [],
       documentViewUpdate: null,
+      remedies: { inconsistency: ["request_changes", "rerun_conflict_check"] },
     });
   });
 
@@ -134,6 +137,7 @@ describe("review merge blocks", () => {
     undefined,
     { ...response().merge_blocks, blocked: "true" },
     { ...response().merge_blocks, inconsistency_check_ids: [3] },
+    { ...response().merge_blocks, remedies: { inconsistency: ["merge_anyway"] } },
     {
       ...response().merge_blocks,
       shape_violations: { ...response().merge_blocks.shape_violations, unlisted_introduced: 1.5 },

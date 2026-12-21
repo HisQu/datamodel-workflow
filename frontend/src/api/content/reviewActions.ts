@@ -20,7 +20,7 @@ export interface ReviewAction {
   readonly remedy: AccessRemedy | null;
 }
 
-const REVIEW_ACTIONS = enumMembers<ReviewActionName>({
+export const REVIEW_ACTIONS = enumMembers<ReviewActionName>({
   approve: true,
   request_changes: true,
   scrap: true,

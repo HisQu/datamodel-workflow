@@ -7479,6 +7479,12 @@ export interface components {
          * @enum {string}
          */
         Block: "project_not_active" | "not_deletable" | "dmw_core";
+        /**
+         * BlockGroup
+         * @description What blocks a merge, grouped by the way it is moved on (R-3, ADR-0044, DV-3).
+         * @enum {string}
+         */
+        BlockGroup: "unchecked" | "inconsistency" | "shape_violations" | "maintained_items" | "document_view";
         /** BoardCardBody */
         BoardCardBody: {
             /** Description */
@@ -14685,6 +14691,13 @@ export interface components {
             maintained_items?: components["schemas"]["MaintainedBlockBody"][];
             /** @description Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one. */
             maintained_rebuild?: components["schemas"]["MaintainedRebuildBody"] | null;
+            /**
+             * Remedies
+             * @description For each group that blocks, the review actions that move it on; whether the caller may take one is its refusal in the review's `actions`. None merges past it.
+             */
+            remedies?: {
+                [key: string]: components["schemas"]["ReviewActionName"][];
+            };
             shape_violations: components["schemas"]["ShapeViolationsBody"];
             /**
              * Unchecked

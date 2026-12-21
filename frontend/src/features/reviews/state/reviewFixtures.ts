@@ -125,6 +125,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       maintainedRebuild: null,
       documentView: [],
       documentViewUpdate: null,
+      remedies: {},
     },
     actions: servedActions(),
     moduleUpdates: [],
@@ -165,6 +166,10 @@ export function fictionalBlockedReview(): Review {
       maintainedRebuild: null,
       documentView: [],
       documentViewUpdate: null,
+      remedies: {
+        inconsistency: ["request_changes", "rerun_conflict_check"],
+        shape_violations: ["request_changes", "rerun_conflict_check"],
+      },
     },
   });
 }

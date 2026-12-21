@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckFindingBody
 from dmw.api.routes.content.reviews.conflict_check_bodies import FindingItemBody
+from dmw.content.public.reviews import BlockGroup, ReviewActionName, block_remedies
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -216,6 +217,11 @@ class MergeBlocksBody(_Body):
         description="Module C's rebuild of those items at the reviewed head: its state, its "
         "Run and why it failed. null where no item waits for one.",
     )
+    remedies: dict[BlockGroup, list[ReviewActionName]] = Field(
+        default_factory=dict,
+        description="For each group that blocks, the review actions that move it on; whether "
+        "the caller may take one is its refusal in the review's `actions`. None merges past it.",
+    )
 
     @classmethod
     def of(
@@ -226,7 +232,16 @@ class MergeBlocksBody(_Body):
         document_view: Sequence[ViewBlock] = (),
         view_update: ViewUpdate | None = None,
     ) -> Self:
+        groups = {
+            BlockGroup.UNCHECKED: blocks.unchecked,
+            BlockGroup.INCONSISTENCY: bool(blocks.inconsistency_check_ids),
+            BlockGroup.SHAPE_VIOLATIONS: blocks.shape_violations.blocks,
+            BlockGroup.MAINTAINED_ITEMS: maintained.any,
+            BlockGroup.DOCUMENT_VIEW: bool(document_view),
+        }
+        remedies = block_remedies(group for group, blocking in groups.items() if blocking)
         return cls(
+            remedies={group: list(actions) for group, actions in remedies.items()},
             blocked=blocks.any or maintained.any or bool(document_view),
             unchecked=blocks.unchecked,
             inconsistency_check_ids=list(blocks.inconsistency_check_ids),
