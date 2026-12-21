@@ -1187,7 +1187,6 @@
       "id": "request-lifecycle",
       "owners": [
         "shared/loading/",
-        "shared/state/useSubmission.ts",
         "api/",
         "ui/content/useCopyToClipboard.ts",
         "shell/detour/DetourBack.tsx",
