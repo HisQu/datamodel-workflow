@@ -18,6 +18,7 @@ import {
 } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
 import CheckVersionButton from "../checks/CheckVersionButton";
+import type { DecisionRequest } from "./useDecisionOpeners";
 import { useCheckOnOpen } from "../checks/useCheckOnOpen";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import { useSignedInUserId } from "../../../session/sessionContext";
@@ -51,7 +52,7 @@ export default function DecisionBar({
   unmarked: number;
   prefill: string;
   /** An action asked for by key (`a`, `r`, `m`), with a count so the same key opens it again. */
-  requested: { readonly action: DecisionAction; readonly count: number } | null;
+  requested: DecisionRequest | null;
   /** The units that show and clear what the confirmation covers (`findingUnits`), by name. */
   findings: readonly { readonly key: string; readonly name: string }[];
   onOpenUnit: (key: string) => void;

@@ -23,7 +23,7 @@ import ReviewSummary from "../focus/ReviewSummary";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
-import { allows, type DecisionAction } from "../state/decisionRules";
+import { allows } from "../state/decisionRules";
 import { findingUnits } from "../state/findingUnits";
 import { withReaderNames } from "../state/readerNames";
 import { reviewKeyAction } from "../state/keyboard";
@@ -31,6 +31,7 @@ import KeyHelp from "./KeyHelp";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
+import { useDecisionOpeners } from "./useDecisionOpeners";
 import { showUnit } from "./showUnit";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 import ReviewPanes from "./ReviewPanes";
@@ -87,7 +88,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const [editing, setEditing] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteRequests, setNoteRequests] = useState(0);
-  const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
+  const { requested, openDecision } = useDecisionOpeners();
   // The overview lists every changed term: the outline starts closed (14 Dec 14:21), under a new key, as the old stored the old default.
   const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline-opened", false);
   const [storedContextOpen, setStoredContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
@@ -280,15 +281,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         toggleContext: () => {
           setContextOpen(!contextOpen);
         },
-        approve: () => {
-          setRequested((last) => ({ action: "approve", count: (last?.count ?? 0) + 1 }));
-        },
-        requestChanges: () => {
-          setRequested((last) => ({ action: "request_changes", count: (last?.count ?? 0) + 1 }));
-        },
-        merge: () => {
-          setRequested((last) => ({ action: "merge", count: (last?.count ?? 0) + 1 }));
-        },
+        approve: () => { openDecision("approve"); },
+        requestChanges: () => { openDecision("request_changes"); },
+        merge: () => { openDecision("merge"); },
         help: () => {
           setHelpOpen((open) => !open);
         },
@@ -304,7 +299,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [isActive, row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing]);
+  }, [isActive, row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing, openDecision]);
 
   const subject = loaded?.reviewSubject ?? null;
   const waitingStep = loaded === null ? null : waitingReviewStep(loaded);
