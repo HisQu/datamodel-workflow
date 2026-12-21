@@ -86,13 +86,14 @@ afterEach(async () => {
 });
 
 it("renames the account and the session shows the name the server kept", async () => {
-  vi.mocked(renameOwnAccount).mockResolvedValue({ ...ACCOUNT, displayName: "Erika Neu" });
+  // The server's answer differs from what was typed, so only showing that answer passes.
+  vi.mocked(renameOwnAccount).mockResolvedValue({ ...ACCOUNT, displayName: "Erika Kept" });
 
   await renameTo("  Erika Neu ");
 
   expect(renameOwnAccount).toHaveBeenCalledExactlyOnceWith("  Erika Neu ");
   expect(container.querySelector("input")).toBeNull();
-  expect(container.textContent).toBe("Erika NeuRename");
+  expect(container.textContent).toBe("Erika KeptRename");
 });
 
 it("keeps the field open with the reason when the server refuses the name", async () => {
