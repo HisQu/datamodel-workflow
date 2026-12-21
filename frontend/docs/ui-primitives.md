@@ -188,7 +188,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `RegisterPage` | `features/auth/RegisterPage.tsx` | `/register`: create an account (Q-36, as in v1). | — | 1 |
 | `ResetPasswordPage` | `features/auth/ResetPasswordPage.tsx` | **No doc comment.** | — | 1 |
 | `VerifyEmailPage` | `features/auth/VerifyEmailPage.tsx` | Opened from the link in a verification email: confirms the token once (Q-36); a link that does not work offers a new one (#335). | — | 1 |
-| `WaitingForApprovalPage` | `features/auth/WaitingForApprovalPage.tsx` | No session or product access is granted while the account waits; the page says for what, and where it waits for a confirmed address, sends a new link (#335). | — | 1 |
+| `WaitingForApprovalPage` | `features/auth/WaitingForApprovalPage.tsx` | No session or product access is granted while the account waits; the page says for what, and unless it waits for approval alone, sends a new confirmation link (#335). | — | 1 |
 | `BatchPage` | `features/batches/BatchPage.tsx` | `/batches/<batch id>`: a batch's progress, its controls and its items (FR-WF-5). | — | 1 |
 | `BatchVitaPage` | `features/batches/BatchVitaPage.tsx` | **No doc comment.** | — | 1 |
 | `ProjectBatches` | `features/batches/ProjectBatches.tsx` | The project's batch runs, newest first, each with how far it has come. | — | 1 |
