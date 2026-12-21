@@ -4,7 +4,8 @@ committed to, also when the commit lands while the installation withdraws it
 (`SystemChanges.withdraw` reads the head before its authors and scraps that head only), and
 never one Git merged before a stop (`merged_in_git`); one a stop cut right after its
 reservation, before its branch, gets the branch at its base and is withdrawn. The DMW
-library's updates and the upstream follow share this withdrawal. Fictional content only."""
+library's updates and the upstream follow share this withdrawal. A stopped offer's checks
+are finished while it is open, never once it closed (#329). Fictional content only."""
 
 from __future__ import annotations
 
@@ -191,3 +192,62 @@ async def _open_offers(content: ContentModule, project: ProjectId) -> list[Chang
         project, state=ChangeSetState.OPEN, limit=50
     )
     return [record.change_set_id for record in listed if record.opened_by == INSTALLATION]
+
+
+async def _stop_once(*_args: object, **_kwargs: object) -> None:
+    raise _Stopped
+
+
+async def _stopped_offer(
+    content: ContentModule, monkeypatch: pytest.MonkeyPatch, at: str
+) -> tuple[ProjectId, ProjectId, ChangeSetRecord]:
+    """A keyed offer of a library update that a stop cut at `at`: before its checks, or
+    between its check run and its conflict check."""
+    library, _first, _step, _flow = await fictional_library(content)
+    project = await _pinning(content, library)
+    await merged(content, library, [CreateItem(TERMS), CreateItem(LABELS)])
+    with monkeypatch.context() as stopped:
+        stopped.setattr(ProjectChangeSetService, at, _stop_once)
+        with pytest.raises(_Stopped):
+            await _keep_current(content, project, library)
+    (offer,) = await content.project_change_sets.list_change_sets(
+        project, state=ChangeSetState.OPEN, limit=50, with_pending_proposals=True
+    )
+    return project, library, offer
+
+
+@pytest.mark.parametrize("scrapped", [False, True], ids=["open", "scrapped"])
+@pytest.mark.parametrize("at", ["run_checks", "_run_conflict_check"], ids=["unchecked", "half"])
+async def test_a_stopped_offer_is_checked_in_full_when_its_key_is_asked_again_while_open(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+    at: str,
+    *,
+    scrapped: bool,
+) -> None:
+    """Module B's resume (`CheckStart.RESUME`, #329): asking the key again checks a head that
+    lacks its check run or conflict check while the offer is open; once scrapped, its findings
+    stay as they closed. Stand-in: the stop, raised between two writes."""
+    project, _library, offer = await _stopped_offer(content_module, monkeypatch, at)
+    change_set = offer.change_set_id
+    head = (await content_module.project_change_sets.change_set_view(change_set)).diff.head
+    closed = await content_records.check_runs.latest_for(change_set, head)
+    if scrapped:
+        await content_module.change_sets.scrap_change_set(
+            change_set, actor=PERSON, reason="Fictional."
+        )
+
+    await content_module.project_change_sets.propose(
+        project_id=project,
+        title="Fictional.",
+        edits=[CreateItem(CURATOR_NOTE)],
+        actor=INSTALLATION,
+        client_key=offer.client_key,
+        admit_pins=admit_any_pins,
+    )
+
+    conflict_check = await content_records.conflict_checks.latest_for(change_set, head)
+    assert (conflict_check is None) is scrapped
+    if scrapped:
+        assert await content_records.check_runs.latest_for(change_set, head) == closed

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.public.project import CheckStart
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.failures import SeedingFailedError
@@ -51,13 +52,15 @@ def test_a_replay_stopped_before_a_commits_checks_merges_only_once_they_ran(
         original = ProjectChangeSetService.run_checks
 
         async def stopped_at_the_commits_checks(
-            self: ProjectChangeSetService, change_set_id: ChangeSetId
-        ) -> CheckRun:
+            self: ProjectChangeSetService,
+            change_set_id: ChangeSetId,
+            start: CheckStart = CheckStart.AFTER_WRITE,
+        ) -> CheckRun | None:
             checks.append(change_set_id)
             if len(checks) == 2:  # the proposal's checks ran; the later commit's do not
                 message = "Seeding stopped before the commit's checks."
                 raise SeedingFailedError(message)
-            return await original(self, change_set_id)
+            return await original(self, change_set_id, start)
 
         with monkeypatch.context() as patched:
             patched.setattr(ProjectChangeSetService, "run_checks", stopped_at_the_commits_checks)

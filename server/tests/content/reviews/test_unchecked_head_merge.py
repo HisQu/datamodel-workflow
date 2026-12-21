@@ -9,14 +9,22 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.project import CheckStart, ItemLocation, ProjectItemKind, ReplaceItem
+from dmw.content.public.project import (
+    CheckStart,
+    ItemLocation,
+    ProjectItemKind,
+    ReplaceItem,
+    requested_run,
+)
 from dmw.content.public.reviews import (
     AcknowledgementRequest,
     ReviewDecisionKind,
     review_actions,
 )
 from dmw.content.public.versioning import ChangeSetState
-from dmw.content.services.change_sets.head_checks import HeadCheckFlights
+from dmw.content.services.change_sets.head_checks import (
+    HeadCheckFlights,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.conflicts.test_conflict_check import CORE, _core, _merged_base
 from tests.content.reviews.test_reviews import MODEL_CURATOR, PROPOSER, _error_code
@@ -99,7 +107,7 @@ async def test_a_merge_on_an_unchecked_head_starts_its_checks_and_never_merges_i
         assert refusal.details["reason"] == "checks_running"
     assert started == [(change_set, unchecked.diff.head)] * 2
     # Joined or run anew, the head is checked before the merge is judged again.
-    ran = await changes.run_checks(change_set, CheckStart.REQUESTED)
+    ran = requested_run(await changes.run_checks(change_set, CheckStart.REQUESTED))
     checked = await reviews.review_view(
         change_set,
         caller_covered=frozenset({module}),
@@ -159,12 +167,15 @@ async def test_the_review_pages_own_check_runs_a_head_once(content_module: Conte
     unchecked, _ = await _unchecked_change_set(content_module)
     change_set = unchecked.record.change_set_id
 
-    first, second = await asyncio.gather(
-        changes.run_checks(change_set, CheckStart.REVIEW_OPEN),
-        changes.run_checks(change_set, CheckStart.REVIEW_OPEN),
+    first, second = map(
+        requested_run,
+        await asyncio.gather(
+            changes.run_checks(change_set, CheckStart.REVIEW_OPEN),
+            changes.run_checks(change_set, CheckStart.REVIEW_OPEN),
+        ),
     )
-    later = await changes.run_checks(change_set, CheckStart.REVIEW_OPEN)
-    asked = await changes.run_checks(change_set, CheckStart.REQUESTED)
+    later = requested_run(await changes.run_checks(change_set, CheckStart.REVIEW_OPEN))
+    asked = requested_run(await changes.run_checks(change_set, CheckStart.REQUESTED))
 
     assert first.check_run_id == second.check_run_id == later.check_run_id
     assert asked.check_run_id != first.check_run_id
@@ -241,7 +252,7 @@ async def test_a_check_runs_on_the_head_it_started_for_while_a_commit_lands(
         )
 
     joined = _recorded_joins(monkeypatch, meanwhile=commit_on)
-    run = await changes.run_checks(change_set, CheckStart.REVIEW_OPEN)
+    run = requested_run(await changes.run_checks(change_set, CheckStart.REVIEW_OPEN))
     moved = await changes.change_set_view(change_set)
 
     assert joined == [unchecked.diff.head]
@@ -255,20 +266,12 @@ async def test_a_scrapped_change_set_is_not_checked_again_on_request(
 ) -> None:
     """Its findings stay as they were when it closed: module B offers no re-check, and a
     request is refused, the page's own start and the conflict check included. A write's own
-    check, which a scrap can overtake between the write and its check, still runs: the write
-    stands and its command does not fail after it (Sol fix check r2)."""
+    check, which a scrap can overtake between the write and its check, stores nothing and
+    returns no run (#329); the write stands and its command does not fail after it."""
     changes = content_module.project_change_sets
     unchecked, module = await _unchecked_change_set(content_module)
     change_set = unchecked.record.change_set_id
-    await content_module.reviews.decide(
-        change_set,
-        kind=ReviewDecisionKind.SCRAP,
-        reviewed_head=unchecked.diff.head,
-        covered_items=frozenset({module}),
-        comment="Not needed.",
-        actor=MODEL_CURATOR,
-        second_reviewer_required=in_a_strict_team,
-    )
+    await _close(content_module, unchecked, module, None)
     review = await content_module.reviews.review_view(
         change_set,
         caller_covered=frozenset({module}),
@@ -285,5 +288,34 @@ async def test_a_scrapped_change_set_is_not_checked_again_on_request(
     assert await _error_code(changes.run_conflict_check(change_set)) is (
         ErrorCode.CONTENT_VERSION_CONFLICT
     )
-    after_write = await changes.run_checks(change_set)
-    assert after_write.version.commit == unchecked.diff.head
+    assert await changes.run_checks(change_set) is None
+    assert (await changes.change_set_view(change_set)).check_run is None
+
+
+async def _close(
+    content: ContentModule, view: ChangeSetView, module: ItemLocation, merge_on: CheckRun | None
+) -> None:
+    """Scrap the change set, or merge it on the run `merge_on`, acknowledging its findings."""
+    change_set, head, covered = view.record.change_set_id, view.diff.head, frozenset({module})
+    if merge_on is None:
+        await content.reviews.decide(
+            change_set,
+            kind=ReviewDecisionKind.SCRAP,
+            reviewed_head=head,
+            covered_items=covered,
+            comment="Not needed.",
+            actor=MODEL_CURATOR,
+            second_reviewer_required=in_a_strict_team,
+        )
+        return
+    await content.reviews.merge(
+        change_set,
+        reviewed_head=head,
+        covered_items=covered,
+        acknowledgement=AcknowledgementRequest(
+            check_run_id=merge_on.check_run_id, conflict_check_id=None, note="Merging anyway."
+        ),
+        reason="Approved.",
+        actor=MODEL_CURATOR,
+        second_reviewer_required=in_a_strict_team,
+    )

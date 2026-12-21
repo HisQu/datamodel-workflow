@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final, cast
 import pytest
 
 from dmw.content.public.process import ValueKind
-from dmw.content.public.project import CreateItem, RemoveItem
+from dmw.content.public.project import CheckStart, CreateItem, RemoveItem
 from dmw.content.public.versioning import ChangeSetOrigin, ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, TurnId, UserId
@@ -75,7 +75,7 @@ class _ChangeSets:
         self.committed_head = committed_head
         self.commits: list[dict[str, object]] = []
         self.proposals: list[dict[str, object]] = []
-        self.check_runs = 0
+        self.check_starts: list[CheckStart] = []
 
     def _record(self) -> SimpleNamespace:
         return SimpleNamespace(
@@ -103,9 +103,9 @@ class _ChangeSets:
             check_run=object() if self.checked else None,
         )
 
-    async def run_checks(self, change_set_id: ChangeSetId) -> object:
+    async def run_checks(self, change_set_id: ChangeSetId, start: CheckStart) -> object:
         assert change_set_id == CHANGE_SET
-        self.check_runs += 1
+        self.check_starts.append(start)
         return object()
 
     async def commit_item_edits(self, change_set_id: ChangeSetId, **commit: object) -> object:
@@ -213,13 +213,12 @@ async def test_a_change_set_the_run_was_not_given_is_refused(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("checked", [True, False], ids=["checked", "stopped-before-checks"])
-async def test_a_recovery_finds_its_own_commit_and_commits_nothing(*, checked: bool) -> None:
+async def test_a_recovery_finds_its_own_commit_and_commits_nothing() -> None:
     """Spec: R1, checks run again on every revision: a stop between the keyed commit and its
-    checks leaves the head unchecked, so the recovery runs them (Sol r1 S2)."""
+    checks, or between its two checks, leaves the head checked in part, so the recovery asks
+    module B to check what it lacks (`CheckStart.RESUME`, #329); a double stands for B."""
     change_sets = _ChangeSets(
-        keyed=SimpleNamespace(client_key=COMMIT_KEY, head=GitObjectId(NEW_HEAD)),
-        checked=checked,
+        keyed=SimpleNamespace(client_key=COMMIT_KEY, head=GitObjectId(NEW_HEAD))
     )
 
     result = await _proposals(change_sets).revise(
@@ -228,7 +227,7 @@ async def test_a_recovery_finds_its_own_commit_and_commits_nothing(*, checked: b
 
     assert result.head == NEW_HEAD
     assert change_sets.commits == []
-    assert change_sets.check_runs == (0 if checked else 1)
+    assert change_sets.check_starts == [CheckStart.RESUME]
 
 
 @pytest.mark.asyncio

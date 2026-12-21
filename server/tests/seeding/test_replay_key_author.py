@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 
 import pytest
 
-from dmw.content.public.project import ReplaceItem
+from dmw.content.public.project import CheckStart, ReplaceItem
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId
@@ -169,8 +169,10 @@ def test_a_keyed_write_someone_else_makes_during_the_replays_checks_is_never_its
         original = ProjectChangeSetService.run_checks
 
         async def someone_keys_a_commit_meanwhile(
-            self: ProjectChangeSetService, change_set_id: ChangeSetId
-        ) -> CheckRun:
+            self: ProjectChangeSetService,
+            change_set_id: ChangeSetId,
+            start: CheckStart = CheckStart.AFTER_WRITE,
+        ) -> CheckRun | None:
             checks.append(change_set_id)
             if len(checks) == 2:  # the replay's later commit, not its proposal
                 view = await changes.change_set_view(change_set_id)
@@ -185,7 +187,7 @@ def test_a_keyed_write_someone_else_makes_during_the_replays_checks_is_never_its
                     admit_pins=admit_any_pins,
                 )
                 theirs.append(str(written.diff.head))
-            return await original(self, change_set_id)
+            return await original(self, change_set_id, start)
 
         with monkeypatch.context() as patched:
             patched.setattr(ProjectChangeSetService, "run_checks", someone_keys_a_commit_meanwhile)

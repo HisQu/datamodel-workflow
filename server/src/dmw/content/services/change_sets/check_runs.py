@@ -15,6 +15,7 @@ report joins the same check run.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import CheckRun, CheckRunId
@@ -33,6 +34,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.reviews.shape_violations import compares_with_base
+from dmw.content.services.change_sets.head_checks import store_while_open
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_graphs import module_curators, process_graph_at
@@ -165,7 +167,7 @@ async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
         report=report,
         process_report=process,
     )
-    await context.records.check_runs.insert(run)
+    await store_while_open(context, change_set_id, partial(context.records.check_runs.insert, run))
     return run
 
 
@@ -250,7 +252,7 @@ async def base_check_run(
         report=checks.model,
         process_report=checks.process,
     )
-    await context.records.check_runs.insert(run)
+    await store_while_open(context, change_set_id, partial(context.records.check_runs.insert, run))
     return run
 
 

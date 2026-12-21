@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import ValueKind
+from dmw.content.public.project import CheckStart, requested_run
 from dmw.kernel.checks import CheckKind, question_answer
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
@@ -66,7 +67,8 @@ async def check_outputs(
                 "run_checks reads a change set from its input.",
                 details={"input": CHECKED_CHANGE_SET_INPUT},
             )
-        run = await content.project_change_sets.run_checks(ChangeSetId.parse(change_set_id))
+        change_sets, checked_id = content.project_change_sets, ChangeSetId.parse(change_set_id)
+        run = requested_run(await change_sets.run_checks(checked_id, CheckStart.REQUESTED))
         report = check_report_value(run)
     return {
         CHECK_REPORT_OUTPUT: ToolValue(

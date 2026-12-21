@@ -9,6 +9,7 @@ the model consists of.
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.derived_sources import derived_source_findings
@@ -22,6 +23,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.services.change_sets.check_runs import base_check_run
+from dmw.content.services.change_sets.head_checks import store_while_open
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.project.upstream_pins import pinned_repositories
@@ -91,7 +93,8 @@ class ConflictChecker:
             outcome=outcome,
             base_checked=base_checked,
         )
-        await self._context.records.conflict_checks.insert(run)
+        insert = partial(self._context.records.conflict_checks.insert, run)
+        await store_while_open(self._context, change_set_id, insert)
         return run
 
     async def outcome(
