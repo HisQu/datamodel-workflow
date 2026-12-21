@@ -21,6 +21,11 @@ from dmw.content.public.project import (
     read_item_file,
 )
 from dmw.content.public.reviews import UPSTREAM_MODULES_SCHEMA, UpstreamModules
+from dmw.content.term_alignment.upstream_imports import (
+    ModuleSource,
+    PlannedImport,
+    lost_local_edits,
+)
 from dmw.kernel.config import load_settings
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
@@ -321,7 +326,17 @@ def test_canonical_match_returns_none_for_same_rdf_with_different_formatting(
     )
 
 
-def test_pin_drafts_refreshes_stale_hash_only_when_loader_owns_draft_and_pins() -> None:
+@pytest.mark.parametrize(
+    "pins_made_by",
+    [
+        LOADER_CS,
+        # a followed import merged as the installation: no seed load made the pins (#321)
+        CURATOR_CS,
+    ],
+)
+def test_pin_drafts_refreshes_a_stale_hash_whenever_the_loader_made_the_draft(
+    pins_made_by: str,
+) -> None:
     artifacts = SEED_ONTOLOGY / "items" / "artifacts"
     raw_pins = read_item_file(
         (artifacts / "dmw-process-ontology-upstream-modules.json").read_bytes()
@@ -390,7 +405,8 @@ def test_pin_drafts_refreshes_stale_hash_only_when_loader_owns_draft_and_pins() 
     api = cast(
         "DmwApiClient",
         _PinApi(
-            files, {ONTOLOGY_PINS: LOADER_CS, PROCESS_DRAFT: LOADER_CS, TERMS_DRAFT: CURATOR_CS}
+            files,
+            {ONTOLOGY_PINS: pins_made_by, PROCESS_DRAFT: LOADER_CS, TERMS_DRAFT: CURATOR_CS},
         ),
     )
     report = pin_drafts(api, PROJECT, read_process_seed(SEED_ONTOLOGY))
@@ -402,6 +418,15 @@ def test_pin_drafts_refreshes_stale_hash_only_when_loader_owns_draft_and_pins() 
     written = UpstreamModules.model_validate(proposed_edits[0]["content"]["content"])  # type: ignore[index]
     assert written.pin_of(PROCESS_DRAFT).item_sha256 == hashlib.sha256(process_bytes).hexdigest()  # type: ignore[union-attr]
     assert written.pin_of(TERMS_DRAFT).item_sha256 == "0" * 64  # type: ignore[union-attr]
+    # The next import of a newer file finds no edit made in the project to keep (`local_edits`)
+    recorded = written.pin_of(PROCESS_DRAFT)
+    assert recorded is not None
+    newer = recorded.model_copy(update={"commit": "d" * 40})
+    plan = PlannedImport(
+        pins=UpstreamModules(modules=(newer,)), changed=(ModuleSource(pin=newer, text="new\n"),)
+    )
+    stored = {PROCESS_DRAFT: hashlib.sha256(process_bytes).hexdigest()}
+    assert lost_local_edits(written, plan, stored, given=lambda _: "e" * 64) == ()
 
 
 def test_replace_seeded_adds_held_pins_while_keeping_draft_hashes() -> None:
