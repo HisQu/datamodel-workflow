@@ -53,6 +53,7 @@ function response() {
       blocked: true,
       unchecked: false,
       inconsistency_check_ids: ["consistency"],
+      remedies: { inconsistency: ["request_changes", "rerun_conflict_check"] },
       shape_violations: {
         introduced: [violation],
         pre_existing: [violation],
@@ -126,6 +127,7 @@ describe("review merge blocks", () => {
       maintainedRebuild: null,
       documentView: [],
       documentViewUpdate: null,
+      remedies: { inconsistency: ["request_changes", "rerun_conflict_check"] },
     });
   });
 
@@ -134,6 +136,7 @@ describe("review merge blocks", () => {
     undefined,
     { ...response().merge_blocks, blocked: "true" },
     { ...response().merge_blocks, inconsistency_check_ids: [3] },
+    { ...response().merge_blocks, remedies: { inconsistency: ["merge_anyway"] } },
     {
       ...response().merge_blocks,
       shape_violations: { ...response().merge_blocks.shape_violations, unlisted_introduced: 1.5 },
