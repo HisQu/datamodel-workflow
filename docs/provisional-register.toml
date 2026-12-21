@@ -178,6 +178,14 @@ decision = "Item viewers (#287, S2): DMW's rows alone name an item version's vie
 source = "The orchestrator, 21 Dec (package viewer-choice, S2 hand-over): taken as provisional, one row"
 exit = "Slice S3: a project's own viewer rows, read at the content version, the item's P-19 classes in the lineage, and the presentation read taking the project and version; with a project, the data-model viewer's term links can open the Data model page again at a version that is true"
 
+[[open]]
+id = "PRV-173"
+date = 2026-12-21
+owner = "Johannes"
+decision = "Being in one of a project's own groups gives View there, fixed and shown locked; an included installation group gives View only as its inclusion says."
+source = "The orchestrator, 21 Dec, package curators-view, issue #334 (accounts.md GS-1, GS-2, GS-5)"
+exit = "He accepts or declines the amended wording of GS-1, GS-2 and GS-5; undo is one commit, after which a person in Curators only is locked out again"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

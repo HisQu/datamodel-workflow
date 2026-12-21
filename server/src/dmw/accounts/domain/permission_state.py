@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from dmw.accounts.domain.groups import with_enclosing_groups, with_inner_groups
 from dmw.accounts.domain.permission_sets import (
+    PROJECT_GROUP_GRANTS,
     SystemGroup,
     granted_here,
     installation_grants,
@@ -151,13 +152,14 @@ class PermissionState:
         )
 
     def grants_in(self, group_id: GroupId, project_id: ProjectId) -> GrantSet:
-        """What the group gives in the project: a project group in its own project, an
-        installation group where it is included; otherwise nothing."""
+        """What the group gives in the project: a project group in its own project, View
+        always (PRV-173); an installation group where it is included, as included; otherwise
+        nothing."""
         group = self.groups.get(group_id)
         if group is None:
             return frozenset()
         if group.project_id == project_id:
-            return project_grants(self.own_grants(group_id))
+            return project_grants(self.own_grants(group_id)) | PROJECT_GROUP_GRANTS
         inclusion = self.inclusions.get((project_id, group_id))
         if group.project_id is None and inclusion is not None:
             return project_grants(granted_here(self.own_grants(group_id), inclusion.overrides))

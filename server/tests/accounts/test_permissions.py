@@ -27,7 +27,7 @@ from dmw.accounts import (
     SystemGroup,
 )
 from dmw.accounts.domain.assessment import AllowedBy, ProjectFacts, Subject, assess
-from dmw.accounts.domain.permission_sets import grants_of
+from dmw.accounts.domain.permission_sets import PROJECT_GROUP_GRANTS, grants_of
 from dmw.accounts.domain.permission_state import Holding, ProjectHoldings
 from dmw.accounts.domain.permissions import ACTION_RESOURCE_KINDS, ResourceKind
 from dmw.accounts.services.permission_groups.starter import starter_presets
@@ -65,8 +65,9 @@ STARTER_IDS: Final = {system: GroupId.generate() for system in STARTER}
 
 
 def starter(system: SystemGroup) -> Holding:
-    """What the project's starter group `system` gives its people."""
-    return Holding(STARTER_IDS[system], STARTER[system])
+    """What the project's starter group `system` gives its people: its preset, and View, which
+    every group of a project gives there since #334 (GS-1, PRV-173)."""
+    return Holding(STARTER_IDS[system], STARTER[system] | PROJECT_GROUP_GRANTS)
 
 
 READERS: Final = starter(SystemGroup.READERS)
@@ -181,8 +182,9 @@ def test_a_member_who_creates_projects_through_everyone_is_told_so() -> None:
             VIEW_ACTIONS | PROPOSE_ACTIONS | ADMINISTRATOR_ACTIONS,
             id="administrators",
         ),
-        # Curators curate every kind and nothing else, which counts only with View (GS-2).
-        pytest.param((CURATORS,), frozenset(), id="curators"),
+        # Curators curate every kind (an item action) and see others' Runs. Since #334 they
+        # also view, as every project group gives View (GS-1, GS-2); before, they got nothing.
+        pytest.param((CURATORS,), VIEW_ACTIONS, id="curators"),
         # A person may do whatever any of their groups allows.
         pytest.param((READERS, CONTRIBUTORS), VIEW_ACTIONS | PROPOSE_ACTIONS, id="two groups"),
     ],

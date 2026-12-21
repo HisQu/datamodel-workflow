@@ -200,6 +200,11 @@ STARTER_GROUP_OF_ROLE: Final[Mapping[ProjectRole, SystemGroup]] = MappingProxyTy
     }
 )
 
+PROJECT_GROUP_GRANTS: Final = grants_of(Permission.VIEW)
+"""What every group of a project gives there whatever its own set says, so whoever is put into
+one opens the project (#334, PRV-173). An installation group it includes gives only what its
+inclusion says."""
+
 FIXED_PROJECT_ADMINISTRATOR_GRANTS: Final = ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR]
 """What a project's Administrators group always holds, so nobody locks a project; Releases
 stays switchable."""

@@ -781,7 +781,8 @@ nothing denies, so nothing needs resolving.
 - An **installation group** holds installation permissions, and project permissions that
   apply in every project that includes it. It may sit inside another installation group;
   its members are members of the one around it (GR-2).
-- A **project group** holds project permissions in its project.
+- A **project group** holds project permissions in its project, and always View there, fixed
+  (#334; built provisionally, awaiting acceptance, PRV-173).
 - A project **includes** an installation group by placing it in its list. It may switch each
   of the group's grants on or off there (PD-3 (b): "as in the installation", "on here",
   "off here"). An override changes only that group's part; a person's other groups still add
@@ -816,7 +817,9 @@ needs exactly one, except `report_problem`, which every signed-in person may tak
 | Restore and purge deleted projects | `manage_deleted_projects` |
 
 Every project permission counts only for someone who may view the project, as reviewing
-needed a role before. Item curators (one person, one item) stay as they are (FR-ACCESS-3).
+needed a role before. Whoever is in one of a project's own groups may view it; an included
+installation group gives View only as its inclusion says (built provisionally, awaiting
+acceptance, PRV-173). Item curators (one person, one item) stay as they are (FR-ACCESS-3).
 
 **See others' Runs** (built provisionally, awaiting acceptance; Johannes, 9 Dec 16:02: "we
 also need thread visibility controls for subannotators so that they can't see the threads of
@@ -851,7 +854,8 @@ tokens"); every other permission only by someone who holds it in that scope.
 
 ### GS-5 · Starter groups
 
-Every project starts with Administrators, Curators (Curate every kind, nothing else),
+Every project starts with Administrators, Curators (Curate every kind, See others' Runs, and
+View as every project group gives it; built provisionally, awaiting acceptance, PRV-173),
 Contributors (View, Propose) and Readers (View); the former roles map onto them
 (`ROLE_PRESETS`). The creator joins Administrators, and Curators where `creator_curates` is
 set. "Default group when adding people" replaces `new_member_role`: the project's rule
