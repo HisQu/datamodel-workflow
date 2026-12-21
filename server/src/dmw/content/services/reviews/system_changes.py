@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.reviews.rules import no_author
+from dmw.content.services.change_sets.proposal_retries import ensure_proposal_branch
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.rules import SecondReviewerRequired
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+    from dmw.content.services.context import ContentContext
     from dmw.content.services.reviews.reviews import ReviewService
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 
@@ -49,11 +51,15 @@ type StandingOf = Callable[
 
 @final
 class SystemChanges:
-    __slots__ = ("_project_change_sets", "_reviews")
+    __slots__ = ("_context", "_project_change_sets", "_reviews")
 
     def __init__(
-        self, *, project_change_sets: ProjectChangeSetService, reviews: ReviewService
+        self,
+        context: ContentContext,
+        project_change_sets: ProjectChangeSetService,
+        reviews: ReviewService,
     ) -> None:
+        self._context = context
         self._project_change_sets = project_change_sets
         self._reviews = reviews
 
@@ -92,8 +98,11 @@ class SystemChanges:
         """Scrap the installation's own system change at its head, as a curator would, with
         `reason`: the decision is recorded and the review requests on it settle. `False`,
         leaving it open, where a person committed to it: the head is read before its authors,
-        so a commit after that read moves the head and the scrap is refused as stale."""
+        so a commit after that read moves the head and the scrap is refused as stale. A pending
+        proposal a stop cut before its branch gets the branch at its base first."""
         record, collection = await self._project_change_sets.project_change_set(change_set_id)
+        if record.proposal_pending:
+            await ensure_proposal_branch(self._context, record)
         head = await self._project_change_sets.displayed_head(record, collection)
         if await self._project_change_sets.authors(change_set_id) != {actor}:
             return False

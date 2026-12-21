@@ -1,8 +1,10 @@
 """Spec (package follow-path; ADR-0037 Amendment 3: what a person changes is reviewed): a newer
 library release withdraws the offers older releases left waiting, but never one a person has
 committed to, also when the commit lands while the installation withdraws it
-(`SystemChanges.withdraw` reads the head before its authors and scraps that head only). The DMW
-library's updates and the upstream follow share this withdrawal. Fictional content only."""
+(`SystemChanges.withdraw` reads the head before its authors and scraps that head only); one a
+stop cut right after its reservation, before its branch, gets the branch at its base and is
+withdrawn. The DMW library's updates and the upstream follow share this withdrawal. Fictional
+content only."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import CheckedGraph, CreateItem, OntologyModuleContent
+from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.process.library_updates import LibraryUpdate
 from dmw.kernel.ids import UserId
@@ -26,7 +29,9 @@ from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.kernel.ids import ChangeSetId, ProjectId
+    from tests.content.in_memory_records import InMemoryContentRecords
 
 pytestmark = pytest.mark.asyncio
 
@@ -96,3 +101,34 @@ async def test_a_commit_while_the_installation_withdraws_keeps_the_offer(
     await _keep_current(content_module, project, library)
 
     assert (await content_module.change_sets.change_set(offer)).open_for_commits
+
+
+class _Stopped(BaseException):
+    """The server stopped between two writes."""
+
+
+async def test_an_offer_a_stop_cut_before_its_branch_is_withdrawn_by_a_newer_release(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    library, _first, _step, _flow = await fictional_library(content_module)
+    project = await _pinning(content_module, library)
+    await merged(content_module, library, [CreateItem(TERMS), CreateItem(LABELS)])
+    insert = content_records.change_sets.insert
+
+    async def reserved_then_stopped(record: ChangeSetRecord) -> None:
+        await insert(record)
+        raise _Stopped
+
+    with monkeypatch.context() as stopped:  # the offer's record stands; its branch does not
+        stopped.setattr(content_records.change_sets, "insert", reserved_then_stopped)
+        with pytest.raises(_Stopped):
+            await _keep_current(content_module, project, library)
+    (older,) = await content_module.project_change_sets.list_change_sets(
+        project, state=ChangeSetState.OPEN, limit=50, with_pending_proposals=True
+    )
+    await merged(content_module, library, [CreateItem(CURATOR_NOTE)])
+    await _keep_current(content_module, project, library)
+    record = await content_module.change_sets.change_set(older.change_set_id)
+    assert record.state is ChangeSetState.SCRAPPED, "a newer release withdraws it"
