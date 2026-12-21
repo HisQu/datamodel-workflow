@@ -25,7 +25,8 @@
 //   {"mark": "words", "nth"?}, or {"mark": true, "selector": "css", "nth"?}: selects the words (or the
 //    element's first line of text) by dragging the mouse over them, as a reader marks a passage
 //   {"fill": "value", "label" | "selector", "nth"?}: "@password" types the segment person's own password, which no
-//    line, dump, verdict or error shows (ownPassword.ts)
+//    line, dump, verdict or error shows: every text a walk writes passes walkOutput.ts, which hides each password of
+//    the seed's accounts
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 //   {"attach": "file" or ["file", ...], "label" | "selector", "nth"?, "optional"?: false}: sets
 //    a file input's files (a hidden one too), named beside the walk file; `just sandbox walk`
@@ -54,7 +55,8 @@ import { chromium, type Browser, type Locator, type Page } from "playwright-core
 import { addressIn, originOrExit } from "../disposableTarget.mjs";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "../networkChange.mjs";
 import { panelBounds } from "./crop.ts";
-import { OWN_PASSWORD, typedValue, withoutPassword } from "./ownPassword.ts";
+import { OWN_PASSWORD, typedValue } from "./ownPassword.ts";
+import { complain, hidePasswords, say, verdictText } from "./walkOutput.ts";
 import { rowProblems, rowSpans, type RowSelectors } from "./rowLayout.ts";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
@@ -389,12 +391,14 @@ function segments(walk: unknown): Segment[] {
 /** The people the seed made, by the names its walks sign in as. */
 function accounts(file: string): Map<string, Account> {
   const people = fieldsOf(JSON.parse(fs.readFileSync(file, "utf8")), "the accounts");
-  return new Map(
-    Object.keys(people).map((name) => {
+  const found = new Map(
+    Object.keys(people).map((name): [string, Account] => {
       const person = fieldsOf(people[name], `the account of ${name}`);
       return [name, { email: text(person, "email"), password: text(person, "password") }];
     }),
   );
+  hidePasswords([...found.values()].map((account) => account.password));
+  return found;
 }
 
 /** The pages a staged seed names (name: path), for "@name" in a goto. */
@@ -408,10 +412,6 @@ function pages(file: string | undefined): Map<string, string> {
 function matcher(value: string): string | RegExp {
   const found = /^\/(.*)\/([a-z]*)$/s.exec(value);
   return found?.[1] === undefined ? value : new RegExp(found[1], found[2]);
-}
-
-function say(line: string): void {
-  process.stdout.write(`${line}\n`);
 }
 
 function located(page: Page, where: Field): Locator {
@@ -636,12 +636,7 @@ async function run(
       await mark(page, todo.aim);
       return;
     case "fill": {
-      const value = typedValue(todo.value, password);
-      try {
-        await located(page, todo.field).fill(value);
-      } catch (error) {
-        throw todo.value === OWN_PASSWORD ? withoutPassword(error, value) : error;
-      }
+      await located(page, todo.field).fill(typedValue(todo.value, password));
       return;
     }
     case "select":
@@ -912,7 +907,7 @@ if (
   values.accounts === undefined ||
   values.out === undefined
 ) {
-  console.error(
+  complain(
     "usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]",
   );
   process.exit(2);
@@ -929,7 +924,7 @@ try {
 }
 fs.writeFileSync(
   path.join(values.out, "walk.json"),
-  JSON.stringify({
+  verdictText({
     segments: results,
     ...(staged.size === 0 ? {} : { staged: [...staged] }),
     ...(walkFailure === undefined ? {} : { failed: walkFailure }),
