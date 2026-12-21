@@ -5,7 +5,6 @@ logged (accounts.md invariant 1). Fictional people and passwords."""
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -15,6 +14,7 @@ from dmw.accounts import ConnectorDeviceState, Principal
 from dmw.accounts.services.sessions import SessionService
 from dmw.api.resources import ApplicationResources
 from dmw.kernel.ids import UserId
+from dmw.kernel.json_forms import compact_json_text
 from tests.accounts.support import PASSWORD
 from tests.accounts.test_connectors import _device
 from tests.api.browser_tab import act_as_tab_of
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
     from dmw.accounts import AccountsModule
+    from tests.support import JsonLogCapture
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -82,6 +83,11 @@ def _connector_states(client: TestClient, member: Principal) -> list[ConnectorDe
     return [connector.state for connector in listed]
 
 
+async def _failing(*_: object, **__: object) -> int:
+    failure = "fictional failure"
+    raise RuntimeError(failure)
+
+
 def _signed_in(client: TestClient, token: str) -> bool:
     return client.get("/api/accounts/sessions/current", headers=_bearer(token)).is_success
 
@@ -121,8 +127,11 @@ def test_a_wrong_current_password_changes_nothing_and_counts_as_a_failed_sign_in
         assert _change(client, acting, PASSWORD.plaintext).json()["code"] == "rate_limited"
 
 
-def test_no_password_is_echoed_or_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.DEBUG)
+def test_no_password_is_echoed_or_logged(
+    tmp_path: Path, json_logs: JsonLogCapture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In the answers and in the log lines as production writes them, a 500 included: its
+    handler logs the exception with its causes."""
     with _open_client(tmp_path) as client:
         _, acting = _signed_in_member(client)
 
@@ -132,12 +141,17 @@ def test_no_password_is_echoed_or_logged(tmp_path: Path, caplog: pytest.LogCaptu
             headers=_bearer(acting),
             json={"current_password": PASSWORD.plaintext, "new_password": [NEW], "extra": NEW},
         )
+        monkeypatch.setattr(SessionService, "revoke_others_of", _failing)
+        failed = _change(client, acting, PASSWORD.plaintext)
 
         assert too_short.json()["code"] == "invalid_value"
         assert malformed.json()["code"] == "request_validation_failed"
+        assert failed.status_code == 500
+        assert json_logs.entries_at_level("error"), "the 500 is logged"
+        logged = compact_json_text(json_logs.entries())
         for secret in (PASSWORD.plaintext, NEW, "fictional-7"):
-            assert secret not in too_short.text + malformed.text
-            assert secret not in caplog.text
+            assert secret not in too_short.text + malformed.text + failed.text
+            assert secret not in logged
 
 
 def test_neither_a_cookie_without_csrf_nor_an_agents_or_an_apps_token_changes_it(
@@ -167,13 +181,9 @@ def test_the_new_password_is_written_before_the_others_are_ended(
     """Double: ending the other sessions fails. As with a reset, the new password stands and
     the other session lives; changing it again with the new one ends them."""
 
-    async def failing(*_: object, **__: object) -> int:
-        failure = "fictional failure"
-        raise RuntimeError(failure)
-
     with _open_client(tmp_path) as client:
         acting, other, _ = _member_with_a_connector(client)
-        monkeypatch.setattr(SessionService, "revoke_others_of", failing)
+        monkeypatch.setattr(SessionService, "revoke_others_of", _failing)
 
         failed = _change(client, acting, PASSWORD.plaintext)
 
