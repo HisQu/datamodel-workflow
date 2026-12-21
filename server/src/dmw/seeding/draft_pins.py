@@ -48,12 +48,11 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.process_seed import read_seed_manifest
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from pydantic import JsonValue
 
     from dmw.content.public.reviews import UpstreamModule
     from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.loader_change_sets import MadeByLoader
     from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
 PINS_LAYER: Final = "pin the drafts"
@@ -96,7 +95,6 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
         _updated_pin(
             api,
             project_id,
-            pins_id,
             pin,
             candidate_drafts=candidate_drafts,
             by_loader=by_loader,
@@ -128,11 +126,10 @@ def pin_drafts(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> DraftPi
 def _updated_pin(  # noqa: PLR0913 - one pin's refresh decision
     api: DmwApiClient,
     project_id: str,
-    pins_id: str,
     pin: UpstreamModule,
     *,
     candidate_drafts: frozenset[str],
-    by_loader: Callable[[str], bool] | None,
+    by_loader: MadeByLoader | None,
     recorded: list[str],
     edited: list[str],
 ) -> UpstreamModule:
@@ -140,14 +137,14 @@ def _updated_pin(  # noqa: PLR0913 - one pin's refresh decision
     if draft is None or by_loader is None:
         return pin
     if pin.item_sha256 is None:
-        if not by_loader(pin.module):
+        if not by_loader(pin.module, draft):
             edited.append(pin.module)
             return pin
         stored = hashlib.sha256(api.item_file(draft)).hexdigest()
         recorded.append(pin.module)
         return pin.model_copy(update={"item_sha256": stored})
     stored = hashlib.sha256(api.item_file(draft)).hexdigest()
-    if stored != pin.item_sha256 and by_loader(pin.module) and by_loader(pins_id):
+    if stored != pin.item_sha256 and by_loader(pin.module, draft):  # whoever made the pins
         recorded.append(pin.module)
         return pin.model_copy(update={"item_sha256": stored})
     return pin

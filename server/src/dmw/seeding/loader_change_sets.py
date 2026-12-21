@@ -3,7 +3,7 @@ export tell them from recorded ones, and when the loader may merge one."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
@@ -15,7 +15,7 @@ from dmw.seeding.review_reads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
     from dmw.content.public.reviews import OpenFindings
     from dmw.seeding.api_client import DmwApiClient
@@ -28,8 +28,14 @@ def change_set_title(seed_name: str, layer_name: str) -> str:
     return f"{LOADER_TITLE_PREFIX}{seed_name}: {layer_name}"
 
 
-def made_by_loader(api: DmwApiClient, project_id: str) -> Callable[[str], bool]:
-    """Whether a seed load's own change set made the item's latest version, by item ID."""
+class MadeByLoader(Protocol):
+    def __call__(self, item_id: str, reference: str | None = None) -> bool: ...
+
+
+def made_by_loader(api: DmwApiClient, project_id: str) -> MadeByLoader:
+    """Whether a seed load's own change set made the item's latest version, by item ID; with
+    `reference`, only if that latest version is the one `reference` names, so what a caller
+    read after this call is the loader's (#321)."""
     loader_change_sets = {
         change_set.change_set_id
         for change_set in api.change_sets(project_id, state="merged")
@@ -37,9 +43,11 @@ def made_by_loader(api: DmwApiClient, project_id: str) -> Callable[[str], bool]:
     }
     latest = str(CollectionVersionRef.parse(api.project_content(project_id).latest_version).commit)
 
-    def _is_loader(item_id: str) -> bool:
+    def _is_loader(item_id: str, reference: str | None = None) -> bool:
         origins = api.item_origins(project_id, item_id, latest)
-        made_by = origins[0].made_by if origins else None
+        if not origins or reference not in {None, origins[0].reference}:
+            return False
+        made_by = origins[0].made_by
         return made_by is not None and made_by.change_set_id in loader_change_sets
 
     return _is_loader

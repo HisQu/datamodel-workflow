@@ -449,7 +449,12 @@ licence beside the module's releases. A module's name says no version: the versi
 its file declares (`owl:versionInfo`), shown beside the name wherever the module is listed, and
 an import drops a version number a name says, and those the pins' description says, as edits
 of its change set (Johannes, 16 Dec: "the version is not in the filename but in the file
-itself"; `term_alignment/upstream_licences.py`, `upstream_items.unversioned`). A curator's rename is a change beside the file, which the
+itself"; `term_alignment/upstream_licences.py`, `upstream_items.unversioned`). That holds for
+every module of the imported repository, not only those whose file changes: a module the
+import leaves as it is whose stored name still says a number is renamed in the same change
+set, and its pin then names the renamed item, so the next import sees no edit made in DMW; a
+module edited in DMW keeps its pin's hash and stays an edit (`ImportedFiles.renamed`; #284,
+package follow-path). A curator's rename is a change beside the file, which the
 next import keeps (`edited_beside_file`). The page of an item a pin names says where it came from: the file and its repository, that DMW stores it in canonical form (content.md D-9), and a link to the original file at the pinned commit (the commit is not shown as text: the screen-wording check shows no ID) where DMW knows the host's file pages (`GET …/content/upstream-file`, `remote_addresses.file_at_commit`, GitHub today; Johannes, 16 Dec 20:42: "Yes pls solve it so that the original file is viewable by the link but the dmw functionality under the hood works as expected"). A pinned item may
 be edited in DMW; it then differs from its upstream file (its stored file is not the pin's
 `item_sha256`; a pin without one counts as differing), which the module overview and the

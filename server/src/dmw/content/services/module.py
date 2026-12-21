@@ -361,7 +361,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     process_lifecycles = ProcessLifecycleService(context, project_content, process_items)
     process_contracts = ProcessContractService(context, project_libraries, process_lifecycles)
-    system_changes = SystemChanges(project_change_sets=project_change_sets, reviews=reviews)
+    system_changes = SystemChanges(context, project_change_sets, reviews)
     project_starts = ProjectStartService(context, project_content, project_libraries)
     process_ontology = ProcessOntologyUpgrade(
         context,

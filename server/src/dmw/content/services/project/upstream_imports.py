@@ -419,7 +419,8 @@ class UpstreamImports:
         created, added_pins = added_items(
             self._context.item_files, plan.added, wanted=wanted, commit=read.commit, entries=entries
         )
-        new_pins = plan.pins.model_copy(update={"modules": (*plan.pins.modules, *added_pins)})
+        renamed, kept = files.renamed(plan, pinned.modules)
+        new_pins = plan.pins.model_copy(update={"modules": (*kept, *added_pins)})
         require_admissible_pins(new_pins)
         pins = new_pins.model_dump(mode="json", exclude_none=True)
         edits: list[CreateItemBody | ReplaceItemBody | RemoveItemBody] = [
@@ -432,6 +433,7 @@ class UpstreamImports:
                 )
                 for source in plan.changed
             ),
+            *renamed,
             ReplaceItemBody(
                 operation="replace",
                 item_id=str(pinned.reference.item_id),

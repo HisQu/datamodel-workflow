@@ -2,7 +2,8 @@
 folder it adopts (`upstream_skills`), and the items it pins anew from added files, those it
 retires and the corpus entries its new examples take as input (`upstream_changes`);
 how the changed items take their new files
-(`ImportedFiles`); and which items a curator changed only beside their file.
+(`ImportedFiles`), and the modules it leaves as they are whose names still say a version;
+and which items a curator changed only beside their file.
 `UpstreamImports` proposes them as one change set."""
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from functools import cache, partial
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Protocol, final
 
 from pydantic import ValidationError
 
@@ -25,6 +26,7 @@ from dmw.content.term_alignment.upstream_items import (
     derived_item_sha256,
     imported_item,
     new_pinned_item,
+    unversioned,
 )
 from dmw.content.term_alignment.upstream_licences import declared_licence
 from dmw.content.term_alignment.upstream_modules import UpstreamModule, is_commit
@@ -46,6 +48,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.term_alignment.upstream_changes import AddedFile, PinChanges
+    from dmw.content.term_alignment.upstream_imports import PlannedImport
     from dmw.content.term_alignment.upstream_modules import UpstreamModules
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -98,6 +101,19 @@ async def entry_inputs(
     return entries
 
 
+class StoredPinnedItem(Protocol):
+    """A pinned item as a content version holds it."""
+
+    @property
+    def reference(self) -> VersionRef: ...
+    @property
+    def content(self) -> AnyItemContent: ...
+    @property
+    def stored_sha256(self) -> str:
+        """Its stored file's, as a pin's `item_sha256` hashes it."""
+        ...
+
+
 @final
 class ImportedFiles:
     """How an import's changed items take their new files: what each stores
@@ -131,6 +147,41 @@ class ImportedFiles:
         the measure of an edit made in DMW that the new file lacks (`lost_local_edits`)."""
         item_id, content = self._items[source.pin.module]
         return derived_item_sha256(self._item_files, item_id, content, source.text)
+
+    def renamed(
+        self, plan: PlannedImport, stored: Mapping[str, StoredPinnedItem]
+    ) -> tuple[list[ReplaceItemBody], tuple[UpstreamModule, ...]]:
+        """Each module of `stored` whose file `plan` leaves as it is and whose name still says
+        a version number: a name-only edit to `unversioned` (#284), and the plan's pins with
+        the hash its pin then names, so the next import reads the rename as the import's own.
+        A module edited in DMW since its import keeps its pin's hash: it is renamed, and stays
+        an edit made in DMW (`edited_since_import`)."""
+        changed = {source.pin.module for source in plan.changed}
+        edits: list[ReplaceItemBody] = []
+        rehashed: dict[str, str] = {}
+        for module, item in stored.items():
+            content = item.content
+            if module in changed or not isinstance(content, OntologyModuleContent):
+                continue
+            if (name := unversioned(content.name)) == content.name:
+                continue
+            renamed = content.model_copy(update={"name": name})
+            item_id, version = item.reference.item_id, str(item.reference.version)
+            edits.append(
+                ReplaceItemBody(
+                    operation="replace", item_id=str(item_id), content=renamed, based_on=version
+                )
+            )
+            pin = plan.pins.pin_of(module)
+            if pin is not None and pin.item_sha256 == item.stored_sha256:
+                serialised = self._item_files.serialise(item_id, renamed)
+                rehashed[module] = hashlib.sha256(serialised).hexdigest()
+        return edits, tuple(
+            pin.model_copy(update={"item_sha256": rehashed[pin.module]})
+            if pin.module in rehashed
+            else pin
+            for pin in plan.pins.modules
+        )
 
     def licence_of(self, pin: UpstreamModule, text: str) -> str | None:
         if not isinstance(self._items[pin.module][1], OntologyModuleContent):

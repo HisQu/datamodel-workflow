@@ -170,6 +170,7 @@ def test_files_that_declare_no_one_licence_leave_the_pins_as_they_are() -> None:
         ("Fictional 0.11.0-core", "Fictional 0.11.0-core"),
         ("fictional-0.5.0-py3-none-any.whl", "fictional-0.5.0-py3-none-any.whl"),
         ("Fictional core", "Fictional core"),
+        ("Fictional vocabulary:", "Fictional vocabulary:"),  # no number: nothing stripped
         ("OWL-Time (W3C)", "OWL-Time (W3C)"),
         ("Fictional10.8.1", "Fictional10.8.1"),  # only a number of its own
         ("0.8.1", "0.8.1"),  # never an empty name
