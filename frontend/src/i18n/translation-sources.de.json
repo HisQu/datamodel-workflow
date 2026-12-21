@@ -2501,6 +2501,8 @@
   "profile.password.change": "3f9c991f63a9a376",
   "profile.password.current": "72ed2bd767cef627",
   "profile.password.effects": "2a1f557a6aa1adab",
+  "profile.password.locked_one": "86422da4045637c0",
+  "profile.password.locked_other": "beef58c581b78fa9",
   "profile.password.wrongCurrent": "16c6d362c9429432",
   "profile.personalPermissions": "929ffab4b7b8e65b",
   "profile.reasoningLevel": "12d6753dae0fdcd5",

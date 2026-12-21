@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // Spec: #338 (F82, "Password: Change password"; PRV-174): before Save the form says what the change does to the
 // other sessions and PCs; a change keeps this tab signed in; a wrong current password keeps the form open with its
-// own reason and does not end the session (the web app ends it only on authentication_required). Real path: the
-// real API call and HTTP client, with only `fetch` stubbed.
+// own reason and does not end the signed-in session (the web app ends it only on authentication_required); a lock
+// says its minutes; no typed password stays once the form closes. Real path: the real API call and HTTP client,
+// signed in to a fictional session, with only `fetch` stubbed.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { listenForEndedSession } from "../../api/http/sessionCredentials";
+import { listenForEndedSession, rememberSession } from "../../api/http/sessionCredentials";
 import i18n from "../../i18n";
 import PasswordChange from "./PasswordChange";
 
@@ -38,6 +39,15 @@ async function click(name: string) {
   });
 }
 
+function refusal(code: string, status: number, details: Record<string, unknown> = {}): Response {
+  const problem = { type: "", title: "", status, detail: "", instance: "", code, request_id: "fictional", details };
+  return new Response(JSON.stringify(problem), { status, headers: { "Content-Type": "application/problem+json" } });
+}
+
+function fieldValues(): string[] {
+  return [...container.querySelectorAll("input")].map((input) => input.value);
+}
+
 async function fill(confirmation = "a different fictional passphrase") {
   await act(async () => {
     root.render(createElement(PasswordChange));
@@ -53,6 +63,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.stubGlobal("fetch", fetchMock);
   listenForEndedSession(sessionEnded);
+  rememberSession({ csrfToken: "fictional-csrf-token", sessionTag: "fictional-session-tag" });
   await i18n.changeLanguage("en");
   container = document.createElement("div");
   document.body.append(container);
@@ -66,6 +77,7 @@ afterEach(async () => {
   });
   container.remove();
   listenForEndedSession(null);
+  rememberSession(null);
   fetchMock.mockReset();
   sessionEnded.mockReset();
   vi.unstubAllGlobals();
@@ -93,13 +105,7 @@ it("says what the change does before Save, and the tab stays signed in after it"
 });
 
 it("keeps the form open with its own reason for a wrong current password, and the tab signed in", async () => {
-  const problem = { type: "", title: "", status: 401, detail: "", instance: "", code: "invalid_credentials" };
-  fetchMock.mockResolvedValue(
-    new Response(JSON.stringify({ ...problem, request_id: "fictional-request", details: {} }), {
-      status: 401,
-      headers: { "Content-Type": "application/problem+json" },
-    }),
-  );
+  fetchMock.mockResolvedValue(refusal("invalid_credentials", 401));
 
   await fill();
   await click("Save");
@@ -115,4 +121,32 @@ it("sends nothing while the new password and its repetition differ", async () =>
 
   expect(fetchMock).not.toHaveBeenCalled();
   expect(container.textContent).toContain("The passwords do not match.");
+});
+
+it("ends the session when the same request is answered authentication_required, so the assertions above can fail", async () => {
+  fetchMock.mockResolvedValue(refusal("authentication_required", 401));
+
+  await fill();
+  await click("Save");
+
+  expect(sessionEnded).toHaveBeenCalledOnce();
+});
+
+it("says how many minutes sign-in's lock holds", async () => {
+  fetchMock.mockResolvedValue(refusal("rate_limited", 429, { retry_after_seconds: 90 }));
+
+  await fill();
+  await click("Save");
+
+  expect(container.textContent).toContain("Too many wrong passwords. Try again in 2 minutes.");
+});
+
+it.each(["Save", "Cancel"])("shows empty fields when it opens again after %s", async (closing) => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+  await fill();
+  await click(closing);
+  await click("Change password");
+
+  expect(fieldValues()).toEqual(["", "", ""]);
 });

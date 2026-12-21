@@ -73,6 +73,8 @@
     "change": "Passwort ändern",
     "current": "Aktuelles Passwort",
     "effects": "Sie werden überall sonst abgemeldet, und Ihre PCs können keine Schritte mehr ausführen, bis Sie sie auf der Seite Diesen PC verbinden neu verbinden.",
+    "locked_one": "Zu viele falsche Passwörter. Versuchen Sie es in {{count}} Minute erneut.",
+    "locked_other": "Zu viele falsche Passwörter. Versuchen Sie es in {{count}} Minuten erneut.",
     "wrongCurrent": "Das aktuelle Passwort stimmt nicht."
   },
   "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres DMW Connectors und wenn ein Durchlauf Sie fragt. Siehe",

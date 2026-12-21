@@ -65,6 +65,8 @@
     "change": "Change password",
     "current": "Current password",
     "effects": "You are signed out everywhere else, and your PCs can no longer run steps until you connect them again on the Connect this PC page.",
+    "locked_one": "Too many wrong passwords. Try again in {{count}} minute.",
+    "locked_other": "Too many wrong passwords. Try again in {{count}} minutes.",
     "wrongCurrent": "The current password is not correct."
   },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your DMW Connector's permission profile, and when a Run asks you. See",

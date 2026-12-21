@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { changeOwnPassword } from "../../api/accountsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { isProblemWithCode } from "../../errors/uiError";
+import { isProblemWithCode, lockMinutesOf } from "../../errors/uiError";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
@@ -24,15 +24,21 @@ export default function PasswordChange() {
   const [confirmation, setConfirmation] = useState("");
   const [mismatch, setMismatch] = useState(false);
   const { state, submit, reset } = useSubmission();
-  const open = () => {
+  // No typed password stays in the page once the form closes, whether saved or cancelled.
+  const close = (saved: boolean) => {
     setCurrent("");
     setPassword("");
     setConfirmation("");
     setMismatch(false);
-    setChanged(false);
+    setChanged(saved);
+    setEditing(false);
+  };
+  const open = () => {
     reset();
+    setChanged(false);
     setEditing(true);
   };
+  const lockMinutes = state.status === "failed" ? lockMinutesOf(state.error) : null;
   if (!editing) {
     return (
       <div className="space-y-2">
@@ -53,8 +59,7 @@ export default function PasswordChange() {
         if (password !== confirmation) return;
         submit(async () => {
           await changeOwnPassword(current, password);
-          setEditing(false);
-          setChanged(true);
+          close(true);
         });
       }}
     >
@@ -84,6 +89,8 @@ export default function PasswordChange() {
       {state.status === "failed" ? (
         isProblemWithCode(state.error, "invalid_credentials") ? (
           <StatusMessage tone="error">{t("profile.password.wrongCurrent")}</StatusMessage>
+        ) : lockMinutes !== null ? (
+          <StatusMessage tone="error">{t("profile.password.locked", { count: lockMinutes })}</StatusMessage>
         ) : (
           <ErrorNotice error={state.error} compact />
         )
@@ -99,7 +106,7 @@ export default function PasswordChange() {
           size="xs"
           disabled={saving}
           onClick={() => {
-            setEditing(false);
+            close(false);
           }}
         >
           {t("common.cancel")}
