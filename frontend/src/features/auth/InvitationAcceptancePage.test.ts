@@ -1,15 +1,18 @@
 // @vitest-environment happy-dom
 // Spec: F133: an invitation's link shows who invited the person and what they get, and accepting
 // accepts that invitation. A second link opened in the same tab is the second one's, offer and
-// acceptance alike (taste round 1 found the page kept the first).
+// acceptance alike (taste round 1 found the page kept the first). #335: an accepted invitation
+// whose account waits for its address offers a new link; a token that matches no invitation is
+// named as the invitation's.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { acceptInvitation } from "../../api/accountsApi";
+import { acceptInvitation, requestEmailVerification } from "../../api/accountsApi";
 import type * as AccountsApi from "../../api/accountsApi";
 import { previewInvitation, type InvitationLink, type InvitationPreview } from "../../api/invitationsApi";
 import type * as InvitationsApi from "../../api/invitationsApi";
+import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
 import InvitationAcceptancePage from "./InvitationAcceptancePage";
 
@@ -19,8 +22,24 @@ vi.mock("../../api/invitationsApi", async (importOriginal) => ({
 }));
 vi.mock("../../api/accountsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof AccountsApi>()),
-  acceptInvitation: vi.fn(() => Promise.resolve(null)),
+  acceptInvitation: vi.fn(() => Promise.resolve({ email: "ida@example.org", waitsFor: null })),
+  readRegistrationStatus: vi.fn(() => Promise.resolve({ selfRegistration: "with_approval", emailDelivery: true })),
+  requestEmailVerification: vi.fn(() => Promise.resolve()),
 }));
+
+const notFound = new UiErrorException({
+  kind: "problem",
+  problem: {
+    type: "urn:dmw:error:resource_not_found",
+    title: "",
+    status: 404,
+    detail: "",
+    instance: "",
+    code: "resource_not_found",
+    requestId: "fictional-reference",
+    details: {},
+  },
+});
 
 const offer = (email: string, overrides: Partial<InvitationPreview> = {}): InvitationLink => ({
   state: "pending",
@@ -150,4 +169,50 @@ it("shows and accepts the invitation of the link opened last in the tab", async 
     displayName: "Ida Invited",
     password: "fictional-password-1234",
   });
+});
+
+const accept = async (token?: string) => {
+  await act(async () => {
+    if (token !== undefined) type("invitation-token", token);
+    type("invitation-name", "Ida Invited");
+    type("invitation-password", "fictional-password-1234");
+    type("invitation-confirmation", "fictional-password-1234");
+    await Promise.resolve();
+  });
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
+
+it("sends a new confirmation link to the accepted account's address where it waits for one", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  vi.mocked(acceptInvitation).mockResolvedValueOnce({ email: "ida@example.org", waitsFor: "confirm_email" });
+  await renderAt("/invitation#token=first");
+  await accept();
+  const resend = [...container.querySelectorAll("button")].find((b) => b.textContent === i18n.t("emailLink.resend"));
+  if (resend === undefined) throw new Error("No way to a new link");
+  await act(async () => {
+    resend.click();
+    await Promise.resolve();
+  });
+  expect(requestEmailVerification).toHaveBeenCalledWith("ida@example.org");
+});
+
+it("names a link that matches no invitation as the invitation's, and offers no form", async () => {
+  vi.mocked(previewInvitation).mockRejectedValue(notFound);
+  await renderAt("/invitation#token=mistyped");
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(container.textContent).toContain(i18n.t("invitation.linkNotFound"));
+  expect(container.querySelector("form")).toBeNull();
+});
+
+it("names a typed token that matches no invitation as such, without a reference to report", async () => {
+  vi.mocked(acceptInvitation).mockRejectedValueOnce(notFound);
+  await renderAt("/invitation");
+  await accept("dmwi_mistyped");
+  expect(container.textContent).toContain(i18n.t("invitation.tokenNotFound"));
+  expect(container.textContent).not.toContain("fictional-reference");
 });

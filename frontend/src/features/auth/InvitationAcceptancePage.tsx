@@ -1,9 +1,10 @@
 import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
+import { acceptInvitation, type AcceptedInvitation } from "../../api/accountsApi";
 import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { isProblemWithCode } from "../../errors/uiError";
 import { HeldPermissions, systemGroupName } from "../access";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -13,6 +14,7 @@ import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
+import EmailLinkRequest from "./EmailLinkRequest";
 import NewPasswordFields from "./NewPasswordFields";
 import Field from "../../ui/forms/Field";
 
@@ -43,15 +45,21 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
     [linkToken],
   );
   const { state: link, reload } = useLoad(loadLink);
-  const [accepted, setAccepted] = useState<{ readonly waitsFor: AccountWait | null } | null>(null);
+  const [accepted, setAccepted] = useState<AcceptedInvitation | null>(null);
 
   return (
     <AuthCardPage title={t("invitation.title")}>
       {accepted !== null ? (
-        <AcceptedMessage waitsFor={accepted.waitsFor} />
+        <AcceptedMessage accepted={accepted} />
       ) : (
         <>
-          <LoadStatus state={link} loadingLabel={t("common.loading")} onRetry={reload} />
+          {link.status === "failed" && isProblemWithCode(link.error, "resource_not_found") ? (
+            <StatusMessage tone="error" className="mb-4">
+              {t("invitation.linkNotFound")}
+            </StatusMessage>
+          ) : (
+            <LoadStatus state={link} loadingLabel={t("common.loading")} onRetry={reload} />
+          )}
           {link.status === "loaded" ? (
             link.value !== null && link.value.state !== "pending" ? (
               <StatusMessage tone="info" className="mb-4">
@@ -60,12 +68,7 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
             ) : (
               <>
                 {link.value?.preview ? <OfferSummary offer={link.value.preview} /> : null}
-                <AcceptanceForm
-                  linkToken={linkToken}
-                  onAccepted={(waitsFor) => {
-                    setAccepted({ waitsFor });
-                  }}
-                />
+                <AcceptanceForm linkToken={linkToken} onAccepted={setAccepted} />
               </>
             )
           ) : null}
@@ -104,12 +107,17 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
   );
 }
 
-function AcceptedMessage({ waitsFor }: { waitsFor: AccountWait | null }) {
+function AcceptedMessage({ accepted: { email, waitsFor } }: { accepted: AcceptedInvitation }) {
   const { t } = useTranslation();
   return (
-    <StatusMessage tone="success" className="mb-4">
-      {waitsFor === null ? t("invitation.ready") : t(`waitingApproval.waitsFor.${waitsFor}`)}
-    </StatusMessage>
+    <div className="mb-4 space-y-3">
+      <StatusMessage tone="success">
+        {waitsFor === null ? t("invitation.ready") : t(`waitingApproval.waitsFor.${waitsFor}`)}
+      </StatusMessage>
+      {waitsFor === "confirm_email" || waitsFor === "confirm_email_then_approval" ? (
+        <EmailLinkRequest purpose="verification" email={email} />
+      ) : null}
+    </div>
   );
 }
 
@@ -118,7 +126,7 @@ function AcceptanceForm({
   onAccepted,
 }: {
   linkToken: string;
-  onAccepted: (waitsFor: AccountWait | null) => void;
+  onAccepted: (accepted: AcceptedInvitation) => void;
 }) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
@@ -136,14 +144,14 @@ function AcceptanceForm({
     }
     setMismatch(false);
     submit(async () => {
-      const waitsFor = await acceptInvitation({
+      const accepted = await acceptInvitation({
         acceptanceToken: (linkToken === "" ? typedToken : linkToken).trim(),
         displayName,
         password,
       });
       setPassword("");
       setConfirmation("");
-      onAccepted(waitsFor);
+      onAccepted(accepted);
     });
   };
 
@@ -193,7 +201,13 @@ function AcceptanceForm({
             {t("newAccount.passwordMismatch")}
           </StatusMessage>
         ) : null}
-        {state.status === "failed" ? <ErrorNotice error={state.error} className="mb-3" /> : null}
+        {state.status === "failed" && isProblemWithCode(state.error, "resource_not_found") ? (
+          <StatusMessage tone="error" className="mb-3">
+            {linkToken === "" ? t("invitation.tokenNotFound") : t("invitation.linkNotFound")}
+          </StatusMessage>
+        ) : state.status === "failed" ? (
+          <ErrorNotice error={state.error} className="mb-3" />
+        ) : null}
         <AppButton type="submit" className="w-full" variant="primary">
           {state.status === "submitting" ? t("login.pleaseWait") : t("invitation.submit")}
         </AppButton>
