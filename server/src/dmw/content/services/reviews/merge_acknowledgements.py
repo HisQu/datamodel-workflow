@@ -237,16 +237,21 @@ async def checked_merge_intent(
     intent = await change_sets.merge_intent(record, head)
     if intent is None:
         return None
-    completed = await in_worker_thread(
-        lambda: find_completed_merge(
-            context.open_store(record.collection_id),
-            change_set_id=record.change_set_id,
-            target_branch=branch_reference(record.target_branch_name),
-        )
-    )
-    if completed is None:
+    if not await merged_in_git(context, record):
         await require_mergeable(context, record, head, acknowledgement)
     return intent
+
+
+async def merged_in_git(context: ContentContext, record: ChangeSetRecord) -> bool:
+    """Whether Git holds the change set's merge, though its record may not say so yet."""
+    store = context.open_store(record.collection_id)
+    target = branch_reference(record.target_branch_name)
+    return await in_worker_thread(
+        lambda: (
+            find_completed_merge(store, change_set_id=record.change_set_id, target_branch=target)
+            is not None
+        )
+    )
 
 
 async def checked_acknowledgement(

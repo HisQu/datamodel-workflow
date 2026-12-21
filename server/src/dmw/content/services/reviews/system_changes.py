@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.reviews.rules import no_author
 from dmw.content.services.change_sets.proposal_retries import ensure_proposal_branch
+from dmw.content.services.reviews.merge_acknowledgements import merged_in_git
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -97,8 +98,9 @@ class SystemChanges:
     async def withdraw(self, change_set_id: ChangeSetId, *, actor: UserId, reason: str) -> bool:
         """Scrap the installation's own system change at its head, as a curator would, with
         `reason`: the decision is recorded and the review requests on it settle. `False`,
-        leaving it open, where a person committed to it: the head is read before its authors,
-        so a commit after that read moves the head and the scrap is refused as stale. A pending
+        leaving it open, where a person committed to it (the head is read before its authors,
+        so a commit after that read moves the head and the scrap is refused as stale) or Git
+        merged it before a stop: its record stays open, never scrapped (#324). A pending
         proposal a stop cut before its branch gets the branch at its base first."""
         record, collection = await self._project_change_sets.project_change_set(change_set_id)
         if record.proposal_pending:
@@ -106,6 +108,8 @@ class SystemChanges:
         head = await self._project_change_sets.displayed_head(record, collection)
         if await self._project_change_sets.authors(change_set_id) != {actor}:
             return False
+        if await merged_in_git(self._context, record):
+            return False  # a stop after Git merged it: a scrap would contradict Git
         try:
             await self._reviews.decide(
                 change_set_id,

@@ -1,10 +1,10 @@
 """Spec (package follow-path; ADR-0037 Amendment 3: what a person changes is reviewed): a newer
 library release withdraws the offers older releases left waiting, but never one a person has
 committed to, also when the commit lands while the installation withdraws it
-(`SystemChanges.withdraw` reads the head before its authors and scraps that head only); one a
-stop cut right after its reservation, before its branch, gets the branch at its base and is
-withdrawn. The DMW library's updates and the upstream follow share this withdrawal. Fictional
-content only."""
+(`SystemChanges.withdraw` reads the head before its authors and scraps that head only), and
+never one Git merged before a stop (`merged_in_git`); one a stop cut right after its
+reservation, before its branch, gets the branch at its base and is withdrawn. The DMW
+library's updates and the upstream follow share this withdrawal. Fictional content only."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import CheckedGraph, CreateItem, OntologyModuleContent
-from dmw.content.public.versioning import ChangeSetState
+from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState
+from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.process.library_updates import LibraryUpdate
 from dmw.kernel.ids import UserId
@@ -132,3 +133,38 @@ async def test_an_offer_a_stop_cut_before_its_branch_is_withdrawn_by_a_newer_rel
     await _keep_current(content_module, project, library)
     record = await content_module.change_sets.change_set(older.change_set_id)
     assert record.state is ChangeSetState.SCRAPPED, "a newer release withdraws it"
+
+
+async def test_an_older_offer_git_merged_before_a_stop_is_not_scrapped(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    library, _first, _step, _flow = await fictional_library(content_module)
+    project = await _pinning(content_module, library)
+    await merged(content_module, library, [CreateItem(TERMS)])  # the basis alone: it merges
+    with monkeypatch.context() as stopped:  # Git merged it; its record was not written
+        stopped.setattr(ChangeSetService, "_record", _stop_after_git)
+        with pytest.raises(_Stopped):
+            await _keep_current(content_module, project, library)
+    (older,) = await _open_offers(content_module, project)
+    await merged(content_module, library, [CreateItem(CURATOR_NOTE)])
+
+    await _keep_current(content_module, project, library)
+
+    record = await content_module.change_sets.change_set(older)
+    assert record.state is not ChangeSetState.SCRAPPED, "a merge Git made is never a scrap"
+
+
+async def _stop_after_git(self: ChangeSetService, *args: object, **kwargs: object) -> object:
+    if args and args[1] is ChangeSetEvent.MERGE:
+        raise _Stopped
+    return await _RECORD(self, *args, **kwargs)  # type: ignore[arg-type]
+
+
+_RECORD: Final = ChangeSetService._record  # noqa: SLF001 - the write a stop cuts before
+
+
+async def _open_offers(content: ContentModule, project: ProjectId) -> list[ChangeSetId]:
+    listed = await content.project_change_sets.list_change_sets(
+        project, state=ChangeSetState.OPEN, limit=50
+    )
+    return [record.change_set_id for record in listed if record.opened_by == INSTALLATION]
