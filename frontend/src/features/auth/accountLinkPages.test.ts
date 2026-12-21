@@ -58,6 +58,7 @@ const pendingSession: SessionContextValue = {
   signIn: () => Promise.reject(refusal("account_pending", { waits_for: "confirm_email" })),
   signOut: () => Promise.resolve(),
   retrySessionCheck: () => undefined,
+  accountRenamed: () => undefined,
 };
 
 const ROUTES: RouteObject[] = [

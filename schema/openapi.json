@@ -7411,6 +7411,15 @@
         "title": "DismissCandidateBody",
         "type": "object"
       },
+      "DisplayNameChange": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {"title": "Display Name", "type": "string"}
+        },
+        "required": ["display_name"],
+        "title": "DisplayNameChange",
+        "type": "object"
+      },
       "DmwLayerRecord": {
         "properties": {
           "instructions_sha256": {
@@ -33028,6 +33037,67 @@
           }
         },
         "summary": "Set your picture: PNG, JPEG or WebP, at most 2 MB",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/me/display-name": {
+      "put": {
+        "operationId": "change_display_name_api_accounts_users_me_display_name_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/DisplayNameChange"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UserBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the name is empty or too long, as at sign-up."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename your own account",
         "tags": ["accounts"]
       }
     },

@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         EmailTokenRecords,
         InvitationRecords,
         JoinLinkRecords,
+        OwnAccountRecords,
         ScopedTokenRecords,
         SessionRecords,
         UserRecords,
@@ -49,6 +50,9 @@ class AccountRecords(Protocol):
 
     @property
     def users(self) -> UserRecords: ...
+
+    @property
+    def own_accounts(self) -> OwnAccountRecords: ...
 
     @property
     def sessions(self) -> SessionRecords: ...

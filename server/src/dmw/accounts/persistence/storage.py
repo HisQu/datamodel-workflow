@@ -85,6 +85,7 @@ from dmw.accounts.persistence.join_links import (
     JOIN_LINKS_COLLECTION_NAME,
     JoinLinkRepository,
 )
+from dmw.accounts.persistence.own_account import OwnAccountRepository
 from dmw.accounts.persistence.permission_events import (
     PERMISSION_EVENT_INDEXES,
     PERMISSION_EVENTS_COLLECTION_NAME,
@@ -190,6 +191,7 @@ class MongoAccountRecords:
         "invitations",
         "join_links",
         "memberships",
+        "own_accounts",
         "pairing_tickets",
         "permission_events",
         "permission_migrations",
@@ -204,6 +206,7 @@ class MongoAccountRecords:
             name: connection.document_collection(name) for name in ACCOUNTS_COLLECTION_NAMES
         }
         self.users: Final = UserRepository(self._collections[USERS_COLLECTION_NAME])
+        self.own_accounts: Final = OwnAccountRepository(self._collections[USERS_COLLECTION_NAME])
         self.sessions: Final = SessionRepository(self._collections[SESSIONS_COLLECTION_NAME])
         self.invitations: Final = InvitationRepository(
             self._collections[INVITATIONS_COLLECTION_NAME]
