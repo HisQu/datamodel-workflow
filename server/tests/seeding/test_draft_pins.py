@@ -126,7 +126,7 @@ def test_a_draft_a_person_changed_since_the_load_keeps_no_hash_and_is_reported()
         (LOADER_CS, False),
         # a followed import merged as the installation: no seed load made the pins (#321)
         (CURATOR_CS, False),
-        # a person's merge between the loader's two reads: their file is no import base
+        # the latest version the check finds is not the one hashed: no hash is recorded
         (CURATOR_CS, True),
     ],
 )

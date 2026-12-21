@@ -259,9 +259,10 @@ def test_replace_seeded_refuses_before_writing_when_a_differing_item_was_edited_
         seed_processes(api, seed, project_name="Fictional", user=None, project_id=PROJECT)  # type: ignore[arg-type]
 
 
-class _RacedApi(_ReadOnlyApi):
-    """A person's merge lands between the loader check's read and the item's own: the version
-    the check reads is the loader's, older than the item's latest."""
+class _OtherLatestApi(_ReadOnlyApi):
+    """Origins whose latest version, the loader's, is not the one the caller read and acts on.
+    The server reads origins at `main`'s head after the caller's read, so this is the check's
+    contract rather than a sequence a person's merge produces there."""
 
     @override
     def item_origins(self, project_id: str, item_id: str, version: str) -> list[ItemVersionOrigin]:
@@ -270,7 +271,7 @@ class _RacedApi(_ReadOnlyApi):
 
 
 @pytest.mark.parametrize("step", ["pre-write", "layer"])
-def test_replace_seeded_refuses_a_version_a_person_merged_after_the_loader_check(
+def test_replace_seeded_refuses_a_version_other_than_the_one_the_check_finds_latest(
     tmp_path: Path, step: str
 ) -> None:
     seed = read_process_seed(_seed_folder(tmp_path, term="NewTerm"), replace_seeded=True)
@@ -280,7 +281,7 @@ def test_replace_seeded_refuses_a_version_a_person_merged_after_the_loader_check
         BINDINGS_ID: _bindings(BINDINGS_ID, {LIBRARY_ID: f"{CollectionId.generate()}@{'b' * 40}"}),
         PINS_ID: _upstream_pins(PINS_ID, "f" * 64),
     }
-    api = cast("DmwApiClient", _RacedApi(files, dict.fromkeys(files, LOADER_CS)))
+    api = cast("DmwApiClient", _OtherLatestApi(files, dict.fromkeys(files, LOADER_CS)))
 
     layer = partial(process_seeding._layer_edits, api, PROJECT, seed.layers[0])  # noqa: SLF001
     act = partial(require_seeded_versions, api, PROJECT, seed) if step == "pre-write" else layer

@@ -30,8 +30,9 @@ def change_set_title(seed_name: str, layer_name: str) -> str:
 
 def made_by_loader(api: DmwApiClient, project_id: str) -> Callable[[str, str], bool]:
     """Whether a seed load's own change set made the item's latest version, by item ID, and
-    that latest version is the one `reference` names, so what a caller read after this call
-    is the loader's (#321)."""
+    that latest version is the one `reference` names: the check is bound to the version its
+    caller read and acts on (#321). The server reads the origins at `main`'s head, after the
+    caller's read, so a person's newer version already shows as theirs."""
     loader_change_sets = {
         change_set.change_set_id
         for change_set in api.change_sets(project_id, state="merged")
