@@ -29,15 +29,16 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.draft_support import draft_text
-from tests.api.library_extraction import merge_reviewed, seed_library
+from tests.api.library_extraction import seed_library
 from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES, _statement
-from tests.api.threads_setup import accept_turn, build_api_world
+from tests.api.threads_setup import _new, accept_turn, build_api_world
 from tests.e2e.acceptance_demo import (
     answer,
     attach,
     call,
     finish_agent,
     go_live,
+    merge,
     proposed_change_set,
     start_run,
     submit_draft,
@@ -59,10 +60,7 @@ DRAFT_SHAPES: Final = "01a15989-1bda-77a6-93be-234f644fb1e9"
 """The library's "Draft shapes": describe, draft, check, review (with a talk), merge."""
 ACCEPT_STEP: Final = "01a1813d-96f0-7556-9642-44e51e280ae0"
 """The library's "Accept the knowledge data" step (`decide_results`, with a talk)."""
-PROMPT_ID: Final = "019a0000-0000-7000-8000-000000000401"
-EXTRACT_ID: Final = "019a0000-0000-7000-8000-000000000402"
-WORKFLOW_ID: Final = "019a0000-0000-7000-8000-000000000403"
-"""The project's own extraction prompt, step and "Extract and accept" Workflow."""
+PROMPT: Final = "Asks the agent for the fictional entry's instance data."
 REQUEST: Final = "Every fictional person should name the monastery they live in."
 RESIDENCE: Final = (
     PREFIXES
@@ -134,25 +132,31 @@ def _waiting_review(project: PinnedProject, connector: WebSocketTestSession) -> 
 
 def _extract_and_accept(project: PinnedProject) -> str:
     """The project's own Workflow: its extraction step, then the library's acceptance, which
-    reads the agent's result directly, so its talk reaches that agent."""
-    world, demo = project.demo.world, project.demo
-
-    def created(title: str, item_id: str, content: JsonValue) -> str:
-        merge_reviewed(
-            world, title, [{"operation": "create", "item_id": item_id, "content": content}]
-        )
-        return demo.reference(item_id)
-
-    prompt = created(
-        "A fictional extraction prompt", PROMPT_ID, ANNOTATION_PROMPT.model_dump(mode="json")
+    reads the agent's result directly, so its talk reaches that agent. One change set holds
+    the three, so each is reached and the process shapes pass (PS-6)."""
+    demo = project.demo
+    prompt: JsonValue = {**ANNOTATION_PROMPT.model_dump(mode="json"), "description": PROMPT}
+    view = demo.post(
+        f"/projects/{demo.project_id}/content/change-sets",
+        {"title": "Extract and accept", "edits": [{"operation": "create", "content": prompt}]},
     )
-    extract = instance_data_step(prompt, project.roles["label_list"]).model_dump(mode="json")
+    change_set = str(at(view, "change_set", "change_set_id"))
+
+    def created(content: JsonValue) -> str:
+        """`content` committed to the change set; its new version."""
+        nonlocal view
+        edits: list[JsonValue] = [{"operation": "create", "content": content}]
+        commit: JsonValue = {"expected_head": view["head"], "edits": edits}
+        view = demo.post(f"/content/change-sets/{change_set}/commits", commit, status=200)
+        return _new(view, str(at(content, "kind")))
+
+    step = instance_data_step(_new(view, "prompt"), project.roles["label_list"])
     steps: list[JsonValue] = [
         {
             "key": "extract",
             "role": "main",
             "start": "automatic",
-            "step": created("A fictional extraction step", EXTRACT_ID, extract),
+            "step": created(step.model_dump(mode="json")),
             "input_bindings": {},
         },
         {
@@ -172,7 +176,9 @@ def _extract_and_accept(project: PinnedProject) -> str:
         "steps": steps,
         "derived_from": None,
     }
-    return created("Extract and accept", WORKFLOW_ID, workflow)
+    reference = created(workflow)
+    merge(demo, change_set, "The project's own extraction, accepted as the library accepts.")
+    return reference
 
 
 def _waiting_acceptance(project: PinnedProject, connector: WebSocketTestSession) -> str:
