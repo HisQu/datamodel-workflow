@@ -134,6 +134,8 @@ pinned by tree ID. Design: the UI standard and the catalogue of shared parts in
 `ui/`, their jobs in `frontend/shared-components.json`. Texts: `i18n/`, English and German.
 Where the web app decides a rule again today, the owner map marks it *to merge* (WEB-1, WEB-3,
 WEB-5, WEB-6).
+Which viewer shows an item or a result is still decided in the web app (the item page's branches
+by kind, the schema table behind `editorOf`, `aboxViewProfile`'s fallback) (ARCH-2).
 
 ### 4.5 Connector
 
