@@ -192,3 +192,46 @@ it("says it is still reading while the project's read is awaited", async () => {
   expect(shown.texts).toEqual(["reading"]);
   shown.unmount();
 });
+
+/** A page that says who may do what changed (as Settings does on opening). */
+function Bumper() {
+  const { refreshSelectedProject } = useProjects();
+  return createElement("button", { type: "button", onClick: refreshSelectedProject }, "changed");
+}
+
+// Spec: Q-37 (the top bar is in the active tab's project): a scope that moves to another project reads that project
+// once, at its own revision, even after the project it left was read again.
+it("reads a project it moves to once, after the project it left was read again", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = async (projectId: string) => {
+    await act(async () => {
+      root.render(
+        createElement(ProjectProvider, {
+          workedIn: null,
+          children: createElement(ProjectScopeProvider, {
+            projectId,
+            outOfReach: null,
+            children: createElement(Bumper),
+          }),
+        }),
+      );
+      await Promise.resolve();
+    });
+  };
+  await show("project-a");
+  await act(async () => {
+    host.querySelector("button")?.click();
+    await Promise.resolve();
+  });
+  await show("project-b");
+  expect(vi.mocked(readProject).mock.calls.map(([projectId]) => projectId)).toEqual([
+    "project-a",
+    "project-a",
+    "project-b",
+  ]);
+  act(() => {
+    root.unmount();
+  });
+});

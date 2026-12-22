@@ -36,11 +36,16 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
   const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged, readOverview, projectVisited } =
     list;
   const revision = projectId === null ? 0 : decisionsRevision(projectId);
-  const seenRevision = useRef(revision);
+  // The revision a read starts on is the project's own now, also right after the scope moved to another project;
+  // kept in a ref so a new revision reads again while the current stays shown (`refresh`), not from nothing.
+  const revisionOf = useRef(decisionsRevision);
+  useEffect(() => {
+    revisionOf.current = decisionsRevision;
+  }, [decisionsRevision]);
   // One read for every scope of the project in the window (the top bar's and its tabs').
   const loadProject = useCallback(
     (signal: AbortSignal): Promise<ProjectOverview | null> =>
-      projectId === null ? noProject() : readOverview(projectId, seenRevision.current, signal),
+      projectId === null ? noProject() : readOverview(projectId, revisionOf.current(projectId), signal),
     [projectId, readOverview],
   );
   const { state, refresh } = useLoad(loadProject);
@@ -53,11 +58,13 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
   const answer = outOfReachAnswer(known, state, projectId);
   // Who may do what changed in this project, here or in another tab, or the window's verdict on it turned: read it
   // again, keeping the current meanwhile.
+  // A move to another project reads that project already, at its own revision.
+  const seen = useRef({ projectId, revision });
   useEffect(() => {
-    if (revision === seenRevision.current) return;
-    seenRevision.current = revision;
-    refresh();
-  }, [revision, refresh]);
+    const was = seen.current;
+    seen.current = { projectId, revision };
+    if (was.projectId === projectId && was.revision !== revision) refresh();
+  }, [projectId, revision, refresh]);
 
   const refreshSelectedProject = useCallback(() => {
     if (projectId !== null) decisionsChanged(projectId);
