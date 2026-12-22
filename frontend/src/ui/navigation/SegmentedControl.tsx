@@ -58,7 +58,7 @@ export default function SegmentedControl<K extends string>({
     if (requirement !== null && !requirement.shown) return [];
     const blocked = requirement?.blocked ?? null;
     // A refused option says its refusal; a disabled one its title, if it has one (P-B): on hover and focus, as every
-    // unavailable control does (`UnavailableButton`). One a permission one lacks would open asks for it (`LockedButton`).
+    // unavailable control does (`UnavailableButton`). One that a permission would open asks for it (`LockedButton`).
     const reason = requirement?.reason ?? (option.disabled === true ? (option.title ?? null) : null);
     return [{ option, blocked, reason, hint: reason === null ? (option.title ?? null) : null }];
   });

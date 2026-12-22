@@ -199,8 +199,8 @@ it("opens the refusal with its way to ask when an option refused for a missing p
   }
 });
 
-// Spec: P-B: a disabled option given a reason says it on focus (the Run's withheld permission modes); one given none stays
-// natively disabled, as before.
+// Spec: P-B: a disabled option given a reason says it on focus (the Run's withheld permission modes); one given none
+// stays natively disabled, as before.
 it("says a disabled option's title on focus, and leaves one without a title natively disabled", async () => {
   const view = await rendered([
     { key: "local", label: "Local" },

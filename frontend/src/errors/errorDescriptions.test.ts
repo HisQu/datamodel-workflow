@@ -272,9 +272,9 @@ describe("describeUiError", () => {
   });
 });
 
-// Spec: PRV-182 (A-B26): the description, not the notice, says whether an error is a fault of DMW to report: a crash,
-// an answer the app cannot read, a server error (5xx); never a value a person corrects or a refusal. What is offered for
-// a report is exactly what is logged as DMW's fault, so the two can't disagree.
+// Spec: PRV-182 (A-B26): the description, not the notice, says whether an error is a fault of DMW to report: a
+// crash, an answer the app cannot read, a server error (5xx); never a value a person corrects or a refusal. What is
+// offered for a report is exactly what is logged as DMW's fault, so the two can't disagree.
 describe("an error to report (PRV-182)", () => {
   const notFound = problem("resource_not_found", 404, "fictional-request");
   it.each<[string, UiError, boolean]>([

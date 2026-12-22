@@ -86,7 +86,7 @@ it("says a request got no answer in time, in German and English, without claimin
   expect(`${german} ${english}`).not.toMatch(/läuft|runs|running/);
 });
 
-it("says another project's library where the projects list is not at hand, without the request's reference", async () => {
+it("says another project's library where no projects list is at hand, without the request's reference", async () => {
   const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
   // Spec: PRV-182, P-F: a refusal says what to do; an ID a person cannot use stays off the screen.

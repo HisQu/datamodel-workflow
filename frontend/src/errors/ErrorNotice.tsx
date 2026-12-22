@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { refusalOfProblem } from "../api/access/decisions";
 import AppButton from "../ui/buttons/AppButton";
@@ -20,6 +20,8 @@ interface ErrorNoticeProps {
   title?: string;
   /** The page's more specific remedy when it knows the rejected operation's context. */
   message?: string;
+  /** Ways on beside "Try again", such as a page's ways out of an error that stopped it (`RouteErrorPage`). */
+  actions?: ReactNode;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export default function ErrorNotice({
   className,
   title: failedWhat,
   message: remedy,
+  actions,
 }: ErrorNoticeProps) {
   const { t } = useTranslation();
   const parts = useContext(NoticePartsContext);
@@ -122,10 +125,15 @@ export default function ErrorNotice({
           <AgentWords words={description.agentMessage} className="mt-2 text-xs" />
         )}
         {description.reportable ? <RequestReference requestId={description.requestId} /> : null}
-        {retry ? (
-          <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
-            {retryLabel}
-          </AppButton>
+        {retry || actions !== undefined ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {retry ? (
+              <AppButton type="button" variant="secondary" size="sm" onClick={retry}>
+                {retryLabel}
+              </AppButton>
+            ) : null}
+            {actions}
+          </div>
         ) : null}
       </StatusMessage>
     </div>
@@ -183,9 +191,9 @@ function TechnicalDetail({ detail, folded, className }: { detail: string; folded
   );
 }
 
-/** A fault of DMW's own, offered for a report (PRV-182), with its request's reference where it has one, as Sentry's and
- * GitHub's error pages show it: in the working app a button opens "Report a problem" with the reference filled in (F13);
- * elsewhere, such as sign-in, the user is asked to quote it. Any other error says what to do, and no ID (P-F). */
+/** A fault of DMW's own, offered for a report (PRV-182), with its request's reference where it has one, as Sentry's
+ * and GitHub's error pages show it: in the working app a button opens "Report a problem" with the reference filled
+ * in (F13); elsewhere, such as sign-in, the user is asked to quote it. Any other error says what to do, no ID (P-F). */
 function RequestReference({ requestId }: { requestId: string | null }) {
   const { t } = useTranslation();
   const openIssueReport = useIssueReport();

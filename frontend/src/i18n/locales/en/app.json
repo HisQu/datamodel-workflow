@@ -12,5 +12,6 @@
   "title": "DMW",
   "toHome": "Go to Documents",
   "toLanding": "Back to start page",
-  "toLogin": "Sign in"
+  "toLogin": "Sign in",
+  "toNewTab": "Go to New tab"
 }

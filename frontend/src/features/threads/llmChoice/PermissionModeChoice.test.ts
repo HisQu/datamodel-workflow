@@ -91,7 +91,7 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
     try {
       expect(view.button("Auto")?.getAttribute("aria-pressed")).toBe("true");
       expect(view.button("Ask first")?.disabled).toBe(false);
-      expect(view.button("Full access")?.disabled).toBe(true);
+      expect(unavailable(view.button("Full access"))).toBe(true);
       await act(async () => {
         view.button("Ask first")?.click();
         await Promise.resolve();
@@ -159,7 +159,7 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
   it("greys the choice and asks for an update where the PC's connector can't apply it, and leaves it open while unknown", async () => {
     const old = await rendered("auto_review", null);
     try {
-      expect(["Ask first", "Auto", "Full access"].map((text) => old.button(text)?.disabled)).toEqual([
+      expect(["Ask first", "Auto", "Full access"].map((text) => unavailable(old.button(text)))).toEqual([
         true,
         true,
         true,
@@ -180,3 +180,8 @@ describe("the Run's permission mode (connector.md TA-3)", () => {
     }
   });
 });
+
+/** Whether an option can't be chosen: natively disabled, or focusable and saying why (C-B27, `UnavailableButton`). */
+function unavailable(button: HTMLButtonElement | undefined): boolean {
+  return button?.disabled === true || button?.getAttribute("aria-disabled") === "true";
+}

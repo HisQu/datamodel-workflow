@@ -141,7 +141,10 @@ describe("requires", () => {
     );
     const options = [...container.querySelectorAll("button")];
     expect(options.map((option) => option.textContent)).toEqual(["This PC", "A cloud folder"]);
-    expect(options[1]?.disabled).toBe(true);
-    expect(options[1]?.title).toBe("You need “Manage people and groups below your highest group”");
+    // C-B27: unavailable but focusable, so its reason reaches keyboard and screen readers, not a title on hover only.
+    expect(options[1]?.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(options[1]?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "You need “Manage people and groups below your highest group”",
+    );
   });
 });

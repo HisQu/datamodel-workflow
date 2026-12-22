@@ -22,15 +22,16 @@ vi.mock("../../shell/workspace", () => ({
   usePaneQuery: () => [paneQuery.current, vi.fn()],
 }));
 
+/** A server error, a fault of DMW's own: the kind of error a notice offers for a report (PRV-182). */
 const FAILED_REQUEST: UiError = {
   kind: "problem",
   problem: {
-    type: "urn:dmw:error:not_found",
+    type: "urn:dmw:error:internal_error",
     title: "",
-    status: 404,
+    status: 500,
     detail: "",
     instance: "/",
-    code: "not_found",
+    code: "internal_error",
     requestId: "01fictional-request",
     details: {},
   },
