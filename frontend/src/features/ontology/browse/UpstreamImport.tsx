@@ -13,7 +13,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { upstreamLink } from "../../sources";
 import UpstreamPreviewResult from "./UpstreamPreviewResult";
 import WaitingImports from "./WaitingImports";
-import { useImportRun } from "./useImportRun";
+import type { ImportRun } from "./useImportRun";
 
 /** The input the import Workflow reads the version from: the line as the person wrote it. */
 const VERSION_INPUT = "version";
@@ -26,6 +26,8 @@ interface UpstreamImportProps {
   readonly contentVersion: string;
   /** The repositories its pins name, each with the branch or tag it follows. */
   readonly repositories: readonly UpstreamRepository[];
+  /** The page's one read of the import Workflow, which the missing-imports warning shares. */
+  readonly importRun: ImportRun;
 }
 
 /**
@@ -40,7 +42,13 @@ interface UpstreamImportProps {
  * reads the same version as that Run would and shows what the import would change, break and be refused for, before
  * anything starts (#289); it proposes nothing, so it is asked for, never read while typing.
  */
-export default function UpstreamImport({ projectId, commit, contentVersion, repositories }: UpstreamImportProps) {
+export default function UpstreamImport({
+  projectId,
+  commit,
+  contentVersion,
+  repositories,
+  importRun,
+}: UpstreamImportProps) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const named = useQueryAfterTypingPause(text);
@@ -50,7 +58,7 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
       [projectId, commit, named],
     ),
   );
-  const { workflow, shipped, starting, prepare } = useImportRun(projectId, contentVersion);
+  const { workflow, shipped, starting, prepare } = importRun;
   // What is shown is always of the line as it reads now: an earlier read waits until typing pauses.
   const current = named === text.trim();
   const understood = current && state.status === "loaded" ? state.value : null;
@@ -89,7 +97,7 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
           requires={starting}
           disabled={understood === null || workflow == null}
           onClick={() => {
-            prepare({ [VERSION_INPUT]: named });
+            prepare(contentVersion, { [VERSION_INPUT]: named });
           }}
         >
           {t("ontologyViewer.upstream.check")}

@@ -1,13 +1,15 @@
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { useImportRun } from "./useImportRun";
+import { pinsFiles, type ImportRun } from "./useImportRun";
 
 interface MissingImportsProps {
   readonly modules: readonly OntologyModule[];
-  readonly projectId: string;
+  /** The page's one read of the import Workflow, which "Check for a new version" shares. */
+  readonly importRun: ImportRun;
   /** The version shown, as its `CollectionVersionRef`, when it is the newest: only it takes additions. */
   readonly newest: string | null;
   /** Whether the version's pins follow a repository: the import adds files of such a repository only. */
@@ -19,7 +21,7 @@ interface MissingImportsProps {
  * project adds each as a module. On the newest version each module offers that step (P-B): the import
  * Run, whose files to pin name the file, from a repository the project follows; a project that follows
  * none is told it cannot add one here yet. Nothing when every import is held. */
-export default function MissingImports({ modules, projectId, newest, followsRepository }: MissingImportsProps) {
+export default function MissingImports({ modules, importRun, newest, followsRepository }: MissingImportsProps) {
   const { t } = useTranslation();
   const missing = modules.filter((module) => module.missingImports.length > 0);
   if (missing.length === 0) return null;
@@ -27,7 +29,7 @@ export default function MissingImports({ modules, projectId, newest, followsRepo
     <StatusMessage tone="warning" className="p-2" title={t("ontologyViewer.modules.missingImportsTitle")}>
       <p>{t("ontologyViewer.modules.missingImportsWhy")}</p>
       {newest !== null && followsRepository ? (
-        <AddableImports missing={missing} projectId={projectId} contentVersion={newest} />
+        <AddableImports missing={missing} importRun={importRun} contentVersion={newest} />
       ) : (
         <>
           <ImportList missing={missing} />
@@ -41,15 +43,16 @@ export default function MissingImports({ modules, projectId, newest, followsRepo
 /** The list with "Add as a module …" on each module: the import Run at this version, the server deciding who may. */
 function AddableImports({
   missing,
-  projectId,
+  importRun,
   contentVersion,
 }: {
   readonly missing: readonly OntologyModule[];
-  readonly projectId: string;
+  readonly importRun: ImportRun;
   readonly contentVersion: string;
 }) {
   const { t } = useTranslation();
-  const { workflow, starting, prepare } = useImportRun(projectId, contentVersion);
+  const { starting, prepare } = importRun;
+  const unavailable = whyNotAdding(t, importRun);
   return (
     <>
       <ImportList
@@ -60,10 +63,9 @@ function AddableImports({
             className="ml-2"
             requires={starting}
             aria-label={t("ontologyViewer.modules.missingImportsAddLabel", { name: module.name })}
-            unavailable={workflow === null ? t("ontologyViewer.upstream.noWorkflowBody") : undefined}
-            disabled={workflow === undefined}
+            unavailable={unavailable ?? undefined}
             onClick={() => {
-              prepare({});
+              prepare(contentVersion, {});
             }}
           >
             {t("ontologyViewer.modules.missingImportsAdd")}
@@ -73,6 +75,18 @@ function AddableImports({
       <p className="mt-1">{t("ontologyViewer.modules.missingImportsAddHint")}</p>
     </>
   );
+}
+
+/** Why the import Run can't take a file to pin yet; `null` when it can. The read's failure and its
+ * retry show once, beside "Check for a new version" (`UpstreamImport`), which shares the read. */
+function whyNotAdding(t: TFunction, { shipped, workflow }: ImportRun): string | null {
+  if (workflow === undefined) {
+    return shipped.state.status === "failed"
+      ? t("ontologyViewer.modules.missingImportsUnread")
+      : t("ontologyViewer.modules.missingImportsReading");
+  }
+  if (workflow === null) return t("ontologyViewer.upstream.noWorkflowBody");
+  return pinsFiles(workflow) ? null : t("ontologyViewer.modules.missingImportsNoFilesToPin");
 }
 
 function ImportList({
