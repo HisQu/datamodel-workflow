@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import GroupName, ProjectRole, RequestReason
-from dmw.accounts.domain.permission_sets import Grant, Permission, grants_of
+from dmw.accounts.domain.permission_sets import Grant, Permission
 from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     create_project,
@@ -45,7 +45,9 @@ async def test_each_scope_counts_what_its_deciders_may_grant_and_names_only_open
     person may open the project, and the row carries the project's own name. Mia manages the
     installation's accounts and is in no group of the register: she may grant Bo's request
     through an included installation group, but no screen she may open lists it, so she gets
-    no row. Expired and own requests count nowhere."""
+    no row. She may give what the group gives, as her own group holds it at the installation
+    (`may_give`), and that group is not included in the register. Expired and own requests
+    count nowhere."""
     ada = await set_up_administrator(accounts)
     admin = principal_of(ada)
     register = await create_project(accounts, ada, "Fictional register")
@@ -66,7 +68,7 @@ async def test_each_scope_counts_what_its_deciders_may_grant_and_names_only_open
         GroupName("Fictional account managers"),
         project_id=None,
         parent_id=None,
-        grants=grants_of(Permission.MANAGE_ACCOUNTS),
+        grants=frozenset({Grant(Permission.MANAGE_ACCOUNTS), Grant(Permission.VIEW), CURATE}),
     )
     await accounts.group_members.add_member(admin, account_managers.id, mia.id)
     curators = await accounts.groups.create(

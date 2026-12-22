@@ -373,7 +373,8 @@ def test_where_requests_wait_is_served_for_whoever_may_grant_them(client: TestCl
     world = _world(client)
     project = world.project_id
     _ask(client, world.olaf, project, "view")
-    name = at(client.get(f"/api/projects/{project}", headers=world.lea).json(), "name")
+    listed = client.get("/api/projects", headers=world.lea).json()
+    (name,) = (at(item, "name") for item in each(listed) if at(item, "id") == project)
 
     waiting = client.get(f"{REQUESTS}/waiting", headers=world.lea)
     to_decide = client.get(
