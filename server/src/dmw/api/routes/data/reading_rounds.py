@@ -157,7 +157,7 @@ async def read_round_document(
     reading = await caller.knowledge.reading_rounds.item(
         round_id, person, item, classes, by_right=by_right
     )
-    instructions = ResultInstructions(caller.knowledge, content)
+    instructions = ResultInstructions(caller.knowledge, caller.threads, content)
     given = await instructions.given_to(reading.reading_round.items[item - 1].sources)
     return RoundDocumentReadingBody.of(reading, reruns, working, given)
 

@@ -4,7 +4,7 @@
     {
       "actions": [
         {"goto": "@document", "wait": 6000},
-        {"click": "Given to the extraction: 3 files", "shot": "en-1280-1-given", "wait": 500},
+        {"click": "Given to the extraction: 2 files", "shot": "en-1280-1-given", "wait": 500},
         {
           "click": "Extraction guide for the fictional register",
           "shot": "en-1280-2-beside",
@@ -26,7 +26,7 @@
     {
       "actions": [
         {"goto": "@document", "wait": 6000},
-        {"click": "Given to the extraction: 3 files", "shot": "en-360-1-given", "wait": 500},
+        {"click": "Given to the extraction: 2 files", "shot": "en-360-1-given", "wait": 500},
         {
           "click": "Extraction guide for the fictional register",
           "shot": "en-360-2-beside",
@@ -48,7 +48,7 @@
     {
       "actions": [
         {"goto": "@document", "wait": 6000},
-        {"click": "Der Extraktion mitgegeben: 3 Dateien", "shot": "de-1280-1-given", "wait": 500},
+        {"click": "Der Extraktion mitgegeben: 2 Dateien", "shot": "de-1280-1-given", "wait": 500},
         {
           "click": "Extraction guide for the fictional register",
           "shot": "de-1280-2-beside",
@@ -74,7 +74,7 @@
     {
       "actions": [
         {"goto": "@document", "wait": 6000},
-        {"click": "Der Extraktion mitgegeben: 3 Dateien", "shot": "de-360-1-given", "wait": 500},
+        {"click": "Der Extraktion mitgegeben: 2 Dateien", "shot": "de-360-1-given", "wait": 500},
         {
           "click": "Extraction guide for the fictional register",
           "shot": "de-360-2-beside",

@@ -61,20 +61,29 @@ class ContentAuthor:
         skill = self.merge(
             skill_bundling(guide={"item": _item(guide_version)}, table={"item": _item(table)})
         )[0]
-        plain, pinned = self.steps(skill)
+        plain, pinned = self.steps(skill, guideline=conventions)
         return InstructionFiles(
             guide_version, conventions, table, skill, pinned, plain, self.latest()
         )
 
-    def steps(self, skill: str) -> tuple[str, str]:
-        """An extraction step that pins no skill, and one that pins `skill`."""
+    def steps(self, skill: str, guideline: str | None = None) -> tuple[str, str]:
+        """An extraction step that pins no skill, and one that pins `skill` and whose prompt
+        reads the file `guideline` unless its Run picks another."""
         # The test world's own prompt and labels stay in an unmerged change set: these are merged.
         prompt = self.merge(_create(ANNOTATION_PROMPT.model_dump(mode="json")))[0]
         labels = self.merge(_create(LABELS.model_dump(mode="json")))[0]
         step = instance_data_step(prompt, _item(labels)).model_dump(mode="json")
         plain = self.merge(_create(step))[0]
-        step["definition"]["name"] = "Extract with the fictional guide"
-        step["definition"]["skills"] = [{"skill": skill, "use": "requested"}]
+        definition = step["definition"]
+        definition["name"] = "Extract with the fictional guide"
+        definition["skills"] = [{"skill": skill, "use": "requested"}]
+        if guideline is not None:
+            text = f"Guideline:\n{{guideline}}\n\n{ANNOTATION_PROMPT.text}"
+            named = {"name": "Extract by the fictional guideline", "text": text}
+            guided = ANNOTATION_PROMPT.model_copy(update=named)
+            definition["prompt"] = self.merge(_create(guided.model_dump(mode="json")))[0]
+            selector = {"kind": "item", "version": 1, "item": {"item": _item(guideline)}}
+            definition["placeholders"]["guideline"] = {"source": "selector", "selector": selector}
         pinned = self.merge(_create(StepContent.model_validate(step).model_dump(mode="json")))[0]
         return plain, pinned
 

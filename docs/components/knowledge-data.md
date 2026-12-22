@@ -1409,9 +1409,11 @@ statements, each blind to the others until the study's lead closes the round.
   tab, such as the guideline opened beside it, is not in them.
 - **What the extraction was given (PRV-183).** A document's read names its results' instruction
   files (`instructions`, exact versions), and the page links each, opening beside the document.
-  They follow from two recorded facts of the result, its step version and its content version:
-  the skills that step pins and the Markdown files those bundle, resolved at that content
-  version; then the Markdown files the turn is recorded to have read. A reviewed or carried
+  They follow from what is recorded of the turn that made the result: the skills its request in
+  the Run's log names, the Markdown files those bundle, resolved at the result's content version,
+  and the Markdown files the request says its prompt was filled from. What the agent's own tool
+  calls read is not listed: a search records every hit as read. Where the Run is gone, the
+  result's step version still names its skills. A reviewed or carried
   result leads back to the agent's. This says what the agent was given, never which rule it
   applied, which nothing records. A file the caller may not read is left out, and a reader needs
   no access to the Run (`api/composition/result_instructions.py`).

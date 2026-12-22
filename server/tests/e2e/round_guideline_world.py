@@ -52,11 +52,7 @@ def stage(client: TestClient) -> Seed:
     extractions = resources.knowledge.extractions
     facts = client.portal.call(extractions.view, ResultKey.parse(ready.first)).facts
     assert isinstance(facts.generation, AgentGeneration)
-    given = {
-        "step": files.step,
-        "content_version": files.content_version,
-        "references_read": (*facts.generation.references_read, files.conventions),
-    }
+    given = {"step": files.step, "content_version": files.content_version}
     extracted = facts.model_copy(
         update={"output_entry": 21, "generation": facts.generation.model_copy(update=given)}
     )

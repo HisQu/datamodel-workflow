@@ -22,9 +22,11 @@ from tests.api.routes.data.instruction_files import (
 )
 from tests.api.routes.data.knowledge_world import member, ok
 from tests.api.routes.data.test_reading_round_routes import _label_list
+from tests.api.threads_setup import connected_connector, receive_until
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.test_reading_rounds import _two_statements
-from tests.support import at
+from tests.support import at, each, facts_of
+from tests.threads.fictional_threads import one_step_workflow
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -91,6 +93,48 @@ def _made(
     )
 
 
+def _requested(
+    world: ApiWorld, step: str, content_version: str, values: dict[str, str]
+) -> tuple[str, str, int]:
+    """A real Run of a Workflow of `step`, started with `values`: the Run, and the turn and the
+    entry of the request its agent got."""
+    facts = facts_of(world.thread_body)
+    bindings = facts["bindings"]
+    assert isinstance(bindings, dict)
+    author = _author(world)
+    content = one_step_workflow(step, start="automatic").model_dump(mode="json")
+    workflow = author.merge({"operation": "create", "content": content})[0]
+    started = ok(
+        world.client.post(
+            f"/api/projects/{world.project_id}/threads",
+            headers=world.headers,
+            json={
+                "title": "Extract by the guide",
+                "workflow": workflow,
+                "bindings": {**bindings, "content_version": content_version},
+                "settings": facts["settings"],
+                "input_values": values,
+                "client_request_id": "start-guided",
+            },
+        ),
+        201,
+    )
+    run = str(started["thread_id"])
+    with connected_connector(world) as connector:
+        attached = world.client.post(
+            f"/api/threads/{run}/attach",
+            json={"connector_id": world.connector_id},
+            headers=world.headers,
+        )
+        assert attached.status_code == 200, attached.text
+        receive_until(connector, "turn.start")
+    log = ok(world.client.get(f"/api/threads/{run}/entries", headers=world.headers))
+    [request] = [
+        entry for entry in each(log, "entries") if at(entry, "payload", "kind") == "turn_requested"
+    ]
+    return run, str(at(request, "payload", "turn_id")), int(str(at(request, "number")))
+
+
 def _closed_project(author: ContentAuthor) -> ContentAuthor:
     """Another project of the author's, which no reader of the round belongs to."""
     created = author.client.post(
@@ -151,13 +195,13 @@ def test_a_reader_gets_each_instruction_file_in_the_version_the_extraction_was_g
     def given(item: int) -> object:
         return at(ok(client.get(f"{documents}/{item}", headers=ada)), "instructions")
 
-    # The skill, the guide it bundled then, the conventions the prompt read; no table, no source.
-    assert given(1) == [files.skill, files.guide, files.conventions]
+    # The skill and the guide it bundled then; no table, and nothing only a tool call may have read.
+    assert given(1) == [files.skill, files.guide]
     # An assembled document whose parts were made before and after the change names both versions.
-    assert given(2) == [files.skill, files.guide, newer, files.conventions]
+    assert given(2) == [files.skill, files.guide, newer]
     assert given(3) == [], "a step that was given no instruction file"
     # The reader opens each, and still not the Run.
-    for reference in (files.skill, files.guide, files.conventions):
+    for reference in (files.skill, files.guide, newer):
         ok(client.get(f"/api/content/items/{reference}", headers=ada))
     run = client.get(f"/api/threads/{api_world.thread_id}", headers=ada)
     assert run.status_code == 404, run.text
@@ -207,25 +251,6 @@ def test_a_reviewed_and_a_carried_result_lead_to_the_extraction_they_come_from(
         assert at(read, "instructions") == [files.skill, files.guide]
 
 
-def test_a_file_of_a_project_the_reader_may_not_read_is_left_out_for_them(
-    api_world: ApiWorld,
-) -> None:
-    client, author = api_world.client, _author(api_world)
-    ada, ada_id = _reader_without_runs(api_world)
-    closed = _closed_project(author)
-    hidden = closed.merge(markdown("Closed notes", "# Closed\n"))[0]
-    files = author.publish("# Guide\n\n1.1 Quote the shortest words.\n")
-    made = _made(api_world, 7, files.step, files.content_version, hidden)
-    documents = _open(author, ada_id, {"sources": [_record(api_world, made)]})
-
-    mine = at(ok(client.get(f"{documents}/1", headers=ada)), "instructions")
-    leads = at(ok(client.get(f"{documents}/1", headers=author.headers)), "instructions")
-
-    assert mine == [files.skill, files.guide]
-    assert leads == [files.skill, files.guide, hidden], "who may read the project sees it"
-    assert client.get(f"/api/content/items/{hidden}", headers=ada).status_code == 403
-
-
 def test_a_guide_the_reader_may_read_shows_though_the_skill_that_bundles_it_does_not(
     api_world: ApiWorld,
 ) -> None:
@@ -244,3 +269,41 @@ def test_a_guide_the_reader_may_read_shows_though_the_skill_that_bundles_it_does
 
     assert client.get(f"/api/content/items/{skill}", headers=ada).status_code == 403
     assert at(ok(client.get(f"{documents}/1", headers=ada)), "instructions") == [guide]
+    leads = at(ok(client.get(f"{documents}/1", headers=author.headers)), "instructions")
+    assert leads == [skill, guide], "who may read the skill's project sees it too"
+
+
+def test_a_file_picked_for_the_run_shows_and_one_only_a_search_found_does_not(
+    api_world: ApiWorld,
+) -> None:
+    """The turn's own request says what the agent was given: the file its Run picked for the
+    prompt, not the step's own. A result's recorded reads also hold every hit of a search."""
+    client, author = api_world.client, _author(api_world)
+    ada, ada_id = _reader_without_runs(api_world)
+    files = author.publish("# Guide\n\n1.1 Quote the shortest words.\n")
+    picked = author.merge(markdown("Conventions for this Run", "# For this Run\n"))[0]
+    version = author.latest()
+    run, turn, request = _requested(api_world, files.step, version, {"annotate.guideline": picked})
+    made = _made(api_world, request + 2, files.step, version, picked, files.conventions)
+    recorded = made.generation.model_copy(update={"turn_id": turn, "request_entry": request})
+    made = made.model_copy(update={"thread_id": run, "generation": recorded})
+    documents = _open(author, ada_id, {"sources": [_record(api_world, made)]})
+
+    given = at(ok(client.get(f"{documents}/1", headers=ada)), "instructions")
+
+    assert given == [files.skill, files.guide, picked]
+    assert client.get(f"/api/threads/{run}", headers=ada).status_code == 404
+
+
+def test_a_result_whose_run_is_gone_names_the_skills_of_its_step(api_world: ApiWorld) -> None:
+    client, author = api_world.client, _author(api_world)
+    ada, ada_id = _reader_without_runs(api_world)
+    files = author.publish("# Guide\n\n1.1 Quote the shortest words.\n")
+    made = _made(api_world, 7, files.step, files.content_version, files.conventions)
+    gone = made.model_copy(update={"thread_id": fictional.THREAD})
+    documents = _open(author, ada_id, {"sources": [_record(api_world, gone)]})
+
+    given = at(ok(client.get(f"{documents}/1", headers=ada)), "instructions")
+
+    assert client.get(f"/api/threads/{gone.thread_id}", headers=author.headers).status_code == 404
+    assert given == [files.skill, files.guide]

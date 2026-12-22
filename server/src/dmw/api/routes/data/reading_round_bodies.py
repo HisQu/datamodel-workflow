@@ -234,7 +234,7 @@ class RoundDocumentReadingBody(_Body):
     without one is not judged on its own."""
     instructions: list[str]
     """The exact version of each instruction file its results' extractions were given and the
-    caller may read: the step's skills, their Markdown files, the Markdown files read (PRV-183)."""
+    caller may read: skills, their Markdown files, those a prompt was filled from (PRV-183)."""
 
     @classmethod
     def of(
