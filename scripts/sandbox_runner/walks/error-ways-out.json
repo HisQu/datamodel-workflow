@@ -218,6 +218,7 @@
         {"goto": "@import", "wait": 3000},
         {"until": "Cloud", "within": 60000},
         {"click": "Local", "exact": true, "role": "button", "wait": 500},
+        {"hover": "From this PC, or from a Git repository that DMW follows."},
         {"press": "Tab", "shot": "en-1280-9-refused-option-focused", "wait": 1000},
         {"press": "Enter", "shot": "en-1280-10-refused-option-opened", "wait": 1500}
       ],
@@ -232,14 +233,11 @@
         {"click": "Show the request", "exact": true, "role": "button", "wait": 3000},
         {"shot": "en-360-8-mistyped-code", "until": "No pairing has this code", "within": 30000},
         {"goto": "@import", "wait": 3000},
-        {"shot": "en-360-9-refused-option", "until": "Cloud", "within": 60000},
-        {
-          "click": "Cloud",
-          "exact": true,
-          "role": "button",
-          "shot": "en-360-10-refused-option-tapped",
-          "wait": 1500
-        }
+        {"until": "Cloud", "within": 60000},
+        {"click": "Local", "exact": true, "role": "button", "wait": 500},
+        {"hover": "From this PC, or from a Git repository that DMW follows."},
+        {"press": "Tab", "shot": "en-360-9-refused-option-focused", "wait": 1000},
+        {"press": "Enter", "shot": "en-360-10-refused-option-opened", "wait": 1500}
       ],
       "as": "contributor",
       "locale": "en-GB",

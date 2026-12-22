@@ -75,7 +75,8 @@ export default function SegmentedControl<K extends string>({
               decision={blocked}
               reason={reason ?? ""}
               aria-pressed={pressed}
-              className={look}
+              // The lock beside the label, as on a button, so the segment keeps its control's height.
+              className={classNames(look, "inline-flex items-center gap-1")}
             >
               {option.label}
             </LockedButton>
