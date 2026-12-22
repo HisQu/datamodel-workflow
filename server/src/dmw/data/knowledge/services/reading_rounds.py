@@ -36,8 +36,8 @@ from dmw.data.knowledge.domain.reading_rounds import (
     invalid_round,
     readable_item,
     round_not_found,
+    seen_by,
     statement_digest,
-    visibility,
     with_people,
 )
 from dmw.data.knowledge.domain.reading_units import (
@@ -128,7 +128,8 @@ class ReadingRounds:
         *,
         by_right: bool = False,
     ) -> RoundView:
-        """The round as `person` reads it; `by_right`, as a lead (module A's answer)."""
+        """The round as `person` reads it; `by_right` (module A's answer), known to who manages it,
+        and deletable while nobody judged."""
         reading_round, seen = await self._seen(round_id, person, by_right=by_right)
         verdicts = await self._context.records.reading_verdicts.list_for(
             round_id, None if seen is Visibility.ALL else person
@@ -148,7 +149,7 @@ class ReadingRounds:
             units={index: unit_counts(each) for index, each in found.items()},
             parts={i: _part(item, sources) for i, item in enumerate(reading_round.items, start=1)},
             erased=erased,
-            may_delete=by_right and not await self._judged(round_id, verdicts),
+            may_delete=by_right and not await self._judged(round_id),
             by_right=by_right,
         )
 
@@ -156,7 +157,7 @@ class ReadingRounds:
         self, round_id: str, person: str, item: int, classes: UnitClasses, *, by_right: bool = False
     ) -> ItemView:
         reading_round, seen = await self._seen(round_id, person, by_right=by_right)
-        selected = readable_item(reading_round, person, item, by_right=by_right)
+        selected = readable_item(reading_round, person, item)
         sources = await self._sources([selected])
         digests = self._digests(reading_round.project_id, selected, sources)
         only = None if seen is Visibility.ALL else person
@@ -245,10 +246,10 @@ class ReadingRounds:
 
     async def close(self, round_id: str, person: str, *, by_right: bool = False) -> ReadingRound:
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        done = closed(reading_round, person, self._context.now(), by_right=by_right)
+        done = closed(reading_round, person, self._context.now())
         if not await self._context.records.reading_rounds.close(done):
             # Closed meanwhile: the state machine refuses it as it is now.
-            closed(await self._round(round_id), person, done.opened_at, by_right=by_right)
+            closed(await self._round(round_id), person, done.opened_at)
         return done
 
     async def change_people(
@@ -277,8 +278,7 @@ class ReadingRounds:
         """Who holds the right deletes a round with no verdict and no comment; the record of who did
         and when stays, and the round is gone for everyone."""
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        verdicts = await self._context.records.reading_verdicts.list_for(round_id, None)
-        judged = await self._judged(round_id, verdicts)
+        judged = await self._judged(round_id)
         now_at = self._context.now()
         gone = deleted(reading_round, person, now_at, judged=judged, by_right=by_right)
         records = self._context.records.reading_rounds
@@ -289,10 +289,9 @@ class ReadingRounds:
             if not await records.delete(gone, now.state):
                 raise _changed_meanwhile()
 
-    async def _judged(self, round_id: str, verdicts: Sequence[StatementVerdict]) -> bool:
-        """Whether the round holds a verdict or a comment: then it is closed, never deleted.
-        `verdicts` are all of the round's."""
-        if verdicts:
+    async def _judged(self, round_id: str) -> bool:
+        """Whether the round holds anyone's verdict or comment: then it is closed, never deleted."""
+        if await self._context.records.reading_verdicts.list_for(round_id, None):
             return True
         readings = await self._context.records.readings.list_for(round_id, None)
         return any(reading.missing for reading in readings)
@@ -301,7 +300,7 @@ class ReadingRounds:
         self, round_id: str, person: str, classes: UnitClasses, *, by_right: bool = False
     ) -> RoundExport:
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        check_lead(reading_round, person, by_right=by_right)
+        check_lead(reading_round, person)
         sources = await self._sources(reading_round.items)
         erased = _erased(reading_round, sources)
         statements = {
@@ -334,10 +333,7 @@ class ReadingRounds:
         self, round_id: str, person: str, *, by_right: bool = False
     ) -> tuple[ReadingRound, Visibility]:
         reading_round = await self._round(round_id)
-        seen = visibility(reading_round, person, by_right=by_right)
-        if seen is Visibility.NONE:
-            raise round_not_found(round_id)
-        return reading_round, seen
+        return reading_round, seen_by(reading_round, person, by_right=by_right)
 
     async def _sources(
         self, items: Sequence[RoundItem | ItemRequest]

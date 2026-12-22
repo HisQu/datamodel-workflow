@@ -1384,13 +1384,17 @@ statements, each blind to the others until the study's lead closes the round.
   gave in the round's record; they no longer open that document, and in the export their rows
   carry `reader_state` = `removed` and they have no empty cells, so each document's grid holds
   only its readers now.
-- **Who reads and manages what.** Module A decides who manages: whoever holds the right to run
-  reading rounds (`review_change` on the project's knowledge data) opens rounds and acts as a
-  lead of every round of the project (`by_right`: listed, read in full, people, close, export,
-  delete, reruns), so a round whose leads left is never stuck. A named lead without that right
-  still reads every verdict, closes and exports. A reader opens only their documents, and reads
-  only their own verdicts while a blind round is open, everyone's after; a lead judges only the
-  documents they read. Anyone else: not found. A new lead needs the right, a new reader
+- **Who reads and manages what (22 Dec: a round's verdicts are read by its named leads).**
+  Module A decides who manages: whoever holds the right to run reading rounds (`review_change`
+  on the project's knowledge data) opens rounds and manages every round of the project
+  (`by_right`: listed and found, its people changed, deleted while nobody judged). The right
+  reads no verdict itself: a holder who neither leads nor reads a round gets `sees` = `none`,
+  no progress counts, no document, and no close, export or rerun (`seen_by`); the page offers
+  "Lead it yourself". The named leads, with or without the right, read every verdict, open every
+  document, close, export and rerun. A round with no lead has none of that until a holder names
+  one; no lead is added by itself. A reader opens only their documents, and reads only their
+  own verdicts while a blind round is open, everyone's after, a holder who reads too; a lead
+  judges only the documents they read. Anyone else: not found. A new lead or reader needs
   `comment` (Readers have it); A's `AccessLists.people_who_may` refuses others
   (`round_person_not_allowed`, naming the account ID).
 - **Deleting (issue #292, Johannes, 18 Dec).** A lead deletes a round that holds no verdict and
@@ -1408,9 +1412,10 @@ statements, each blind to the others until the study's lead closes the round.
 - **Erased results.** Erasure stays the owner's right and a round never blocks it. A document
   whose result was erased shows "result erased" on the round page and no longer opens; its
   stored verdicts stay in the export with `document_state` = `result erased`.
-- **Web app:** the person's rounds are listed on the Documents start page; a round's page lists
-  a reader's documents, or for a lead every document with each reader's progress, the leads
-  and readers to change, Close, the two downloads and, while nobody judged, Delete; a document opens in the regest
+- **Web app:** the person's rounds are listed on the Documents start page, the open ones first
+  and the closed ones folded away (`ExpandableSection`, "n closed rounds"); a round's page lists
+  a reader's documents, or for a lead every document with each reader's progress, Close and the
+  two downloads; for a holder the leads and readers to change and, while nobody judged, Delete; a document opens in the regest
   view with the verdict control in each statement's card (`statementParts`) and a box for what
   no statement covers. A statement the view shows by a value on another card, with no card of
   its own, gets its control on that card under its name: every counted unit has one (C-B29).

@@ -124,9 +124,9 @@ class ReadingRound(KnowledgeModel):
     project_id: ProjectIdText
     title: ShortText
     leads: Annotated[tuple[UserIdText, ...], Field(max_length=MAXIMUM_LEADS)]
-    """Who opened it, and whom someone added: each reads every verdict, closes and exports it,
-    as all who hold the right to run reading rounds may (`by_right`), who also change who takes
-    part and delete it. A lead may read too (the owner, 19 Dec: "no restrictions")."""
+    """Who opened it, and whom someone added: each reads every verdict, closes and exports it;
+    who holds the right to run reading rounds names them (`by_right`). A lead may read too (the
+    owner, 19 Dec: "no restrictions"); with none named, nobody does a lead's part."""
     items: Annotated[tuple[RoundItem, ...], Field(min_length=1, max_length=MAXIMUM_ROUND_ITEMS)]
     """Numbered from 1 in this order."""
     error_types: LabelChoice
@@ -292,19 +292,18 @@ class Visibility(StrEnum):
     NONE = "none"
 
 
-def leads_it(reading_round: ReadingRound, person: str, *, by_right: bool) -> bool:
-    """Whether `person` acts as a lead: named one, or holding the project's right to run
-    reading rounds (`by_right`, module A's answer), so no round is ever left without one."""
-    return by_right or person in reading_round.leads
+def leads_it(reading_round: ReadingRound, person: str) -> bool:
+    """Whether `person` is a named lead: the right to run reading rounds names leads, it leads
+    nothing itself (the owner, 22 Dec: "i thought we were particular on what we wanted?")."""
+    return person in reading_round.leads
 
 
-def visibility(reading_round: ReadingRound, person: str, *, by_right: bool = False) -> Visibility:
-    """Whose verdicts `person` reads: a lead every annotator's, also where they read
-    themselves; an annotator their own while a blind round is open, then everyone's; anyone
-    else none (the round is unknown), and no one once it is deleted."""
+def visibility(reading_round: ReadingRound, person: str) -> Visibility:
+    """Whose verdicts `person` reads: a lead every annotator's, also where they read too; an
+    annotator their own while a blind round is open, then everyone's; anyone else none."""
     if reading_round.state is RoundState.DELETED:
         return Visibility.NONE
-    if leads_it(reading_round, person, by_right=by_right):
+    if leads_it(reading_round, person):
         return Visibility.ALL
     if person not in reading_round.annotators:
         return Visibility.NONE
@@ -313,14 +312,19 @@ def visibility(reading_round: ReadingRound, person: str, *, by_right: bool = Fal
     return Visibility.ALL
 
 
-def readable_item(
-    reading_round: ReadingRound, person: str, item: int, *, by_right: bool = False
-) -> RoundItem:
-    """The item `person` opens: a lead any, a reader one they read; else it is not found."""
-    if not 1 <= item <= len(reading_round.items):
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
-    selected = reading_round.items[item - 1]
-    if not leads_it(reading_round, person, by_right=by_right) and person not in selected.readers:
+def seen_by(reading_round: ReadingRound, person: str, *, by_right: bool) -> Visibility:
+    """Whose verdicts `person` reads, if the round is known to them: its leads and readers, and
+    who holds the right to run reading rounds (`by_right`), who manages it; else not found."""
+    seen = visibility(reading_round, person)
+    if reading_round.state is RoundState.DELETED or (seen is Visibility.NONE and not by_right):
+        raise round_not_found(reading_round.round_id)
+    return seen
+
+
+def readable_item(reading_round: ReadingRound, person: str, item: int) -> RoundItem:
+    """The item `person` opens: a named lead any, a reader one they read; else it is not found."""
+    selected = reading_round.items[item - 1] if 1 <= item <= len(reading_round.items) else None
+    if selected is None or not (leads_it(reading_round, person) or person in selected.readers):
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
     return selected
 
@@ -336,8 +340,7 @@ def round_not_found(round_id: str) -> DmwError:
 def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> RoundItem:
     """The item an annotator writes about, if the round is open and it is theirs to read; a
     lead judges only where they read too."""
-    if visibility(reading_round, annotator) is Visibility.NONE:
-        raise round_not_found(reading_round.round_id)
+    seen_by(reading_round, annotator, by_right=False)
     if reading_round.state is not RoundState.OPEN:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
@@ -407,8 +410,8 @@ def check_missing(reading_round: ReadingRound, missing: Sequence[MissingItem]) -
         raise DmwError(ErrorCode.INVALID_VALUE, "A missing item names one of the slot types.")
 
 
-def check_lead(reading_round: ReadingRound, person: str, *, by_right: bool = False) -> None:
-    if not leads_it(reading_round, person, by_right=by_right):
+def check_lead(reading_round: ReadingRound, person: str) -> None:
+    if not leads_it(reading_round, person):
         raise DmwError(ErrorCode.PERMISSION_DENIED, "Only a lead of the round does this.")
 
 
@@ -418,10 +421,8 @@ def check_right(*, by_right: bool) -> None:
         raise DmwError(ErrorCode.PERMISSION_DENIED, "Only who may run reading rounds does this.")
 
 
-def closed(
-    reading_round: ReadingRound, person: str, at: datetime, *, by_right: bool = False
-) -> ReadingRound:
-    check_lead(reading_round, person, by_right=by_right)
+def closed(reading_round: ReadingRound, person: str, at: datetime) -> ReadingRound:
+    check_lead(reading_round, person)
     state = ROUND_STATE_MACHINE.apply(reading_round.state, RoundEvent.CLOSE)
     return reading_round.model_copy(update={"state": state, "closed_at": at})
 
@@ -456,8 +457,7 @@ def with_people(
     by_right: bool = False,
 ) -> ReadingRound:
     """The round with these leads and, by item in order, these readers, as who may run reading
-    rounds sets them,
-    at any time while it exists: several or none of each, a person lead and reader at once
+    rounds sets them at any time while it exists: several or none of each, both at once
     (the owner, 19 Dec: "Its not useful to havearbitrary limitations forthese"). A rule broken
     is `invalid_value`, with why."""
     check_right(by_right=by_right)

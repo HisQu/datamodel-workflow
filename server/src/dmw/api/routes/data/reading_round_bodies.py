@@ -81,7 +81,8 @@ class RoundBody(_Body):
     opened_at: datetime
     closed_at: datetime | None
     sees: Visibility
-    """Whose verdicts the caller reads: `all`, or `own` while a blind round is open."""
+    """Whose verdicts the caller reads: `all`, `own` while a blind round is open, or `none` for
+    who manages the round by the right to run reading rounds without leading or reading it."""
     judged: list[dict[str, dict[ReadingUnit, int]]]
     """By document, in order: the units of each kind each annotator judged, by account ID; while
     a blind round is open, an annotator's own alone."""
@@ -96,8 +97,8 @@ class RoundBody(_Body):
     may_delete: bool
     """The caller holds the right to run reading rounds and nobody judged or commented yet."""
     holds_right: bool
-    """The caller holds the project's right to run reading rounds: they act as a lead of every
-    round and change who takes part."""
+    """The caller holds the project's right to run reading rounds: they change who leads and
+    reads; only a named lead reads every verdict, closes and exports."""
 
     @classmethod
     def of(cls, view: RoundView) -> Self:

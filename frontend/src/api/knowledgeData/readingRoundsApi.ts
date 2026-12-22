@@ -57,8 +57,11 @@ export interface ReadingRound {
   readonly open: boolean;
   /** Whether each annotator sees only their own verdicts while it is open. */
   readonly blind: boolean;
-  /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
-  readonly seesAll: boolean;
+  /**
+   * Whose verdicts the caller reads: everyone's, only their own (a blind round, open), or none: they manage the round
+   * by the project's right to run reading rounds, neither leading nor reading it.
+   */
+  readonly sees: "all" | "own" | "none";
   /** By document: the units of each kind each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
   readonly judged: readonly ReadonlyMap<string, UnitCounts>[];
   /** By document: its units of each kind now. */
@@ -67,9 +70,9 @@ export interface ReadingRound {
   readonly parts: readonly string[];
   /** By document: whether a result it reads was erased; its verdicts stay in the export. */
   readonly erased: readonly boolean[];
-  /** The person leads it and nobody judged or commented yet. */
+  /** The person holds the project's right to run reading rounds and nobody judged or commented yet. */
   readonly mayDelete: boolean;
-  /** The person holds the project's right to run reading rounds: they act as a lead of every round and change who takes part. */
+  /** The person holds the project's right to run reading rounds: they change who leads and reads; only a lead reads the verdicts. */
   readonly holdsRight: boolean;
 }
 
@@ -158,7 +161,7 @@ function readRoundBody(value: unknown): ReadingRound {
     slotTypes: list("slot_types"),
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
     blind: readBoolean(body, "blind"),
-    seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
+    sees: readOneOf(body, "sees", ["all", "own", "none"]),
     judged: readArray(body["judged"], "judged", (item) => {
       const byAnnotator = readObject(item, "judged");
       return new Map(
