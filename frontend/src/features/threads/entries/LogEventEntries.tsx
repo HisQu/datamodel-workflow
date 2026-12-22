@@ -214,7 +214,7 @@ export function HostingChangedBody({ payload }: { payload: HostingChangedPayload
 export function ProblemBody({ payload }: { payload: ProblemPayload }) {
   const { t } = useTranslation();
   const description = describeUiError(recordedProblemError(payload.problem));
-  const refused = refusalOfProblem(payload.problem.details);
+  const refused = refusalOfProblem(payload.problem.details, null);
   const missing = payload.problem.details["missing"];
   const needsRoute = Array.isArray(missing) && missing.includes("route");
   const notReady = routeNotReadyOf(payload.problem);

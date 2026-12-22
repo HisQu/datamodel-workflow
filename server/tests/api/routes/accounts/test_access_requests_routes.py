@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from dmw.accounts import SystemGroup
 from dmw.api import application
 from dmw.api.resources import ApplicationResources
+from dmw.kernel.ids import ProjectId
 from tests.api.account_signup import signed_in_invitee
 from tests.api.project_groups import project_group_id
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -310,9 +311,57 @@ def test_switched_off_nobody_may_ask_and_waiting_requests_are_still_decided(
 
     assert switched.status_code == 200, switched.text
     assert at(_refused(refused), "reason") == "access_requests_off"
+    outsider = _refused(client.get(f"/api/projects/{world.project_id}", headers=world.olaf))
+    assert at(outsider, "remedy", "can_request") is False, "the refused project offers no Ask"
     assert (declined.status_code, at(declined.json(), "state")) == (200, "declined")
     without = {key: value for key, value in current.items() if key != "access_requests"}
     missing = client.put(
         path, headers=world.admin, json={"settings": without, "reason": "Fictional: no field."}
     )
     assert missing.status_code == 422, "the settings body names the switch"
+
+
+def test_an_outsider_asks_to_join_where_the_project_refuses_them_and_opens_it_once_granted(
+    client: TestClient,
+) -> None:
+    """FR-ACCESS-5 with GS-8, as the refused project's page uses them: someone in no group of the
+    project, refused its read for lacking View, asks for View there; one of its managers grants
+    it through Readers; the project then opens and is listed. An address that names no project
+    is refused alike, names nobody and offers no Ask, and asking there finds no project."""
+    world = _world(client)
+    project = world.project_id
+    refusal = _refused(client.get(f"/api/projects/{project}", headers=world.olaf))
+    asked = _ask(client, world.olaf, project, str(at(refusal, "remedy", "needs")))
+    (waiting,) = each(
+        client.get(
+            f"{REQUESTS}/to-decide", headers=world.lea, params={"project_id": project}
+        ).json()
+    )
+    readers = at(each(waiting, "offers")[0], "group_id")
+    granted = client.post(
+        f"{REQUESTS}/{at(asked.json(), 'id')}/grant", headers=world.lea, json={"group_id": readers}
+    )
+    opened = client.get(f"/api/projects/{project}", headers=world.olaf)
+    listed = client.get("/api/projects", headers=world.olaf).json()
+
+    assert asked.status_code == 201, asked.text
+    assert at(waiting, "requester_name") == "Olaf Outside"
+    assert readers == project_group_id(client, world.admin, project, SystemGroup.READERS)
+    assert granted.status_code == 200, granted.text
+    assert opened.status_code == 200, opened.text
+    assert project in [at(item, "id") for item in each(listed)]
+
+    nowhere = str(ProjectId.generate())
+    unknown = _refused(client.get(f"/api/projects/{nowhere}", headers=world.olaf))
+    assert at(unknown, "remedy") == {
+        "needs": "view",
+        "holders": [],
+        "holder_groups": [],
+        "deciders": [],
+        "can_request": False,
+    }
+    asked_nowhere = _ask(client, world.olaf, nowhere, "view")
+    assert (asked_nowhere.status_code, at(asked_nowhere.json(), "code")) == (
+        404,
+        "resource_not_found",
+    )

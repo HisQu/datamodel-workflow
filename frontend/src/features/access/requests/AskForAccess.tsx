@@ -20,6 +20,19 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
  * Ask for a missing permission, with an optional reason (accounts.md GS-8, redesign R3-5); once
  * one's own request waits, when it was asked, and Withdraw. Whoever could grant it sees it in
  * their list of requests.
+ *
+ * It is shown only where the person is refused now, so their own requests for this permission here
+ * decide only whether one waits:
+ *
+ * | Their own requests here                        | Shows                          |
+ * |------------------------------------------------|--------------------------------|
+ * | none                                           | the form                       |
+ * | one pending                                    | when it was asked, Withdraw    |
+ * | granted before, and refused now (access ended) | the form: they may ask again   |
+ * | declined, withdrawn or expired                 | the form                       |
+ *
+ * Nothing reads them again while it is shown, so a grant shows once the refused page is opened
+ * again, which then opens.
  */
 export default function AskForAccess({ projectId, needs }: { projectId: string | null; needs: string }) {
   const { t, i18n } = useTranslation();

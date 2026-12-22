@@ -15,8 +15,8 @@
     "title": "New project"
   },
   "emptyForAdministrator": "There are no projects yet. Create the first one with “New project…”.",
-  "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
-  "emptyForProjectCreator": "You are not a member of any project yet. Create one with “New project…”, or ask a project administrator to add you.",
+  "emptyForMember": "You aren't in any project yet. Open a project's address that someone sent you and ask to join there, or use a join link.",
+  "emptyForProjectCreator": "You aren't in any project yet. Create one with “New project…”, or open a project's address that someone sent you and ask to join there.",
   "invitation": {
     "copyLink": "Copy the invitation link",
     "groups": "Groups",
@@ -49,6 +49,8 @@
   "needed": {"action": "Go to projects", "title": "Choose a project first"},
   "outOfReach": {
     "action": "All projects",
+    "cannotAsk": "You aren't in this project, and you can't ask for access here. Ask a person who manages it to add you.",
+    "notMember": "You aren't in this project. Ask the people who manage it to let you in.",
     "text": "It may have been deleted, or your access to it has ended. Ask a person who manages the project to add you again.",
     "title": "You can't open this project"
   },
