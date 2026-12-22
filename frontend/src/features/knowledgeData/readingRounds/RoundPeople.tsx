@@ -25,11 +25,10 @@ interface RoundPeopleProps {
 }
 
 /**
- * Who takes part, for a lead (the owner, 18 Dec: "Add also the flexibility features"; issue #288; 19 Dec: "multiple and
- * no restrictions"): the leads, and each
- * reader with the documents they read. A person added as a reader reads every document that is read; their fold
- * narrows it. Each change is saved at once, open or closed; a person may lead and read. Shown to who holds the
- * project's right to run reading rounds, who alone changes them and keeps the round after removing themselves.
+ * Who takes part (issue #288): the leads, and each reader with the documents they read. A person added as a reader
+ * reads every document that is read; their fold narrows it. Each change is saved at once, open or closed; a person may
+ * lead and read. Shown to who holds the project's right to run reading rounds, who alone changes them and keeps the
+ * round after removing themselves.
  */
 export default function RoundPeople({ round, people, nameOf, documentName, changes }: RoundPeopleProps) {
   const { t } = useTranslation();

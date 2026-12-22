@@ -29,7 +29,7 @@ const round: ReadingRound = {
   holdsRight: false,
 };
 
-describe("a lead's change of who takes part (issue #288)", () => {
+describe("a change of who takes part (issue #288)", () => {
   it("has a new reader read every document, and one removed read none", () => {
     expect(roundPeopleChange(round, { kind: "addReader", userId: "cy" }).readers).toEqual([
       ["ada", "bo", "cy"],

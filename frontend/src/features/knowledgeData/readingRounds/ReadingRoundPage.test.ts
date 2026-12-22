@@ -218,8 +218,9 @@ describe("a person's way through a round", () => {
         each.number === 5 ? { ...each, progress: { erased: true, units: {}, judged: new Map() } } : each,
       ),
     });
-    expect(documentsToGoThrough(lastErased(round(readers)), "me")).toEqual([2, 4]);
-    expect(documentsToGoThrough(lastErased(round(readers, { leads: ["me"] })), "me")).toEqual([1, 2, 4]);
+    const numbers = (value: ReadingRound) => documentsToGoThrough(lastErased(value), "me").map(({ number }) => number);
+    expect(numbers(round(readers))).toEqual([2, 4]);
+    expect(numbers(round(readers, { leads: ["me"] }))).toEqual([1, 2, 4]);
   });
 
   it("goes by the round's numbers where the reader is told of some documents only", async () => {
@@ -234,6 +235,7 @@ describe("a person's way through a round", () => {
     ];
     await overview({ ...told, documents });
     expect(listed()).toEqual(["doc-1", "doc-3"]);
+    expect(container.textContent, "nothing is folded away for a reader").not.toContain("nobody reads");
     const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
     expect(links).toEqual([
       appPaths.readingRoundDocument("r", 3),
@@ -251,6 +253,16 @@ describe("someone taken off a document they gave something on", () => {
     });
     await shown("/r/2");
     await settled(() => undefined);
+    expect(container.textContent).toContain(NO_LONGER);
+  });
+
+  it("is told so where the round's answer came after they were taken off and the document's before", async () => {
+    vi.mocked(readReadingRound).mockResolvedValue(round([["me"]], { sees: "own", holdsRight: false }));
+    const before = { verdicts: [], readings: [], readerNumbers: new Map(), applying: new Map(), sent: [], reruns: [] };
+    vi.mocked(readRoundDocument)
+      .mockResolvedValueOnce({ ...before, parts: new Map(), units: new Map(), instructions: [] })
+      .mockRejectedValueOnce(notFound("reading_document_no_longer_yours"));
+    await shown("/r/3");
     expect(container.textContent).toContain(NO_LONGER);
   });
 

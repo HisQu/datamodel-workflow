@@ -26,7 +26,7 @@ import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { usePartName } from "../../sources";
 import AddDocuments from "./AddDocuments";
 import RoundPeople from "./RoundPeople";
-import { documentOf, documentsToGoThrough, outOfReading } from "./roundReading";
+import { documentsToGoThrough, outOfReading } from "./roundReading";
 import { allJudged, unitProgress } from "./unitProgress";
 import { useRoundChange, type RoundChange } from "./useRoundChange";
 
@@ -73,11 +73,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
     [progress?.judged.get(annotator) ?? {}, progress?.units ?? {}] as const;
   const done = (document: RoundDocument, annotator: string) => allJudged(...counts(document, annotator));
   const mine = documentsToGoThrough(round, me);
-  const waits = (number: number) => {
-    const document = documentOf(round, number);
-    return document?.readers.includes(me) === true && !done(document, me);
-  };
-  const next = round.open ? mine.findIndex(waits) : -1;
+  const next = round.open ? mine.findIndex((each) => each.readers.includes(me) && !done(each, me)) : -1;
   const out = outOfReading(round);
   const changes = useRoundChange(round, onChanged);
   const { change, busy } = changes;
@@ -108,7 +104,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
       )}
       {next < 0 ? null : (
         <WorkspaceLink
-          route={appPaths.readingRoundDocument(round.roundId, mine[next] ?? 1)}
+          route={appPaths.readingRoundDocument(round.roundId, mine[next]?.number ?? 1)}
           className="app-link underline"
         >
           {t("data.readingRounds.continue", { position: next + 1 })}

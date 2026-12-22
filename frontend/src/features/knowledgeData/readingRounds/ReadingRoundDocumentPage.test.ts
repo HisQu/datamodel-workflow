@@ -324,13 +324,14 @@ describe("a reader who reads some of the round's documents", () => {
   it("opens a document by its number, steps to their next one and reads the others under their numbers", async () => {
     readRole.mockImplementation(bound);
     const closed = { ...roundOf("project-numbers"), open: false };
-    const [third] = closed.documents;
-    if (third === undefined) throw new Error("one document");
+    const [read] = closed.documents;
+    if (read === undefined) throw new Error("one document");
     const round = {
       ...closed,
       documents: [
-        { ...third, number: 3 },
-        { ...third, number: 5 },
+        { ...read, number: 1, document: "other@version", sources: ["result-9#7"] },
+        { ...read, number: 3 },
+        { ...read, number: 5 },
       ],
     };
     const said = { number: 1, verdict: "accept" as const, errorType: null, comment: "", part: null };
@@ -344,7 +345,10 @@ describe("a reader who reads some of the round's documents", () => {
       ]),
     });
     for (const name of ["Reader 1: ", "Reader 4: ", "A former reader: "]) expect(container.textContent).toContain(name);
-    expect(container.textContent).toContain("Document 1 of 2");
+    expect(container.textContent).toContain("Document 2 of 3");
+    const asked = JSON.stringify(vi.mocked(getRegest).mock.lastCall);
+    expect(asked).toContain("result-1#7");
+    expect(asked).not.toContain("result-9#7");
     const next = [...container.querySelectorAll("a")].find((link) => link.textContent.startsWith("Next"));
     expect(next?.getAttribute("href")).toBe(appPaths.readingRoundDocument("round-1", 5));
   });

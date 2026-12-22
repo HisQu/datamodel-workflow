@@ -13,10 +13,10 @@ import {
 } from "../http/jsonDecoding";
 
 /**
- * Reading rounds (a validation study, module D): a lead opens one over exact results; each
- * document's readers judge its statements, blind to the others while it is open; a lead changes
- * who reads and who leads, closes and exports it, or deletes it while nobody judged. The server
- * decides whose verdicts a person reads (`sees`).
+ * Reading rounds (a validation study, module D): who holds the right to run them opens one over
+ * exact results, changes who leads and who reads, and deletes it while nobody judged; each document's readers judge
+ * its statements, blind to the others while a blind round is open; a lead closes and exports it. The server decides
+ * whose verdicts a person reads (`sees`) and what of the round they are told.
  */
 
 export type Verdict = ApiSchema<"Verdict">;
@@ -81,7 +81,7 @@ export interface ReadingRound {
   readonly sees: "all" | "own" | "none";
   /** The person holds the project's right to run reading rounds and nobody judged or commented yet. */
   readonly mayDelete: boolean;
-  /** The person holds the project's right to run reading rounds: they change who leads and reads; only a lead reads the verdicts. */
+  /** The person holds the project's right to run reading rounds: they change who leads and reads. */
   readonly holdsRight: boolean;
 }
 
@@ -268,7 +268,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
 }
 
 export interface RoundListing {
-  /** The project's rounds the person leads or reads in, newest first. */
+  /** The project's rounds the person leads or reads in, every one for who runs reading rounds; newest first. */
   readonly rounds: readonly ReadingRound[];
   /** Whether the person may open a round here, as opening one asks (curating the knowledge data). */
   readonly mayOpen: boolean;

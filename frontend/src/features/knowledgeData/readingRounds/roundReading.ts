@@ -13,11 +13,12 @@ export function outOfReading(round: ReadingRound): ReadonlySet<number> {
   return new Set(round.documents.flatMap(({ number, readers }) => (readers.length === 0 ? [number] : [])));
 }
 
-/** The documents a person goes through one after another, by number: a lead all that are read, a reader their own. */
-export function documentsToGoThrough(round: ReadingRound, person: string): readonly number[] {
+/** The documents a person goes through one after another: a lead all that are read, a reader their own. */
+export function documentsToGoThrough(round: ReadingRound, person: string): readonly RoundDocument[] {
   const out = outOfReading(round);
   const lead = round.leads.includes(person);
-  return round.documents.flatMap(({ number, readers, progress }) =>
-    progress?.erased !== true && (lead ? !out.has(number) : readers.includes(person)) ? [number] : [],
+  return round.documents.filter(
+    ({ number, readers, progress }) =>
+      progress?.erased !== true && (lead ? !out.has(number) : readers.includes(person)),
   );
 }

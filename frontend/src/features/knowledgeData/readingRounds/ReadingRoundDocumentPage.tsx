@@ -7,6 +7,7 @@ import {
   readRoundDocument,
   type ReadingRound,
   type ReadingUnit,
+  type RoundDocument as RoundDocumentEntry,
   type RoundDocumentReading,
   type RoundRerun,
   type SentItems,
@@ -49,7 +50,10 @@ export default function ReadingRoundDocumentPage() {
       // The document answers first: it says why someone no longer reads it, where the round may only be gone for them.
       round.catch(() => undefined);
       const reading = await readRoundDocument(roundId, item, signal);
-      return { round: await round, reading };
+      const told = await round;
+      // Taken off it between the two answers: asked again, the document says why.
+      const gone = documentOf(told, item) === undefined;
+      return { round: told, reading: gone ? await readRoundDocument(roundId, item, signal) : reading };
     },
     [roundId, item],
   );
@@ -266,9 +270,9 @@ export function RoundDocument({
   );
   // The person's own way through the round; a lead opens a document nobody reads beside it.
   const mine = documentsToGoThrough(round, me);
-  const at = mine.indexOf(item);
-  const step = (number: number | undefined) =>
-    at < 0 || number === undefined ? null : appPaths.readingRoundDocument(round.roundId, number);
+  const at = mine.findIndex(({ number }) => number === item);
+  const step = (to: RoundDocumentEntry | undefined) =>
+    at < 0 || to === undefined ? null : appPaths.readingRoundDocument(round.roundId, to.number);
   const previous = step(mine[at - 1]);
   const next = step(mine[at + 1]);
   return (
