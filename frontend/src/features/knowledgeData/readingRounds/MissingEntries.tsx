@@ -20,6 +20,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import { labelMeaning, type LabelListNames } from "../../annotation";
 import ABoxView from "../abox/ABoxView";
 import { sendable, takenBy } from "./rerunMessage";
+import { documentOf } from "./roundReading";
 import { GENERAL_COMMENT, type ReaderComments } from "./useReaderComments";
 
 interface MissingEntriesProps {
@@ -203,7 +204,7 @@ function ReturnedResult({
 }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
-  const document = round.documents[item - 1];
+  const document = documentOf(round, item);
   if (rerun.result === null) {
     return (
       <p className="text-sm app-text-muted">

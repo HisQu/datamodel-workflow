@@ -373,7 +373,7 @@ reason = "Packed: left unformatted until it is split by job (frontend/.prettieri
 
 [[files]]
 path = "frontend/src/api/knowledgeData/readingRoundsApi.ts"
-count = 5
+count = 3
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]

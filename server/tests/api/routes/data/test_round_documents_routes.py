@@ -154,7 +154,8 @@ def test_who_runs_reading_rounds_adds_documents_and_sees_no_more_for_it(
     assert client.put(f"{path}/people", headers=di, json=out).status_code == 204
     managed = ok(client.get(path, headers=di))
     assert [at(document, "readers") for document in each(managed, "documents")] == [[], [ada_id]]
-    assert (at(managed, "sees"), at(managed, "judged")) == ("none", [{}, {}])
+    assert at(managed, "sees") == "none"
+    assert [at(document, "progress") for document in each(managed, "documents")] == [None, None]
     for number in (1, 2):
         hidden = client.get(f"{path}/documents/{number}", headers=di)
         assert (hidden.status_code, _reason(hidden)) == (404, None), "nor whether it was judged"

@@ -10854,6 +10854,21 @@ export interface components {
              */
             short_key: string | null;
         };
+        /** DocumentProgressBody */
+        DocumentProgressBody: {
+            /** Erased */
+            erased: boolean;
+            /** Judged */
+            judged: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Units */
+            units: {
+                [key: string]: number;
+            };
+        };
         /** DocumentQuestionBody */
         DocumentQuestionBody: {
             /** Question */
@@ -17521,8 +17536,6 @@ export interface components {
             at: string;
             /** Missing */
             missing: components["schemas"]["MissingItemBody"][];
-            /** Seconds */
-            seconds: number;
         };
         /**
          * ReadingUnit
@@ -18995,7 +19008,10 @@ export interface components {
             /** Role */
             role: string;
         };
-        /** RoundBody */
+        /**
+         * RoundBody
+         * @description A round as the caller is told of it (module D's `RoundView`).
+         */
         RoundBody: {
             /** Annotators */
             annotators: string[];
@@ -19006,18 +19022,10 @@ export interface components {
             /** Comment Required For */
             comment_required_for: string[];
             /** Documents */
-            documents: components["schemas"]["RoundDocumentBody"][];
-            /** Erased */
-            erased: boolean[];
+            documents: components["schemas"]["RoundItemBody"][];
             error_types: components["schemas"]["LabelChoiceBody"];
             /** Holds Right */
             holds_right: boolean;
-            /** Judged */
-            judged: {
-                [key: string]: {
-                    [key: string]: number;
-                };
-            }[];
             /** Leads */
             leads: string[];
             /** May Delete */
@@ -19027,8 +19035,6 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
-            /** Parts */
-            parts: string[];
             /** Project Id */
             project_id: string;
             /** Round Id */
@@ -19038,10 +19044,6 @@ export interface components {
             state: components["schemas"]["RoundState"];
             /** Title */
             title: string;
-            /** Units */
-            units: {
-                [key: string]: number;
-            }[];
         };
         /** RoundDocumentBody */
         RoundDocumentBody: {
@@ -19081,6 +19083,10 @@ export interface components {
                     [key: string]: string[];
                 };
             };
+            /** Reader Numbers */
+            reader_numbers: {
+                [key: string]: number;
+            };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
             /** Reruns */
@@ -19093,6 +19099,22 @@ export interface components {
             };
             /** Verdicts */
             verdicts: components["schemas"]["VerdictBody"][];
+        };
+        /** RoundItemBody */
+        RoundItemBody: {
+            /** Assembled */
+            assembled: boolean;
+            /** Document */
+            document: string;
+            /** Number */
+            number: number;
+            /** Part */
+            part: string;
+            progress: components["schemas"]["DocumentProgressBody"] | null;
+            /** Readers */
+            readers: string[];
+            /** Sources */
+            sources: string[];
         };
         /** RoundListBody */
         RoundListBody: {

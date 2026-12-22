@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.data import ExtractionFacts, KnowledgeData, ReadingRound
+    from dmw.data.knowledge.domain.reading_rounds import RoundItem
     from dmw.kernel.persistence.documents import Document
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -51,6 +52,13 @@ async def _distinct_documents(knowledge: KnowledgeData) -> ReadingRound:  # noqa
     )
 
 
+async def _items(knowledge: KnowledgeData, opened: ReadingRound) -> tuple[RoundItem, ...]:  # noqa: F811
+    """The round's documents now, in order, as its lead is told of them."""
+    view = await knowledge.reading_rounds.view(opened.round_id, LEAD)
+    assert list(view.documents) == list(range(1, len(view.documents) + 1))
+    return tuple(view.documents.values())
+
+
 async def test_an_added_document_comes_last_for_everyone_who_reads_in_the_round(
     knowledge: KnowledgeData,  # noqa: F811
 ) -> None:
@@ -64,9 +72,9 @@ async def test_an_added_document_comes_last_for_everyone_who_reads_in_the_round(
 
     await rounds.add_documents(opened.round_id, LEAD, [request, named], by_right=True)
 
-    now = (await rounds.view(opened.round_id, LEAD)).reading_round
-    assert now.items[:2] == opened.items, "the documents there keep their numbers and readers"
-    assert [(item.sources, item.readers) for item in now.items[2:]] == [
+    now = await _items(knowledge, opened)
+    assert now[:2] == opened.items, "the documents there keep their numbers and readers"
+    assert [(item.sources, item.readers) for item in now[2:]] == [
         (request.sources, (ADA_READER, BO_READER)),
         (named.sources, (BO_READER,)),
     ]
@@ -182,9 +190,9 @@ async def test_a_change_of_readers_never_drops_a_document_added_meanwhile(
         )
 
     assert changed.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION, "reload and try again"
-    now = (await rounds.view(opened.round_id, LEAD)).reading_round
-    assert [item.sources for item in now.items[2:]] == [request.sources]
-    assert now.items[:2] == opened.items
+    now = await _items(knowledge, opened)
+    assert [item.sources for item in now[2:]] == [request.sources]
+    assert now[:2] == opened.items
 
 
 async def test_an_export_holds_the_documents_it_started_with(
@@ -222,8 +230,8 @@ async def test_two_documents_added_at_once_are_both_there(
 
     await rounds.add_documents(opened.round_id, LEAD, [second], by_right=True)
 
-    now = (await rounds.view(opened.round_id, LEAD)).reading_round
-    assert [item.sources for item in now.items[2:]] == [first.sources, second.sources]
+    now = await _items(knowledge, opened)
+    assert [item.sources for item in now[2:]] == [first.sources, second.sources]
 
 
 async def test_no_document_enters_a_round_closed_meanwhile(
@@ -239,7 +247,7 @@ async def test_no_document_enters_a_round_closed_meanwhile(
         await rounds.add_documents(opened.round_id, LEAD, [request], by_right=True)
 
     assert closed.value.details["reason"] == "reading_round_closed"
-    assert (await rounds.view(opened.round_id, LEAD)).reading_round.items == opened.items
+    assert await _items(knowledge, opened) == opened.items
 
 
 def _rerun(opened: ReadingRound) -> RoundRerun:
@@ -313,8 +321,8 @@ async def test_a_change_met_twice_is_refused_and_changes_nothing(
         await rounds.add_documents(opened.round_id, LEAD, [late], by_right=True)
 
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
-    now = (await rounds.view(opened.round_id, LEAD)).reading_round
-    assert [item.sources for item in now.items[2:]] == [first.sources, second.sources]
+    now = await _items(knowledge, opened)
+    assert [item.sources for item in now[2:]] == [first.sources, second.sources]
 
 
 async def test_a_verdict_on_its_way_as_the_document_is_taken_out_is_kept(

@@ -8,6 +8,7 @@ import {
   readingRoundExportUrl,
   readReadingRound,
   type ReadingRound,
+  type RoundDocument,
 } from "../../../api/knowledgeData/readingRoundsApi";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -66,20 +67,18 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
     people.status === "loaded" ? people.value.map((person) => [person.userId, person.displayName] as const) : [],
   );
   const nameOf = (userId: string) => names.get(userId) ?? t("data.readingRounds.formerMember");
-  const reads = (index: number) => round.documents[index]?.readers.includes(me) === true;
-  // A reader's own count on the documents they read, or, for a lead, each reader's of each document.
-  const shown = (index: number) => (lead ? (round.documents[index]?.readers ?? []) : reads(index) ? [me] : []);
-  const judgedBy = (index: number, annotator: string) => round.judged[index]?.get(annotator) ?? {};
-  const done = (index: number, annotator: string) => allJudged(judgedBy(index, annotator), round.units[index] ?? {});
+  // A person's own count on the documents they read, or, for a lead, each reader's of each document.
+  const shown = ({ readers }: RoundDocument) => (lead ? readers : readers.filter((reader) => reader === me));
+  const counts = ({ progress }: RoundDocument, annotator: string) =>
+    [progress?.judged.get(annotator) ?? {}, progress?.units ?? {}] as const;
+  const done = (document: RoundDocument, annotator: string) => allJudged(...counts(document, annotator));
   const mine = documentsToGoThrough(round, me);
-  const next = round.open ? mine.findIndex((index) => reads(index) && !done(index, me)) : -1;
+  const next = round.open ? mine.findIndex((each) => each.readers.includes(me) && !done(each, me)) : -1;
   const out = outOfReading(round);
   const changes = useRoundChange(round, onChanged);
   const { change, busy } = changes;
   const failed = changes.failed("documents");
   const edits = round.holdsRight && round.open;
-  const progress = (index: number, annotator: string) =>
-    unitProgress(t, judgedBy(index, annotator), round.units[index] ?? {});
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <header className="flex flex-wrap items-center gap-2">
@@ -105,7 +104,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
       )}
       {next < 0 ? null : (
         <WorkspaceLink
-          route={appPaths.readingRoundDocument(round.roundId, (mine[next] ?? 0) + 1)}
+          route={appPaths.readingRoundDocument(round.roundId, mine[next]?.number ?? 1)}
           className="app-link underline"
         >
           {t("data.readingRounds.continue", { position: next + 1 })}
@@ -119,22 +118,20 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
         ) : null}
         <ol>
           {round.documents.map(
-            (document, index) =>
-              (named || reads(index)) &&
-              !out.has(index) && (
-                <li
-                  key={`${document.document}-${String(index)}`}
-                  className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm"
-                >
-                  <DocumentName round={round} index={index} opens={lead || reads(index)} />
+            (document) =>
+              !out.has(document.number) && (
+                <li key={document.number} className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm">
+                  <DocumentName round={round} document={document} />
                   <span className="flex items-start gap-2">
                     <span className="app-text-muted flex flex-col items-end">
-                      {shown(index).map((annotator) => {
-                        const judged = progress(index, annotator);
+                      {shown(document).map((annotator) => {
+                        const judged = unitProgress(t, ...counts(document, annotator));
                         return judged === null ? null : (
                           <span key={annotator} className="flex items-center gap-1">
                             {lead ? `${nameOf(annotator)}: ${judged}` : judged}
-                            {done(index, annotator) ? <Chip tone="success">{t("data.readingRounds.done")}</Chip> : null}
+                            {done(document, annotator) ? (
+                              <Chip tone="success">{t("data.readingRounds.done")}</Chip>
+                            ) : null}
                           </span>
                         );
                       })}
@@ -145,7 +142,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
                         variant="ghost"
                         disabled={busy}
                         onClick={() => {
-                          change({ kind: "takeOut", document: index }, "documents");
+                          change({ kind: "takeOut", document: document.number }, "documents");
                         }}
                       >
                         {t("data.readingRounds.takeOut")}
@@ -161,13 +158,12 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
       {named && out.size > 0 ? (
         <OutOfReading
           round={round}
-          out={[...out]}
-          opens={lead}
+          out={round.documents.filter(({ number }) => out.has(number))}
           busy={busy}
           onPutBack={
             edits
-              ? (index) => {
-                  change({ kind: "putBack", document: index }, "documents");
+              ? (number) => {
+                  change({ kind: "putBack", document: number }, "documents");
                 }
               : null
           }
@@ -179,7 +175,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           round={round}
           people={people.value}
           nameOf={nameOf}
-          documentName={(index) => <DocumentName round={round} index={index} opens={false} />}
+          documentName={(document) => <DocumentName round={round} document={document} linked={false} />}
           changes={changes}
         />
       ) : null}
@@ -192,16 +188,14 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
 function OutOfReading({
   round,
   out,
-  opens,
   busy,
   onPutBack,
 }: {
   round: ReadingRound;
-  out: readonly number[];
-  opens: boolean;
+  out: readonly RoundDocument[];
   busy: boolean;
   /** `null` for who may not put one back. */
-  onPutBack: ((index: number) => void) | null;
+  onPutBack: ((number: number) => void) | null;
 }) {
   const { t } = useTranslation();
   const [unfolded, setUnfolded] = useState(false);
@@ -219,16 +213,16 @@ function OutOfReading({
         {onPutBack === null ? null : <> {t("data.readingRounds.putBackHint")}</>}
       </p>
       <ul className="space-y-1">
-        {out.map((index) => (
-          <li key={index} className="flex flex-wrap items-center justify-between gap-2">
-            <DocumentName round={round} index={index} opens={opens} />
+        {out.map((document) => (
+          <li key={document.number} className="flex flex-wrap items-center justify-between gap-2">
+            <DocumentName round={round} document={document} />
             {onPutBack === null ? null : (
               <AppButton
                 size="xs"
                 variant="ghost"
                 disabled={busy}
                 onClick={() => {
-                  onPutBack(index);
+                  onPutBack(document.number);
                 }}
               >
                 {t("data.readingRounds.putBack")}
@@ -241,23 +235,34 @@ function OutOfReading({
   );
 }
 
-/** A document as the round's list names it: its part, linked for who `opens` it, and "vita" for an assembled one. */
-function DocumentName({ round, index, opens }: { round: ReadingRound; index: number; opens: boolean }) {
+/** A document as the round's list names it: its part, linked for who opens it, and a chip for an assembled one. */
+function DocumentName({
+  round,
+  document,
+  linked = true,
+}: {
+  round: ReadingRound;
+  document: RoundDocument;
+  linked?: boolean;
+}) {
   const { t } = useTranslation();
-  const document = round.documents[index];
-  const erased = round.erased[index] === true;
-  const name = <PartName reference={round.parts[index] ?? document?.document ?? ""} />;
+  const opens = linked && document.progress !== null;
+  const erased = document.progress?.erased === true;
+  const name = <PartName reference={document.part} />;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       {opens && !erased ? (
-        <WorkspaceLink route={appPaths.readingRoundDocument(round.roundId, index + 1)} className="app-link underline">
+        <WorkspaceLink
+          route={appPaths.readingRoundDocument(round.roundId, document.number)}
+          className="app-link underline"
+        >
           {name}
         </WorkspaceLink>
       ) : (
         name
       )}
       {opens && erased ? <Chip tone="warning">{t("data.readingRounds.resultErased")}</Chip> : null}
-      {document?.assembled === true ? <Chip tone="neutral">{t("data.readingRounds.vita")}</Chip> : null}
+      {document.assembled ? <Chip tone="neutral">{t("data.readingRounds.vita")}</Chip> : null}
     </span>
   );
 }

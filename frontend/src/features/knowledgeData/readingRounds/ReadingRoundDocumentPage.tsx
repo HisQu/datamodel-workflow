@@ -7,6 +7,7 @@ import {
   readRoundDocument,
   type ReadingRound,
   type ReadingUnit,
+  type RoundDocument as RoundDocumentEntry,
   type RoundDocumentReading,
   type RoundRerun,
   type SentItems,
@@ -26,7 +27,7 @@ import ABoxView from "../abox/ABoxView";
 import InstructionLinks from "./InstructionLinks";
 import MissingEntries from "./MissingEntries";
 import { takenBy } from "./rerunMessage";
-import { documentsToGoThrough, outOfReading } from "./roundReading";
+import { documentOf, documentsToGoThrough, outOfReading } from "./roundReading";
 import SentForRerun from "./SentForRerun";
 import { placeOf, unitProgress, type UnitPlace } from "./unitProgress";
 import { useReaderComments } from "./useReaderComments";
@@ -49,7 +50,10 @@ export default function ReadingRoundDocumentPage() {
       // The document answers first: it says why someone no longer reads it, where the round may only be gone for them.
       round.catch(() => undefined);
       const reading = await readRoundDocument(roundId, item, signal);
-      return { round: await round, reading };
+      const told = await round;
+      // Taken off it between the two answers: asked again, the document says why.
+      const gone = documentOf(told, item) === undefined;
+      return { round: told, reading: gone ? await readRoundDocument(roundId, item, signal) : reading };
     },
     [roundId, item],
   );
@@ -65,6 +69,7 @@ export default function ReadingRoundDocumentPage() {
       item={item}
       verdicts={reading.verdicts}
       readings={reading.readings}
+      readerNumbers={reading.readerNumbers}
       applying={reading.applying}
       parts={reading.parts}
       units={reading.units}
@@ -81,6 +86,8 @@ interface RoundDocumentProps {
   readonly item: number;
   readonly verdicts: readonly StatementVerdict[];
   readonly readings: RoundDocumentReading["readings"];
+  /** The number each reader named here goes by; none for one who reads in the round no more. */
+  readonly readerNumbers: ReadonlyMap<string, number>;
   /** By statement number: the error types that apply to it, as the server decides. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
   /** By statement number: the mentions an entity's own statement holds, by IRI, with the error types that apply to each. */
@@ -109,6 +116,7 @@ export function RoundDocument({
   item,
   verdicts,
   readings,
+  readerNumbers,
   applying,
   parts: held,
   units,
@@ -121,7 +129,7 @@ export function RoundDocument({
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
   const width = useReadingWidth("max-w-5xl");
-  const document = round.documents[item - 1];
+  const document = documentOf(round, item);
   const errors = useLabelListNames(round.errorTypes);
   const slots = useLabelListNames(round.slotTypes);
   // A person judges a document they read while the round is open, a lead too; a closed round is only read.
@@ -139,10 +147,8 @@ export function RoundDocument({
     setOwn((current) => new Map(current).set(placeOf(verdict.number, verdict.part), verdict));
   };
   const annotatorName = (annotator: string) => {
-    const position = round.annotators.indexOf(annotator);
-    return position < 0
-      ? t("data.readingRounds.formerReader")
-      : t("data.readingRounds.annotator", { number: position + 1 });
+    const number = readerNumbers.get(annotator);
+    return number === undefined ? t("data.readingRounds.formerReader") : t("data.readingRounds.annotator", { number });
   };
   const comments = useReaderComments(
     round,
@@ -264,9 +270,9 @@ export function RoundDocument({
   );
   // The person's own way through the round; a lead opens a document nobody reads beside it.
   const mine = documentsToGoThrough(round, me);
-  const at = mine.indexOf(item - 1);
-  const step = (index: number | undefined) =>
-    at < 0 || index === undefined ? null : appPaths.readingRoundDocument(round.roundId, index + 1);
+  const at = mine.findIndex(({ number }) => number === item);
+  const step = (to: RoundDocumentEntry | undefined) =>
+    at < 0 || to === undefined ? null : appPaths.readingRoundDocument(round.roundId, to.number);
   const previous = step(mine[at - 1]);
   const next = step(mine[at + 1]);
   return (
@@ -280,7 +286,7 @@ export function RoundDocument({
             {t("data.readingRounds.position", { item: at + 1, count: mine.length })}
           </span>
         )}
-        {outOfReading(round).has(item - 1) ? <Chip tone="neutral">{t("data.readingRounds.nobodyReadsIt")}</Chip> : null}
+        {outOfReading(round).has(item) ? <Chip tone="neutral">{t("data.readingRounds.nobodyReadsIt")}</Chip> : null}
         {/* One document after another in the same tab, as a reader works through the round. */}
         {previous === null ? null : (
           <WorkspaceLink route={previous} placement="active" className="app-link">

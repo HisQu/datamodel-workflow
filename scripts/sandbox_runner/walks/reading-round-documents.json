@@ -110,6 +110,53 @@
     },
     {
       "actions": [
+        {"click": "Clara Muster: reads 3 of 3 documents", "role": "button", "wait": 1500},
+        {
+          "click": true,
+          "selector": ":nth-match(fieldset label:has(input[type=checkbox]):visible, 2)",
+          "wait": 2500
+        },
+        {"until": "Clara Muster: reads 2 of 3 documents", "within": 8000},
+        {"full": true, "shot": "en-15-lead-narrows-reader", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring",
+          "shot": "en-16-reader-first-and-third",
+          "wait": 6000
+        },
+        {"click": true, "selector": "ol > li a[href$=\"/3\"]", "wait": 5000},
+        {"until": "Document 2 of 2", "within": 8000},
+        {"dump": true, "full": true, "shot": "en-17-reader-opens-third", "wait": 500},
+        {"goto": "@spring-1", "wait": 6000},
+        {"click": "Next document", "exact": true, "role": "link", "wait": 5000},
+        {"until": "Document 2 of 2", "within": 8000},
+        {"dump": true, "full": true, "shot": "en-18-reader-next-from-first", "wait": 500}
+      ],
+      "as": "clara",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@spring", "shot": "de-04-reader-first-and-third-360", "wait": 6000},
+        {"goto": "@spring-1", "wait": 6000},
+        {"click": "Nächstes Dokument", "exact": true, "role": "link", "wait": 5000},
+        {"until": "Dokument 2 von 2", "within": 8000},
+        {"full": true, "shot": "de-05-reader-next-from-first-360", "wait": 500}
+      ],
+      "as": "clara",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
         {"goto": "@spring", "wait": 6000},
         {"click": "Herausnehmen", "exact": true, "nth": 0, "role": "button", "wait": 2500},
         {"click": "1 Dokument, das niemand liest", "exact": true, "role": "button", "wait": 2500},

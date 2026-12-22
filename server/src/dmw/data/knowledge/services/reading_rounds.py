@@ -36,10 +36,13 @@ from dmw.data.knowledge.domain.reading_rounds import (
     current_verdicts,
     invalid_round,
     leads_it,
+    opens,
     readable_item,
     reads_no_longer,
     round_not_found,
     seen_by,
+    told_everyone,
+    told_items,
 )
 from dmw.data.knowledge.domain.reading_units import (
     Offers,
@@ -128,33 +131,53 @@ class ReadingRounds:
         *,
         by_right: bool = False,
     ) -> RoundView:
-        """The round as `person` reads it; `by_right` (module A's answer), known to who manages it,
-        and deletable while nobody judged."""
+        """The round as `person` is told of it; `by_right` (module A's answer), known to who
+        manages it, and deletable while nobody judged."""
         reading_round, seen = await self._seen(round_id, person, by_right=by_right)
-        # Who manages it without leading or reading it counts nobody's, their own earlier ones too.
+        lead = leads_it(reading_round, person)
+        everyone = told_everyone(reading_round, person, by_right=by_right)
+        documents = told_items(reading_round, person, by_right=by_right)
+        opened = {n: item for n, item in documents.items() if opens(reading_round, person, item)}
+        # How far the others got is a lead's to follow; verdicts are read on their document.
         verdicts = (
-            []
-            if seen is Visibility.NONE
-            else await self._context.records.reading_verdicts.list_for(
-                round_id, None if seen is Visibility.ALL else person
+            await self._context.records.reading_verdicts.list_for(
+                round_id, None if lead else person
             )
+            if opened
+            else []
         )
-        sources = await self._documents.sources(reading_round.items)
-        digests, erased = self._round_digests(reading_round, sources)
+        sources = await self._documents.sources(list(documents.values()))
+        erased = erased_items(opened, sources)
+        read = {number: item for number, item in opened.items() if number not in erased}
+        digests = {
+            number: self._documents.digests(reading_round.project_id, item, sources)
+            for number, item in read.items()
+        }
         found = {
-            index: await self._offers(reading_round, item, sources, classes)
-            for index, item in enumerate(reading_round.items, start=1)
-            if classes is not None and index not in erased
+            number: await self._offers(reading_round, item, sources, classes)
+            for number, item in read.items()
+            if classes is not None
         }
         current = current_verdicts(verdicts, digests, erased)
         return RoundView(
-            reading_round=reading_round,
+            round_id=reading_round.round_id,
+            project_id=reading_round.project_id,
+            title=reading_round.title,
+            error_types=reading_round.error_types,
+            comment_required_for=reading_round.comment_required_for,
+            slot_types=reading_round.slot_types,
+            blind=reading_round.blind,
+            state=reading_round.state,
+            opened_at=reading_round.opened_at,
+            closed_at=reading_round.closed_at,
+            leads=reading_round.leads if everyone else (),
+            annotators=reading_round.annotators if everyone else (person,),
+            documents=documents,
             visibility=seen,
-            judged=judged_units(current, {index: each.units for index, each in found.items()}),
-            units={index: unit_counts(each) for index, each in found.items()},
-            parts={
-                i: part_read(item, sources) for i, item in enumerate(reading_round.items, start=1)
-            },
+            opened=frozenset(opened),
+            judged=judged_units(current, {number: each.units for number, each in found.items()}),
+            units={number: unit_counts(each) for number, each in found.items()},
+            parts={number: part_read(item, sources) for number, item in documents.items()},
             erased=erased,
             may_delete=by_right and not await self._judged(round_id),
             by_right=by_right,
@@ -172,13 +195,26 @@ class ReadingRounds:
         verdicts = [
             v for v in await records.reading_verdicts.list_for(round_id, only) if v.item == item
         ]
-        readings = [r for r in await records.readings.list_for(round_id, only) if r.item == item]
+        # Another's reading without a comment says only that they opened it: nothing they gave.
+        readings = [
+            r
+            for r in await records.readings.list_for(round_id, only)
+            if r.item == item and (r.missing or r.annotator == person)
+        ]
         offered = await self._offers(reading_round, selected, sources, classes)
+        lead = leads_it(reading_round, person)
+        current = current_verdicts(verdicts, {item: digests})
+        named = {v.annotator for v in current} | {r.annotator for r in readings}
         return ItemView(
             reading_round=reading_round,
             item=item,
-            verdicts=tuple(current_verdicts(verdicts, {item: digests})),
+            verdicts=tuple(current),
             readings=tuple(readings),
+            reader_numbers={
+                reader: number
+                for number, reader in enumerate(reading_round.annotators, start=1)
+                if lead or reader in named
+            },
             applying=offered.whole,
             parts=offered.parts,
             units=offered.units,
@@ -350,7 +386,7 @@ class ReadingRounds:
         reading_round, _ = await self._seen(round_id, person, by_right=by_right)
         check_lead(reading_round, person)
         sources = await self._documents.sources(reading_round.items)
-        erased = erased_items(reading_round, sources)
+        erased = erased_items(dict(enumerate(reading_round.items, start=1)), sources)
         statements = {
             index: self._documents.statements(
                 reading_round.project_id,
@@ -382,18 +418,6 @@ class ReadingRounds:
     ) -> tuple[ReadingRound, Visibility]:
         reading_round = await self._round(round_id)
         return reading_round, seen_by(reading_round, person, by_right=by_right)
-
-    def _round_digests(
-        self, reading_round: ReadingRound, sources: Mapping[ResultKey, ExtractionFacts]
-    ) -> tuple[dict[int, dict[int, str]], frozenset[int]]:
-        """Every item's statement digests, and the items whose result was erased, from one read."""
-        erased = erased_items(reading_round, sources)
-        digests = {
-            index: self._documents.digests(reading_round.project_id, item, sources)
-            for index, item in enumerate(reading_round.items, start=1)
-            if index not in erased
-        }
-        return digests, erased
 
     async def _offers(
         self,

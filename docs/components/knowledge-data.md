@@ -1424,6 +1424,16 @@ statements, each blind to the others until the study's lead closes the round.
   judges only the documents they read. Anyone else: not found. A new lead or reader needs
   `comment` (Readers have it); A's `AccessLists.people_who_may` refuses others
   (`round_person_not_allowed`, naming the account ID).
+- **What each is told of a round (PRV-185).** The server sends a caller what they may see of it, in
+  the round's read and in the project's list alike (`RoundView`, by `told_items`; the route copies
+  it, and the page hides nothing). *Documents:* a reader's own, each under its number in the
+  round; all of them to a lead and to who manages the round. *People:* a reader is told of
+  themselves alone, blind or not: not who leads nor who else reads. A lead and who
+  manages it are told who leads and who reads what. *How far the reading is* (units, "result
+  erased", units judged) goes with opening the document: a lead sees each reader's count, anyone
+  else their own. On a document, the others' verdicts and comments, where they may be read, stand
+  under the reader's number in the round ("Reader 3", `reader_numbers`), the same to everyone; how
+  long someone read is only in the export.
 - **Deleting (issue #292, Johannes, 18 Dec).** Who holds the right deletes a round that holds no verdict and
   no comment (`DELETE …/reading-rounds/{id}`); one that does is refused
   (`reading_round_judged`) and is closed instead. A deleted round is gone from every list and
