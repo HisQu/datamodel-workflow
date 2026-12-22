@@ -121,7 +121,7 @@ export default function ErrorNotice({
         {description.agentMessage === undefined ? null : (
           <AgentWords words={description.agentMessage} className="mt-2 text-xs" />
         )}
-        {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
+        {description.reportable ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
             {retryLabel}
@@ -183,14 +183,14 @@ function TechnicalDetail({ detail, folded, className }: { detail: string; folded
   );
 }
 
-/** The request's reference, as Sentry's and GitHub's error pages show it: in the working app
- * a link opens "Report a problem" with the reference filled in (F13); elsewhere, such as
- * sign-in, the user is asked to quote it. */
-function RequestReference({ requestId }: { requestId: string }) {
+/** A fault of DMW's own, offered for a report (PRV-182), with its request's reference where it has one, as Sentry's and
+ * GitHub's error pages show it: in the working app a button opens "Report a problem" with the reference filled in (F13);
+ * elsewhere, such as sign-in, the user is asked to quote it. Any other error says what to do, and no ID (P-F). */
+function RequestReference({ requestId }: { requestId: string | null }) {
   const { t } = useTranslation();
   const openIssueReport = useIssueReport();
   if (openIssueReport === null) {
-    return <p className="mt-2 text-xs">{t("errors.requestReference", { requestId })}</p>;
+    return requestId === null ? null : <p className="mt-2 text-xs">{t("errors.requestReference", { requestId })}</p>;
   }
   return (
     <p className="mt-2 text-xs">
@@ -198,14 +198,18 @@ function RequestReference({ requestId }: { requestId: string }) {
         variant="secondary"
         size="xs"
         onClick={() => {
-          openIssueReport({ reference: requestId });
+          openIssueReport(requestId === null ? {} : { reference: requestId });
         }}
       >
         {t("errors.reportThis")}
       </AppButton>
-      {" · "}
-      {/* Wraps at the reference's hyphens, never inside a run of letters (3 Dec, 360 px). */}
-      <span className="break-words font-mono">{t("errors.referenceLabel", { requestId })}</span>
+      {requestId === null ? null : (
+        <>
+          {" · "}
+          {/* Wraps at the reference's hyphens, never inside a run of letters (3 Dec, 360 px). */}
+          <span className="break-words font-mono">{t("errors.referenceLabel", { requestId })}</span>
+        </>
+      )}
     </p>
   );
 }

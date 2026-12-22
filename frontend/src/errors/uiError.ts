@@ -67,31 +67,28 @@ export function isProblemWithCode(error: UiError, code: string): boolean {
 }
 
 /**
- * Log what the user cannot act on, so nothing is swallowed: unexpected exceptions, broken
- * responses and server errors (5xx). Expected states, such as a rejected request, are only
- * shown in the UI.
+ * Whether the error is a fault of DMW's own, which a person cannot act on but can report (PRV-182): an
+ * exception in the web app, an answer it cannot read, or a server error (5xx, by the status the server's
+ * registry gives the code). Anything else, a refusal or a value to correct included, says what to do instead.
+ * `reportUiError` logs exactly these, and `describeUiError` offers exactly these for a report.
+ */
+export function isFaultOfDmw(error: UiError): boolean {
+  return (
+    error.kind === "unexpected" ||
+    error.kind === "unexpectedResponse" ||
+    (error.kind === "problem" && error.problem.status >= 500)
+  );
+}
+
+/**
+ * Log what the user cannot act on, so nothing is swallowed: the faults of DMW (`isFaultOfDmw`).
+ * Expected states, such as a rejected request, are only shown in the UI.
  */
 export function reportUiError(error: UiError): void {
-  switch (error.kind) {
-    case "unexpected":
-      console.error("Unexpected error in the web app.", error.cause);
-      return;
-    case "unexpectedResponse":
-      console.error(`Unexpected server response (HTTP ${error.status}): ${error.reason}.`);
-      return;
-    case "problem":
-      if (error.problem.status >= 500) {
-        console.error(
-          `Server error ${error.problem.code} (request ${error.problem.requestId}): ${error.problem.detail}`,
-        );
-      }
-      return;
-    case "serverUnreachable":
-    case "serverTimedOut":
-    case "requestTooLarge":
-    case "appOutdated":
-    case "invalidAddress":
-    case "signInRefused":
-      return;
-  }
+  if (!isFaultOfDmw(error)) return;
+  if (error.kind === "unexpected") console.error("Unexpected error in the web app.", error.cause);
+  else if (error.kind === "unexpectedResponse")
+    console.error(`Unexpected server response (HTTP ${error.status}): ${error.reason}.`);
+  else if (error.kind === "problem")
+    console.error(`Server error ${error.problem.code} (request ${error.problem.requestId}): ${error.problem.detail}`);
 }

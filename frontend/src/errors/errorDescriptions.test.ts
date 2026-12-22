@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import i18n from "../i18n";
 import englishErrors from "../i18n/locales/en/errors.json";
 import { DESCRIBED_PROBLEM_CODES, describeUiError, UNDESCRIBED_PROBLEM_CODES } from "./errorDescriptions";
+import { reportUiError, type UiError } from "./uiError";
 
 describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () => {
   // Spec: each says what happened and what to do in the reader's language; the server's own explanation
@@ -268,6 +269,38 @@ describe("describeUiError", () => {
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);
+  });
+});
+
+// Spec: PRV-182 (A-B26): the description, not the notice, says whether an error is a fault of DMW to report: a crash,
+// an answer the app cannot read, a server error (5xx); never a value a person corrects or a refusal. What is offered for
+// a report is exactly what is logged as DMW's fault, so the two can't disagree.
+describe("an error to report (PRV-182)", () => {
+  const notFound = problem("resource_not_found", 404, "fictional-request");
+  it.each<[string, UiError, boolean]>([
+    [
+      "a mistyped pairing code",
+      { kind: "problem", problem: { ...notFound, details: { resource_kind: "device_authorization" } } },
+      false,
+    ],
+    ["a refusal", { kind: "problem", problem: problem("permission_denied", 403, "fictional-request") }, false],
+    ["a value to correct", { kind: "problem", problem: problem("invalid_value", 422, "fictional-request") }, false],
+    ["a server error", { kind: "problem", problem: problem("internal_error", 500, "fictional-request") }, true],
+    [
+      "a provider that failed",
+      { kind: "problem", problem: problem("provider_request_failed", 502, "fictional-request") },
+      true,
+    ],
+    ["a crash in the web app", { kind: "unexpected", cause: new Error("fictional") }, true],
+    ["an answer the app cannot read", { kind: "unexpectedResponse", status: 200, reason: "invalidJson" }, true],
+    ["no answer at all", { kind: "serverUnreachable" }, false],
+    ["a newer build", { kind: "appOutdated" }, false],
+  ])("%s: reportable %s, and logged alike", (_case, error, reportable) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(describeUiError(error).reportable).toBe(reportable);
+    reportUiError(error);
+    expect(log.mock.calls.length > 0).toBe(reportable);
+    log.mockRestore();
   });
 });
 
