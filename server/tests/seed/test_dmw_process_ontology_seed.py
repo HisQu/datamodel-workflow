@@ -15,9 +15,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
-from dmw.data.module import build_check_engine
 from dmw.kernel.checks import CheckRequest, InferenceMode, RdfGraphSource, ShapesCheck
-from dmw.kernel.config import load_settings
 from dmw.kernel.released_ontologies import released_ontologies, released_ontology
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryWorld
@@ -26,6 +24,7 @@ from tests.content.versioning.test_change_set_routes import (
     ADMINISTRATOR_EMAIL,
     PASSWORD,
 )
+from tests.seed.seed_checks import seed_check_engine
 from tests.seeding.in_process import TestClientTransport
 from tests.support import at
 
@@ -70,7 +69,7 @@ async def test_the_label_shapes_find_a_missing_german_label_in_either_ontology()
     )
     assert process != released_ontology("dmw-process").turtle
     assert terms != released_ontology("dmw-terms").turtle
-    engine = build_check_engine(load_settings(local_configuration_file=None).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         report = await engine.run_checks(

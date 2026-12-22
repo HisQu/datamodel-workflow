@@ -13,7 +13,6 @@ from typing import Final
 
 import pytest
 
-from dmw.data.module import build_check_engine
 from dmw.kernel.checks import (
     CheckRequest,
     CheckResult,
@@ -23,8 +22,8 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
-from dmw.kernel.config import load_settings
 from dmw.kernel.released_ontologies import released_ontology
+from tests.seed.seed_checks import seed_check_engine
 
 DEVELOPMENT_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontology"
 QUALITY_SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-quality-shapes.ttl"
@@ -185,7 +184,7 @@ BROKEN: Final = (
 
 
 async def _quality_result(*turtles: bytes) -> CheckResult:
-    engine = build_check_engine(load_settings(local_configuration_file=None).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         report = await engine.run_checks(
