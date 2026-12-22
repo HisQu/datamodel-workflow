@@ -2972,11 +2972,6 @@ count = 1
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
-path = "frontend/src/projects/ProjectProvider.tsx"
-count = 1
-reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
-
-[[files]]
 path = "frontend/src/projects/ProjectScopeProvider.test.ts"
 count = 1
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."

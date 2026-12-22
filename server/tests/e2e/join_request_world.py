@@ -6,8 +6,10 @@ asking access to a proejct").
 
 Stages, against the started app: Ada Curator, the first administrator, makes the Fictional
 chronicle; Rita Lesefeld manages it, in its Administrators; Bruno Beispiel and Clara Muster have
-accounts and are in no project. A walk has them open the chronicle's address, which someone gave
-them, and ask to join there; Rita grants on the project's Access page; they open the address again.
+accounts and are in no project; Theo Textkritik reads the chronicle, in its Readers. A walk has
+Bruno and Clara open the chronicle's address, which someone gave them, and ask to join there; Rita
+grants on the project's Access page; they open the address again in the same window. Rita then takes
+Theo out of the Readers while his window shows the chronicle, and the window names it no longer.
 Pages: `projects`, `chronicle` (its documents) and `chronicle-access`. Fictional people only.
 """
 
@@ -17,7 +19,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from dmw.accounts import ProjectRole
-from tests.e2e.sandbox_cast import ADA, BRUNO, CLARA, RITA
+from tests.e2e.sandbox_cast import ADA, BRUNO, CLARA, RITA, THEO
 from tests.e2e.sandbox_seed import (
     Membership,
     Seed,
@@ -48,6 +50,9 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
             "lead": lead,
             "newcomer": approved_member(administrator, BRUNO),
             "second-newcomer": approved_member(administrator, CLARA),
+            "reader": approved_member(
+                administrator, THEO, Membership(chronicle, ProjectRole.READER)
+            ),
         },
         {
             "projects": "/projects",
