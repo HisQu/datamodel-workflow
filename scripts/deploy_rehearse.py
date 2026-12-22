@@ -39,9 +39,10 @@ import deploy_installation
 import deploy_rehearsal_clone as clone
 import deploy_rehearsal_upgrade as upgrade
 import deploy_rehearsal_way_back as way_back
-from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
+from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample
 from gate_runner import checkout_commit, fleet
 from gate_runner.common import run, tool
+from gate_runner.snapshot import commit_files
 from sandbox_runner import job as sandbox_job
 from sandbox_runner import seeds
 from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
@@ -225,8 +226,10 @@ def _rehearse(
     )
     _say(str(summary["checkout"]))
     installation = stack.installation
-    new = tree(arguments.commit, folder / "new")
-    old = tree(arguments.from_commit, folder / "old") if arguments.from_commit else None
+    new = commit_files(REPOSITORY_ROOT, arguments.commit, folder / "new")
+    old = None
+    if arguments.from_commit:
+        old = commit_files(REPOSITORY_ROOT, arguments.from_commit, folder / "old")
     stack.setup(
         old or new, "configure", "localhost", "internal", "--name", arguments.name,
         "--http-port", str(arguments.http_port), "--https-port", str(arguments.https_port),

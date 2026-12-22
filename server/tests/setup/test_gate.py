@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import contextlib
 import importlib
-import io
 import os
 import re
-import tarfile
 import time
 from typing import TYPE_CHECKING
 
@@ -24,24 +22,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
     from types import ModuleType
-
-
-class FakeArchive:
-    """What `git archive` returns: a tar stream and an exit code."""
-
-    def __init__(self, files: dict[str, str]) -> None:
-        buffer = io.BytesIO()
-        with tarfile.open(fileobj=buffer, mode="w") as tar:
-            for name, text in files.items():
-                data = text.encode()
-                info = tarfile.TarInfo(name)
-                info.size = len(data)
-                tar.addfile(info, io.BytesIO(data))
-        buffer.seek(0)
-        self.stdout = buffer
-
-    def wait(self) -> int:
-        return 0
 
 
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
@@ -163,7 +143,7 @@ def test_a_second_gate_in_one_checkout_claims_the_next_snapshot_slot(
 
 @pytest.mark.parametrize("gate", ["snapshot"], indirect=True)
 def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
-    gate: ModuleType, tmp_path: Path
+    gate: ModuleType, shared: Path, tmp_path: Path
 ) -> None:
     snapshot, kept = tmp_path / "gate", tmp_path / "kept"
     (snapshot / "server" / ".venv").mkdir(parents=True)
@@ -172,11 +152,10 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     (snapshot / "frontend" / "node_modules" / "left-pad").write_text("pkg", encoding="utf-8")
     (snapshot / "frontend" / "node_modules" / ".vitest-cache").mkdir()
     (snapshot / "server" / "old_module.py").write_text("stale", encoding="utf-8")
-    archive = FakeArchive({"server/new_module.py": "fresh", "justfile": "check:"})
 
-    gate.refresh_snapshot(snapshot, kept, archive)
+    gate.refresh_snapshot(snapshot, kept, shared, "HEAD")
 
-    assert (snapshot / "server" / "new_module.py").read_text(encoding="utf-8") == "fresh"
+    assert (snapshot / "notes.txt").read_text(encoding="utf-8") == "fictional\n"
     assert not (snapshot / "server" / "old_module.py").exists()
     assert (snapshot / "server" / ".venv" / "installed").read_text(encoding="utf-8") == "env"
     assert (snapshot / "frontend" / "node_modules" / "left-pad").is_file()

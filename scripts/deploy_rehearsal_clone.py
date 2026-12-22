@@ -25,9 +25,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import deploy_installation
-from deploy_rehearsal_stack import FLEET_JOB_LABEL, RehearsalStack, overrides, tree
+from deploy_rehearsal_stack import FLEET_JOB_LABEL, RehearsalStack, overrides
 from docker_command import run_docker
 from gate_runner.common import tool
+from gate_runner.snapshot import commit_files
 from sandbox_runner import SandboxError, accounts
 from sandbox_runner.stack import free_port, own_environment
 
@@ -51,7 +52,7 @@ SEEN: Final[Mapping[str, str]] = {
 def try_it(commit: str, folder: Path, results: Path, summary: dict[str, object]) -> str:
     """README's Path B on `commit`'s files in `folder`; the stack gone on every way out."""
     logs = results / "logs"
-    checkout = tree(commit, folder / "dmw-v2")
+    checkout = commit_files(REPOSITORY_ROOT, commit, folder / "dmw-v2")
     stack = RehearsalStack(deploy_installation.Installation(folder / "install"), logs, (0, 0))
     port = free_port()
     project = re.sub(r"[^a-z0-9-]", "-", f"dmw-clone-{os.environ['FLEET_JOB']}".lower())
