@@ -1,5 +1,5 @@
 """A reading round's documents read from the recorded results they name (`reading_rounds.py`):
-each checked as it enters a round, and its statements, their numbers and digests as the regest
+each checked as it enters a round, and its statements, their numbers and digests as the document
 view shows them."""
 
 from __future__ import annotations
