@@ -14,8 +14,10 @@ import path from "node:path";
 vi.mock("./TabHost", () => ({ default: () => null }));
 // The window's projects, still loading unless a test lists them: tabs carry no project's name.
 const projectList = vi.hoisted(
-  (): { value: { projects: unknown; mayChoose: (project: { installationOwned: boolean }) => boolean } } => ({
-    value: { projects: { status: "loading" }, mayChoose: () => true },
+  (): {
+    value: { projects: unknown; believed: () => null; mayChoose: (project: { installationOwned: boolean }) => boolean };
+  } => ({
+    value: { projects: { status: "loading" }, believed: () => null, mayChoose: () => true },
   }),
 );
 vi.mock("../../../projects/projectContext", async (original) => ({
@@ -45,7 +47,7 @@ afterEach(async () => {
     await Promise.resolve();
   });
   host.remove();
-  projectList.value = { projects: { status: "loading" }, mayChoose: () => true };
+  projectList.value = { projects: { status: "loading" }, believed: () => null, mayChoose: () => true };
   vi.unstubAllGlobals();
   localStorage.clear();
 });

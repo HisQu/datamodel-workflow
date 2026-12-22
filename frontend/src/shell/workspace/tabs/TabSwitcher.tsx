@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import TopbarControl from "../../../ui/buttons/TopbarControl";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import type { WorkspaceController } from "../workspaceController";
-import { layoutString } from "./tabLabels";
+import { useProjectList } from "../../../projects/projectContext";
+import { tabLabel } from "./tabLabels";
 
 /**
  * Below 1024 px one group shows, at full width (WA-10); this lists every open tab, so any of
@@ -11,9 +12,10 @@ import { layoutString } from "./tabLabels";
  */
 export default function TabSwitcher({ controller }: { controller: WorkspaceController }) {
   const { t } = useTranslation();
+  const { believed } = useProjectList();
   const tabs = controller.listTabs();
   const items = tabs.map((tab) => {
-    const label = layoutString(tab.name, t);
+    const label = tabLabel(controller.model.getNodeById(tab.id), believed, t);
     return {
       id: tab.id,
       label,
