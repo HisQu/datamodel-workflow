@@ -49,8 +49,13 @@ function browserDouble({ noisy = false } = {}) {
     const handlers = {};
     let address = "about:blank";
     const found = {};
-    const lateAt = Date.now() + LATE_MS;
-    const absent = (selector) => selector === "#never" || (selector === "#late" && Date.now() < lateAt);
+    // The page renders "#late" when its one timer fires, and a wait for it ends then: the field is there or not by
+    // that event, never by a second look at the clock, which an early-firing timer or a stepped clock would miss.
+    let lateRendered = false;
+    const late = new Promise((resolve) => setTimeout(resolve, LATE_MS)).then(() => {
+      lateRendered = true;
+    });
+    const absent = (selector) => selector === "#never" || (selector === "#late" && !lateRendered);
     const element = (selector) => {
       if (absent(selector)) throw new Error(`no element for ${selector} yet`);
       found[selector] = (found[selector] ?? 0) + 1;
@@ -75,8 +80,7 @@ function browserDouble({ noisy = false } = {}) {
         if (options?.trial) {
           if (selector === "#never")
             throw new Error(`locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for ${selector}`);
-          if (selector === "#late")
-            await new Promise((resolve) => setTimeout(resolve, Math.max(0, lateAt - Date.now())));
+          if (selector === "#late") await late;
           return;
         }
         if (selector === "#fails")
