@@ -365,3 +365,23 @@ def test_an_outsider_asks_to_join_where_the_project_refuses_them_and_opens_it_on
         404,
         "resource_not_found",
     )
+
+
+def test_where_requests_wait_is_served_for_whoever_may_grant_them(client: TestClient) -> None:
+    """PRV-180: `/waiting` serves the scopes `waiting_scopes` finds, with the project's name and
+    as many requests as `/to-decide` lists there; the asker is told of none."""
+    world = _world(client)
+    project = world.project_id
+    _ask(client, world.olaf, project, "view")
+    name = at(client.get(f"/api/projects/{project}", headers=world.lea).json(), "name")
+
+    waiting = client.get(f"{REQUESTS}/waiting", headers=world.lea)
+    to_decide = client.get(
+        f"{REQUESTS}/to-decide", headers=world.lea, params={"project_id": project}
+    ).json()
+
+    assert waiting.status_code == 200, waiting.text
+    assert waiting.json() == [
+        {"project_id": project, "project_name": name, "waiting": len(each(to_decide))}
+    ]
+    assert client.get(f"{REQUESTS}/waiting", headers=world.olaf).json() == []
