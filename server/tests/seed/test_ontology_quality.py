@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -19,7 +18,6 @@ from dmw.content.project.check_requests import CheckedItemFile, version_checks
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import read_rdf_item_header
-from dmw.data import build_check_engine
 from dmw.kernel.checks import (
     CheckRequest,
     CheckStatus,
@@ -30,8 +28,7 @@ from dmw.kernel.checks import (
 )
 from dmw.kernel.dmw_terms import DMW_TERMS_VOCABULARY_NAME
 from dmw.kernel.ids import ItemId
-from tests.content.conftest import settings_for
-from tests.seed.seed_checks import checked_items, pinned_repositories
+from tests.seed.seed_checks import checked_items, pinned_repositories, seed_check_engine
 
 if TYPE_CHECKING:
     from dmw.kernel.checks import CheckResult
@@ -109,6 +106,7 @@ def _run_quality(request: CheckRequest) -> CheckResult:
     )
 
     async def run() -> CheckResult:
+        engine = seed_check_engine()
         engine.start()
         try:
             report = await engine.run_checks(narrow)
@@ -117,9 +115,7 @@ def _run_quality(request: CheckRequest) -> CheckResult:
         (result,) = report.results
         return result
 
-    with tempfile.TemporaryDirectory() as folder:
-        engine = build_check_engine(settings_for(Path(folder)).data.checks)
-        return asyncio.run(run())
+    return asyncio.run(run())
 
 
 def _check(*model: RdfGraphSource) -> CheckResult:

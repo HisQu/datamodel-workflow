@@ -37,7 +37,6 @@ from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
 from dmw.content.public.project import read_item_file
-from dmw.data import build_check_engine
 from dmw.kernel.checks import (
     CheckKind,
     CheckRequest,
@@ -49,8 +48,8 @@ from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms.readable import readable_json_bytes
 from dmw.seeding import read_process_seed
 from dmw.seeding.process_seed import git_blob_id
-from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
+from tests.seed.seed_checks import seed_check_engine
 from tests.seed.seed_files import declared_item_id, run_seed_tool
 from tests.seed.seed_graphs import LIBRARY, SEED_GRAPHS, SEEDS, checks_graph
 
@@ -296,7 +295,7 @@ def _process_checks() -> GraphChecks:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", sorted(SEED_GRAPHS))
-async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, seed: str) -> None:
+async def test_the_library_process_checks_pass_on_every_seed(seed: str) -> None:
     # Spec: PG-3, PG-4: the base shapes and the exporter's pass on each seed's process graph,
     # on its OWL 2 RL closure (F72); each question with test data gives its expected answer on
     # that data, which conforms to the same shapes (X-05), whichever project asks; H-01: a
@@ -304,7 +303,7 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     layers, pins_library = SEED_GRAPHS[seed]
     graph = checks_graph(*layers, pins_library=pins_library)
     checks = _process_checks()
-    engine = build_check_engine(settings_for(tmp_path).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         report = await engine.run_checks(
@@ -344,9 +343,7 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
 
 
 @pytest.mark.asyncio
-async def test_the_re_review_report_lists_a_result_of_a_withdrawn_item_in_the_test_data(
-    tmp_path: Path,
-) -> None:
+async def test_the_re_review_report_lists_a_result_of_a_withdrawn_item_in_the_test_data() -> None:
     # Spec: PG-4 "Re-review": PCQ-9 stays a report that every process check run counts on the
     # project's own graph, so the library's question names no test data. Asked as a test over
     # that test data, its text lists the gazetteer made from the withdrawn draft, with the reason.
@@ -382,7 +379,7 @@ async def test_the_re_review_report_lists_a_result_of_a_withdrawn_item_in_the_te
             ),
         )
     ).graph_checks(CheckedGraph.PROCESS)
-    engine = build_check_engine(settings_for(tmp_path).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         report_run = await engine.run_checks(

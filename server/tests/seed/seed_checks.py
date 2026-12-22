@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -18,15 +17,21 @@ from dmw.content.project.check_requests import (
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.term_alignment.upstream_modules import UpstreamModules
 from dmw.data import build_check_engine
+from dmw.kernel.config import load_settings
 from dmw.kernel.refs import VersionRef
 from dmw.seeding import read_process_seed
-from tests.content.conftest import settings_for
 
 if TYPE_CHECKING:
+    from dmw.data.checks.engine import EmbeddedCheckEngine
     from dmw.kernel.checks import CheckReport
     from dmw.seeding.process_seed import SeedItem
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
+SEED_RUN_SECONDS: Final = 24 * 60 * 60
+"""The run budget where a test judges a seed's data: more than any host needs, so a slow
+host never reads as a failing check. It never ended a hung run (a started step always
+finishes); a test's time bound (tests/time_limits.py) or its job's deadline does. What a spent
+budget reports is tested in tests/data/checks/test_check_engine.py, on a controlled clock."""
 
 
 def held_items(seed: str, *, moved_by: str | tuple[str, ...] | None = None) -> dict[str, SeedItem]:
@@ -73,6 +78,12 @@ def pinned_repositories(
     }
 
 
+def seed_check_engine() -> EmbeddedCheckEngine:
+    """The engine as DMW ships it, not yet started, with `SEED_RUN_SECONDS` for each run."""
+    settings = load_settings(local_configuration_file=None).data.checks
+    return build_check_engine(settings.model_copy(update={"maximum_run_seconds": SEED_RUN_SECONDS}))
+
+
 def model_report(seed: str, *, moved_by: str | tuple[str, ...] | None = None) -> CheckReport:
     """The model checks of seed folder `seed` with the library's, holding what its pins make
     held; with `moved_by`, after those targeted seeds loaded, in that order."""
@@ -82,13 +93,12 @@ def model_report(seed: str, *, moved_by: str | tuple[str, ...] | None = None) ->
         pinned_repositories(seed, moved_by=moved_by),
     ).model_request(library_checks=library.graph_checks(CheckedGraph.MODEL))
 
-    async def run(folder: Path) -> CheckReport:
-        engine = build_check_engine(settings_for(folder).data.checks)
+    async def run() -> CheckReport:
+        engine = seed_check_engine()
         engine.start()
         try:
             return await engine.run_checks(request)
         finally:
             await engine.stop()
 
-    with tempfile.TemporaryDirectory() as folder:
-        return asyncio.run(run(Path(folder)))
+    return asyncio.run(run())

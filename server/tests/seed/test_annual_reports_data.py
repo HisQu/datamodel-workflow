@@ -55,6 +55,7 @@ from tests.seed.annual_reports_files import (
     segment_at,
     text_of,
 )
+from tests.seed.seed_checks import SEED_RUN_SECONDS
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -64,7 +65,7 @@ if TYPE_CHECKING:
 CHECK_LIMITS: Final = CheckLimits(
     maximum_input_triples=10_000,
     maximum_inferred_triples=100_000,
-    maximum_run_seconds=60,
+    maximum_run_seconds=SEED_RUN_SECONDS,
     maximum_query_solutions=100,
     maximum_findings_per_check=20,
     maximum_checks_per_run=1_000,
