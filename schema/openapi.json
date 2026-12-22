@@ -20672,6 +20672,11 @@
             "title": "Applying",
             "type": "object"
           },
+          "instructions": {
+            "items": {"type": "string"},
+            "title": "Instructions",
+            "type": "array"
+          },
           "parts": {
             "additionalProperties": {
               "additionalProperties": {
@@ -20709,7 +20714,16 @@
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings", "applying", "sent", "reruns", "parts", "units"],
+        "required": [
+          "verdicts",
+          "readings",
+          "applying",
+          "sent",
+          "reruns",
+          "parts",
+          "units",
+          "instructions"
+        ],
         "title": "RoundDocumentReadingBody",
         "type": "object"
       },

@@ -66,6 +66,7 @@ from dmw.data.knowledge.domain.facts import (
     RecordedRoute,
     RecordedStatement,
 )
+from dmw.data.knowledge.domain.lineages import revision_base
 from dmw.data.knowledge.domain.reading_round_export import (
     MissingItemRow,
     RoundExport,
@@ -369,6 +370,7 @@ __all__ = [
     "project_regest_turtle",
     "regest_sources",
     "replay_refusal",
+    "revision_base",
     "round_not_found",
     "run_provenance_quads",
     "serialise_package",

@@ -1404,7 +1404,17 @@ statements, each blind to the others until the study's lead closes the round.
   shown, per round, annotator and document). Annotators are stored by account ID only.
 - **Export:** CSV, one table per request (`?table=statements|missing_items`): a row per
   statement and reader of its document (an unjudged statement has an empty verdict) or per missing item,
-  each with the seconds the document was shown. Agreement is computed outside DMW.
+  each with the seconds the document was shown. Agreement is computed outside DMW. The seconds
+  count only while the document's own tab is the one worked in: time a reader spends in another
+  tab, such as the guideline opened beside it, is not in them.
+- **What the extraction was given (PRV-183).** A document's read names its results' instruction
+  files (`instructions`, exact versions), and the page links each, opening beside the document.
+  They follow from two recorded facts of the result, its step version and its content version:
+  the skills that step pins and the Markdown files those bundle, resolved at that content
+  version; then the Markdown files the turn is recorded to have read. A reviewed or carried
+  result leads back to the agent's. This says what the agent was given, never which rule it
+  applied, which nothing records. A file the caller may not read is left out, and a reader needs
+  no access to the Run (`api/composition/result_instructions.py`).
 - **Erased results.** Erasure stays the owner's right and a round never blocks it. A document
   whose result was erased shows "result erased" on the round page and no longer opens; its
   stored verdicts stay in the export with `document_state` = `result erased`.

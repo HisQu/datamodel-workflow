@@ -232,9 +232,14 @@ class RoundDocumentReadingBody(_Body):
     units: dict[int, ReadingUnit]
     """By statement number: what a reader judges it as, by the project's view; a statement
     without one is not judged on its own."""
+    instructions: list[str]
+    """The exact version of each instruction file its results' extractions were given and the
+    caller may read: the step's skills, their Markdown files, the Markdown files read (PRV-183)."""
 
     @classmethod
-    def of(cls, view: ItemView, reruns: ItemReruns, working: set[str]) -> Self:
+    def of(
+        cls, view: ItemView, reruns: ItemReruns, working: set[str], instructions: list[str]
+    ) -> Self:
         return cls(
             verdicts=[VerdictBody.of(verdict) for verdict in view.verdicts],
             readings=[ReadingBody.of(reading) for reading in view.readings],
@@ -255,4 +260,5 @@ class RoundDocumentReadingBody(_Body):
                 for number, offered in view.parts.items()
             },
             units=view.units,
+            instructions=instructions,
         )
