@@ -422,7 +422,8 @@ select optgroup {
   outline-offset: 2px;
 }
 
-.app-switch:disabled {
+.app-switch:disabled,
+.app-switch[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.55;
 }

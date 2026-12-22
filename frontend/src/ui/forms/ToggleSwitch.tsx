@@ -1,6 +1,6 @@
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { Decision } from "../../api/access/decisions";
+import UnavailableButton from "../buttons/UnavailableButton";
 import { requirementOf } from "../feedback/requirement";
 
 interface ToggleSwitchProps {
@@ -11,7 +11,8 @@ interface ToggleSwitchProps {
   describedBy?: string;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
-  /** The served decision changing it needs (SOT-02, GS-8): refused about where things are, it isn't shown; otherwise it is disabled, with why. */
+  /** The served decision changing it needs (SOT-02, GS-8): refused about where things are, it isn't shown; otherwise
+   * it is unavailable and says why on hover and focus (`UnavailableButton`). */
   requires?: Decision;
 }
 
@@ -29,24 +30,24 @@ export default function ToggleSwitch({ requires, ...props }: ToggleSwitchProps) 
 
 function RefusedSwitch({
   decision,
+  checked,
+  label,
+  labelledBy,
   describedBy,
-  ...props
 }: Omit<ToggleSwitchProps, "requires"> & { decision: Decision }) {
   const { t } = useTranslation();
-  const reasonId = useId();
   const requirement = requirementOf(t, decision);
   if (!requirement.shown) return null;
   return (
-    <span title={requirement.reason ?? undefined}>
-      <Switch
-        {...props}
-        disabled={true}
-        describedBy={describedBy === undefined ? reasonId : `${describedBy} ${reasonId}`}
-      />
-      <span id={reasonId} className="sr-only">
-        {requirement.reason}
-      </span>
-    </span>
+    <UnavailableButton
+      role="switch"
+      aria-checked={checked}
+      aria-label={labelledBy === undefined ? label : undefined}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      reason={requirement.reason}
+      className="app-switch"
+    />
   );
 }
 

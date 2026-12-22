@@ -19,18 +19,20 @@
   min-height: calc(1.6rem + var(--app-space-1));
 }
 
-.app-page-switcher-button:hover:not(:disabled) {
+.app-page-switcher-button:hover:not(:disabled, [aria-disabled="true"]) {
   transform: translateY(-1px);
   border-color: var(--app-accent);
   color: var(--app-accent);
 }
 
-/* An option that can't be chosen looks it, as a disabled button does; a chosen one keeps its fill. */
-.app-page-switcher-button:disabled {
+/* An option that can't be chosen looks it, as a disabled button does, focusable (`UnavailableButton`) or not; a chosen
+   one keeps its fill. */
+.app-page-switcher-button:disabled,
+.app-page-switcher-button[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
-.app-page-switcher-button:disabled:not([aria-pressed="true"], [aria-selected="true"]) {
+.app-page-switcher-button:is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"], [aria-selected="true"]) {
   border-color: var(--app-border);
   background: var(--app-surface-muted);
   color: var(--app-text-faint);
