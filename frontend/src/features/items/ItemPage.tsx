@@ -24,6 +24,7 @@ import { itemKindText } from "../workflows";
 import type { ReactNode } from "react";
 import type { ItemVersion } from "../../api/content/itemsApi";
 import type { ItemViewer } from "../../api/content/typePresentations";
+import FindInText from "../../ui/content/FindInText";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import SourceView from "../../ui/content/source/SourceView";
 import { ItemDataModel } from "../ontology";
@@ -120,7 +121,9 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
       <CannotShow why="noMarkdown" item={item} />
     ) : (
       <>
-        <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
+        <FindInText key={item.reference}>
+          <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
+        </FindInText>
         <Fold of="definition" item={item} />
       </>
     ),
