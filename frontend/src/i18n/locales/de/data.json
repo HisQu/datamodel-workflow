@@ -188,6 +188,9 @@
     "formerMember": "Ein ehemaliges Mitglied",
     "formerReader": "Eine ehemals lesende Person",
     "generalComment": "Allgemein",
+    "givenOne": "Der Extraktion mitgegeben:",
+    "given_one": "Der Extraktion mitgegeben: {{count}} Datei",
+    "given_other": "Der Extraktion mitgegeben: {{count}} Dateien",
     "hideNewResult": "Neues Ergebnis ausblenden",
     "judgedUnit": {
       "claim_one": "{{judged}} von {{count}} Aussage",

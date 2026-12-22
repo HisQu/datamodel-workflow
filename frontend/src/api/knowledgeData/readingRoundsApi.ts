@@ -130,6 +130,8 @@ export interface RoundDocumentReading {
   readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
   /** By statement number: what a reader judges it as; a statement without one is not judged on its own. */
   readonly units: ReadonlyMap<number, ReadingUnit>;
+  /** The exact version of each instruction file its extraction was given and the person may read (PRV-183). */
+  readonly instructions: readonly string[];
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
@@ -241,6 +243,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
         readOneOf(readObject(body["units"], "units"), number, READING_UNITS),
       ]),
     ),
+    instructions: strings(body["instructions"], "instructions"),
   };
 }
 

@@ -300,6 +300,7 @@ package's scratch, not here.
 | `upstream-follow.json` | The background proposal when a pinned module's upstream moved on | `upstream_follow_world` |
 | `upstream-proposal.json` | "Data modelling, proposed upstream" | `upstream_proposal_world` |
 | `reading-round.json`, `reading-round-people.json` | A reading round with three readers; its leads, readers and a narrowed reader | `reading_round_world` |
+| `reading-round-guideline.json` | A reader opens the guide the extraction was given, in that version, beside the document, and finds a rule in it; the guide's own page; 1280 and 360 wide, English and German | `round_guideline_world` |
 | `reading-round-opening.json` | Opening a reading round from Documents and from Runs | `reading_round_opening_world` |
 | `reading-round-rerun.json` | A reader's entries rerun by the lead on a real agent | `rerun_round_world` |
 | `dmw-ontology-self-improve.json` | DMW's process ontology improves itself with a real LLM | `dmw_process_ontology_rehearsal_world` |

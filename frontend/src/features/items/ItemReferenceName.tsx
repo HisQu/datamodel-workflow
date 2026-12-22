@@ -1,4 +1,4 @@
-import { WorkspaceLink } from "../../shell/workspace";
+import { WorkspaceLink, type Placement } from "../../shell/workspace";
 import { useEffect, useState } from "react";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useItemNames } from "./itemNameContext";
@@ -23,6 +23,8 @@ interface ItemReferenceNameProps {
    * could not. Left out, the name is looked up here.
    */
   knownName?: string | null;
+  /** Where its link opens the item; by default as the account prefers. */
+  placement?: Placement;
 }
 
 export default function ItemReferenceName({
@@ -31,6 +33,7 @@ export default function ItemReferenceName({
   showVersion = true,
   fallback,
   knownName,
+  placement,
 }: ItemReferenceNameProps) {
   const cache = useItemNames();
   const [resolved, setResolved] = useState<{ cache: ItemNameCache; reference: string; name: string | null } | null>(
@@ -63,7 +66,12 @@ export default function ItemReferenceName({
     </>
   );
   return link ? (
-    <WorkspaceLink route={appPaths.item(reference)} className="app-link underline" title={reference}>
+    <WorkspaceLink
+      route={appPaths.item(reference)}
+      placement={placement}
+      className="app-link underline"
+      title={reference}
+    >
       {text}
     </WorkspaceLink>
   ) : (

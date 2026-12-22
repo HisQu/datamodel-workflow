@@ -188,6 +188,9 @@
     "formerMember": "A former member",
     "formerReader": "A former reader",
     "generalComment": "General",
+    "givenOne": "Given to the extraction:",
+    "given_one": "Given to the extraction: {{count}} file",
+    "given_other": "Given to the extraction: {{count}} files",
     "hideNewResult": "Hide the new result",
     "judgedUnit": {
       "claim_one": "{{judged}} of {{count}} statement",

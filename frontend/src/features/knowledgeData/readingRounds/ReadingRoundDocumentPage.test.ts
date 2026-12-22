@@ -229,6 +229,7 @@ async function open(
             units,
             sent: [],
             reruns: [],
+            instructions: [],
             reload: vi.fn(),
           }),
         ),
