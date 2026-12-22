@@ -79,7 +79,11 @@
         {"until": "Sie sind nicht in diesem Projekt", "within": 30000},
         {"gone": true, "until": "Fictional chronicle", "within": 5000},
         {"hover": true, "selector": ".flexlayout__tab_button--selected [data-tab-id]"},
-        {"hover": true, "selector": ".app-anchored-tooltip .app-tooltip", "shot": "de-09-named-nowhere"},
+        {
+          "hover": true,
+          "selector": ".app-anchored-tooltip .app-tooltip",
+          "shot": "de-09-named-nowhere"
+        },
         {"gone": true, "until": "Fictional chronicle", "within": 1000}
       ],
       "as": "reader"
@@ -142,7 +146,11 @@
         {"goto": "@chronicle-access"},
         {"click": "Clara Muster", "nth": 0},
         {"click": "Take Clara Muster out of Readers", "exact": true, "role": "button"},
-        {"shot": "en-07-taken-out", "until": "Clara Muster is no longer in Readers.", "within": 30000}
+        {
+          "shot": "en-07-taken-out",
+          "until": "Clara Muster is no longer in Readers.",
+          "within": 30000
+        }
       ],
       "as": "lead",
       "locale": "en-GB"
@@ -154,7 +162,11 @@
         {"until": "You aren't in this project", "within": 30000},
         {"gone": true, "until": "Fictional chronicle", "within": 5000},
         {"hover": true, "selector": ".flexlayout__tab_button--selected [data-tab-id]"},
-        {"hover": true, "selector": ".app-anchored-tooltip .app-tooltip", "shot": "en-08-named-nowhere"},
+        {
+          "hover": true,
+          "selector": ".app-anchored-tooltip .app-tooltip",
+          "shot": "en-08-named-nowhere"
+        },
         {"gone": true, "until": "Fictional chronicle", "within": 1000}
       ],
       "as": "second-newcomer",
