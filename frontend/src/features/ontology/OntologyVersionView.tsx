@@ -153,7 +153,12 @@ export default function OntologyVersionView({
         ) : null}
       </div>
       {chosenModule === null ? null : <ModuleHeader module={chosenModule} />}
-      <MissingImports modules={whole.modules} />
+      <MissingImports
+        modules={whole.modules}
+        projectId={projectId}
+        newest={isLatest ? whole.version : null}
+        followsRepository={whole.upstreamRepositories.length > 0}
+      />
       {model === null ? (
         <NoDataModelYet projectId={projectId} />
       ) : (

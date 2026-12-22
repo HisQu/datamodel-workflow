@@ -79,9 +79,13 @@
       "versionIri": "Versions-IRI"
     },
     "library": "Festgelegte Bibliothek",
+    "missingImportsAdd": "Als Modul hinzufügen …",
+    "missingImportsAddHint": "Die Datei muss in einem Repository liegen, dem dieses Projekt schon folgt. Nennen Sie sie im Durchlauf als neu zu pinnende Datei: ihren Pfad, dann „as module“.",
+    "missingImportsAddLabel": "Als Modul hinzufügen, ein Import von {{name}}",
+    "missingImportsNoRepository": "Dieses Projekt folgt noch keinem Repository, und das erste lässt sich auf dieser Seite noch nicht hinzufügen.",
     "missingImportsOf": "{{name}} importiert",
     "missingImportsTitle": "Importierte Ontologien, die dieses Projekt nicht enthält",
-    "missingImportsWhy": "DMW lädt sie nicht selbst, daher liefen die Prüfungen dieses Datenmodells ohne ihre Begriffe und Axiome. Fügen Sie jede als Ontologiemodul hinzu.",
+    "missingImportsWhy": "DMW lädt sie nicht selbst, daher liefen die Prüfungen dieses Datenmodells ohne ihre Begriffe und Axiome.",
     "none": "Diese Version hat kein Ontologiemodul.",
     "title": "Ontologiemodule",
     "turtleOf": "Turtle des Ontologiemoduls {{name}}"

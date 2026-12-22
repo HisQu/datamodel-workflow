@@ -79,9 +79,13 @@
       "versionIri": "Version IRI"
     },
     "library": "Pinned library",
+    "missingImportsAdd": "Add as a module …",
+    "missingImportsAddHint": "The file must be in a repository this project already follows. In the Run, name it as a file to pin: its path, then “as module”.",
+    "missingImportsAddLabel": "Add as a module, an import of {{name}}",
+    "missingImportsNoRepository": "This project follows no repository yet, and adding the first one is not possible on this page yet.",
     "missingImportsOf": "{{name}} imports",
     "missingImportsTitle": "Imported ontologies this project does not hold",
-    "missingImportsWhy": "DMW does not fetch them, so this data model's checks ran without their terms and axioms. Add each as an ontology module.",
+    "missingImportsWhy": "DMW does not fetch them, so this data model's checks ran without their terms and axioms.",
     "none": "This version has no ontology module.",
     "title": "Ontology modules",
     "turtleOf": "Turtle of the ontology module {{name}}"
