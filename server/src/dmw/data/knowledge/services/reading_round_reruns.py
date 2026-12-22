@@ -14,14 +14,13 @@ from typing import TYPE_CHECKING, final
 from dmw.data.knowledge.domain.reading_rounds import (
     RoundRerun,
     StagedReading,
-    Visibility,
     check_lead,
     check_writable,
     leads_it,
     readable_item,
     rerun_of,
     round_not_found,
-    visibility,
+    seen_by,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
@@ -95,7 +94,7 @@ class RoundReruns:
         """What the lead's rerun of a reader's sent items starts from; refused, with why, before
         anything is forked."""
         reading_round = await self._lead_round(round_id, lead, by_right=by_right)
-        selected = readable_item(reading_round, lead, item, by_right=by_right)
+        selected = readable_item(reading_round, lead, item)
         if selected.assembled:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -129,10 +128,9 @@ class RoundReruns:
         self, round_id: str, person: str, item: int, *, by_right: bool = False
     ) -> ItemReruns:
         reading_round = await self._round(round_id)
-        lead = leads_it(reading_round, person, by_right=by_right)
-        if visibility(reading_round, person, by_right=by_right) is Visibility.NONE:
-            raise round_not_found(round_id)
-        readable_item(reading_round, person, item, by_right=by_right)
+        lead = leads_it(reading_round, person)
+        seen_by(reading_round, person, by_right=by_right)
+        readable_item(reading_round, person, item)
         staged = [
             s
             for s in await self._context.records.staged_readings.list_for(
@@ -171,9 +169,8 @@ class RoundReruns:
 
     async def _lead_round(self, round_id: str, lead: str, *, by_right: bool) -> ReadingRound:
         reading_round = await self._round(round_id)
-        if visibility(reading_round, lead, by_right=by_right) is Visibility.NONE:
-            raise round_not_found(round_id)
-        check_lead(reading_round, lead, by_right=by_right)
+        seen_by(reading_round, lead, by_right=by_right)
+        check_lead(reading_round, lead)
         return reading_round
 
     async def _staged(self, round_id: str, reader: str, item: int) -> StagedReading | None:

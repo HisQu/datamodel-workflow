@@ -15,7 +15,7 @@ import pytest
 
 from dmw.data import ItemRequest, MissingItem, RoundOpening, RoundState, Verdict
 from dmw.data.knowledge.domain.reading_round_export import READER_REMOVED
-from dmw.data.knowledge.domain.reading_rounds import ROUND_JUDGED
+from dmw.data.knowledge.domain.reading_rounds import ROUND_JUDGED, Visibility
 from dmw.data.knowledge.persistence.reading_rounds_mongo import READING_ROUNDS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -162,11 +162,11 @@ async def test_leads_and_readers_change_at_any_time_and_a_lead_may_read(
     ), "a closed round still changes hands and readers"
 
 
-async def test_who_holds_the_right_manages_a_round_they_are_not_in(
+async def test_who_holds_the_right_manages_a_round_and_leads_it_once_named(
     knowledge: KnowledgeData,  # noqa: F811
 ) -> None:
-    """A round whose lead left is never stuck: module A's right to run reading rounds acts as
-    a lead of every round of the project (`by_right`)."""
+    """Module A's right to run reading rounds (`by_right`) lists and manages every round of the
+    project; reading its verdicts, closing and exporting are its named leads' (22 Dec)."""
     opened = await _two_documents(knowledge)
     rounds = knowledge.reading_rounds
     with pytest.raises(DmwError):
@@ -177,7 +177,23 @@ async def test_who_holds_the_right_manages_a_round_they_are_not_in(
 
     listed = await rounds.of_person(fictional.PROJECT, CO_LEAD, by_right=True)
     assert opened.round_id in {r.round_id for r in listed}
-    assert (await rounds.view(opened.round_id, CO_LEAD, by_right=True)).may_delete
+    managed = await rounds.view(opened.round_id, CO_LEAD, by_right=True)
+    assert managed.may_delete
+    assert managed.visibility is Visibility.NONE
+    with pytest.raises(DmwError) as refused:
+        await rounds.close(opened.round_id, CO_LEAD, by_right=True)
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED, "the right closes nothing"
+    found = (MissingItem(description="A date is missing.", slot_type="person"),)
+    await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=found, seconds_added=0)
+    reruns = knowledge.round_reruns
+    await reruns.stage(opened.round_id, ADA_READER, 1)
+    with pytest.raises(DmwError) as unnamed:
+        await reruns.start(opened.round_id, CO_LEAD, 1, ADA_READER, by_right=True)
+    assert unnamed.value.code is ErrorCode.PERMISSION_DENIED, "nor reruns a reader's sent items"
+    both = [[ADA_READER, CO_LEAD], [BO_READER]]
+    await rounds.change_people(opened.round_id, CO_LEAD, [LEAD], both, by_right=True)
+    sent = await reruns.of_item(opened.round_id, CO_LEAD, 1, by_right=True)
+    assert sent.staged == (), "a holder who reads sees only their own sent items"
     await rounds.change_people(
         opened.round_id, CO_LEAD, [CO_LEAD], [[ADA_READER], [BO_READER]], by_right=True
     )

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { listProjectPeople } from "../../../api/access/accessApi";
 import {
+  changeRoundPeople,
   closeReadingRound,
   deleteReadingRound,
   readingRoundExportUrl,
@@ -11,6 +12,8 @@ import {
 } from "../../../api/knowledgeData/readingRoundsApi";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useSubmission } from "../../../shared/state/useSubmission";
+import ErrorNotice from "../../../errors/ErrorNotice";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -21,14 +24,15 @@ import ListCard from "../../../ui/layout/ListCard";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { usePartName } from "../../sources";
 import RoundPeople from "./RoundPeople";
+import { roundPeopleChange } from "./peopleEdit";
 import { allJudged, unitProgress } from "./unitProgress";
 
 /**
  * A reading round: its documents, each named as the regest view names its part, with how far a reader is (done at
- * every statement judged) and where to continue; a reader sees the documents they read. A lead, named or holding the
- * project's right to run reading rounds, sees every document
- * with each of its readers' progress, changes who reads and who leads, closes the round, downloads the two tables for
- * the agreement statistics, and deletes it while nobody judged. While a blind round is open a reader's counts are
+ * every statement judged) and where to continue; a reader sees the documents they read. A named lead opens every
+ * document with each of its readers' progress, closes the round and downloads the two tables for the agreement
+ * statistics. Who holds the project's right to run reading rounds changes who reads and who leads, deletes it while
+ * nobody judged, and, leading it not, is offered to lead it. While a blind round is open a reader's counts are
  * their own.
  */
 export default function ReadingRoundPage() {
@@ -47,11 +51,12 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
   const { t } = useTranslation();
   const { session } = useSession();
   const me = session.status === "signedIn" ? session.session.account.userId : "";
-  const lead = round.leads.includes(me) || round.holdsRight;
-  // A lead reads the readers by name; a reader sees no one else.
+  const lead = round.leads.includes(me);
+  const named = lead || round.holdsRight;
+  // A lead and who manages the round read the people by name; a reader sees no one else.
   const loadPeople = useCallback(
-    (signal: AbortSignal) => (lead ? listProjectPeople(round.projectId, signal) : Promise.resolve([])),
-    [lead, round.projectId],
+    (signal: AbortSignal) => (named ? listProjectPeople(round.projectId, signal) : Promise.resolve([])),
+    [named, round.projectId],
   );
   const people = useLoad(loadPeople).state;
   const names = new Map(
@@ -60,7 +65,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
   const nameOf = (userId: string) => names.get(userId) ?? t("data.readingRounds.formerMember");
   const reads = (index: number) => round.documents[index]?.readers.includes(me) === true;
   // A reader's own count on the documents they read, or, for a lead, each reader's of each document.
-  const shown = (index: number) => (lead ? (round.documents[index]?.readers ?? []) : [me]);
+  const shown = (index: number) => (lead ? (round.documents[index]?.readers ?? []) : reads(index) ? [me] : []);
   const judgedBy = (index: number, annotator: string) => round.judged[index]?.get(annotator) ?? {};
   const done = (index: number, annotator: string) => allJudged(judgedBy(index, annotator), round.units[index] ?? {});
   const next = !round.open
@@ -76,17 +81,21 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           {t(round.open ? "data.readingRounds.open" : "data.readingRounds.closed")}
         </Chip>
       </header>
-      <p className="app-text-muted text-sm">
-        {t(
-          !round.seesAll
-            ? "data.readingRounds.seesOwn"
-            : !(round.open && round.blind)
-              ? "data.readingRounds.seesAll"
-              : round.annotators.includes(me)
-                ? "data.readingRounds.leadReads"
-                : "data.readingRounds.leadSeesAll",
-        )}
-      </p>
+      {round.sees === "none" ? (
+        <LeadYourself round={round} me={me} onChanged={onChanged} />
+      ) : (
+        <p className="app-text-muted text-sm">
+          {t(
+            round.sees === "own"
+              ? "data.readingRounds.seesOwn"
+              : !(round.open && round.blind)
+                ? "data.readingRounds.seesAll"
+                : round.annotators.includes(me)
+                  ? "data.readingRounds.leadReads"
+                  : "data.readingRounds.leadSeesAll",
+          )}
+        </p>
+      )}
       {next < 0 ? null : (
         <WorkspaceLink route={appPaths.readingRoundDocument(round.roundId, next + 1)} className="app-link underline">
           {t("data.readingRounds.continue", { position: next + 1 })}
@@ -96,13 +105,15 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
         <ol>
           {round.documents.map(
             (document, index) =>
-              (lead || reads(index)) && (
+              (named || reads(index)) && (
                 <li
                   key={`${document.document}-${String(index)}`}
                   className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm"
                 >
                   <span className="flex flex-wrap items-center gap-2">
-                    {round.erased[index] === true ? (
+                    {!(lead || reads(index)) ? (
+                      <PartName reference={round.parts[index] ?? document.document} />
+                    ) : round.erased[index] === true ? (
                       <>
                         <PartName reference={round.parts[index] ?? document.document} />
                         <Chip tone="warning">{t("data.readingRounds.resultErased")}</Chip>
@@ -142,7 +153,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           onChanged={onChanged}
         />
       ) : null}
-      {lead ? <LeadActions round={round} onChanged={onChanged} /> : null}
+      {named ? <RoundActions round={round} lead={lead} onChanged={onChanged} /> : null}
     </div>
   );
 }
@@ -163,13 +174,41 @@ function PartName({ reference }: { reference: string }) {
   return <>{usePartName(reference).name}</>;
 }
 
-function LeadActions({ round, onChanged }: { round: ReadingRound; onChanged: () => void }) {
+/** For who manages a round they do not lead (P-B): why its verdicts are not shown, and the way to lead it. */
+function LeadYourself({ round, me, onChanged }: { round: ReadingRound; me: string; onChanged: () => void }) {
+  const { t } = useTranslation();
+  const submission = useSubmission();
+  return (
+    <div className="space-y-2">
+      <p className="app-text-muted flex flex-wrap items-center gap-2 text-sm">
+        {t("data.readingRounds.managesOnly")}
+        <AppButton
+          size="xs"
+          disabled={submission.state.status === "submitting"}
+          onClick={() => {
+            const { leads, readers } = roundPeopleChange(round, { kind: "addLead", userId: me });
+            submission.submit(async () => {
+              await changeRoundPeople(round.roundId, leads, readers);
+              onChanged();
+            });
+          }}
+        >
+          {t("data.readingRounds.leadYourself")}
+        </AppButton>
+      </p>
+      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+    </div>
+  );
+}
+
+/** A lead's Close and downloads; Delete while nobody judged, for who holds the right. */
+function RoundActions({ round, lead, onChanged }: { round: ReadingRound; lead: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState<"close" | "delete" | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {round.open ? (
+      {lead && round.open ? (
         <AppButton
           variant="primary"
           size="sm"
@@ -180,12 +219,16 @@ function LeadActions({ round, onChanged }: { round: ReadingRound; onChanged: () 
           {t("data.readingRounds.close")}
         </AppButton>
       ) : null}
-      <ButtonLink href={readingRoundExportUrl(round.roundId, "statements")} download>
-        {t("data.readingRounds.exportStatements")}
-      </ButtonLink>
-      <ButtonLink href={readingRoundExportUrl(round.roundId, "missing_items")} download>
-        {t("data.readingRounds.exportMissing")}
-      </ButtonLink>
+      {lead ? (
+        <>
+          <ButtonLink href={readingRoundExportUrl(round.roundId, "statements")} download>
+            {t("data.readingRounds.exportStatements")}
+          </ButtonLink>
+          <ButtonLink href={readingRoundExportUrl(round.roundId, "missing_items")} download>
+            {t("data.readingRounds.exportMissing")}
+          </ButtonLink>
+        </>
+      ) : null}
       {round.mayDelete ? (
         <AppButton
           variant="danger"

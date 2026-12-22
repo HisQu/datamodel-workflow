@@ -1,8 +1,9 @@
 """Reading rounds (validation studies): a curator of the project's knowledge data opens one
 over exact results and names its annotators and two label lists; annotators (Readers will
-do) judge each statement, blind to the others while the round is open; a lead changes who
-reads which document and who else leads, closes the round and exports the verdicts for the
-agreement statistics, which are computed outside DMW, or deletes it while nobody judged.
+do) judge each statement, blind to the others while the round is open; the curators change
+who reads which document and who leads, and delete it while nobody judged; a named lead reads
+every verdict, closes the round and exports the verdicts for the agreement statistics, which
+are computed outside DMW.
 Module D keeps the round's own rules (who sees whose verdicts); these routes add module A's.
 
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
@@ -57,10 +58,10 @@ reading_rounds_router = APIRouter(tags=["knowledge data"])
 
 
 def _opening(project: ProjectId) -> tuple[Action, ItemResource]:
-    """The right to run reading rounds: curating the project's knowledge data. It opens rounds,
-    and whoever holds it acts as a lead of every round of the project (the owner, 19 Dec: "its
-    up to the ones who make those reading rounds and have rights to do reading riound to assign
-    users")."""
+    """The right to run reading rounds: curating the project's knowledge data. It opens rounds
+    and manages every round of the project: who leads and reads, and deleting (the owner,
+    19 Dec: "its up to the ones who make those reading rounds and have rights to do reading
+    riound to assign users"). A round's verdicts are read by its named leads."""
     return Action.REVIEW_CHANGE, knowledge_data_curation(project)
 
 
@@ -290,9 +291,9 @@ async def export_round(
 async def round_view(
     round_id: str, caller: DataCaller, action: Action, content: ContentReads | None = None
 ) -> RoundView:
-    """The round as the caller sees it, if they are in it or hold the right to run reading
-    rounds, and may still take `action` in its project; else it is not found. With `content`,
-    its progress by unit, read from the project."""
+    """The round as the caller sees it, if they are in it or manage it by the right to run
+    reading rounds, and may still take `action` in its project; else it is not found. With
+    `content`, its progress by unit, read from the project."""
     rounds, person = caller.knowledge.reading_rounds, str(caller.principal.user_id)
     project_id = await rounds.project_of(round_id)
     project = ProjectId.parse(project_id)

@@ -162,7 +162,7 @@ const roundOf = (project: string): ReadingRound => ({
   slotTypes: "slots@v1",
   open: true,
   blind: false,
-  seesAll: true,
+  sees: "all",
   judged: [new Map()],
   units: [{}],
   parts: ["fictional@version"],

@@ -119,7 +119,7 @@ export function RoundDocument({
   const slots = useLabelListNames(round.slotTypes);
   // A person judges a document they read while the round is open, a lead too; a closed round is only read.
   const judges = round.open && document?.readers.includes(me) === true;
-  const lead = round.leads.includes(me) || round.holdsRight;
+  const lead = round.leads.includes(me);
   const [own, setOwn] = useState(
     () =>
       new Map(

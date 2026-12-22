@@ -2,7 +2,7 @@
 validate the same output data"). The server keeps a round blind: while it is open, an
 annotator reads only their own verdicts and the lead reads all; once the lead closes it,
 every annotator reads every verdict. Annotators need no more than Readers have; opening a
-round needs Curate on the project's knowledge data, and only the lead exports. Every module
+round needs Curate on the project's knowledge data, and only a named lead exports. Every module
 real on a disposable MongoDB; fictional people and texts only."""
 
 from __future__ import annotations
@@ -142,6 +142,69 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     csv = client.get(f"{path}/export", headers=lead, params={"table": "statements"})
     assert csv.status_code == 200, csv.text
     assert len(csv.text.strip().splitlines()) == 1 + 2 * 2, "a header, then statement by annotator"
+
+
+def test_a_rounds_verdicts_are_read_by_its_named_leads(api_world: ApiWorld) -> None:
+    """Johannes, 19 Dec: who may run reading rounds assigns ("its up to the ones who make those
+    reading rounds and have rights to do reading riound to assign users"); 22 Dec, on that
+    right acting as a lead of every round: "i thought we were particular on what we wanted?".
+    So a holder manages a round and reads its verdicts only once named a lead; a named lead
+    without the right reads them all and closes; a reader's view is the reader's."""
+    client, lead, project = api_world.client, api_world.headers, api_world.project_id
+    lead_id = str(at(ok(client.get("/api/accounts/sessions/current", headers=lead)), "user", "id"))
+    ada, ada_id = member(api_world, "ada.reader@example.invalid", SystemGroup.READERS)
+    bo, bo_id = member(api_world, "bo.reader@example.invalid", SystemGroup.READERS)
+    di, di_id = member(api_world, "di.curator@example.invalid", SystemGroup.READERS)
+    ed, ed_id = member(api_world, "ed.reader@example.invalid", SystemGroup.READERS)
+    for holder in (lead_id, di_id, bo_id):
+        curate_kind(client, lead, project, holder, KNOWLEDGE_DATA_CURATION_KIND)
+    rounds = f"/api/projects/{project}/knowledge-data/reading-rounds"
+    opened = ok(client.post(rounds, headers=lead, json=_opening(api_world, ada_id, bo_id)), 201)
+    path = f"/api/knowledge-data/reading-rounds/{at(opened, 'round_id')}"
+    for headers, number in ((ada, 1), (bo, 2)):
+        verdict = {"number": number, "verdict": "accept"}
+        ok(client.put(f"{path}/documents/1/verdicts", headers=headers, json=verdict))
+
+    # A holder neither named nor reading: the round, its people, no verdict and no count.
+    managed = ok(client.get(path, headers=di))
+    assert (at(managed, "sees"), at(managed, "holds_right")) == ("none", True)
+    assert at(managed, "judged") == [{}], "progress is a lead's view"
+    assert at(managed, "may_delete") is False, "others judged, though the holder sees none"
+    assert at(opened, "round_id") in {
+        str(at(r, "round_id")) for r in each(ok(client.get(rounds, headers=di)), "items")
+    }
+    assert client.get(f"{path}/documents/1", headers=di).status_code == 404
+    assert client.get(f"{path}/export", headers=di).status_code == 403
+    assert client.post(f"{path}/close", headers=di).status_code == 403
+    # A holder who reads and does not lead has the reader's view: their own while it is blind.
+    assert _verdicts(api_world, path, bo) == [(bo_id, 2)]
+    assert at(ok(client.get(path, headers=bo)), "sees") == "own"
+    assert _verdicts(api_world, path, ada) == [(ada_id, 1)], "a reader's view is unchanged"
+    # Taken off as a reader, a holder counts nobody's verdicts, their own earlier one neither.
+    off = {"leads": [lead_id], "readers": [[ada_id]]}
+    assert client.put(f"{path}/people", headers=lead, json=off).status_code == 204
+    for listed in (
+        ok(client.get(path, headers=bo)),
+        each(ok(client.get(rounds, headers=bo)), "items")[0],
+    ):
+        assert (at(listed, "sees"), at(listed, "judged"), at(listed, "may_delete")) == (
+            "none",
+            [{}],
+            False,
+        )
+
+    # Named a lead (by themselves, as the right allows), the holder reads every verdict.
+    people = {"leads": [lead_id, di_id, ed_id], "readers": [[ada_id, bo_id]]}
+    assert client.put(f"{path}/people", headers=di, json=people).status_code == 204
+    assert _verdicts(api_world, path, di) == sorted([(ada_id, 1), (bo_id, 2)])
+    assert client.get(f"{path}/export", headers=di).status_code == 200
+    # A named lead without the right reads every verdict and closes the round.
+    named = ok(client.get(path, headers=ed))
+    assert (at(named, "sees"), at(named, "holds_right")) == ("all", False)
+    assert _verdicts(api_world, path, ed) == sorted([(ada_id, 1), (bo_id, 2)])
+    assert at(ok(client.get(path, headers=ada)), "sees") == "own"
+    ok(client.post(f"{path}/close", headers=ed))
+    assert _verdicts(api_world, path, ada) == sorted([(ada_id, 1), (bo_id, 2)]), "then all"
 
 
 def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(

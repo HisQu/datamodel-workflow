@@ -20,7 +20,7 @@ const round: ReadingRound = {
   slotTypes: "s@v1",
   open: true,
   blind: true,
-  seesAll: true,
+  sees: "all",
   judged: [],
   units: [],
   parts: [],

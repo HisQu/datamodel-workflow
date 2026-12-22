@@ -131,7 +131,7 @@ describe("what a new round starts with", () => {
     slotTypes: "slots@v1",
     open: true,
     blind: true,
-    seesAll: true,
+    sees: "all",
     judged: [],
     units: [],
     parts: [],
