@@ -258,6 +258,7 @@ package's scratch, not here.
 | `affected-work.json`, `model-update-impact.json` | A data-model update's review: what the conflict check tells and which accepted results it affects | `model_update_world` |
 | `check-findings.json` | A review's check findings: what each concerns and whether the change brought it | `check_findings_world` |
 | `unchecked-head.json` | A change no check ran on is refused until "Check again", then merges | `unchecked_head_world` |
+| `release-export.json` | A release page without ResearchSpace says why nothing is published; a Run's failed recording is recorded again from its problem card (PRV-181); German at 360 wide | `release_export_world` |
 | `review-path.json`, `review-decisions.json` | Possible duplicate classes in a review: cleared, merged, reopened; each decision shown | `review_path_world` |
 | `review-lead.json` | A review opens on what was written and where to look | `review_lead_world` |
 | `review-send-back.json` | The owner sends a change back in "Improve the ontology" | `review_send_back_world` |

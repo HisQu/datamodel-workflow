@@ -317,7 +317,7 @@
     "latestChange": "Letzte Änderung des Datenmodells",
     "metadataFirst": "Das ist die erste Datenveröffentlichung des Projekts: Sie legt die Reihe der Datenveröffentlichungen an. Geben Sie ihr einen Titel und eine Lizenz.",
     "metadataFromLast": "Wie in der letzten Datenveröffentlichung; Änderungen gelten ab dieser.",
-    "metadataInDialog": "Titel, Lizenz und Beschreibung werden im Schritt „Die Veröffentlichung beschreiben“ des Prozessschemas zur Datenveröffentlichung gesetzt.",
+    "metadataInDialog": "Titel, Lizenz und Beschreibung werden im Schritt „Die Veröffentlichung beschreiben“ des Prozessschemas zur Datenveröffentlichung gesetzt; die nächste Veröffentlichung kann sie ändern.",
     "modelVersionHint": "Angeboten werden nur die Inhaltsversionen, die das Datenmodell geändert haben, seine Ontologiemodule oder Shapes. Die Datenveröffentlichung wird als Ganzes gegen das Datenmodell der gewählten geprüft: die Begriffe jedes Ergebnisses, dann Shapes und Konsistenz der zusammengeführten Ergebnisse. Eine Datenveröffentlichung, die nicht besteht, wird nicht erstellt.",
     "noModelVersion": "Dieses Projekt hat noch keine Inhaltsversion. Eine Datenveröffentlichung wird gegen eine geprüft.",
     "noResearchSpace": "ResearchSpace ist auf dieser Installation nicht eingerichtet.",
@@ -393,7 +393,9 @@
       "title": "ResearchSpace"
     },
     "label": "ResearchSpace",
+    "notEnabled": "Dieses Projekt veröffentlicht nicht in ResearchSpace; seine Regeln können es einschalten.",
     "notPublished": "Nicht veröffentlicht",
+    "openRules": "Projektregeln",
     "publish": "In ResearchSpace veröffentlichen",
     "publishing": "Wird veröffentlicht…",
     "replaced": "Ersetzt",
@@ -409,7 +411,9 @@
       "failed": "Fehlgeschlagen",
       "published": "In ResearchSpace",
       "requested": "Angefordert"
-    }
+    },
+    "unavailable": "Diese Installation hat kein ResearchSpace. Laden Sie die Veröffentlichung herunter, um sie anderswo zu laden.",
+    "unchecked": "Veröffentlicht wird nur eine Version, deren Prüfungen bestehen."
   },
   "review": {
     "noResult": "Dieser Schritt nennt kein Ergebnis, über das zu entscheiden ist.",

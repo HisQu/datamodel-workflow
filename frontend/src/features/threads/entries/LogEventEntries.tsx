@@ -37,6 +37,7 @@ import BlockedState from "../../../ui/feedback/BlockedState";
 import RouteNotReady from "./RouteNotReady";
 import { routeNotReadyOf } from "./routeReadiness";
 import ChooseAgent from "../hosting/ChooseAgent";
+import RecordAgain from "./RecordAgain";
 import { recordedProblemError } from "./recordedProblems";
 import { useRouteName } from "./routeNames";
 
@@ -211,7 +212,7 @@ export function HostingChangedBody({ payload }: { payload: HostingChangedPayload
  * this case. A refusal says its reason and who can open it, as everywhere (GS-8); a reason
  * the web words itself, its words. Without an agent chosen, its host chooses one right here.
  */
-export function ProblemBody({ payload }: { payload: ProblemPayload }) {
+export function ProblemBody({ payload, entry }: { payload: ProblemPayload; entry?: number }) {
   const { t } = useTranslation();
   const description = describeUiError(recordedProblemError(payload.problem));
   const refused = refusalOfProblem(payload.problem.details, null);
@@ -245,6 +246,7 @@ export function ProblemBody({ payload }: { payload: ProblemPayload }) {
         <span className="app-text-muted">{description.technicalDetail}</span>
       ) : null}
       {needsRoute ? <ChooseAgent /> : null}
+      {entry === undefined ? null : <RecordAgain problemEntry={entry} />}
     </div>
   );
 }

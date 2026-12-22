@@ -8,6 +8,7 @@ naming the output, never silent (NFR-5); `facts_at` lets a participant record it
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.data import ResultKey
@@ -61,6 +62,8 @@ if TYPE_CHECKING:
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
 PROBLEM_KEY_PREFIX: Final = "knowledge-data:"
+_CANDIDATE_PREFIX: Final = "knowledge_data:"
+"""What a failed recording's problem concerns: `knowledge_data:<output entry>`."""
 _COMPLETING_KINDS: Final = frozenset({EntryKind.TURN_FINISHED, EntryKind.HUMAN_INPUT})
 """Entries that can complete an output that is data (K-1)."""
 
@@ -204,13 +207,65 @@ class KnowledgeHandoff:
                     kind="problem",
                     problem=RecordedProblem.of(error),
                     concerns=ProblemConcern(
-                        candidate=f"knowledge_data:{number}", step_key=None, thread_id=None
+                        candidate=f"{_CANDIDATE_PREFIX}{number}", step_key=None, thread_id=None
                     ),
                 ),
                 idempotency_key=f"{PROBLEM_KEY_PREFIX}{thread_id}#{number}",
             ),
             expected_last=None,
         )
+
+    async def unrecorded(self, thread_id: ThreadId) -> list[UnrecordedOutput]:
+        """The Run's outputs that are data whose recording failed and of which module D still
+        has no record, by their problem entries, oldest first (K-2). The problem entries are
+        found by their own idempotency key, through the log's index, not by reading the log;
+        only each one found loads the Run once, to name its result."""
+        stored = await self._context.storage.entries.with_key_prefix(
+            thread_id, f"{PROBLEM_KEY_PREFIX}{thread_id}#"
+        )
+        unrecorded: list[UnrecordedOutput] = []
+        for entry in (found.entry() for found in stored):
+            output = failed_recording_of(entry.payload)
+            if output is not None and not await self._recorded(thread_id, output):
+                unrecorded.append(UnrecordedOutput(problem_entry=entry.number, output_entry=output))
+        return unrecorded
+
+    async def _recorded(self, thread_id: ThreadId, number: int) -> bool:
+        """Whether D holds the result of the output entry `number` completes. An output whose
+        facts cannot be read now has no record either: recording needs those facts."""
+        try:
+            facts = await self.facts_at(thread_id, number)
+        except DmwError:
+            return False
+        if facts is None:
+            return True  # Completes no output that is data: nothing is left to record.
+        try:
+            await self._intake.view(facts.key)
+        except DmwError as error:
+            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
+                return False
+            raise
+        return True
+
+
+@dataclass(frozen=True, slots=True)
+class UnrecordedOutput:
+    """An output whose recording failed: its problem entry and the entry that completes it,
+    the one `POST /threads/{t}/entries/{n}/knowledge-data` records again."""
+
+    problem_entry: int
+    output_entry: int
+
+
+def failed_recording_of(payload: object) -> int | None:
+    """The output entry a problem entry of `_append_problem` names; `None` for any other
+    entry. The one reader of the format `_append_problem` writes."""
+    if not isinstance(payload, ProblemPayload) or payload.concerns.candidate is None:
+        return None
+    number = payload.concerns.candidate.removeprefix(_CANDIDATE_PREFIX)
+    if number == payload.concerns.candidate or not number.isdecimal():
+        return None
+    return int(number)
 
 
 def held_instance_data(payload: object) -> InstanceDataSet | None:

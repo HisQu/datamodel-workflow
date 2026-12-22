@@ -88,7 +88,9 @@ Module C may call D; D never calls C (architecture §4.3). Module C's knowledge 
 it folds the log into D's `ExtractionFacts` (the facts of T-14) and calls
 `knowledge.extractions.record(facts)`. A failure appends a `problem` entry to the Thread
 naming the output entry (NFR-5); `POST /threads/{t}/entries/{n}/knowledge-data` records it
-again on request, with the same idempotency.
+again on request, with the same idempotency. `GET /threads/{t}/knowledge-data/unrecorded` lists
+the Run's failed recordings D still has no record of, found by their problem entries' key; the
+Run's problem card offers the POST for each (PRV-181).
 
 `ExtractionFacts` holds only recorded facts, never model text about provenance:
 
@@ -876,6 +878,7 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 | `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1); after the switch to groups as permission sets, the group permission "Make and publish releases" (accounts.md GS-2) |
 | `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
+| `GET /threads/{t}/knowledge-data/unrecorded` | reading the Run (`readable_run`) |
 
 New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422),
 `dataset_checks_failed` (422, the release's check report in `details.checks`),

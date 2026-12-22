@@ -226,6 +226,14 @@ decision = "A password change or reset also ends every scoped token and every co
 source = "The orchestrator, 22 Dec, package credential-ends, slice 1 (security review L-2's stated purpose; ADR-0024 on scoped credentials and re-enable; accounts.md invariant 8; PRV-174)"
 exit = "He or the orchestrator accepts it; undo: the reset and the change end sessions and PCs only; the disable ends sessions and companion sign-ins only; the three grants made in a session no longer read it again"
 
+[[open]]
+id = "PRV-181"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "A failed recording of a Run output as knowledge data is recorded again from its problem card, through a read of the Run (`GET /threads/{t}/knowledge-data/unrecorded`) that lists what is still unrecorded; module C's knowledge handoff finds its own problem entries by their key and is the one reader of the format it writes."
+source = "The orchestrator, 22 Dec, package release-export (UI/UX row C-B23; knowledge-data.md K-2; O5)"
+exit = "He or the orchestrator accepts it; undo: remove the route and the button"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

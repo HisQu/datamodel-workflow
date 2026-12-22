@@ -186,6 +186,12 @@
       "send_back_you": "Sie haben den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
+    "recordAgain": {
+      "action": "Erneut als Wissensdaten erfassen",
+      "openResult": "Ergebnis öffnen",
+      "recorded": "Als Wissensdaten erfasst.",
+      "recording": "Wird erfasst…"
+    },
     "settingsChanged": "{{user}} hat die Einstellungen geändert: läuft mit {{route}}.",
     "settingsChanged_you": "Sie haben die Einstellungen geändert: läuft mit {{route}}.",
     "started": "„{{title}}“ gestartet.",

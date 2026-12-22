@@ -36,6 +36,7 @@ import {
 } from "./logFollow";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
+import UnrecordedOutputsProvider from "./UnrecordedOutputsProvider";
 import ToolCallGroupView from "./ToolCallGroupView";
 import ToolStepBlockView from "./ToolStepBlockView";
 
@@ -290,7 +291,9 @@ export default function EntryLog({
         </StatusMessage>
       ) : null}
       {live.error === null ? null : <ErrorNotice error={live.error} />}
-      {blocks}
+      <UnrecordedOutputsProvider threadId={threadId} entries={entries ?? []}>
+        {blocks}
+      </UnrecordedOutputsProvider>
       {openProgress === undefined ? null : <LiveTurnProgress progress={openProgress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
       {offer === null ? null : (

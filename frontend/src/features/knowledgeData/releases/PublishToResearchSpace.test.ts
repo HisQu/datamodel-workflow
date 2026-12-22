@@ -1,0 +1,125 @@
+// @vitest-environment happy-dom
+// Spec: IM-RULES P-B ("Something unavailable says why, and where it can be done") and F133: where the server would
+// refuse a version's publication to ResearchSpace (`export_release`), the release page says why before anyone asks,
+// with the refusal's own code deciding the line; a version it would publish offers the button.
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Decision } from "../../../api/access/decisions";
+import type { DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import type { ReleaseSummary, ResearchSpaceProject } from "../../../api/knowledgeData/releaseDecoders";
+import i18n from "../../../i18n";
+import PublishToResearchSpace from "./PublishToResearchSpace";
+import { publishRefusal, REFUSAL_TEXT, type PublishRefusal } from "./publishRefusal";
+
+vi.mock("../../../api/knowledgeData/releasesApi", () => ({ publishToResearchSpace: () => Promise.resolve() }));
+vi.mock("../../../shell/workspace", () => ({
+  WorkspaceLink: ({ route, children }: { route: string; children: unknown }) =>
+    createElement("a", { href: route }, children as string),
+}));
+
+const ALLOWED: Decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
+const VERSION: DatasetVersionSummary = {
+  number: 1,
+  iri: "https://example.invalid/v1",
+  createdAt: "2026-12-20T10:00:00Z",
+  createdBy: "fictional-user",
+  members: 2,
+  packageDigest: "sha256:fictional",
+  packageQuads: 40,
+  checksStatus: "pass",
+  checkedAgainst: null,
+};
+const PUBLISHING: ResearchSpaceProject = { available: true, publishes: true, live: null };
+
+/** The served facts that make the server refuse with each code, and none for a version it publishes. */
+const CASES: readonly (readonly [PublishRefusal | null, ResearchSpaceProject, DatasetVersionSummary])[] = [
+  ["researchspace_not_configured", { ...PUBLISHING, available: false, publishes: false }, VERSION],
+  ["researchspace_not_enabled", { ...PUBLISHING, publishes: false }, VERSION],
+  ["dataset_version_unchecked", PUBLISHING, { ...VERSION, checksStatus: "fail" }],
+  ["dataset_version_unchecked", PUBLISHING, { ...VERSION, checksStatus: null }],
+  [null, PUBLISHING, VERSION],
+];
+
+let host: HTMLDivElement;
+let root: Root;
+
+async function show(researchSpace: ResearchSpaceProject, version: DatasetVersionSummary, live = false) {
+  const release: ReleaseSummary | null = live
+    ? {
+        datasetId: "fictional-series",
+        title: "Fictional series",
+        version,
+        researchSpace: null,
+        liveInResearchSpace: true,
+      }
+    : null;
+  await act(async () => {
+    root.render(
+      createElement(PublishToResearchSpace, {
+        datasetId: "fictional-series",
+        version,
+        researchSpace,
+        release,
+        publishing: ALLOWED,
+        onPublished: () => undefined,
+      }),
+    );
+    await Promise.resolve();
+  });
+}
+
+const publishButton = () =>
+  [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("data.researchSpace.publish"));
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
+  host.remove();
+});
+
+describe("publishing a release version to ResearchSpace", () => {
+  it.each(CASES)(
+    "says %s's line in the button's place, or offers the button where the server publishes",
+    async (code, space, version) => {
+      expect(publishRefusal(space, version)).toBe(code);
+      await show(space, version);
+      if (code === null) {
+        expect(publishButton()).toBeDefined();
+        return;
+      }
+      expect(host.textContent).toContain(i18n.t(REFUSAL_TEXT[code]));
+      expect(publishButton()).toBeUndefined();
+    },
+  );
+
+  it("gives every refusal code its own line, in English and German", () => {
+    const keys = Object.values(REFUSAL_TEXT);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const language of ["en", "de"]) {
+      for (const key of keys) expect(i18n.exists(key, { lng: language })).toBe(true);
+    }
+  });
+
+  it("sends someone whose project does not publish to the project's rules, where it is switched on", async () => {
+    await show({ ...PUBLISHING, publishes: false }, VERSION);
+    const link = host.querySelector("a");
+    expect(link?.textContent).toBe(i18n.t("data.researchSpace.openRules"));
+    expect(link?.getAttribute("href")).toBe("/settings/rules");
+  });
+
+  it("offers nothing and gives no reason for a version that is live there already", async () => {
+    await show(PUBLISHING, VERSION, true);
+    expect(publishButton()).toBeUndefined();
+    for (const key of Object.values(REFUSAL_TEXT)) expect(host.textContent).not.toContain(i18n.t(key));
+  });
+});

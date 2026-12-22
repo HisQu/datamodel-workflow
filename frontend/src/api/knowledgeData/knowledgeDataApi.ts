@@ -1,6 +1,6 @@
 import { browserApiUrl } from "../http/apiConfiguration";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readObject } from "../http/jsonDecoding";
+import { readArray, readInteger, readObject } from "../http/jsonDecoding";
 import { parseResultKey } from "../../shared/references/threadReferences";
 import {
   readDataset,
@@ -117,6 +117,40 @@ export async function getExtraction(source: string, signal?: AbortSignal): Promi
  */
 export async function openReview(source: string): Promise<AcceptanceStep> {
   return requestJson({ method: "POST", path: extraction(source, "/review"), decodeResponse: readAcceptanceStep });
+}
+
+/** An output of a Run whose recording as knowledge data failed and is still unrecorded (K-2): the server's list. */
+export interface UnrecordedOutput {
+  /** The problem entry that says the recording failed. */
+  readonly problemEntry: number;
+  /** The entry that completes the output, the one recorded again. */
+  readonly outputEntry: number;
+}
+
+const run = (threadId: string): `/${string}` => `/threads/${encodeURIComponent(threadId)}`;
+
+export function listUnrecordedOutputs(threadId: string, signal?: AbortSignal): Promise<UnrecordedOutput[]> {
+  return requestJson({
+    method: "GET",
+    path: `${run(threadId)}/knowledge-data/unrecorded`,
+    signal,
+    decodeResponse: items((item) => {
+      const output = readObject(item, "unrecorded output");
+      return { problemEntry: readInteger(output, "problem_entry"), outputEntry: readInteger(output, "output_entry") };
+    }),
+  });
+}
+
+/**
+ * Record the output entry `outputEntry` completes as knowledge data again; the same output twice gives its first
+ * record.
+ */
+export function recordOutputAgain(threadId: string, outputEntry: number): Promise<Extraction> {
+  return requestJson({
+    method: "POST",
+    path: `${run(threadId)}/entries/${String(outputEntry)}/knowledge-data`,
+    decodeResponse: readExtraction,
+  });
 }
 
 export function listDatasets(projectId: string, signal?: AbortSignal): Promise<Dataset[]> {
