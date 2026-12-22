@@ -242,6 +242,7 @@ decision = "A failed recording of a Run output as knowledge data is recorded aga
 source = "The orchestrator, 22 Dec, package release-export (UI/UX row C-B23; knowledge-data.md K-2; O5)"
 exit = "He or the orchestrator accepts it; undo: remove the route and the button"
 
+[[open]]
 id = "PRV-182"
 date = 2026-12-22
 owner = "orchestrator"
