@@ -63,7 +63,8 @@ async function listed(...rounds: ReadingRound[]): Promise<void> {
 
 const links = () => [...container.querySelectorAll("a")].map((link) => link.textContent);
 
-describe("the project's reading rounds (the owner, 22 Dec: closed ones 'hidden in a dropdown archigved rounds')", () => {
+// The owner, 22 Dec, on the closed rounds: "hidden in a dropdown archigved rounds or sth".
+describe("the project's reading rounds", () => {
   it("lists the open rounds and folds the closed ones away until the person opens them", async () => {
     await listed(round("Pilot", true), round("Spring", false), round("Second", true), round("Winter", false));
     expect(links()).toEqual(["Pilot", "Second"]);

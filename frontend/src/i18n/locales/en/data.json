@@ -270,7 +270,7 @@
       "everyoneReads": "Everyone in the project reads already.",
       "leads": "Leads",
       "leadsHint": "Each lead reads every verdict, closes and exports the round. Everyone who may run reading rounds in the project names its leads and readers and may delete it.",
-      "noLead": "No one leads it: until someone who may run reading rounds names a lead, nobody reads every verdict, closes or exports it.",
+      "noLead": "No one leads it: until someone who may run reading rounds names a lead, nobody can close or export it or rerun what its readers send.",
       "readersHint": "Open a reader's row to choose their documents; a new reader reads every document. A reader taken off keeps their verdicts in the round's record.",
       "reads_one": "reads {{count}} of {{total}} document",
       "reads_other": "reads {{count}} of {{total}} documents"

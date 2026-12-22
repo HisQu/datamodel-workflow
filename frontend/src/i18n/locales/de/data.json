@@ -270,7 +270,7 @@
       "everyoneReads": "Alle im Projekt lesen bereits.",
       "leads": "Leitung",
       "leadsHint": "Wer die Runde leitet, sieht alle Urteile, schließt und exportiert sie. Wer im Projekt Leserunden durchführen darf, bestimmt, wer sie leitet und wer liest, und darf sie löschen.",
-      "noLead": "Niemand leitet sie: Bis jemand, der Leserunden durchführen darf, eine Leitung bestimmt, sieht niemand alle Urteile, schließt oder exportiert sie.",
+      "noLead": "Niemand leitet sie: Bis jemand, der Leserunden durchführen darf, eine Leitung bestimmt, kann niemand sie schließen, exportieren oder neu ausführen, was ihre Lesenden senden.",
       "readersHint": "Öffnen Sie die Zeile einer lesenden Person, um ihre Dokumente zu wählen; wer neu hinzukommt, liest jedes Dokument. Wer entfernt wird, behält die eigenen Urteile im Protokoll der Runde.",
       "reads_one": "liest {{count}} von {{total}} Dokument",
       "reads_other": "liest {{count}} von {{total}} Dokumenten"
