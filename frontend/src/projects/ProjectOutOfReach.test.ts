@@ -128,7 +128,7 @@ it("asks to join the project the person is refused, for View", async () => {
 });
 
 // Spec: GS-8 ("One pending request per person, scope and permission"): asked meanwhile in another tab, Ask is answered
-// that the request waits already, and the page shows the waiting request instead of the form.
+// that the request waits already; one's requests, read again, show it waiting, with Withdraw.
 it("shows the request another tab asked meanwhile once asking again is refused as a duplicate", async () => {
   await show(refusedHere());
   vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("pending")]);
@@ -136,35 +136,59 @@ it("shows the request another tab asked meanwhile once asking again is refused a
   await ask();
   expect(container.textContent).toContain("Requested on");
   expect(button(i18n.t("refusals.blocked.withdraw"))).toBeDefined();
-  expect(container.querySelector('[role="alert"]')).not.toBeNull();
-  expect(listOwnRequests).toHaveBeenCalledTimes(2);
+  expect(container.textContent).not.toContain(i18n.t("refusals.blocked.askedAlready"));
 });
 
-// Spec: P-B (something unavailable says why): where one's latest requests no longer hold the waiting one, the
-// server's answer that it waits already still shows, beside the form.
-it("keeps the answer that the request waits already where the person's latest requests don't show it", async () => {
+// Spec: P-B (something unavailable says why): where one's latest requests don't hold the waiting one, a word says
+// it waits already, beside the form, until one's requests are read again.
+it("says the request waits already where the person's latest requests don't show it", async () => {
   await show(refusedHere());
   vi.mocked(askForAccess).mockRejectedValue(problem("resource_already_exists", 409));
   await ask();
-  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(container.textContent).toContain(i18n.t("refusals.blocked.askedAlready"));
   expect(button(i18n.t("refusals.blocked.ask"))).toBeDefined();
 });
 
-// Spec: the request's states (accounts.md GS-8): decided or withdrawn meanwhile, Withdraw is answered that it ended,
-// and the page reads what holds now: the form again.
-it("reads the person's requests again when Withdraw finds the request ended meanwhile", async () => {
+// Spec: the request's states (accounts.md GS-8): decided or withdrawn meanwhile, Withdraw is answered that it ended;
+// one's requests, read again, show it ended, and the form returns. While they are read, Withdraw stays closed.
+it("closes Withdraw while it reads again, then offers asking where the request ended meanwhile", async () => {
   vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("pending")]);
   await show(refusedHere());
-  vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("declined")]);
+  let answer: (requests: AccessRequest[]) => void = () => undefined;
+  vi.mocked(listOwnRequests).mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  vi.mocked(withdrawRequest).mockRejectedValue(problem("illegal_state_transition", 409));
+  await act(async () => {
+    button(i18n.t("refusals.blocked.withdraw"))?.click();
+    await Promise.resolve();
+  });
+  expect(button(i18n.t("refusals.blocked.withdraw"))?.disabled).toBe(true);
+
+  await act(async () => {
+    answer([ownRequest("declined")]);
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(button(i18n.t("refusals.blocked.ask"))).toBeDefined();
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
+// Spec: P-B: where one's latest requests don't hold the request Withdraw found ended, a word says so, with the form.
+it("says the request ended already where the person's latest requests don't show it", async () => {
+  vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("pending")]);
+  await show(refusedHere());
+  vi.mocked(listOwnRequests).mockResolvedValue([]);
   vi.mocked(withdrawRequest).mockRejectedValue(problem("illegal_state_transition", 409));
   await act(async () => {
     button(i18n.t("refusals.blocked.withdraw"))?.click();
     await Promise.resolve();
     await Promise.resolve();
   });
+  expect(container.textContent).toContain(i18n.t("refusals.blocked.endedAlready"));
   expect(button(i18n.t("refusals.blocked.ask"))).toBeDefined();
-  expect(container.querySelector('[role="alert"]')).not.toBeNull();
-  expect(listOwnRequests).toHaveBeenCalledTimes(2);
 });
 
 // Spec: AskForAccess's table, row "one pending": when it was asked, and Withdraw, never a second request.

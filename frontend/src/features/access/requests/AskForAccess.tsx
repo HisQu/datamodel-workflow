@@ -32,24 +32,27 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
  * | granted before, and refused now (access ended) | the form: they may ask again   |
  * | declined, withdrawn or expired                 | the form                       |
  *
- * An answer that the request was asked or ended meanwhile (another tab, a decider) reads them again.
+ * An answer that the request was asked or ended meanwhile (another tab, a decider) reads them again
+ * before anything shows; where the latest requests don't hold it, a word says what happened.
  * A grant shows once the project's address is loaded again: the window reads its list of projects once.
  */
+/** What happened meanwhile that one's latest requests don't show: asked already, or ended already. */
+type Meanwhile = "asked" | "ended";
+
 export default function AskForAccess({ projectId, needs }: { projectId: string | null; needs: string }) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listOwnRequests(signal), []);
-  const { state: own, reload, refresh } = useLoad(load);
+  const { state: own, reload } = useLoad(load);
   const [asked, setAsked] = useState<AccessRequest | null | undefined>(undefined);
   const [reason, setReason] = useState("");
+  // A word on what happened meanwhile, for the read of one's requests it was said beside: a newer read says what holds.
+  const [meanwhile, setMeanwhile] = useState<{ readonly word: Meanwhile; readonly beside: typeof own } | null>(null);
   const { state, submit } = useSubmission();
-  // Asked or ended meanwhile, in another tab or by a decider: the server's list of one's requests says what holds
-  // now, and the answer still shows, as it may not be in that list (the latest requests only).
-  const lookAgain = (caught: unknown, code: string) => {
-    if (isProblemWithCode(toUiError(caught), code)) {
-      setAsked(undefined);
-      refresh();
-    }
-    throw caught;
+  // Asked or ended meanwhile, in another tab or by a decider: one's requests are read again before anything shows;
+  // where they don't say (they hold the latest requests only), a word says what the server answered.
+  const readAgain = async (caught: unknown, code: string, unmounted: AbortSignal) => {
+    if (!isProblemWithCode(toUiError(caught), code)) throw caught;
+    return listOwnRequests(unmounted);
   };
 
   if (own.status !== "loaded")
@@ -71,13 +74,17 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
           size="sm"
           disabled={pending}
           onClick={() => {
-            submit(async () => {
+            submit(async (unmounted) => {
               try {
                 await withdrawRequest(waiting.requestId);
-                setAsked(null);
               } catch (caught) {
-                lookAgain(caught, "illegal_state_transition");
+                const now = (await readAgain(caught, "illegal_state_transition", unmounted)).find(
+                  (request) => request.requestId === waiting.requestId,
+                );
+                if (now?.state === "pending") throw caught;
+                if (now === undefined) setMeanwhile({ word: "ended", beside: own });
               }
+              setAsked(null);
             });
           }}
         >
@@ -92,12 +99,16 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
       className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
-        submit(async () => {
+        submit(async (unmounted) => {
           try {
             setAsked(await askForAccess(projectId, needs, reason.trim()));
             setReason("");
           } catch (caught) {
-            lookAgain(caught, "resource_already_exists");
+            const now = (await readAgain(caught, "resource_already_exists", unmounted)).find(
+              (request) => request.state === "pending" && request.projectId === projectId && request.needs === needs,
+            );
+            if (now === undefined) setMeanwhile({ word: "asked", beside: own });
+            else setAsked(now);
           }
         });
       }}
@@ -119,6 +130,11 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
         )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+      {meanwhile?.beside !== own ? null : (
+        <p role="status">
+          {meanwhile.word === "asked" ? t("refusals.blocked.askedAlready") : t("refusals.blocked.endedAlready")}
+        </p>
+      )}
       <div className="flex justify-end">
         <AppButton type="submit" variant="primary" size="sm" disabled={pending}>
           {t("refusals.blocked.ask")}
