@@ -90,12 +90,17 @@ async def test_each_scope_counts_what_its_deciders_may_grant_and_names_only_open
     for who, user in people.items():
         person = principal_of(user)
         counted = await _counted(accounts, person)
+        listed = {project.id for project in await accounts.projects.list_visible(person)}
         for scope in (register.id, chronicle.id, None):
             decidable = len(await accounts.access_requests.decidable(person, scope))
+            opens = scope is None or scope in listed
             expected = (names.get(scope) if scope else None, decidable)
-            assert counted.get(scope) == (expected if decidable else None), (who, scope)
+            assert counted.get(scope) == (expected if decidable and opens else None), (who, scope)
+        assert set(counted) - {None} <= listed, who
 
     assert await _counted(accounts, principal_of(lea)) == {register.id: (names[register.id], 2)}
+    assert len(await accounts.access_requests.decidable(principal_of(mia), register.id)) == 1
+    assert register.id not in await _counted(accounts, principal_of(mia)), "no View, no row"
     assert await _counted(accounts, principal_of(bo)) == {}, "one's own request waits for others"
 
 

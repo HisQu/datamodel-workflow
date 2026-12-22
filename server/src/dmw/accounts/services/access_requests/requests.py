@@ -196,7 +196,8 @@ class AccessRequestService:
 
     async def waiting_scopes(self, principal: Principal) -> list[WaitingScope]:
         """Every scope where requests the person may grant wait (`decidable`), the one with
-        the oldest request first."""
+        the oldest request first. A project the person can't read is left out: it is named
+        only to someone who may open it, and no screen they may open lists its requests."""
         pending = await self._storage.access_requests.list_every_stored_pending()
         found = await self._decidable_among(principal, pending)
         if found.state is None:
@@ -210,10 +211,11 @@ class AccessRequestService:
             if scope is None:
                 scopes.append(WaitingScope(project_id=None, project_name=None, waiting=waiting))
                 continue
-            project, _ = found.projects[scope]
-            scopes.append(
-                WaitingScope(project_id=scope, project_name=project.name.text, waiting=waiting)
-            )
+            project, facts = found.projects[scope]
+            if reads_project(found.state, _person(principal), facts):
+                scopes.append(
+                    WaitingScope(project_id=scope, project_name=project.name.text, waiting=waiting)
+                )
         return scopes
 
     async def _decidable_among(
