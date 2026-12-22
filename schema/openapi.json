@@ -27780,6 +27780,29 @@
         "title": "UnitsBody",
         "type": "object"
       },
+      "UnrecordedOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "output_entry": {"title": "Output Entry", "type": "integer"},
+          "problem_entry": {"title": "Problem Entry", "type": "integer"}
+        },
+        "required": ["problem_entry", "output_entry"],
+        "title": "UnrecordedOutputBody",
+        "type": "object"
+      },
+      "UnrecordedOutputListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {"$ref": "#/components/schemas/UnrecordedOutputBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "UnrecordedOutputListBody",
+        "type": "object"
+      },
       "UpdateFailure": {
         "description": "Why an update request failed: what it needs and is gone. Safe to show; the web app\nwords each one.",
         "enum": [
@@ -60095,6 +60118,84 @@
         },
         "summary": "Answer a human step",
         "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/knowledge-data/unrecorded": {
+      "get": {
+        "operationId": "list_unrecorded_outputs_api_threads__thread_id__knowledge_data_unrecorded_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UnrecordedOutputListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Run's outputs whose recording as knowledge data failed and that are still unrecorded",
+        "tags": ["knowledge data"]
       }
     },
     "/api/threads/{thread_id}/messages": {

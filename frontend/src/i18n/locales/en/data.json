@@ -317,7 +317,7 @@
     "latestChange": "Latest data model change",
     "metadataFirst": "This is the project's first data release: it starts the series of data releases. Give it a title and a licence.",
     "metadataFromLast": "As in the last data release; changes apply from this one on.",
-    "metadataInDialog": "Title, licence and description are set in the data release process schema's step “Describe the release”.",
+    "metadataInDialog": "Title, licence and description are set in the data release process schema's step “Describe the release”; the next release can change them.",
     "modelVersionHint": "Only the content versions that changed the data model, its ontology modules or shapes, are offered. The data release is checked as a whole against the data model at the chosen one: each result's terms, then the shapes and the consistency of the merged results. A data release that fails is not made.",
     "noModelVersion": "This project has no content version yet. A data release is checked against one.",
     "noResearchSpace": "ResearchSpace is not configured on this installation.",
@@ -393,7 +393,9 @@
       "title": "ResearchSpace"
     },
     "label": "ResearchSpace",
+    "notEnabled": "This project does not publish to ResearchSpace; its rules can switch it on.",
     "notPublished": "Not published",
+    "openRules": "Project rules",
     "publish": "Publish to ResearchSpace",
     "publishing": "Publishing…",
     "replaced": "Replaced",
@@ -409,7 +411,9 @@
       "failed": "Failed",
       "published": "In ResearchSpace",
       "requested": "Requested"
-    }
+    },
+    "unavailable": "This installation has no ResearchSpace. Download the release to load it elsewhere.",
+    "unchecked": "Only a version whose checks pass is published."
   },
   "review": {
     "noResult": "This step names no result to decide.",

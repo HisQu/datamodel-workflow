@@ -234,6 +234,14 @@ decision = "A waiting access request is announced person-level: the top bar's co
 source = "The orchestrator's answer of 22 Dec to the requests-waiting note (F133; Q-60's inbox in the Runs sidebar, which requests join; accounts.md GS-8; blocker PB-7)"
 exit = "He or the orchestrator accepts it from the join-request walk's pictures; undo: remove the route, the store and the card, and the chip counts host offers again"
 
+[[open]]
+id = "PRV-181"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "A failed recording of a Run output as knowledge data is recorded again from its problem card, through a read of the Run (`GET /threads/{t}/knowledge-data/unrecorded`) that lists what is still unrecorded; module C's knowledge handoff finds its own problem entries by their key and is the one reader of the format it writes."
+source = "The orchestrator, 22 Dec, package release-export (UI/UX row C-B23; knowledge-data.md K-2; O5)"
+exit = "He or the orchestrator accepts it; undo: remove the route and the button"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

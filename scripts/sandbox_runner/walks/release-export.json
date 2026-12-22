@@ -1,0 +1,33 @@
+{
+  "seed": "staged:tests.e2e.release_export_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@release", "shot": "release-de-360", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@run", "shot": "run-problem-de-360", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@release",
+          "shot": "release-no-researchspace",
+          "wait": 3000
+        },
+        {"dump": true, "full": true, "goto": "@run", "shot": "run-problem-card", "wait": 3000},
+        {"click": "Record as knowledge data again", "exact": true, "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "shot": "run-recorded", "wait": 500},
+        {"click": "Open the result", "exact": true, "role": "link", "wait": 3000},
+        {"dump": true, "full": true, "shot": "result-opened", "wait": 500},
+        {"dump": true, "full": true, "goto": "@run", "shot": "run-after-reload", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

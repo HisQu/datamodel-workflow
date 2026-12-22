@@ -186,6 +186,13 @@
       "send_back_you": "You sent the change set back."
     },
     "problem": "Problem",
+    "recordAgain": {
+      "action": "Record as knowledge data again",
+      "listFailed": "Which outputs can be recorded again could not be read.",
+      "openResult": "Open the result",
+      "recorded": "Recorded as knowledge data.",
+      "recording": "Recording…"
+    },
     "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
     "settingsChanged_you": "You changed the settings: runs with {{route}}.",
     "started": "Started “{{title}}”",

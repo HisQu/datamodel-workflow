@@ -121,7 +121,7 @@ export default function ThreadEntryView({
     case "problem":
       return (
         <EntryFrame entry={entry} authorLabel={t("threads.events.problem")} layout="card" tone="system">
-          <ProblemBody payload={payload} />
+          <ProblemBody payload={payload} entry={entry.number} />
         </EntryFrame>
       );
     case "fork_offered":
