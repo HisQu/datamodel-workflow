@@ -209,9 +209,15 @@
     "adds": "gibt {{grants}}",
     "asks": "fragt „{{permission}}“ an",
     "decline": "Ablehnen",
+    "forInstallation_one": "{{count}} Anfrage für die Installation",
+    "forInstallation_other": "{{count}} Anfragen für die Installation",
+    "inProject_one": "{{count}} Anfrage in {{project}}",
+    "inProject_other": "{{count}} Anfragen in {{project}}",
     "otherGroups": "Andere Gruppen",
     "reason": "„{{reason}}“",
-    "title": "Anfragen nach Zugriff"
+    "title": "Anfragen nach Zugriff",
+    "waiting_one": "{{count}} Anfrage nach Zugriff",
+    "waiting_other": "{{count}} Anfragen nach Zugriff"
   },
   "rule": "Jede Person darf, was eine ihrer Gruppen erlaubt; die Reihenfolge regelt nur, wer wen verwaltet: Wer verwalten darf, verwaltet die Gruppen unter der eigenen höchsten.",
   "save": "Speichern",

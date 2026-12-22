@@ -4,8 +4,9 @@
  */
 export { default as ThreadsSidebar } from "./list/ThreadsSidebar";
 export { default as NewThreadButton } from "./list/NewThreadButton";
-/** The top bar's counts on the Runs tab: host offers, and what waits for the person outside the Runs they settled. */
-export { default as HostOfferBadge } from "./hosting/HostOfferBadge";
+/** For the top bar's counts on the Runs tab: the host offers made to the person, and what waits for them outside the
+ * Runs they settled. */
+export { openHostOffers, useHostOfferInbox } from "./hosting/incomingHostOffers";
 export { default as RunsWaitingBadge } from "./list/RunsWaitingBadge";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
 export { readPreparationAddress } from "./prepare/intentAddress";

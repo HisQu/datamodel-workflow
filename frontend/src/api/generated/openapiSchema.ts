@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/access-requests/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where requests one may grant wait: each project one can open, and the installation, with how many; the scope with the oldest request first */
+        get: operations["list_waiting_scopes_api_accounts_access_requests_waiting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/access-requests/{request_id}/decline": {
         parameters: {
             query?: never;
@@ -23933,6 +23950,24 @@ export interface components {
             /** Thread Id */
             thread_id: string;
         };
+        /** WaitingScopeBody */
+        WaitingScopeBody: {
+            /**
+             * Project Id
+             * @description The project; null for the installation.
+             */
+            project_id: string | null;
+            /**
+             * Project Name
+             * @description Its name; null for the installation.
+             */
+            project_name: string | null;
+            /**
+             * Waiting
+             * @description How many requests there this person may grant.
+             */
+            waiting: number;
+        };
         /** WaitingTool */
         WaitingTool: {
             /** Name */
@@ -24607,6 +24642,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecidableRequestBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_waiting_scopes_api_accounts_access_requests_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingScopeBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */

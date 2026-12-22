@@ -209,9 +209,15 @@
     "adds": "adds {{grants}}",
     "asks": "asks for “{{permission}}”",
     "decline": "Decline",
+    "forInstallation_one": "{{count}} request for the installation",
+    "forInstallation_other": "{{count}} requests for the installation",
+    "inProject_one": "{{count}} request in {{project}}",
+    "inProject_other": "{{count}} requests in {{project}}",
     "otherGroups": "Other groups",
     "reason": "“{{reason}}”",
-    "title": "Requests for access"
+    "title": "Requests for access",
+    "waiting_one": "{{count}} request for access",
+    "waiting_other": "{{count}} requests for access"
   },
   "rule": "People may do whatever any of their groups allows; the order only decides who manages whom: managers manage the groups below their highest one.",
   "save": "Save",

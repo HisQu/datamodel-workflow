@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.kernel.config import DmwSettings
+    from tests.support import JsonLogCapture
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -85,15 +86,18 @@ def _hosts(client: TestClient, headers: dict[str, str]) -> list[object]:
     return [connector for connector in each(listed.json()) if at(connector, "hosted_by_server")]
 
 
-def _online_host(client: TestClient, headers: dict[str, str]) -> str:
-    """The person's one active server host, once the hub has authenticated it: its ID."""
+def _online_host(
+    client: TestClient, headers: dict[str, str], *, evidence: Callable[[], str] = str
+) -> str:
+    """The person's one active server host, once the hub has authenticated it: its ID. If
+    none comes, the failure says the hosts and `evidence`."""
     deadline = time.monotonic() + ONLINE_WITHIN_SECONDS
     while time.monotonic() < deadline:
         for host in _hosts(client, headers):
             if at(host, "state") == "active" and at(host, "status", "online") is True:
                 return str(at(host, "connector_id"))
         time.sleep(0.05)
-    pytest.fail(f"no server host came online: {_hosts(client, headers)}")
+    pytest.fail(f"no server host came online: {_hosts(client, headers)}{evidence()}")
 
 
 def _stored_host(client: TestClient, headers: dict[str, str]) -> str:
@@ -197,7 +201,7 @@ def test_a_credential_change_ends_the_hosts_device_and_the_next_sync_pairs_it_ag
 
 
 def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sync(
-    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch
+    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch, json_logs: JsonLogCapture
 ) -> None:
     original_sync = ServerKeyHosts.sync_hosts
     finished: list[None] = []
@@ -220,9 +224,20 @@ def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sy
         revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
         assert revoked.status_code == 200, revoked.text
         headers = world.headers
+
+    def rounds_and_log() -> str:
+        """Why the second server's one round paired nothing: how many rounds finished (two
+        were the first server's) and what the server hosts logged, tracebacks included."""
+        logged = [
+            compact_json_text(entry)
+            for entry in json_logs.entries()
+            if str(entry["logger"]).startswith("dmw.threads.server_keys")
+        ]
+        return f"\nrounds finished: {len(finished)}\nserver hosts logged:\n" + "\n".join(logged)
+
     # The stored state the server meets on live: a host record whose device is revoked.
     with TestClient(create_app(settings)) as client:
-        second = _online_host(client, headers)
+        second = _online_host(client, headers, evidence=rounds_and_log)
         assert second != first
         states = {at(host, "connector_id"): at(host, "state") for host in _hosts(client, headers)}
         assert states == {first: "revoked", second: "active"}

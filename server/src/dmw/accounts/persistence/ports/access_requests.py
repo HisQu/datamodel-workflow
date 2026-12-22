@@ -33,6 +33,10 @@ class AccessRequestRecords(Protocol):
         first."""
         ...
 
+    async def list_every_stored_pending(self) -> list[AccessRequest]:
+        """The stored-pending requests in every scope, oldest first."""
+        ...
+
     async def list_by_requester(self, requester: UserId, *, limit: int) -> list[AccessRequest]:
         """The person's requests, newest first."""
         ...

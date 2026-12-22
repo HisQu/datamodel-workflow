@@ -45,9 +45,10 @@ const MINIMUM_QUERY_LENGTH = 2;
  * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;
  * F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them
  * (F109). An address that names a Workflow (`appPaths.runOfWorkflow`) lists only its Runs, by
- * section, until the person removes that filter (#192; IM-THREADS: filtering lives here).
+ * section, until the person removes that filter (#192; IM-THREADS: filtering lives here). `toDecide` is what other
+ * modules say waits for the person to decide, shown beside the host offers made to them (PRV-180).
  */
-export default function ThreadsSidebar() {
+export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
@@ -103,6 +104,7 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
+      {toDecide}
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
           <span className="truncate">

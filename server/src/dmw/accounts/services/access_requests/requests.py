@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.projects import Project
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
@@ -76,6 +77,24 @@ class DecidableRequest:
     """The groups this decider may put the person into, the one that adds least first."""
     group_names: Mapping[GroupId, str]
     """The names of the offered groups."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WaitingScope:
+    """A scope where requests the person may grant wait: a project, or the installation."""
+
+    project_id: ProjectId | None
+    project_name: str | None
+    """The project's name; `None` for the installation."""
+    waiting: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Decidable:
+    requests: list[DecidableRequest]
+    state: PermissionState | None
+    """The permission state they were decided over; `None` when nothing waited."""
+    projects: Mapping[ProjectId, tuple[Project, ProjectFacts]]
 
 
 @final
@@ -119,10 +138,7 @@ class AccessRequestService:
         if facts is not None and facts.state is not ProjectState.ACTIVE:
             raise not_found(ResourceKindName.PROJECT, "This project was deleted.")
         state = await self._reader.whole()
-        person = Person(
-            user_id=principal.user_id,
-            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
-        )
+        person = _person(principal)
         if (
             facts is not None
             and grant != Grant(Permission.VIEW)
@@ -174,21 +190,57 @@ class AccessRequestService:
         self, principal: Principal, project_id: ProjectId | None
     ) -> list[DecidableRequest]:
         """The waiting requests in the project, or at the installation, that the person may
-        grant, oldest first."""
+        grant, oldest first; none in a project that is missing or not active (GS-6)."""
+        pending = await self._storage.access_requests.list_stored_pending([project_id])
+        return (await self._decidable_among(principal, pending)).requests
+
+    async def waiting_scopes(self, principal: Principal) -> list[WaitingScope]:
+        """Every scope where requests the person may grant wait (`decidable`), the one with
+        the oldest request first. A project the person can't read is left out: it is named
+        only to someone who may open it, and no screen they may open lists its requests."""
+        pending = await self._storage.access_requests.list_every_stored_pending()
+        found = await self._decidable_among(principal, pending)
+        if found.state is None:
+            return []
+        counts: dict[ProjectId | None, int] = {}
+        for decidable in found.requests:
+            scope = decidable.request.project_id
+            counts[scope] = counts.get(scope, 0) + 1
+        scopes = []
+        for scope, waiting in counts.items():
+            if scope is None:
+                scopes.append(WaitingScope(project_id=None, project_name=None, waiting=waiting))
+                continue
+            project, facts = found.projects[scope]
+            if reads_project(found.state, _person(principal), facts):
+                scopes.append(
+                    WaitingScope(project_id=scope, project_name=project.name.text, waiting=waiting)
+                )
+        return scopes
+
+    async def _decidable_among(
+        self, principal: Principal, pending: list[AccessRequest]
+    ) -> _Decidable:
+        """Of the stored-pending requests, the waiting ones the person may grant, in their
+        order, read over one permission state."""
         now = self._clock.now()
         waiting = [
             request
-            for request in await self._storage.access_requests.list_stored_pending([project_id])
+            for request in pending
             if request.observed_state(now) is AccessRequestState.PENDING
             and request.requester != principal.user_id
         ]
         if not waiting:
-            return []
+            return _Decidable(requests=[], state=None, projects={})
         state = await self._reader.whole()
-        facts = await self._facts(project_id)
+        projects = await self._open_projects({request.project_id for request in waiting})
         names = await self._storage.users.find_by_ids(request.requester for request in waiting)
         decidable = []
         for request in waiting:
+            scope = request.project_id
+            if scope is not None and scope not in projects:
+                continue
+            facts = projects[scope][1] if scope is not None else None
             offers = _offers(state, request, facts, principal)
             requester = names.get(request.requester)
             if offers and requester is not None:
@@ -203,7 +255,21 @@ class AccessRequestService:
                         },
                     )
                 )
-        return decidable
+        return _Decidable(requests=decidable, state=state, projects=projects)
+
+    async def _open_projects(
+        self, scopes: set[ProjectId | None]
+    ) -> dict[ProjectId, tuple[Project, ProjectFacts]]:
+        """The active projects among `scopes`: one missing or not active has no request to
+        decide (GS-6), and a restore brings its requests back."""
+        projects = {}
+        for project_id in scopes:
+            if project_id is None:
+                continue
+            project = await self._storage.projects.find_by_id(project_id)
+            if project is not None and project.state is ProjectState.ACTIVE:
+                projects[project_id] = (project, await self._access.project_facts(project_id))
+        return projects
 
     async def grant(
         self, principal: Principal, request_id: AccessRequestId, group_id: GroupId
@@ -318,16 +384,19 @@ def _offers(
 ) -> tuple[Offer, ...]:
     if request.requester == principal.user_id:
         return ()
-    decider = Person(
-        user_id=principal.user_id,
-        administrator=principal.account_role is AccountRole.ADMINISTRATOR,
-    )
     return offered_groups(
         state,
         giving_groups(state, request.grant, request.project_id),
         project=facts,
         requester=request.requester,
-        decider=decider,
+        decider=_person(principal),
+    )
+
+
+def _person(principal: Principal) -> Person:
+    return Person(
+        user_id=principal.user_id,
+        administrator=principal.account_role is AccountRole.ADMINISTRATOR,
     )
 
 

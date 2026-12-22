@@ -33,7 +33,10 @@ vi.mock("../../../api/groupsApi", () => ({
   listInvitationGroups: vi.fn(() => Promise.resolve([])),
   listGivers: vi.fn(() => Promise.resolve([])),
 }));
-vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(() => Promise.resolve([])) }));
+vi.mock("../../../api/access/accessRequestsApi", () => ({
+  listRequestsToDecide: vi.fn(() => Promise.resolve([])),
+  listWaitingScopes: vi.fn(() => Promise.resolve([])),
+}));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 /** The project's rule `new_member_group`, and the viewer's decisions on the project, as each test sets them. */
 let newMemberGroup: string | null = null;
