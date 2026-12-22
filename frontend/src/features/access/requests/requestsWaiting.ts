@@ -8,9 +8,12 @@ import { PolledRead } from "../../../shared/loading/polledRead";
  * read as the review inbox is: while shown, every two minutes while the window is visible, when it gets the focus
  * back, and at once after a decision here.
  */
-const waiting = new PolledRead<readonly WaitingScope[]>({
+const NONE: readonly WaitingScope[] = [];
+
+/** `null` until the first answer. */
+const waiting = new PolledRead<readonly WaitingScope[] | null>({
   read: (signal) => listWaitingScopes(signal),
-  initial: [],
+  initial: null,
   everyMilliseconds: 120_000,
 });
 
@@ -21,10 +24,19 @@ export function rereadRequestsWaiting(): void {
 
 /** The scopes as last read, the one with the oldest request first; none before the first read. */
 export function useRequestsWaiting(): readonly WaitingScope[] {
-  return useSyncExternalStore(waiting.subscribe, waiting.current);
+  return useSyncExternalStore(waiting.subscribe, waiting.current) ?? NONE;
 }
 
 /** How many requests wait for the person in all. */
 export function requestsWaitingCount(scopes: readonly WaitingScope[]): number {
   return scopes.reduce((sum, scope) => sum + scope.waiting, 0);
+}
+
+/**
+ * How many requests the person may grant wait in the project, or (`projectId` null) at the installation, as last read;
+ * `null` before the first answer.
+ */
+export function useRequestsWaitingIn(projectId: string | null): number | null {
+  const scopes = useSyncExternalStore(waiting.subscribe, waiting.current);
+  return scopes === null ? null : (scopes.find((scope) => scope.projectId === projectId)?.waiting ?? 0);
 }

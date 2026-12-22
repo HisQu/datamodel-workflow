@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   declineRequest,
@@ -17,7 +17,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import { needText } from "../../../ui/feedback/refusalWords";
 import type { GroupNamer } from "../model/groupNames";
-import { rereadRequestsWaiting } from "./requestsWaiting";
+import { rereadRequestsWaiting, useRequestsWaitingIn } from "./requestsWaiting";
 
 interface RequestsToDecideProps {
   /** The project, or `null` for installation permissions (Administration › Accounts). */
@@ -38,6 +38,16 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listRequestsToDecide(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
+  // The top bar's read says how many wait here: when that changes after its first answer (the card's link focused
+  // this page opened before), the list is read again, so the request it leads to is here (PRV-180).
+  const waitingHere = useRequestsWaitingIn(projectId);
+  const seen = useRef(waitingHere);
+  useEffect(() => {
+    if (waitingHere === null || seen.current === waitingHere) return;
+    const first = seen.current === null;
+    seen.current = waitingHere;
+    if (!first) refresh();
+  }, [waitingHere, refresh]);
   if (state.status === "failed")
     return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
   if (state.status !== "loaded" || state.value.length === 0) return null;

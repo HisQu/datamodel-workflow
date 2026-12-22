@@ -6,6 +6,7 @@ import {
   declineRequest,
   grantRequest,
   listRequestsToDecide,
+  listWaitingScopes,
   type DecidableRequest,
 } from "../../../api/access/accessRequestsApi";
 import { UiErrorException } from "../../../errors/uiError";
@@ -13,7 +14,6 @@ import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import i18n from "../../../i18n";
 import { groupNamer } from "../model/groupNames";
 import RequestsToDecide from "./RequestsToDecide";
-import { rereadRequestsWaiting } from "./requestsWaiting";
 
 /** The project's list as the hosting page holds it: Contributors is DMW's own group; Administrators isn't listed. */
 const CONTRIBUTORS: ListedGroup = {
@@ -48,8 +48,8 @@ vi.mock("../../../api/access/accessRequestsApi", () => ({
   listRequestsToDecide: vi.fn(),
   grantRequest: vi.fn(),
   declineRequest: vi.fn(),
+  listWaitingScopes: vi.fn(),
 }));
-vi.mock("./requestsWaiting", () => ({ rereadRequestsWaiting: vi.fn() }));
 
 const CLARA: DecidableRequest = {
   request: {
@@ -81,6 +81,9 @@ const CLARA: DecidableRequest = {
   ],
 };
 
+/** What the top bar's read says waits here, as module A serves it (PRV-180). */
+const HERE = { projectId: "fictional-project", projectName: "Fictional project", waiting: 1 };
+
 let container: HTMLDivElement;
 let root: Root;
 const onGranted = vi.fn();
@@ -88,6 +91,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   vi.mocked(listRequestsToDecide).mockResolvedValue([CLARA]);
+  vi.mocked(listWaitingScopes).mockResolvedValue([HERE]);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -130,7 +134,7 @@ it("says who asks for what and why, and grants through the group that adds least
   expect(grantRequest).toHaveBeenCalledExactlyOnceWith("fictional-request", "fictional-contributors");
   expect(onGranted).toHaveBeenCalledOnce();
   expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
-  expect(rereadRequestsWaiting).toHaveBeenCalledOnce();
+  expect(listWaitingScopes).toHaveBeenCalledTimes(2); // PRV-180: the top bar's count is read again at once
 });
 
 it("offers the broader groups only on request", async () => {
@@ -154,7 +158,7 @@ it("declines, and counts a grant whose request ended meanwhile as granted once t
   await press("Decline");
   expect(declineRequest).toHaveBeenCalledWith("fictional-request");
   expect(onGranted).not.toHaveBeenCalled();
-  expect(rereadRequestsWaiting).toHaveBeenCalledOnce(); // PRV-180: the top bar's count follows a decision here
+  expect(listWaitingScopes).toHaveBeenCalledTimes(2); // PRV-180: the top bar's count follows a decision here
 
   vi.mocked(grantRequest).mockRejectedValue(
     new UiErrorException({
@@ -190,4 +194,17 @@ it("names the offered groups as the list does, DMW's own in the reader's languag
       item.textContent.startsWith("Zu „Administrators“ hinzufügen"),
     ),
   ).toBe(true);
+});
+
+// Spec: PRV-180: the card's link may focus this page opened before the request came; when the top bar's read says
+// another number waits here, the list is read again, so the request the card led to is listed.
+it("reads its list again when the top bar's read says a different number waits here", async () => {
+  expect(listRequestsToDecide).toHaveBeenCalledTimes(1);
+  vi.mocked(listWaitingScopes).mockResolvedValue([{ ...HERE, waiting: 2 }]);
+  await act(async () => {
+    window.dispatchEvent(new Event("focus"));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
 });
