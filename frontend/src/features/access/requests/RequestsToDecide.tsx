@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   declineRequest,
@@ -38,16 +38,14 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listRequestsToDecide(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  // The top bar's read says how many wait here: when that changes after its first answer (the card's link focused
-  // this page opened before), the list is read again, so the request it leads to is here (PRV-180).
+  // The top bar's read says how many wait here. Whenever that differs from the rows listed (a request came while this
+  // page was open, so the card's link focused a stale list; one was decided here or elsewhere), the list is read
+  // again, once (PRV-180). A decision here only reads the count again, which then reads the list.
   const waitingHere = useRequestsWaitingIn(projectId);
-  const seen = useRef(waitingHere);
+  const listed = state.status === "loaded" ? state.value.length : null;
   useEffect(() => {
-    if (waitingHere === null || seen.current === waitingHere) return;
-    const first = seen.current === null;
-    seen.current = waitingHere;
-    if (!first) refresh();
-  }, [waitingHere, refresh]);
+    if (waitingHere !== null && listed !== null && waitingHere !== listed) refresh();
+  }, [waitingHere, listed, refresh]);
   if (state.status === "failed")
     return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
   if (state.status !== "loaded" || state.value.length === 0) return null;
@@ -60,7 +58,6 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
           projectId={projectId}
           namer={namer}
           onDecided={(granted) => {
-            refresh();
             rereadRequestsWaiting();
             if (granted) onGranted();
           }}

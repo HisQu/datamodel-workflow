@@ -76,15 +76,8 @@ export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
     };
   }, [queryText]);
 
-  // Without a project the page itself says what to do; the sidebar doesn't repeat it (TR-A2-02). What waits for the
-  // person to decide belongs to no project, so its cards show all the same.
-  const decide = (
-    <>
-      <HostOfferInbox />
-      {toDecide}
-    </>
-  );
-  if (projectId === null) return <div className="space-y-3 px-3 py-4">{decide}</div>;
+  // Without a project the page itself says what to do; the sidebar doesn't repeat it (TR-A2-02).
+  if (projectId === null) return null;
 
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
@@ -110,7 +103,8 @@ export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
           </div>
         )}
       </Field>
-      {decide}
+      <HostOfferInbox />
+      {toDecide}
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
           <span className="truncate">

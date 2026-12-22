@@ -39,19 +39,7 @@
         {"shot": "de-04-to-decide", "until": "Bruno Beispiel", "within": 30000},
         {"click": "Zu „Lesende“ hinzufügen", "exact": true},
         {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000},
-        {"gone": true, "until": "1 Anfrage nach Zugriff", "within": 30000},
-        {"goto": "@projects"},
-        {
-          "click": true,
-          "selector": "header.app-topbar button:has-text('Durchläufe')",
-          "wait": 2000
-        },
-        {
-          "gone": true,
-          "shot": "de-04c-nothing-waits",
-          "until": "Anfragen nach Zugriff",
-          "within": 1000
-        }
+        {"gone": true, "until": "1 Anfrage nach Zugriff", "within": 30000}
       ],
       "as": "lead"
     },

@@ -1,14 +1,13 @@
-import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createMemoryRouter, Outlet, RouterProvider, useLocation } from "react-router";
 import { projectBase } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
 import ProjectScope from "../../ProjectScope";
 import { DraftGuardContext } from "../../../features/processAuthoring/draft/draftGuardContext";
 import UnsavedDraftGuard from "../../../features/processAuthoring/draft/UnsavedDraftGuard";
-import { sidebarSectionOfPath, type SidebarSectionId } from "../../appSections";
+import { sidebarSectionOfPath } from "../../appSections";
 import DetourBack from "../../detour/DetourBack";
 import Sidebar from "../../Sidebar";
-import { useSidebarOutsideProject } from "../../toDecide";
 import { PaneSidebarContext, type PaneSidebar } from "../paneSidebar";
 import { usePlaceGate } from "../PlaceGate";
 import { EntryValuesContext, newEntryValues } from "../entryState";
@@ -97,8 +96,7 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
   const openModified = modifiedLinkClick((route, placement) => {
     controller.open(tabId, route, placement);
   });
-  // Pages outside the sections (projects, items, the profile) and sections without a sidebar have nothing for it; a tab
-  // outside every project has only what waits for the person to decide, in the Runs sidebar, while something waits.
+  // Pages outside the sections (projects, items, the profile), sections without a sidebar and a tab outside every project have nothing for it.
   const inProject = useProjects().selectedProjectId !== null;
   // A place that names a thing shows only in the thing's own project (Q-37): until then the tab shows what the gate says, and no sidebar.
   const held = usePlaceGate();
@@ -119,10 +117,6 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
     },
     [phone, controller, tabId],
   );
-  const sidebar =
-    section === null ? null : (
-      <Sidebar open={sidebarOpen} section={section} overlay={phone} onOpenChange={setSidebarOpen} />
-    );
   const paneSidebar = useMemo<PaneSidebar>(
     () => ({
       isOpen: sidebarOpen,
@@ -141,10 +135,8 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
           onClickCapture={openModified}
           onAuxClickCapture={openModified}
         >
-          {section === null || held !== null ? null : inProject ? (
-            sidebar
-          ) : (
-            <OutsideProject section={section}>{sidebar}</OutsideProject>
+          {section === null || !inProject || held !== null ? null : (
+            <Sidebar open={sidebarOpen} section={section} overlay={phone} onOpenChange={setSidebarOpen} />
           )}
           <div className="app-main h-full min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
             {/* One back control for every detour page, in the tab's frame rather than per page (F87, F80). */}
@@ -155,11 +147,6 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
       </PaneSidebarContext.Provider>
     </UnsavedDraftGuard>
   );
-}
-
-/** Outside every project, the sidebar shows only while `useSidebarOutsideProject` says so; asked there alone. */
-function OutsideProject({ section, children }: { section: SidebarSectionId; children: ReactNode }) {
-  return useSidebarOutsideProject(section) ? children : null;
 }
 
 /** Lends the tab's draft guard to the owner, which asks it before the tab closes. */

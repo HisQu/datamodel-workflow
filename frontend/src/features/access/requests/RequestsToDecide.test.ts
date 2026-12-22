@@ -112,6 +112,12 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+/** Lets the reads started so far answer and the page render what they said. */
+const settled = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
 const button = (name: string) =>
   [...document.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
 const press = (name: string) =>
@@ -125,16 +131,21 @@ const press = (name: string) =>
 // the group that adds least first, with what it adds, the broader ones on request; or decline.
 it("says who asks for what and why, and grants through the group that adds least, with what it adds", async () => {
   vi.mocked(grantRequest).mockResolvedValue({ ...CLARA.request, state: "granted" });
+  // What the server answers once she is in: nothing waits here any more.
+  vi.mocked(listWaitingScopes).mockResolvedValue([]);
+  vi.mocked(listRequestsToDecide).mockResolvedValue([]);
   expect(container.textContent).toContain(
     "Clara Muster asks for “Propose changes” · “I'd like to correct three regests.”",
   );
   expect(container.textContent).toContain("adds Propose changes and Make and publish data releases");
 
   await press("Add to Contributors");
+  await settled();
   expect(grantRequest).toHaveBeenCalledExactlyOnceWith("fictional-request", "fictional-contributors");
   expect(onGranted).toHaveBeenCalledOnce();
+  // PRV-180: the top bar's count is read again, and with it the list, once: her request is gone from the page.
+  expect(container.textContent).not.toContain("Clara Muster");
   expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
-  expect(listWaitingScopes).toHaveBeenCalledTimes(2); // PRV-180: the top bar's count is read again at once
 });
 
 it("offers the broader groups only on request", async () => {
@@ -197,14 +208,27 @@ it("names the offered groups as the list does, DMW's own in the reader's languag
 });
 
 // Spec: PRV-180: the card's link may focus this page opened before the request came; when the top bar's read says
-// another number waits here, the list is read again, so the request the card led to is listed.
-it("reads its list again when the top bar's read says a different number waits here", async () => {
-  expect(listRequestsToDecide).toHaveBeenCalledTimes(1);
-  vi.mocked(listWaitingScopes).mockResolvedValue([{ ...HERE, waiting: 2 }]);
-  await act(async () => {
-    window.dispatchEvent(new Event("focus"));
-    await Promise.resolve();
-    await Promise.resolve();
+// another number waits here than the page lists, the list is read again, so the request the card led to is listed.
+it("lists a request that came while the page was open, once the top bar's read counts it", async () => {
+  act(() => {
+    root.unmount();
   });
-  expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
+  vi.mocked(listRequestsToDecide).mockResolvedValue([]);
+  vi.mocked(listWaitingScopes).mockResolvedValue([]);
+  root = createRoot(container);
+  act(() => {
+    root.render(
+      createElement(RequestsToDecide, { projectId: "fictional-project", namer: groupNamer(i18n.t, LIST), onGranted }),
+    );
+  });
+  await settled();
+  expect(container.textContent).not.toContain("Clara Muster");
+
+  vi.mocked(listRequestsToDecide).mockResolvedValue([CLARA]);
+  vi.mocked(listWaitingScopes).mockResolvedValue([HERE]);
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await settled();
+  expect(container.textContent).toContain("Clara Muster asks for “Propose changes”");
 });
