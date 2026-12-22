@@ -21,6 +21,7 @@ from dmw.accounts import (
     TokenScope,
     build_accounts_module,
 )
+from dmw.accounts.services.credential_ends import CredentialEnds
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
@@ -185,9 +186,8 @@ async def _tokens_work(accounts: AccountsModule, grants: _Grants) -> list[bool]:
     return working
 
 
-async def _revokes_nothing(tokens: ScopedTokenService, user_id: UserId) -> int:
-    del tokens, user_id
-    return 0
+async def _ends_nothing(ends: CredentialEnds, user_id: UserId) -> None:
+    del ends, user_id
 
 
 async def _pc_state(accounts: AccountsModule, grants: _Grants) -> ConnectorDeviceState:
@@ -224,17 +224,18 @@ async def test_each_event_ends_what_the_table_says_and_an_enable_revives_nothing
             await _reset(accounts, grants)
         case _:
             await _disable(accounts, grants)
-            assert engine.revoked == [grants.companion_subject]
-            # The enable's own ends do nothing here (a double), so what is ended after it was
-            # ended by the disable.
-            monkeypatch.setattr(ScopedTokenService, "revoke_all_of", _revokes_nothing)
-            await accounts.users.enable(principal_of(grants.administrator), grants.mira.id)
 
     assert await _session_works(accounts, grants.this_session) is this_session_stays
     assert not await _session_works(accounts, grants.other_session)
     assert await _tokens_work(accounts, grants) == [False, False, False]
     assert await _pc_state(accounts, grants) is pc_after
-    assert grants.companion_subject in engine.revoked
+    assert engine.revoked == [grants.companion_subject]
+    if event == "disable":
+        # The enable's own ends do nothing here (a double): what the disable ended stays ended.
+        monkeypatch.setattr(CredentialEnds, "account_closed", _ends_nothing)
+        await accounts.users.enable(principal_of(grants.administrator), grants.mira.id)
+        assert not await _session_works(accounts, grants.other_session)
+        assert await _tokens_work(accounts, grants) == [False, False, False]
 
 
 async def test_a_change_whose_token_step_fails_ends_the_rest_and_a_second_change_ends_all(
@@ -284,8 +285,9 @@ async def test_a_disable_whose_token_step_fails_ends_the_rest_and_the_enable_end
     grants = await _grants(accounts)
     calls = _token_step_fails_once(monkeypatch)
 
-    with pytest.raises(DmwError):
+    with pytest.raises(DmwError) as failed:
         await _disable(accounts, grants)
+    assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
     assert engine.revoked == [grants.companion_subject]
     assert not await _session_works(accounts, grants.other_session)
 

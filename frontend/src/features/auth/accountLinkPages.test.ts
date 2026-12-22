@@ -151,13 +151,20 @@ it.each([
 });
 
 // Spec: PRV-179, L-2: a reset ends every session and unpairs every PC, and its page says so,
-// in the words the password change uses, for as long as the person needs to read it.
-const RESET_ENDED_EN = "You are signed out everywhere, and your PCs can no longer run steps";
-const RESET_ENDED_DE = "Sie sind überall abgemeldet, und Ihre PCs können keine Schritte";
+// in the words the password change uses, for as long as the person needs to read it. It
+// promises no sign-out from other apps (ADR-0024): their sign-ins may end later.
+const RESET_ENDED_EN = [
+  "You are signed out of DMW everywhere, and your PCs can no longer run steps",
+  "until you connect them again on the Connect this PC page.",
+];
+const RESET_ENDED_DE = [
+  "Sie sind überall von DMW abgemeldet, und Ihre PCs können keine Schritte",
+  "bis Sie sie auf der Seite Diesen PC verbinden neu verbinden.",
+];
 it.each([
-  ["en", "New password", "Repeat the new password", RESET_ENDED_EN],
-  ["de", "Neues Passwort", "Neues Passwort wiederholen", RESET_ENDED_DE],
-])("says in %s what a reset has ended", async (language, password, repeat, ended) => {
+  ["en", "New password", "Repeat the new password", RESET_ENDED_EN, "Sign in now"],
+  ["de", "Neues Passwort", "Neues Passwort wiederholen", RESET_ENDED_DE, "Jetzt anmelden"],
+])("says in %s what a reset has ended until the person signs in", async (language, password, repeat, ended, signIn) => {
   vi.mocked(confirmPasswordReset).mockResolvedValue(undefined);
   await i18n.changeLanguage(language);
   await open("/reset?token=fictional-reset-token");
@@ -172,7 +179,9 @@ it.each([
   } finally {
     vi.useRealTimers();
   }
-  expect(container.textContent).toContain(ended);
+  for (const words of ended) expect(container.textContent).toContain(words);
+  await press(signIn);
+  expect(passwordFields()).toHaveLength(1);
 });
 
 it("replaces a refused reset link's password fields with a way to a new reset link", async () => {
