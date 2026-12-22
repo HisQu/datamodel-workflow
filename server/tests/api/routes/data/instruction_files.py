@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.process import StepContent
 from tests.api.test_pinned_library_reads import _merged
 from tests.support import at, each
-from tests.threads.fictional_threads import instance_data_step
+from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, instance_data_step
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -29,6 +29,8 @@ class InstructionFiles:
     table: str
     skill: str
     step: str
+    plain_step: str
+    """An extraction step that pins no skill."""
     content_version: str
 
 
@@ -51,28 +53,23 @@ class ContentAuthor:
         assert read.status_code == 200, read.text
         return str(at(read.json(), "latest_version"))
 
-    def reference(self, kind: str) -> str:
-        """The project's one item of `kind`."""
-        listing = f"/api/projects/{self.project_id}/content/items"
-        read = self.client.get(listing, headers=self.headers)
-        assert read.status_code == 200, read.text
-        [found] = [item for item in each(read.json(), "items") if at(item, "kind") == kind]
-        return str(at(found, "reference"))
-
     def publish(self, guide: str) -> InstructionFiles:
         """The guide `guide`, the files beside it, the skill and the step that pins it."""
         guide_version = self.merge(markdown(GUIDE_NAME, guide))[0]
         conventions = self.merge(markdown("Fictional conventions", "# Conventions\n\nBrief.\n"))[0]
         table = self.merge(_create({"kind": "artifact", **_TABLE}))[0]
         skill = self.merge(_create(_skill(guide_version, table)))[0]
-        step = instance_data_step(
-            self.reference("prompt"), _item(self.reference("label_list"))
-        ).model_dump(mode="json")
+        # The test world's own prompt and labels stay in an unmerged change set: these are merged.
+        prompt = self.merge(_create(ANNOTATION_PROMPT.model_dump(mode="json")))[0]
+        labels = self.merge(_create(LABELS.model_dump(mode="json")))[0]
+        step = instance_data_step(prompt, _item(labels)).model_dump(mode="json")
+        plain = self.merge(_create(step))[0]
         step["definition"]["name"] = "Extract with the fictional guide"
         step["definition"]["skills"] = [{"skill": skill, "use": "requested"}]
-        content = StepContent.model_validate(step).model_dump(mode="json")
-        pinned = self.merge(_create(content))[0]
-        return InstructionFiles(guide_version, conventions, table, skill, pinned, self.latest())
+        pinned = self.merge(_create(StepContent.model_validate(step).model_dump(mode="json")))[0]
+        return InstructionFiles(
+            guide_version, conventions, table, skill, pinned, plain, self.latest()
+        )
 
     def rewrite_guide(self, files: InstructionFiles, guide: str) -> str:
         """The guide's next version, which the unchanged skill now bundles."""

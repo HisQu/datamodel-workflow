@@ -125,7 +125,7 @@ def test_a_reader_gets_each_instruction_file_in_the_version_the_extraction_was_g
     first = _made(api_world, 7, files.step, files.content_version, files.conventions, files.table)
     newer = author.rewrite_guide(files, "# Guide\n\n1.1 Quote the whole phrase.\n")
     second = _made(api_world, 9, files.step, author.latest())
-    plain = _made(api_world, 13, api_world_step(api_world), files.content_version)
+    plain = _made(api_world, 13, files.plain_step, files.content_version)
     keys = [_record(api_world, facts) for facts in (first, second, plain)]
     documents = _open(
         author,
@@ -212,12 +212,3 @@ def test_a_file_of_a_project_the_reader_may_not_read_is_left_out_for_them(
     assert mine == [files.skill, files.guide]
     assert leads == [files.skill, files.guide, hidden], "who may read the project sees it"
     assert client.get(f"/api/content/items/{hidden}", headers=ada).status_code == 403
-
-
-def api_world_step(world: ApiWorld) -> str:
-    """The world's own extraction step, which pins no skill."""
-    listing = f"/api/projects/{world.project_id}/content/items"
-    items = ok(world.client.get(listing, headers=world.headers))["items"]
-    assert isinstance(items, list)
-    steps = [item for item in items if at(item, "name") == "Annotate the entry"]
-    return str(at(steps[0], "reference"))
