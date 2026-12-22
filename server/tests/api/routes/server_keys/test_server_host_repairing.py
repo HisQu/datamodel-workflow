@@ -104,9 +104,8 @@ def _stored_host(client: TestClient, headers: dict[str, str]) -> str:
     return str(at(host, "connector_id"))
 
 
-def _key_user(client: TestClient, headers: dict[str, str], project_id: str) -> str:
-    """The administrator joins a project group whose rule lets it use the server's keys: their
-    account ID."""
+def _key_user(client: TestClient, headers: dict[str, str], project_id: str) -> None:
+    """The administrator joins a project group whose rule lets it use the server's keys."""
     group = client.post(
         f"/api/projects/{project_id}/groups", json={"name": "Fictional key users"}, headers=headers
     )
@@ -132,7 +131,6 @@ def _key_user(client: TestClient, headers: dict[str, str], project_id: str) -> s
         headers=headers,
     )
     assert granted.status_code == 204, granted.text
-    return str(at(administrator, "id"))
 
 
 def _bearer(client: TestClient, password: str) -> dict[str, str]:
@@ -199,13 +197,26 @@ def test_a_credential_change_ends_the_hosts_device_and_the_next_sync_pairs_it_ag
 
 
 def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sync(
-    settings: DmwSettings,
+    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    original_sync = ServerKeyHosts.sync_hosts
+    finished: list[None] = []
+
+    async def counted(hosts: ServerKeyHosts) -> None:
+        await original_sync(hosts)
+        finished.append(None)
+
+    monkeypatch.setattr(ServerKeyHosts, "sync_hosts", counted)
     with TestClient(create_app(settings)) as client:
         world = build_api_world(client)
         _key_user(client, world.headers, world.project_id)
         _sync(client)
         first = _online_host(client, world.headers)
+        # The first server's start-up round is over too, so only the second server repairs.
+        deadline = time.monotonic() + ONLINE_WITHIN_SECONDS
+        while len(finished) < 2 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert len(finished) == 2
         revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
         assert revoked.status_code == 200, revoked.text
         headers = world.headers

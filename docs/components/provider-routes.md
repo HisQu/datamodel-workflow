@@ -65,10 +65,10 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   every connector of the account, the host's device too, and a person or an administrator
   can revoke it by hand. While the grant holds, the next sync finds the device revoked,
   pairs a new one and replaces the host's record in one conditional write; so a revoke by
-  hand is undone in that the host is available again, under a new connector ID. A Run saved
-  when the old device was revoked stays saved with the old ID; its host continues it as any
-  saved Run, by choosing where it runs, where the server host is offered among their online
-  connectors. Each new pairing leaves the old device's record, revoked; the Connectors page
+  hand is undone in that the host is available again, under a new connector ID. A Run that
+  was live on the old device is saved with no connector attached, as on any revoke; its host
+  continues it as any saved Run, by choosing where it runs, where the server host is offered
+  among their online connectors. Each new pairing leaves the old device's record, revoked; the Connectors page
   lists active devices only. The host counts toward `maximum_connectors_per_user`: a
   person with that many active PCs gets no host until one is revoked.
 - **Report.** `api_routes` lists every active server key, with the LLMs GTA listed when
