@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
 import { refusalOfProblem, type AccessRefusal, type Decision } from "../api/access/decisions";
 import type { ProjectOverview } from "../api/projectsApi";
 import { isProblemWithCode } from "../errors/uiError";
@@ -64,6 +64,16 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
   useEffect(() => {
     if (refused && projectId !== null) projectRefused(projectId);
   }, [refused, projectId, projectRefused]);
+  // The server let the person read a project the window's list doesn't show (refused before, or access granted
+  // since the list was read): the list is read again, the window's one verdict (a grant reopens the project, PB-1).
+  const listMissing = useEffectEvent(
+    (readable: string) =>
+      projects.status === "loaded" && !projects.value.some((project) => project.projectId === readable),
+  );
+  useEffect(() => {
+    if (state.status === "loaded" && state.value !== null && listMissing(state.value.project.projectId))
+      reloadProjects();
+  }, [state, reloadProjects]);
   // Who may do what changed in this project, here or in another tab: read it again, keeping the current meanwhile.
   useEffect(() => {
     if (revision === seenRevision.current) return;

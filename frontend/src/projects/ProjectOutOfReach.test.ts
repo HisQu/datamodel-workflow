@@ -2,8 +2,9 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { askForAccess, listOwnRequests, type AccessRequest } from "../api/access/accessRequestsApi";
+import { askForAccess, listOwnRequests, withdrawRequest, type AccessRequest } from "../api/access/accessRequestsApi";
 import { refused } from "../api/access/decisionFixtures";
+import { UiErrorException } from "../errors/uiError";
 import i18n from "../i18n";
 import ProjectOutOfReach from "./ProjectOutOfReach";
 import type { OutOfReachAnswer } from "./ProjectScopeProvider";
@@ -37,6 +38,13 @@ const ownRequest = (state: AccessRequest["state"]): AccessRequest => ({
   requestedAt: "2026-11-01T09:00:00Z",
 });
 
+/** The server's answer that the request's state moved on meanwhile. */
+const problem = (code: string, status: number) =>
+  new UiErrorException({
+    kind: "problem",
+    problem: { type: "", title: "", status, detail: "", instance: "", code, requestId: "", details: {} },
+  });
+
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
@@ -66,6 +74,16 @@ async function show(why: OutOfReachAnswer, language = "en") {
 }
 const button = (name: string) =>
   [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+const ask = () =>
+  act(async () => {
+    button(i18n.t("refusals.blocked.ask"))?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+/** "Requested on …", in the language shown, without its date. */
+const requestedWords = () => i18n.t("refusals.blocked.requested", { date: "|" }).split("|")[0] ?? "";
+/** "You need “View, comment and clone”", in the language shown. */
+const needsView = () => i18n.t("refusals.blocked.need", { permission: i18n.t("access.permissions.view") });
 
 // Spec: the page says why only once the server has answered, so it never first says the project may be deleted.
 it("says only that the project can't be opened while the server's answer is awaited", async () => {
@@ -80,11 +98,20 @@ it("says the project may be gone where its refusal offers nothing to ask for", a
   expect(button(i18n.t("refusals.blocked.ask"))).toBeUndefined();
 });
 
-// Spec: GS-8: with requests switched off, or nobody to grant it, the refusal still says what is missing, and no Ask.
-it("says whom to turn to where the person may not ask", async () => {
-  await show(refusedHere(false));
-  expect(container.textContent).toContain(i18n.t("projects.outOfReach.cannotAsk"));
-  expect(button(i18n.t("refusals.blocked.ask"))).toBeUndefined();
+// Spec: FR-ACCESS-5 ("the person sees which one … With the setting off, refusals still name what is missing and
+// nobody can ask"): the page names the permission missing, with Ask where one may and whom to turn to where not.
+it.each([
+  ["en", true],
+  ["de", true],
+  ["en", false],
+  ["de", false],
+] as const)("names the permission missing in %s, where asking is %s", async (language, canRequest) => {
+  await show(refusedHere(canRequest), language);
+  expect(container.textContent).toContain(needsView());
+  expect(container.textContent).toContain(
+    i18n.t(canRequest ? "projects.outOfReach.notMember" : "projects.outOfReach.cannotAsk"),
+  );
+  expect(button(i18n.t("refusals.blocked.ask")) !== undefined).toBe(canRequest);
 });
 
 // Spec: FR-ACCESS-5 and his word of 15 Dec 15:57 ("verification can come from people asking access to a proejct"):
@@ -93,13 +120,37 @@ it("asks to join the project the person is refused, for View", async () => {
   vi.mocked(askForAccess).mockResolvedValue(ownRequest("pending"));
   await show(refusedHere());
   expect(container.textContent).toContain(i18n.t("projects.outOfReach.notMember"));
+  await ask();
+  expect(askForAccess).toHaveBeenCalledExactlyOnceWith(PROJECT, "view", "");
+  expect(container.textContent).toContain("Requested on");
+});
+
+// Spec: GS-8 ("One pending request per person, scope and permission"): asked meanwhile in another tab, Ask is answered
+// that the request waits already, and the page shows the waiting request instead of the form.
+it("shows the request another tab asked meanwhile once asking again is refused as a duplicate", async () => {
+  await show(refusedHere());
+  vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("pending")]);
+  vi.mocked(askForAccess).mockRejectedValue(problem("resource_already_exists", 409));
+  await ask();
+  expect(listOwnRequests).toHaveBeenCalledTimes(2);
+  expect(container.textContent).toContain("Requested on");
+  expect(button(i18n.t("refusals.blocked.withdraw"))).toBeDefined();
+});
+
+// Spec: the request's states (accounts.md GS-8): decided or withdrawn meanwhile, Withdraw is answered that it ended,
+// and the page reads what holds now: the form again.
+it("reads the person's requests again when Withdraw finds the request ended meanwhile", async () => {
+  vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("pending")]);
+  await show(refusedHere());
+  vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("declined")]);
+  vi.mocked(withdrawRequest).mockRejectedValue(problem("illegal_state_transition", 409));
   await act(async () => {
-    button(i18n.t("refusals.blocked.ask"))?.click();
+    button(i18n.t("refusals.blocked.withdraw"))?.click();
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(askForAccess).toHaveBeenCalledExactlyOnceWith(PROJECT, "view", "");
-  expect(container.textContent).toContain("Requested on");
+  expect(listOwnRequests).toHaveBeenCalledTimes(2);
+  expect(button(i18n.t("refusals.blocked.ask"))).toBeDefined();
 });
 
 // Spec: AskForAccess's table, row "one pending": when it was asked, and Withdraw, never a second request.
@@ -128,13 +179,15 @@ it.each(["granted", "declined", "withdrawn", "expired"] as const)(
 it.each(["en", "de"])("names nothing of the project in %s, its tab included", async (language) => {
   vi.mocked(askForAccess).mockResolvedValue(ownRequest("pending"));
   await show(refusedHere(), language);
-  await act(async () => {
-    button(i18n.t("refusals.blocked.ask"))?.click();
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-  const said = container.textContent;
-  expect(said).toContain(i18n.t("projects.outOfReach.notMember"));
-  expect(said).not.toContain(PROJECT);
-  expect(titles.at(-1)).toEqual({ kind: "other", name: i18n.t("projects.outOfReach.title") });
+  const title = { kind: "other", name: i18n.t("projects.outOfReach.title") };
+  const form = container.textContent;
+  expect(form).toContain(i18n.t("projects.outOfReach.notMember"));
+  expect(form).not.toContain(PROJECT);
+  expect(titles.at(-1)).toEqual(title);
+
+  await ask();
+  const asked = container.textContent;
+  expect(asked).toContain(requestedWords());
+  expect(asked).not.toContain(PROJECT);
+  expect(titles.at(-1)).toEqual(title);
 });

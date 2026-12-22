@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { AskForAccess } from "../features/access";
 import { useTabTitle, WorkspaceLink } from "../shell/workspace";
 import { appPaths } from "../shared/routing/appPaths";
+import { RefusalWords } from "../ui/feedback/BlockedState";
+import { needText } from "../ui/feedback/refusalWords";
 import StatusMessage from "../ui/feedback/StatusMessage";
 import type { OutOfReachAnswer } from "./ProjectScopeProvider";
 
@@ -38,11 +40,12 @@ function OutOfReachBody({ why }: { why: OutOfReachAnswer }) {
   const remedy = refusal?.remedy ?? null;
   // Gone, the DMW core, or a refusal that isn't about a missing permission: nothing to ask for here.
   if (refusal === null || remedy === null || refusal.projectId === null) return <p>{t("projects.outOfReach.text")}</p>;
-  if (!remedy.canRequest) return <p>{t("projects.outOfReach.cannotAsk")}</p>;
+  // What is missing, as every refusal says it (FR-ACCESS-5), and who can open it, unnamed (GS-8).
+  const need = t("refusals.blocked.need", { permission: needText(t, remedy.needs) });
+  if (!remedy.canRequest) return <RefusalWords need={need} who={t("projects.outOfReach.cannotAsk")} />;
   return (
-    <div className="space-y-2">
-      <p>{t("projects.outOfReach.notMember")}</p>
+    <RefusalWords need={need} who={t("projects.outOfReach.notMember")}>
       <AskForAccess projectId={refusal.projectId} needs={remedy.needs} />
-    </div>
+    </RefusalWords>
   );
 }

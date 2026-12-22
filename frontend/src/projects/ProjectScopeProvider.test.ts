@@ -132,10 +132,10 @@ it("says so in place of the page when the server refuses a project the list stil
 });
 
 /** The server's refusal of a project's read, as `require` serves it (accounts.md GS-8). */
-function refused(code: string, details: Record<string, unknown>) {
+function refused(code: string, details: Record<string, unknown>, status = 403) {
   return new UiErrorException({
     kind: "problem",
-    problem: { type: "", title: "", status: 403, detail: "", instance: "", code, requestId: "", details },
+    problem: { type: "", title: "", status, detail: "", instance: "", code, requestId: "", details },
   });
 }
 
@@ -163,7 +163,7 @@ it("hands on a refusal that can't be asked for as it is, and none for a project 
   const off = { ...LACKS_VIEW, remedy: { ...LACKS_VIEW.remedy, can_request: false } };
   vi.mocked(readProject)
     .mockRejectedValueOnce(refused("permission_denied", off))
-    .mockRejectedValueOnce(refused("resource_not_found", {}));
+    .mockRejectedValueOnce(refused("resource_not_found", {}, 404));
   const shown = await render("project-gone", "project-deleted");
   expect(shown.texts).toEqual(["ask in project-gone for view: false", "out of reach"]);
   shown.unmount();

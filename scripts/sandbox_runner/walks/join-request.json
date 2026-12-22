@@ -21,15 +21,17 @@
       "actions": [
         {"goto": "@chronicle-access"},
         {"shot": "de-04-to-decide", "until": "Bruno Beispiel", "within": 30000},
-        {"click": "Zu „Lesende“ hinzufügen", "exact": true, "shot": "de-05-granted", "wait": 1500}
+        {"click": "Zu „Lesende“ hinzufügen", "exact": true},
+        {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000}
       ],
       "as": "lead"
     },
     {
       "actions": [
         {"goto": "@chronicle"},
-        {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 30000},
-        {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 30000}
+        {"until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
+        {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 1000},
+        {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 1000}
       ],
       "as": "newcomer"
     },
@@ -55,7 +57,8 @@
       "actions": [
         {"goto": "@chronicle-access"},
         {"shot": "en-04-to-decide", "until": "Clara Muster", "within": 30000},
-        {"click": "Add to Readers", "exact": true, "shot": "en-05-granted", "wait": 1500}
+        {"click": "Add to Readers", "exact": true},
+        {"gone": true, "shot": "en-05-granted", "until": "Decline", "within": 30000}
       ],
       "as": "lead",
       "locale": "en-GB"
@@ -63,8 +66,8 @@
     {
       "actions": [
         {"goto": "@chronicle"},
-        {"gone": true, "until": "You aren't in this project", "within": 30000},
-        {"shot": "en-360-06-opened", "until": "Fictional chronicle", "within": 30000}
+        {"shot": "en-360-06-opened", "until": "This project has no corpus yet", "within": 30000},
+        {"gone": true, "until": "You aren't in this project", "within": 1000}
       ],
       "as": "second-newcomer",
       "height": 780,

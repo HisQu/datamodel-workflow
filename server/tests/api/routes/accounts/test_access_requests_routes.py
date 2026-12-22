@@ -332,6 +332,7 @@ def test_an_outsider_asks_to_join_where_the_project_refuses_them_and_opens_it_on
     project = world.project_id
     refusal = _refused(client.get(f"/api/projects/{project}", headers=world.olaf))
     asked = _ask(client, world.olaf, project, str(at(refusal, "remedy", "needs")))
+    assert asked.status_code == 201, asked.text
     (waiting,) = each(
         client.get(
             f"{REQUESTS}/to-decide", headers=world.lea, params={"project_id": project}
@@ -344,7 +345,6 @@ def test_an_outsider_asks_to_join_where_the_project_refuses_them_and_opens_it_on
     opened = client.get(f"/api/projects/{project}", headers=world.olaf)
     listed = client.get("/api/projects", headers=world.olaf).json()
 
-    assert asked.status_code == 201, asked.text
     assert at(waiting, "requester_name") == "Olaf Outside"
     assert readers == project_group_id(client, world.admin, project, SystemGroup.READERS)
     assert granted.status_code == 200, granted.text

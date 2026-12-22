@@ -7,6 +7,7 @@ import {
   type AccessRequest,
 } from "../../../api/access/accessRequestsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -31,16 +32,22 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
  * | granted before, and refused now (access ended) | the form: they may ask again   |
  * | declined, withdrawn or expired                 | the form                       |
  *
- * Nothing reads them again while it is shown, so a grant shows once the refused page is opened
- * again, which then opens.
+ * An answer that the request was asked or ended meanwhile (another tab, a decider) reads them again.
+ * A grant shows once the refused page reads the project again, which then opens.
  */
 export default function AskForAccess({ projectId, needs }: { projectId: string | null; needs: string }) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listOwnRequests(signal), []);
-  const { state: own, reload } = useLoad(load);
+  const { state: own, reload, refresh } = useLoad(load);
   const [asked, setAsked] = useState<AccessRequest | null | undefined>(undefined);
   const [reason, setReason] = useState("");
   const { state, submit } = useSubmission();
+  // Asked or ended meanwhile, in another tab or by a decider: the server's list of one's requests says what holds now.
+  const lookAgain = (caught: unknown, code: string) => {
+    if (!isProblemWithCode(toUiError(caught), code)) throw caught;
+    setAsked(undefined);
+    refresh();
+  };
 
   if (own.status !== "loaded")
     return <LoadStatus state={own} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
@@ -62,8 +69,12 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
           disabled={pending}
           onClick={() => {
             submit(async () => {
-              await withdrawRequest(waiting.requestId);
-              setAsked(null);
+              try {
+                await withdrawRequest(waiting.requestId);
+                setAsked(null);
+              } catch (caught) {
+                lookAgain(caught, "illegal_state_transition");
+              }
             });
           }}
         >
@@ -79,8 +90,12 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
       onSubmit={(event) => {
         event.preventDefault();
         submit(async () => {
-          setAsked(await askForAccess(projectId, needs, reason.trim()));
-          setReason("");
+          try {
+            setAsked(await askForAccess(projectId, needs, reason.trim()));
+            setReason("");
+          } catch (caught) {
+            lookAgain(caught, "resource_already_exists");
+          }
         });
       }}
     >
