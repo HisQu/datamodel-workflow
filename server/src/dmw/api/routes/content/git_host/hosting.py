@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action
 from dmw.api.resources import git_access_of, workspace_notifier_of
+from dmw.api.routes.accounts.dependencies import CurrentSession
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -241,10 +242,18 @@ async def ref_events(
     responses=CONTENT_WRITE_RESPONSES,
 )
 async def issue_git_token(
-    project_id: str, body: GitTokenRequestBody, request: Request, caller: Caller
+    project_id: str,
+    body: GitTokenRequestBody,
+    request: Request,
+    caller: Caller,
+    session: CurrentSession,
 ) -> GitTokenBody:
     issued = await git_access_of(request).issue(
-        caller.principal, ProjectId.parse(project_id), label=body.label, connector_id=None
+        caller.principal,
+        ProjectId.parse(project_id),
+        label=body.label,
+        connector_id=None,
+        session=session.authenticated.session.id,
     )
     return GitTokenBody(token=issued.token, expires_at=issued.expires_at)
 

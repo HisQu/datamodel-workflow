@@ -60,7 +60,7 @@ async def log_in_companion(
     bridge = _bridge(accounts)
     entered = await enter(request, accounts, Door.BROWSER_ENTRY)
     if isinstance(entered, PresentedSession):
-        signed_in = await bridge.complete_login(challenge, entered.authenticated.user)
+        signed_in = await bridge.complete_login(challenge, entered.authenticated)
         return RedirectResponse(signed_in, status_code=303)
     if entered.to_sign_in_page:
         here = f"{api_path(LOGIN_PATH)}?login_challenge={quote(challenge, safe='')}"

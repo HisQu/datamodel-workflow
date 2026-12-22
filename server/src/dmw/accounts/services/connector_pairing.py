@@ -22,7 +22,6 @@ that account at once. A ticket is used at most once, like a decision.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.connectors import (
@@ -47,8 +46,14 @@ from dmw.accounts.domain.connectors import (
 )
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
-from dmw.accounts.domain.sessions import SessionState
-from dmw.accounts.domain.users import AccountRole, AccountState
+from dmw.accounts.domain.users import AccountRole
+from dmw.accounts.services.pairing_answers import (
+    DevicePollResult,
+    IssuedPairingTicket,
+    PairingTicketHolder,
+    StartedDeviceAuthorization,
+)
+from dmw.accounts.services.sessions import SessionLapse, lapsed_while_granting, session_standing
 from dmw.accounts.services.shared_lookups import ResourceKindName, lost_transition_error, not_found
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
@@ -57,11 +62,12 @@ from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
-    from datetime import datetime, timedelta
+    from datetime import datetime
 
     from pydantic import JsonValue
 
     from dmw.accounts.domain.connectors import DeviceDescription
+    from dmw.accounts.domain.identifiers import SessionId
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.ports import AccountRecords
@@ -87,40 +93,6 @@ def _ticket_not_valid(
         ),
     )
     return not_found(ResourceKindName.PAIRING_TICKET, "This pairing link is no longer valid.")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class StartedDeviceAuthorization:
-    """Shown to the connector once: the device code is its secret for polling."""
-
-    authorization: DeviceAuthorization
-    device_code: SecretToken
-    user_code: UserCode
-    poll_interval: timedelta
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class IssuedPairingTicket:
-    """Shown to the browser that made it once: the secret goes into its link."""
-
-    ticket: PairingTicket
-    secret: SecretToken
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PairingTicketHolder:
-    """The account a ticket pairs with, which the connector app shows before connecting."""
-
-    user: User
-    expires_at: datetime
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class DevicePollResult:
-    status: DevicePollStatus
-    connector_id: ConnectorId | None
-    """Set once approved."""
-    poll_interval: timedelta
 
 
 @final
@@ -198,11 +170,25 @@ class ConnectorPairingService:
             raise not_found(ResourceKindName.DEVICE_AUTHORIZATION, "No pairing has this code.")
         return authorization
 
-    async def approve(self, principal: Principal, user_code: UserCode) -> ConnectorDevice:
-        """Pair the device with the principal's account."""
+    async def approve(
+        self, principal: Principal, user_code: UserCode, *, session: SessionId | None
+    ) -> ConnectorDevice:
+        """Pair the device with the principal's account. `session` is the browser's that
+        approves: read again once the device exists, and if it ended meanwhile (a change, reset
+        or disable), the device is revoked as on any revoke and the approval answers
+        `authentication_required` (PRV-179). `None` only for a device the server pairs for
+        itself (a server host), whose sync reads its grant again."""
         authorization = await self.look_up(user_code)
         await self._require_room_for_a_connector(principal.user_id)
-        return await self._approve(authorization, principal.user_id, ConnectorId.generate())
+        connector = await self._approve(authorization, principal.user_id, ConnectorId.generate())
+        if session is not None:
+            held = await session_standing(
+                self._storage.sessions, self._storage.users, session, now=self._clock.now()
+            )
+            if isinstance(held, SessionLapse):
+                await self._revoke_device(connector.id, principal.user_id)
+                raise lapsed_while_granting(held)
+        return connector
 
     async def deny(self, principal: Principal, user_code: UserCode) -> DeviceAuthorization:
         authorization = await self.look_up(user_code)
@@ -398,15 +384,10 @@ class ConnectorPairingService:
     async def _signed_in_user(self, ticket: PairingTicket) -> User | TicketRefusal:
         """The ticket's account while the session that made it still counts: a sign-out, a
         password reset or a disable ends that session for good, and the ticket with it."""
-        session = await self._storage.sessions.find_by_id(ticket.session_id)
-        if session is None or session.observed_state(self._clock.now()) is not (
-            SessionState.ACTIVE
-        ):
-            return TicketRefusal.SESSION_ENDED
-        user = await self._storage.users.find_by_id(ticket.user_id)
-        if user is None or user.state is not AccountState.ACTIVE:
-            return TicketRefusal.ACCOUNT_INACTIVE
-        return user
+        held = await session_standing(
+            self._storage.sessions, self._storage.users, ticket.session_id, now=self._clock.now()
+        )
+        return TicketRefusal(held.value) if isinstance(held, SessionLapse) else held
 
     async def _approve_with_ticket(
         self, authorization: DeviceAuthorization, ticket: PairingTicket

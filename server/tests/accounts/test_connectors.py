@@ -85,7 +85,9 @@ async def _paired(
     accounts: AccountsModule, owner: User, key: Ed25519PrivateKey
 ) -> tuple[StartedDeviceAuthorization, ConnectorId]:
     started = await accounts.connector_pairing.start(_device(key))
-    connector = await accounts.connector_pairing.approve(principal_of(owner), started.user_code)
+    connector = await accounts.connector_pairing.approve(
+        principal_of(owner), started.user_code, session=None
+    )
     return started, connector.id
 
 
@@ -99,7 +101,7 @@ async def test_pairing_goes_from_pending_to_approved_and_polling_too_fast_slows_
     first = await pairing.poll(started.device_code)
     too_fast = await pairing.poll(started.device_code)
     looked_up = await pairing.look_up(started.user_code)
-    connector = await pairing.approve(principal_of(administrator), started.user_code)
+    connector = await pairing.approve(principal_of(administrator), started.user_code, session=None)
     clock.advance(POLL_INTERVAL)
     approved = await pairing.poll(started.device_code)
 
@@ -128,7 +130,7 @@ async def test_denied_and_expired_pairings_cannot_be_approved(
     assert (await pairing.poll(expiring.device_code)).status is DevicePollStatus.EXPIRED
     for user_code in (denied.user_code, expiring.user_code):
         with pytest.raises(DmwError) as refused:
-            await pairing.approve(principal_of(administrator), user_code)
+            await pairing.approve(principal_of(administrator), user_code, session=None)
         assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
 
 
@@ -141,8 +143,8 @@ async def test_approving_twice_at_once_pairs_exactly_one_account(
     started = await pairing.start(_device(Ed25519PrivateKey.generate()))
 
     outcomes = await asyncio.gather(
-        pairing.approve(principal_of(administrator), started.user_code),
-        pairing.approve(principal_of(member), started.user_code),
+        pairing.approve(principal_of(administrator), started.user_code, session=None),
+        pairing.approve(principal_of(member), started.user_code, session=None),
         return_exceptions=True,
     )
 

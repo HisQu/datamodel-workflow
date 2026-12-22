@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
+from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
@@ -28,7 +29,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-    from datetime import timedelta
+    from datetime import datetime, timedelta
 
     from dmw.accounts.domain.credentials import PasswordHash
     from dmw.accounts.domain.sessions import SessionTransport
@@ -71,6 +72,43 @@ class AuthenticatedSession:
     @property
     def principal(self) -> Principal:
         return Principal(user_id=self.user.id, account_role=self.user.account_role)
+
+
+class SessionLapse(StrEnum):
+    """Why a session no longer counts."""
+
+    SESSION_ENDED = "session_ended"
+    ACCOUNT_INACTIVE = "account_inactive"
+
+
+def standing(session: Session | None, user: User | None, now: datetime) -> User | SessionLapse:
+    """The session's user while the session counts: it is active and so is its account. The
+    one test behind a request's session and every re-check after a grant made in one."""
+    if session is None or session.observed_state(now) is not SessionState.ACTIVE:
+        return SessionLapse.SESSION_ENDED
+    if user is None or user.state is not AccountState.ACTIVE:
+        return SessionLapse.ACCOUNT_INACTIVE
+    return user
+
+
+async def session_standing(
+    sessions: SessionRecords, users: UserRecords, session_id: SessionId, *, now: datetime
+) -> User | SessionLapse:
+    """`standing` of a session read now. A grant made in a session reads it again after its
+    write (PRV-179): either the ends of a change, reset or disable find the grant, or this read
+    finds the session ended and the grant is undone at once."""
+    session = await sessions.find_by_id(session_id)
+    user = None if session is None else await users.find_by_id(session.user_id)
+    return standing(session, user, now)
+
+
+def lapsed_while_granting(lapse: SessionLapse) -> DmwError:
+    """What a request answers whose grant was undone because its session ended meanwhile."""
+    return DmwError(
+        ErrorCode.AUTHENTICATION_REQUIRED,
+        "The session ended while this was granted, so it was undone: sign in again.",
+        details={"reason": lapse.value},
+    )
 
 
 def _invalid_credentials() -> DmwError:
@@ -259,16 +297,18 @@ class SessionService:
         """The active session and user for `token` on `transport`, or
         `AUTHENTICATION_REQUIRED`."""
         session = await self._sessions.find_by_token_digest(token.digest())
-        if (
-            session is None
-            or session.transport is not transport
-            or session.observed_state(self._clock.now()) is not SessionState.ACTIVE
-        ):
+        if session is None or session.transport is not transport:
             raise _authentication_required()
-        user = await self._users.find_by_id(session.user_id)
-        if user is None or user.state is not AccountState.ACTIVE:
+        user = standing(session, await self._users.find_by_id(session.user_id), self._clock.now())
+        if isinstance(user, SessionLapse):
             raise _authentication_required()
         return AuthenticatedSession(session=session, user=user)
+
+    async def still_counts(self, session_id: SessionId) -> User | SessionLapse:
+        """`session_standing` of a session, for a grant made in it (PRV-179)."""
+        return await session_standing(
+            self._sessions, self._users, session_id, now=self._clock.now()
+        )
 
     async def log_out(self, session_id: SessionId) -> Session:
         return await self._finish(session_id, SessionEvent.LOG_OUT)
