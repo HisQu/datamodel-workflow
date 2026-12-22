@@ -164,8 +164,8 @@
     "addComment": "Kommentar hinzufügen",
     "addGeneralComment": "Allgemeinen Kommentar hinzufügen",
     "adding": {
-      "hint": "Wer in dieser Runde liest, liest auch sie; je Person lässt es sich unten einschränken.",
-      "there": "Mit diesem Ergebnis schon in der Runde: {{documents}}. Falls es niemand liest, nehmen Sie es wieder auf.",
+      "hint": "Alle, die in dieser Runde lesen, lesen auch diese Dokumente; je Person lässt sich das unten einschränken.",
+      "there": "Mit diesem Ergebnis schon in der Runde: {{documents}}",
       "title": "Dokumente hinzufügen"
     },
     "annotator": "Lesende Person {{number}}",

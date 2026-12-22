@@ -191,7 +191,7 @@
       "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
       "reasons": {
         "reading_round_closed": {
-          "message": "Die Leitung hat diese Leserunde abgeschlossen; Urteile lassen sich nicht mehr speichern. Laden Sie die Seite neu, um die Urteile aller zu sehen.",
+          "message": "Diese Leserunde wurde abgeschlossen, daher lassen sich keine Urteile und keine Dokumente mehr hinzufügen. Laden Sie die Seite neu, um den jetzigen Stand zu sehen.",
           "title": "Die Runde ist abgeschlossen"
         },
         "reading_round_judged": {
@@ -399,7 +399,7 @@
       "message": "Etwas mit diesem Namen oder dieser Adresse gibt es bereits. Wählen Sie einen anderen oder nutzen Sie das Vorhandene.",
       "reasons": {
         "reading_document_in_round": {
-          "message": "Die Runde hat dieses Dokument mit diesem Ergebnis schon. Falls es niemand liest, nehmen Sie es wieder auf.",
+          "message": "Die Runde hat dieses Dokument mit diesem Ergebnis schon.",
           "title": "Schon in der Runde"
         }
       },

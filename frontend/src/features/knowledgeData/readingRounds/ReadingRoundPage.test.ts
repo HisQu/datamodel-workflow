@@ -109,13 +109,15 @@ const settled = (action: () => void) =>
     action();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+let mounts = 0;
 const shown = (path: string) =>
   settled(() => {
+    mounts += 1; // each page is mounted anew, so none keeps what the one before it showed
     const page = createElement(Routes, null, [
       createElement(Route, { key: 1, path: "/:roundId", element: createElement(ReadingRoundPage) }),
       createElement(Route, { key: 2, path: "/:roundId/:item", element: createElement(ReadingRoundDocumentPage) }),
     ]);
-    root.render(createElement(MemoryRouter, { initialEntries: [path] }, page));
+    root.render(createElement(MemoryRouter, { key: mounts, initialEntries: [path] }, page));
   });
 const overview = (value: ReadingRound) => {
   vi.mocked(readReadingRound).mockResolvedValue(value);
@@ -132,14 +134,31 @@ describe("the documents of an open round", () => {
   it("lets who runs rounds take one out and put it back, without leading the round", async () => {
     await overview(round([["ada"], [], ["ada", "bo"]]));
     expect(listed()).toEqual(["doc-1", "doc-3"]);
-    await press("Take out");
-    expect(changeRoundPeople).toHaveBeenLastCalledWith("r", [], [[], [], ["ada", "bo"]]);
-
     await press(FOLD);
     expect(container.textContent).toContain("doc-2");
     expect(linked(), "its verdicts are the leads' to open").not.toContain("doc-2");
+    vi.mocked(readReadingRound).mockResolvedValue(round([["ada"], ["ada", "bo"], ["ada", "bo"]]));
     await press("Put back");
     expect(changeRoundPeople).toHaveBeenLastCalledWith("r", [], [["ada"], ["ada", "bo"], ["ada", "bo"]]);
+    expect(listed()).toEqual(["doc-1", "doc-2", "doc-3"]);
+    await press("Take out");
+    expect(changeRoundPeople).toHaveBeenLastCalledWith("r", [], [[], ["ada", "bo"], ["ada", "bo"]]);
+  });
+
+  it("takes no further change until the page shows the last one, so none undoes it", async () => {
+    await overview(round([["ada"], ["ada"], ["ada"]]));
+    let refreshed: (value: ReadingRound) => void = () => undefined;
+    vi.mocked(readReadingRound).mockReturnValue(new Promise((resolve) => (refreshed = resolve)));
+    await press("Take out");
+    const changing = () => ["Take out", "Remove", "Lead it yourself"].flatMap(buttons);
+    expect(changing()).toHaveLength(5);
+    expect(changing().filter((button) => !button.disabled)).toEqual([]);
+
+    await settled(() => {
+      refreshed(round([[], ["ada"], ["ada"]]));
+    });
+    await press("Take out");
+    expect(changeRoundPeople).toHaveBeenLastCalledWith("r", [], [[], [], ["ada"]]);
   });
 
   it("shows a named lead without the right the folded documents to open, and nothing to change", async () => {
@@ -154,6 +173,8 @@ describe("the documents of an open round", () => {
     expect(listed()).toEqual(["doc-1"]);
     expect(buttons(FOLD)).toEqual([]);
     await overview(round([["ada"], []], { open: false }));
+    expect(container.textContent).toContain("closed");
+    expect(buttons(FOLD)).toHaveLength(1);
     for (const name of ["Take out", "Put back", "Add documents"]) expect(buttons(name)).toEqual([]);
   });
 
@@ -182,7 +203,7 @@ describe("the documents of an open round", () => {
     ticked.mockReturnValue([new Map([["b", result("run#2", "doc-2")]]), vi.fn()]);
     await overview(round([["ada"], []]));
     await press("Add documents");
-    expect(container.textContent).toContain("Already in the round with this result: doc-2.");
+    expect(container.textContent).toContain("Already in the round with this result: doc-2");
     expect(buttons("Add documents").at(-1)?.disabled).toBe(true);
   });
 });

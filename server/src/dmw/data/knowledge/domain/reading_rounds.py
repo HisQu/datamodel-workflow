@@ -410,8 +410,8 @@ def check_verdict(
 
 
 def reads_no_longer() -> DmwError:
-    """For someone taken off a document they gave a verdict or a reading on: said only to them,
-    so nobody learns of a document they never read."""
+    """For someone taken off a document they gave a verdict or a reading on; to anyone else the
+    document is not found."""
     return DmwError(
         ErrorCode.RESOURCE_NOT_FOUND,
         "You no longer read this document in the round. What you saved on it is kept.",

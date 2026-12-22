@@ -11,7 +11,8 @@ import OptionLabel from "../../../ui/forms/OptionLabel";
 import Section from "../../../ui/forms/Section";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { useRoundChange } from "./useRoundChange";
+import type { PeopleEdit } from "./peopleEdit";
+import type { RoundChange } from "./useRoundChange";
 
 interface RoundPeopleProps {
   readonly round: ReadingRound;
@@ -20,7 +21,7 @@ interface RoundPeopleProps {
   readonly nameOf: (userId: string) => string;
   /** A document's name, by its index in the round, as the documents list names it. */
   readonly documentName: (index: number) => ReactNode;
-  readonly onChanged: () => void;
+  readonly changes: RoundChange;
 }
 
 /**
@@ -30,9 +31,13 @@ interface RoundPeopleProps {
  * narrows it. Each change is saved at once, open or closed; a person may lead and read. Shown to who holds the
  * project's right to run reading rounds, who alone changes them and keeps the round after removing themselves.
  */
-export default function RoundPeople({ round, people, nameOf, documentName, onChanged }: RoundPeopleProps) {
+export default function RoundPeople({ round, people, nameOf, documentName, changes }: RoundPeopleProps) {
   const { t } = useTranslation();
-  const { change, busy, failed } = useRoundChange(round, onChanged);
+  const { busy } = changes;
+  const failed = changes.failed("people");
+  const change = (edit: PeopleEdit) => {
+    changes.change(edit, "people");
+  };
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const active = people.filter((person) => person.active);
   const notLeading = active.filter((person) => !round.leads.includes(person.userId));

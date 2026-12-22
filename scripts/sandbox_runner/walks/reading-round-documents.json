@@ -101,7 +101,8 @@
           "shot": "en-13-reader-round-with-both",
           "wait": 6000
         },
-        {"click": "1/1", "nth": 1, "role": "link", "wait": 5000},
+        {"click": true, "selector": "ol > li:nth-child(3) a", "wait": 5000},
+        {"until": "Document 3 of 3", "within": 8000},
         {"full": true, "shot": "en-14-reader-added-document", "wait": 500}
       ],
       "as": "clara",

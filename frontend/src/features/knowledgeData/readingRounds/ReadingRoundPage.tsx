@@ -27,7 +27,7 @@ import AddDocuments from "./AddDocuments";
 import RoundPeople from "./RoundPeople";
 import { documentsToGoThrough, outOfReading } from "./roundReading";
 import { allJudged, unitProgress } from "./unitProgress";
-import { useRoundChange } from "./useRoundChange";
+import { useRoundChange, type RoundChange } from "./useRoundChange";
 
 /**
  * A reading round: its documents, each named as the regest view names its part, with how far a reader is (done at
@@ -74,7 +74,9 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
   const mine = documentsToGoThrough(round, me);
   const next = round.open ? mine.findIndex((index) => reads(index) && !done(index, me)) : -1;
   const out = outOfReading(round);
-  const { change, busy, failed } = useRoundChange(round, onChanged);
+  const changes = useRoundChange(round, onChanged);
+  const { change, busy } = changes;
+  const failed = changes.failed("documents");
   const edits = round.holdsRight && round.open;
   const progress = (index: number, annotator: string) =>
     unitProgress(t, judgedBy(index, annotator), round.units[index] ?? {});
@@ -87,7 +89,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
         </Chip>
       </header>
       {round.sees === "none" ? (
-        <LeadYourself round={round} me={me} onChanged={onChanged} />
+        <LeadYourself me={me} changes={changes} />
       ) : (
         <p className="app-text-muted text-sm">
           {t(
@@ -143,7 +145,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
                         variant="ghost"
                         disabled={busy}
                         onClick={() => {
-                          change({ kind: "takeOut", document: index });
+                          change({ kind: "takeOut", document: index }, "documents");
                         }}
                       >
                         {t("data.readingRounds.takeOut")}
@@ -165,7 +167,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           onPutBack={
             edits
               ? (index) => {
-                  change({ kind: "putBack", document: index });
+                  change({ kind: "putBack", document: index }, "documents");
                 }
               : null
           }
@@ -178,7 +180,7 @@ function RoundOverview({ round, onChanged }: { round: ReadingRound; onChanged: (
           people={people.value}
           nameOf={nameOf}
           documentName={(index) => <DocumentName round={round} index={index} opens={false} />}
-          onChanged={onChanged}
+          changes={changes}
         />
       ) : null}
       {named ? <RoundActions round={round} lead={lead} onChanged={onChanged} /> : null}
@@ -265,18 +267,18 @@ function PartName({ reference }: { reference: string }) {
 }
 
 /** For who manages a round they do not lead (P-B): why its verdicts are not shown, and the way to lead it. */
-function LeadYourself({ round, me, onChanged }: { round: ReadingRound; me: string; onChanged: () => void }) {
+function LeadYourself({ me, changes }: { me: string; changes: RoundChange }) {
   const { t } = useTranslation();
-  const { change, busy, failed } = useRoundChange(round, onChanged);
+  const failed = changes.failed("lead");
   return (
     <div className="space-y-2">
       <p className="app-text-muted flex flex-wrap items-center gap-2 text-sm">
         {t("data.readingRounds.managesOnly")}
         <AppButton
           size="xs"
-          disabled={busy}
+          disabled={changes.busy}
           onClick={() => {
-            change({ kind: "addLead", userId: me });
+            changes.change({ kind: "addLead", userId: me }, "lead");
           }}
         >
           {t("data.readingRounds.leadYourself")}

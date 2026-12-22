@@ -1404,12 +1404,12 @@ statements, each blind to the others until the study's lead closes the round.
     gets the documents somebody reads. While nobody reads any document, as in a round opened
     before its readers have accounts, none is out, and the first reader added gets them all.
   - *Someone taken off a document* they gave a verdict or a reading on is told so when they open
-    it or save there (`reading_document_no_longer_yours`). To anyone else it is not found, so
-    nobody learns of a document they never read.
+    it or save there (`reading_document_no_longer_yours`). To anyone else it is not found.
   - *Changes that meet.* Every change to a stored round but a rerun is one write
     (`ReadingRoundRecords.change`), which holds only if the round's state, leads and documents
     are still what it was made from; else it is made once more from what is there, then refused.
-    So a change of readers never drops a document added meanwhile. Two people who edit the
+    So a change of readers never drops a document added meanwhile. A page sends the readers as it
+    shows them, so it takes no further change until it shows the last one. Two people who edit the
     readers from two open pages are not told of each other: the later one stands.
 - **Who reads and manages what (22 Dec: a round's verdicts are read by its named leads).**
   Module A decides who manages: whoever holds the right to run reading rounds (`review_change`

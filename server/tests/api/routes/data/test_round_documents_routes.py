@@ -1,9 +1,9 @@
 """Spec: adding documents to an open reading round and taking them out of the reading, over HTTP
 (knowledge-data.md, "The documents of an open round"; C-B3; PRV-184). Who holds the right to run
 reading rounds does it, leading or not, and sees no more for it; a named lead without the right
-and a reader do not. Someone taken off a document they gave something on is told so; nobody
-learns of a document they never read. Every module real on a disposable MongoDB; fictional people
-and texts only."""
+and a reader do not. Someone taken off a document they gave something on is told so; to anyone
+else it is not found. Every module real on a disposable MongoDB; fictional people and texts
+only."""
 
 from __future__ import annotations
 

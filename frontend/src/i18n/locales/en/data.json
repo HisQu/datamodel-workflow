@@ -165,7 +165,7 @@
     "addGeneralComment": "Add a general comment",
     "adding": {
       "hint": "Everyone who reads in this round reads them too; narrow it per reader below.",
-      "there": "Already in the round with this result: {{documents}}. If nobody reads it, put it back instead.",
+      "there": "Already in the round with this result: {{documents}}",
       "title": "Add documents"
     },
     "annotator": "Reader {{number}}",
