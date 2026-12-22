@@ -4,7 +4,7 @@ staged for `just sandbox walk` (`walks/reading-round-guideline.json`).
     python -m tests.e2e.round_guideline_world --sandbox-stage
 
 `reading_round_world`'s project before its round, with a skill that bundles a long Markdown guide
-and a step that pins the skill. Ortwin's first regest has a result of that step; the guide was
+and a step that pins the skill. Ortwin's first entry has a result of that step; the guide was
 rewritten afterwards, so its rule 41 reads otherwise today. Ada opens a round over the result,
 which Rita, a Reader, reads. Fictional people and texts only.
 """

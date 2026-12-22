@@ -140,7 +140,7 @@ def test_a_reader_gets_each_instruction_file_in_the_version_the_extraction_was_g
 
     # The skill, the guide it bundled then, the conventions the prompt read; no table, no source.
     assert given(1) == [files.skill, files.guide, files.conventions]
-    # A vita whose parts were extracted before and after the guide changed names both versions.
+    # An assembled document whose parts were made before and after the change names both versions.
     assert given(2) == [files.skill, files.guide, newer, files.conventions]
     assert given(3) == [], "a step that was given no instruction file"
     # The reader opens each, and still not the Run.
