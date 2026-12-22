@@ -104,7 +104,6 @@ vi.mock("../../reviews", async (importOriginal) => ({
         },
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
-vi.mock("../../access", () => ({ RequestsWaitingCard: () => null }));
 vi.mock("../../profile", async (original) => ({
   ...(await original<object>()),
   useUserPreferences: () => ({ preferences: { runsOrder: chosen.order, settleWaiting: chosen.settleWaiting } }),
@@ -145,7 +144,11 @@ afterEach(() => {
 
 function show(path = "/") {
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ThreadsSidebar))));
+    root.render(
+      withWorkspace(
+        createElement(MemoryRouter, { initialEntries: [path] }, createElement(ThreadsSidebar, { toDecide: null })),
+      ),
+    );
   });
 }
 

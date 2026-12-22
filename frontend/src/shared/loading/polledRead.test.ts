@@ -83,7 +83,7 @@ describe("PolledRead", () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it("forgets everything once the last view leaves: the read on its way is aborted and its answer dropped", async () => {
+  it("forgets all once the last view leaves: the read on its way is aborted, its answer dropped", async () => {
     const read = polled();
     const leave = read.subscribe(() => undefined);
     started[0]?.answer("first");

@@ -14,7 +14,6 @@ import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
-import { RequestsWaitingCard } from "../../access";
 import NewThreadButton from "./NewThreadButton";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
 import { runlessProposals, runlessWaiting } from "./runlessWaiting";
@@ -46,9 +45,10 @@ const MINIMUM_QUERY_LENGTH = 2;
  * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;
  * F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them
  * (F109). An address that names a Workflow (`appPaths.runOfWorkflow`) lists only its Runs, by
- * section, until the person removes that filter (#192; IM-THREADS: filtering lives here).
+ * section, until the person removes that filter (#192; IM-THREADS: filtering lives here). `toDecide` is what other
+ * modules say waits for the person to decide, shown beside the host offers made to them (PRV-180).
  */
-export default function ThreadsSidebar() {
+export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
@@ -78,13 +78,13 @@ export default function ThreadsSidebar() {
 
   // Without a project the page itself says what to do; the sidebar doesn't repeat it (TR-A2-02). What waits for the
   // person to decide belongs to no project, so its cards show all the same.
-  const toDecide = (
+  const decide = (
     <>
       <HostOfferInbox />
-      <RequestsWaitingCard />
+      {toDecide}
     </>
   );
-  if (projectId === null) return <div className="space-y-3 px-3 py-4">{toDecide}</div>;
+  if (projectId === null) return <div className="space-y-3 px-3 py-4">{decide}</div>;
 
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
@@ -110,7 +110,7 @@ export default function ThreadsSidebar() {
           </div>
         )}
       </Field>
-      {toDecide}
+      {decide}
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
           <span className="truncate">

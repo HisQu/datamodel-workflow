@@ -16,10 +16,11 @@ vi.mock("../../../projects/members/useMemberNames", () => ({
 }));
 vi.mock("../../profile", () => ({ useUserPreferences: () => ({ preferences: { runsOrder: "started" } }) }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => "Fictional host offers" }));
-vi.mock("../../access", () => ({ RequestsWaitingCard: () => "Fictional requests for access" }));
 
 it("shows the cards of what waits to be decided without a chosen project, and no Runs, search or New", () => {
-  const html = renderToString(createElement(MemoryRouter, null, createElement(ThreadsSidebar)));
+  const html = renderToString(
+    createElement(MemoryRouter, null, createElement(ThreadsSidebar, { toDecide: "Fictional requests for access" })),
+  );
   expect(html).toContain("Fictional host offers");
   expect(html).toContain("Fictional requests for access");
   expect(html).not.toContain("threads.search.label");
