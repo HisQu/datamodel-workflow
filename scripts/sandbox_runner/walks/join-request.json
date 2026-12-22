@@ -78,13 +78,9 @@
         {"click": "Einstellungen", "exact": true, "role": "menuitem"},
         {"until": "Sie sind nicht in diesem Projekt", "within": 30000},
         {"gone": true, "until": "Fictional chronicle", "within": 5000},
-        {"hover": true, "selector": ".flexlayout__tab_button--selected"},
-        {
-          "gone": true,
-          "shot": "de-09-named-nowhere",
-          "until": "Fictional chronicle",
-          "within": 1000
-        }
+        {"hover": true, "selector": ".flexlayout__tab_button--selected [data-tab-id]"},
+        {"hover": true, "selector": ".app-anchored-tooltip .app-tooltip", "shot": "de-09-named-nowhere"},
+        {"gone": true, "until": "Fictional chronicle", "within": 1000}
       ],
       "as": "reader"
     },
@@ -132,6 +128,37 @@
       "height": 780,
       "locale": "en-GB",
       "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {"exact": true, "until": "This project has no corpus yet", "within": 60000}
+      ],
+      "as": "second-newcomer",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"click": "Clara Muster", "nth": 0},
+        {"click": "Take Clara Muster out of Readers", "exact": true, "role": "button"},
+        {"shot": "en-07-taken-out", "until": "Clara Muster is no longer in Readers.", "within": 30000}
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": true, "selector": "button[title='Fictional chronicle']"},
+        {"click": "Settings", "exact": true, "role": "menuitem"},
+        {"until": "You aren't in this project", "within": 30000},
+        {"gone": true, "until": "Fictional chronicle", "within": 5000},
+        {"hover": true, "selector": ".flexlayout__tab_button--selected [data-tab-id]"},
+        {"hover": true, "selector": ".app-anchored-tooltip .app-tooltip", "shot": "en-08-named-nowhere"},
+        {"gone": true, "until": "Fictional chronicle", "within": 1000}
+      ],
+      "as": "second-newcomer",
+      "locale": "en-GB"
     }
   ]
 }
