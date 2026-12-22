@@ -243,3 +243,88 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+// Spec: PRV-178: a server host follows the key-use grant, and the server pairs it again after a
+// revoke, so its line offers no Revoke; a PC's line still does.
+it.each([
+  ["en", "Revoke", "Details"],
+  ["de", "Widerrufen", "Details"],
+])("offers Revoke for a PC and not for a server host in %s", async (language, revoke, details) => {
+  const pc: ListedConnector = {
+    connectorId: "fictional-pc",
+    userId: "fictional-owner",
+    state: "active",
+    name: "Fictional laptop",
+    givenName: null,
+    toolApproval: "automatic",
+    switchedOffTools: [],
+    device: {
+      label: "fictional-device",
+      platformOs: "linux",
+      platformArch: "x64",
+      connectorVersion: "0.1.15",
+      keyFingerprint: "00:11",
+    },
+    pairedAt: "2026-12-20T08:00:00.000Z",
+    revokedAt: null,
+    hostedByServer: false,
+    status: {
+      online: true,
+      lastSeenAt: "2026-12-21T08:00:00.000Z",
+      reportReceivedAt: null,
+      runningVersion: null,
+      agents: [],
+      apiRoutes: [],
+      permissionProfiles: [],
+      factSources: {},
+      gta: null,
+      approvalPageUrl: null,
+      agentsAtOnce: null,
+    },
+  };
+  const host: ListedConnector = {
+    ...pc,
+    connectorId: "fictional-server-host",
+    name: "DMW server",
+    device: { ...pc.device, label: "DMW server", platformOs: "dmw-server", platformArch: "none" },
+    hostedByServer: true,
+  };
+  const i18n = createInstance();
+  await i18n.init({
+    lng: language,
+    resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } },
+    interpolation: { escapeValue: false },
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const offered: boolean[] = [];
+  for (const connector of [pc, host]) {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          createElement(
+            I18nextProvider,
+            { i18n },
+            createElement(MemoryRouter, {}, createElement(ConnectorPcLine, { connector, onChanged: () => undefined })),
+          ),
+        );
+        await Promise.resolve();
+      });
+      const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === details);
+      expect(fold).toBeDefined();
+      await act(async () => {
+        fold?.click();
+        await Promise.resolve();
+      });
+      offered.push([...container.querySelectorAll("button")].some((button) => button.textContent === revoke));
+    } finally {
+      await act(async () => {
+        root.unmount();
+        await Promise.resolve();
+      });
+    }
+  }
+  vi.unstubAllGlobals();
+  expect(offered).toEqual([true, false]);
+});
