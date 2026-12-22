@@ -489,7 +489,7 @@ describe("the import's input view", () => {
     fixture.permissions = new Set(["propose_change"]);
     await render(createElement(ImportForms, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const cloud = [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Cloud");
-    expect(cloud?.disabled).toBe(true);
+    expect(cloud?.getAttribute("aria-disabled")).toBe("true");
 
     fixture.permissions = new Set();
     await render(createElement(ImportForms, { key: "reader", projectId: "project", corpusId: null, onStarted: vi.fn() }));

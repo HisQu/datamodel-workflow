@@ -73,6 +73,8 @@ function TabRouter({ controller, tabId, project, tabRoutes }: TabHostProps & { r
       [
         {
           element: <TabPage controller={controller} tabId={tabId} />,
+          // The tab's frame failing (its sidebar, its Back) is said in the tab as a page's error is (NFR-5).
+          ...(tabRoutes.frameError === undefined ? {} : { errorElement: tabRoutes.frameError }),
           children: [...(project === null ? tabRoutes.outside : tabRoutes.inProject)],
         },
       ],

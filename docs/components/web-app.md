@@ -219,9 +219,11 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
   opens the help center as Personal preferences say (below).
 - **Report a problem…** (F13, 27 Oct) ends the menu and opens the one report dialog
   (`frontend/src/features/issueReports/`); the profile page no longer has its own. An error
-  box's request reference is a link to the same dialog, with the reference filled in, as
+  box offers the same dialog for a fault of DMW's own only: an exception in the web app, an
+  answer it cannot read, or a server error (status 500 or more), the errors the web app logs
+  (PRV-182, `isFaultOfDmw`). It fills in the request's reference where the server gave one, as
   Sentry's and GitHub's error pages do. Outside the working app (sign-in, setup) the box
-  still asks the user to quote the reference.
+  asks the user to quote the reference. A refusal or a value to correct shows no reference.
 - **Help on this page** opens the article for the current page. Each route names its
   article in its `handle` (`frontend/src/app/appRoutes.tsx`), so there is one route table;
   `frontend/src/features/help/helpArticles.ts` maps each article to a help page and,

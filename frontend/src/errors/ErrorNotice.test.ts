@@ -6,6 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import ErrorNotice from "./ErrorNotice";
+import { IssueReportContext, type OpenIssueReport } from "./issueReportContext";
+import type { UiError } from "./uiError";
 
 const CONNECTOR_ID = "01a18ef4-0000-7000-8000-0000000000c1";
 
@@ -84,11 +86,50 @@ it("says a request got no answer in time, in German and English, without claimin
   expect(`${german} ${english}`).not.toMatch(/läuft|runs|running/);
 });
 
-it("says another project's library where the projects list is not at hand, with the request's reference", async () => {
+it("says another project's library where no projects list is at hand, without the request's reference", async () => {
   const shown = await show("de", notice());
   expect(shown).toContain("Gehört zur Bibliothek eines anderen Projekts");
-  expect(shown).toContain("fictional-request");
+  // Spec: PRV-182, P-F: a refusal says what to do; an ID a person cannot use stays off the screen.
+  expect(shown).not.toContain("fictional-request");
 });
+
+/** The notice in the working app, where "Report a problem" is at hand (F13). */
+const inWorkingApp = (error: UiError, openReport: OpenIssueReport) =>
+  createElement(IssueReportContext.Provider, { value: openReport }, createElement(ErrorNotice, { error }));
+const pairingCode: ProblemDetails = {
+  ...REFUSAL,
+  requestId: "fictional-request",
+  details: { resource_kind: "device_authorization" },
+};
+
+// Spec: PRV-182 (A-B26): a mistyped pairing code is the person's to correct, not a defect of DMW to report.
+it("offers no report and no reference for a mistyped pairing code, in the working app too", async () => {
+  const shown = await show("en", inWorkingApp({ kind: "problem", problem: pairingCode }, vi.fn()));
+  expect(shown).toContain("No pairing has this code.");
+  expect(shown).not.toContain("Report this problem");
+  expect(shown).not.toContain("fictional-request");
+});
+
+// Spec: PRV-182, F13: a fault of DMW's own is offered for a report, with its reference where the server gave one.
+it("offers a server error for a report with its reference, and a crash without one", async () => {
+  const openReport = vi.fn<OpenIssueReport>();
+  const serverError = { ...REFUSAL, code: "internal_error", status: 500, details: {} };
+  const shown = await show("en", inWorkingApp({ kind: "problem", problem: serverError }, openReport));
+  expect(shown).toContain("Reference fictional-request");
+  reportButton().click();
+  expect(openReport).toHaveBeenLastCalledWith({ reference: "fictional-request" });
+
+  const crashed = await show("en", inWorkingApp({ kind: "unexpected", cause: new Error("fictional") }, openReport));
+  expect(crashed).not.toContain("Reference");
+  reportButton().click();
+  expect(openReport).toHaveBeenLastCalledWith({});
+});
+
+function reportButton(): HTMLButtonElement {
+  const button = [...container.querySelectorAll("button")].find((each) => each.textContent === "Report this problem");
+  if (button === undefined) throw new Error("no Report this problem button");
+  return button;
+}
 
 // Spec: PK2-T1 taste round (P3): the server's technical explanation folds under its own label, never a second bare "Details" beside the step's.
 it("folds the server's explanation under its own label", async () => {

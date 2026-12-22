@@ -2,7 +2,7 @@ import type { ApiSchema } from "../api/apiSchema";
 import { RETRY_HELPS_CODES } from "../api/generated/problemCodes";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import { causeOf } from "./problemCauses";
-import type { SignInRefusal, UiError } from "./uiError";
+import { isFaultOfDmw, type SignInRefusal, type UiError } from "./uiError";
 
 /**
  * Problem codes of the DMW server (`server/src/dmw/kernel/error_codes.py`, `ErrorCode`) that the
@@ -300,6 +300,8 @@ export interface UiErrorDescription {
   readonly retryable: boolean;
   /** The text words the problem's own reason (`REASONS_WITH_OWN_TEXT`): it says more than the server's sentence. */
   readonly ownReason: boolean;
+  /** A fault of DMW's own (`isFaultOfDmw`, PRV-182): the notice offers to report it, with its reference. */
+  readonly reportable: boolean;
   /** Quote this when reporting the problem; it is in every server log line. */
   readonly requestId: string | null;
   /** The server's own explanation, in English, where it helps the user fix the input. */
@@ -316,6 +318,10 @@ export interface UiErrorDescription {
 
 /** What the user is told about an error, as i18n keys. */
 export function describeUiError(error: UiError): UiErrorDescription {
+  return { ...describeByKind(error), reportable: isFaultOfDmw(error) };
+}
+
+function describeByKind(error: UiError): Omit<UiErrorDescription, "reportable"> {
   switch (error.kind) {
     case "problem": {
       const { code, requestId, status, detail, details } = error.problem;
@@ -395,7 +401,7 @@ function simpleDescription(
   key: Exclude<UiError["kind"], "problem" | "signInRefused"> | `signInRefused.${SignInRefusal["reason"]}`,
   tone: UiErrorDescription["tone"],
   retryable: boolean,
-): UiErrorDescription {
+): Omit<UiErrorDescription, "reportable"> {
   return {
     titleKey: `errors.${key}.title`,
     messageKey: `errors.${key}.message`,

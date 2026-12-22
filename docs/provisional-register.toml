@@ -242,6 +242,13 @@ decision = "A failed recording of a Run output as knowledge data is recorded aga
 source = "The orchestrator, 22 Dec, package release-export (UI/UX row C-B23; knowledge-data.md K-2; O5)"
 exit = "He or the orchestrator accepts it; undo: remove the route and the button"
 
+id = "PRV-182"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "An error notice offers \"Report this problem\" and shows the request's reference only for a fault of DMW's own: an exception in the web app, an answer it cannot read, or a server error (status 500 or more). It is one rule (`isFaultOfDmw`, frontend/src/errors/uiError.ts) that the log and the description both read; a refusal or a value a person corrects shows neither."
+source = "The orchestrator's answer of 22 Dec to package P18's design note (A-B26; IM-RULES P-F; web-app.md's report line; F13)"
+exit = "He or the orchestrator accepts it from P18's walk pictures; undo: the notice shows the reference for every answer with a request id again"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

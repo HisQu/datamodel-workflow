@@ -3302,11 +3302,6 @@ count = 1
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
 
 [[files]]
-path = "frontend/src/ui/forms/ToggleSwitch.tsx"
-count = 1
-reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."
-
-[[files]]
 path = "frontend/src/ui/icons/ForkIcon.tsx"
 count = 1
 reason = "Strings, comments or template literals Prettier can't wrap: break the comment, or split the string or give it a name, when the file is next changed."

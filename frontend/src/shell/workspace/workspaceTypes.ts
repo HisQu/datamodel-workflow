@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Path, RouteObject } from "react-router";
 import type { ClosedTab } from "./recentlyClosed";
 
@@ -41,6 +42,8 @@ export interface WorkspaceSnapshot {
 export interface TabRoutes {
   readonly inProject: readonly RouteObject[];
   readonly outside: readonly RouteObject[];
+  /** What a tab shows when its frame, around its pages, fails to render; the pages' own routes name theirs. */
+  readonly frameError?: ReactNode;
 }
 
 /**

@@ -96,7 +96,7 @@ function windowPages(pages: RouteObject[]): RouteObject[] {
 /** The window's own pages, outside the workspace: signing in, setup, help. */
 export const WINDOW_ROUTES: RouteObject[] = [
   {
-    errorElement: <RouteErrorPage />,
+    errorElement: <RouteErrorPage place="window" />,
     children: [
       ...windowPages([
         { path: ROUTE_PATTERNS.landing, element: <AuthCubeShell /> },
@@ -295,11 +295,15 @@ function routesIn(where: "outside" | "project", routes: readonly RouteObject[]):
 export const TAB_ROUTES: TabRoutes = {
   inProject: [
     {
-      errorElement: <RouteErrorPage />,
+      errorElement: <RouteErrorPage place="tab" />,
       children: [...routesIn("project", TAB_PAGES), { path: "*", element: <NotInThisProject /> }],
     },
   ],
   outside: [
-    { errorElement: <RouteErrorPage />, children: [...routesIn("outside", TAB_PAGES), { path: "*", element: null }] },
+    {
+      errorElement: <RouteErrorPage place="tab" />,
+      children: [...routesIn("outside", TAB_PAGES), { path: "*", element: null }],
+    },
   ],
+  frameError: <RouteErrorPage place="tab" />,
 };

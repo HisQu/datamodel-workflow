@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Decision } from "../../api/access/decisions";
+import LockedButton from "../buttons/LockedButton";
+import UnavailableButton from "../buttons/UnavailableButton";
 import { requirementOf } from "../feedback/requirement";
 import AnchoredTooltip from "../overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../overlays/useAnchoredTooltip";
@@ -10,11 +12,11 @@ import { switcherOptionClassName, type SwitcherSize } from "../styles/switcherSt
 export interface SegmentOption<K extends string> {
   readonly key: K;
   readonly label: ReactNode;
-  /** A longer explanation, shown on hover or focus in the shared tooltip (IM-RULES). */
+  /** A longer explanation, shown on hover or focus in the shared tooltip (IM-RULES); for a disabled option, why. */
   readonly title?: string;
   readonly disabled?: boolean;
   /** The served decision choosing it needs (SOT-02, accounts.md GS-8): refused about where things are, it isn't
-   * shown; otherwise it is disabled, and its hover says why instead of `title`. */
+   * shown; otherwise it is unavailable and says why instead of `title`, as AppButton's `requires` does. */
   readonly requires?: Decision;
 }
 
@@ -54,35 +56,65 @@ export default function SegmentedControl<K extends string>({
   const shown = options.flatMap((option) => {
     const requirement = option.requires === undefined ? null : requirementOf(t, option.requires);
     if (requirement !== null && !requirement.shown) return [];
-    const reason = requirement?.reason ?? null;
-    // An option one may choose explains itself on hover or focus; a refused one keeps its reason as before.
-    return [{ option, reason, hint: reason === null ? (option.title ?? null) : null }];
+    const blocked = requirement?.blocked ?? null;
+    // A refused option says its refusal; a disabled one its title, if it has one (P-B): on hover and focus, as every
+    // unavailable control does (`UnavailableButton`). One that a permission would open asks for it (`LockedButton`).
+    const reason = requirement?.reason ?? (option.disabled === true ? (option.title ?? null) : null);
+    return [{ option, blocked, reason, hint: reason === null ? (option.title ?? null) : null }];
   });
   const shownHint = shown.find(({ option }) => option.key === tooltip.shown?.content)?.hint ?? null;
   return (
     <div className={classNames("flex flex-wrap gap-1", className)} role="group" aria-label={label}>
-      {shown.map(({ option, reason, hint }) => (
-        <button
-          key={option.key}
-          type="button"
-          aria-pressed={option.key === selected}
-          title={reason ?? undefined}
-          {...(hint === null
-            ? {}
-            : {
-                "aria-describedby": `${hintId}-${option.key}`,
-                ...tooltip.hoverProps(option.key),
-                ...tooltip.focusProps(option.key),
-              })}
-          disabled={reason !== null || option.disabled}
-          className={classNames(switcherOptionClassName(size, option.key === selected), fill && "flex-1")}
-          onClick={() => {
-            onSelect(option.key);
-          }}
-        >
-          {option.label}
-        </button>
-      ))}
+      {shown.map(({ option, blocked, reason, hint }) => {
+        const look = classNames(switcherOptionClassName(size, option.key === selected), fill && "flex-1");
+        const pressed = option.key === selected;
+        if (blocked !== null)
+          return (
+            <LockedButton
+              key={option.key}
+              decision={blocked}
+              reason={reason ?? ""}
+              aria-pressed={pressed}
+              // The lock beside the label, as on a button, so the segment keeps its control's height.
+              className={classNames(look, "inline-flex items-center gap-1")}
+            >
+              {option.label}
+            </LockedButton>
+          );
+        if (reason !== null)
+          return (
+            <UnavailableButton
+              key={option.key}
+              reason={reason}
+              reasonClearOf={hintsClearOf}
+              aria-pressed={pressed}
+              className={look}
+            >
+              {option.label}
+            </UnavailableButton>
+          );
+        return (
+          <button
+            key={option.key}
+            type="button"
+            aria-pressed={pressed}
+            {...(hint === null
+              ? {}
+              : {
+                  "aria-describedby": `${hintId}-${option.key}`,
+                  ...tooltip.hoverProps(option.key),
+                  ...tooltip.focusProps(option.key),
+                })}
+            disabled={option.disabled}
+            className={look}
+            onClick={() => {
+              onSelect(option.key);
+            }}
+          >
+            {option.label}
+          </button>
+        );
+      })}
       {/* Each hint as its option's description, outside the button so it doesn't join the option's name. */}
       {shown.map(({ option, hint }) =>
         hint === null ? null : (

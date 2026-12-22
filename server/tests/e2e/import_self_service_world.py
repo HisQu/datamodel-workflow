@@ -66,6 +66,8 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     pages = {
         "import": f"/p/{quote(project, safe='@')}/documents/import",
         "documents": f"/p/{quote(project, safe='@')}/documents",
+        # A page that loads part of itself on demand (the Workflow editor's graph), for P18's walk.
+        "new-workflow": f"/p/{quote(project, safe='@')}/workflows/new/workflow",
         # What the form reads to tell DMW's import Workflow: its `from_basis` and `runs_in_project`.
         "workflows-api": f"/api/projects/{quote(project, safe='@')}/content/workflows?query=Ingest",
     }
