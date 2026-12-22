@@ -3,13 +3,17 @@ import { decisionOn, unlisted, type AccessRefusal, type Decision } from "../api/
 import type { PermittedAction } from "../api/permittedActions";
 import type { ProjectOverview, ProjectSummary } from "../api/projectsApi";
 import type { LoadState } from "../shared/loading/useLoad";
+import type { ProjectAnswer } from "./projectBelief";
 
-/** The projects the person can see, loaded once for the window (`ProjectProvider`). */
+/** The projects the person can see, and the window's one verdict on each (`ProjectProvider`). */
 export interface ProjectListValue {
-  /** Without a project the server has refused since (`projectRefused`): no chip, title or chooser names it. */
+  /**
+   * The projects believed open, derived from the window's belief, never a list's raw answer: without one refused
+   * since, with one opened since by a newer overview (`projectBelief`). No chip, title or chooser names any other.
+   */
   readonly projects: LoadState<readonly ProjectSummary[]>;
-  /** The server refused `projectId` to the person (gone, or no longer theirs): the window's one verdict on it. */
-  readonly projectRefused: (projectId: string) => void;
+  /** The newest answer about `projectId` (open, or refused), or `null` while the window has none. */
+  readonly believed: (projectId: string) => ProjectAnswer | null;
   /** `projectId`'s overview at decisions revision `revision`, one read for every scope of it in the window. */
   readonly readOverview: (projectId: string, revision: number, signal: AbortSignal) => Promise<ProjectOverview>;
   /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
@@ -37,11 +41,11 @@ export function useProjectList(): ProjectListValue {
  * tab's. `ProjectScopeProvider` gives it; nothing here chooses a project.
  */
 export interface ProjectContextValue {
-  /** The projects the user can see. */
+  /** The projects the user can see: the window's, believed open. */
   readonly projects: LoadState<readonly ProjectSummary[]>;
   /** `null` outside every project (the profile, the projects list). */
   readonly selectedProjectId: string | null;
-  /** The project and what the user may do in it; `null` outside every project. */
+  /** The project and what the user may do in it, while the window believes it open; `null` outside every project. */
   readonly selectedProject: LoadState<ProjectOverview> | null;
   /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
   readonly mayChoose: (project: ProjectSummary) => boolean;

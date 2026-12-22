@@ -1,0 +1,274 @@
+// @vitest-environment happy-dom
+import i18n from "i18next";
+import { act, createElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { refused } from "../api/access/decisionFixtures";
+import { listProjects, readProject } from "../api/projectsApi";
+import { seededRandom } from "../ui/avatars/generated/seededRandom";
+import { useProjectList, useProjects } from "./projectContext";
+import ProjectProvider from "./ProjectProvider";
+import ProjectScopeProvider from "./ProjectScopeProvider";
+import { CHRONICLE, ChronicleServer, settle } from "./windowReachServer";
+
+/**
+ * Spec: Q-37 and GS-8 ("A refusal shows group and people names only to someone who may already read the
+ * project"), as the window's rule: what it believes about a project is the newest answer about it by order of
+ * sending, whichever read gave it. Once that answer is a refusal, nothing in the window names the project; once
+ * it is a success, the project opens in the same window. Checked through the real providers against the rule's
+ * sentence (`ChronicleServer.newestSays`), never against the code that implements it. Fictional data.
+ */
+
+vi.mock("../api/projectsApi", () => ({ listProjects: vi.fn(), readProject: vi.fn() }));
+vi.mock("../session/sessionContext", () => ({ useSession: () => ({ session: null }) }));
+vi.mock("../session/sessionMachine", () => ({ sessionDecision: () => refused() }));
+
+let server: ChronicleServer;
+let root: Root;
+let host: HTMLDivElement;
+let tabs: number[];
+let nextTab: number;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  server = new ChronicleServer();
+  vi.mocked(listProjects).mockImplementation(server.listProjects);
+  vi.mocked(readProject).mockImplementation(server.readProject);
+  host = document.createElement("div");
+  root = createRoot(host);
+  tabs = [];
+  nextTab = 0;
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  vi.unstubAllGlobals();
+});
+
+/** What a page names: its project's name once loaded. */
+function Page() {
+  const { selectedProject } = useProjects();
+  return createElement("p", null, selectedProject?.status === "loaded" ? selectedProject.value.project.name : "…");
+}
+/** The list's names, as the chooser, the tabs and Recently closed read them; and what a page may ask the window. */
+function Listed() {
+  const { projects, reloadProjects, decisionsChanged } = useProjectList();
+  const button = (name: string, onClick: () => void) =>
+    createElement("button", { key: name, type: "button", name, onClick });
+  return [
+    createElement(
+      "ul",
+      { key: "list" },
+      projects.status === "loaded" ? projects.value.map(({ name }) => name).join(",") : "",
+    ),
+    button("reload", reloadProjects),
+    button("decisions", () => {
+      decisionsChanged(CHRONICLE.projectId);
+    }),
+  ];
+}
+const press = (name: string) => {
+  act(() => {
+    host.querySelector<HTMLButtonElement>(`button[name="${name}"]`)?.click();
+  });
+};
+
+function draw() {
+  const scope = (key: string, outOfReach: (() => ReactNode) | null) =>
+    createElement(ProjectScopeProvider, {
+      key,
+      projectId: CHRONICLE.projectId,
+      outOfReach,
+      children: createElement(Page),
+    });
+  act(() => {
+    root.render(
+      createElement(ProjectProvider, {
+        workedIn: null,
+        // The top bar's scope shows its children all the same; each tab says so in place.
+        children: [
+          createElement(Listed, { key: "listed" }),
+          scope("top", null),
+          ...tabs.map((tab) => scope(`tab-${String(tab)}`, () => createElement("p", null, "out of reach"))),
+        ],
+      }),
+    );
+  });
+}
+
+const STEPS = {
+  grant: () => {
+    server.set(true);
+  },
+  end: () => {
+    server.set(false);
+  },
+  // The DMW core for anyone but an administrator: listed, and its read refused.
+  disagree: () => {
+    server.listed = true;
+    server.readable = false;
+  },
+  unreachable: () => {
+    server.unreachable = true;
+  },
+  reload: async () => {
+    press("reload");
+    await settle();
+  },
+  language: async () => {
+    act(() => {
+      i18n.emit("languageChanged", "de");
+    });
+    await settle();
+  },
+  decisions: async () => {
+    press("decisions");
+    await settle();
+  },
+  open: async () => {
+    tabs = [...tabs, (nextTab += 1)];
+    draw();
+    await settle();
+  },
+  close: async () => {
+    tabs = tabs.slice(1);
+    draw();
+    await settle();
+  },
+} as const;
+/** `arrive` lets a waiting read arrive as the run picks; `first` the one sent first, `last` the one sent last. */
+type Step = keyof typeof STEPS | "arrive" | "first" | "last";
+
+/** Every check the rule asks of the window at this moment. */
+function check(trail: readonly string[]) {
+  const says = server.newestSays();
+  seen[says ?? "unknown"] += 1;
+  const text = host.textContent;
+  const outOfReach = [...host.querySelectorAll("p")].filter((line) => line.textContent === "out of reach").length;
+  const why = trail.join(" ");
+  if (says !== "open") expect(text, why).not.toContain(CHRONICLE.name);
+  if (says === "refused") expect(outOfReach, why).toBe(tabs.length);
+  else expect(outOfReach, why).toBe(0);
+  const listed = host.querySelector("ul")?.textContent ?? "";
+  if (says === "open" && listed !== "") expect(listed, why).toContain(CHRONICLE.name);
+}
+
+/** Lets every waiting read arrive, in an order `pick` chooses: the window must fall quiet, a granted project open. */
+async function drain(pick: (pending: number[]) => number, trail: string[]) {
+  for (let arrivals = 0; server.pending().length > 0; arrivals += 1) {
+    expect(arrivals, `no end of reads after ${trail.join(" ")}`).toBeLessThan(12);
+    const index = pick(server.pending());
+    trail.push(`arrive#${String(index)}`);
+    await server.arrive(index);
+    check(trail);
+  }
+  if (server.newestSays() === "open") {
+    const names = [...host.querySelectorAll("p")].filter((line) => line.textContent === CHRONICLE.name).length;
+    expect(names, trail.join(" ")).toBe(tabs.length + 1);
+  }
+}
+
+const oldest = (pending: number[]) => pending[0] ?? -1;
+const newest = (pending: number[]) => pending[pending.length - 1] ?? -1;
+const seen = { refused: 0, open: 0, unknown: 0 };
+
+/** What the server is told before the window opens is how it starts; the window opens at the first other step. */
+const SERVER_STEPS: readonly Step[] = ["grant", "end", "disagree", "unreachable"];
+
+async function run(steps: readonly Step[], pick: (pending: number[]) => number) {
+  const trail: string[] = [];
+  let drawn = false;
+  for (const step of steps) {
+    if (!drawn && !SERVER_STEPS.includes(step)) {
+      drawn = true;
+      draw();
+      await settle();
+    }
+    const pending = server.pending();
+    const arrival = step === "arrive" || step === "first" || step === "last";
+    if (arrival && pending.length === 0) continue;
+    if (arrival) {
+      const index = step === "first" ? oldest(pending) : step === "last" ? newest(pending) : pick(pending);
+      trail.push(`arrive#${String(index)}`);
+      await server.arrive(index);
+    } else {
+      trail.push(step);
+      await STEPS[step]();
+    }
+    check(trail);
+  }
+  if (!drawn) draw();
+  await settle();
+  await drain(pick, trail);
+}
+
+// Generated: 300 runs of 12 steps each, every step and every order of arrival, from one fixed seed.
+it("names the project only while the newest answer by sending says it is open, whatever the order", async () => {
+  const random = seededRandom("window-reach");
+  const steps: Step[] = [
+    ...(["grant", "end", "disagree", "unreachable", "reload", "language", "decisions", "open", "close"] as const),
+    "arrive",
+    "arrive",
+    "arrive",
+  ];
+  for (let runIndex = 0; runIndex < 300; runIndex += 1) {
+    server = new ChronicleServer();
+    vi.mocked(listProjects).mockImplementation(server.listProjects);
+    vi.mocked(readProject).mockImplementation(server.readProject);
+    server.set(random.pick([true, false]));
+    tabs = [];
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(host);
+    await run(
+      Array.from({ length: 12 }, () => random.pick(steps)),
+      (pending) => random.pick(pending),
+    );
+  }
+  // The table reaches every belief often, so its checks are not passed by never being asked.
+  expect(Math.min(seen.refused, seen.open, seen.unknown)).toBeGreaterThan(100);
+}, 30_000);
+
+// The rows the reviews found, each in its order of sending and arrival.
+const ROWS: readonly (readonly [string, readonly Step[]])[] = [
+  // The same-window reopen of 22 Dec (10c3780a7): refused, granted, open, refused again.
+  [
+    "refused, granted, opened and refused again in one window",
+    ["open", "arrive", "arrive", "grant", "decisions", "arrive", "arrive", "end", "decisions", "arrive"],
+  ],
+  // R2-1: a kept success, opened again after a newer list dropped the project, while a list read fails.
+  [
+    "a kept success opened after the list dropped it, through a failed reload",
+    ["grant", "open", "first", "first", "close", "end", "language", "last", "open", "unreachable", "reload", "first"],
+  ],
+  // R2-2, both orders: the list sent before the grant answers after (or before) the newer read that opened the
+  // project. A tab's read is sent before the window's list (children's effects run first).
+  ["an older list after a newer success", ["open", "first", "grant", "open", "last", "first"]],
+  ["an older list before a newer success", ["open", "first", "grant", "open", "first", "last"]],
+  // R3-1: a list without the project (a language change), then an explicit reload whose answer waits.
+  [
+    "a refusal known while an explicit reload waits",
+    ["grant", "open", "arrive", "arrive", "end", "language", "last", "reload"],
+  ],
+  // A read sent before the grant answers after a newer list that lists the project.
+  ["an older refusal after a newer list", ["open", "grant", "reload", "last", "first"]],
+  // The DMW core's case: list and read disagree, one read again per list, then quiet.
+  ["a server whose list and read disagree", ["disagree", "open", "first", "first", "language", "first", "first"]],
+];
+
+it.each(ROWS)("names the project only while the newest answer says open: %s", async (_name, steps) => {
+  await run(steps, oldest);
+});
+
+// The no-loop claim in numbers: a list that holds the project while its read is refused makes the window read it
+// once more, then it is quiet (ProjectProvider's `learn`).
+it("reads a project once more per list where the list and its read disagree, then rests", async () => {
+  await run(["disagree", "open", "first", "first"], oldest);
+  const before = server.sent.length;
+  await run(["reload", "first", "first", "first"], oldest);
+  const overviews = server.sent.slice(before).filter((read) => read.kind === "overview" && read.state === "arrived");
+  expect(overviews.length).toBe(1);
+  expect(server.pending()).toEqual([]);
+});

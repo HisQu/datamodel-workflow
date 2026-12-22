@@ -1,22 +1,49 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
 import { useSession } from "../session/sessionContext";
 import { isAllowed } from "../api/access/decisions";
+import { toUiError } from "../errors/uiError";
 import { sessionDecision } from "../session/sessionMachine";
 import { SharedReads } from "../shared/loading/sharedReads";
 import { useLoad, type LoadState } from "../shared/loading/useLoad";
 import { readLastProject, rememberLastProject } from "./lastProject";
 import { ProjectListContext, type ProjectListValue } from "./projectContext";
+import {
+  believed,
+  flipped,
+  isProjectRefusal,
+  NOTHING_KNOWN,
+  shownProjects,
+  withList,
+  withOverview,
+  type ProjectAnswer,
+  type WindowBelief,
+} from "./projectBelief";
 
 /** Overviews kept for the window: the open tabs' projects and a few before. */
 const OVERVIEWS = 16;
 
 /**
- * Loads the projects the user can see, once for the window, and keeps the project last worked
- * in: the active tab's, `workedIn` (Q-37). Only administrators can open the DMW core (F62),
- * and it is never kept: it is read-only, so no new tab starts there (IM-PROJECTS, 24 Nov). Each page's own project comes from its tab
- * (`ProjectScopeProvider`); every scope of one project shares its overview's read, and a
- * project the server refused leaves the list for all of them.
+ * The window's one verdict on each project (Q-37; GS-8): what the newest answer about it says, whichever read gave
+ * it, by order of sending (`projectBelief`). It loads the projects the user can see, reads each project's overview
+ * once for every scope of it, and keeps the project last worked in: the active tab's, `workedIn`. Only
+ * administrators can open the DMW core (F62), and it is never kept: it is read-only, so no new tab starts there
+ * (IM-PROJECTS, 24 Nov).
+ *
+ * The reads that wait, and what happens to an answer when the window has moved on:
+ * - The list (on mount, a language change, `reloadProjects`): counts for each project it is newer about; a failed
+ *   or aborted list says nothing, and a reload forgets nothing.
+ * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: counts if it is
+ *   the newest about its project; a shared or kept answer keeps the number of the read that fetched it.
+ * - The belief turned between open and refused: every scope of the project reads it again (a revision bump).
+ * - An overview's answer that came too late to count, of the other kind than the belief: its scopes still hold it,
+ *   so they read again too; meanwhile a scope's own refusal shows as loading while the belief says open.
+ * - The belief turned to refused by an overview's refusal: nothing is read again; its scopes hold that refusal, and
+ *   the belief carries it to the others.
+ * None of them loops: each read again is sent after the answer that caused it, so its answer is newer and agrees
+ * with the belief it makes; it can come too late again only if a read sent after it answered first, and those come
+ * from the person (a list, a tab opened, a language). A server whose list and overview disagree (the DMW core for
+ * anyone but an administrator) costs one overview read per list read, then is quiet.
  */
 export default function ProjectProvider({
   workedIn,
@@ -27,35 +54,79 @@ export default function ProjectProvider({
   onKept?: (projectId: string) => void;
   children: ReactNode;
 }) {
-  const { state: listed, reload } = useLoad(listProjects);
   const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
   const mayChoose = useCallback(
     (project: ProjectSummary) => !project.installationOwned || administrator,
     [administrator],
   );
   const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
-  const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [overviews] = useState(() => new SharedReads<ProjectOverview>(OVERVIEWS));
+  // Reads are numbered as they are sent; the belief is kept in a ref too, so each answer is weighed against the last.
+  const sent = useRef(0);
+  const beliefNow = useRef<WindowBelief>(NOTHING_KNOWN);
+  const [belief, setBelief] = useState<WindowBelief>(NOTHING_KNOWN);
 
-  const projects = useMemo<LoadState<readonly ProjectSummary[]>>(
-    () =>
-      listed.status !== "loaded" || refused.size === 0
-        ? listed
-        : { status: "loaded", value: listed.value.filter(({ projectId }) => !refused.has(projectId)) },
-    [listed, refused],
-  );
-  const projectRefused = useCallback((projectId: string) => {
-    setRefused((current) => (current.has(projectId) ? current : new Set(current).add(projectId)));
+  const learn = useCallback((change: (current: WindowBelief) => WindowBelief, told: OverviewAnswer | null) => {
+    const before = beliefNow.current;
+    const after = change(before);
+    beliefNow.current = after;
+    if (after !== before) setBelief(after);
+    // A scope may now hold an answer of the other kind than the belief: the belief turned, or an overview's answer
+    // came too late to count. Its project is read again by every scope of it, unless the belief already carries the
+    // server's refusal, which every scope can show as it is (the reads that wait, above).
+    const turned = new Set(flipped(before, after));
+    if (told !== null && believed(after, told.projectId)?.kind !== told.answer.kind) turned.add(told.projectId);
+    const reread = [...turned].filter((projectId) => {
+      const now = believed(after, projectId);
+      return !(now?.kind === "refused" && now.error !== null);
+    });
+    if (reread.length === 0) return;
+    setRevisions((current) => {
+      const next = new Map(current);
+      for (const projectId of reread) next.set(projectId, (current.get(projectId) ?? 0) + 1);
+      return next;
+    });
   }, []);
-  // The server's list is the verdict again once read again.
-  const reloadProjects = useCallback(() => {
-    setRefused(new Set());
-    reload();
-  }, [reload]);
+
+  const loadList = useCallback(
+    async (signal: AbortSignal) => {
+      const sentAt = (sent.current += 1);
+      const projects = await listProjects(signal);
+      learn((current) => withList(current, { sentAt, projects }), null);
+      return projects;
+    },
+    [learn],
+  );
+  const { state: listed, reload: reloadProjects } = useLoad(loadList);
+
   const readOverview = useCallback(
     (projectId: string, revision: number, signal: AbortSignal) =>
-      overviews.read(`${projectId}#${String(revision)}`, (read) => readProject(projectId, read), signal),
-    [overviews],
+      overviews.read(
+        `${projectId}#${String(revision)}`,
+        async (read) => {
+          const sentAt = (sent.current += 1);
+          const told = (answer: ProjectAnswer) => {
+            learn((current) => withOverview(current, projectId, answer), { projectId, answer });
+          };
+          try {
+            const overview = await readProject(projectId, read);
+            told({ sentAt, kind: "open", summary: overview.project });
+            return overview;
+          } catch (caught) {
+            const error = toUiError(caught);
+            if (isProjectRefusal(error)) told({ sentAt, kind: "refused", error });
+            throw caught;
+          }
+        },
+        signal,
+      ),
+    [overviews, learn],
+  );
+
+  // The list readers get is derived from the belief, never the raw answer: without what was refused since.
+  const projects = useMemo<LoadState<readonly ProjectSummary[]>>(
+    () => (listed.status === "loaded" ? { status: "loaded", value: shownProjects(belief) ?? [] } : listed),
+    [listed, belief],
   );
 
   // The saved default counts only once the list confirms it (IM-PROJECTS, 24 Nov): one naming DMW's own
@@ -74,16 +145,31 @@ export default function ProjectProvider({
     onKept?.(workedIn);
   }, [choosable, workedIn, onKept]);
 
+  const believedNow = useCallback((projectId: string) => believed(belief, projectId), [belief]);
   const decisionsRevision = useCallback((projectId: string) => revisions.get(projectId) ?? 0, [revisions]);
   const decisionsChanged = useCallback((projectId: string) => {
     setRevisions((current) => new Map(current).set(projectId, (current.get(projectId) ?? 0) + 1));
   }, []);
 
   const value = useMemo<ProjectListValue>(
-    () => ({ projects, projectRefused, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged }),
-    [projects, projectRefused, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged],
+    () => ({
+      projects,
+      believed: believedNow,
+      readOverview,
+      mayChoose,
+      reloadProjects,
+      decisionsRevision,
+      decisionsChanged,
+    }),
+    [projects, believedNow, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged],
   );
   return <ProjectListContext.Provider value={value}>{children}</ProjectListContext.Provider>;
+}
+
+/** An overview's answer about `projectId`. */
+interface OverviewAnswer {
+  readonly projectId: string;
+  readonly answer: ProjectAnswer;
 }
 
 /** A project work may open in without asking: listed, and not DMW's own, which is read-only. */
