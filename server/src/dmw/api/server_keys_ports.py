@@ -55,7 +55,7 @@ class AccountsServerHostAccounts:
         try:
             device = await self._accounts.connector_pairing.owned(principal, connector_id)
         except DmwError as error:
-            # Gone, not unreadable: any other error stops this sync, which tries again.
+            # Gone, not unreadable: on any other error the sync tries this person again.
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             return False

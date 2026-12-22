@@ -73,6 +73,7 @@ class ServerKeyHosts:
         "_off_reason",
         "_runner",
         "_settings",
+        "_syncing",
         "_threads",
         "_users",
         "_vault",
@@ -104,6 +105,7 @@ class ServerKeyHosts:
         self._active_keys: dict[str, ServerKey] = {}
         self._candidates: dict[str, GtaRoute] = {}
         self._hosts: dict[uuid.UUID, ServerHost] = {}
+        self._syncing = asyncio.Lock()
         self._vault, self._off_reason = vault.vault, vault.off_reason
         self.provider_spend = ProviderSpendReader(settings.provider_spend, now=now)
         """The providers' own spend, for the admin console: monitoring only (PR-10)."""
@@ -175,7 +177,12 @@ class ServerKeyHosts:
 
     async def sync_hosts(self) -> None:
         """A host online for everyone who may use the keys, paired the first time; the
-        others offline; every host reports the active keys again."""
+        others offline; every host reports the active keys again. The background loop and a
+        key's change both sync: one at a time, so two never pair a host for one person."""
+        async with self._syncing:
+            await self._sync_hosts()
+
+    async def _sync_hosts(self) -> None:
         if self._runner is None:
             return
         self._active_keys = {
@@ -206,8 +213,16 @@ class ServerKeyHosts:
     async def _still_paired(self, record: ServerHostRecord) -> ServerHostRecord | None:
         """`record` while its device is paired; else the host paired anew in its place."""
         user_id = UserId(record.user_id)
-        if await self._accounts.host_device_active(user_id, ConnectorId(record.connector_id)):
-            return record
+        try:
+            if await self._accounts.host_device_active(user_id, ConnectorId(record.connector_id)):
+                return record
+        except DmwError as error:
+            # Unreadable now: this person waits for the next sync, the others don't.
+            _logger.warning(
+                "A server host's device could not be read; trying again",
+                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+            )
+            return None
         _logger.info(
             "A server host's device was revoked; it is paired again",
             extra=log_fields(user=str(user_id), connector_id=str(record.connector_id)),
