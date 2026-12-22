@@ -151,7 +151,7 @@ it.each([
 });
 
 // Spec: PRV-179, L-2: a reset ends every session and unpairs every PC, and its page says so,
-// in the words the password change uses.
+// in the words the password change uses, for as long as the person needs to read it.
 const RESET_ENDED_EN = "You are signed out everywhere, and your PCs can no longer run steps";
 const RESET_ENDED_DE = "Sie sind überall abgemeldet, und Ihre PCs können keine Schritte";
 it.each([
@@ -163,7 +163,15 @@ it.each([
   await open("/reset?token=fictional-reset-token");
   type(`input[aria-label='${password}']`, "fictional-password-1234");
   type(`input[aria-label='${repeat}']`, "fictional-password-1234");
-  await submit(container.querySelector("form"));
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  try {
+    await submit(container.querySelector("form"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
   expect(container.textContent).toContain(ended);
 });
 

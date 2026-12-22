@@ -1,5 +1,5 @@
 import { CheckIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { confirmPasswordReset } from "../../api/accountsApi";
@@ -14,8 +14,6 @@ import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
 import EmailLinkRequest from "./EmailLinkRequest";
 
-const RETURN_TO_SIGN_IN_AFTER_MILLISECONDS = 3000;
-
 export default function ResetPasswordPage() {
   const { t } = useTranslation();
   const [query] = useSearchParams();
@@ -25,18 +23,6 @@ export default function ResetPasswordPage() {
   const [confirmation, setConfirmation] = useState("");
   const [mismatch, setMismatch] = useState(false);
   const { state, submit } = useSubmission();
-
-  useEffect(() => {
-    if (state.status !== "succeeded") {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void navigate(appPaths.login());
-    }, RETURN_TO_SIGN_IN_AFTER_MILLISECONDS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [state.status, navigate]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -48,6 +34,7 @@ export default function ResetPasswordPage() {
     submit(() => confirmPasswordReset(token, password));
   };
 
+  // The page stays until the person signs in: what the reset ended is read at their pace.
   if (state.status === "succeeded") {
     return (
       <AuthCardPage title={t("reset.title")}>
