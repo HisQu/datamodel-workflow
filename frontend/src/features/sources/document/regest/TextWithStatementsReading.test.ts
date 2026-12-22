@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import fs from "node:fs";
+import path from "node:path";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -130,6 +132,42 @@ const click = async (element: Element | null | undefined) => {
 const button = (container: HTMLElement, name: string) =>
   [...container.querySelectorAll("button")].find((each) => each.textContent === name);
 
+const CONTROLS = ".app-regest-controls";
+
+// Spec: #261 keeps the text in view while its cards are read; what a person types into is never under it. A part's
+// text passes the Run's message box on its way up the pane in a window of any height, so the order decides. The
+// levels others give what meets the bands: a mark (AnnotationTextEditor, `z-10`), a review's decision bar
+// (DecisionBar, `z-20`, before the text it holds as evidence) and the open phone sidebar (Sidebar, `z-30`).
+it("orders the pinned text, its controls and a Run's message box between the marks and the open sidebar", async () => {
+  const [MARK, DECISION_BAR, OPEN_SIDEBAR] = [10, 20, 30];
+  profile({ statements: { content: [`${MODEL}asserts`] } });
+  const style = document.createElement("style");
+  const css = "../../../../theme/base/pinned-reading.css";
+  style.textContent = fs.readFileSync(path.resolve(import.meta.dirname, css), "utf8");
+  const [container, box] = [document.createElement("div"), document.createElement("div")];
+  box.className = "app-run-message-box";
+  document.head.append(style);
+  document.body.append(container, box);
+  const root = createRoot(container);
+  const levelOf = (band: Element | null) => (band === null ? NaN : Number(getComputedStyle(band).zIndex));
+  try {
+    await shown(root, "project-o", [petition(1, 0, 3)]);
+    const text = levelOf(container.querySelector(".app-pinned-text"));
+    const controls = levelOf(container.querySelector(CONTROLS));
+    expect(text).toBeGreaterThan(MARK);
+    expect(text).toBeGreaterThanOrEqual(DECISION_BAR);
+    expect(controls).toBeGreaterThan(text);
+    expect(levelOf(box)).toBeGreaterThan(controls);
+    expect(levelOf(box)).toBeLessThan(OPEN_SIDEBAR);
+  } finally {
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
+    for (const each of [style, container, box]) each.remove();
+  }
+});
+
 it("pins the text by default, unpins and pins it again, and remembers the reader's choice", async () => {
   // Spec: IM-THREAD 2 Dec 14:15, "pinned by default and unpinnable so that you can always have the current context within
   // reach"; Q1 A (3 Dec): the text of the part whose cards you read stays at the top with the controls; 3 Dec 10:00, "You
@@ -141,10 +179,10 @@ it("pins the text by default, unpins and pins it again, and remembers the reader
   const pinnedParts = () => container.querySelectorAll(".app-pinned-text").length;
   try {
     await shown(root, "project-p", [petition(1, 0, 3), petition(2, 15, 18)]);
-    expect(container.querySelector(".app-regest-controls")).not.toBeNull();
+    expect(container.querySelector(CONTROLS)).not.toBeNull();
     expect(pinnedParts()).toBe(2);
     await click(button(container, "Unpin text"));
-    expect(container.querySelector(".app-regest-controls")).toBeNull();
+    expect(container.querySelector(CONTROLS)).toBeNull();
     expect(pinnedParts()).toBe(0);
     await act(async () => {
       root.unmount();
@@ -208,7 +246,7 @@ it("marks entities part by part, and the row's box ticks all parts, shows a mixe
     [...container.querySelectorAll("button[data-annotation-id^='evidence:entity:']")].map((bar) =>
       bar.getAttribute("aria-label"),
     );
-  const master = () => container.querySelector<HTMLInputElement>(".app-regest-controls input[type=checkbox]");
+  const master = () => container.querySelector<HTMLInputElement>(`${CONTROLS} input[type=checkbox]`);
   const partBoxes = () => [...container.querySelectorAll<HTMLInputElement>("section input[type=checkbox]")];
   try {
     await shown(root, "project-e", [

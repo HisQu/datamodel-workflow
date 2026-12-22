@@ -157,7 +157,7 @@ reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segm
 
 [[folders]]
 folder = "frontend/src/features/sources/document/regest"
-count = 119
+count = 117
 reason = "Web app, sources (WEB-2, SRD-2): the document view's host and its segment examples. Wave 3 of the consolidation plan renames it with the view."
 
 [[folders]]
