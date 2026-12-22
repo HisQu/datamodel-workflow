@@ -18,26 +18,23 @@ import re
 import ssl
 import subprocess
 import sys
-import tarfile
 import time
 import urllib.request
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from docker_command import COMMAND_SECONDS, run_docker
 from docker_labels import owned
-from gate_runner.common import tool
 from gate_runner.runs import labelled, remove_labelled
 from sandbox_runner import SandboxError
 from sandbox_runner.job_body import ignore_stops
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
     import deploy_installation
 
-REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 OWNER_LABEL: Final = "deploy-rehearse"
 FLEET_JOB_LABEL: Final = "fleet.job"
 CADDY_ROOT: Final = "/data/caddy/pki/authorities/local/root.crt"
@@ -210,22 +207,6 @@ class RehearsalStack:
             urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
         )
         return certificate
-
-
-def tree(commit: str, folder: Path) -> Path:
-    """`commit`'s files, as git archives them (the gate's snapshot does the same), from the job's
-    checkout, whose repository the fleet staged it into with the commits it carries
-    (gate_runner.checkout_commit)."""
-    folder.mkdir(parents=True)
-    git_archive = [tool("git"), "archive", "--format=tar", commit]
-    with subprocess.Popen(git_archive, cwd=REPOSITORY_ROOT, stdout=subprocess.PIPE) as archive:
-        assert archive.stdout is not None
-        with tarfile.open(fileobj=archive.stdout, mode="r|") as files:
-            files.extractall(folder, filter="data")
-    if archive.returncode != 0:
-        message = f"git archive {commit[:12]} failed ({archive.returncode})"
-        raise SandboxError(message)
-    return folder
 
 
 def overrides(compose: list[str], tree: Path, published: Mapping[str, list[str]]) -> Path:

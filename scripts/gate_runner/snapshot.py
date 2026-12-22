@@ -1,4 +1,3 @@
-# ruff: noqa: S101
 """Refresh snapshots and preserve installed dependencies."""
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Final
 
+from process_tree import ProcessTree
 from tracked_files import GATE_BASE_FILES, GATE_CHANGED_FILES
 
 from .common import GateError, run, snapshot_slot, tool
@@ -92,8 +92,37 @@ def preserved_folders(root: Path) -> list[Path]:
     return [relative for relative in found if (root / relative).is_dir()]
 
 
-def refresh_snapshot(snapshot: Path, kept: Path, archive: subprocess.Popen[bytes]) -> None:
-    """Replace the snapshot's files with the archive's, moving installed packages out and back."""
+# `git archive` of a DMW commit (108 MB) took 1.2 s here on 22 Dec 2026; past this, git is stuck.
+ARCHIVE_SECONDS: Final = 300
+
+
+def commit_files(repository: Path, commit: str, folder: Path) -> Path:
+    """`commit`'s files, as git archives them, in the new `folder`. Git writes the whole archive
+    to a file beside it before any of it is read: through a pipe, git waited for a reader that
+    had stopped at the tar's end mark, and the gate for git (22 Dec 2026)."""
+    folder.mkdir(parents=True)
+    packed = folder.with_name(f"{folder.name}.tar")
+    argv = [tool("git"), "archive", "--format=tar", commit]
+    try:
+        with packed.open("wb") as output:
+            git = ProcessTree(argv, repository, stdout=output, stderr=subprocess.PIPE)
+            _, errors = git.communicate(ARCHIVE_SECONDS)
+        if code := git.process.returncode:
+            told = errors.decode(errors="replace").strip()
+            message = f"git archive {commit[:12]} failed (exit {code}): {told}"
+            raise GateError(message)
+        with tarfile.open(packed, "r:") as files:
+            files.extractall(folder, filter="data")
+    except subprocess.TimeoutExpired as error:
+        message = f"git archive {commit[:12]} did not end within {ARCHIVE_SECONDS} s"
+        raise GateError(message) from error
+    finally:
+        packed.unlink(missing_ok=True)
+    return folder
+
+
+def refresh_snapshot(snapshot: Path, kept: Path, repository: Path, commit: str) -> None:
+    """Replace the snapshot's files with the commit's, moving installed packages out and back."""
     for relative in preserved_folders(snapshot):
         target = kept / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -101,13 +130,7 @@ def refresh_snapshot(snapshot: Path, kept: Path, archive: subprocess.Popen[bytes
             remove_tree(target)
         shutil.move(snapshot / relative, target)
     remove_tree(snapshot)
-    snapshot.mkdir(parents=True)
-    assert archive.stdout is not None
-    with tarfile.open(fileobj=archive.stdout, mode="r|") as tar:
-        tar.extractall(snapshot, filter="data")
-    if archive.wait() != 0:
-        message = "git archive HEAD failed."
-        raise GateError(message)
+    commit_files(repository, commit, snapshot)
     for relative in preserved_folders(kept):
         target = snapshot / relative
         target.parent.mkdir(parents=True, exist_ok=True)

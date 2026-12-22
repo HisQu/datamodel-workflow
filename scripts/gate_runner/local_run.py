@@ -426,14 +426,10 @@ def prepare_snapshot(snapshot: Path, commit: str, base: str | None = None) -> No
     and, given its merge `base` with the integration branch, what changed since (record_history):
     each names its commit, so a HEAD that moves meanwhile can't put another tree under its name
     (C3-06). Without a base, a check that compares with the integration branch fails here."""
-    git = tool("git")
-    with subprocess.Popen(
-        [git, "archive", "--format=tar", commit], cwd=ROOT, stdout=subprocess.PIPE
-    ) as archive:
-        refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), archive)
+    refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), ROOT, commit)
     (snapshot / ".gate-head").write_text(commit, encoding="utf-8")
     # The snapshot is no git work tree: checks that list tracked files read this list instead.
-    listing = [git, "ls-tree", "-r", "-z", "--name-only", commit]
+    listing = [tool("git"), "ls-tree", "-r", "-z", "--name-only", commit]
     tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout
     (snapshot / TRACKED_FILES).write_bytes(tracked)
     if base is not None:
