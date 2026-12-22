@@ -28,13 +28,65 @@
     },
     {
       "actions": [
-        {"goto": "@chronicle"},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": ".flexlayout__tab_button--selected .flexlayout__tab_button_trailing"
+        },
+        {"click": "Neuer Tab", "exact": true, "role": "button"},
+        {"until": "Kürzlich geschlossen", "within": 10000},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "section:has(h2:text-is('Kürzlich geschlossen')) button"
+        },
         {"exact": true, "until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
         {"gone": true, "until": "Dieses Projekt können Sie nicht öffnen", "within": 1000},
         {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 1000},
         {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 1000}
       ],
       "as": "newcomer"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {
+          "exact": true,
+          "shot": "de-07-reader-in",
+          "until": "Dieses Projekt hat noch kein Korpus",
+          "within": 60000
+        }
+      ],
+      "as": "reader"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"click": "Theo Textkritik", "nth": 0},
+        {"click": "Theo Textkritik aus „Lesende“ nehmen", "exact": true, "role": "button"},
+        {
+          "shot": "de-08-taken-out",
+          "until": "Theo Textkritik ist nicht mehr in „Lesende“.",
+          "within": 30000
+        }
+      ],
+      "as": "lead"
+    },
+    {
+      "actions": [
+        {"click": true, "selector": "button[title='Fictional chronicle']"},
+        {"click": "Einstellungen", "exact": true, "role": "menuitem"},
+        {"until": "Sie sind nicht in diesem Projekt", "within": 30000},
+        {"gone": true, "until": "Fictional chronicle", "within": 5000},
+        {"hover": true, "selector": ".flexlayout__tab_button--selected"},
+        {
+          "gone": true,
+          "shot": "de-09-named-nowhere",
+          "until": "Fictional chronicle",
+          "within": 1000
+        }
+      ],
+      "as": "reader"
     },
     {
       "actions": [
