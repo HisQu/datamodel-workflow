@@ -155,7 +155,7 @@ tag `accounts`.
 | `connector_pairing.list_connectors` · `revoke` | principal (owner, or administrator for revoke) | `resource_not_found`, `illegal_state_transition` | revoke: no; publishes the kernel event `ConnectorRevoked`, on which module C closes the connection, saves its Threads and revokes its tokens |
 | `users.display_names` | user IDs → display names | — | yes; for Thread preambles, behind module C's `ParticipantDirectory` port |
 | `connector_authentication.issue_challenge` · `authenticate` · `active_connector` | — · nonce, connector ID, signature → connector and principal · connector ID | `authentication_required`, `connector_revoked`, `rate_limited` | no; a challenge is used once |
-| `scoped_tokens.issue` · `authenticate` · `revoke` · `revoke_all_of` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count · user → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
+| `scoped_tokens.issue` · `authenticate` · `revoke` · `revoke_one` · `revoke_all_of` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count · token ID → whether it was active · user → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
 
 All errors are `DmwError` with codes from `kernel/error_codes.py`, sent as problem details.
 401 `authentication_required` never says why (unknown, expired, ended or wrong transport),

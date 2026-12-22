@@ -10,7 +10,7 @@ from typing import Annotated, Final, Protocol
 
 from fastapi import Depends, Request
 
-from dmw.accounts import Action, Principal
+from dmw.accounts import Action, Principal, SessionId
 from dmw.api.composition.review_authority import ReviewAuthority
 from dmw.api.content_negotiation import RequestLanguage, request_language
 from dmw.api.content_reads import ContentReads
@@ -19,7 +19,7 @@ from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
-    CurrentPrincipal,
+    CurrentSession,
 )
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import ReviewDecisionKind, SecondReviewerRequired
@@ -84,6 +84,8 @@ class ContentCaller(ContentReads):
     `ReviewAuthority`'s answer; the caller only binds it to the request's principal."""
 
     review_authority: ReviewAuthority
+    session_id: SessionId
+    """The session the request came in, for a grant that reads it again (PRV-179)."""
 
     def pin_admission(self, project_id: ProjectId) -> PinAdmission:
         """`pin_admission` for the caller."""
@@ -154,14 +156,15 @@ class ContentCaller(ContentReads):
 
 
 async def content_caller(
-    request: Request, principal: CurrentPrincipal, accounts: Accounts
+    request: Request, session: CurrentSession, accounts: Accounts
 ) -> ContentCaller:
     resources = application_resources(request)
     return ContentCaller(
-        principal=principal,
+        principal=session.authenticated.principal,
         accounts=accounts,
         content=resources.content,
         review_authority=resources.review_authority,
+        session_id=session.authenticated.session.id,
     )
 
 

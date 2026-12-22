@@ -206,7 +206,7 @@ async def test_an_unregistered_client_and_an_inactive_account_get_nothing(
     assert await login.complete_login("login-1", signed_in) == "rejected:login-1"
     engine.client_id = CLIENT_ID
     disabled = await accounts.users.disable(principal_of(administrator), hanna.id)
-    # A session read before the disable, as a request in flight holds it.
+    # The session from before the disable, with the account as it is now: disabled.
     held_before = AuthenticatedSession(session=signed_in.session, user=disabled)
     assert await login.complete_login("login-2", held_before) == "rejected:login-2"
     link = await accounts.companion_identity.link_for_login(RESEARCHSPACE, hanna)  # made before
