@@ -17,6 +17,8 @@ import { isVita, NEWLY_TICKED, resultsByPart, type TickedDocument } from "./roun
 /** The data attached to a document that a round reads: statements a Run extracted. */
 const EXTRACTED_STATEMENTS = processTerm("ExtractedStatements");
 
+type Tick = (documents: readonly { readonly documentId: string; readonly name: string }[], picked: boolean) => void;
+
 interface DocumentsChoiceProps {
   readonly projectId: string;
   readonly ticked: ReadonlyMap<string, TickedDocument>;
@@ -36,10 +38,12 @@ export default function DocumentsChoice({ projectId, ticked, onChange }: Documen
   });
   const [query, setQuery] = useState("");
   const loaded = corpora?.status === "loaded" ? corpora.value : [];
-  const tick = (documentId: string, name: string, picked: boolean) => {
+  // All at once: each change replaces the whole selection, so one after another would keep only the last.
+  const tick: Tick = (documents, picked) => {
     const next = new Map(ticked);
-    if (picked) next.set(documentId, ticked.get(documentId) ?? { name, ...NEWLY_TICKED });
-    else next.delete(documentId);
+    for (const { documentId, name } of documents)
+      if (picked) next.set(documentId, ticked.get(documentId) ?? { name, ...NEWLY_TICKED });
+      else next.delete(documentId);
     onChange(next);
   };
   const vitas = [...ticked.values()].filter(isVita).length;
@@ -53,7 +57,7 @@ export default function DocumentsChoice({ projectId, ticked, onChange }: Documen
         hitAction={{
           kind: "pick",
           onPick: (hit) => {
-            tick(hit.document.documentId, hit.shortKey ?? hit.documentKey, true);
+            tick([{ documentId: hit.document.documentId, name: hit.shortKey ?? hit.documentKey }], true);
           },
         }}
       />
@@ -90,7 +94,7 @@ function CorpusDocuments({
   corpus: CorpusSummary;
   filters: SearchFilters;
   ticked: ReadonlyMap<string, TickedDocument>;
-  onTick: (documentId: string, name: string, picked: boolean) => void;
+  onTick: Tick;
 }) {
   const { t } = useTranslation();
   const list = useDocumentList(corpus.latestVersion, filters, "creation");
@@ -103,7 +107,10 @@ function CorpusDocuments({
             size="xs"
             variant="secondary"
             onClick={() => {
-              for (const document of list.documents) onTick(document.ref.documentId, document.key, true);
+              onTick(
+                list.documents.map((document) => ({ documentId: document.ref.documentId, name: document.key })),
+                true,
+              );
             }}
           >
             {t("data.readingRounds.opening.tickShown", { count: list.documents.length })}
@@ -121,7 +128,7 @@ function CorpusDocuments({
           pick={{
             picked: (documentId) => ticked.has(documentId),
             onToggle: (document, picked) => {
-              onTick(document.ref.documentId, document.key, picked);
+              onTick([{ documentId: document.ref.documentId, name: document.key }], picked);
             },
           }}
         />

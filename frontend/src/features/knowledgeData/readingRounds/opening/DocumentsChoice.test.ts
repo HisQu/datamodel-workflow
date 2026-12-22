@@ -8,7 +8,8 @@ import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypin
 import "../../../../i18n";
 import DocumentsChoice from "./DocumentsChoice";
 
-/** A round's documents found by the one search over a fictional register; its own document lists stay empty. */
+const { listed } = vi.hoisted(() => ({ listed: vi.fn(() => [] as readonly object[]) }));
+/** A round's documents found by the one search over a fictional register; its own document lists stay empty but once. */
 const COMMIT = "c".repeat(40);
 const REGISTER = {
   corpusId: "register",
@@ -23,7 +24,7 @@ const REGISTER = {
 vi.mock("../../../sources", async (original) => ({
   ...(await original()),
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [REGISTER] } }),
-  useDocumentList: () => ({ documents: [], hasMore: false, loadingMore: false, loadMore: () => undefined }),
+  useDocumentList: () => ({ documents: listed(), hasMore: false, loadingMore: false, loadMore: () => undefined }),
   DocumentList: () => null,
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({
@@ -82,6 +83,14 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+async function chosen(): Promise<void> {
+  const choice = createElement(DocumentsChoice, { projectId: "fictional-project", ticked: new Map(), onChange });
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, choice));
+    await Promise.resolve();
+  });
+}
+
 async function type(text: string): Promise<void> {
   const field = host.querySelector<HTMLInputElement>("input[type=search]");
   await act(async () => {
@@ -99,11 +108,7 @@ it("keeps the rows of the last answer out of reach while the round's next search
   vi.mocked(searchCorpora)
     .mockResolvedValueOnce(answerOf(hitOf("doc-1")))
     .mockReturnValueOnce(new Promise((resolve) => (second = resolve)));
-  const choice = createElement(DocumentsChoice, { projectId: "fictional-project", ticked: new Map(), onChange });
-  await act(async () => {
-    root.render(createElement(MemoryRouter, null, choice));
-    await Promise.resolve();
-  });
+  await chosen();
   await type("Ortwin");
   await type("Ortwin Fabelmann");
   const pick = () => host.querySelector<HTMLButtonElement>("li button");
@@ -119,4 +124,15 @@ it("keeps the rows of the last answer out of reach while the round's next search
   });
   expect(onChange).toHaveBeenCalledTimes(1);
   expect([...(onChange.mock.lastCall?.[0] as ReadonlyMap<string, unknown>).keys()]).toEqual(["doc-2"]);
+});
+
+// Spec: the button's own words, "Tick all 2 shown".
+it("ticks every document shown at once", async () => {
+  listed.mockReturnValue(["doc-1", "doc-2"].map((documentId) => ({ ref: { documentId }, key: documentId })));
+  await chosen();
+  await act(async () => {
+    [...host.querySelectorAll("button")].find((button) => button.textContent === "Tick all 2 shown")?.click();
+    await Promise.resolve();
+  });
+  expect([...(onChange.mock.lastCall?.[0] as ReadonlyMap<string, unknown>).keys()]).toEqual(["doc-1", "doc-2"]);
 });
