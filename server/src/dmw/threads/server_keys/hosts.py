@@ -228,15 +228,16 @@ class ServerKeyHosts:
         return await self._paired(user_id, replacing=record)
 
     async def _stopped(self, user_id: uuid.UUID) -> None:
-        """Take the person's host out of the table, then stop it: a stop that fails (its
-        connection's cleanup failed) is logged and holds up no other person's host."""
+        """Take the person's host out of the table, then stop it: a stop that fails is logged
+        and holds up no other person's host. It fails when its connection's cleanup failed, or
+        when the hub answered a handshake on the socket this stop had closed."""
         host = self._hosts.pop(user_id)
         try:
             await host.stop()
-        except DmwError as error:
+        except (DmwError, ConnectionError) as error:
             _logger.warning(
                 "A server host did not stop cleanly",
-                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+                extra=log_fields(error_type=type(error).__name__, user=str(user_id)),
             )
 
     async def _paired(

@@ -248,19 +248,28 @@ def test_pairing_a_host_revokes_a_host_device_whose_record_was_never_stored(
         assert at(pc, "state") == "active"
 
 
+@pytest.mark.parametrize(
+    "failure",
+    [
+        DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional: the database went away."),
+        ConnectionError("Fictional: the hub answered on the closed socket."),
+    ],
+    ids=["cleanup", "closed-socket"],
+)
 def test_a_host_that_fails_to_stop_holds_up_no_repair(
-    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch
+    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch, failure: Exception
 ) -> None:
-    """Review round 1, finding 2: a host whose stop fails (its connection's cleanup failed) is
-    taken out of the table all the same, and the same sync pairs its replacement. The failing
-    stop is a double; the rest is the real path."""
+    """Review findings: a host whose stop fails (its connection's cleanup failed, or the hub
+    answered a handshake on the socket the stop had closed) is taken out of the table all the
+    same, and the same sync pairs its replacement. The failing stop is a double; the rest is
+    the real path."""
     original_stop = ServerHost.stop
     failures: list[str] = []
 
     async def stop_failing_once(host: ServerHost) -> None:
         if not failures:
             failures.append(str(host.connector_id))
-            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional: the database went away.")
+            raise failure
         await original_stop(host)
 
     with TestClient(create_app(settings)) as client:
