@@ -14,13 +14,14 @@ import logging
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.users import AccountState
+from dmw.accounts.services.sessions import SessionLapse, lapsed_while_granting, session_standing
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, OidcEngine
     from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
+    from dmw.accounts.services.sessions import AuthenticatedSession
     from dmw.kernel.ids import UserId
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -46,10 +47,14 @@ class CompanionLoginService:
         self._storage = storage
         self._clock = clock
 
-    async def complete_login(self, challenge: str, user: User) -> str:
+    async def complete_login(self, challenge: str, signed_in: AuthenticatedSession) -> str:
         """Accept the engine's login request for the DMW account behind a validated session,
         or reject it. Returns where to send the browser. The account is checked now, so a
-        remembered engine login can never let a disabled account in; none is remembered."""
+        remembered engine login can never let a disabled account in; none is remembered.
+        Once accepted, the session is read again: if a change, reset or disable ended it
+        meanwhile, the account's app sign-ins are ended and the browser is not sent on, so
+        the login never completes; the request answers `authentication_required` (PRV-179)."""
+        user = signed_in.user
         request = await self._engine.login_request(challenge)
         app = self._identity.app_of_client(request.client_id)
         if app is None:
@@ -57,7 +62,14 @@ class CompanionLoginService:
         if user.state is not AccountState.ACTIVE or _OPENID_SCOPE not in request.requested_scopes:
             return await self._engine.reject_login(challenge, reason="account_not_active")
         link = await self._identity.link_for_login(app.app_id, user)
-        return await self._engine.accept_login(challenge, subject=link.app_subject)
+        accepted = await self._engine.accept_login(challenge, subject=link.app_subject)
+        held = await session_standing(
+            self._storage.sessions, self._storage.users, signed_in.session.id, now=self._clock.now()
+        )
+        if isinstance(held, SessionLapse):
+            await self.end_sign_ins(user.id)
+            raise lapsed_while_granting(held)
+        return accepted
 
     async def refuse_login(self, challenge: str, *, reason: str) -> str:
         """For a browser without an active DMW session that gave up."""

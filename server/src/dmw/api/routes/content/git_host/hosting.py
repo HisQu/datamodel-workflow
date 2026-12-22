@@ -241,10 +241,17 @@ async def ref_events(
     responses=CONTENT_WRITE_RESPONSES,
 )
 async def issue_git_token(
-    project_id: str, body: GitTokenRequestBody, request: Request, caller: Caller
+    project_id: str,
+    body: GitTokenRequestBody,
+    request: Request,
+    caller: Caller,
 ) -> GitTokenBody:
     issued = await git_access_of(request).issue(
-        caller.principal, ProjectId.parse(project_id), label=body.label, connector_id=None
+        caller.principal,
+        ProjectId.parse(project_id),
+        label=body.label,
+        connector_id=None,
+        session=caller.session_id,
     )
     return GitTokenBody(token=issued.token, expires_at=issued.expires_at)
 

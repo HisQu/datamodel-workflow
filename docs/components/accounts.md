@@ -150,12 +150,12 @@ tag `accounts`.
 | `users.list_pending` · `approve` · `reject` | administrator, user → user (approval mails its owner) | `permission_denied`, `illegal_state_transition` | no |
 | `permission_history.history` · `permissions_at` | principal, project (, time) → events · each person's grants, Everyone's and the item curators then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
-| `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached` | no; decided at most once |
+| `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve (with the approving session, or none for a server host) → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached`; approve: `authentication_required` if its session ended meanwhile (the device is revoked) | no; decided at most once |
 | `connector_pairing.poll` | device code → `pending`, `slow_down`, `approved` (with connector ID), `denied`, `expired` | `resource_not_found` | yes |
 | `connector_pairing.list_connectors` · `revoke` | principal (owner, or administrator for revoke) | `resource_not_found`, `illegal_state_transition` | revoke: no; publishes the kernel event `ConnectorRevoked`, on which module C closes the connection, saves its Threads and revokes its tokens |
 | `users.display_names` | user IDs → display names | — | yes; for Thread preambles, behind module C's `ParticipantDirectory` port |
 | `connector_authentication.issue_challenge` · `authenticate` · `active_connector` | — · nonce, connector ID, signature → connector and principal · connector ID | `authentication_required`, `connector_revoked`, `rate_limited` | no; a challenge is used once |
-| `scoped_tokens.issue` · `authenticate` · `revoke` · `revoke_all_of` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count · user → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
+| `scoped_tokens.issue` · `authenticate` · `revoke` · `revoke_one` · `revoke_all_of` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count · token ID → whether it was active · user → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
 
 All errors are `DmwError` with codes from `kernel/error_codes.py`, sent as problem details.
 401 `authentication_required` never says why (unknown, expired, ended or wrong transport),
@@ -467,6 +467,14 @@ example's signature as a test vector.
   raised. A change, a reset and a disable write first, and their write stands; an enable ends
   first, so a failed end leaves the account off. Tests: `tests/accounts/test_credential_ends.py`,
   `tests/source_control/test_git_tokens_end.py`.
+- **As built (PRV-179, slice 1c):** a grant made in a session reads the session again after
+  its write, by one test, `session_standing` (`accounts/services/sessions.py`): either the
+  ends find the grant, or this read finds the session ended and the grant is undone at once
+  (`authentication_required`). A person's Git token is revoked, a PC approved in the browser
+  is revoked as on any revoke, and a companion sign-in is ended and the browser not sent on;
+  the pairing ticket's re-check uses the same test. A session's start re-reads the account
+  at its credential generation instead, as it has no session yet. Tests:
+  `tests/accounts/test_grants_in_an_ending_session.py`.
 - Without mail (`sender = none`), a forgotten password needs an administrator, who can only
   disable the account. Proposal: an administrator-issued reset link, shown once as
   invitation tokens are.

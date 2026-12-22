@@ -194,18 +194,18 @@ from dmw.accounts.services.connector_authentication import (
     ConnectorAuthenticationService,
     ConnectorChallenge,
 )
-from dmw.accounts.services.connector_pairing import (
-    ConnectorPairingService,
-    DevicePollResult,
-    IssuedPairingTicket,
-    PairingTicketHolder,
-    StartedDeviceAuthorization,
-)
+from dmw.accounts.services.connector_pairing import ConnectorPairingService
 from dmw.accounts.services.connector_policy import ConnectorPolicy
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.join_links import IssuedJoinLink
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
+from dmw.accounts.services.pairing_answers import (
+    DevicePollResult,
+    IssuedPairingTicket,
+    PairingTicketHolder,
+    StartedDeviceAuthorization,
+)
 from dmw.accounts.services.project_settings import ProjectRules, RuleChange
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
@@ -218,7 +218,9 @@ from dmw.accounts.services.scoped_tokens import (
 from dmw.accounts.services.sessions import (
     AuthenticatedSession,
     PasswordCredentials,
+    SessionLapse,
     StartedSession,
+    lapsed_while_granting,
 )
 from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 
@@ -383,6 +385,7 @@ __all__ = [
     "SecretToken",
     "Session",
     "SessionId",
+    "SessionLapse",
     "SessionState",
     "SessionTransport",
     "SettleWaiting",
@@ -410,6 +413,7 @@ __all__ = [
     "csrf_token_for",
     "csrf_token_matches",
     "installation_account_id",
+    "lapsed_while_granting",
     "provider_display_name",
     "session_tag_for",
 ]

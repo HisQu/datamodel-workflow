@@ -46,7 +46,9 @@ class AccountsServerHostAccounts:
                 connector_version=version,
             )
         )
-        device = await pairing.approve(principal, started.user_code)
+        # The server pairs this device for itself, in no browser session; its sync reads the
+        # grant again (PR-1).
+        device = await pairing.approve(principal, started.user_code, session=None)
         return device.id
 
     async def host_device_active(self, user_id: UserId, connector_id: ConnectorId) -> bool:

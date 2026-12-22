@@ -5,6 +5,7 @@ logged (accounts.md invariant 1). Fictional people and passwords."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -73,7 +74,7 @@ def _member_with_a_connector(client: TestClient) -> tuple[str, str, Principal]:
     pairing = _accounts(client).connector_pairing
     assert client.portal is not None
     started = client.portal.call(pairing.start, _device(Ed25519PrivateKey.generate()))
-    client.portal.call(pairing.approve, member, started.user_code)
+    client.portal.call(partial(pairing.approve, session=None), member, started.user_code)
     return acting, other, member
 
 

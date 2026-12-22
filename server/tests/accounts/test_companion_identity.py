@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 import pytest_asyncio
 
-from dmw.accounts import build_accounts_module
+from dmw.accounts import AuthenticatedSession, SessionTransport, build_accounts_module
 from dmw.accounts.domain.companion_links import CompanionAppId, CompanionLinkState
 from dmw.accounts.ports import EngineConsentRequest, EngineLoginRequest
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -19,6 +19,7 @@ from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     accounts_test_settings,
     invite_and_accept,
+    log_in,
     principal_of,
     set_up_administrator,
 )
@@ -142,6 +143,12 @@ async def accounts(
             yield module
 
 
+async def _signed_in(accounts: AccountsModule, user: User) -> AuthenticatedSession:
+    return await accounts.sessions.authenticate(
+        await log_in(accounts, user), SessionTransport.BEARER
+    )
+
+
 async def _historians(accounts: AccountsModule) -> tuple[User, User, User]:
     administrator = await set_up_administrator(accounts)
     first = await invite_and_accept(accounts, administrator, "hanna.historian")
@@ -175,7 +182,7 @@ async def test_the_bridge_logs_in_with_the_pseudonym_and_releases_only_it(
     login = accounts.companion_login
     assert login is not None
 
-    redirect = await login.complete_login("login-1", hanna)
+    redirect = await login.complete_login("login-1", await _signed_in(accounts, hanna))
     link = await accounts.companion_identity.link_for_login(RESEARCHSPACE, hanna)
     granted = await login.complete_consent("consent-1")
 
@@ -194,11 +201,14 @@ async def test_an_unregistered_client_and_an_inactive_account_get_nothing(
     login = accounts.companion_login
     assert login is not None
 
+    signed_in = await _signed_in(accounts, hanna)
     engine.client_id = "not-registered"
-    assert await login.complete_login("login-1", hanna) == "rejected:login-1"
+    assert await login.complete_login("login-1", signed_in) == "rejected:login-1"
     engine.client_id = CLIENT_ID
     disabled = await accounts.users.disable(principal_of(administrator), hanna.id)
-    assert await login.complete_login("login-2", disabled) == "rejected:login-2"
+    # The session from before the disable, with the account as it is now: disabled.
+    held_before = AuthenticatedSession(session=signed_in.session, user=disabled)
+    assert await login.complete_login("login-2", held_before) == "rejected:login-2"
     link = await accounts.companion_identity.link_for_login(RESEARCHSPACE, hanna)  # made before
     engine.subject = link.app_subject  # an engine login accepted before the account was disabled
     assert await login.complete_consent("consent-2") == "rejected:consent-2"

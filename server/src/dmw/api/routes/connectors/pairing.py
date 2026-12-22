@@ -155,9 +155,12 @@ async def look_up_device_authorization(
     responses=_DECISION_RESPONSES,
 )
 async def approve_device_authorization(
-    user_code: str, accounts: Accounts, principal: CurrentPrincipal
+    user_code: str, accounts: Accounts, session: CurrentSession
 ) -> ConnectorBody:
-    connector = await accounts.connector_pairing.approve(principal, UserCode.parse(user_code))
+    signed_in = session.authenticated
+    connector = await accounts.connector_pairing.approve(
+        signed_in.principal, UserCode.parse(user_code), session=signed_in.session.id
+    )
     return ConnectorBody.of(connector)
 
 

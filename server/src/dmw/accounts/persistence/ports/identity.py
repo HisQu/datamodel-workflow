@@ -17,7 +17,13 @@ if TYPE_CHECKING:
     )
     from dmw.accounts.domain.credentials import PasswordHash, TokenDigest
     from dmw.accounts.domain.email_tokens import EmailToken, EmailTokenPurpose
-    from dmw.accounts.domain.identifiers import EmailTokenId, InvitationId, JoinLinkId, SessionId
+    from dmw.accounts.domain.identifiers import (
+        EmailTokenId,
+        InvitationId,
+        JoinLinkId,
+        ScopedTokenId,
+        SessionId,
+    )
     from dmw.accounts.domain.invitations import Invitation, InvitationState
     from dmw.accounts.domain.join_links import JoinLink
     from dmw.accounts.domain.member_suggestions import SuggestionQuery
@@ -299,6 +305,10 @@ class ScopedTokenRecords(Protocol):
 
     async def revoke_matching(self, scope_filter: TokenScopeFilter, *, now: datetime) -> int:
         """Revoke every active token whose scope matches; return how many."""
+        ...
+
+    async def revoke(self, token_id: ScopedTokenId, *, now: datetime) -> bool:
+        """Revoke one token if it is active; False if it was not."""
         ...
 
     async def revoke_all_of_user(self, user_id: UserId, *, now: datetime) -> int:

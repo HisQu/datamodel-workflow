@@ -222,9 +222,9 @@ exit = "He or the orchestrator accepts it; undo: the route refuses to revoke a s
 id = "PRV-179"
 date = 2026-12-22
 owner = "orchestrator"
-decision = "A password change or reset also ends every scoped token and every companion sign-in of the account; a disable ends every scoped token too, and an enable first ends again what a disable left."
+decision = "A password change or reset also ends every scoped token and every companion sign-in of the account; a disable ends every scoped token too, and an enable first ends again what a disable left. A Git token, a browser pairing approval and a companion sign-in made in a session read it again after their write and are undone if it ended meanwhile."
 source = "The orchestrator, 22 Dec, package credential-ends, slice 1 (security review L-2's stated purpose; ADR-0024 on scoped credentials and re-enable; accounts.md invariant 8; PRV-174)"
-exit = "He or the orchestrator accepts it; undo: the reset and the change end sessions and PCs only; the disable ends sessions and companion sign-ins only"
+exit = "He or the orchestrator accepts it; undo: the reset and the change end sessions and PCs only; the disable ends sessions and companion sign-ins only; the three grants made in a session no longer read it again"
 
 [[closed]]
 id = "PRV-004"
