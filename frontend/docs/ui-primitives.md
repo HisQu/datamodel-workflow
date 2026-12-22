@@ -357,7 +357,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `NamedProject` | `projects/NamedProject.tsx` | A project a notice names, as the projects list has it (the web's one owner of project names): a link to it where the reader may open it (P-B), its name otherwise, and "of another project" outside the projects. | — | 1 |
 | `ProjectNeeded` | `projects/ProjectNeeded.tsx` | A page's one empty state while no project is chosen (TR-A2-02): what to do and where. | — | 4 |
 | `ProjectOutOfReach` | `projects/ProjectOutOfReach.tsx` | A tab whose project the person can't open (Q-37). | — | 2 |
-| `ProjectProvider` | `projects/ProjectProvider.tsx` | Loads the projects the user can see, once for the window, and keeps the project last worked in: the active tab's, `workedIn` (Q-37). | — | 1 |
+| `ProjectProvider` | `projects/ProjectProvider.tsx` | The window's one verdict on each project (Q-37; GS-8): what the newest answer about it says, whichever read gave it, by order of sending (`projectBelief`). | — | 1 |
 | `ProjectScopeProvider` | `projects/ProjectScopeProvider.tsx` | The pages below are in project `projectId` (Q-37): what `useProjects` gives them, and what the user may do there. | — | 3 |
 | `NewProjectDialog` | `projects/create/NewProjectDialog.tsx` | "New project…" (web-app.md WA-5): a name, then the new project's Documents open in the tab worked in, the first thing a project needs. | — | 3 |
 | `AllProjectsPage` | `projects/list/AllProjectsPage.tsx` | `/projects`, "All projects…" in the project menu (web-app.md WA-5): the projects the user can see, each with its settings, and a new project where the session permits `create_project`. | — | 1 |
