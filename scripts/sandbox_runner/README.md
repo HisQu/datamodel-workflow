@@ -283,6 +283,7 @@ package's scratch, not here.
 | `authoring-ask.json` | Asking the agent from an item's form with an unsaved edit | `hand_authoring_world` |
 | `tool-page.json` | A tool reads as the script it is | `tool_page_world` |
 | `trusted-members.json` | Trusted members merge their own changes alone | `trusted_members_world` |
+| `own-password.json` | A person changes their own password: the current one asked, a wrong one refused; then their other sessions end, their PC is revoked, and only the new password signs in through the form | `own_password_world` |
 | `item-take-over.json` | An item page offers to take over a newer version | `take_over_world` |
 | `workflow-lifecycle.json`, `item-home.json` | Workflows found, starred, derived, retired; the item page's home line | `workflow_lifecycle_world` |
 | `import-self-service.json`, `import-access.json`, `import-runs-merge.json`, `live-import-failures.json` | A contributor's own imports: first upload, re-import, refusals, a merge in a Run, failures in their own words | `import_self_service_world` |
