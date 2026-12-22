@@ -10,6 +10,7 @@ import { moduleShowing } from "./browse/moduleGroups";
 import ModuleTurtle from "./browse/ModuleTurtle";
 import TermSearch from "./browse/TermSearch";
 import UpstreamImport from "./browse/UpstreamImport";
+import { useImportRun } from "./browse/useImportRun";
 import type { OntologySelection } from "./ontologySelection";
 import TermDetailCard from "./term/TermDetailCard";
 import SliceBar from "./slice/SliceBar";
@@ -79,6 +80,8 @@ export default function OntologyVersionView({
     [projectId, commit, moduleId],
   );
   const { state, reload } = useLoad(load);
+  // One read of the import Workflow for the version line and the warning's way to add an import.
+  const importRun = useImportRun(projectId);
   const loaded = state.status === "loaded" ? state.value : null;
   // A slice shows its own terms from every module the version sees, the DMW basis included.
   const shown = useMemo(
@@ -149,11 +152,17 @@ export default function OntologyVersionView({
             commit={commit}
             contentVersion={whole.version}
             repositories={whole.upstreamRepositories}
+            importRun={importRun}
           />
         ) : null}
       </div>
       {chosenModule === null ? null : <ModuleHeader module={chosenModule} />}
-      <MissingImports modules={whole.modules} />
+      <MissingImports
+        modules={whole.modules}
+        importRun={importRun}
+        newest={isLatest ? whole.version : null}
+        followsRepository={whole.upstreamRepositories.length > 0}
+      />
       {model === null ? (
         <NoDataModelYet projectId={projectId} />
       ) : (

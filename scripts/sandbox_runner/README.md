@@ -294,6 +294,7 @@ package's scratch, not here.
 | `import-major-release.json` | Reviewing a major upstream release a stored example contradicts | `import_major_release_world` |
 | `import-view-update.json` | An upstream release that removes a class the document view names | `import_view_update_world` |
 | `import-widening.json` | Upstream imports that widen a class an accepted result uses | `import_widening_world` |
+| `missing-imports.json` | An imported ontology the project does not hold: the warning's way to add it as a module, a project that follows no repository, and the page after the merge | `missing_imports_world` |
 | `version-overview.json`, `upstream-check-now.json` | The version overview of a pinned, released module; checking upstream now | `version_overview_world` |
 | `upstream-files.json` | One import proposes the guide and worked example beside a module | `upstream_files_world` |
 | `upstream-follow.json` | The background proposal when a pinned module's upstream moved on | `upstream_follow_world` |

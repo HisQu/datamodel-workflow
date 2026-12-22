@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { readUpstreamVersion, type UpstreamRepository, type UpstreamVersion } from "../../../api/content/ontologyApi";
 import { previewUpstreamImport } from "../../../api/content/upstreamPreviewApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -14,7 +13,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { upstreamLink } from "../../sources";
 import UpstreamPreviewResult from "./UpstreamPreviewResult";
 import WaitingImports from "./WaitingImports";
-import { useHerePath, useShippedWorkflow, useThreadPreparation } from "../../threads";
+import type { ImportRun } from "./useImportRun";
 
 /** The input the import Workflow reads the version from: the line as the person wrote it. */
 const VERSION_INPUT = "version";
@@ -27,6 +26,8 @@ interface UpstreamImportProps {
   readonly contentVersion: string;
   /** The repositories its pins name, each with the branch or tag it follows. */
   readonly repositories: readonly UpstreamRepository[];
+  /** The page's one read of the import Workflow, which the missing-imports warning shares. */
+  readonly importRun: ImportRun;
 }
 
 /**
@@ -41,7 +42,13 @@ interface UpstreamImportProps {
  * reads the same version as that Run would and shows what the import would change, break and be refused for, before
  * anything starts (#289); it proposes nothing, so it is asked for, never read while typing.
  */
-export default function UpstreamImport({ projectId, commit, contentVersion, repositories }: UpstreamImportProps) {
+export default function UpstreamImport({
+  projectId,
+  commit,
+  contentVersion,
+  repositories,
+  importRun,
+}: UpstreamImportProps) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const named = useQueryAfterTypingPause(text);
@@ -51,10 +58,7 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
       [projectId, commit, named],
     ),
   );
-  const shipped = useShippedWorkflow(projectId, "import_upstream");
-  const preparation = useThreadPreparation();
-  const here = useHerePath();
-  const starting = servedProjectDecision(useProjects(), projectId, "propose_change") ?? undefined;
+  const { workflow, shipped, starting, prepare } = importRun;
   // What is shown is always of the line as it reads now: an earlier read waits until typing pauses.
   const current = named === text.trim();
   const understood = current && state.status === "loaded" ? state.value : null;
@@ -67,23 +71,6 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
     ),
   );
   const previewShown = asked === named && current ? preview.state : null;
-  const workflow = shipped.state.status === "loaded" ? (shipped.state.value.workflow?.reference ?? null) : undefined;
-  const prepare = () => {
-    if (workflow == null) return;
-    preparation.prepare(
-      {
-        kind: "run",
-        projectId,
-        returnTo: here,
-        workflow,
-        contentVersion,
-        entries: [],
-        corpusVersion: null,
-        inputValues: { [VERSION_INPUT]: named },
-      },
-      { placement: "newTab" },
-    );
-  };
   return (
     <div className="min-w-0 max-w-full space-y-1">
       <WaitingImports projectId={projectId} />
@@ -105,7 +92,14 @@ export default function UpstreamImport({ projectId, commit, contentVersion, repo
             />
           )}
         </Field>
-        <AppButton size="sm" requires={starting} disabled={understood === null || workflow == null} onClick={prepare}>
+        <AppButton
+          size="sm"
+          requires={starting}
+          disabled={understood === null || workflow == null}
+          onClick={() => {
+            prepare(contentVersion, { [VERSION_INPUT]: named });
+          }}
+        >
           {t("ontologyViewer.upstream.check")}
         </AppButton>
         <AppButton

@@ -1,0 +1,224 @@
+{
+  "seed": "staged:tests.e2e.missing_imports_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-1280-1-warning",
+          "until": "Imported ontologies this project does not hold",
+          "within": 60000
+        },
+        {"click": "/^Add as a module/", "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-1280-2-run-preparation",
+          "until": "Files to pin",
+          "within": 30000
+        },
+        {"goto": "@unpinned", "wait": 4000},
+        {
+          "full": true,
+          "shot": "en-1280-3-no-repository",
+          "until": "follows no repository yet",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-1280-1-warning",
+          "until": "Importierte Ontologien, die dieses Projekt nicht enthält",
+          "within": 60000
+        },
+        {"click": "/^Als Modul hinzufügen/", "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-1280-2-run-preparation",
+          "until": "Neu zu pinnende Dateien",
+          "within": 30000
+        },
+        {"goto": "@unpinned", "wait": 4000},
+        {
+          "full": true,
+          "shot": "de-1280-3-no-repository",
+          "until": "folgt noch keinem Repository",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-360-1-warning",
+          "until": "Imported ontologies this project does not hold",
+          "within": 60000
+        },
+        {"click": "/^Add as a module/", "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-360-2-run-preparation",
+          "until": "Files to pin",
+          "within": 30000
+        },
+        {"goto": "@unpinned", "wait": 4000},
+        {
+          "full": true,
+          "shot": "en-360-3-no-repository",
+          "until": "follows no repository yet",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-360-1-warning",
+          "until": "Importierte Ontologien, die dieses Projekt nicht enthält",
+          "within": 60000
+        },
+        {"click": "/^Als Modul hinzufügen/", "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-360-2-run-preparation",
+          "until": "Neu zu pinnende Dateien",
+          "within": 30000
+        },
+        {"goto": "@unpinned", "wait": 4000},
+        {
+          "full": true,
+          "shot": "de-360-3-no-repository",
+          "until": "folgt noch keinem Repository",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-1280-4-reader",
+          "until": "Imported ontologies this project does not hold",
+          "within": 60000
+        },
+        {
+          "dump": true,
+          "hover": "/^Add as a module/",
+          "role": "button",
+          "shot": "en-1280-5-reader-why",
+          "wait": 800
+        }
+      ],
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@review", "wait": 8000},
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 12000},
+        {
+          "full": true,
+          "shot": "en-1280-6-merged-in-the-run",
+          "until": "/content is now version/",
+          "within": 60000
+        },
+        {"goto": "@data-model", "wait": 6000},
+        {"until": "/Offices/", "within": 60000},
+        {
+          "dump": true,
+          "full": true,
+          "gone": true,
+          "shot": "en-1280-7-after-merge",
+          "until": "Offices imports",
+          "within": 5000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 6000},
+        {"until": "/Offices/", "within": 60000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "de-1280-7-after-merge",
+          "until": "Offices importiert",
+          "within": 5000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 6000},
+        {"until": "/Offices/", "within": 60000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "en-360-7-after-merge",
+          "until": "Offices imports",
+          "within": 5000
+        }
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@data-model", "wait": 6000},
+        {"until": "/Offices/", "within": 60000},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "de-360-7-after-merge",
+          "until": "Offices importiert",
+          "within": 5000
+        }
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

@@ -18,7 +18,11 @@ vi.mock("../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn(), se
 vi.mock("../threads", () => ({
   NewThreadButton: ({ projectId }: { projectId: string }) =>
     createElement("button", { type: "button", "data-project": projectId }, "new run"),
+  useShippedWorkflow: () => ({ state: { status: "loading" }, reload: vi.fn(), refresh: vi.fn() }),
+  useThreadPreparation: () => ({ prepare: vi.fn() }),
+  useHerePath: () => "/data-model",
 }));
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({}), servedProjectDecision: () => null }));
 
 const PROJECT = "fictional-project";
 let container: HTMLDivElement;
