@@ -135,6 +135,7 @@
         },
         {
           "hover": "/^Add as a module/",
+          "optional": true,
           "role": "button",
           "shot": "en-1280-5-reader-why",
           "wait": 800
