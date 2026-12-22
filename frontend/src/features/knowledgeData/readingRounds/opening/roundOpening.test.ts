@@ -90,7 +90,11 @@ const CHOICES: OpeningChoices = {
 
 describe("a document added to a round that has it (PRV-184)", () => {
   const there = (document: string, ...sources: string[]) =>
-    ({ documents: [{ document, sources, assembled: sources.length > 1, readers: [] }] }) as Partial<ReadingRound>;
+    ({
+      documents: [
+        { number: 1, document, sources, assembled: sources.length > 1, readers: [], part: document, progress: null },
+      ],
+    }) as Partial<ReadingRound>;
   it("is named only where the round reads it by the same results, whatever their order", () => {
     const named = (round: Partial<ReadingRound>) => alreadyInRound(round as ReadingRound, CHOICES.documents);
     expect(named(there("ortwin@v1", "run-a#3", "run-b#4"))).toEqual(["1/1"]);
@@ -155,10 +159,6 @@ describe("what a new round starts with", () => {
     open: true,
     blind: true,
     sees: "all",
-    judged: [],
-    units: [],
-    parts: [],
-    erased: [],
     mayDelete: false,
     holdsRight: false,
   });

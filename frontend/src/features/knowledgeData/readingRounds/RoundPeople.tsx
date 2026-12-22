@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccessPerson } from "../../../api/access/accessModel";
-import type { ReadingRound } from "../../../api/knowledgeData/readingRoundsApi";
+import type { ReadingRound, RoundDocument } from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -19,8 +19,8 @@ interface RoundPeopleProps {
   /** The project's people, to choose from. */
   readonly people: readonly AccessPerson[];
   readonly nameOf: (userId: string) => string;
-  /** A document's name, by its index in the round, as the documents list names it. */
-  readonly documentName: (index: number) => ReactNode;
+  /** A document's name, as the documents list names it. */
+  readonly documentName: (document: RoundDocument) => ReactNode;
   readonly changes: RoundChange;
 }
 
@@ -106,9 +106,7 @@ export default function RoundPeople({ round, people, nameOf, documentName, chang
       <Section title={t("data.readingRounds.opening.readers")} hint={t("data.readingRounds.people.readersHint")}>
         <ul className="space-y-2">
           {round.annotators.map((reader) => {
-            const reading = round.documents.flatMap((document, index) =>
-              document.readers.includes(reader) ? [index] : [],
-            );
+            const reading = round.documents.filter((document) => document.readers.includes(reader));
             return (
               <li key={reader}>
                 <ExpandableSection
@@ -131,16 +129,17 @@ export default function RoundPeople({ round, people, nameOf, documentName, chang
                   }
                 >
                   <FieldGroup legend={t("data.readingRounds.documents")} legendHidden disabled={busy}>
-                    {round.documents.map((document, index) => (
-                      <OptionLabel key={`${document.document}-${String(index)}`} size="small">
+                    {round.documents.map((document) => (
+                      <OptionLabel key={document.number} size="small">
                         <input
                           type="checkbox"
-                          checked={reading.includes(index)}
+                          checked={reading.includes(document)}
                           onChange={(event) => {
-                            change({ kind: "setReads", userId: reader, document: index, reads: event.target.checked });
+                            const reads = event.target.checked;
+                            change({ kind: "setReads", userId: reader, document: document.number, reads });
                           }}
                         />
-                        <span>{documentName(index)}</span>
+                        <span>{documentName(document)}</span>
                       </OptionLabel>
                     ))}
                   </FieldGroup>

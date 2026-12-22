@@ -33,22 +33,39 @@ const readCounts = (value: unknown, field: string): UnitCounts => {
   );
 };
 
+/** How far the reading of a document is, for who opens it. */
+export interface DocumentProgress {
+  /** Whether a result it reads was erased; its verdicts stay in the export. */
+  readonly erased: boolean;
+  /** Its units of each kind now. */
+  readonly units: UnitCounts;
+  /** The units of each kind judged, by account ID: every reader's for a lead, else the caller's own alone. */
+  readonly judged: ReadonlyMap<string, UnitCounts>;
+}
+
 export interface RoundDocument {
+  /** Its place in the round, from 1, which links and the server name it by; it never moves. */
+  readonly number: number;
   readonly document: string;
   readonly sources: readonly string[];
   readonly assembled: boolean;
-  /** Who reads it, by account ID. */
+  /** Who reads it, by account ID; a reader finds themselves alone. */
   readonly readers: readonly string[];
+  /** What it reads: the segment a regest's Run was about (`<document>#<path>`), else the document. */
+  readonly part: string;
+  /** `null` for who manages the round and does not open this document. */
+  readonly progress: DocumentProgress | null;
 }
 
 export interface ReadingRound {
   readonly roundId: string;
   readonly projectId: string;
   readonly title: string;
-  /** Who leads it: each sees every verdict, changes who reads, closes, exports and deletes it. */
+  /** Who leads it: each sees every verdict, closes and exports it. A reader is not told, so finds none. */
   readonly leads: readonly string[];
-  /** Everyone who reads a document of it. */
+  /** Everyone who reads a document of it; a reader finds themselves alone. */
   readonly annotators: readonly string[];
+  /** In the round's order: a reader's own; every one for a lead and who manages the round. */
   readonly documents: readonly RoundDocument[];
   /** Label list versions (`<item id>@<version>`). */
   readonly errorTypes: string;
@@ -62,14 +79,6 @@ export interface ReadingRound {
    * by the project's right to run reading rounds, neither leading nor reading it.
    */
   readonly sees: "all" | "own" | "none";
-  /** By document: the units of each kind each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
-  readonly judged: readonly ReadonlyMap<string, UnitCounts>[];
-  /** By document: its units of each kind now. */
-  readonly units: readonly UnitCounts[];
-  /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
-  readonly parts: readonly string[];
-  /** By document: whether a result it reads was erased; its verdicts stay in the export. */
-  readonly erased: readonly boolean[];
   /** The person holds the project's right to run reading rounds and nobody judged or commented yet. */
   readonly mayDelete: boolean;
   /** The person holds the project's right to run reading rounds: they change who leads and reads; only a lead reads the verdicts. */
@@ -123,6 +132,8 @@ export interface RoundRerun {
 export interface RoundDocumentReading {
   readonly verdicts: readonly StatementVerdict[];
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+  /** By account ID, the place among the round's readers of who is named here and still reads in it. */
+  readonly readerNumbers: ReadonlyMap<string, number>;
   /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
   /** Sent items: a reader's own, the lead every reader's. */
@@ -140,6 +151,16 @@ export interface RoundDocumentReading {
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
 const rounds = "/knowledge-data/reading-rounds";
 
+function readProgress(value: unknown): DocumentProgress {
+  const progress = readObject(value, "progress");
+  const judged = readObject(progress["judged"], "judged");
+  return {
+    erased: readBoolean(progress, "erased"),
+    units: readCounts(progress["units"], "units"),
+    judged: new Map(Object.keys(judged).map((annotator) => [annotator, readCounts(judged[annotator], annotator)])),
+  };
+}
+
 function readRoundBody(value: unknown): ReadingRound {
   const body = readObject(value, "reading round");
   const list = (member: string) => readString(readObject(body[member], member), "label_list");
@@ -152,10 +173,13 @@ function readRoundBody(value: unknown): ReadingRound {
     documents: readArray(body["documents"], "documents", (item) => {
       const document = readObject(item, "document");
       return {
-        document: readNullableString(document, "document") ?? "",
+        number: readInteger(document, "number"),
+        document: readString(document, "document"),
         sources: strings(document["sources"], "sources"),
         assembled: readBoolean(document, "assembled"),
         readers: strings(document["readers"], "readers"),
+        part: readString(document, "part"),
+        progress: document["progress"] === null ? null : readProgress(document["progress"]),
       };
     }),
     errorTypes: list("error_types"),
@@ -164,15 +188,6 @@ function readRoundBody(value: unknown): ReadingRound {
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
     blind: readBoolean(body, "blind"),
     sees: readOneOf(body, "sees", ["all", "own", "none"]),
-    judged: readArray(body["judged"], "judged", (item) => {
-      const byAnnotator = readObject(item, "judged");
-      return new Map(
-        Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]),
-      );
-    }),
-    units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
-    parts: strings(body["parts"], "parts"),
-    erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
     mayDelete: readBoolean(body, "may_delete"),
     holdsRight: readBoolean(body, "holds_right"),
   };
@@ -208,6 +223,7 @@ function readVerdict(item: unknown): StatementVerdict {
 
 function readDocumentReading(value: unknown): RoundDocumentReading {
   const body: JsonObject = readObject(value, "round document");
+  const numbers = readObject(body["reader_numbers"], "reader_numbers");
   return {
     verdicts: readArray(body["verdicts"], "verdicts", readVerdict),
     readings: readArray(body["readings"], "readings", (item) => {
@@ -217,6 +233,7 @@ function readDocumentReading(value: unknown): RoundDocumentReading {
         missing: readArray(reading["missing"], "missing", readMissing),
       };
     }),
+    readerNumbers: new Map(Object.keys(numbers).map((annotator) => [annotator, readInteger(numbers, annotator)])),
     applying: new Map(
       Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [
         Number(number),
@@ -380,7 +397,7 @@ export function closeReadingRound(roundId: string): Promise<ReadingRound> {
   });
 }
 
-/** A lead sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
+/** Who holds the right to run reading rounds sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
 export function changeRoundPeople(
   roundId: string,
   leads: readonly string[],
@@ -402,7 +419,7 @@ export function addRoundDocuments(roundId: string, documents: readonly DocumentT
   });
 }
 
-/** A lead deletes a round nobody judged or commented in yet. */
+/** Who holds the right to run reading rounds deletes a round nobody judged or commented in yet. */
 export function deleteReadingRound(roundId: string): Promise<void> {
   return requestWithoutContent({ method: "DELETE", path: `${rounds}/${encodeURIComponent(roundId)}` });
 }

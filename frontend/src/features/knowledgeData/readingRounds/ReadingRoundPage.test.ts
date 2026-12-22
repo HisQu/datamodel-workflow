@@ -16,6 +16,7 @@ import {
 } from "../../../api/knowledgeData/readingRoundsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ReadingRoundDocumentPage from "./ReadingRoundDocumentPage";
 import ReadingRoundPage from "./ReadingRoundPage";
 import { documentsToGoThrough } from "./roundReading";
@@ -43,6 +44,7 @@ vi.mock("../../sources", () => ({ usePartName: (reference: string) => ({ name: r
 vi.mock("./opening/DocumentsChoice", () => ({ default: () => null }));
 vi.mock("./opening/useTickedDocuments", () => ({ useTickedDocuments: ticked }));
 
+// As the server tells "me" of it: how far the reading of a document is, only where they open it.
 const round = (readers: readonly (readonly string[])[], more: Partial<ReadingRound> = {}): ReadingRound => ({
   roundId: "r",
   projectId: "p",
@@ -50,10 +52,16 @@ const round = (readers: readonly (readonly string[])[], more: Partial<ReadingRou
   leads: [],
   annotators: [...new Set(readers.flat())],
   documents: readers.map((read, index) => ({
+    number: index + 1,
     document: `doc-${String(index + 1)}`,
     sources: [`run#${String(index + 1)}`],
     assembled: false,
     readers: read,
+    part: `doc-${String(index + 1)}`,
+    progress:
+      more.leads?.includes("me") === true || read.includes("me")
+        ? { erased: false, units: { claim: 1 }, judged: new Map() }
+        : null,
   })),
   errorTypes: "e@v1",
   commentRequiredFor: [],
@@ -61,10 +69,6 @@ const round = (readers: readonly (readonly string[])[], more: Partial<ReadingRou
   open: true,
   blind: true,
   sees: "none",
-  judged: readers.map(() => new Map()),
-  units: readers.map(() => ({ claim: 1 })),
-  parts: readers.map((_, index) => `doc-${String(index + 1)}`),
-  erased: readers.map(() => false),
   mayDelete: false,
   holdsRight: true,
   ...more,
@@ -168,10 +172,7 @@ describe("the documents of an open round", () => {
     for (const name of ["Take out", "Put back", "Add documents"]) expect(buttons(name)).toEqual([]);
   });
 
-  it("shows a reader their own documents only, and a closed round's holder no way to change them", async () => {
-    await overview(round([["me"], [], ["ada"]], { sees: "own", holdsRight: false }));
-    expect(listed()).toEqual(["doc-1"]);
-    expect(buttons(FOLD)).toEqual([]);
+  it("shows a closed round's holder no way to change them", async () => {
     await overview(round([["ada"], []], { open: false }));
     expect(container.textContent).toContain("closed");
     expect(buttons(FOLD)).toHaveLength(1);
@@ -211,9 +212,33 @@ describe("the documents of an open round", () => {
 describe("a person's way through a round", () => {
   it("is a reader's own documents and a lead's every document somebody reads, none erased", () => {
     const readers = [["ada"], ["me"], [], ["me", "ada"], ["me"]];
-    const erased = [false, false, false, false, true];
-    expect(documentsToGoThrough(round(readers, { erased }), "me")).toEqual([1, 3]);
-    expect(documentsToGoThrough(round(readers, { erased, leads: ["me"] }), "me")).toEqual([0, 1, 3]);
+    const lastErased = (value: ReadingRound): ReadingRound => ({
+      ...value,
+      documents: value.documents.map((each) =>
+        each.number === 5 ? { ...each, progress: { erased: true, units: {}, judged: new Map() } } : each,
+      ),
+    });
+    expect(documentsToGoThrough(lastErased(round(readers)), "me")).toEqual([2, 4]);
+    expect(documentsToGoThrough(lastErased(round(readers, { leads: ["me"] })), "me")).toEqual([1, 2, 4]);
+  });
+
+  it("goes by the round's numbers where the reader is told of some documents only", async () => {
+    // Told of the first and the third of three; the first is judged.
+    const told = round([["me"], ["me"]], { sees: "own", holdsRight: false });
+    const [first, second] = told.documents;
+    if (first === undefined || second === undefined) throw new Error("two documents");
+    const judged = { erased: false, units: { claim: 1 }, judged: new Map([["me", { claim: 1 }]]) };
+    const documents = [
+      { ...first, progress: judged },
+      { ...second, number: 3, document: "doc-3", part: "doc-3" },
+    ];
+    await overview({ ...told, documents });
+    expect(listed()).toEqual(["doc-1", "doc-3"]);
+    const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    expect(links).toEqual([
+      appPaths.readingRoundDocument("r", 3),
+      ...[1, 3].map((n) => appPaths.readingRoundDocument("r", n)),
+    ]);
   });
 });
 

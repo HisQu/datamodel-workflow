@@ -28,10 +28,6 @@ const round = (title: string, open: boolean): ReadingRound => ({
   open,
   blind: true,
   sees: "own",
-  judged: [],
-  units: [],
-  parts: [],
-  erased: [],
   mayDelete: false,
   holdsRight: false,
 });

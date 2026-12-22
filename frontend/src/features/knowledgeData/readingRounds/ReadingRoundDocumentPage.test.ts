@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, type ComponentProps, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import type { ReadingRound, ReadingUnit } from "../../../api/knowledgeData/readi
 import { getRegest } from "../../../api/knowledgeData/regestApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { appPaths } from "../../../shared/routing/appPaths";
 import {
   LABEL,
   servedRegest,
@@ -41,7 +42,8 @@ vi.mock("../../annotation", async (original) => ({ ...(await original()), useLab
 vi.mock("./useReaderComments", () => ({ useReaderComments: () => ({ layer: undefined }) }));
 vi.mock("./MissingEntries", () => ({ default: () => null }));
 vi.mock("../../../shell/workspace", () => ({
-  WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children),
+  WorkspaceLink: ({ route, children }: { route: string; children: ReactNode }) =>
+    createElement("a", { href: route }, children),
   useWorkspace: () => ({ open: vi.fn(), back: vi.fn() }),
 }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
@@ -156,17 +158,23 @@ const roundOf = (project: string): ReadingRound => ({
   title: "Fictional round",
   leads: ["lead-1"],
   annotators: ["reader-1"],
-  documents: [{ document: "fictional@version", sources: ["result-1#7"], assembled: false, readers: ["reader-1"] }],
+  documents: [
+    {
+      number: 1,
+      document: "fictional@version",
+      sources: ["result-1#7"],
+      assembled: false,
+      readers: ["reader-1"],
+      part: "fictional@version",
+      progress: { erased: false, units: {}, judged: new Map() },
+    },
+  ],
   errorTypes: "errors@v1",
   commentRequiredFor: [],
   slotTypes: "slots@v1",
   open: true,
   blind: false,
   sees: "all",
-  judged: [new Map()],
-  units: [{}],
-  parts: ["fictional@version"],
-  erased: [false],
   mayDelete: false,
   holdsRight: false,
 });
@@ -210,6 +218,7 @@ async function open(
   project: string,
   units: ReadonlyMap<number, ReadingUnit>,
   parts = new Map<number, ReadonlyMap<string, readonly string[]>>(),
+  more: Partial<ComponentProps<typeof RoundDocument>> = {},
 ) {
   await act(async () => {
     root.render(
@@ -224,6 +233,7 @@ async function open(
             item: 1,
             verdicts: [],
             readings: [],
+            readerNumbers: new Map(),
             applying: new Map(),
             parts,
             units,
@@ -231,6 +241,7 @@ async function open(
             reruns: [],
             instructions: [],
             reload: vi.fn(),
+            ...more,
           }),
         ),
       ),
@@ -305,5 +316,36 @@ describe("a reader can always give a verdict on every unit the round counts (C-B
     const units = new Map<number, ReadingUnit>(statements.map((statement) => [statement.number, "claim"]));
     await open("project-unbound-release", units);
     expect(reachable()).toEqual(new Set([...units.keys()].map((number) => placeOf(number, null))));
+  });
+});
+
+describe("a reader who reads some of the round's documents", () => {
+  // Spec: knowledge-data.md, "Who reads and manages what" (PRV-185): documents and readers go by the round's numbers.
+  it("opens a document by its number, steps to their next one and reads the others under their numbers", async () => {
+    readRole.mockImplementation(bound);
+    const closed = { ...roundOf("project-numbers"), open: false };
+    const [third] = closed.documents;
+    if (third === undefined) throw new Error("one document");
+    const round = {
+      ...closed,
+      documents: [
+        { ...third, number: 3 },
+        { ...third, number: 5 },
+      ],
+    };
+    const said = { number: 1, verdict: "accept" as const, errorType: null, comment: "", part: null };
+    await open("project-numbers", new Map([[1, "claim"]]), undefined, {
+      round,
+      item: 3,
+      verdicts: ["reader-1", "reader-4", "gone"].map((annotator) => ({ ...said, annotator })),
+      readerNumbers: new Map([
+        ["reader-1", 1],
+        ["reader-4", 4],
+      ]),
+    });
+    for (const name of ["Reader 1: ", "Reader 4: ", "A former reader: "]) expect(container.textContent).toContain(name);
+    expect(container.textContent).toContain("Document 1 of 2");
+    const next = [...container.querySelectorAll("a")].find((link) => link.textContent.startsWith("Next"));
+    expect(next?.getAttribute("href")).toBe(appPaths.readingRoundDocument("round-1", 5));
   });
 });
