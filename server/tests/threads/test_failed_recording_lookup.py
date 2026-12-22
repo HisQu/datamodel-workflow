@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 ENTRIES: Final = 1000
 
 
+@pytest.mark.asyncio
 @pytest.mark.mongo_integration
 async def test_a_runs_failed_recordings_are_found_without_reading_its_log(tmp_path: Path) -> None:
     project = ProjectId.generate()
