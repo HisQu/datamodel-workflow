@@ -275,15 +275,17 @@ export function listReadingRounds(projectId: string, signal?: AbortSignal): Prom
   });
 }
 
-/** What opening a round names: each document's exact results (a vita: its parts' results, read as one). */
+/** A document to read in a round: its exact results (a vita: its parts' results, read as one). */
+export interface DocumentToRead {
+  readonly sources: readonly string[];
+  readonly document?: string;
+  readonly assembled?: true;
+}
+
 export interface RoundOpening {
   readonly title: string;
   readonly annotators: readonly string[];
-  readonly documents: readonly {
-    readonly sources: readonly string[];
-    readonly document?: string;
-    readonly assembled?: true;
-  }[];
+  readonly documents: readonly DocumentToRead[];
   /** Label list versions (`<item id>@<version>`). */
   readonly errorTypes: string;
   readonly commentRequiredFor: readonly string[];
@@ -388,6 +390,15 @@ export function changeRoundPeople(
     method: "PUT",
     path: `${rounds}/${encodeURIComponent(roundId)}/people`,
     body: jsonBody({ leads, readers }),
+  });
+}
+
+/** Adds documents to an open round, after those it has; everyone who reads in it reads them too. */
+export function addRoundDocuments(roundId: string, documents: readonly DocumentToRead[]): Promise<void> {
+  return requestWithoutContent({
+    method: "POST",
+    path: `${rounds}/${encodeURIComponent(roundId)}/documents`,
+    body: jsonBody({ documents }),
   });
 }
 

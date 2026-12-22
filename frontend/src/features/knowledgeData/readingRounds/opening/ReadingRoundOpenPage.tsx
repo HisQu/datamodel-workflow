@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { listProjectPeople } from "../../../../api/access/accessApi";
@@ -7,10 +7,9 @@ import { listProjectItems, type ListedProjectItem } from "../../../../api/conten
 import { listOntologyTerms } from "../../../../api/content/ontologyApi";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { isAbortError } from "../../../../api/http/httpClient";
-import { listDocumentResults, listRunResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { listRunResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { listReadingRounds, openReadingRound, type ReadingRound } from "../../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
-import { reportUiError, toUiError } from "../../../../errors/uiError";
 import { useProjects } from "../../../../projects/projectContext";
 import ProjectNeeded from "../../../../projects/ProjectNeeded";
 import { useSignedInUserId } from "../../../../session/sessionContext";
@@ -30,14 +29,8 @@ import { termCardsOf, type TermCards } from "../../../ontology";
 import { useProjectThreads } from "../../../threads";
 import DocumentsChoice from "./DocumentsChoice";
 import ListKinds from "./ListKinds";
-import {
-  fromRuns,
-  lastRoundChoices,
-  openingBlocks,
-  roundOpening,
-  type OpeningBlock,
-  type TickedDocument,
-} from "./roundOpening";
+import { fromRuns, lastRoundChoices, openingBlocks, roundOpening, type OpeningBlock } from "./roundOpening";
+import { useTickedDocuments } from "./useTickedDocuments";
 
 /**
  * "Open a reading round" (the owner, 15 Dec: "i asked for a functional user interface"): a title, the
@@ -128,9 +121,7 @@ function OpeningForm({
   const [last] = useState(() => lastRoundChoices(rounds, me));
   const current = (item: string | undefined) => labelLists.find((list) => list.itemId === item)?.reference ?? null;
   const [title, setTitle] = useState("");
-  const [documents, setDocuments] = useState<ReadonlyMap<string, TickedDocument>>(
-    () => brought?.documents ?? new Map(),
-  );
+  const [documents, setDocuments] = useTickedDocuments(projectId, brought?.documents);
   const [readers, setReaders] = useState<ReadonlySet<string>>(new Set());
   const [errorTypes, setErrorTypes] = useState(() => current(last?.errorItem));
   const [slotTypes, setSlotTypes] = useState(() => current(last?.slotItem));
@@ -141,30 +132,6 @@ function OpeningForm({
   const errorList = useLabelListNames(errorTypes);
   const slotList = useLabelListNames(slotTypes);
   const submission = useSubmission();
-
-  // Each ticked document's results, read once when it is ticked, newest first.
-  const reading = useRef(new Set<string>());
-  useEffect(() => {
-    for (const [documentId, document] of documents) {
-      if (document.results !== null || reading.current.has(documentId)) continue;
-      reading.current.add(documentId);
-      listDocumentResults(projectId, documentId)
-        .catch((caught: unknown) => {
-          reportUiError(toUiError(caught));
-          return [];
-        })
-        .then(
-          (results) => {
-            reading.current.delete(documentId);
-            setDocuments((now) => {
-              const ticked = now.get(documentId);
-              return ticked === undefined ? now : new Map(now).set(documentId, { ...ticked, results });
-            });
-          },
-          () => undefined,
-        );
-    }
-  }, [documents, projectId]);
 
   const choices = { title, documents, readers, errorTypes, slotTypes, commentRequiredFor, blind };
   const blocks = openingBlocks(choices);

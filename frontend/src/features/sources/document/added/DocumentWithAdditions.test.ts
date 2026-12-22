@@ -149,6 +149,7 @@ function withClaim() {
       subject: null,
       processSchema: null,
       madeBy: "fictional-person",
+      documents: [],
       runTitle: null,
       annotationSet: null,
     },

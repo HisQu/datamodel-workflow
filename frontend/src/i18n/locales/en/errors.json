@@ -191,7 +191,7 @@
       "message": "The item has changed since you opened it. Reload it to see its current state.",
       "reasons": {
         "reading_round_closed": {
-          "message": "The lead has closed this reading round, so verdicts can no longer be saved. Reload the page to see everyone's verdicts.",
+          "message": "This reading round was closed, so no verdict and no document can be added to it any more. Reload the page to see it as it is now.",
           "title": "The round is closed"
         },
         "reading_round_judged": {
@@ -397,6 +397,12 @@
     },
     "resource_already_exists": {
       "message": "Something with this name or address exists already. Choose another one, or use the existing one.",
+      "reasons": {
+        "reading_document_in_round": {
+          "message": "The round has this document with this result already.",
+          "title": "Already in the round"
+        }
+      },
       "title": "It exists already"
     },
     "resource_not_found": {
@@ -405,6 +411,10 @@
         "held_by_library": {
           "message": "Change it in that library.",
           "title": "Belongs to the library <project/>"
+        },
+        "reading_document_no_longer_yours": {
+          "message": "You no longer read this document in the round. What you saved on it is kept.",
+          "title": "No longer yours to read"
         }
       },
       "resourceKinds": {

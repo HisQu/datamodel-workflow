@@ -19,6 +19,8 @@ import { readExtractionSummary, type ExtractionSummary } from "./knowledgeDataDe
 export interface DocumentResult extends ExtractionSummary {
   /** For an annotation result: the set, ready for `AnnotationSetView`; `null` for instance data. */
   readonly annotationSet: AnnotationSet | null;
+  /** Every document version it covers, where that is more than `document`; else none. */
+  readonly documents: readonly string[];
   /** Its Run's title; `null` where the person doesn't read the Run. */
   readonly runTitle: string | null;
 }
@@ -37,6 +39,7 @@ export function readDocumentResult(value: unknown): DocumentResult {
   const documents = readStringList(body, "documents");
   return {
     ...summary,
+    documents,
     runTitle: readNullableString(body, "run_title"),
     annotationSet:
       summary.kind === "annotations" && summary.labelList !== null

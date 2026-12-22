@@ -52,7 +52,7 @@ class RerunBody(_Body):
     responses=DATA_WRITE_RESPONSES,
 )
 async def send_items(round_id: str, item: int, caller: Caller) -> SentBody:
-    await round_view(round_id, caller, Action.COMMENT)
+    await round_view(round_id, caller, Action.COMMENT, item=item)
     reader = str(caller.principal.user_id)
     staged = await caller.knowledge.round_reruns.stage(round_id, reader, item)
     return SentBody(annotator=staged.annotator, staged_at=staged.staged_at)
@@ -65,7 +65,7 @@ async def send_items(round_id: str, item: int, caller: Caller) -> SentBody:
     responses=DATA_WRITE_RESPONSES,
 )
 async def withdraw_items(round_id: str, item: int, caller: Caller) -> Response:
-    await round_view(round_id, caller, Action.COMMENT)
+    await round_view(round_id, caller, Action.COMMENT, item=item)
     reader = str(caller.principal.user_id)
     await caller.knowledge.round_reruns.withdraw(round_id, reader, item)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

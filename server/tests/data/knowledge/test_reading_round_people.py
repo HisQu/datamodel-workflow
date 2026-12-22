@@ -14,8 +14,9 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.data import ItemRequest, MissingItem, RoundOpening, RoundState, Verdict
+from dmw.data.knowledge.domain.reading_round_changes import ROUND_JUDGED
 from dmw.data.knowledge.domain.reading_round_export import READER_REMOVED
-from dmw.data.knowledge.domain.reading_rounds import ROUND_JUDGED, Visibility
+from dmw.data.knowledge.domain.reading_rounds import Visibility
 from dmw.data.knowledge.persistence.reading_rounds_mongo import READING_ROUNDS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId

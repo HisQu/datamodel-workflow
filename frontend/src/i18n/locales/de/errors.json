@@ -191,7 +191,7 @@
       "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
       "reasons": {
         "reading_round_closed": {
-          "message": "Die Leitung hat diese Leserunde abgeschlossen; Urteile lassen sich nicht mehr speichern. Laden Sie die Seite neu, um die Urteile aller zu sehen.",
+          "message": "Diese Leserunde wurde abgeschlossen, daher lassen sich keine Urteile und keine Dokumente mehr hinzufügen. Laden Sie die Seite neu, um den jetzigen Stand zu sehen.",
           "title": "Die Runde ist abgeschlossen"
         },
         "reading_round_judged": {
@@ -397,6 +397,12 @@
     },
     "resource_already_exists": {
       "message": "Etwas mit diesem Namen oder dieser Adresse gibt es bereits. Wählen Sie einen anderen oder nutzen Sie das Vorhandene.",
+      "reasons": {
+        "reading_document_in_round": {
+          "message": "Die Runde hat dieses Dokument mit diesem Ergebnis schon.",
+          "title": "Schon in der Runde"
+        }
+      },
       "title": "Gibt es schon"
     },
     "resource_not_found": {
@@ -405,6 +411,10 @@
         "held_by_library": {
           "message": "Ändern Sie es in dieser Bibliothek.",
           "title": "Gehört zur Bibliothek <project/>"
+        },
+        "reading_document_no_longer_yours": {
+          "message": "Sie lesen dieses Dokument in der Runde nicht mehr. Was Sie dazu gespeichert haben, bleibt erhalten.",
+          "title": "Sie lesen es nicht mehr"
         }
       },
       "resourceKinds": {

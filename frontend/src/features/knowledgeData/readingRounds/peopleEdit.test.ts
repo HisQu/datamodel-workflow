@@ -49,6 +49,23 @@ describe("a lead's change of who takes part (issue #288)", () => {
     ]);
   });
 
+  // Spec: knowledge-data.md, "The documents of an open round" (PRV-184).
+  it("takes a document out by taking every reader off, and puts it back for everyone who reads in the round", () => {
+    expect(roundPeopleChange(round, { kind: "takeOut", document: 0 })).toEqual({
+      leads: ["lena"],
+      readers: [[], ["bo"]],
+    });
+    const out = { ...round, documents: [document(), document("bo"), document("ada")] };
+    expect(roundPeopleChange(out, { kind: "putBack", document: 0 }).readers).toEqual([["ada", "bo"], ["bo"], ["ada"]]);
+  });
+
+  it("hands a new reader no document that is out of the reading, but all while nobody reads any", () => {
+    const out = { ...round, documents: [document(), document("bo")] };
+    expect(roundPeopleChange(out, { kind: "addReader", userId: "cy" }).readers).toEqual([[], ["bo", "cy"]]);
+    const waiting = { ...round, annotators: [], documents: [document(), document()] };
+    expect(roundPeopleChange(waiting, { kind: "addReader", userId: "cy" }).readers).toEqual([["cy"], ["cy"]]);
+  });
+
   it("adds and removes leads without touching the readers", () => {
     const added = roundPeopleChange(round, { kind: "addLead", userId: "dora" });
     expect(added).toEqual({ leads: ["lena", "dora"], readers: [["ada", "bo"], ["bo"]] });

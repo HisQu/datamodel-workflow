@@ -2,7 +2,7 @@ import type { ExtractionSummary } from "../../../../api/knowledgeData/knowledgeD
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { parseResultKey } from "../../../../shared/references/threadReferences";
-import type { ReadingRound, RoundOpening } from "../../../../api/knowledgeData/readingRoundsApi";
+import type { DocumentToRead, ReadingRound, RoundOpening } from "../../../../api/knowledgeData/readingRoundsApi";
 
 /**
  * What the form that opens a reading round decides, pure: which results a ticked document is read
@@ -68,15 +68,54 @@ export interface OpeningChoices {
 export type OpeningBlock = "title" | "documents" | "loading" | "unread" | "errorTypes" | "slotTypes";
 
 export function openingBlocks(choices: OpeningChoices): readonly OpeningBlock[] {
-  const documents = [...choices.documents.values()];
   const blocks: OpeningBlock[] = [];
   if (choices.title.trim() === "") blocks.push("title");
-  if (documents.length === 0) blocks.push("documents");
-  if (documents.some((document) => document.results === null)) blocks.push("loading");
-  else if (documents.some((document) => readResults(document).length === 0)) blocks.push("unread");
+  blocks.push(...documentBlocks(choices.documents));
   if (choices.errorTypes === null) blocks.push("errorTypes");
   if (choices.slotTypes === null) blocks.push("slotTypes");
   return blocks;
+}
+
+/** What keeps the ticked documents from being read in a round. */
+export function documentBlocks(ticked: ReadonlyMap<string, TickedDocument>) {
+  const documents = [...ticked.values()];
+  const blocks: ("documents" | "loading" | "unread")[] = [];
+  if (documents.length === 0) blocks.push("documents");
+  if (documents.some((document) => document.results === null)) blocks.push("loading");
+  else if (documents.some((document) => readResults(document).length === 0)) blocks.push("unread");
+  return blocks;
+}
+
+/** A result as the ticked document reads it: one that covers several documents names that one of them. */
+export const readOn =
+  (documentId: string) =>
+  (result: DocumentResult): DocumentResult => ({
+    ...result,
+    document: result.documents.find((version) => itemIdOf(version) === documentId) ?? result.document,
+  });
+
+/** The ticked documents as a round takes them; only once `documentBlocks` is empty. */
+export function documentsToRead(ticked: ReadonlyMap<string, TickedDocument>): readonly DocumentToRead[] {
+  return [...ticked.values()].map((document) => {
+    const read = readResults(document);
+    const named = { sources: read.map((result) => result.source), document: read[0]?.document ?? "" };
+    return read.length > 1 ? { ...named, assembled: true as const } : named;
+  });
+}
+
+/** The ticked documents a round has already with the same results, by name. */
+export function alreadyInRound(round: ReadingRound, ticked: ReadonlyMap<string, TickedDocument>): readonly string[] {
+  return [...ticked.values()].flatMap((document) => {
+    const read = readResults(document);
+    const there = round.documents.some(
+      (other) =>
+        read.length > 0 &&
+        other.document === read[0]?.document &&
+        other.sources.length === read.length &&
+        read.every((result) => other.sources.includes(result.source)),
+    );
+    return there ? [document.name] : [];
+  });
 }
 
 /** The round the choices open; only once `openingBlocks` is empty. */
@@ -86,12 +125,7 @@ export function roundOpening(choices: OpeningChoices): RoundOpening {
   return {
     title: choices.title.trim(),
     annotators: [...choices.readers],
-    documents: [...choices.documents.values()].map((ticked) => {
-      const read = readResults(ticked);
-      const sources = read.map((result) => result.source);
-      // A vita names its document, the version its parts' results were read on.
-      return read.length > 1 ? { sources, document: read[0]?.document ?? "", assembled: true as const } : { sources };
-    }),
+    documents: documentsToRead(choices.documents),
     errorTypes: choices.errorTypes,
     commentRequiredFor: [...choices.commentRequiredFor],
     slotTypes: choices.slotTypes,

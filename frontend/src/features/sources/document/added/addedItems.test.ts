@@ -37,6 +37,7 @@ const result = (
   subject: null,
   processSchema: null,
   madeBy: "fictional-person",
+  documents: [],
   runTitle: null,
   annotationSet: kind === "annotations" ? set : null,
 });

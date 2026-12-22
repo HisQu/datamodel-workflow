@@ -1,0 +1,135 @@
+{
+  "seed": "staged:tests.e2e.reading_round_leads_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@spring-1", "wait": 6000},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 2) button:has-text(\"Wrong\")",
+          "wait": 800
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 2) .app-choice-title",
+          "wait": 500
+        },
+        {
+          "fill": "The office is not in the text.",
+          "selector": ":nth-match(li.app-statement-card:visible, 2) textarea",
+          "wait": 300
+        },
+        {"full": true, "shot": "en-01-reader-typing", "wait": 500}
+      ],
+      "as": "clara",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@spring", "shot": "en-02-lead-round", "wait": 6000},
+        {"click": "Take out", "exact": true, "nth": 0, "role": "button", "wait": 2500},
+        {"click": "1 document nobody reads", "exact": true, "role": "button", "wait": 2500},
+        {"dump": true, "full": true, "shot": "en-03-lead-taken-out", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 2) button:has-text(\"Save\")",
+          "wait": 2000
+        },
+        {"until": "You no longer read this document in the round.", "within": 8000},
+        {"full": true, "shot": "en-04-reader-told-comment-kept", "wait": 500},
+        {"full": true, "goto": "@spring", "shot": "en-05-reader-round-without-it", "wait": 6000},
+        {"full": true, "goto": "@spring-1", "shot": "en-06-reader-opens-old-link", "wait": 6000}
+      ],
+      "as": "clara",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@spring-1", "shot": "en-07-reader-who-gave-nothing", "wait": 6000}
+      ],
+      "as": "theo",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@spring", "wait": 6000},
+        {"click": "1 document nobody reads", "exact": true, "role": "button", "wait": 2500},
+        {"dump": true, "full": true, "shot": "en-08-named-lead-fold", "wait": 500},
+        {"full": true, "goto": "@spring-1", "shot": "en-09-named-lead-document", "wait": 6000}
+      ],
+      "as": "rita",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@spring", "wait": 6000},
+        {"click": "1 document nobody reads", "exact": true, "role": "button", "wait": 2500},
+        {"dump": true, "full": true, "shot": "en-10-holder-not-lead-fold", "wait": 500}
+      ],
+      "as": "konrad",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": "Put back", "exact": true, "role": "button", "wait": 2500},
+        {"click": "Add documents", "exact": true, "role": "button", "wait": 2500},
+        {
+          "click": true,
+          "selector": "label:has(input[type=checkbox]):has-text(\"1/1\")",
+          "wait": 3000
+        },
+        {"dump": true, "full": true, "shot": "en-11-lead-chooses", "wait": 500},
+        {"click": "Add documents", "exact": true, "nth": 1, "role": "button", "wait": 2500},
+        {"until": "Take out", "within": 8000},
+        {"dump": true, "full": true, "shot": "en-12-lead-put-back-and-added", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring",
+          "shot": "en-13-reader-round-with-both",
+          "wait": 6000
+        },
+        {"click": true, "selector": "ol > li:nth-child(3) a", "wait": 5000},
+        {"until": "Document 3 of 3", "within": 8000},
+        {"full": true, "shot": "en-14-reader-added-document", "wait": 500}
+      ],
+      "as": "clara",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@spring", "wait": 6000},
+        {"click": "Herausnehmen", "exact": true, "nth": 0, "role": "button", "wait": 2500},
+        {"click": "1 Dokument, das niemand liest", "exact": true, "role": "button", "wait": 2500},
+        {"click": "Dokumente hinzufügen", "exact": true, "role": "button", "wait": 2500},
+        {"dump": true, "full": true, "shot": "de-01-lead-360", "wait": 500}
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@spring", "shot": "de-02-reader-round-360", "wait": 6000},
+        {"full": true, "goto": "@spring-1", "shot": "de-03-reader-told-360", "wait": 6000}
+      ],
+      "as": "clara",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

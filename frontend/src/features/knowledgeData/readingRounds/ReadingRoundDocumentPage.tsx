@@ -17,6 +17,7 @@ import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
+import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import { labelMeaning, useLabelListNames, type LabelListNames } from "../../annotation";
@@ -25,6 +26,7 @@ import ABoxView from "../abox/ABoxView";
 import InstructionLinks from "./InstructionLinks";
 import MissingEntries from "./MissingEntries";
 import { takenBy } from "./rerunMessage";
+import { documentsToGoThrough, outOfReading } from "./roundReading";
 import SentForRerun from "./SentForRerun";
 import { placeOf, unitProgress, type UnitPlace } from "./unitProgress";
 import { useReaderComments } from "./useReaderComments";
@@ -43,11 +45,11 @@ export default function ReadingRoundDocumentPage() {
   const { t } = useTranslation();
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const [round, reading] = await Promise.all([
-        readReadingRound(roundId, signal),
-        readRoundDocument(roundId, item, signal),
-      ]);
-      return { round, reading };
+      const round = readReadingRound(roundId, signal);
+      // The document answers first: it says why someone no longer reads it, where the round may only be gone for them.
+      round.catch(() => undefined);
+      const reading = await readRoundDocument(roundId, item, signal);
+      return { round: await round, reading };
     },
     [roundId, item],
   );
@@ -260,17 +262,25 @@ export function RoundDocument({
         verdict.part === null ? units.get(verdict.number) === unit : unit === "mention",
       ).length,
   );
-  const previous = item > 1 ? appPaths.readingRoundDocument(round.roundId, item - 1) : null;
-  const next = item < round.documents.length ? appPaths.readingRoundDocument(round.roundId, item + 1) : null;
+  // The person's own way through the round; a lead opens a document nobody reads beside it.
+  const mine = documentsToGoThrough(round, me);
+  const at = mine.indexOf(item - 1);
+  const step = (index: number | undefined) =>
+    at < 0 || index === undefined ? null : appPaths.readingRoundDocument(round.roundId, index + 1);
+  const previous = step(mine[at - 1]);
+  const next = step(mine[at + 1]);
   return (
     <div className={`app-reading-round mx-auto ${width} space-y-4 py-4`}>
       <nav className="flex flex-wrap items-center gap-3 text-sm">
         <WorkspaceLink route={appPaths.readingRound(round.roundId)} className="app-link underline">
           {round.title}
         </WorkspaceLink>
-        <span className="app-text-muted">
-          {t("data.readingRounds.position", { item, count: round.documents.length })}
-        </span>
+        {at < 0 ? null : (
+          <span className="app-text-muted">
+            {t("data.readingRounds.position", { item: at + 1, count: mine.length })}
+          </span>
+        )}
+        {outOfReading(round).has(item - 1) ? <Chip tone="neutral">{t("data.readingRounds.nobodyReadsIt")}</Chip> : null}
         {/* One document after another in the same tab, as a reader works through the round. */}
         {previous === null ? null : (
           <WorkspaceLink route={previous} placement="active" className="app-link">

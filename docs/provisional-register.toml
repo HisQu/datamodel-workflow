@@ -258,6 +258,14 @@ decision = "A reading round's document names the instruction files its results' 
 source = "The orchestrator's answer of 22 Dec to the guideline-link note and to its review (issue #350 row 1; F104; FR-DATA-3)"
 exit = "He or the orchestrator accepts it from the guideline walk's pictures; undo: the round document's read serves no instruction files and the link goes"
 
+[[open]]
+id = "PRV-184"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "Whoever holds the right to run reading rounds adds documents to an open round, takes them out of the reading and puts them back; a named lead without the right does not. An added document that names no readers is read by everyone who reads in the round then; the same document with the same results is refused a second time; a closed round takes none. Taking out is taking every reader off, with nothing more stored."
+source = "The orchestrator's answers of 22 Dec to the round-documents design note (C-B3; knowledge-data.md, The documents of an open round)"
+exit = "He or the orchestrator accepts it from the round-documents walk's pictures; undo: the route that adds documents and the page's controls go, and rounds keep the documents they have"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

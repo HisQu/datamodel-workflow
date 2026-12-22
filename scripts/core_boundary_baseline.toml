@@ -92,12 +92,12 @@ reason = "Web app, knowledge data (WEB-2): the second accept form and the docume
 
 [[folders]]
 folder = "frontend/src/features/knowledgeData/readingRounds"
-count = 23
+count = 22
 reason = "Web app, knowledge data (WEB-2): the second accept form and the document view's readings. Wave 3 of the consolidation plan renames it with module D."
 
 [[folders]]
 folder = "frontend/src/features/knowledgeData/readingRounds/opening"
-count = 30
+count = 29
 reason = "Web app, knowledge data (WEB-2): the second accept form and the document view's readings. Wave 3 of the consolidation plan renames it with module D."
 
 [[folders]]

@@ -1376,7 +1376,8 @@ statements, each blind to the others until the study's lead closes the round.
   view assembles it), two project label lists (error types, slot types), the error types whose
   refusal needs a comment, each document's readers and whether it is blind (default yes; the
   round's own choice, not a project rule). It moves open → closed once, and open or closed →
-  deleted (`reading_round` state machine), by a lead.
+  deleted (`reading_round` state machine): a named lead closes it, who holds the right to run
+  reading rounds deletes it.
 - **Who takes part (issue #288, Johannes, 18 Dec; 19 Dec: "we want to be able to flexibly
   assign leaders and readers mid round multiple and no restrictions").** A round names its
   leads, first the one who opened it, and each document names its own readers (by default
@@ -1387,6 +1388,29 @@ statements, each blind to the others until the study's lead closes the round.
   gave in the round's record; they no longer open that document, and in the export their rows
   carry `reader_state` = `removed` and they have no empty cells, so each document's grid holds
   only its readers now.
+- **The documents of an open round (PRV-184, C-B3).** Whoever holds the right to run reading
+  rounds changes them, leading the round or not, as they name its people; a named lead without
+  the right does not. It shows them no verdict, no count and not whether a document was judged.
+  - *Numbers.* A document never leaves a round's record: verdicts, readings, sent items and
+    reruns name it by its number there. So nothing is renumbered.
+  - *Adding* (`POST …/documents`) puts documents after the ones there, checked as at opening.
+    One that names no readers is read by everyone who reads in the round then. The same document
+    with the same results is refused (`reading_document_in_round`), also while nobody reads it.
+    A closed round takes none.
+  - *Taking out* takes every reader off a document, through `PUT …/people`; *putting back* gives
+    it to everyone who reads in the round then. Nothing more is stored: a document nobody reads
+    is out of the reading, whichever way it came to that, and what was given on it stays, as for
+    any reader taken off. The verdicts of who reads it again count again. A reader added later
+    gets the documents somebody reads. While nobody reads any document, as in a round opened
+    before its readers have accounts, none is out, and the first reader added gets them all.
+  - *Someone taken off a document* they gave a verdict or a reading on is told so when they open
+    it or save there (`reading_document_no_longer_yours`). To anyone else it is not found.
+  - *Changes that meet.* Every change to a stored round but a rerun is one write
+    (`ReadingRoundRecords.change`), which holds only if the round's state, leads and documents
+    are still what it was made from; else it is made once more from what is there, then refused.
+    So a change of readers never drops a document added meanwhile. A page sends the readers as it
+    shows them, so it takes no further change until it shows the last one. Two people who edit the
+    readers from two open pages are not told of each other: the later one stands.
 - **Who reads and manages what (22 Dec: a round's verdicts are read by its named leads).**
   Module A decides who manages: whoever holds the right to run reading rounds (`review_change`
   on the project's knowledge data) opens rounds and manages every round of the project
@@ -1400,7 +1424,7 @@ statements, each blind to the others until the study's lead closes the round.
   judges only the documents they read. Anyone else: not found. A new lead or reader needs
   `comment` (Readers have it); A's `AccessLists.people_who_may` refuses others
   (`round_person_not_allowed`, naming the account ID).
-- **Deleting (issue #292, Johannes, 18 Dec).** A lead deletes a round that holds no verdict and
+- **Deleting (issue #292, Johannes, 18 Dec).** Who holds the right deletes a round that holds no verdict and
   no comment (`DELETE …/reading-rounds/{id}`); one that does is refused
   (`reading_round_judged`) and is closed instead. A deleted round is gone from every list and
   read; its record stays with who deleted it and when.
@@ -1435,8 +1459,8 @@ statements, each blind to the others until the study's lead closes the round.
   no statement covers. A statement the view shows by a value on another card, with no card of
   its own, gets its control on that card under its name: every counted unit has one (C-B29).
 
-**Opening a round (the lead, a curator of the project's knowledge data).** There is no form; a
-study opens two or three rounds. Sign in for a token, then post the round:
+**Opening a round (a curator of the project's knowledge data).** "Open a reading round" on the
+Documents start page, or from ticked Runs. A script signs in for a token and posts the round:
 
 ```bash
 DMW=https://dmw.example.invalid/api   # the installation's API
