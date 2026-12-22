@@ -266,6 +266,14 @@ decision = "Whoever holds the right to run reading rounds adds documents to an o
 source = "The orchestrator's answers of 22 Dec to the round-documents design note (C-B3; knowledge-data.md, The documents of an open round)"
 exit = "He or the orchestrator accepts it from the round-documents walk's pictures; undo: the route that adds documents and the page's controls go, and rounds keep the documents they have"
 
+[[open]]
+id = "PRV-185"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "A reader of a reading round is told of themselves alone, not who leads it nor who else reads, whether it is blind, open or closed. Its leads and whoever manages it are told who leads and who reads each document. The others' verdicts, where a reader may read them, stand under the reader's number in the round."
+source = "The orchestrator's answers of 22 Dec to the round-projection design note (knowledge-data.md, What each is told of a round)"
+exit = "He or the orchestrator accepts it; undo: `told_items` and `RoundView` name the round's people to its readers"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21
