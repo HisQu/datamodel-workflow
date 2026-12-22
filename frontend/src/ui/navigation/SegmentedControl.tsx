@@ -82,7 +82,13 @@ export default function SegmentedControl<K extends string>({
           );
         if (reason !== null)
           return (
-            <UnavailableButton key={option.key} reason={reason} aria-pressed={pressed} className={look}>
+            <UnavailableButton
+              key={option.key}
+              reason={reason}
+              reasonClearOf={hintsClearOf}
+              aria-pressed={pressed}
+              className={look}
+            >
               {option.label}
             </UnavailableButton>
           );

@@ -466,3 +466,17 @@ it("keeps a draft and its page when the person keeps it, instead of moving the t
   expect(address()).toBe("/p/project-a/documents");
   expect(mounts).toBe(1);
 });
+
+// Spec: NFR-5 and A-B10 (case 4 of P18's note): a page whose route has no boundary of its own fails into the tab's
+// frame route, which shows the app's frame error, never React Router's own.
+it("says an error that reaches the tab's frame with the app's frame error page", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  function Throws(): never { throw new Error("Fictional render failure"); }
+  const frameError = createElement("p", null, "Fictional frame error");
+  const routes: TabRoutes = { inProject: [{ path: "*", element: createElement(Throws) }], outside: [], frameError };
+  await open(["/p/project-a/documents"], routes);
+  expect(container().textContent).toContain("Fictional frame error");
+  // The app's own tabs give the frame the route error page, as a work tab's.
+  expect(TAB_ROUTES.frameError).toMatchObject({ props: { place: "tab" } });
+  logged.mockRestore();
+});

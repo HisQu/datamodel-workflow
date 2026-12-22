@@ -4,8 +4,9 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { refused } from "../../api/access/decisionFixtures";
-import type { AccessRemedy } from "../../api/access/decisions";
+import type { AccessRemedy, Decision } from "../../api/access/decisions";
 import i18n from "../../i18n";
+import { RefusalRemedyContext } from "../feedback/refusalRemedy";
 import SegmentedControl, { type SegmentOption } from "./SegmentedControl";
 
 // Spec: IM-RULES "hints are subtle, on hover or focus, the same everywhere" and H-22 (28 Oct): an option's hint
@@ -104,6 +105,10 @@ const PROPOSE: AccessRemedy = {
   canRequest: true,
 };
 
+/** A double of the working app's ways on from a refusal (`WorkingAppRemedies`): one action naming what it asks for. */
+const askDouble = (decision: Decision) =>
+  createElement("button", { type: "button" }, `Ask (fictional) in ${decision.projectId ?? "the installation"}`);
+
 /** The control, in a router as in the app (a refusal's ways on are links), with its options' `onSelect`. */
 async function rendered(options: readonly SegmentOption<string>[], onSelect = vi.fn()) {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -114,9 +119,13 @@ async function rendered(options: readonly SegmentOption<string>[], onSelect = vi
   await act(async () => {
     root.render(
       createElement(
-        MemoryRouter,
-        null,
-        createElement(SegmentedControl<string>, { label: "Where from", selected: "local", onSelect, options }),
+        RefusalRemedyContext.Provider,
+        { value: askDouble },
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(SegmentedControl<string>, { label: "Where from", selected: "local", onSelect, options }),
+        ),
       ),
     );
     await Promise.resolve();
@@ -193,6 +202,8 @@ it("opens the refusal with its way to ask when an option refused for a missing p
     await view.press("Cloud");
     expect(view.option("Cloud").getAttribute("aria-expanded")).toBe("true");
     expect(view.container.textContent).toContain("Ada Fiktiva");
+    // The refusal's own way on, from the working app, is offered for the decision the option was refused by.
+    expect(view.option("Ask (fictional) in fictional-project")).toBeDefined();
     expect(onSelect).not.toHaveBeenCalled();
   } finally {
     await view.done();

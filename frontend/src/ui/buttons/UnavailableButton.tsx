@@ -11,11 +11,16 @@ import { useAnchoredTooltip } from "../overlays/useAnchoredTooltip";
 // A caller's `disabled` is dropped too: natively disabled, it couldn't take focus to say why (W-22, Sol r1 S2).
 export default function UnavailableButton({
   reason,
+  reasonClearOf,
   onClick: _ignored,
   disabled: _focusable,
   "aria-describedby": describedBy,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { reason: ReactNode }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  reason: ReactNode;
+  /** A selector for the area around the button, such as its sentences, that the reason's text leaves visible. */
+  reasonClearOf?: string | undefined;
+}) {
   const reasonId = useId();
   const tooltip = useAnchoredTooltip();
   return (
@@ -35,7 +40,14 @@ export default function UnavailableButton({
       <span id={reasonId} className="sr-only">
         {reason}
       </span>
-      {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{reason}</AnchoredTooltip>}
+      {tooltip.shown === null ? null : (
+        <AnchoredTooltip
+          anchor={tooltip.shown.anchor}
+          clearOf={reasonClearOf === undefined ? null : tooltip.shown.anchor.closest(reasonClearOf)}
+        >
+          {reason}
+        </AnchoredTooltip>
+      )}
     </>
   );
 }
