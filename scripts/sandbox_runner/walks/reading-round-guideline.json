@@ -10,12 +10,8 @@
           "shot": "en-1280-2-beside",
           "wait": 4000
         },
-        {
-          "fill": "petitioner",
-          "selector": "input[type=search]:visible",
-          "shot": "en-1280-3-found",
-          "wait": 800
-        }
+        {"fill": "petitioner", "selector": "input[aria-label=\"Find in this text\"]", "wait": 300},
+        {"shot": "en-1280-3-found", "until": "1 of 1", "within": 5000}
       ],
       "as": "rita",
       "height": 900,
@@ -31,12 +27,8 @@
           "shot": "en-360-2-beside",
           "wait": 4000
         },
-        {
-          "fill": "petitioner",
-          "selector": "input[type=search]:visible",
-          "shot": "en-360-3-found",
-          "wait": 800
-        }
+        {"fill": "petitioner", "selector": "input[aria-label=\"Find in this text\"]", "wait": 300},
+        {"shot": "en-360-3-found", "until": "1 of 1", "within": 5000}
       ],
       "as": "rita",
       "height": 900,
@@ -54,10 +46,10 @@
         },
         {
           "fill": "petitioner",
-          "selector": "input[type=search]:visible",
-          "shot": "de-1280-3-found",
-          "wait": 800
-        }
+          "selector": "input[aria-label=\"In diesem Text suchen\"]",
+          "wait": 300
+        },
+        {"shot": "de-1280-3-found", "until": "1 von 1", "within": 5000}
       ],
       "as": "rita",
       "height": 900,
@@ -75,10 +67,10 @@
         },
         {
           "fill": "petitioner",
-          "selector": "input[type=search]:visible",
-          "shot": "de-360-3-found",
-          "wait": 800
-        }
+          "selector": "input[aria-label=\"In diesem Text suchen\"]",
+          "wait": 300
+        },
+        {"shot": "de-360-3-found", "until": "1 von 1", "within": 5000}
       ],
       "as": "rita",
       "height": 900,
