@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   declineRequest,
@@ -17,6 +17,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import { needText } from "../../../ui/feedback/refusalWords";
 import type { GroupNamer } from "../model/groupNames";
+import { rereadRequestsWaiting, useRequestsWaitingIn } from "./requestsWaiting";
 
 interface RequestsToDecideProps {
   /** The project, or `null` for installation permissions (Administration › Accounts). */
@@ -37,6 +38,14 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listRequestsToDecide(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
+  // The top bar's read says how many wait here. Whenever that differs from the rows listed (a request came while this
+  // page was open, so the card's link focused a stale list; one was decided here or elsewhere), the list is read
+  // again, once (PRV-180). A decision here only reads the count again, which then reads the list.
+  const waitingHere = useRequestsWaitingIn(projectId);
+  const listed = state.status === "loaded" ? state.value.length : null;
+  useEffect(() => {
+    if (waitingHere !== null && listed !== null && waitingHere !== listed) refresh();
+  }, [waitingHere, listed, refresh]);
   if (state.status === "failed")
     return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
   if (state.status !== "loaded" || state.value.length === 0) return null;
@@ -49,7 +58,7 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
           projectId={projectId}
           namer={namer}
           onDecided={(granted) => {
-            refresh();
+            rereadRequestsWaiting();
             if (granted) onGranted();
           }}
         />

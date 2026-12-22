@@ -6,6 +6,7 @@ import {
   declineRequest,
   grantRequest,
   listRequestsToDecide,
+  listWaitingScopes,
   type DecidableRequest,
 } from "../../../api/access/accessRequestsApi";
 import { UiErrorException } from "../../../errors/uiError";
@@ -47,6 +48,7 @@ vi.mock("../../../api/access/accessRequestsApi", () => ({
   listRequestsToDecide: vi.fn(),
   grantRequest: vi.fn(),
   declineRequest: vi.fn(),
+  listWaitingScopes: vi.fn(),
 }));
 
 const CLARA: DecidableRequest = {
@@ -79,6 +81,9 @@ const CLARA: DecidableRequest = {
   ],
 };
 
+/** What the top bar's read says waits here, as module A serves it (PRV-180). */
+const HERE = { projectId: "fictional-project", projectName: "Fictional project", waiting: 1 };
+
 let container: HTMLDivElement;
 let root: Root;
 const onGranted = vi.fn();
@@ -86,6 +91,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   vi.mocked(listRequestsToDecide).mockResolvedValue([CLARA]);
+  vi.mocked(listWaitingScopes).mockResolvedValue([HERE]);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -106,6 +112,12 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+/** Lets the reads started so far answer and the page render what they said. */
+const settled = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
 const button = (name: string) =>
   [...document.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
 const press = (name: string) =>
@@ -119,14 +131,20 @@ const press = (name: string) =>
 // the group that adds least first, with what it adds, the broader ones on request; or decline.
 it("says who asks for what and why, and grants through the group that adds least, with what it adds", async () => {
   vi.mocked(grantRequest).mockResolvedValue({ ...CLARA.request, state: "granted" });
+  // What the server answers once she is in: nothing waits here any more.
+  vi.mocked(listWaitingScopes).mockResolvedValue([]);
+  vi.mocked(listRequestsToDecide).mockResolvedValue([]);
   expect(container.textContent).toContain(
     "Clara Muster asks for “Propose changes” · “I'd like to correct three regests.”",
   );
   expect(container.textContent).toContain("adds Propose changes and Make and publish data releases");
 
   await press("Add to Contributors");
+  await settled();
   expect(grantRequest).toHaveBeenCalledExactlyOnceWith("fictional-request", "fictional-contributors");
   expect(onGranted).toHaveBeenCalledOnce();
+  // PRV-180: the top bar's count is read again, and with it the list, once: her request is gone from the page.
+  expect(container.textContent).not.toContain("Clara Muster");
   expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
 });
 
@@ -151,6 +169,7 @@ it("declines, and counts a grant whose request ended meanwhile as granted once t
   await press("Decline");
   expect(declineRequest).toHaveBeenCalledWith("fictional-request");
   expect(onGranted).not.toHaveBeenCalled();
+  expect(listWaitingScopes).toHaveBeenCalledTimes(2); // PRV-180: the top bar's count follows a decision here
 
   vi.mocked(grantRequest).mockRejectedValue(
     new UiErrorException({
@@ -186,4 +205,30 @@ it("names the offered groups as the list does, DMW's own in the reader's languag
       item.textContent.startsWith("Zu „Administrators“ hinzufügen"),
     ),
   ).toBe(true);
+});
+
+// Spec: PRV-180: the card's link may focus this page opened before the request came; when the top bar's read says
+// another number waits here than the page lists, the list is read again, so the request the card led to is listed.
+it("lists a request that came while the page was open, once the top bar's read counts it", async () => {
+  act(() => {
+    root.unmount();
+  });
+  vi.mocked(listRequestsToDecide).mockResolvedValue([]);
+  vi.mocked(listWaitingScopes).mockResolvedValue([]);
+  root = createRoot(container);
+  act(() => {
+    root.render(
+      createElement(RequestsToDecide, { projectId: "fictional-project", namer: groupNamer(i18n.t, LIST), onGranted }),
+    );
+  });
+  await settled();
+  expect(container.textContent).not.toContain("Clara Muster");
+
+  vi.mocked(listRequestsToDecide).mockResolvedValue([CLARA]);
+  vi.mocked(listWaitingScopes).mockResolvedValue([HERE]);
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await settled();
+  expect(container.textContent).toContain("Clara Muster asks for “Propose changes”");
 });

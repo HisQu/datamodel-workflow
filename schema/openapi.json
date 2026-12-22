@@ -29006,6 +29006,35 @@
         "title": "WaitingAcceptanceBody",
         "type": "object"
       },
+      "WaitingScopeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project; null for the installation.",
+            "title": "Project Id"
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its name; null for the installation.",
+            "title": "Project Name"
+          },
+          "waiting": {
+            "description": "How many requests there this person may grant.",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": ["project_id", "project_name", "waiting"],
+        "title": "WaitingScopeBody",
+        "type": "object"
+      },
       "WaitingTool": {
         "additionalProperties": false,
         "properties": {
@@ -30050,6 +30079,81 @@
           }
         },
         "summary": "The waiting requests in a project, or at the installation, that one may grant",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/waiting": {
+      "get": {
+        "operationId": "list_waiting_scopes_api_accounts_access_requests_waiting_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/WaitingScopeBody"},
+                  "title": "Response List Waiting Scopes Api Accounts Access Requests Waiting Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Where requests one may grant wait: each project one can open, and the installation, with how many; the scope with the oldest request first",
         "tags": ["accounts"]
       }
     },

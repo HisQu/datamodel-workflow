@@ -182,7 +182,7 @@ from dmw.accounts.services.access_lists import (
     PersonPanelView,
     StarterGroupView,
 )
-from dmw.accounts.services.access_requests.requests import DecidableRequest
+from dmw.accounts.services.access_requests.requests import DecidableRequest, WaitingScope
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
     CompanionIdentityService,
@@ -406,6 +406,7 @@ __all__ = [
     "UserPreferences",
     "UserPreferencesChange",
     "V1ImportCounts",
+    "WaitingScope",
     "WorkflowGraphDensity",
     "WorkflowGraphLayout",
     "build_accounts_module",

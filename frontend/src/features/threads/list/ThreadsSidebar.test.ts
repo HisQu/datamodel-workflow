@@ -144,7 +144,11 @@ afterEach(() => {
 
 function show(path = "/") {
   act(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ThreadsSidebar))));
+    root.render(
+      withWorkspace(
+        createElement(MemoryRouter, { initialEntries: [path] }, createElement(ThreadsSidebar, { toDecide: null })),
+      ),
+    );
   });
 }
 

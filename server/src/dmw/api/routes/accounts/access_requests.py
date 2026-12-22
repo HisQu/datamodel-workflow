@@ -21,6 +21,7 @@ from dmw.accounts import (
     Grant,
     GroupId,
     RequestReason,
+    WaitingScope,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
@@ -186,6 +187,35 @@ async def list_requests_to_decide(
     now = accounts.clock.now()
     decidable = await accounts.access_requests.decidable(principal, _project_id(project_id))
     return [DecidableRequestBody.of(request, now) for request in decidable]
+
+
+class WaitingScopeBody(ResponseBody):
+    project_id: str | None = Field(description="The project; null for the installation.")
+    project_name: str | None = Field(description="Its name; null for the installation.")
+    waiting: int = Field(description="How many requests there this person may grant.")
+
+    @classmethod
+    def of(cls, scope: WaitingScope) -> Self:
+        return cls(
+            project_id=None if scope.project_id is None else str(scope.project_id),
+            project_name=scope.project_name,
+            waiting=scope.waiting,
+        )
+
+
+@access_requests_router.get(
+    "/waiting",
+    summary="Where requests one may grant wait: each project one can open, and the "
+    "installation, with how many; the scope with the oldest request first",
+    responses=_RESPONSES,
+)
+async def list_waiting_scopes(
+    principal: CurrentPrincipal, accounts: Accounts
+) -> list[WaitingScopeBody]:
+    return [
+        WaitingScopeBody.of(scope)
+        for scope in await accounts.access_requests.waiting_scopes(principal)
+    ]
 
 
 @access_requests_router.post(

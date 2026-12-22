@@ -19,10 +19,27 @@
     },
     {
       "actions": [
-        {"goto": "@chronicle-access"},
+        {"goto": "@projects"},
+        {"shot": "de-360-04a-told", "until": "1 Anfrage nach Zugriff", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('Anfrage nach Zugriff')"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
+        {"shot": "de-360-04b-inbox", "until": "1 Anfrage in Fictional chronicle", "within": 30000}
+      ],
+      "as": "lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {"shot": "de-04a-told", "until": "1 Anfrage nach Zugriff", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('Anfrage nach Zugriff')"},
+        {"shot": "de-04b-inbox", "until": "1 Anfrage in Fictional chronicle", "within": 30000},
+        {"click": "1 Anfrage in Fictional chronicle", "exact": true},
         {"shot": "de-04-to-decide", "until": "Bruno Beispiel", "within": 30000},
         {"click": "Zu „Lesende“ hinzufügen", "exact": true},
-        {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000}
+        {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000},
+        {"gone": true, "until": "1 Anfrage nach Zugriff", "within": 30000}
       ],
       "as": "lead"
     },
@@ -108,10 +125,28 @@
     },
     {
       "actions": [
-        {"goto": "@chronicle-access"},
+        {"goto": "@projects"},
+        {"shot": "en-360-04a-told", "until": "1 request for access", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('request for access')"},
+        {"click": true, "selector": "button[aria-label='Open sidebar']"},
+        {"shot": "en-360-04b-inbox", "until": "1 request in Fictional chronicle", "within": 30000}
+      ],
+      "as": "lead",
+      "height": 780,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {"shot": "en-04a-told", "until": "1 request for access", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('request for access')"},
+        {"shot": "en-04b-inbox", "until": "1 request in Fictional chronicle", "within": 30000},
+        {"click": "1 request in Fictional chronicle", "exact": true},
         {"shot": "en-04-to-decide", "until": "Clara Muster", "within": 30000},
         {"click": "Add to Readers", "exact": true},
-        {"gone": true, "shot": "en-05-granted", "until": "Decline", "within": 30000}
+        {"gone": true, "shot": "en-05-granted", "until": "Decline", "within": 30000},
+        {"gone": true, "until": "1 request for access", "within": 30000}
       ],
       "as": "lead",
       "locale": "en-GB"
