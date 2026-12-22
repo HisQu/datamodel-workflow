@@ -17,22 +17,13 @@ export default function InstructionLinks({
 }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
-  const labels = useVersionLabels(projectId, { itemVersions: references, collectionVersions: [] });
   if (references.length === 0) return null;
-  const file = (reference: string) => {
-    const version = labelOf(labels, reference)?.version;
-    return (
-      <>
-        <ItemReferenceName reference={reference} showVersion={false} placement="beside" />
-        {version == null ? null : <span className="app-text-muted"> {version}</span>}
-      </>
-    );
-  };
   const [only, ...more] = references;
   if (only !== undefined && more.length === 0)
     return (
       <div className="text-sm">
-        <span className="app-text-muted">{t("data.readingRounds.givenOne")}</span> {file(only)}
+        <span className="app-text-muted">{t("data.readingRounds.givenOne")}</span>{" "}
+        <File projectId={projectId} reference={only} />
       </div>
     );
   return (
@@ -45,9 +36,24 @@ export default function InstructionLinks({
     >
       <ul className="space-y-1 text-sm">
         {references.map((reference) => (
-          <li key={reference}>{file(reference)}</li>
+          <li key={reference}>
+            <File projectId={projectId} reference={reference} />
+          </li>
         ))}
       </ul>
     </ExpandableSection>
+  );
+}
+
+/** One file by name and version. Each asks for its own label: a file the round's project neither holds nor pins has
+ * none there, and must not cost the others theirs. */
+function File({ projectId, reference }: { readonly projectId: string; readonly reference: string }) {
+  const labels = useVersionLabels(projectId, { itemVersions: [reference], collectionVersions: [] });
+  const version = labelOf(labels, reference)?.version;
+  return (
+    <>
+      <ItemReferenceName reference={reference} showVersion={false} placement="beside" />
+      {version == null ? null : <span className="app-text-muted"> {version}</span>}
+    </>
   );
 }

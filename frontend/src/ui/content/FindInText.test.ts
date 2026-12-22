@@ -25,16 +25,23 @@ const markedWords = (name: string) => [...(marks.get(name) ?? [])].map((range) =
 
 let container: HTMLDivElement;
 let root: Root;
-const scrolledTo: string[] = [];
+const scrolledBy: number[] = [];
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.stubGlobal("Highlight", Set);
   vi.stubGlobal("CSS", { highlights: marks });
-  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
-    scrolledTo.push(this.textContent);
+  // The text scrolls in a part 100 px high; each match stands 1,000 px further down than the one before it.
+  vi.spyOn(Element.prototype, "scrollBy").mockImplementation((by) => {
+    scrolledBy.push((by as ScrollToOptions).top ?? 0);
+  });
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 100));
+  vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(function (this: Range) {
+    const at = [...(marks.get("app-found") ?? [])].indexOf(this);
+    return new DOMRect(0, 1000 * (at + 1), 50, 20);
   });
   await i18n.changeLanguage("en");
   container = document.createElement("div");
+  container.style.overflowY = "auto";
   document.body.append(container);
   root = createRoot(container);
   act(() => {
@@ -47,7 +54,7 @@ afterEach(() => {
   });
   container.remove();
   marks.clear();
-  scrolledTo.length = 0;
+  scrolledBy.length = 0;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -76,7 +83,13 @@ describe("finding words in a rendered text", () => {
     expect(says()).toBe("1 of 3");
     expect(markedWords("app-found")).toEqual(["petitioner", "petitioner", "petitioner"]);
     expect(markedWords("app-found-current")).toEqual(["petitioner"]);
-    expect(scrolledTo).toEqual(["petitioner"]);
+  });
+
+  // Two matches may stand far apart in one paragraph, so the match is brought into view, not its paragraph.
+  it("brings each match itself to the middle of the part that scrolls", () => {
+    type("petitioner");
+    press("Enter");
+    expect(scrolledBy).toEqual([1000 + 10 - 50, 2000 + 10 - 50]);
   });
 
   it("finds words that run across markup and a line break, and none that run over a paragraph", () => {

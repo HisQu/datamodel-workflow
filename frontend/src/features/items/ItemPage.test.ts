@@ -159,7 +159,12 @@ describe("a skill's page", () => {
   it("finds words in the instructions it shows", async () => {
     Object.assign(named, { viewer: "markdown", markdown: "# Guide\n\nName the petitioner." });
     await openToolPage("[role=search]");
-    expect(container.querySelector("[role=search] + div")?.textContent).toContain("Name the petitioner.");
+    const field = container.querySelector<HTMLInputElement>("[role=search] input");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "petitioner");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.querySelector("[role=status]")?.textContent).toBe("1 of 1");
   });
 });
 

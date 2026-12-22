@@ -21,6 +21,21 @@ function marked(name: string, ranges: readonly Range[]): () => void {
   };
 }
 
+/** Brings the match itself to the middle of each part that scrolls around it, the innermost first: its paragraph may be
+ * longer than what shows. */
+function scrollTo(range: Range): void {
+  for (let part = range.startContainer.parentElement; part !== null; part = part.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(part);
+    if (![overflowX, overflowY].some((overflow) => overflow === "auto" || overflow === "scroll")) continue;
+    const [match, shown] = [range.getBoundingClientRect(), part.getBoundingClientRect()];
+    const aside = match.left < shown.left || match.right > shown.right;
+    part.scrollBy({
+      top: match.top + match.height / 2 - shown.top - shown.height / 2,
+      left: aside ? match.left - shown.left - shown.width / 2 : 0,
+    });
+  }
+}
+
 /**
  * Finds words in a long rendered text, as an editor's find does: every match marked, the current one scrolled to, with
  * its number; Enter goes on, Shift+Enter back, Escape clears. For text read as rendered (a guide, a skill); source text
@@ -36,7 +51,7 @@ export default function FindInText({ children }: { readonly children: ReactNode 
   useEffect(() => {
     const range = found[current];
     if (range === undefined) return undefined;
-    range.startContainer.parentElement?.scrollIntoView({ block: "center" });
+    scrollTo(range);
     return marked(FOUND_CURRENT, [range]);
   }, [found, current]);
   const find = (next: string) => {
