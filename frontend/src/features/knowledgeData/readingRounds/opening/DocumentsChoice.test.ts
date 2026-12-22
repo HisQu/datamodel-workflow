@@ -9,7 +9,7 @@ import "../../../../i18n";
 import DocumentsChoice from "./DocumentsChoice";
 
 const { listed } = vi.hoisted(() => ({ listed: vi.fn(() => [] as readonly object[]) }));
-/** A round's documents found by the one search over a fictional register; its own document lists stay empty but once. */
+/** A round's documents found by the one search over a fictional register; `listed` is its own document list. */
 const COMMIT = "c".repeat(40);
 const REGISTER = {
   corpusId: "register",

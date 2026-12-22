@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { reportUiError, toUiError } from "../../../../errors/uiError";
-import type { TickedDocument } from "./roundOpening";
+import { readOn, type TickedDocument } from "./roundOpening";
 
 type Ticked = ReadonlyMap<string, TickedDocument>;
 
@@ -26,7 +26,8 @@ export function useTickedDocuments(
             reading.current.delete(documentId);
             setDocuments((now) => {
               const ticked = now.get(documentId);
-              return ticked === undefined ? now : new Map(now).set(documentId, { ...ticked, results });
+              if (ticked === undefined) return now;
+              return new Map(now).set(documentId, { ...ticked, results: results.map(readOn(documentId)) });
             });
           },
           () => undefined,

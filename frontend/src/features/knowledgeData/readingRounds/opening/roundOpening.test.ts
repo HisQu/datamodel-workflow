@@ -11,7 +11,9 @@ import {
   fromRuns,
   isVita,
   lastRoundChoices,
+  documentsToRead,
   openingBlocks,
+  readOn,
   readResults,
   roundOpening,
   type OpeningChoices,
@@ -32,6 +34,7 @@ const result = (source: string, subject: string | null, more: Partial<DocumentRe
   subject,
   processSchema: null,
   madeBy: "rita",
+  documents: [],
   runTitle: null,
   annotationSet: null,
   ...more,
@@ -95,6 +98,13 @@ describe("a document added to a round that has it (PRV-184)", () => {
     expect(named(there("ortwin@v1", "run-b#4"))).toEqual([]);
     expect(named(there("other@v1", "run-a#3", "run-b#4"))).toEqual([]);
   });
+
+  it("is told apart from another document the same result covers, and named to the server", () => {
+    const covers = result("run-e#1", null, { document: "ada@v1", documents: ["ada@v1", "bea@v2"] });
+    const bea = new Map([["bea", ticked([covers].map(readOn("bea")))]]);
+    expect(alreadyInRound(there("ada@v1", "run-e#1") as ReadingRound, bea)).toEqual([]);
+    expect(documentsToRead(bea)).toEqual([{ sources: ["run-e#1"], document: "bea@v2" }]);
+  });
 });
 
 describe("opening the round", () => {
@@ -102,7 +112,7 @@ describe("opening the round", () => {
     const opening = roundOpening(CHOICES);
     expect(opening.documents).toEqual([
       { sources: ["run-b#4", "run-a#3"], document: "ortwin@v1", assembled: true },
-      { sources: ["run-d#1"] },
+      { sources: ["run-d#1"], document: "berta@v1" },
     ]);
     expect(opening).toMatchObject({
       annotators: ["rita", "clara"],

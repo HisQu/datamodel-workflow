@@ -187,6 +187,30 @@ async def test_a_change_of_readers_never_drops_a_document_added_meanwhile(
     assert now.items[:2] == opened.items
 
 
+async def test_an_export_holds_the_documents_it_started_with(
+    knowledge: KnowledgeData,  # noqa: F811
+    meanwhile: list[Callable[[], Awaitable[object]]],
+) -> None:
+    opened = await _two_documents(knowledge)
+    rounds = knowledge.reading_rounds
+    request = await _another(knowledge)
+    missing = (MissingItem(quote="Ada", slot_type="person"),)
+
+    async def added_and_read() -> None:
+        await rounds.add_documents(opened.round_id, LEAD, [request], by_right=True)
+        await rounds.save_reading(opened.round_id, BO_READER, 3, missing=missing, seconds_added=1)
+        await rounds.save_reading(opened.round_id, BO_READER, 2, missing=missing, seconds_added=1)
+        await _accept(knowledge, opened.round_id, BO_READER, 3)
+
+    meanwhile.append(added_and_read)
+    export = await rounds.export(opened.round_id, LEAD, NO_TERMS)
+
+    assert {row.item for row in export.statements} == {1, 2}
+    assert [row.item for row in export.missing_items] == [2]
+    after = await rounds.export(opened.round_id, LEAD, NO_TERMS)
+    assert [row.item for row in after.missing_items] == [2, 3], "the next one has it"
+
+
 async def test_two_documents_added_at_once_are_both_there(
     knowledge: KnowledgeData,  # noqa: F811
     meanwhile: list[Callable[[], Awaitable[object]]],
@@ -218,6 +242,28 @@ async def test_no_document_enters_a_round_closed_meanwhile(
     assert (await rounds.view(opened.round_id, LEAD)).reading_round.items == opened.items
 
 
+def _rerun(opened: ReadingRound) -> RoundRerun:
+    run = str(ThreadId.generate())
+    return RoundRerun(item=1, reader=ADA_READER, staged_at=opened.opened_at, run=run)
+
+
+async def test_a_change_keeps_the_rerun_recorded_meanwhile(
+    knowledge: KnowledgeData,  # noqa: F811
+    meanwhile: list[Callable[[], Awaitable[object]]],
+) -> None:
+    opened = await _two_documents(knowledge)
+    records, rerun = knowledge.records.reading_rounds, _rerun(opened)
+    meanwhile.append(lambda: records.add_rerun(opened.round_id, rerun))
+
+    await knowledge.reading_rounds.change_people(
+        opened.round_id, LEAD, [LEAD, CO_LEAD], [[BO_READER], [BO_READER]], by_right=True
+    )
+
+    now = await records.find(opened.round_id)
+    assert now is not None
+    assert (now.leads, now.reruns) == ((LEAD, CO_LEAD), (rerun,))
+
+
 async def test_closing_keeps_who_was_named_and_what_was_rerun_meanwhile(
     knowledge: KnowledgeData,  # noqa: F811
     meanwhile: list[Callable[[], Awaitable[object]]],
@@ -225,9 +271,7 @@ async def test_closing_keeps_who_was_named_and_what_was_rerun_meanwhile(
     opened = await _two_documents(knowledge)
     rounds, records = knowledge.reading_rounds, knowledge.records.reading_rounds
     newcomer = str(UserId.generate())
-    rerun = RoundRerun(
-        item=1, reader=ADA_READER, staged_at=opened.opened_at, run=str(ThreadId.generate())
-    )
+    rerun = _rerun(opened)
     both = [[ADA_READER, newcomer], [BO_READER]]
 
     async def others() -> None:
@@ -240,6 +284,7 @@ async def test_closing_keeps_who_was_named_and_what_was_rerun_meanwhile(
     now = await records.find(opened.round_id)
     assert now is not None
     assert (now.state, now.leads, now.reruns) == (RoundState.CLOSED, (LEAD, CO_LEAD), (rerun,))
+    assert [item.readers for item in now.items] == [(ADA_READER, newcomer), (BO_READER,)]
     listed = await rounds.of_person(fictional.PROJECT, newcomer)
     assert [each.round_id for each in listed] == [opened.round_id], "the round is in their list"
 
@@ -298,4 +343,24 @@ async def test_a_verdict_on_its_way_as_the_document_is_taken_out_is_kept(
     rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).statements
     assert [(row.annotator, row.verdict, row.comment) for row in rows if row.item == 1] == [
         (ADA_READER, "refuse", "A slip.")
+    ]
+
+
+async def test_comments_on_their_way_as_the_document_is_taken_out_are_kept(
+    knowledge: KnowledgeData,  # noqa: F811
+    meanwhile: list[Callable[[], Awaitable[object]]],
+) -> None:
+    opened = await _two_documents(knowledge)
+    rounds = knowledge.reading_rounds
+    out = [[], [BO_READER]]
+    meanwhile.append(
+        lambda: rounds.change_people(opened.round_id, LEAD, [LEAD], out, by_right=True)
+    )
+    missing = (MissingItem(quote="Ada", slot_type="person"),)
+
+    await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=missing, seconds_added=7)
+
+    rows = (await rounds.export(opened.round_id, LEAD, NO_TERMS)).missing_items
+    assert [(row.annotator, row.quote, row.seconds_on_document) for row in rows] == [
+        (ADA_READER, "Ada", 7)
     ]

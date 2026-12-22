@@ -231,6 +231,7 @@ def round_export(  # noqa: PLR0913, PLR0917 - the round and each kind of its rec
             rerun=_run(reading_round, sent.get((reading.item, reading.annotator))),
         )
         for reading in sorted(readings, key=lambda reading: (reading.item, reading.annotator))
+        if reading.item in state  # else of a document added after `reading_round` was read
         for entry in reading.missing
     )
     return RoundExport(statements=rows, missing_items=missing)

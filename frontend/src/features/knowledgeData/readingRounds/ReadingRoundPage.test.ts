@@ -176,7 +176,7 @@ describe("the documents of an open round", () => {
     await overview(round([["ada"], []]));
     await press("Add documents");
     await settled(() => buttons("Add documents").at(-1)?.click());
-    expect(addRoundDocuments).toHaveBeenCalledWith("r", [{ sources: ["run#9"] }]);
+    expect(addRoundDocuments).toHaveBeenCalledWith("r", [{ sources: ["run#9"], document: "doc-1" }]);
 
     vi.mocked(addRoundDocuments).mockClear();
     ticked.mockReturnValue([new Map([["b", result("run#2", "doc-2")]]), vi.fn()]);

@@ -86,13 +86,20 @@ export function documentBlocks(ticked: ReadonlyMap<string, TickedDocument>) {
   return blocks;
 }
 
+/** A result as the ticked document reads it: one that covers several documents names that one of them. */
+export const readOn =
+  (documentId: string) =>
+  (result: DocumentResult): DocumentResult => ({
+    ...result,
+    document: result.documents.find((version) => itemIdOf(version) === documentId) ?? result.document,
+  });
+
 /** The ticked documents as a round takes them; only once `documentBlocks` is empty. */
 export function documentsToRead(ticked: ReadonlyMap<string, TickedDocument>): readonly DocumentToRead[] {
   return [...ticked.values()].map((document) => {
     const read = readResults(document);
-    const sources = read.map((result) => result.source);
-    // A vita names its document, the version its parts' results were read on.
-    return read.length > 1 ? { sources, document: read[0]?.document ?? "", assembled: true as const } : { sources };
+    const named = { sources: read.map((result) => result.source), document: read[0]?.document ?? "" };
+    return read.length > 1 ? { ...named, assembled: true as const } : named;
   });
 }
 
