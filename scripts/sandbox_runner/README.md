@@ -250,6 +250,7 @@ package's scratch, not here.
 | Walk | What it shows | World |
 |---|---|---|
 | `smoke.json` | The sandbox itself: an administrator and a historian open the main pages of a seeded stack | `rg-texts` |
+| `sign-in-form.json` | The sign-in form itself (#339): a wrong password, then signing in, `/login` while signed in, signing out and in again; English and German, 1280 and 360 wide | `acceptance_world` |
 | `statement-audit-real-llm.json`, `statement-audit-rg.json` | The statement audit over a real-LLM Run ([docs/evaluation/statement-audit](../../docs/evaluation/statement-audit/README.md)) | `acceptance_world`, `rg-demo` |
 | `seeded-extraction.json` | The seeded extraction's review and acceptance ([acceptance/README.md](walks/acceptance/README.md)) | `acceptance_world` |
 | `run-box-agent.json` | The Run's message box with a real agent | `acceptance_world` |
