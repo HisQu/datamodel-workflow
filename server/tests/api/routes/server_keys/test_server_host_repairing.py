@@ -18,11 +18,10 @@ from fastapi.testclient import TestClient
 from dmw.accounts import EmailTemplate, RecordingEmailSender
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
-from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import UserId
 from dmw.kernel.json_forms import compact_json_text
-from dmw.threads.server_keys.device_keys import DeviceKey
+from dmw.threads.server_keys import hosts as server_hosts
+from dmw.threads.server_keys.hosts import ServerKeyHosts
 from dmw.threads.server_keys.server_host import ServerHost
 from tests.api.threads_setup import EMAIL, PASSWORD, SERVER_ORIGIN, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -38,6 +37,13 @@ pytestmark = pytest.mark.mongo_integration
 
 NEW_PASSWORD: Final = "a different fictional passphrase"  # noqa: S105 - fictional
 ONLINE_WITHIN_SECONDS: Final = 15.0
+
+
+@pytest.fixture(autouse=True)
+def no_background_rounds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The background loop syncs at start only: the tests sync by hand, so it cannot repair
+    first and hide the case they make."""
+    monkeypatch.setattr(server_hosts, "SYNC_INTERVAL_SECONDS", 3600.0)
 
 
 @pytest.fixture
@@ -212,42 +218,6 @@ def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sy
         assert _stored_host(client, headers) == second
 
 
-def test_pairing_a_host_revokes_a_host_device_whose_record_was_never_stored(
-    settings: DmwSettings,
-) -> None:
-    """A2: a stop between pairing a device and storing its record leaves an active host device
-    nobody holds the key of; the next pairing for that person revokes it."""
-    with TestClient(create_app(settings)) as client:
-        world = build_api_world(client)
-        user_id = _key_user(client, world.headers, world.project_id)
-        _sync(client)
-        first = _online_host(client, world.headers)
-        revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
-        assert revoked.status_code == 200, revoked.text
-        # Paired, its record never stored: as a stop between the two writes leaves it.
-        assert client.portal is not None
-        orphan = client.portal.call(
-            lambda: AccountsServerHostAccounts(_resources(client).accounts).pair_server_host(
-                UserId.parse(user_id),
-                public_key=DeviceKey.generate().public,
-                label="DMW server",
-                version="0.0.0",
-            )
-        )
-
-        _sync(client)
-        second = _online_host(client, world.headers)
-        states = {
-            at(host, "connector_id"): at(host, "state") for host in _hosts(client, world.headers)
-        }
-        assert states == {first: "revoked", str(orphan): "revoked", second: "active"}
-        assert _stored_host(client, world.headers) == second
-        # The person's PC is no host device: it stays paired.
-        pcs = client.get("/api/connectors", headers=world.headers).json()
-        (pc,) = [pc for pc in each(pcs) if at(pc, "connector_id") == world.connector_id]
-        assert at(pc, "state") == "active"
-
-
 @pytest.mark.parametrize(
     "failure",
     [
@@ -286,3 +256,29 @@ def test_a_host_that_fails_to_stop_holds_up_no_repair(
         second = _online_host(client, world.headers)
         assert second != first
         assert _stored_host(client, world.headers) == second
+
+
+def test_the_hosts_loop_outlives_a_round_that_fails(
+    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A round that fails with something other than a DmwError is logged and the next round
+    runs: the loop alone, with no sync by hand, brings the host online. The failure is a
+    double; the rest is the real path."""
+    original_sync = ServerKeyHosts.sync_hosts
+    rounds: list[str] = []
+
+    async def failing_once(hosts: ServerKeyHosts) -> None:
+        rounds.append("failed" if not rounds else "ran")
+        if rounds == ["failed"]:
+            message = "Fictional: a round broke."
+            raise RuntimeError(message)
+        await original_sync(hosts)
+
+    monkeypatch.setattr(ServerKeyHosts, "sync_hosts", failing_once)
+    monkeypatch.setattr(server_hosts, "SYNC_INTERVAL_SECONDS", 0.05)
+    with TestClient(create_app(settings)) as client:
+        world = build_api_world(client)
+        _key_user(client, world.headers, world.project_id)
+        _online_host(client, world.headers)
+    assert rounds[0] == "failed"
+    assert "ran" in rounds

@@ -162,7 +162,9 @@ class ServerKeyHosts:
 
     async def run(self, stop: asyncio.Event) -> None:
         """Keep one host online per person who may use the keys until `stop` is set. The
-        stores are made ready first, so no host serves a turn on a key not yet ready."""
+        stores are made ready first, so no host serves a turn on a key not yet ready. A round
+        that fails, for any reason, is logged and the next one runs: if this loop ended, no
+        host would be repaired until a restart. Cancellation still ends it."""
         ready = False
         while not stop.is_set():
             try:
@@ -175,6 +177,9 @@ class ServerKeyHosts:
                     "Server hosts could not be matched to the projects' rules; trying again",
                     extra=log_fields(error_code=error.code.identifier),
                 )
+            except Exception:
+                # The loop outlives any round; the cause is logged with its traceback.
+                _logger.exception("A round of the server hosts failed; trying again")
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=SYNC_INTERVAL_SECONDS)
 
@@ -228,16 +233,16 @@ class ServerKeyHosts:
         return await self._paired(user_id, replacing=record)
 
     async def _stopped(self, user_id: uuid.UUID) -> None:
-        """Take the person's host out of the table, then stop it: a stop that fails is logged
-        and holds up no other person's host. It fails when its connection's cleanup failed, or
-        when the hub answered a handshake on the socket this stop had closed."""
+        """Take the person's host out of the table, then stop it: a stop that fails, for any
+        reason, is logged and holds up no other person's host (its connection's cleanup failed,
+        or the hub answered a handshake on the socket this stop had closed)."""
         host = self._hosts.pop(user_id)
         try:
             await host.stop()
-        except (DmwError, ConnectionError) as error:
-            _logger.warning(
-                "A server host did not stop cleanly",
-                extra=log_fields(error_type=type(error).__name__, user=str(user_id)),
+        except Exception:
+            # One host's failed stop holds up no other's.
+            _logger.exception(
+                "A server host did not stop cleanly", extra=log_fields(user=str(user_id))
             )
 
     async def _paired(
