@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCorpora, readCorpusProject } from "../api/content/corporaApi";
 import { findDocumentCorpus, findLatestDocumentVersion, readSourceDocument } from "../api/content/sourcesApi";
 import { listProjects, readProject } from "../api/projectsApi";
+import { getReview } from "../api/content/reviewsApi";
 import { readThread } from "../api/threads/threadsApi";
 import { TAB_ROUTES } from "./appRoutes";
 import { UiErrorException, type UiError } from "../errors/uiError";
@@ -189,6 +190,22 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     await open(["/p/project-b/threads/run-closed"]);
     expect(shown).toEqual([]);
     expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
+  });
+
+  // Spec: R1-1 of the window-reach reviews: a refusal is about access, which the window's belief owns; the tab keeps
+  // only where a thing lives, so a link refused before a grant opens on the person's next visit after it.
+  it("opens a thing on the next visit in the same tab once the person was granted its project", async () => {
+    vi.mocked(getReview).mockRejectedValueOnce(new UiErrorException(problem("permission_denied", 403)));
+    const { controller } = await open(["/p/project-b/reviews/cs-1"]);
+    expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
+    // Granted: the review's read now answers with its project.
+    vi.mocked(getReview).mockResolvedValueOnce({ changeSet: { projectId: "project-b" } } as never);
+    const tab = controller.getSnapshot().activeTab;
+    for (const place of ["/p/project-b/documents", "/p/project-b/reviews/cs-1"]) {
+      await act(async () => { controller.open(tab, place, "active"); await Promise.resolve(); });
+      await settle();
+    }
+    expect(shown).toContain("project-b:/reviews/cs-1");
   });
 
   it("offers a retry when the check failed, and shows the page once it succeeds", async () => {
