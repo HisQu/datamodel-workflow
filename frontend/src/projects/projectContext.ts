@@ -16,8 +16,8 @@ export interface ProjectListValue {
   readonly believed: (projectId: string) => ProjectAnswer | null;
   /** `projectId`'s overview at decisions revision `revision`, one read for every scope of it in the window. */
   readonly readOverview: (projectId: string, revision: number, signal: AbortSignal) => Promise<ProjectOverview>;
-  /** A scope opened a project (a person's visit): one list read may follow for a project only an overview shows. */
-  readonly projectVisited: () => void;
+  /** A scope opened `projectId` (a person's visit): one list read may follow while only an overview shows it. */
+  readonly projectVisited: (projectId: string) => void;
   /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
   readonly mayChoose: (project: ProjectSummary) => boolean;
   readonly reloadProjects: () => void;

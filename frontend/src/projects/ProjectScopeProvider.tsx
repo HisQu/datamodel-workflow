@@ -45,7 +45,7 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
   );
   const { state, refresh } = useLoad(loadProject);
   useEffect(() => {
-    if (projectId !== null) projectVisited();
+    if (projectId !== null) projectVisited(projectId);
   }, [projectId, projectVisited]);
   // The window's verdict, never this scope's own answer: another read may have said something newer.
   const known = projectId === null ? null : list.believed(projectId);

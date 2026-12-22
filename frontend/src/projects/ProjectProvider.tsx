@@ -42,8 +42,8 @@ const OVERVIEWS = 16;
  *   so they read again too; meanwhile a scope's own refusal shows as loading while the belief says open.
  * - The belief turned to refused by an overview's refusal: nothing is read again; its scopes hold that refusal, and
  *   the belief carries it to the others.
- * - An overview opened a project the newest list lacks: the list is read again, at most once per visit (a scope
- *   opening a project); the window's own reads never earn another list.
+ * - An overview opened a project the newest list lacks: the list is read again, once per visit to that project (a
+ *   scope opening it), spent when its row lacks the list's; the window's own reads never earn another list.
  * None of them loops: each read again is sent after the answer that caused it, so its answer is newer and agrees
  * with the belief it makes; it can come too late again only if a read sent after it answered first, and those come
  * from the person (a list, a tab opened, a language). A server whose list and overview disagree (the DMW core for
@@ -129,17 +129,21 @@ export default function ProjectProvider({
   );
 
   // A project a newer overview opened that the newest list lacks: the list is read again, so its row gets what only
-  // the list serves (its basis, F63) and the list's order. At most once per visit, a scope opening a project: the
-  // window's own reads never earn another, so lists that keep disagreeing with the reads cannot keep each other going.
-  const listMayFollow = useRef(false);
-  const projectVisited = useCallback(() => {
-    listMayFollow.current = true;
+  // the list serves (its basis, F63) and the list's order. Each visit to a project (a scope opening it, a kept
+  // overview included) earns one such read for that project, spent when its row lacks the list's; the window's own
+  // reads earn none, so lists that keep disagreeing with the reads cannot keep each other going.
+  const followUps = useRef(new Set<string>());
+  const [visits, setVisits] = useState(0);
+  const projectVisited = useCallback((projectId: string) => {
+    followUps.current.add(projectId);
+    setVisits((count) => count + 1);
   }, []);
   useEffect(() => {
-    if (!listMayFollow.current || openedSinceList(belief).length === 0) return;
-    listMayFollow.current = false;
+    const due = openedSinceList(belief).filter(({ projectId }) => followUps.current.has(projectId));
+    if (due.length === 0) return;
+    for (const { projectId } of due) followUps.current.delete(projectId);
     refreshList();
-  }, [belief, refreshList]);
+  }, [belief, visits, refreshList]);
 
   // The list readers get is derived from the belief, never the raw answer: without what was refused since.
   const projects = useMemo<LoadState<readonly ProjectSummary[]>>(

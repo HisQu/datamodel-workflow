@@ -9,7 +9,7 @@ import { seededRandom } from "../ui/avatars/generated/seededRandom";
 import { useProjectList, useProjects } from "./projectContext";
 import ProjectProvider from "./ProjectProvider";
 import ProjectScopeProvider from "./ProjectScopeProvider";
-import { CHRONICLE, ChronicleServer, settle } from "./windowReachServer";
+import { CHRONICLE, ChronicleServer, settle, WORKSHOP } from "./windowReachServer";
 
 /**
  * Spec: Q-37 and GS-8 ("A refusal shows group and people names only to someone who may already read the
@@ -249,6 +249,7 @@ it("names the project only while the newest answer by sending says it is open, w
     vi.mocked(readProject).mockImplementation(server.readProject);
     server.set(random.pick([true, false]));
     tabs = [];
+    top = true;
     act(() => {
       root.unmount();
     });
@@ -329,7 +330,8 @@ it("shows the list's full row after a second grant and a new visit", async () =>
 });
 
 // R2-1 of this package's review: lists that hold only one of two open projects, the other each time, while both
-// reads succeed. The window reads the list again at most once per visit, so it rests without the person.
+// reads succeed. The window reads the list again at most once per visit to each project, so it rests without
+// the person.
 it("rests when every list lacks another project that its read opens", async () => {
   const other = { ...CHRONICLE, projectId: "0193f1a2-7c00-7000-8000-0000000000bb", name: "Fictional register" };
   let lists = 0;
@@ -351,5 +353,63 @@ it("rests when every list lacks another project that its read opens", async () =
     );
   });
   for (let turn = 0; turn < 20; turn += 1) await settle();
-  expect(lists).toBeLessThanOrEqual(2);
+  // The first list, and one more for each of the two visits at most.
+  expect(lists).toBeLessThanOrEqual(3);
+});
+
+// R1-2 and R3-1 of this package's review: coming back to a project only an overview shows, from a kept overview
+// that sends no read, still reads the list once for its full row.
+it("reads the list for a project only an overview shows when the person comes back to it", async () => {
+  await run(["open", "first", "first", "grant", "open", "end", "last", "grant", "last"], oldest);
+  await STEPS.leave();
+  await STEPS.open();
+  await drain(oldest, []);
+  expect(host.querySelector("ul")?.textContent).toContain(`${CHRONICLE.name} (basis)`);
+});
+
+// R3-1: one project's follow-up list is not spent by another's. The chronicle is visited while listed; another
+// project's visit asks for a list sent after the chronicle's View ended; once View is back, the chronicle is read
+// again and the list once more for its full row.
+it("keeps a project's follow-up list when another project's visit spends its own", async () => {
+  let workshopListed = false;
+  vi.mocked(listProjects).mockImplementation((signal) => {
+    const listed = workshopListed;
+    return server
+      .listProjects(signal)
+      .then((rows) => rows.filter(({ projectId }) => listed || projectId !== WORKSHOP.projectId));
+  });
+  const show = (...projectIds: string[]) => {
+    act(() => {
+      root.render(
+        createElement(ProjectProvider, {
+          workedIn: null,
+          children: [
+            createElement(Listed, { key: "listed" }),
+            ...projectIds.map((projectId) =>
+              createElement(ProjectScopeProvider, { key: projectId, projectId, outOfReach: null, children: null }),
+            ),
+          ],
+        }),
+      );
+    });
+  };
+  server.set(true);
+  show();
+  await settle();
+  await server.arrive(0);
+  workshopListed = true;
+  show(WORKSHOP.projectId);
+  await settle();
+  show(WORKSHOP.projectId, CHRONICLE.projectId);
+  await settle();
+  await server.arrive(2);
+  server.set(false);
+  await server.arrive(1);
+  server.set(true);
+  // Two projects' reads: the chronicle's model doesn't apply, so they just arrive, the oldest first.
+  for (let arrivals = 0; server.pending().length > 0; arrivals += 1) {
+    expect(arrivals).toBeLessThan(12);
+    await server.arrive(oldest(server.pending()));
+  }
+  expect(host.querySelector("ul")?.textContent).toContain(`${CHRONICLE.name} (basis)`);
 });
