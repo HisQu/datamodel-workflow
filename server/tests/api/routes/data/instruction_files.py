@@ -118,8 +118,12 @@ _TABLE: Final[dict[str, JsonValue]] = {
 }
 
 
-def binding(roles: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    """The project's bindings, naming the item of each role."""
+def binding(
+    roles: dict[str, JsonValue] | None = None,
+    libraries: dict[str, JsonValue] | None = None,
+    module: str = "project",
+) -> dict[str, JsonValue]:
+    """The project's bindings: the item of each role, the version of each pinned library."""
     return _create(
         {
             "kind": "artifact",
@@ -128,7 +132,7 @@ def binding(roles: dict[str, JsonValue]) -> dict[str, JsonValue]:
             "media_type": "application/json",
             "schema": "dmw-bindings/1",
             "derived_from": [],
-            "content": {"module": "project", "libraries": {}, "roles": roles},
+            "content": {"module": module, "libraries": libraries or {}, "roles": roles or {}},
         }
     )
 

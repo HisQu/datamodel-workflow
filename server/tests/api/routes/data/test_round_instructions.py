@@ -12,6 +12,7 @@ import pytest
 
 from dmw.api.resources import ApplicationResources
 from dmw.data import KNOWLEDGE_DATA_CURATION_KIND, CarriedForwardGeneration, HumanGeneration
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from tests.api.project_groups import curate_kind, let_sole_curators_merge
 from tests.api.routes.data.instruction_files import (
@@ -93,11 +94,9 @@ def _made(
     )
 
 
-def _requested(
-    world: ApiWorld, step: str, content_version: str, values: dict[str, str]
-) -> tuple[str, str, int]:
-    """A real Run of a Workflow of `step`, started with `values`: the Run, and the turn and the
-    entry of the request its agent got."""
+def _extracted(world: ApiWorld, step: str, values: dict[str, str], *read: str) -> ExtractionFacts:
+    """A result of a real Run of a Workflow of `step`, started with `values`: what its agent was
+    asked is in the Run's log; `read` is what the result records as read."""
     facts = facts_of(world.thread_body)
     bindings = facts["bindings"]
     assert isinstance(bindings, dict)
@@ -111,7 +110,7 @@ def _requested(
             json={
                 "title": "Extract by the guide",
                 "workflow": workflow,
-                "bindings": {**bindings, "content_version": content_version},
+                "bindings": {**bindings, "content_version": author.latest()},
                 "settings": facts["settings"],
                 "input_values": values,
                 "client_request_id": "start-guided",
@@ -132,7 +131,11 @@ def _requested(
     [request] = [
         entry for entry in each(log, "entries") if at(entry, "payload", "kind") == "turn_requested"
     ]
-    return run, str(at(request, "payload", "turn_id")), int(str(at(request, "number")))
+    number = int(str(at(request, "number")))
+    made = _made(world, number + 2, step, author.latest(), *read)
+    asked = {"turn_id": at(request, "payload", "turn_id"), "request_entry": number}
+    generation = made.generation.model_copy(update=asked)
+    return made.model_copy(update={"thread_id": run, "generation": generation})
 
 
 def _closed_project(author: ContentAuthor) -> ContentAuthor:
@@ -273,26 +276,35 @@ def test_a_guide_the_reader_may_read_shows_though_the_skill_that_bundles_it_does
     assert leads == [skill, guide], "who may read the skill's project sees it too"
 
 
-def test_a_file_picked_for_the_run_shows_and_one_only_a_search_found_does_not(
+def test_a_file_picked_for_the_run_shows_to_who_may_read_it_and_a_search_hit_to_nobody(
     api_world: ApiWorld,
 ) -> None:
     """The turn's own request says what the agent was given: the file its Run picked for the
-    prompt, not the step's own. A result's recorded reads also hold every hit of a search."""
+    prompt, here a pinned library's, not the step's own. A result's recorded reads also hold
+    every hit of a search. Once the project no longer pins the library, only its own readers see
+    the file."""
     client, author = api_world.client, _author(api_world)
     ada, ada_id = _reader_without_runs(api_world)
+    let_sole_curators_merge(client, author.headers, author.project_id, "governance")
+    library = _closed_project(author)
+    library.merge(binding(module="library"))
+    picked = library.merge(markdown("Conventions for this Run", "# For this Run\n"))[0]
+    pins = author.merge(binding(libraries={library.project_id: library.latest()}))[0]
     files = author.publish("# Guide\n\n1.1 Quote the shortest words.\n")
-    picked = author.merge(markdown("Conventions for this Run", "# For this Run\n"))[0]
-    version = author.latest()
-    run, turn, request = _requested(api_world, files.step, version, {"annotate.guideline": picked})
-    made = _made(api_world, request + 2, files.step, version, picked, files.conventions)
-    recorded = made.generation.model_copy(update={"turn_id": turn, "request_entry": request})
-    made = made.model_copy(update={"thread_id": run, "generation": recorded})
+    values = {"annotate.guideline": picked}
+    made = _extracted(api_world, files.step, values, picked, files.conventions)
     documents = _open(author, ada_id, {"sources": [_record(api_world, made)]})
 
-    given = at(ok(client.get(f"{documents}/1", headers=ada)), "instructions")
+    def given(headers: dict[str, str]) -> object:
+        return at(ok(client.get(f"{documents}/1", headers=headers)), "instructions")
 
-    assert given == [files.skill, files.guide, picked]
-    assert client.get(f"/api/threads/{run}", headers=ada).status_code == 404
+    assert given(ada) == [files.skill, files.guide, picked]
+    assert client.get(f"/api/threads/{made.thread_id}", headers=ada).status_code == 404
+    unpinned = {"operation": "replace", "item_id": pins.split("@", maxsplit=1)[0]}
+    author.merge({**binding(), **unpinned})
+    assert client.get(f"/api/content/items/{picked}", headers=ada).status_code == 403
+    assert given(ada) == [files.skill, files.guide]
+    assert given(author.headers) == [files.skill, files.guide, picked]
 
 
 def test_a_result_whose_run_is_gone_names_the_skills_of_its_step(api_world: ApiWorld) -> None:
@@ -306,4 +318,24 @@ def test_a_result_whose_run_is_gone_names_the_skills_of_its_step(api_world: ApiW
     given = at(ok(client.get(f"{documents}/1", headers=ada)), "instructions")
 
     assert client.get(f"/api/threads/{gone.thread_id}", headers=author.headers).status_code == 404
+    assert given == [files.skill, files.guide]
+
+
+def test_a_run_whose_log_cannot_be_read_costs_the_reader_no_document(
+    api_world: ApiWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, author = api_world.client, _author(api_world)
+    ada, ada_id = _reader_without_runs(api_world)
+    files = author.publish("# Guide\n\n1.1 Quote the shortest words.\n")
+    made = _made(api_world, 7, files.step, files.content_version)
+    documents = _open(author, ada_id, {"sources": [_record(api_world, made)]})
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+
+    async def broken(*_: object, **__: object) -> None:
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A fork's parent Thread is missing.")
+
+    monkeypatch.setattr(type(resources.threads.reads), "entries", broken)
+
+    given = at(ok(client.get(f"{documents}/1", headers=ada)), "instructions")
     assert given == [files.skill, files.guide]

@@ -1412,8 +1412,8 @@ statements, each blind to the others until the study's lead closes the round.
   They follow from what is recorded of the turn that made the result: the skills its request in
   the Run's log names, the Markdown files those bundle, resolved at the result's content version,
   and the Markdown files the request says its prompt was filled from. What the agent's own tool
-  calls read is not listed: a search records every hit as read. Where the Run is gone, the
-  result's step version still names its skills. A reviewed or carried
+  calls read is not listed: a search records every hit as read. Where the Run
+  holds no such request, as when it is gone, the result's step version still names its skills. A reviewed or carried
   result leads back to the agent's. This says what the agent was given, never which rule it
   applied, which nothing records. A file the caller may not read is left out, and a reader needs
   no access to the Run (`api/composition/result_instructions.py`).

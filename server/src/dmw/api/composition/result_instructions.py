@@ -4,15 +4,17 @@ was asked and module B's skills and files.
 
 The turn's request records the skills it was given and the versions each part of its prompt was
 filled from; a file a skill bundles is the one the project held at the recorded content version.
-Where the Run is gone, the recorded step version still pins the skills. What the agent's own
+Where the Run holds no such request (it is gone, say), the recorded step version still pins the
+skills. What the agent's own
 tool calls read is left out: a search records each hit as read. So this says what the agent was
 given; which rule it applied is recorded nowhere.
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import (
     AgentStepDefinition,
@@ -33,7 +35,8 @@ if TYPE_CHECKING:
     from dmw.data import KnowledgeData
     from dmw.threads import ThreadsModule
 
-_NOT_SHOWN = frozenset(
+_LOGGER: Final = logging.getLogger(__name__)
+_NOT_SHOWN: Final = frozenset(
     {
         ErrorCode.RESOURCE_NOT_FOUND,
         ErrorCode.PERMISSION_DENIED,
@@ -82,13 +85,16 @@ class ResultInstructions:
         return list(found)
 
     async def _request(self, thread: str, turn: AgentGeneration) -> TurnRequestedPayload | None:
-        """What the turn was asked, from its own entry; `None` where the Run is gone."""
+        """What the turn was asked, from its own entry; `None` where the Run holds no such entry:
+        it is gone, say, or its log can't be read, which costs a reader no document."""
         try:
             entries = await self.threads.reads.entries(
                 ThreadId.parse(thread), after=turn.request_entry - 1, limit=1
             )
         except DmwError as error:
-            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            if error.code is ErrorCode.THREAD_LOG_INVALID:
+                _LOGGER.warning("The log of Run %s can't be read: %s", thread, error.message)
+            elif error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             return None
         payload = entries[0].payload if entries else None
