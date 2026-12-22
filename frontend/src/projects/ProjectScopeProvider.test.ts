@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { readProject } from "../api/projectsApi";
 import { UiErrorException } from "../errors/uiError";
 import { ProjectListContext, useProjects, type ProjectListValue } from "./projectContext";
-import ProjectScopeProvider from "./ProjectScopeProvider";
+import ProjectScopeProvider, { type OutOfReachAnswer } from "./ProjectScopeProvider";
 
 vi.mock("../api/projectsApi", () => ({
   readProject: vi.fn((projectId: string) =>
@@ -37,6 +37,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** What the scope hands the page out of reach: still reading, nothing to ask for, or where to ask for what. */
+function shownAs(why: OutOfReachAnswer): string {
+  if (why.reading) return "reading";
+  const remedy = why.refusal?.remedy ?? null;
+  if (why.refusal === null || remedy === null) return "out of reach";
+  return `ask in ${why.refusal.projectId ?? "the installation"} for ${remedy.needs}: ${String(remedy.canRequest)}`;
+}
+
 /** What a page reads: the project it is in, and that project's name once loaded. */
 function Page() {
   const { selectedProjectId, selectedProject } = useProjects();
@@ -60,7 +68,7 @@ async function render(...projects: (string | null)[]) {
           createElement(ProjectScopeProvider, {
             key: index,
             projectId,
-            outOfReach: createElement("p", null, "out of reach"),
+            outOfReach: (why: OutOfReachAnswer) => createElement("p", null, shownAs(why)),
             children: createElement(Page),
           }),
         ),
@@ -120,5 +128,51 @@ it("says so in place of the page when the server refuses a project the list stil
   expect(shown.texts).toEqual(["out of reach"]);
   // The window's list hears the verdict, so nothing else names the project (Q-37).
   expect(LIST.projectRefused).toHaveBeenCalledWith("project-b");
+  shown.unmount();
+});
+
+/** The server's refusal of a project's read, as `require` serves it (accounts.md GS-8). */
+function refused(code: string, details: Record<string, unknown>, status = 403) {
+  return new UiErrorException({
+    kind: "problem",
+    problem: { type: "", title: "", status, detail: "", instance: "", code, requestId: "", details },
+  });
+}
+
+const LACKS_VIEW = {
+  action: "read_project",
+  resource_kind: "project",
+  refusal: "missing_permission",
+  concern: "viewer",
+  remedy: { needs: "view", holders: [], holder_groups: [], deciders: [], can_request: true },
+};
+
+// Spec: FR-ACCESS-5 ("wherever an action is refused for a missing permission, the person sees which one … and may
+// ask for it"): a project's read refused for lacking View hands on the refusal, to be asked for in the project this
+// scope asked about, never one the answer names.
+it("hands a refusal for lacking View on, to be asked for in the project it asked about", async () => {
+  vi.mocked(readProject).mockRejectedValueOnce(refused("permission_denied", { ...LACKS_VIEW, project_id: "other" }));
+  const shown = await render("project-gone");
+  expect(shown.texts).toEqual(["ask in project-gone for view: true"]);
+  shown.unmount();
+});
+
+// Spec: GS-8 ("one installation setting switches it on or off") and F121 (a deleted project is gone for everyone):
+// a refusal that can't be asked for says so, and a project that is gone hands on no refusal.
+it("hands on a refusal that can't be asked for as it is, and none for a project that is gone", async () => {
+  const off = { ...LACKS_VIEW, remedy: { ...LACKS_VIEW.remedy, can_request: false } };
+  vi.mocked(readProject)
+    .mockRejectedValueOnce(refused("permission_denied", off))
+    .mockRejectedValueOnce(refused("resource_not_found", {}, 404));
+  const shown = await render("project-gone", "project-deleted");
+  expect(shown.texts).toEqual(["ask in project-gone for view: false", "out of reach"]);
+  shown.unmount();
+});
+
+// Spec: the page says why only once the server has answered, so it never first says the project may be deleted.
+it("says it is still reading while the project's read is awaited", async () => {
+  vi.mocked(readProject).mockReturnValueOnce(new Promise(() => undefined));
+  const shown = await render("project-gone");
+  expect(shown.texts).toEqual(["reading"]);
   shown.unmount();
 });

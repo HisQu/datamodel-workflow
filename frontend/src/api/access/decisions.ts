@@ -104,14 +104,16 @@ export function readDecision<R extends RefusalCode>(
 
 /**
  * The refusal a refused call carries in its problem details (a refused `require`, a refused
- * project creation): `null` for any other problem. It can be asked for from here only where it
- * is about the installation; a project's refusal doesn't say which project.
+ * project creation): `null` for any other problem. A project's refusal doesn't say which project,
+ * so it can be asked for from here only by a caller that passes `asked`, the project it asked
+ * the server about itself; with `null` only an installation refusal can be.
  */
-export function refusalOfProblem(details: JsonObject): Decision<AccessRefusal> | null {
+export function refusalOfProblem(details: JsonObject, asked: string | null): Decision<AccessRefusal> | null {
   const refusal = details["refusal"];
   if (typeof refusal !== "string" || !ACCESS_REFUSALS.some((code) => code === refusal)) return null;
-  const decision = readDecision(details, ACCESS_REFUSALS, null);
-  if (details["resource_kind"] === "installation" || decision.remedy === null) return decision;
+  if (details["resource_kind"] === "installation") return readDecision(details, ACCESS_REFUSALS, null);
+  const decision = readDecision(details, ACCESS_REFUSALS, asked);
+  if (asked !== null || decision.remedy === null) return decision;
   return { ...decision, remedy: { ...decision.remedy, canRequest: false } };
 }
 

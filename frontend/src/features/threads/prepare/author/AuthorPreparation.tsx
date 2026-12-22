@@ -141,7 +141,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       : null;
   const refused =
     submission.status === "failed" && submission.error.kind === "problem"
-      ? refusalOfProblem(submission.error.problem.details)
+      ? refusalOfProblem(submission.error.problem.details, null)
       : null;
 
   if (newThread.status === "checking")
