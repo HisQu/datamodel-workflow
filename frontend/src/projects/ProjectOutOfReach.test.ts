@@ -132,9 +132,20 @@ it("shows the request another tab asked meanwhile once asking again is refused a
   vi.mocked(listOwnRequests).mockResolvedValue([ownRequest("pending")]);
   vi.mocked(askForAccess).mockRejectedValue(problem("resource_already_exists", 409));
   await ask();
-  expect(listOwnRequests).toHaveBeenCalledTimes(2);
   expect(container.textContent).toContain("Requested on");
   expect(button(i18n.t("refusals.blocked.withdraw"))).toBeDefined();
+  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(listOwnRequests).toHaveBeenCalledTimes(2);
+});
+
+// Spec: P-B (something unavailable says why): where one's latest requests no longer hold the waiting one, the
+// server's answer that it waits already still shows, beside the form.
+it("keeps the answer that the request waits already where the person's latest requests don't show it", async () => {
+  await show(refusedHere());
+  vi.mocked(askForAccess).mockRejectedValue(problem("resource_already_exists", 409));
+  await ask();
+  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(button(i18n.t("refusals.blocked.ask"))).toBeDefined();
 });
 
 // Spec: the request's states (accounts.md GS-8): decided or withdrawn meanwhile, Withdraw is answered that it ended,
@@ -149,8 +160,9 @@ it("reads the person's requests again when Withdraw finds the request ended mean
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(listOwnRequests).toHaveBeenCalledTimes(2);
   expect(button(i18n.t("refusals.blocked.ask"))).toBeDefined();
+  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(listOwnRequests).toHaveBeenCalledTimes(2);
 });
 
 // Spec: AskForAccess's table, row "one pending": when it was asked, and Withdraw, never a second request.

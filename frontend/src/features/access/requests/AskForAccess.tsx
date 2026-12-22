@@ -33,7 +33,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
  * | declined, withdrawn or expired                 | the form                       |
  *
  * An answer that the request was asked or ended meanwhile (another tab, a decider) reads them again.
- * A grant shows once the refused page reads the project again, which then opens.
+ * A grant shows once the project's address is loaded again: the window reads its list of projects once.
  */
 export default function AskForAccess({ projectId, needs }: { projectId: string | null; needs: string }) {
   const { t, i18n } = useTranslation();
@@ -42,11 +42,14 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
   const [asked, setAsked] = useState<AccessRequest | null | undefined>(undefined);
   const [reason, setReason] = useState("");
   const { state, submit } = useSubmission();
-  // Asked or ended meanwhile, in another tab or by a decider: the server's list of one's requests says what holds now.
+  // Asked or ended meanwhile, in another tab or by a decider: the server's list of one's requests says what holds
+  // now, and the answer still shows, as it may not be in that list (the latest requests only).
   const lookAgain = (caught: unknown, code: string) => {
-    if (!isProblemWithCode(toUiError(caught), code)) throw caught;
-    setAsked(undefined);
-    refresh();
+    if (isProblemWithCode(toUiError(caught), code)) {
+      setAsked(undefined);
+      refresh();
+    }
+    throw caught;
   };
 
   if (own.status !== "loaded")

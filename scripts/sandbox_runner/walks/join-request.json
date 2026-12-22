@@ -29,7 +29,7 @@
     {
       "actions": [
         {"goto": "@chronicle"},
-        {"until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
+        {"exact": true, "until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
         {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 1000},
         {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 1000}
       ],
@@ -66,7 +66,12 @@
     {
       "actions": [
         {"goto": "@chronicle"},
-        {"shot": "en-360-06-opened", "until": "This project has no corpus yet", "within": 30000},
+        {
+          "exact": true,
+          "shot": "en-360-06-opened",
+          "until": "This project has no corpus yet",
+          "within": 30000
+        },
         {"gone": true, "until": "You aren't in this project", "within": 1000}
       ],
       "as": "second-newcomer",
