@@ -1,4 +1,4 @@
-# ruff: noqa: T201, S603, PLR0917
+# ruff: noqa: T201, PLR0917
 """The gate's run of one unit (plan.py), one lane, on a snapshot of its commit: its steps, its
 stages and its summary line. Every file it reads comes from that commit, never from a HEAD that
 may have moved since the unit was planned (C3-06)."""
@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from functools import partial
@@ -50,6 +49,7 @@ from .phases import PhaseLog
 from .plan import LANES, GateUnit, Stage, needs_web_packages
 from .runs import GateRun, leftover_runs, remove_run
 from .snapshot import (
+    bounded_git,
     claimed_snapshot,
     install_node_packages,
     record_history,
@@ -429,8 +429,7 @@ def prepare_snapshot(snapshot: Path, commit: str, base: str | None = None) -> No
     refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), ROOT, commit)
     (snapshot / ".gate-head").write_text(commit, encoding="utf-8")
     # The snapshot is no git work tree: checks that list tracked files read this list instead.
-    listing = [tool("git"), "ls-tree", "-r", "-z", "--name-only", commit]
-    tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout
+    tracked = bounded_git(ROOT, "ls-tree", "-r", "-z", "--name-only", commit)
     (snapshot / TRACKED_FILES).write_bytes(tracked)
     if base is not None:
         record_history(snapshot, ROOT, commit, base)

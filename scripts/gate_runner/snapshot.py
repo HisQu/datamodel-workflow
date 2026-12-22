@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Final
@@ -21,6 +22,8 @@ from .common import GateError, run, snapshot_slot, tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
+
+    from process_tree import Stream
 
     from .phases import Phase
 
@@ -93,31 +96,46 @@ def preserved_folders(root: Path) -> list[Path]:
 
 
 # `git archive` of a DMW commit (108 MB) took 1.2 s here on 22 Dec 2026; past this, git is stuck.
-ARCHIVE_SECONDS: Final = 300
+GIT_SECONDS: Final = 300
+ARCHIVE_FILE: Final = ".gate-archive.tar"
+
+
+def bounded_git(
+    repository: Path,
+    *arguments: str,
+    stdin: Stream = subprocess.DEVNULL,
+    stdout: Stream = subprocess.PIPE,
+) -> bytes:
+    """What git wrote to a piped stdout, read while it runs. GateError with git's own message
+    when it fails, and when it hasn't ended within GIT_SECONDS: it is stopped then."""
+    git = ProcessTree(
+        [tool("git"), *arguments], repository, stdin=stdin, stdout=stdout, stderr=subprocess.PIPE
+    )
+    command = f"`git {' '.join(arguments)}`"
+    try:
+        output, errors = git.communicate(GIT_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        message = f"{command} did not end within {GIT_SECONDS} s and was stopped."
+        raise GateError(message) from error
+    if code := git.process.returncode:
+        told = errors.decode(errors="replace").strip()
+        message = f"{command} failed (exit {code}): {told}"
+        raise GateError(message)
+    return output
 
 
 def commit_files(repository: Path, commit: str, folder: Path) -> Path:
     """`commit`'s files, as git archives them, in the new `folder`. Git writes the whole archive
-    to a file beside it before any of it is read: through a pipe, git waited for a reader that
-    had stopped at the tar's end mark, and the gate for git (22 Dec 2026)."""
+    to a file there before any of it is read: through a pipe, git waited for a reader that had
+    stopped at the tar's end mark, and the gate for git (22 Dec 2026). A failure leaves the
+    unfinished folder, that file in it, to whoever owns the folder."""
     folder.mkdir(parents=True)
-    packed = folder.with_name(f"{folder.name}.tar")
-    argv = [tool("git"), "archive", "--format=tar", commit]
-    try:
-        with packed.open("wb") as output:
-            git = ProcessTree(argv, repository, stdout=output, stderr=subprocess.PIPE)
-            _, errors = git.communicate(ARCHIVE_SECONDS)
-        if code := git.process.returncode:
-            told = errors.decode(errors="replace").strip()
-            message = f"git archive {commit[:12]} failed (exit {code}): {told}"
-            raise GateError(message)
-        with tarfile.open(packed, "r:") as files:
-            files.extractall(folder, filter="data")
-    except subprocess.TimeoutExpired as error:
-        message = f"git archive {commit[:12]} did not end within {ARCHIVE_SECONDS} s"
-        raise GateError(message) from error
-    finally:
-        packed.unlink(missing_ok=True)
+    packed = folder / ARCHIVE_FILE
+    with packed.open("wb") as output:
+        bounded_git(repository, "archive", "--format=tar", commit, stdout=output)
+    with tarfile.open(packed, "r:") as files:
+        files.extractall(folder, filter="data")
+    packed.unlink()
     return folder
 
 
@@ -146,16 +164,14 @@ def record_history(snapshot: Path, repository: Path, commit: str, base: str) -> 
     """What a check compares against the integration branch, taken here, where the history is
     (tracked_files reads it): `base`, the paths changed from it to `commit`, and those paths'
     files at `base`, one `git cat-file --batch` for them all."""
-    git = tool("git")
-    diff = [git, "diff", "--name-only", "--no-renames", "-z", base, commit]
-    paths = [path for path in run(diff, repository, quiet=True).split("\0") if path]
+    changed = bounded_git(repository, "diff", "--name-only", "--no-renames", "-z", base, commit)
+    paths = [path for path in changed.decode().split("\0") if path]
     (snapshot / GATE_CHANGED_FILES).write_text("\0".join([base, *paths]), encoding="utf-8")
-    asked = "".join(f"{base}:{path}\n" for path in paths).encode()
-    batch = [git, "cat-file", "--batch"]
-    answer = subprocess.run(  # noqa: S603 - a fixed git command
-        batch, cwd=repository, input=asked, capture_output=True, check=True
-    )
-    blobs = io.BytesIO(answer.stdout)
+    # Asked in a file: a write to the pipe of a git that is stuck has no bound on Windows.
+    with tempfile.TemporaryFile() as asked:
+        asked.write("".join(f"{base}:{path}\n" for path in paths).encode())
+        asked.seek(0)
+        blobs = io.BytesIO(bounded_git(repository, "cat-file", "--batch", stdin=asked))
     with tarfile.open(snapshot / GATE_BASE_FILES, "w") as archive:
         for path in paths:
             header = blobs.readline().split()

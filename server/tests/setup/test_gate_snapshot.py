@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+import time
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -67,19 +68,39 @@ def test_a_failed_archive_fails_the_gate_with_gits_own_message(
 ) -> None:
     monkeypatch.setattr(gate, "ROOT", shared)
 
-    with pytest.raises(gate.GateError, match=r"git archive no-such-comm failed .*no-such-commit"):
+    with pytest.raises(gate.GateError, match=r"no-such-commit` failed .*not a valid object name"):
         gate.prepare_snapshot(tmp_path / "gate", "no-such-commit")
 
 
-# Spec: the same brief: a git archive that does not end says so within a bound, and leaves nothing
-# of itself beside the snapshot.
+# Spec: the same brief: a git that never ends is stopped within a bound, and the gate says which.
 @pytest.mark.parametrize("gate", ["snapshot"], indirect=True)
-def test_an_archive_past_its_bound_fails_the_gate_and_says_so(
+def test_a_git_that_never_ends_is_stopped_and_named(
     gate: ModuleType, shared: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(gate, "ARCHIVE_SECONDS", 0)
+    # `python archive ...` in the repository: a real child that stays, in git's place.
+    (shared / "archive").write_text(f"import time\ntime.sleep({DEADLINE_SECONDS})\n", "utf-8")
+    monkeypatch.setattr(gate, "tool", lambda _name: sys.executable)
+    monkeypatch.setattr(gate, "GIT_SECONDS", 1)
+    started = time.monotonic()
 
-    with pytest.raises(gate.GateError, match="git archive HEAD did not end within 0 s"):
-        gate.commit_files(shared, "HEAD", tmp_path / "out" / "gate")
+    with pytest.raises(gate.GateError, match="archive --format=tar HEAD` did not end within 1 s"):
+        gate.commit_files(shared, "HEAD", tmp_path / "gate")
 
-    assert [path.name for path in (tmp_path / "out").iterdir()] == ["gate"]
+    assert time.monotonic() - started < DEADLINE_SECONDS / 2, "it waited for the child's own end"
+
+
+# Spec: review round 1 (22 Dec 2026): the folder beside a snapshot is shared, so a snapshot
+# neither replaces nor removes a file there, and its archive doesn't stay among the files.
+@pytest.mark.parametrize("gate", ["snapshot"], indirect=True)
+def test_a_snapshot_touches_nothing_beside_its_folder(
+    gate: ModuleType, shared: Path, tmp_path: Path
+) -> None:
+    beside = tmp_path / "out"
+    beside.mkdir()
+    (beside / "gate.tar").write_text("someone's own", encoding="utf-8")
+
+    files = gate.commit_files(shared, "HEAD", beside / "gate")
+
+    assert (beside / "gate.tar").read_text(encoding="utf-8") == "someone's own"
+    assert sorted(path.name for path in beside.iterdir()) == ["gate", "gate.tar"]
+    assert sorted(path.name for path in files.iterdir()) == [".gitignore", "notes.txt"]
