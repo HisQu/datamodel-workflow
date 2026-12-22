@@ -25,7 +25,7 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
 from tests.api.library_extraction import merge_reviewed, seed_library
 from tests.api.routes.data.test_instance_data_routes import MODEL
-from tests.api.threads_setup import EMAIL, PASSWORD, build_api_world
+from tests.api.threads_setup import EMAIL, PASSWORD, _ok, build_api_world
 from tests.e2e.acceptance_demo import go_live, proposed_change_set, waiting_step
 from tests.e2e.acceptance_script import check_report
 from tests.e2e.library_project import (
@@ -71,9 +71,11 @@ pl:Place a owl:Class ; rdfs:label "place"@en , "Ort"@de .
 """
 
 
-def _without_pins(client: TestClient) -> str:
+def _without_pins(client: TestClient, headers: dict[str, str]) -> str:
     """The second project, holding a module that imports the places ontology and pinning nothing."""
-    world = build_api_world(client, administrator=(EMAIL, PASSWORD))
+    named = {"name": "Fictional project without pins"}
+    project = _ok(client.post("/api/projects", json=named, headers=headers), 201)
+    world = build_api_world(client, administrator=(EMAIL, PASSWORD), project_id=str(project["id"]))
     module: JsonValue = {
         "operation": "create",
         "content": {"kind": "ontology_module", "name": "Offices", "turtle": OFFICES_TERMS},
@@ -108,7 +110,7 @@ def _stage(client: TestClient) -> Seed:
             proposed_change_set(demo, review)
             waiting_step(demo, review)
         demo.post(f"/threads/{review}/detach", None, status=200)
-    unpinned = _without_pins(client)
+    unpinned = _without_pins(client, world.headers)
     pages = {
         "data-model": f"/p/{demo.project_id}/data-model",
         "review": f"/threads/{review}",
