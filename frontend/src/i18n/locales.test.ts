@@ -77,8 +77,11 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
   unexpectedResponse: { kind: "unexpectedResponse", status: 502, reason: "notProblemDetails" },
   appOutdated: { kind: "appOutdated" },
   invalidAddress: { kind: "invalidAddress", address: "/nowhere" },
+  signInRefused: { kind: "signInRefused", reason: "alreadySignedIn", email: "erika@example.org" },
   unexpected: { kind: "unexpected", cause: new Error("fictional") },
 };
+/** Error texts chosen by more than the kind. */
+const MORE_SAMPLE_ERRORS: readonly UiError[] = [{ kind: "signInRefused", reason: "signInRunning" }];
 
 const ACCOUNT_ROLES: readonly AccountRole[] = ["administrator", "member"];
 const AGENT_STATUSES: Record<AgentStatus | ApiRouteStatus, true> = {
@@ -204,7 +207,7 @@ function keysBuiltAtRunTime(): string[] {
     ]),
     ...DESCRIBED_PROBLEM_CODES.flatMap((code) => [`errors.problem.${code}.title`, `errors.problem.${code}.message`]),
     ...RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.map((kind) => `errors.problem.resource_not_found.resourceKinds.${kind}`),
-    ...Object.values(SAMPLE_ERRORS).flatMap((error) => {
+    ...[...Object.values(SAMPLE_ERRORS), ...MORE_SAMPLE_ERRORS].flatMap((error) => {
       const description = describeUiError(error);
       return [description.titleKey, description.messageKey];
     }),

@@ -587,6 +587,16 @@
     "message": "Check that the DMW server is running and that this computer is online, then try again.",
     "title": "The server does not answer"
   },
+  "signInRefused": {
+    "alreadySignedIn": {
+      "message": "This tab is signed in as {{email}}. Sign out first to sign in with another account.",
+      "title": "Already signed in"
+    },
+    "signInRunning": {
+      "message": "A sign-in is already under way in this tab. Wait until it has finished.",
+      "title": "Signing in"
+    }
+  },
   "technicalDetail": "Server explanation: {{detail}}",
   "unexpected": {
     "message": "The error was logged in the browser console. Reload the page; if it happens again, please report it.",

@@ -2,8 +2,10 @@
 // Spec: F133: an invitation's link shows who invited the person and what they get, and accepting
 // accepts that invitation. A second link opened in the same tab is the second one's, offer and
 // acceptance alike (taste round 1 found the page kept the first). #335: an accepted invitation
-// whose account waits for its address offers a new link; a token that matches no invitation is
-// named as the invitation's.
+// whose account waits for nothing signs the person in; a token that matches no invitation is
+// named as the invitation's; a person who left the form is not signed in or sent on by its late
+// answer (review B2). Whether a sign-in may start is the session owner's, on the real provider in
+// InvitationAcceptancePage.session.test.ts.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -14,6 +16,7 @@ import { previewInvitation, type InvitationLink, type InvitationPreview } from "
 import type * as InvitationsApi from "../../api/invitationsApi";
 import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
+import { SessionContext, type SessionContextValue } from "../../session/sessionContext";
 import InvitationAcceptancePage from "./InvitationAcceptancePage";
 
 vi.mock("../../api/invitationsApi", async (importOriginal) => ({
@@ -27,6 +30,14 @@ vi.mock("../../api/accountsApi", async (importOriginal) => ({
   requestEmailVerification: vi.fn(() => Promise.resolve()),
 }));
 
+const signIn = vi.fn<SessionContextValue["signIn"]>(() => Promise.resolve());
+const session: SessionContextValue = {
+  session: { status: "signedOut" },
+  signIn,
+  signOut: () => Promise.resolve(),
+  retrySessionCheck: () => undefined,
+  accountRenamed: () => undefined,
+};
 const notFound = new UiErrorException({
   kind: "problem",
   problem: {
@@ -85,12 +96,25 @@ const type = (id: string, value: string) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-const renderAt = async (path: string) => {
-  const router = createMemoryRouter([{ path: "/invitation", element: createElement(InvitationAcceptancePage) }], {
-    initialEntries: [path],
+/** A promise the test settles when it chooses. */
+function deferred<T>() {
+  let settle: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve;
   });
+  return { promise, settle };
+}
+
+const renderAt = async (path: string, value: SessionContextValue = session) => {
+  const router = createMemoryRouter(
+    [
+      { path: "/invitation", element: createElement(InvitationAcceptancePage) },
+      { path: "/login", element: null },
+    ],
+    { initialEntries: [path] },
+  );
   await act(async () => {
-    root.render(createElement(RouterProvider, { router }));
+    root.render(createElement(SessionContext.Provider, { value }, createElement(RouterProvider, { router })));
     await Promise.resolve();
   });
   return router;
@@ -185,11 +209,31 @@ const accept = async (token?: string) => {
   });
 };
 
+it("signs the person in with the accepted address and the typed password, then hands on to sign-in", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  const router = await renderAt("/invitation#token=first");
+  await accept();
+  expect(signIn).toHaveBeenCalledWith({ email: "ida@example.org", password: "fictional-password-1234" });
+  expect(router.state.location.pathname).toBe("/login");
+  expect(router.state.location.state).toBeNull();
+});
+
+it("says the account is ready, with why signing in failed, where signing in after accepting fails", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  signIn.mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  const router = await renderAt("/invitation#token=first");
+  await accept();
+  expect(router.state.location.pathname).toBe("/invitation");
+  expect(container.textContent).toContain(i18n.t("invitation.ready"));
+  expect(container.textContent).toContain(i18n.t("errors.serverUnreachable.title"));
+});
+
 it("sends a new confirmation link to the accepted account's address where it waits for one", async () => {
   vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
   vi.mocked(acceptInvitation).mockResolvedValueOnce({ email: "ida@example.org", waitsFor: "confirm_email" });
   await renderAt("/invitation#token=first");
   await accept();
+  expect(signIn).not.toHaveBeenCalled();
   const resend = [...container.querySelectorAll("button")].find((b) => b.textContent === i18n.t("emailLink.resend"));
   if (resend === undefined) throw new Error("No way to a new link");
   await act(async () => {
@@ -215,4 +259,56 @@ it("names a typed token that matches no invitation as such, without a reference 
   await accept("dmwi_mistyped");
   expect(container.textContent).toContain(i18n.t("invitation.tokenNotFound"));
   expect(container.textContent).not.toContain("fictional-reference");
+});
+
+it("does not sign in a person who left before the acceptance answered", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  const answer = deferred<{ email: string; waitsFor: null }>();
+  vi.mocked(acceptInvitation).mockReturnValueOnce(answer.promise);
+  const router = await renderAt("/invitation#token=first");
+  await accept();
+  await act(async () => {
+    await router.navigate("/invitation#token=second");
+  });
+  await act(async () => {
+    answer.settle({ email: "ida@example.org", waitsFor: null });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(signIn).not.toHaveBeenCalled();
+});
+
+it("does not send on a person who left while signing in", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  const started = deferred<undefined>();
+  signIn.mockReturnValueOnce(started.promise);
+  const router = await renderAt("/invitation#token=first");
+  await accept();
+  expect(signIn).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    await router.navigate("/invitation#token=second");
+  });
+  await act(async () => {
+    started.settle(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(router.state.location.pathname).toBe("/invitation");
+  expect(router.state.location.hash).toBe("#token=second");
+});
+
+it("still reports a sign-in that fails after the person left", async () => {
+  vi.mocked(previewInvitation).mockResolvedValue(offer("ida@example.org"));
+  const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const started = deferred<undefined>();
+  signIn.mockReturnValueOnce(started.promise.then(() => Promise.reject(new Error("fictional failure"))));
+  const router = await renderAt("/invitation#token=first");
+  await accept();
+  await act(async () => {
+    await router.navigate("/invitation#token=second");
+  });
+  await act(async () => {
+    started.settle(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(reported).toHaveBeenCalledWith("Unexpected error in the web app.", expect.any(Error));
+  reported.mockRestore();
 });
