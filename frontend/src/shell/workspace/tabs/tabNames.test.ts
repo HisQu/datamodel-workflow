@@ -148,30 +148,33 @@ it.each(["en", "de"])(
   },
 );
 
-// Spec: as above, and round 1 of slice 2: the strip's overflow menu, drawn once by the library, kept a name it showed
-// while open; a menu open during the refusal names nothing, and opened again it names the tab's kind of page.
+// Spec: as above, and rounds 1 and 2 of slice 2: the strip's overflow menu draws its rows once and kept a name it
+// showed while open, also behind the tab menu; a menu open during the refusal closes, and opened again names kinds.
 it("names a refused project in no row of the overflow menu, also one open when the refusal arrives", async () => {
-  // The strip 150 px wide, each tab 100 px: the second tab is hidden behind the overflow button.
+  // The strip 150 px wide, each tab 100 px: a tab past the first is hidden behind the overflow button.
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    const index = this.classList.contains("flexlayout__tab_button")
-      ? [...(this.parentElement?.children ?? [])].indexOf(this)
-      : -1;
-    const left = index < 0 ? 0 : index * 100;
-    return DOMRect.fromRect({ x: left, y: 0, width: index < 0 ? 150 : 100, height: 30 });
+    const tabs = [...(this.parentElement?.querySelectorAll(":scope > .flexlayout__tab_button") ?? [])];
+    const index = tabs.indexOf(this);
+    return DOMRect.fromRect({ x: index < 0 ? 0 : index * 100, y: 0, width: index < 0 ? 150 : 100, height: 30 });
   });
-  await openWindow("en");
+  const { documents } = await openWindow("en");
   const overflow = () => document.querySelector<HTMLElement>('[data-layout-path$="/button/overflow"]');
-  const menuRows = () =>
-    [...document.querySelectorAll('[data-layout-path="/popup-menu"] [role="menuitem"]')].map(
-      (row) => `${row.getAttribute("aria-label") ?? ""} ${row.textContent}`,
+  const rows = () =>
+    [...document.querySelectorAll(`[role="menu"][aria-label="${i18n.t("shell.tabs.more")}"] [role="menuitem"]`)].map(
+      (row) => row.getAttribute("aria-label") ?? row.textContent,
     );
+  // The tab menu of a tab in view stays open while the overflow menu opens over it.
+  await act(async () => {
+    tabOf(documents)?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+    await Promise.resolve();
+  });
   await click(overflow());
-  expect(menuRows().join(" ")).toContain(`Process schemas of ${REFUSED_NAME}`);
+  expect(document.querySelectorAll('[role="menu"]')).toHaveLength(2);
+  expect(rows()).toEqual([`Process schemas of ${REFUSED_NAME}`]);
 
   await refuseProjectB();
-  expect(menuRows().join(" ")).not.toContain(REFUSED_NAME);
+  expect(rows()).toEqual([]);
+  expect(document.body.innerHTML).not.toContain(REFUSED_NAME);
   await click(overflow());
-  const kinds = ["sections.sources", "sections.workflows"].map((key) => `${i18n.t(key)} ${i18n.t(key)}`);
-  expect(menuRows().length).toBeGreaterThan(0);
-  expect(menuRows().every((row) => kinds.includes(row))).toBe(true);
+  expect(rows()).toEqual([i18n.t("sections.workflows")]);
 });

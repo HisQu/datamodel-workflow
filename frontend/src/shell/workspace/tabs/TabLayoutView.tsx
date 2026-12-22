@@ -1,6 +1,15 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { ChevronDoubleRightIcon, PlusIcon } from "@heroicons/react/24/outline";
-import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
+import {
+  CLASSES,
+  Layout,
+  showPopupMenu,
+  TabNode,
+  type IIcons,
+  type ILayoutApi,
+  type NodeMouseEvent,
+  type ShowOverflowMenuCallback,
+} from "flexlayout-react";
 import "flexlayout-react/style/light.css";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,16 +62,74 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     const inProject = withProject ? projectName(tabProjects[tabId] ?? null) : null;
     return inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
   };
-  // The library draws its overflow menu once, in a React root of its own, so a menu open while a tab's name changes
-  // (its project refused) would keep the old name: it closes, by the key that closes it, and opened again names anew.
-  const layoutRoot = useRef<HTMLElement | null>(null);
+  // The overflow menu draws its rows once, in a React root of its own: one open while a tab's name changes (its
+  // project refused) closes, outside React's commit, and opened again names each tab anew.
+  const layoutApi = useRef<ILayoutApi | null>(null);
+  const hideOverflow = useRef<(() => void) | null>(null);
   const names = tabsOf(controller.model)
     .map((tab) => tabLabel(tab, believed, t))
     .join("\n");
   useEffect(() => {
-    const menu = layoutRoot.current?.querySelector('[role="menu"][data-layout-path="/popup-menu"]');
-    menu?.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    const hide = hideOverflow.current;
+    // Its root unmounts synchronously: after this commit, not inside it.
+    if (hide !== null) queueMicrotask(hide);
   }, [names]);
+  useEffect(
+    () => () => {
+      const hide = hideOverflow.current;
+      if (hide !== null) queueMicrotask(hide);
+    },
+    [],
+  );
+  const showOverflow = useCallback<ShowOverflowMenuCallback>(
+    (_, event, hidden, onSelect) => {
+      hideOverflow.current?.();
+      const trigger = event.currentTarget;
+      const layout = trigger.closest<HTMLElement>(".flexlayout__layout");
+      hideOverflow.current = showPopupMenu({
+        anchor: trigger,
+        ...(layout === null ? {} : { container: layout }),
+        title: t("shell.tabs.more"),
+        items: hidden.map(({ node }) => ({ key: node.getId() })),
+        renderItem: (item, index, api) => {
+          const node = hidden[index]?.node;
+          if (node === undefined) return null;
+          const Icon = routeIcon(tabPlace(node)?.route ?? "");
+          const selected = node.isSelected() ? ` ${CLASSES.FLEXLAYOUT__POPUP_MENU_ITEM__SELECTED}` : "";
+          return (
+            <div
+              key={item.key}
+              role="menuitem"
+              tabIndex={-1}
+              className={`${CLASSES.FLEXLAYOUT__POPUP_MENU_ITEM}${selected} flex items-center gap-1.5`}
+              onClick={(click) => {
+                api.select();
+                click.stopPropagation();
+              }}
+              // A hidden tab is dragged out of the menu as from the strip.
+              draggable
+              onDragStart={(drag) => {
+                drag.stopPropagation();
+                layoutApi.current?.moveTabWithDragAndDrop(drag.nativeEvent, node);
+              }}
+              onDragEnd={api.close}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {tabLabel(node, believed, t)}
+            </div>
+          );
+        },
+        onSelect: (item) => {
+          const chosen = hidden.find(({ node }) => node.getId() === item.key);
+          if (chosen !== undefined) onSelect(chosen);
+        },
+        onClose: () => {
+          hideOverflow.current = null;
+        },
+      });
+    },
+    [believed, t],
+  );
   const factory = useCallback(
     (node: TabNode) => {
       const place = tabPlace(node);
@@ -116,8 +183,8 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       <Layout
         ref={(layout) => {
           const root = layout?.getRootDiv();
+          layoutApi.current = layout;
           if (root == null) return;
-          layoutRoot.current = root;
           const focusTab = (event: FocusEvent) => {
             // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).
             if (
@@ -146,6 +213,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         factory={factory}
         onAction={controller.intercept}
         onContextMenu={showTabMenu}
+        onShowOverflowMenu={showOverflow}
         i18nTranslator={translate}
         icons={ICONS}
         onRenderTab={(node, values) => {
