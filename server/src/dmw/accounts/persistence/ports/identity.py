@@ -301,6 +301,10 @@ class ScopedTokenRecords(Protocol):
         """Revoke every active token whose scope matches; return how many."""
         ...
 
+    async def revoke_all_of_user(self, user_id: UserId, *, now: datetime) -> int:
+        """Revoke every active token of the user, whatever its scope; return how many."""
+        ...
+
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """The tokens bound to the project, at its purge (F121)."""
         ...

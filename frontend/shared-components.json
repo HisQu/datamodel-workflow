@@ -272,11 +272,6 @@
     },
     {
       "check": "request-lifecycle",
-      "file": "features/auth/ResetPasswordPage.tsx",
-      "reason": "After useSubmission succeeds, the timer leaves the success message visible briefly before navigating to sign-in. ResetPasswordPage owns that navigation delay; shared/state/useSubmission already owns the password-reset submission state."
-    },
-    {
-      "check": "request-lifecycle",
       "file": "features/connectors/GetTheConnector.tsx",
       "reason": "The app-link timer checks whether opening the connector protocol caused blur or hid the page, then offers fallback feedback. GetTheConnector owns this browser handoff deadline; ordinary connector API reads belong in shared/loading/useLoad."
     },

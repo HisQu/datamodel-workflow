@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
 from dmw.accounts.adapters.hydra_engine import HydraEngine
-from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
@@ -20,7 +19,7 @@ from dmw.accounts.services.access_lists import AccessListService
 from dmw.accounts.services.access_requests.remedies import AccessRemedies
 from dmw.accounts.services.access_requests.requests import AccessRequestService
 from dmw.accounts.services.avatars import AvatarService
-from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
+from dmw.accounts.services.companion_identity import CompanionIdentityService, companion_apps
 from dmw.accounts.services.companion_login import CompanionLoginService
 from dmw.accounts.services.configured import (
     configured_connector_policy,
@@ -31,6 +30,7 @@ from dmw.accounts.services.configured import (
 from dmw.accounts.services.connector_authentication import ConnectorAuthenticationService
 from dmw.accounts.services.connector_pairing import ConnectorPairingService
 from dmw.accounts.services.connector_setup_guide import ConnectorSetupGuideService
+from dmw.accounts.services.credential_ends import CredentialEnds
 from dmw.accounts.services.curators import CuratorService
 from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.services.first_administrator import FirstAdministratorService
@@ -270,16 +270,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         access=access,
         clock=clock,
         issuer=settings.companion_identity.issuer,
-        apps=tuple(
-            CompanionApp(
-                app_id=CompanionAppId(app.app_id),
-                client_id=app.client_id,
-                scopes=app.scopes,
-                roles=app.roles,
-                service_token_sha256=app.service_token_sha256,
-            )
-            for app in settings.companion_identity.apps
-        ),
+        apps=companion_apps(settings.companion_identity),
     )
     engine = oidc_engine or (
         HydraEngine(settings.companion_identity.engine_admin_url)
@@ -331,6 +322,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         clock=clock,
         policy=connector_policy,
         events=events,
+    )
+    scoped_tokens = ScopedTokenService(storage=storage, clock=clock)
+    ends = CredentialEnds(
+        sessions=sessions,
+        tokens=scoped_tokens,
+        connectors=connector_pairing,
+        companion=companion_login,
     )
     group_members = GroupMemberService(
         storage=storage,
@@ -387,12 +385,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             sessions=sessions,
             hasher=hasher,
             policy=policy,
-            connectors=connector_pairing,
+            ends=ends,
         ),
         users=UserAdministrationService(
             onboarding=onboarding,
             users=storage.users,
-            sessions=sessions,
+            ends=ends,
             access=access,
             outbox=outbox,
             links=links,
@@ -408,7 +406,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
                 events=events,
                 history=history,
             ),
-            companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         preferences=UserPreferencesService(users=storage.users, installed=installed),
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
@@ -471,9 +468,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             policy=policy,
             issuer=issuer,
             throttle=throttle,
-            sessions=sessions,
             registration=registration,
-            connectors=connector_pairing,
+            ends=ends,
         ),
         email_sender=sender,
         email_outbox=outbox,
@@ -482,7 +478,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         connector_authentication=ConnectorAuthenticationService(
             storage=storage, signatures=signatures, clock=clock, policy=connector_policy
         ),
-        scoped_tokens=ScopedTokenService(storage=storage, clock=clock),
+        scoped_tokens=scoped_tokens,
         connector_policy=connector_policy,
         companion_identity=companion_identity,
         companion_login=companion_login,

@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.kernel.config import CompanionIdentitySettings
     from dmw.kernel.ids import UserId
 
 _SUBJECT_BYTES: Final = 24
@@ -72,6 +73,20 @@ def _unmapped() -> DmwError:
         ErrorCode.PERMISSION_DENIED,
         "This identity is not linked to an active DMW account.",
         details={"reason": "companion_actor_not_linked"},
+    )
+
+
+def companion_apps(settings: CompanionIdentitySettings) -> tuple[CompanionApp, ...]:
+    """The configured companion apps, as the service knows them."""
+    return tuple(
+        CompanionApp(
+            app_id=CompanionAppId(app.app_id),
+            client_id=app.client_id,
+            scopes=app.scopes,
+            roles=app.roles,
+            service_token_sha256=app.service_token_sha256,
+        )
+        for app in settings.apps
     )
 
 
