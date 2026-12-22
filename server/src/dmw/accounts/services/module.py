@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
 from dmw.accounts.adapters.hydra_engine import HydraEngine
-from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
@@ -20,7 +19,7 @@ from dmw.accounts.services.access_lists import AccessListService
 from dmw.accounts.services.access_requests.remedies import AccessRemedies
 from dmw.accounts.services.access_requests.requests import AccessRequestService
 from dmw.accounts.services.avatars import AvatarService
-from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
+from dmw.accounts.services.companion_identity import CompanionIdentityService, companion_apps
 from dmw.accounts.services.companion_login import CompanionLoginService
 from dmw.accounts.services.configured import (
     configured_connector_policy,
@@ -270,16 +269,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         access=access,
         clock=clock,
         issuer=settings.companion_identity.issuer,
-        apps=tuple(
-            CompanionApp(
-                app_id=CompanionAppId(app.app_id),
-                client_id=app.client_id,
-                scopes=app.scopes,
-                roles=app.roles,
-                service_token_sha256=app.service_token_sha256,
-            )
-            for app in settings.companion_identity.apps
-        ),
+        apps=companion_apps(settings.companion_identity),
     )
     engine = oidc_engine or (
         HydraEngine(settings.companion_identity.engine_admin_url)
