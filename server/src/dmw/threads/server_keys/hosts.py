@@ -4,7 +4,8 @@ step with the projects' rules (ADR-0023, MA-C4).
 A person gets a server host, a connector of theirs paired once, the first time a project's
 rule `server_key_groups` lets them use the keys. It is online while some project still does,
 and offline, not revoked, while none does, so Threads attached to it wait and its connector
-stays theirs."""
+stays theirs. The host follows that rule, not its device: a device revoked with the person's
+connectors (a password change or reset) or by hand is paired anew at the next sync (PRV-178)."""
 
 from __future__ import annotations
 
@@ -194,12 +195,30 @@ class ServerKeyHosts:
                 continue
             if host is not None:
                 await host.stop()
+                del self._hosts[user_id]
+            record = await self._still_paired(record)
+            if record is None:
+                continue
             host = self._new_host(record)
             self._hosts[user_id] = host
             host.start()
 
-    async def _paired(self, user_id: UserId) -> ServerHostRecord | None:
-        """The person's first server host; `None`, logged, if pairing failed: the next sync
+    async def _still_paired(self, record: ServerHostRecord) -> ServerHostRecord | None:
+        """`record` while its device is paired; else the host paired anew in its place."""
+        user_id = UserId(record.user_id)
+        if await self._accounts.host_device_active(user_id, ConnectorId(record.connector_id)):
+            return record
+        _logger.info(
+            "A server host's device was revoked; it is paired again",
+            extra=log_fields(user=str(user_id), connector_id=str(record.connector_id)),
+        )
+        return await self._paired(user_id, replacing=record)
+
+    async def _paired(
+        self, user_id: UserId, *, replacing: ServerHostRecord | None = None
+    ) -> ServerHostRecord | None:
+        """The person's server host, paired for the first time or in place of `replacing`;
+        `None`, logged, if pairing failed or another sync replaced it first: the next sync
         tries again."""
         vault, _ = self._require()
         device_key = DeviceKey.generate()
@@ -225,7 +244,10 @@ class ServerKeyHosts:
             device_public_key=device_key.public,
             paired_at=self._now(),
         )
-        await self._host_records.insert(record)
+        if replacing is None:
+            await self._host_records.insert(record)
+        elif not await self._host_records.replace(record, previous=replacing.connector_id):
+            return None
         return record
 
     async def close(self) -> None:

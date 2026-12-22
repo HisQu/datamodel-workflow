@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts import (
     AccountRole,
+    ConnectorDeviceState,
     DeviceDescription,
     DevicePublicKey,
     Principal,
     connector_signing_input,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
@@ -47,6 +49,17 @@ class AccountsServerHostAccounts:
             Principal(user_id=user_id, account_role=AccountRole.MEMBER), started.user_code
         )
         return device.id
+
+    async def host_device_active(self, user_id: UserId, connector_id: ConnectorId) -> bool:
+        principal = Principal(user_id=user_id, account_role=AccountRole.MEMBER)
+        try:
+            device = await self._accounts.connector_pairing.owned(principal, connector_id)
+        except DmwError as error:
+            # Gone, not unreadable: any other error stops this sync, which tries again.
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            return False
+        return device.state is ConnectorDeviceState.ACTIVE
 
     def authentication_message(self, connector_id: ConnectorId, nonce: str) -> bytes:
         return connector_signing_input(

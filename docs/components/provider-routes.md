@@ -61,6 +61,11 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   unlocked; the hosts are matched to the projects' rules every 30 seconds and whenever a
   key changes. Otherwise offline, not revoked: Threads attached to it wait, and the
   connector stays the person's.
+- **It follows the grant, not its device** (PRV-178). A password change or reset revokes
+  every connector of the account, the host's device too, and a revoke through the API can
+  name it; the page offers no Revoke for it. The next sync finds the device revoked, pairs a
+  new one and replaces the host's record in one conditional write. Each new pairing leaves
+  the old device's record, revoked; the Connectors page lists active devices only.
 - **Report.** `api_routes` lists every active server key, with the LLMs GTA listed when
   the key was added; who may run on them is checked per turn (PR-4). One
   profile, `server_dmw_tools`: no workspace; read, write, execute and fetch denied. No

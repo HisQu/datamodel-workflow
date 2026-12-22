@@ -202,6 +202,14 @@ decision = "In Run preparation's document-set field the search stays as typed an
 source = "The orchestrator's R2 of 21 Dec, package picked-set (T-17; WA-11, FR-MODEL-9; TR-A2-07 of 28 Oct)"
 exit = "He or the orchestrator accepts the tick rows from S1's pictures; undo: DocumentSetField remounts its search after each pick again and passes no `picked`, so its hits are buttons as before"
 
+[[open]]
+id = "PRV-178"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "A server host follows the key-use grant: the page offers no Revoke for it, and a revoke through the API is undone at the next sync, which pairs a new device; so is the revoke a password change or reset makes of every connector of the account."
+source = "The orchestrator, 22 Dec, package credential-ends, slice 0 (provider-routes.md PR-1; accounts.md `use_server_keys`)"
+exit = "He or the orchestrator accepts it; undo: the route refuses to revoke a server host, which needs module A to know one"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21
