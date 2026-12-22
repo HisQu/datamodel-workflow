@@ -28,7 +28,11 @@
     },
     {
       "actions": [
-        {"click": true, "nth": 0, "selector": ".flexlayout__tab_button--selected .flexlayout__tab_button_trailing"},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": ".flexlayout__tab_button--selected .flexlayout__tab_button_trailing"
+        },
         {"click": "Neuer Tab", "exact": true, "role": "button"},
         {"until": "Kürzlich geschlossen", "within": 10000},
         {
