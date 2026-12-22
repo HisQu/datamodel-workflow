@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.data import ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import TurnId
+from dmw.kernel.ids import ThreadId, TurnId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
@@ -33,11 +33,13 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.knowledge_recording.facts import (
     AgentOutput,
+    DataOutput,
     HumanOutput,
     agent_facts,
     data_output_at,
     human_facts,
     instance_data_facts,
+    recorded_entry_of,
     recorded_placement,
     reviewed_output_of,
 )
@@ -55,7 +57,6 @@ if TYPE_CHECKING:
         RecordedPlacement,
         RunFacts,
     )
-    from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.services.dependencies import ServiceContext
@@ -219,28 +220,32 @@ class KnowledgeHandoff:
         """The Run's outputs that are data whose recording failed and of which module D still
         has no record, by their problem entries, oldest first (K-2). The problem entries are
         found by their own idempotency key, through the log's index, not by reading the log;
-        only each one found loads the Run once, to name its result."""
+        only if one is found is the Run loaded, once, to name each output's result. Naming it
+        needs the log alone: what recording reads beside it (a label list, a turn's provenance)
+        may fail now without making a recorded output look unrecorded."""
         stored = await self._context.storage.entries.with_key_prefix(
             thread_id, f"{PROBLEM_KEY_PREFIX}{thread_id}#"
         )
+        failed = [
+            (found.number, named)
+            for found in stored
+            if (named := failed_recording_of(found.entry().payload)) is not None
+        ]
+        if not failed:
+            return []
+        path = (await self._context.runner.load(thread_id)).path
         unrecorded: list[UnrecordedOutput] = []
-        for entry in (found.entry() for found in stored):
-            output = failed_recording_of(entry.payload)
-            if output is not None and not await self._recorded(thread_id, output):
-                unrecorded.append(UnrecordedOutput(problem_entry=entry.number, output_entry=output))
+        for problem_entry, output_entry in failed:
+            output = data_output_at(path, output_entry)
+            if output is not None and not await self._recorded(output):
+                unrecorded.append(UnrecordedOutput(problem_entry, output_entry))
         return unrecorded
 
-    async def _recorded(self, thread_id: ThreadId, number: int) -> bool:
-        """Whether D holds the result of the output entry `number` completes. An output whose
-        facts cannot be read now has no record either: recording needs those facts."""
+    async def _recorded(self, output: DataOutput) -> bool:
+        """Whether D holds the output's result, by the key it records it under."""
+        entry = recorded_entry_of(output)
         try:
-            facts = await self.facts_at(thread_id, number)
-        except DmwError:
-            return False
-        if facts is None:
-            return True  # Completes no output that is data: nothing is left to record.
-        try:
-            await self._intake.view(facts.key)
+            await self._intake.view(ResultKey(ThreadId.parse(entry.thread_id), entry.number))
         except DmwError as error:
             if error.code is ErrorCode.RESOURCE_NOT_FOUND:
                 return False

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { recordOutputAgain } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
+import { projectDecision, useProjects } from "../../../projects/projectContext";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { WorkspaceLink } from "../../../shell/workspace";
@@ -19,7 +19,7 @@ import { useUnrecordedOutput } from "./unrecordedOutputs";
 export default function RecordAgain({ problemEntry }: { problemEntry: number }) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const proposing = servedProjectDecision(useProjects(), overview.projectId, "propose_change") ?? undefined;
+  const proposing = projectDecision(useProjects(), overview.projectId, "propose_change");
   const unrecorded = useUnrecordedOutput(problemEntry);
   const submission = useSubmission();
   const [recorded, setRecorded] = useState<Extraction | null>(null);

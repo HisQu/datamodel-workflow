@@ -188,6 +188,7 @@
     "problem": "Problem",
     "recordAgain": {
       "action": "Erneut als Wissensdaten erfassen",
+      "listFailed": "Welche Ergebnisse erneut erfasst werden können, ließ sich nicht lesen.",
       "openResult": "Ergebnis öffnen",
       "recorded": "Als Wissensdaten erfasst.",
       "recording": "Wird erfasst…"

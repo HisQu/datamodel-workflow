@@ -76,6 +76,12 @@ class HumanOutput:
 type DataOutput = AgentOutput | HumanOutput
 
 
+def recorded_entry_of(output: DataOutput) -> ThreadEntry:
+    """The entry D names the output's result by: `output_entry` of `agent_facts` and
+    `human_facts`, the first recording's `ResultKey` with its Run."""
+    return output.output if isinstance(output, AgentOutput) else output.entry
+
+
 def data_output_at(  # noqa: PLR0911 - one return per entry kind
     path: Sequence[ThreadEntry], number: int
 ) -> DataOutput | None:

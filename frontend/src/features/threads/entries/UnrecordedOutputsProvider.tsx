@@ -1,6 +1,8 @@
 import { useCallback, useMemo, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { listUnrecordedOutputs, type UnrecordedOutput } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
+import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { UnrecordedOutputsContext, type UnrecordedOutputs } from "./unrecordedOutputs";
 
@@ -24,10 +26,24 @@ export default function UnrecordedOutputsProvider({
       problems === 0 ? Promise.resolve([]) : listUnrecordedOutputs(threadId, signal),
     [threadId, problems],
   );
-  const { state, refresh } = useLoad(load);
+  const { t } = useTranslation();
+  const { state, reload, refresh } = useLoad(load);
   const value = useMemo<UnrecordedOutputs>(() => {
     const listed = state.status === "loaded" ? state.value : [];
     return { of: (problemEntry) => listed.find((item) => item.problemEntry === problemEntry) ?? null, refresh };
   }, [state, refresh]);
-  return <UnrecordedOutputsContext.Provider value={value}>{children}</UnrecordedOutputsContext.Provider>;
+  return (
+    <UnrecordedOutputsContext.Provider value={value}>
+      {/* Not read is not "nothing to record": the failure says so, with a retry. */}
+      {state.status === "failed" ? (
+        <ErrorNotice
+          error={state.error}
+          onRetry={reload}
+          compact={true}
+          title={t("threads.events.recordAgain.listFailed")}
+        />
+      ) : null}
+      {children}
+    </UnrecordedOutputsContext.Provider>
+  );
 }

@@ -188,6 +188,7 @@
     "problem": "Problem",
     "recordAgain": {
       "action": "Record as knowledge data again",
+      "listFailed": "Which outputs can be recorded again could not be read.",
       "openResult": "Open the result",
       "recorded": "Recorded as knowledge data.",
       "recording": "Recording…"

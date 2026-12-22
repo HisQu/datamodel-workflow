@@ -6,6 +6,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Decision } from "../../../api/access/decisions";
 import type { ProblemPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { listUnrecordedOutputs, recordOutputAgain } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
@@ -20,9 +21,17 @@ vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({ threadId: "fictional-run", overview: { projectId: "fictional-project" } }),
 }));
+const ALLOWED: Decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
+const REFUSED: Decision = {
+  refusal: "missing_permission",
+  concern: "viewer",
+  remedy: { needs: "propose_change", holders: [], deciders: [], canRequest: false },
+  projectId: "fictional-project",
+};
+const decision = vi.hoisted((): { served: Decision | null } => ({ served: null }));
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({}),
-  servedProjectDecision: () => null,
+  projectDecision: () => decision.served,
 }));
 vi.mock("../../../shell/workspace", () => ({
   WorkspaceLink: ({ route, children }: { route: string; children: unknown }) =>
@@ -105,6 +114,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.mocked(listUnrecordedOutputs).mockReset();
   vi.mocked(recordOutputAgain).mockReset();
+  decision.served = ALLOWED;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -156,6 +166,30 @@ describe("recording a failed Run output again from its problem card", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(host.querySelector("[role=status]")).toBeNull();
+    expect(button()).toBeDefined();
+  });
+  it("does not record for someone the server's decision refuses", async () => {
+    decision.served = REFUSED;
+    vi.mocked(listUnrecordedOutputs).mockResolvedValue([{ problemEntry: 5, outputEntry: 4 }]);
+    await show([entry(5, PROBLEM)], 5);
+    await act(async () => {
+      for (const found of host.querySelectorAll("button")) found.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(recordOutputAgain).not.toHaveBeenCalled();
+  });
+
+  it("says when the list could not be read, with a retry, rather than offering nothing", async () => {
+    vi.mocked(listUnrecordedOutputs)
+      .mockRejectedValueOnce(new Error("The fictional server is away."))
+      .mockResolvedValue([{ problemEntry: 5, outputEntry: 4 }]);
+    await show([entry(5, PROBLEM)], 5);
+    expect(host.querySelector("[role=alert]")?.textContent).toContain(i18n.t("threads.events.recordAgain.listFailed"));
+    const retry = [...host.querySelectorAll("button")].find((found) => found.textContent === i18n.t("errors.retry"));
+    await act(async () => {
+      retry?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(button()).toBeDefined();
   });
 });

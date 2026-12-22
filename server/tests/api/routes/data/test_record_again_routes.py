@@ -12,6 +12,7 @@ import pytest
 from dmw.accounts import SystemGroup
 from dmw.api.resources import ApplicationResources
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.knowledge_recording.service import KnowledgeHandoff
 from tests.api.routes.data.knowledge_world import annotated, member, ok
 from tests.support import at, each, facts_of, workflow_of
 
@@ -70,6 +71,14 @@ def test_a_failed_recording_is_listed_until_it_is_recorded_again(
         )
     )
     assert at(again, "source") == at(recorded, "source"), "the same output gives its first record"
+
+    # What recording reads beside the log (a label list, a turn's provenance) failing later
+    # does not make the recorded output look unrecorded again (review round 1, finding 1).
+    async def unreadable(*_arguments: object) -> None:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional label list is away.")
+
+    monkeypatch.setattr(KnowledgeHandoff, "facts_at", unreadable)
+    assert each(ok(client.get(unrecorded, headers=world.headers)), "items") == [], "still recorded"
 
 
 def test_only_a_reader_of_the_run_gets_its_list_and_only_of_that_run(

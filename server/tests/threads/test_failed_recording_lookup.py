@@ -84,3 +84,4 @@ async def test_a_runs_failed_recordings_are_found_without_reading_its_log(tmp_pa
         (Path(fleet_out) / "failed-recording-lookup.json").write_bytes(readable_json_bytes(reading))
     # Reading the log would examine its thousand entries; the index gives the two it returns.
     assert examined["documents"] <= len(keyed), examined
+    assert examined["keys"] <= len(keyed) + 1, examined

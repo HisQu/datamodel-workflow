@@ -32,15 +32,35 @@ const VERSION: DatasetVersionSummary = {
 };
 const PUBLISHING: ResearchSpaceProject = { available: true, publishes: true, live: null };
 
-/** The served facts that make the server refuse with each code, and none for a version it publishes. */
-const CASES: readonly (readonly [PublishRefusal | null, ResearchSpaceProject, DatasetVersionSummary])[] = [
-  ["researchspace_not_configured", { ...PUBLISHING, available: false, publishes: false }, VERSION],
-  ["researchspace_not_enabled", { ...PUBLISHING, publishes: false }, VERSION],
-  ["dataset_version_unchecked", PUBLISHING, { ...VERSION, checksStatus: "fail" }],
-  ["dataset_version_unchecked", PUBLISHING, { ...VERSION, checksStatus: null }],
-  [null, PUBLISHING, VERSION],
+/** The served facts that make the server refuse with each code, the line a reader then sees (written out, so two
+ * swapped lines fail), and none for a version it publishes. */
+const CASES: readonly (readonly [PublishRefusal | null, ResearchSpaceProject, DatasetVersionSummary, string])[] = [
+  [
+    "researchspace_not_configured",
+    { ...PUBLISHING, available: false, publishes: false },
+    VERSION,
+    "This installation has no ResearchSpace. Download the release to load it elsewhere.",
+  ],
+  [
+    "researchspace_not_enabled",
+    { ...PUBLISHING, publishes: false },
+    VERSION,
+    "This project does not publish to ResearchSpace; its rules can switch it on.",
+  ],
+  [
+    "dataset_version_unchecked",
+    PUBLISHING,
+    { ...VERSION, checksStatus: "fail" },
+    "Only a version whose checks pass is published.",
+  ],
+  [
+    "dataset_version_unchecked",
+    PUBLISHING,
+    { ...VERSION, checksStatus: null },
+    "Only a version whose checks pass is published.",
+  ],
+  [null, PUBLISHING, VERSION, ""],
 ];
-
 let host: HTMLDivElement;
 let root: Root;
 
@@ -90,14 +110,14 @@ afterEach(async () => {
 describe("publishing a release version to ResearchSpace", () => {
   it.each(CASES)(
     "says %s's line in the button's place, or offers the button where the server publishes",
-    async (code, space, version) => {
+    async (code, space, version, line) => {
       expect(publishRefusal(space, version)).toBe(code);
       await show(space, version);
       if (code === null) {
         expect(publishButton()).toBeDefined();
         return;
       }
-      expect(host.textContent).toContain(i18n.t(REFUSAL_TEXT[code]));
+      expect(host.textContent).toContain(line);
       expect(publishButton()).toBeUndefined();
     },
   );
