@@ -60,7 +60,10 @@ function Listed() {
     createElement(
       "ul",
       { key: "list" },
-      projects.status === "loaded" ? projects.value.map(({ name }) => name).join(",") : "",
+      // A row with its DMW basis says so, as the projects list shows it.
+      projects.status === "loaded"
+        ? projects.value.map(({ name, basis }) => `${name}${basis === null ? "" : " (basis)"}`).join(",")
+        : "",
     ),
     button("reload", reloadProjects),
     button("decisions", () => {
@@ -108,6 +111,11 @@ const STEPS = {
   disagree: () => {
     server.listed = true;
     server.readable = false;
+  },
+  // The other way round: a project whose read succeeds while the list lacks it.
+  unlisted: () => {
+    server.listed = false;
+    server.readable = true;
   },
   unreachable: () => {
     server.unreachable = true;
@@ -174,7 +182,7 @@ const newest = (pending: number[]) => pending[pending.length - 1] ?? -1;
 const seen = { refused: 0, open: 0, unknown: 0 };
 
 /** What the server is told before the window opens is how it starts; the window opens at the first other step. */
-const SERVER_STEPS: readonly Step[] = ["grant", "end", "disagree", "unreachable"];
+const SERVER_STEPS: readonly Step[] = ["grant", "end", "disagree", "unlisted", "unreachable"];
 
 async function run(steps: readonly Step[], pick: (pending: number[]) => number) {
   const trail: string[] = [];
@@ -207,7 +215,18 @@ async function run(steps: readonly Step[], pick: (pending: number[]) => number) 
 it("names the project only while the newest answer by sending says it is open, whatever the order", async () => {
   const random = seededRandom("window-reach");
   const steps: Step[] = [
-    ...(["grant", "end", "disagree", "unreachable", "reload", "language", "decisions", "open", "close"] as const),
+    ...([
+      "grant",
+      "end",
+      "disagree",
+      "unlisted",
+      "unreachable",
+      "reload",
+      "language",
+      "decisions",
+      "open",
+      "close",
+    ] as const),
     "arrive",
     "arrive",
     "arrive",
@@ -254,6 +273,10 @@ const ROWS: readonly (readonly [string, readonly Step[]])[] = [
   ],
   // A read sent before the grant answers after a newer list that lists the project.
   ["an older refusal after a newer list", ["open", "grant", "reload", "last", "first"]],
+  // A success sent before the end of View answers after a newer list that lacks the project.
+  ["an older success after a newer list", ["grant", "open", "end", "reload", "last", "first"]],
+  // A read that opens a project the list lacks, for good: one list read, then quiet.
+  ["a server whose read opens a project its list lacks", ["unlisted", "open", "first", "first", "first", "first"]],
   // The DMW core's case: list and read disagree, one read again per list, then quiet.
   ["a server whose list and read disagree", ["disagree", "open", "first", "first", "language", "first", "first"]],
 ];
@@ -271,4 +294,15 @@ it("reads a project once more per list where the list and its read disagree, the
   const overviews = server.sent.slice(before).filter((read) => read.kind === "overview" && read.state === "arrived");
   expect(overviews.length).toBe(1);
   expect(server.pending()).toEqual([]);
+});
+
+// Spec: F63 (a project's DMW basis, which only the list serves): a project a grant opened shows at once, from its
+// overview, and the window reads the list once more for its full row.
+it("reads the list once more for a project a newer read opened, and shows the list's row", async () => {
+  await run(["open", "first", "first", "grant", "open", "last"], oldest);
+  expect(host.querySelector("ul")?.textContent).toContain(CHRONICLE.name);
+  const lists = server.sent.filter((read) => read.kind === "list").length;
+  await drain(oldest, []);
+  expect(server.sent.filter((read) => read.kind === "list").length).toBe(lists);
+  expect(host.querySelector("ul")?.textContent).toContain(`${CHRONICLE.name} (basis)`);
 });

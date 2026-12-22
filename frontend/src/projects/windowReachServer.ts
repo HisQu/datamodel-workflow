@@ -9,6 +9,11 @@ export const CHRONICLE: ProjectSummary = {
   installationOwned: false,
   basis: null,
 };
+/** The chronicle as the list serves it: with its DMW basis, which only the list carries (F63). */
+export const CHRONICLE_LISTED: ProjectSummary = {
+  ...CHRONICLE,
+  basis: { libraryVersion: "dmw-library@0000000", release: "1.0.0", updateChangeSetId: null },
+};
 /** A project the person can always open: its name shows throughout. */
 export const WORKSHOP: ProjectSummary = {
   projectId: "0193f1a2-7c00-7000-8000-0000000000aa",
@@ -70,7 +75,7 @@ export class ChronicleServer {
   }
 
   readonly listProjects = (signal?: AbortSignal): Promise<readonly ProjectSummary[]> => {
-    const answer = this.listed ? [WORKSHOP, CHRONICLE] : [WORKSHOP];
+    const answer = this.listed ? [WORKSHOP, CHRONICLE_LISTED] : [WORKSHOP];
     const unreachable = this.unreachable;
     return this.hold(
       "list",

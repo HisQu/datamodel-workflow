@@ -12,7 +12,9 @@ import {
   believed,
   flipped,
   isProjectRefusal,
+  listAnswer,
   NOTHING_KNOWN,
+  openedSinceList,
   shownProjects,
   withList,
   withOverview,
@@ -40,6 +42,8 @@ const OVERVIEWS = 16;
  *   so they read again too; meanwhile a scope's own refusal shows as loading while the belief says open.
  * - The belief turned to refused by an overview's refusal: nothing is read again; its scopes hold that refusal, and
  *   the belief carries it to the others.
+ * - An overview opened a project the newest list lacks: the list is read again, once per project until a list holds
+ *   it or its read is refused.
  * None of them loops: each read again is sent after the answer that caused it, so its answer is newer and agrees
  * with the belief it makes; it can come too late again only if a read sent after it answered first, and those come
  * from the person (a list, a tab opened, a language). A server whose list and overview disagree (the DMW core for
@@ -74,7 +78,8 @@ export default function ProjectProvider({
     // A scope may now hold an answer of the other kind than the belief: the belief turned, or an overview's answer
     // came too late to count. Its project is read again by every scope of it, unless the belief already carries the
     // server's refusal, which every scope can show as it is (the reads that wait, above).
-    const turned = new Set(flipped(before, after));
+    // An overview can turn only its own project; a list, any.
+    const turned = new Set(flipped(before, after, told === null ? undefined : [told.projectId]));
     if (told !== null && believed(after, told.projectId)?.kind !== told.answer.kind) turned.add(told.projectId);
     const reread = [...turned].filter((projectId) => {
       const now = believed(after, projectId);
@@ -92,12 +97,12 @@ export default function ProjectProvider({
     async (signal: AbortSignal) => {
       const sentAt = (sent.current += 1);
       const projects = await listProjects(signal);
-      learn((current) => withList(current, { sentAt, projects }), null);
+      learn((current) => withList(current, listAnswer(sentAt, projects)), null);
       return projects;
     },
     [learn],
   );
-  const { state: listed, reload: reloadProjects } = useLoad(loadList);
+  const { state: listed, reload: reloadProjects, refresh: refreshList } = useLoad(loadList);
 
   const readOverview = useCallback(
     (projectId: string, revision: number, signal: AbortSignal) =>
@@ -122,6 +127,23 @@ export default function ProjectProvider({
       ),
     [overviews, learn],
   );
+
+  // A project a newer overview opened that the newest list lacks: the list is read again once for it, so its row
+  // gets what only the list serves (its basis, F63) and the list's order. Once per project until a list holds it or
+  // its read is refused: a server whose list lacks a project its read opens costs one list read, then is quiet.
+  const askedListFor = useRef(new Set<string>());
+  useEffect(() => {
+    const asked = askedListFor.current;
+    for (const projectId of asked) {
+      const now = believed(belief, projectId);
+      if (belief.list?.byId.has(projectId) === true || (now?.kind === "refused" && now.error !== null))
+        asked.delete(projectId);
+    }
+    const unasked = openedSinceList(belief).filter(({ projectId }) => !asked.has(projectId));
+    if (unasked.length === 0) return;
+    for (const { projectId } of unasked) asked.add(projectId);
+    refreshList();
+  }, [belief, refreshList]);
 
   // The list readers get is derived from the belief, never the raw answer: without what was refused since.
   const projects = useMemo<LoadState<readonly ProjectSummary[]>>(
