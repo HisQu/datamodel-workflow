@@ -23,7 +23,7 @@ interface Attached {
   readonly name: string;
   readonly content: Buffer;
 }
-/** What a click or hover is aimed at: a text (or /regex/) with an optional role, or a CSS selector. */
+/** What a click, hover or place is aimed at: a text (or /regex/) with an optional role, or a CSS selector. */
 export type Aim =
   | {
       readonly by: "text";
@@ -39,6 +39,7 @@ export type Step =
   | { readonly kind: "wait"; readonly ms: number }
   | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
+  | { readonly kind: "place"; readonly aim: Aim }
   | { readonly kind: "mark"; readonly aim: Aim }
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
@@ -175,6 +176,7 @@ const ACTION_KEYS = [
   "press",
   "click",
   "hover",
+  "place",
   "mark",
   "fill",
   "select",
@@ -197,6 +199,8 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "click":
       return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
     case "hover":
+      return { kind, aim: aim(fields, kind) };
+    case "place":
       return { kind, aim: aim(fields, kind) };
     case "mark":
       return { kind, aim: aim(fields, kind) };

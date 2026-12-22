@@ -24,6 +24,8 @@
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
 //    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
+//   {"place": "text or /regex/i", "role"?, "exact"?, "nth"?}, or {"place": true, "selector": "css", "nth"?}: a PLACE
+//    line with where it stands, in px from the window's top, as a layout check measures it; it asserts nothing
 //   {"mark": "words", "nth"?}, or {"mark": true, "selector": "css", "nth"?}: selects the words (or the
 //    element's first line of text) by dragging the mouse over them, as a reader marks a passage
 //   {"fill": "value", "label" | "selector", "nth"?}: in a segment with "as", "@email" types the person's
