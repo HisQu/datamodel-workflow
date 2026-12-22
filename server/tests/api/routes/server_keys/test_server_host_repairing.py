@@ -18,7 +18,12 @@ from fastapi.testclient import TestClient
 from dmw.accounts import EmailTemplate, RecordingEmailSender
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
+from dmw.api.server_keys_ports import AccountsServerHostAccounts
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import UserId
 from dmw.kernel.json_forms import compact_json_text
+from dmw.threads.server_keys.device_keys import DeviceKey
+from dmw.threads.server_keys.server_host import ServerHost
 from tests.api.threads_setup import EMAIL, PASSWORD, SERVER_ORIGIN, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.support import at, each
@@ -85,8 +90,17 @@ def _online_host(client: TestClient, headers: dict[str, str]) -> str:
     pytest.fail(f"no server host came online: {_hosts(client, headers)}")
 
 
-def _key_user(client: TestClient, headers: dict[str, str], project_id: str) -> None:
-    """The administrator joins a project group whose rule lets it use the server's keys."""
+def _stored_host(client: TestClient, headers: dict[str, str]) -> str:
+    """The connector the server keeps as the person's host, as the administrators' page reads it."""
+    overview = client.get("/api/server-keys", headers=headers)
+    assert overview.status_code == 200, overview.text
+    (host,) = each(overview.json(), "hosts")
+    return str(at(host, "connector_id"))
+
+
+def _key_user(client: TestClient, headers: dict[str, str], project_id: str) -> str:
+    """The administrator joins a project group whose rule lets it use the server's keys: their
+    account ID."""
     group = client.post(
         f"/api/projects/{project_id}/groups", json={"name": "Fictional key users"}, headers=headers
     )
@@ -112,6 +126,7 @@ def _key_user(client: TestClient, headers: dict[str, str], project_id: str) -> N
         headers=headers,
     )
     assert granted.status_code == 204, granted.text
+    return str(at(administrator, "id"))
 
 
 def _bearer(client: TestClient, password: str) -> dict[str, str]:
@@ -174,6 +189,7 @@ def test_a_credential_change_ends_the_hosts_device_and_the_next_sync_pairs_it_ag
         # The old device keeps its record, revoked; the page lists only active ones.
         states = {at(host, "connector_id"): at(host, "state") for host in _hosts(client, headers)}
         assert states == {first: "revoked", second: "active"}
+        assert _stored_host(client, headers) == second
 
 
 def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sync(
@@ -193,3 +209,71 @@ def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sy
         assert second != first
         states = {at(host, "connector_id"): at(host, "state") for host in _hosts(client, headers)}
         assert states == {first: "revoked", second: "active"}
+        assert _stored_host(client, headers) == second
+
+
+def test_pairing_a_host_revokes_a_host_device_whose_record_was_never_stored(
+    settings: DmwSettings,
+) -> None:
+    """A2: a stop between pairing a device and storing its record leaves an active host device
+    nobody holds the key of; the next pairing for that person revokes it."""
+    with TestClient(create_app(settings)) as client:
+        world = build_api_world(client)
+        user_id = _key_user(client, world.headers, world.project_id)
+        _sync(client)
+        first = _online_host(client, world.headers)
+        revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
+        assert revoked.status_code == 200, revoked.text
+        # Paired, its record never stored: as a stop between the two writes leaves it.
+        assert client.portal is not None
+        orphan = client.portal.call(
+            lambda: AccountsServerHostAccounts(_resources(client).accounts).pair_server_host(
+                UserId.parse(user_id),
+                public_key=DeviceKey.generate().public,
+                label="DMW server",
+                version="0.0.0",
+            )
+        )
+
+        _sync(client)
+        second = _online_host(client, world.headers)
+        states = {
+            at(host, "connector_id"): at(host, "state") for host in _hosts(client, world.headers)
+        }
+        assert states == {first: "revoked", str(orphan): "revoked", second: "active"}
+        assert _stored_host(client, world.headers) == second
+        # The person's PC is no host device: it stays paired.
+        pcs = client.get("/api/connectors", headers=world.headers).json()
+        (pc,) = [pc for pc in each(pcs) if at(pc, "connector_id") == world.connector_id]
+        assert at(pc, "state") == "active"
+
+
+def test_a_host_that_fails_to_stop_holds_up_no_repair(
+    settings: DmwSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review round 1, finding 2: a host whose stop fails (its connection's cleanup failed) is
+    taken out of the table all the same, and the same sync pairs its replacement. The failing
+    stop is a double; the rest is the real path."""
+    original_stop = ServerHost.stop
+    failures: list[str] = []
+
+    async def stop_failing_once(host: ServerHost) -> None:
+        if not failures:
+            failures.append(str(host.connector_id))
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional: the database went away.")
+        await original_stop(host)
+
+    with TestClient(create_app(settings)) as client:
+        world = build_api_world(client)
+        _key_user(client, world.headers, world.project_id)
+        _sync(client)
+        first = _online_host(client, world.headers)
+        revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
+        assert revoked.status_code == 200, revoked.text
+        monkeypatch.setattr(ServerHost, "stop", stop_failing_once)
+
+        _sync(client)
+        assert failures == [first]
+        second = _online_host(client, world.headers)
+        assert second != first
+        assert _stored_host(client, world.headers) == second

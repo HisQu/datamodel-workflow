@@ -71,6 +71,7 @@ class ServerKeyHosts:
         "_keys",
         "_now",
         "_off_reason",
+        "_pairing_refusals",
         "_runner",
         "_settings",
         "_syncing",
@@ -106,6 +107,8 @@ class ServerKeyHosts:
         self._candidates: dict[str, GtaRoute] = {}
         self._hosts: dict[uuid.UUID, ServerHost] = {}
         self._syncing = asyncio.Lock()
+        self._pairing_refusals: dict[uuid.UUID, str] = {}
+        """Per person, the last reason a pairing was refused: each is logged once."""
         self._vault, self._off_reason = vault.vault, vault.off_reason
         self.provider_spend = ProviderSpendReader(settings.provider_spend, now=now)
         """The providers' own spend, for the admin console: monitoring only (PR-10)."""
@@ -191,7 +194,7 @@ class ServerKeyHosts:
         users = {user.value for user in await self._users.everyone()}
         records = {record.user_id: record for record in await self._host_records.list_all()}
         for user_id in [user_id for user_id in self._hosts if user_id not in users]:
-            await self._hosts.pop(user_id).stop()
+            await self._stopped(user_id)
         for user_id in sorted(users):
             record = records.get(user_id) or await self._paired(UserId(user_id))
             if record is None:
@@ -201,8 +204,7 @@ class ServerKeyHosts:
                 await host.report_changed()
                 continue
             if host is not None:
-                await host.stop()
-                del self._hosts[user_id]
+                await self._stopped(user_id)
             record = await self._still_paired(record)
             if record is None:
                 continue
@@ -223,11 +225,19 @@ class ServerKeyHosts:
                 extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
             )
             return None
-        _logger.info(
-            "A server host's device was revoked; it is paired again",
-            extra=log_fields(user=str(user_id), connector_id=str(record.connector_id)),
-        )
         return await self._paired(user_id, replacing=record)
+
+    async def _stopped(self, user_id: uuid.UUID) -> None:
+        """Take the person's host out of the table, then stop it: a stop that fails (its
+        connection's cleanup failed) is logged and holds up no other person's host."""
+        host = self._hosts.pop(user_id)
+        try:
+            await host.stop()
+        except DmwError as error:
+            _logger.warning(
+                "A server host did not stop cleanly",
+                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+            )
 
     async def _paired(
         self, user_id: UserId, *, replacing: ServerHostRecord | None = None
@@ -245,11 +255,15 @@ class ServerKeyHosts:
                 version=self._version,
             )
         except DmwError as error:
-            _logger.warning(
-                "A server host could not be paired; trying again",
-                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
-            )
+            # Refused at every sync while the cause lasts (a full set of connectors): said once.
+            if self._pairing_refusals.get(user_id.value) != error.code.identifier:
+                self._pairing_refusals[user_id.value] = error.code.identifier
+                _logger.warning(
+                    "A server host could not be paired; trying again at every sync",
+                    extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+                )
             return None
+        self._pairing_refusals.pop(user_id.value, None)
         record = ServerHostRecord(
             user_id=user_id.value,
             connector_id=connector_id.value,
@@ -263,6 +277,11 @@ class ServerKeyHosts:
             await self._host_records.insert(record)
         elif not await self._host_records.replace(record, previous=replacing.connector_id):
             return None
+        else:
+            _logger.info(
+                "A server host's device was revoked; a new one is paired",
+                extra=log_fields(user=str(user_id), connector_id=str(connector_id)),
+            )
         return record
 
     async def close(self) -> None:
