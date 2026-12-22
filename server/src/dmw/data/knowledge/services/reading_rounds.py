@@ -131,8 +131,13 @@ class ReadingRounds:
         """The round as `person` reads it; `by_right` (module A's answer), known to who manages it,
         and deletable while nobody judged."""
         reading_round, seen = await self._seen(round_id, person, by_right=by_right)
-        verdicts = await self._context.records.reading_verdicts.list_for(
-            round_id, None if seen is Visibility.ALL else person
+        # Who manages it without leading or reading it counts nobody's, their own earlier ones too.
+        verdicts = (
+            []
+            if seen is Visibility.NONE
+            else await self._context.records.reading_verdicts.list_for(
+                round_id, None if seen is Visibility.ALL else person
+            )
         )
         sources = await self._sources(reading_round.items)
         digests, erased = self._round_digests(reading_round, sources)

@@ -183,6 +183,17 @@ async def test_who_holds_the_right_manages_a_round_and_leads_it_once_named(
     with pytest.raises(DmwError) as refused:
         await rounds.close(opened.round_id, CO_LEAD, by_right=True)
     assert refused.value.code is ErrorCode.PERMISSION_DENIED, "the right closes nothing"
+    found = (MissingItem(description="A date is missing.", slot_type="person"),)
+    await rounds.save_reading(opened.round_id, ADA_READER, 1, missing=found, seconds_added=0)
+    reruns = knowledge.round_reruns
+    await reruns.stage(opened.round_id, ADA_READER, 1)
+    with pytest.raises(DmwError) as unnamed:
+        await reruns.start(opened.round_id, CO_LEAD, 1, ADA_READER, by_right=True)
+    assert unnamed.value.code is ErrorCode.PERMISSION_DENIED, "nor reruns a reader's sent items"
+    both = [[ADA_READER, CO_LEAD], [BO_READER]]
+    await rounds.change_people(opened.round_id, CO_LEAD, [LEAD], both, by_right=True)
+    sent = await reruns.of_item(opened.round_id, CO_LEAD, 1, by_right=True)
+    assert sent.staged == (), "a holder who reads sees only their own sent items"
     await rounds.change_people(
         opened.round_id, CO_LEAD, [CO_LEAD], [[ADA_READER], [BO_READER]], by_right=True
     )

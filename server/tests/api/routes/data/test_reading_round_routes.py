@@ -180,6 +180,18 @@ def test_a_rounds_verdicts_are_read_by_its_named_leads(api_world: ApiWorld) -> N
     assert _verdicts(api_world, path, bo) == [(bo_id, 2)]
     assert at(ok(client.get(path, headers=bo)), "sees") == "own"
     assert _verdicts(api_world, path, ada) == [(ada_id, 1)], "a reader's view is unchanged"
+    # Taken off as a reader, a holder counts nobody's verdicts, their own earlier one neither.
+    off = {"leads": [lead_id], "readers": [[ada_id]]}
+    assert client.put(f"{path}/people", headers=lead, json=off).status_code == 204
+    for listed in (
+        ok(client.get(path, headers=bo)),
+        each(ok(client.get(rounds, headers=bo)), "items")[0],
+    ):
+        assert (at(listed, "sees"), at(listed, "judged"), at(listed, "may_delete")) == (
+            "none",
+            [{}],
+            False,
+        )
 
     # Named a lead (by themselves, as the right allows), the holder reads every verdict.
     people = {"leads": [lead_id, di_id, ed_id], "readers": [[ada_id, bo_id]]}
