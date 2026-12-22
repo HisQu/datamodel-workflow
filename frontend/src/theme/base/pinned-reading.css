@@ -2,19 +2,20 @@
    text of the part whose cards are in view, with that row at most a third of the window and its own scroll (the owner's
    image check, 15 Dec: a tall card and its verdict need the rest); the cards scroll under it. Sticky ends with its part,
    so the next part's text takes its place.
-   What lies over what in the pane, lowest first: a text's marks (z-10), the pinned text, the control row, a Run's
-   message box, which nothing pinned covers; all below the Runs sidebar open over the page on a phone (z-30). */
+   What lies over what in the pane, lowest first: a text's marks (z-10), a review's decision bar (z-20, earlier on
+   the page than the text it holds as evidence), the pinned text, the control row, a Run's message box, which nothing
+   pinned covers, and the Runs sidebar open over the page on a phone (z-30). */
 .app-regest-controls {
   position: sticky;
   top: 0;
-  z-index: 12;
+  z-index: 21;
   background: var(--app-surface);
 }
 
 .app-pinned-text {
   position: sticky;
   top: var(--regest-controls, 0px);
-  z-index: 11;
+  z-index: 20;
   /* On a Run page, no taller than its message box leaves (the page sets both heights). */
   max-height: calc(
     min(33vh, var(--run-pane-height, 100vh) - var(--run-composer-height, 0px)) - var(--regest-controls, 0px)
@@ -27,7 +28,7 @@
 }
 
 .app-run-message-box {
-  z-index: 13;
+  z-index: 22;
 }
 
 /* An Erwähnung's text with its words lit, at the foot of the control row while its card is judged (PinnedMention). */

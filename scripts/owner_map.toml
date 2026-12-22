@@ -936,7 +936,7 @@ to_merge = [
 # `table` counts only that table where the file also keeps records that may grow.
 
 [baselines]
-"scripts/core_boundary_baseline.toml" = 2995
+"scripts/core_boundary_baseline.toml" = 2993
 "scripts/file_size_baseline.toml" = 3
 "scripts/line_length_baseline.toml" = 2542
 "frontend/.prettierignore" = { entries = 30, table = "packed" }
