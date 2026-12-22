@@ -6,7 +6,6 @@ import {
   showPopupMenu,
   TabNode,
   type IIcons,
-  type ILayoutApi,
   type NodeMouseEvent,
   type ShowOverflowMenuCallback,
 } from "flexlayout-react";
@@ -63,8 +62,8 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     return inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
   };
   // The overflow menu draws its rows once, in a React root of its own: one open while a tab's name changes (its
-  // project refused) closes, outside React's commit, and opened again names each tab anew.
-  const layoutApi = useRef<ILayoutApi | null>(null);
+  // project refused) closes, outside React's commit, and opened again names each tab anew. A hidden tab is chosen
+  // here and dragged from the strip: only the library's own menu can end a drag it starts.
   const hideOverflow = useRef<(() => void) | null>(null);
   const names = tabsOf(controller.model)
     .map((tab) => tabLabel(tab, believed, t))
@@ -86,9 +85,12 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       hideOverflow.current?.();
       const trigger = event.currentTarget;
       const layout = trigger.closest<HTMLElement>(".flexlayout__layout");
+      // The library keeps the button's state only for its own menu.
+      trigger.setAttribute("aria-expanded", "true");
       hideOverflow.current = showPopupMenu({
         anchor: trigger,
         ...(layout === null ? {} : { container: layout }),
+        returnFocusTo: trigger,
         title: t("shell.tabs.more"),
         items: hidden.map(({ node }) => ({ key: node.getId() })),
         renderItem: (item, index, api) => {
@@ -106,13 +108,6 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                 api.select();
                 click.stopPropagation();
               }}
-              // A hidden tab is dragged out of the menu as from the strip.
-              draggable
-              onDragStart={(drag) => {
-                drag.stopPropagation();
-                layoutApi.current?.moveTabWithDragAndDrop(drag.nativeEvent, node);
-              }}
-              onDragEnd={api.close}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {tabLabel(node, believed, t)}
@@ -124,6 +119,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
           if (chosen !== undefined) onSelect(chosen);
         },
         onClose: () => {
+          trigger.setAttribute("aria-expanded", "false");
           hideOverflow.current = null;
         },
       });
@@ -183,7 +179,6 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       <Layout
         ref={(layout) => {
           const root = layout?.getRootDiv();
-          layoutApi.current = layout;
           if (root == null) return;
           const focusTab = (event: FocusEvent) => {
             // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).

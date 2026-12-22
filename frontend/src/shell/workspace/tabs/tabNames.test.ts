@@ -148,7 +148,7 @@ it.each(["en", "de"])(
   },
 );
 
-// Spec: as above, and rounds 1 and 2 of slice 2: the strip's overflow menu draws its rows once and kept a name it
+// Spec: as above, and rounds 1 to 3 of slice 2: the strip's overflow menu draws its rows once and kept a name it
 // showed while open, also behind the tab menu; a menu open during the refusal closes, and opened again names kinds.
 it("names a refused project in no row of the overflow menu, also one open when the refusal arrives", async () => {
   // The strip 150 px wide, each tab 100 px: a tab past the first is hidden behind the overflow button.
@@ -171,9 +171,14 @@ it("names a refused project in no row of the overflow menu, also one open when t
   await click(overflow());
   expect(document.querySelectorAll('[role="menu"]')).toHaveLength(2);
   expect(rows()).toEqual([`Process schemas of ${REFUSED_NAME}`]);
+  expect(overflow()?.getAttribute("aria-expanded")).toBe("true");
+  // Round 3: a row's drag could not be ended, so a hidden tab drags from the strip once chosen.
+  expect(document.querySelector('[role="menuitem"][draggable="true"]')).toBeNull();
 
   await refuseProjectB();
   expect(rows()).toEqual([]);
+  expect(overflow()?.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(overflow());
   expect(document.body.innerHTML).not.toContain(REFUSED_NAME);
   await click(overflow());
   expect(rows()).toEqual([i18n.t("sections.workflows")]);
