@@ -251,6 +251,7 @@ package's scratch, not here.
 | Walk | What it shows | World |
 |---|---|---|
 | `smoke.json` | The sandbox itself: an administrator and a historian open the main pages of a seeded stack | `rg-texts` |
+| `sign-in-form.json` | The sign-in form itself (#339): a wrong password, then signing in, `/login` while signed in, signing out and in again; English and German, 1280 and 360 wide | `acceptance_world` |
 | `statement-audit-real-llm.json`, `statement-audit-rg.json` | The statement audit over a real-LLM Run ([docs/evaluation/statement-audit](../../docs/evaluation/statement-audit/README.md)) | `acceptance_world`, `rg-demo` |
 | `seeded-extraction.json` | The seeded extraction's review and acceptance ([acceptance/README.md](walks/acceptance/README.md)) | `acceptance_world` |
 | `run-box-agent.json` | The Run's message box with a real agent | `acceptance_world` |
@@ -283,6 +284,9 @@ package's scratch, not here.
 | `authoring-ask.json` | Asking the agent from an item's form with an unsaved edit | `hand_authoring_world` |
 | `tool-page.json` | A tool reads as the script it is | `tool_page_world` |
 | `trusted-members.json` | Trusted members merge their own changes alone | `trusted_members_world` |
+| `join-request.json` | A person in no project opens a project's address, is refused, asks to join and is let in by its lead; nothing on the refused page names the project | `join_request_world` |
+| `picked-set.json` | Run preparation over several ticked search hits: ticks and their cards, a tick that narrows or replaces another, the batch notice, Start's place after the first tick; and a second query in the Documents sidebar | `picked_set_world` |
+| `own-password.json` | A person changes their own password: the current one asked, a wrong one refused; then their other sessions end, their PC is revoked, and only the new password signs in through the form | `own_password_world` |
 | `item-take-over.json` | An item page offers to take over a newer version | `take_over_world` |
 | `workflow-lifecycle.json`, `item-home.json` | Workflows found, starred, derived, retired; the item page's home line | `workflow_lifecycle_world` |
 | `import-self-service.json`, `import-access.json`, `import-runs-merge.json`, `live-import-failures.json` | A contributor's own imports: first upload, re-import, refusals, a merge in a Run, failures in their own words | `import_self_service_world` |

@@ -67,6 +67,11 @@ class ServerHostRecords(Protocol):
 
     async def of_connector(self, connector_id: uuid.UUID) -> ServerHostRecord | None: ...
 
+    async def replace(self, host: ServerHostRecord, *, previous: uuid.UUID) -> bool:
+        """Put `host` in place of the person's host on connector `previous`; false if that
+        is no longer theirs."""
+        ...
+
     async def list_all(self) -> list[ServerHostRecord]:
         """Oldest first."""
         ...
@@ -89,6 +94,11 @@ class ServerHostAccounts(Protocol):
     ) -> ConnectorId:
         """Pair a connector device for `user_id` with this Ed25519 public key (base64url),
         as if the user had approved its pairing. Raises `DmwError` as pairing does."""
+        ...
+
+    async def host_device_active(self, user_id: UserId, connector_id: ConnectorId) -> bool:
+        """Whether the person's server host device is still paired: a password change, a
+        reset or a revoke ends it like any of their connectors."""
         ...
 
     def authentication_message(self, connector_id: ConnectorId, nonce: str) -> bytes:
