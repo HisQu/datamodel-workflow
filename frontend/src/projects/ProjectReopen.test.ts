@@ -89,7 +89,7 @@ const settle = () =>
 
 // Spec: PB-1 with Q-37: a person refused a project, then granted it, sees it open in the same window once its read
 // succeeds, without reloading the page; the server's newer answer wins again when access ends.
-it("opens a refused project in the same window once a grant lets its read succeed, and closes it when revoked", async () => {
+it("opens a refused project in the same window once granted, and closes it when revoked", async () => {
   vi.mocked(listProjects).mockResolvedValue([]);
   vi.mocked(readProject).mockRejectedValue(refusal());
   act(() => {
