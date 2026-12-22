@@ -235,7 +235,7 @@ function OutOfReading({
   );
 }
 
-/** A document as the round's list names it: its part, linked for who opens it, and "vita" for an assembled one. */
+/** A document as the round's list names it: its part, linked for who opens it, and a chip for an assembled one. */
 function DocumentName({
   round,
   document,
