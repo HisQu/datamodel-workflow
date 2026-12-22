@@ -30,6 +30,7 @@
       "actions": [
         {"goto": "@chronicle"},
         {"exact": true, "until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
+        {"gone": true, "until": "Dieses Projekt können Sie nicht öffnen", "within": 1000},
         {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 1000},
         {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 1000}
       ],
@@ -72,6 +73,7 @@
           "until": "This project has no corpus yet",
           "within": 30000
         },
+        {"gone": true, "until": "You can't open this project", "within": 1000},
         {"gone": true, "until": "You aren't in this project", "within": 1000}
       ],
       "as": "second-newcomer",

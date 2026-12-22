@@ -9,11 +9,13 @@ import i18n from "../i18n";
 import ProjectOutOfReach from "./ProjectOutOfReach";
 import type { OutOfReachAnswer } from "./ProjectScopeProvider";
 
-const titles = vi.hoisted(() => [] as unknown[]);
+const titles = vi.hoisted(() => [] as (string | null)[]);
+/** The tab's title as the page sets it; `null` drops it, and the tab shows only its kind of page. */
+const setTabTitle = vi.hoisted(() => (title: string | null) => {
+  titles.push(title);
+});
 vi.mock("../shell/workspace", () => ({
-  useTabTitle: (shows: unknown) => {
-    titles.push(shows);
-  },
+  useWorkspace: () => ({ setTitle: setTabTitle }),
   WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children),
 }));
 vi.mock("../api/access/accessRequestsApi", () => ({
@@ -191,7 +193,7 @@ it.each(["granted", "declined", "withdrawn", "expired"] as const)(
 it.each(["en", "de"])("names nothing of the project in %s, its tab included", async (language) => {
   vi.mocked(askForAccess).mockResolvedValue(ownRequest("pending"));
   await show(refusedHere(), language);
-  const title = { kind: "other", name: i18n.t("projects.outOfReach.title") };
+  const title = null;
   const form = container.textContent;
   expect(form).toContain(i18n.t("projects.outOfReach.notMember"));
   expect(form).not.toContain(PROJECT);

@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AskForAccess } from "../features/access";
-import { useTabTitle, WorkspaceLink } from "../shell/workspace";
+import { useWorkspace, WorkspaceLink } from "../shell/workspace";
 import { appPaths } from "../shared/routing/appPaths";
 import { RefusalWords } from "../ui/feedback/BlockedState";
 import { needText } from "../ui/feedback/refusalWords";
@@ -15,12 +16,16 @@ const NO_REFUSAL: OutOfReachAnswer = { reading: false, refusal: null };
  * what they can do (P-B); the projects list opens another. Refused for lacking View, they ask
  * to join it here (FR-ACCESS-5, accounts.md GS-8; Johannes, 15 Dec 15:57: "verification can
  * come from people asking access to a proejct"), and its managers answer on Project › Access.
- * Nothing names the project or its people: the person may not read them (GS-8). The tab's title,
- * kept from before, no longer names the project.
+ * Nothing names the project or its people: the person may not read them (GS-8). The tab drops the
+ * title a page gave it before and shows only its kind of page, which names nothing and still fits
+ * once the project opens, after a grant or a reload (walk of 22 Dec).
  */
 export default function ProjectOutOfReach({ why = NO_REFUSAL }: { why?: OutOfReachAnswer }) {
   const { t } = useTranslation();
-  useTabTitle({ kind: "other", name: t("projects.outOfReach.title") });
+  const { setTitle } = useWorkspace();
+  useEffect(() => {
+    setTitle(null);
+  }, [setTitle]);
   return (
     <div className="max-w-lg p-4">
       <StatusMessage tone="warning" title={t("projects.outOfReach.title")}>
