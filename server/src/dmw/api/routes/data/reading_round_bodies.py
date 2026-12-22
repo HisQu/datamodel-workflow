@@ -69,14 +69,43 @@ class LabelChoiceBody(_Body):
     keys: list[str]
 
 
+class DocumentProgressBody(_Body):
+    erased: bool
+    """Whether a result it reads was erased; its verdicts are kept."""
+    units: dict[ReadingUnit, int]
+    """Its units of each kind now (none once a result it reads was erased)."""
+    judged: dict[str, dict[ReadingUnit, int]]
+    """The units of each kind judged, by account ID: every annotator's for a lead, else the
+    caller's own alone."""
+
+
+class RoundItemBody(_Body):
+    number: int
+    """Its place in the round, which every link and record names it by; it never moves."""
+    document: str
+    sources: list[str]
+    assembled: bool
+    readers: list[str]
+    """Who reads it, as `annotators`."""
+    part: str
+    """What it reads: the segment a regest's Run was about, else the document itself."""
+    progress: DocumentProgressBody | None
+    """`null` for who manages the round and does not open this document."""
+
+
 class RoundBody(_Body):
+    """A round as the caller is told of it (module D's `RoundView`)."""
+
     round_id: str
     project_id: str
     title: str
     leads: list[str]
+    """Who leads it, for a lead and who manages the round; a reader is not told, so finds none."""
     annotators: list[str]
-    """Who reads a document of it, in the order first named."""
-    documents: list[RoundDocumentBody]
+    """Who reads a document of it, in the order first named, for a lead and who manages the
+    round; a reader finds themselves alone."""
+    documents: list[RoundItemBody]
+    """In the round's order: a reader's own; every one for a lead and who manages the round."""
     error_types: LabelChoiceBody
     comment_required_for: list[str]
     slot_types: LabelChoiceBody
@@ -87,17 +116,6 @@ class RoundBody(_Body):
     sees: Visibility
     """Whose verdicts the caller reads: `all`, `own` while a blind round is open, or `none` for
     who manages the round by the right to run reading rounds without leading or reading it."""
-    judged: list[dict[str, dict[ReadingUnit, int]]]
-    """By document, in order: the units of each kind each annotator judged, by account ID; while
-    a blind round is open, an annotator's own alone."""
-    units: list[dict[ReadingUnit, int]]
-    """By document, in order: its units of each kind now (none once a result it reads was
-    erased)."""
-    parts: list[str]
-    """By document, in order: what it reads, the segment a regest's Run was about, else the
-    document itself."""
-    erased: list[bool]
-    """By document, in order: whether a result it reads was erased; its verdicts are kept."""
     may_delete: bool
     """The caller holds the right to run reading rounds and nobody judged or commented yet."""
     holds_right: bool
@@ -106,18 +124,37 @@ class RoundBody(_Body):
 
     @classmethod
     def of(cls, view: RoundView) -> Self:
-        reading_round, numbers = view.reading_round, range(1, len(view.reading_round.items) + 1)
         return cls(
-            **reading_round.model_dump(exclude={"items", "reruns", "deleted"}),
-            annotators=list(reading_round.annotators),
+            round_id=view.round_id,
+            project_id=view.project_id,
+            title=view.title,
+            leads=list(view.leads),
+            annotators=list(view.annotators),
+            documents=[
+                RoundItemBody(
+                    number=number,
+                    **item.model_dump(),
+                    part=view.parts[number],
+                    progress=DocumentProgressBody(
+                        erased=number in view.erased,
+                        units=view.units.get(number, {}),
+                        judged=view.judged.get(number, {}),
+                    )
+                    if number in view.opened
+                    else None,
+                )
+                for number, item in view.documents.items()
+            ],
+            error_types=LabelChoiceBody(**view.error_types.model_dump()),
+            comment_required_for=list(view.comment_required_for),
+            slot_types=LabelChoiceBody(**view.slot_types.model_dump()),
+            blind=view.blind,
+            state=view.state,
+            opened_at=view.opened_at,
+            closed_at=view.closed_at,
+            sees=view.visibility,
             may_delete=view.may_delete,
             holds_right=view.by_right,
-            documents=[RoundDocumentBody(**item.model_dump()) for item in reading_round.items],
-            sees=view.visibility,
-            judged=[view.judged.get(index, {}) for index in numbers],
-            units=[view.units.get(index, {}) for index in numbers],
-            parts=[view.parts[index] for index in numbers],
-            erased=[index in view.erased for index in numbers],
         )
 
 
@@ -193,12 +230,11 @@ class PutReadingBody(_Body):
 class ReadingBody(_Body):
     annotator: str
     missing: list[MissingItemBody]
-    seconds: int
     at: datetime
 
     @classmethod
     def of(cls, reading: DocumentReading) -> Self:
-        return cls(**reading.model_dump(exclude={"round_id", "item"}))
+        return cls(**reading.model_dump(exclude={"round_id", "item", "seconds"}))
 
 
 class SentBody(_Body):
@@ -224,6 +260,9 @@ class ReturnedRerunBody(_Body):
 class RoundDocumentReadingBody(_Body):
     verdicts: list[VerdictBody]
     readings: list[ReadingBody]
+    reader_numbers: dict[str, int]
+    """By account ID, the place among the round's readers of who is named here and still reads
+    in it: "Reader 3" is the same person to everyone."""
     applying: dict[int, list[str]]
     """By statement number: the error types that apply to it, the only ones a refusal of it
     may name, in the list's order."""
@@ -248,6 +287,7 @@ class RoundDocumentReadingBody(_Body):
         return cls(
             verdicts=[VerdictBody.of(verdict) for verdict in view.verdicts],
             readings=[ReadingBody.of(reading) for reading in view.readings],
+            reader_numbers=view.reader_numbers,
             applying={number: list(keys) for number, keys in view.applying.items()},
             sent=[SentBody(annotator=s.annotator, staged_at=s.staged_at) for s in reruns.staged],
             reruns=[

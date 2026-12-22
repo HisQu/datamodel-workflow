@@ -22,7 +22,6 @@ if TYPE_CHECKING:
         InstanceDataFacts,
         RecordedStatement,
     )
-    from dmw.data.knowledge.domain.reading_rounds import ReadingRound
     from dmw.data.knowledge.domain.reading_units import ReadingUnit
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
@@ -166,11 +165,11 @@ def part_read(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> 
 
 
 def erased_items(
-    reading_round: ReadingRound, sources: Mapping[ResultKey, ExtractionFacts]
+    items: Mapping[int, RoundItem], sources: Mapping[ResultKey, ExtractionFacts]
 ) -> frozenset[int]:
-    """The items a result of which was erased since the round opened."""
+    """Which of these numbered items a result was erased of since the round opened."""
     return frozenset(
-        index
-        for index, item in enumerate(reading_round.items, start=1)
+        number
+        for number, item in items.items()
         if any(ResultKey.parse(source) not in sources for source in item.sources)
     )

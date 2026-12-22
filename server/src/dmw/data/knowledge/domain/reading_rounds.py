@@ -321,10 +321,27 @@ def seen_by(reading_round: ReadingRound, person: str, *, by_right: bool) -> Visi
     return seen
 
 
+def opens(reading_round: ReadingRound, person: str, item: RoundItem) -> bool:
+    """Whether `person` opens the document: a named lead any, a reader one they read."""
+    return leads_it(reading_round, person) or person in item.readers
+
+
+def told_items(reading_round: ReadingRound, person: str, *, by_right: bool) -> dict[int, RoundItem]:
+    """The documents `person` is told of, by their numbers in the round: those they open, or, who
+    manages the round (`by_right`), all. Its people are for its leads and who manages it; a
+    reader is told of themselves alone (PRV-185)."""
+    everyone = by_right or leads_it(reading_round, person)
+    return {
+        number: item if everyone else item.model_copy(update={"readers": (person,)})
+        for number, item in enumerate(reading_round.items, start=1)
+        if everyone or opens(reading_round, person, item)
+    }
+
+
 def readable_item(reading_round: ReadingRound, person: str, item: int) -> RoundItem:
-    """The item `person` opens: a named lead any, a reader one they read; else it is not found."""
+    """The item, if `person` opens it (`opens`); else it is not found."""
     selected = reading_round.items[item - 1] if 1 <= item <= len(reading_round.items) else None
-    if selected is None or not (leads_it(reading_round, person) or person in selected.readers):
+    if selected is None or not opens(reading_round, person, selected):
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
     return selected
 

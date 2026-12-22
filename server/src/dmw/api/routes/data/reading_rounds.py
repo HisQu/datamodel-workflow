@@ -143,7 +143,7 @@ async def read_round_document(
 ) -> RoundDocumentReadingBody:
     view = await round_view(round_id, caller, Action.READ_PROJECT, item=item)
     person = str(caller.principal.user_id)
-    classes = _ContentClasses(view.reading_round.project_id, caller, content)
+    classes = _ContentClasses(view.project_id, caller, content)
     by_right = view.by_right
     reruns = await caller.knowledge.round_reruns.of_item(round_id, person, item, by_right=by_right)
     # The round serves its reruns' state itself: a reader may not read the lead's Run.
@@ -178,7 +178,7 @@ async def put_verdict(
         body.verdict,
         error_type=body.error_type,
         comment=body.comment,
-        classes=_ContentClasses(view.reading_round.project_id, caller, content),
+        classes=_ContentClasses(view.project_id, caller, content),
         part=body.part,
     )
     return VerdictBody.of(verdict)
@@ -226,13 +226,12 @@ async def close_round(round_id: str, caller: Caller, content: ContentReader) -> 
 )
 async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller) -> None:
     view = await round_view(round_id, caller, Action.READ_PROJECT)
-    reading_round = view.reading_round
-    project = ProjectId.parse(reading_round.project_id)
+    project = ProjectId.parse(view.project_id)
     await caller.accounts.access.require(caller.principal, *_opening(project))
     # Only who is added is checked: a lead or reader already there stays without it. Any member
     # who may take part may lead (19 Dec: "no restrictions"); people and delete stay the right's.
-    added = {r for readers in body.readers for r in readers} - set(reading_round.annotators)
-    added |= set(body.leads) - set(reading_round.leads)
+    added = {r for readers in body.readers for r in readers} - set(view.annotators)
+    added |= set(body.leads) - set(view.leads)
     await _check_may(caller, project, added, (Action.COMMENT, ProjectResource(project)))
     await caller.knowledge.reading_rounds.change_people(
         round_id, str(caller.principal.user_id), body.leads, body.readers, by_right=True
@@ -249,9 +248,9 @@ async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller)
 )
 async def add_round_documents(round_id: str, body: AddDocumentsBody, caller: Caller) -> None:
     view = await round_view(round_id, caller, Action.READ_PROJECT)
-    project = ProjectId.parse(view.reading_round.project_id)
+    project = ProjectId.parse(view.project_id)
     await caller.accounts.access.require(caller.principal, *_opening(project))
-    named = _named(body.documents) - set(view.reading_round.annotators)
+    named = _named(body.documents) - set(view.annotators)
     await _check_may(caller, project, named, (Action.COMMENT, ProjectResource(project)))
     await caller.knowledge.reading_rounds.add_documents(
         round_id, str(caller.principal.user_id), _requests(body.documents), by_right=True
@@ -267,7 +266,7 @@ async def add_round_documents(round_id: str, body: AddDocumentsBody, caller: Cal
 )
 async def delete_round(round_id: str, caller: Caller) -> None:
     view = await round_view(round_id, caller, Action.READ_PROJECT)
-    project = ProjectId.parse(view.reading_round.project_id)
+    project = ProjectId.parse(view.project_id)
     await caller.accounts.access.require(caller.principal, *_opening(project))
     await caller.knowledge.reading_rounds.delete(
         round_id, str(caller.principal.user_id), by_right=True
@@ -290,7 +289,7 @@ async def export_round(
     rows = await caller.knowledge.reading_rounds.export(
         round_id,
         str(caller.principal.user_id),
-        _ContentClasses(view.reading_round.project_id, caller, content),
+        _ContentClasses(view.project_id, caller, content),
         by_right=view.by_right,
     )
     kind = StatementRow if table == "statements" else MissingItemRow

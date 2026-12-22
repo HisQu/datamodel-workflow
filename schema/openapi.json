@@ -7645,6 +7645,30 @@
         "title": "DocumentListingEntryBody",
         "type": "object"
       },
+      "DocumentProgressBody": {
+        "additionalProperties": false,
+        "properties": {
+          "erased": {"title": "Erased", "type": "boolean"},
+          "judged": {
+            "additionalProperties": {
+              "additionalProperties": {"type": "integer"},
+              "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+              "type": "object"
+            },
+            "title": "Judged",
+            "type": "object"
+          },
+          "units": {
+            "additionalProperties": {"type": "integer"},
+            "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+            "title": "Units",
+            "type": "object"
+          }
+        },
+        "required": ["erased", "units", "judged"],
+        "title": "DocumentProgressBody",
+        "type": "object"
+      },
       "DocumentQuestionBody": {
         "additionalProperties": false,
         "properties": {
@@ -18203,10 +18227,9 @@
             "items": {"$ref": "#/components/schemas/MissingItemBody"},
             "title": "Missing",
             "type": "array"
-          },
-          "seconds": {"title": "Seconds", "type": "integer"}
+          }
         },
-        "required": ["annotator", "missing", "seconds", "at"],
+        "required": ["annotator", "missing", "at"],
         "title": "ReadingBody",
         "type": "object"
       },
@@ -20538,6 +20561,7 @@
       },
       "RoundBody": {
         "additionalProperties": false,
+        "description": "A round as the caller is told of it (module D's `RoundView`).",
         "properties": {
           "annotators": {
             "items": {"type": "string"},
@@ -20558,29 +20582,12 @@
             "type": "array"
           },
           "documents": {
-            "items": {"$ref": "#/components/schemas/RoundDocumentBody"},
+            "items": {"$ref": "#/components/schemas/RoundItemBody"},
             "title": "Documents",
-            "type": "array"
-          },
-          "erased": {
-            "items": {"type": "boolean"},
-            "title": "Erased",
             "type": "array"
           },
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "holds_right": {"title": "Holds Right", "type": "boolean"},
-          "judged": {
-            "items": {
-              "additionalProperties": {
-                "additionalProperties": {"type": "integer"},
-                "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
-                "type": "object"
-              },
-              "type": "object"
-            },
-            "title": "Judged",
-            "type": "array"
-          },
           "leads": {
             "items": {"type": "string"},
             "title": "Leads",
@@ -20588,26 +20595,12 @@
           },
           "may_delete": {"title": "May Delete", "type": "boolean"},
           "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
-          "parts": {
-            "items": {"type": "string"},
-            "title": "Parts",
-            "type": "array"
-          },
           "project_id": {"title": "Project Id", "type": "string"},
           "round_id": {"title": "Round Id", "type": "string"},
           "sees": {"$ref": "#/components/schemas/Visibility"},
           "slot_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "state": {"$ref": "#/components/schemas/RoundState"},
-          "title": {"title": "Title", "type": "string"},
-          "units": {
-            "items": {
-              "additionalProperties": {"type": "integer"},
-              "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
-              "type": "object"
-            },
-            "title": "Units",
-            "type": "array"
-          }
+          "title": {"title": "Title", "type": "string"}
         },
         "required": [
           "round_id",
@@ -20624,10 +20617,6 @@
           "opened_at",
           "closed_at",
           "sees",
-          "judged",
-          "units",
-          "parts",
-          "erased",
           "may_delete",
           "holds_right"
         ],
@@ -20703,6 +20692,11 @@
             "title": "Parts",
             "type": "object"
           },
+          "reader_numbers": {
+            "additionalProperties": {"type": "integer"},
+            "title": "Reader Numbers",
+            "type": "object"
+          },
           "readings": {
             "items": {"$ref": "#/components/schemas/ReadingBody"},
             "title": "Readings",
@@ -20732,6 +20726,7 @@
         "required": [
           "verdicts",
           "readings",
+          "reader_numbers",
           "applying",
           "sent",
           "reruns",
@@ -20740,6 +20735,34 @@
           "instructions"
         ],
         "title": "RoundDocumentReadingBody",
+        "type": "object"
+      },
+      "RoundItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "assembled": {"title": "Assembled", "type": "boolean"},
+          "document": {"title": "Document", "type": "string"},
+          "number": {"title": "Number", "type": "integer"},
+          "part": {"title": "Part", "type": "string"},
+          "progress": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/DocumentProgressBody"},
+              {"type": "null"}
+            ]
+          },
+          "readers": {
+            "items": {"type": "string"},
+            "title": "Readers",
+            "type": "array"
+          },
+          "sources": {
+            "items": {"type": "string"},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["number", "document", "sources", "assembled", "readers", "part", "progress"],
+        "title": "RoundItemBody",
         "type": "object"
       },
       "RoundListBody": {

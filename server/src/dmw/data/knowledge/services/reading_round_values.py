@@ -8,12 +8,15 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from datetime import datetime
 
     from dmw.content.public.project import ClassParents
     from dmw.data.knowledge.domain.reading_rounds import (
         DocumentReading,
         LabelChoice,
         ReadingRound,
+        RoundItem,
+        RoundState,
         StatementVerdict,
         Visibility,
     )
@@ -58,18 +61,36 @@ class RoundOpening:
 
 @dataclass(frozen=True, slots=True)
 class RoundView:
-    """A round as one person reads it: whose verdicts they see, and each item's progress."""
+    """A round as one person is told of it, and nothing of it beside that: whoever serves it
+    serves this whole. Documents are named by their numbers in the round, which never move."""
 
-    reading_round: ReadingRound
+    round_id: str
+    project_id: str
+    title: str
+    error_types: LabelChoice
+    comment_required_for: tuple[str, ...]
+    slot_types: LabelChoice
+    blind: bool
+    state: RoundState
+    opened_at: datetime
+    closed_at: datetime | None
+    leads: tuple[str, ...]
+    annotators: tuple[str, ...]
+    """Who leads and who reads, for a lead and who manages it; a reader finds themselves alone."""
+    documents: dict[int, RoundItem]
+    """Those they are told of (`told_items`)."""
     visibility: Visibility
+    opened: frozenset[int]
+    """The documents they open: `judged`, `units` and `erased` speak of these alone."""
     judged: dict[int, dict[str, dict[ReadingUnit, int]]]
-    """By item and annotator: units judged by kind, as far as they see; none without classes."""
+    """By document and annotator: units judged by kind, a lead's view of everyone's, else their
+    own; none without classes."""
     units: dict[int, dict[ReadingUnit, int]]
-    """By item: its units of each kind now; none for an item whose result was erased."""
+    """By document: its units of each kind now; none once a result of it was erased."""
     parts: dict[int, str]
-    """By item: what it reads, the segment its result's Run was about, else its document."""
+    """By document: what it reads, the segment its result's Run was about, else the document."""
     erased: frozenset[int]
-    """The items a result of which was erased since the round opened."""
+    """The documents a result of which was erased since the round opened."""
     may_delete: bool
     """`by_right`, and the round holds no verdict and no comment yet."""
     by_right: bool
@@ -84,6 +105,9 @@ class ItemView:
     item: int
     verdicts: tuple[StatementVerdict, ...]
     readings: tuple[DocumentReading, ...]
+    reader_numbers: dict[str, int]
+    """The place among the round's readers of each person named here who still reads in it, so
+    that everyone means the same person by a number; for a lead, every reader's."""
     applying: dict[int, tuple[str, ...]]
     """By statement number: the error types that apply to it, in the list's order."""
     parts: dict[int, dict[str, tuple[str, ...]]]

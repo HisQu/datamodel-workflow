@@ -61,12 +61,13 @@ def download(opened: dict[str, str], session: ApiSession, out: Path) -> None:
         "5": ("2", "1"),
         "6": ("", "1"),
     }, first
+    read = reading_round["documents"][0]
     check = session.client.post(
         f"/api/projects/{reading_round['project_id']}/knowledge-data/reading-rounds",
         json={
             "title": "Check: error types by kind of statement",
             "annotators": reading_round["annotators"][:1],
-            "documents": reading_round["documents"][:1],
+            "documents": [{key: read[key] for key in ("document", "sources", "assembled")}],
             "error_types": reading_round["error_types"]["label_list"],
             "comment_required_for": reading_round["comment_required_for"],
             "slot_types": reading_round["slot_types"]["label_list"],

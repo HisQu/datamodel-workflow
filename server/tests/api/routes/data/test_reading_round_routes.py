@@ -121,9 +121,11 @@ def test_a_round_stays_blind_to_its_annotators_until_the_lead_closes_it(
     assert _verdicts(api_world, path, lead) == sorted([(ada_id, 1), (bo_id, 2)])
     # Progress counts by kind (contract R); this world binds no view, so each statement is a claim.
     claim = {"claim": 1}
-    assert at(ok(client.get(path, headers=ada)), "judged") == [{ada_id: claim}], "blind counts"
-    assert at(ok(client.get(path, headers=lead)), "judged") == [{ada_id: claim, bo_id: claim}]
-    assert at(ok(client.get(path, headers=ada)), "units") == [{"claim": 2}]
+    progress = ("documents", 0, "progress")
+    hers = at(ok(client.get(path, headers=ada)), *progress)
+    assert hers == {"erased": False, "units": {"claim": 2}, "judged": {ada_id: claim}}, "blind"
+    everyones = {ada_id: claim, bo_id: claim}
+    assert at(ok(client.get(path, headers=lead)), *progress, "judged") == everyones
     # Labels that name no ontology terms apply to every statement.
     applying = at(ok(client.get(f"{path}/documents/1", headers=ada)), "applying")
     assert applying == {"1": ["wrong_value"], "2": ["wrong_value"]}
@@ -168,7 +170,7 @@ def test_a_rounds_verdicts_are_read_by_its_named_leads(api_world: ApiWorld) -> N
     # A holder neither named nor reading: the round, its people, no verdict and no count.
     managed = ok(client.get(path, headers=di))
     assert (at(managed, "sees"), at(managed, "holds_right")) == ("none", True)
-    assert at(managed, "judged") == [{}], "progress is a lead's view"
+    assert at(managed, "documents", 0, "progress") is None, "progress is a lead's view"
     assert at(managed, "may_delete") is False, "others judged, though the holder sees none"
     assert at(opened, "round_id") in {
         str(at(r, "round_id")) for r in each(ok(client.get(rounds, headers=di)), "items")
@@ -187,11 +189,8 @@ def test_a_rounds_verdicts_are_read_by_its_named_leads(api_world: ApiWorld) -> N
         ok(client.get(path, headers=bo)),
         each(ok(client.get(rounds, headers=bo)), "items")[0],
     ):
-        assert (at(listed, "sees"), at(listed, "judged"), at(listed, "may_delete")) == (
-            "none",
-            [{}],
-            False,
-        )
+        progress = at(listed, "documents", 0, "progress")
+        assert (at(listed, "sees"), progress, at(listed, "may_delete")) == ("none", None, False)
 
     # Named a lead (by themselves, as the right allows), the holder reads every verdict.
     people = {"leads": [lead_id, di_id, ed_id], "readers": [[ada_id, bo_id]]}
@@ -227,7 +226,8 @@ def test_a_lead_changes_who_takes_part_and_deletes_a_round_nobody_judged(
     added = {"leads": [lead_id], "readers": [[ada_id, cy_id]]}
     assert client.put(f"{path}/people", headers=ada, json=added).status_code == 403, "a reader"
     assert client.put(f"{path}/people", headers=lead, json=added).status_code == 204
-    assert at(ok(client.get(path, headers=cy)), "documents", 0, "readers") == [ada_id, cy_id]
+    assert at(ok(client.get(path, headers=lead)), "documents", 0, "readers") == [ada_id, cy_id]
+    assert at(ok(client.get(path, headers=cy)), "documents", 0, "readers") == [cy_id]
     # Anyone who may take part may lead (19 Dec); someone outside the project may not.
     _, outsider_id = member(api_world, "eve.outsider@example.invalid", None)
     outside = {"leads": [lead_id, outsider_id], "readers": [[ada_id]]}
