@@ -39,7 +39,7 @@ export default function ErrorNotice({
   const { t } = useTranslation();
   const parts = useContext(NoticePartsContext);
   // A call refused for a permission one lacks says what would open it, as every refusal does (GS-8).
-  const refused = error.kind === "problem" ? refusalOfProblem(error.problem.details) : null;
+  const refused = error.kind === "problem" ? refusalOfProblem(error.problem.details, null) : null;
   if (refused?.remedy != null) {
     return (
       <div role="alert" className={className ?? (compact ? "px-2 py-3" : undefined)}>

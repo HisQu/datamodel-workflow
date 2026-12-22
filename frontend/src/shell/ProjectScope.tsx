@@ -12,7 +12,7 @@ import ProjectScopeProvider from "../projects/ProjectScopeProvider";
  */
 export default function ProjectScope({ projectId, children }: { projectId: string | null; children: ReactNode }) {
   return (
-    <ProjectScopeProvider projectId={projectId} outOfReach={<ProjectOutOfReach />}>
+    <ProjectScopeProvider projectId={projectId} outOfReach={(why) => <ProjectOutOfReach why={why} />}>
       <ItemNameProvider>
         <CorpusSelectionProvider>{children}</CorpusSelectionProvider>
       </ItemNameProvider>

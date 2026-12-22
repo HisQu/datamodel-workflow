@@ -24,6 +24,7 @@ export { defaultGroupForNewMembers, newMemberGroupId } from "./model/newMembers"
 export { PROJECT_PERMISSIONS_BY_CATEGORY } from "./model/permissionCatalogue";
 export { default as PeopleList } from "./people/PeopleList";
 export { default as PersonPanel } from "./people/PersonPanel";
+export { default as AskForAccess } from "./requests/AskForAccess";
 export { default as RequestsToDecide } from "./requests/RequestsToDecide";
 // For app/WorkingAppRemedies only; W1 moves it to the app-facing entry (pages.ts).
 export { default as AccessRemedy } from "./requests/AccessRemedy";
