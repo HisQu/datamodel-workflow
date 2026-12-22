@@ -148,9 +148,7 @@
     {
       "actions": [
         {"goto": "@review", "wait": 8000},
-        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 1500},
-        {"fill": "The places ontology the offices module imports.", "label": "/Why merge/"},
-        {"click": "Merge this version", "nth": 1, "role": "button", "wait": 12000},
+        {"click": "Merge this version", "nth": 0, "role": "button", "wait": 12000},
         {
           "full": true,
           "shot": "en-1280-6-merged-in-the-run",
@@ -164,7 +162,7 @@
           "full": true,
           "gone": true,
           "shot": "en-1280-7-after-merge",
-          "until": "Imported ontologies this project does not hold",
+          "until": "Offices imports",
           "within": 5000
         }
       ],
@@ -180,7 +178,7 @@
           "full": true,
           "gone": true,
           "shot": "de-1280-7-after-merge",
-          "until": "Importierte Ontologien, die dieses Projekt nicht enthält",
+          "until": "Offices importiert",
           "within": 5000
         }
       ],
@@ -196,7 +194,7 @@
           "full": true,
           "gone": true,
           "shot": "en-360-7-after-merge",
-          "until": "Imported ontologies this project does not hold",
+          "until": "Offices imports",
           "within": 5000
         }
       ],
@@ -213,7 +211,7 @@
           "full": true,
           "gone": true,
           "shot": "de-360-7-after-merge",
-          "until": "Importierte Ontologien, die dieses Projekt nicht enthält",
+          "until": "Offices importiert",
           "within": 5000
         }
       ],

@@ -18,29 +18,34 @@ interface MissingImportsProps {
 
 /** The ontologies a module imports that the version does not hold, by module: DMW fetches no
  * import (content D-8), so their terms and axioms are missing from the tree and the checks until the
- * project adds each as a module. On the newest version each module offers that step (P-B): the import
- * Run, whose files to pin name the file, from a repository the project follows; a project that follows
- * none is told it cannot add one here yet. Nothing when every import is held. */
+ * project adds each as a module. On the newest version each of the project's own modules offers that
+ * step (P-B): the import Run, whose files to pin name the file, from a repository the project follows; a
+ * project that follows none is told it cannot add one here yet. A pinned library's module shows its
+ * imports only: they are its library's to hold. Nothing when every import is held. */
 export default function MissingImports({ modules, importRun, newest, followsRepository }: MissingImportsProps) {
   const { t } = useTranslation();
   const missing = modules.filter((module) => module.missingImports.length > 0);
   if (missing.length === 0) return null;
+  const ownMissing = missing.some((module) => module.library === null);
   return (
     <StatusMessage tone="warning" className="p-2" title={t("ontologyViewer.modules.missingImportsTitle")}>
       <p>{t("ontologyViewer.modules.missingImportsWhy")}</p>
-      {newest !== null && followsRepository ? (
+      {newest !== null && followsRepository && ownMissing ? (
         <AddableImports missing={missing} importRun={importRun} contentVersion={newest} />
       ) : (
         <>
           <ImportList missing={missing} />
-          {newest === null ? null : <p className="mt-1">{t("ontologyViewer.modules.missingImportsNoRepository")}</p>}
+          {newest === null || !ownMissing ? null : (
+            <p className="mt-1">{t("ontologyViewer.modules.missingImportsNoRepository")}</p>
+          )}
         </>
       )}
     </StatusMessage>
   );
 }
 
-/** The list with "Add as a module …" on each module: the import Run at this version, the server deciding who may. */
+/** The list with "Add as a module …" on each of the project's own modules: the import Run at this version, the
+ * server deciding who may. */
 function AddableImports({
   missing,
   importRun,
@@ -57,20 +62,22 @@ function AddableImports({
     <>
       <ImportList
         missing={missing}
-        action={(module) => (
-          <AppButton
-            size="sm"
-            className="ml-2"
-            requires={starting}
-            aria-label={t("ontologyViewer.modules.missingImportsAddLabel", { name: module.name })}
-            unavailable={unavailable ?? undefined}
-            onClick={() => {
-              prepare(contentVersion, {});
-            }}
-          >
-            {t("ontologyViewer.modules.missingImportsAdd")}
-          </AppButton>
-        )}
+        action={(module) =>
+          module.library !== null ? null : (
+            <AppButton
+              size="sm"
+              className="ml-2"
+              requires={starting}
+              aria-label={t("ontologyViewer.modules.missingImportsAddLabel", { name: module.name })}
+              unavailable={unavailable ?? undefined}
+              onClick={() => {
+                prepare(contentVersion, {});
+              }}
+            >
+              {t("ontologyViewer.modules.missingImportsAdd")}
+            </AppButton>
+          )
+        }
       />
       <p className="mt-1">{t("ontologyViewer.modules.missingImportsAddHint")}</p>
     </>

@@ -67,6 +67,12 @@ function module(name: string, missingImports: readonly string[]): OntologyModule
   };
 }
 
+/** A module of the DMW basis a project inherits: its imports are its library's to hold. */
+const INHERITED: OntologyModule = {
+  ...module("DMW terms", ["http://www.w3.org/ns/prov-o#"]),
+  library: { projectId: "fictional-library", version: "1" },
+};
+
 const MODULES = [module("harbour.ttl", ["https://example.org/fictional/places"]), module("ships.ttl", [])];
 
 beforeAll(async () => {
@@ -88,8 +94,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function rendered(run: ImportRun, newest: string | null = "harbours@abc", followsRepository = true): void {
-  const props = { modules: MODULES, importRun: run, newest, followsRepository };
+function rendered(
+  run: ImportRun,
+  newest: string | null = "harbours@abc",
+  followsRepository = true,
+  modules: readonly OntologyModule[] = MODULES,
+): void {
+  const props = { modules, importRun: run, newest, followsRepository };
   act(() => {
     root.render(withWorkspace(createElement(MemoryRouter, null, createElement(MissingImports, props))));
   });
@@ -181,6 +192,27 @@ it.each([
 
   expect(prepared).toEqual([]);
   expect(describedReason(button)).toContain(reason);
+});
+
+it("offers the step on the project's own modules only, never on a module a pinned library holds", () => {
+  rendered(importRun(loaded(TAKES_FILES)), "harbours@abc", true, [...MODULES, INHERITED]);
+
+  expect(addButtons().map((button) => button.getAttribute("aria-label"))).toEqual([
+    "Add as a module, an import of harbour.ttl",
+  ]);
+  expect(container.textContent).toContain("http://www.w3.org/ns/prov-o#");
+});
+
+it.each([
+  ["follows a repository", true],
+  ["follows none", false],
+])("only lists an inherited module's imports, offering nothing, in a project that %s", (_case, follows) => {
+  rendered(importRun(loaded(TAKES_FILES)), "harbours@abc", follows, [INHERITED]);
+
+  expect(addButtons()).toHaveLength(0);
+  expect(container.textContent).toContain("http://www.w3.org/ns/prov-o#");
+  expect(container.textContent).not.toContain("already follows");
+  expect(container.textContent).not.toContain("follows no repository");
 });
 
 it("is not shown while every import is held", () => {

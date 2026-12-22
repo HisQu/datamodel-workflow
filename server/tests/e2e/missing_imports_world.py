@@ -7,7 +7,7 @@ scripts/sandbox_runner/walks/missing-imports.json).
 "Fictional project" pins a fictional offices module to `main` of a fictional upstream repository
 on disk; the module imports a fictional places ontology that the same repository holds as a file
 of its own, which the project does not hold. The library's import Run that pins that file as a
-module waits at its review, so a walk merges it and sees the warning go. "Fictional project
+module waits at its review, so a walk merges it and sees the module's line go. "Fictional project
 without pins" holds a module that imports the same ontology and follows no repository. Ada
 Fictional administers both; Rita Lesefeld reads the first. Fictional people, terms and
 repository only.
