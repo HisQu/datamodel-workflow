@@ -284,7 +284,7 @@ package's scratch, not here.
 | `authoring-ask.json` | Asking the agent from an item's form with an unsaved edit | `hand_authoring_world` |
 | `tool-page.json` | A tool reads as the script it is | `tool_page_world` |
 | `trusted-members.json` | Trusted members merge their own changes alone | `trusted_members_world` |
-| `join-request.json` | A person in no project opens a project's address, is refused, asks to join and is let in by its lead; nothing on the refused page names the project | `join_request_world` |
+| `join-request.json` | A person in no project opens a project's address, is refused and asks to join; its lead is told on another page (the top bar's count, the Runs sidebar's card) and lets them in from there; nothing on the refused page names the project | `join_request_world` |
 | `picked-set.json` | Run preparation over several ticked search hits: ticks and their cards, a tick that narrows or replaces another, the batch notice, Start's place after the first tick; and a second query in the Documents sidebar | `picked_set_world` |
 | `own-password.json` | A person changes their own password: the current one asked, a wrong one refused; then their other sessions end, their PC is revoked, and only the new password signs in through the form; an administrator disables and enables them, which ends their session, and they sign in again | `own_password_world` |
 | `item-take-over.json` | An item page offers to take over a newer version | `take_over_world` |
