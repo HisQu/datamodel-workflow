@@ -125,8 +125,7 @@ export default function ConnectorPcLine({
             }
           />
           {connector.status.reportReceivedAt === null ? null : <ConnectorRoutes status={connector.status} />}
-          {/* A server host follows the key-use grant: the server pairs it again (PRV-178). */}
-          {connector.hostedByServer ? null : confirmingRevoke ? (
+          {confirmingRevoke ? (
             <RevokeConfirmation
               connector={connector}
               onRevoked={onChanged}
