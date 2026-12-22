@@ -1,6 +1,7 @@
 """Konrad, a member with one PC paired through the pairing routes, for the walk of changing
 one's own password (walks/own-password.json; #338, PRV-174): after the change his other sessions
-end, the PC is revoked, and he signs in through the form with the new password only.
+end, the PC is revoked, and he signs in through the form with the new password only; Ada then
+disables and enables him, which ends his session, and he signs in again (PRV-179).
 
     python -m tests.e2e.own_password_world --sandbox-stage
 
