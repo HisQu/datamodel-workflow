@@ -17,6 +17,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import { needText } from "../../../ui/feedback/refusalWords";
 import type { GroupNamer } from "../model/groupNames";
+import { rereadRequestsWaiting } from "./requestsWaiting";
 
 interface RequestsToDecideProps {
   /** The project, or `null` for installation permissions (Administration › Accounts). */
@@ -50,6 +51,7 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
           namer={namer}
           onDecided={(granted) => {
             refresh();
+            rereadRequestsWaiting();
             if (granted) onGranted();
           }}
         />

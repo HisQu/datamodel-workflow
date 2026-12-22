@@ -104,6 +104,7 @@ vi.mock("../../reviews", async (importOriginal) => ({
         },
 }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
+vi.mock("../../access", () => ({ RequestsWaitingCard: () => null }));
 vi.mock("../../profile", async (original) => ({
   ...(await original<object>()),
   useUserPreferences: () => ({ preferences: { runsOrder: chosen.order, settleWaiting: chosen.settleWaiting } }),

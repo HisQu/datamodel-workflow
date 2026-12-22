@@ -26,5 +26,8 @@ export { default as PeopleList } from "./people/PeopleList";
 export { default as PersonPanel } from "./people/PersonPanel";
 export { default as AskForAccess } from "./requests/AskForAccess";
 export { default as RequestsToDecide } from "./requests/RequestsToDecide";
+/** Where requests the person may grant wait (PRV-180): the Runs sidebar's card and the top bar's count. */
+export { default as RequestsWaitingCard } from "./requests/RequestsWaitingCard";
+export { requestsWaitingCount, useRequestsWaiting } from "./requests/requestsWaiting";
 // For app/WorkingAppRemedies only; W1 moves it to the app-facing entry (pages.ts).
 export { default as AccessRemedy } from "./requests/AccessRemedy";

@@ -2,6 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
+  readInteger,
   readNullableString,
   readObject,
   readOneOf,
@@ -88,6 +89,29 @@ export function listRequestsToDecide(
     signal,
     decodeResponse: (body) =>
       readArray(body, "requests to decide", (item) => decodeDecidable(readObject(item, "request to decide"))),
+  });
+}
+
+/** A scope where requests one may grant wait: a project one can open, or the installation. */
+export type WaitingScope =
+  | { readonly projectId: string; readonly projectName: string; readonly waiting: number }
+  | { readonly projectId: null; readonly waiting: number };
+
+/** Where requests one may grant wait, each project one can open and the installation (PRV-180). */
+export function listWaitingScopes(signal?: AbortSignal): Promise<readonly WaitingScope[]> {
+  return requestJson({
+    method: "GET",
+    path: "/accounts/access-requests/waiting",
+    signal,
+    decodeResponse: (body) =>
+      readArray(body, "scopes with waiting requests", (item) => {
+        const scope = readObject(item, "scope with waiting requests");
+        const projectId = readNullableString(scope, "project_id");
+        const waiting = readInteger(scope, "waiting");
+        return projectId === null
+          ? { projectId, waiting }
+          : { projectId, projectName: readString(scope, "project_name"), waiting };
+      }),
   });
 }
 

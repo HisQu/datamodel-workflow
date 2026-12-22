@@ -13,6 +13,7 @@ import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import i18n from "../../../i18n";
 import { groupNamer } from "../model/groupNames";
 import RequestsToDecide from "./RequestsToDecide";
+import { rereadRequestsWaiting } from "./requestsWaiting";
 
 /** The project's list as the hosting page holds it: Contributors is DMW's own group; Administrators isn't listed. */
 const CONTRIBUTORS: ListedGroup = {
@@ -48,6 +49,7 @@ vi.mock("../../../api/access/accessRequestsApi", () => ({
   grantRequest: vi.fn(),
   declineRequest: vi.fn(),
 }));
+vi.mock("./requestsWaiting", () => ({ rereadRequestsWaiting: vi.fn() }));
 
 const CLARA: DecidableRequest = {
   request: {
@@ -128,6 +130,7 @@ it("says who asks for what and why, and grants through the group that adds least
   expect(grantRequest).toHaveBeenCalledExactlyOnceWith("fictional-request", "fictional-contributors");
   expect(onGranted).toHaveBeenCalledOnce();
   expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
+  expect(rereadRequestsWaiting).toHaveBeenCalledOnce();
 });
 
 it("offers the broader groups only on request", async () => {
@@ -151,6 +154,7 @@ it("declines, and counts a grant whose request ended meanwhile as granted once t
   await press("Decline");
   expect(declineRequest).toHaveBeenCalledWith("fictional-request");
   expect(onGranted).not.toHaveBeenCalled();
+  expect(rereadRequestsWaiting).toHaveBeenCalledOnce(); // PRV-180: the top bar's count follows a decision here
 
   vi.mocked(grantRequest).mockRejectedValue(
     new UiErrorException({

@@ -14,6 +14,7 @@ import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
+import { RequestsWaitingCard } from "../../access";
 import NewThreadButton from "./NewThreadButton";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
 import { runlessProposals, runlessWaiting } from "./runlessWaiting";
@@ -75,8 +76,15 @@ export default function ThreadsSidebar() {
     };
   }, [queryText]);
 
-  // Without a project the page itself says what to do; the sidebar doesn't repeat it (TR-A2-02).
-  if (projectId === null) return null;
+  // Without a project the page itself says what to do; the sidebar doesn't repeat it (TR-A2-02). What waits for the
+  // person to decide belongs to no project, so its cards show all the same.
+  const toDecide = (
+    <>
+      <HostOfferInbox />
+      <RequestsWaitingCard />
+    </>
+  );
+  if (projectId === null) return <div className="space-y-3 px-3 py-4">{toDecide}</div>;
 
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
@@ -102,7 +110,7 @@ export default function ThreadsSidebar() {
           </div>
         )}
       </Field>
-      <HostOfferInbox />
+      {toDecide}
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
           <span className="truncate">
