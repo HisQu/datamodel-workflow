@@ -1,0 +1,85 @@
+{
+  "seed": "staged-over-api:tests.e2e.join_request_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {
+          "shot": "de-01-in-no-project",
+          "until": "Sie sind noch in keinem Projekt",
+          "within": 60000
+        },
+        {"goto": "@chronicle"},
+        {"shot": "de-02-refused", "until": "Sie sind nicht in diesem Projekt", "within": 30000},
+        {"fill": "Ich transkribiere die Urkunden der Chronik.", "label": "Warum (optional)"},
+        {"click": "Anfragen", "exact": true},
+        {"shot": "de-03-asked", "until": "Angefragt am", "within": 10000}
+      ],
+      "as": "newcomer"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"shot": "de-04-to-decide", "until": "Bruno Beispiel", "within": 30000},
+        {"click": "Zu „Lesende“ hinzufügen", "exact": true},
+        {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000}
+      ],
+      "as": "lead"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {"exact": true, "until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
+        {"gone": true, "until": "Dieses Projekt können Sie nicht öffnen", "within": 1000},
+        {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 1000},
+        {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 1000}
+      ],
+      "as": "newcomer"
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {
+          "shot": "en-360-01-in-no-project",
+          "until": "You aren't in any project yet",
+          "within": 60000
+        },
+        {"goto": "@chronicle"},
+        {"shot": "en-360-02-refused", "until": "You aren't in this project", "within": 30000},
+        {"click": "Ask for it", "exact": true},
+        {"shot": "en-360-03-asked", "until": "Requested on", "within": 10000}
+      ],
+      "as": "second-newcomer",
+      "height": 780,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"shot": "en-04-to-decide", "until": "Clara Muster", "within": 30000},
+        {"click": "Add to Readers", "exact": true},
+        {"gone": true, "shot": "en-05-granted", "until": "Decline", "within": 30000}
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {
+          "exact": true,
+          "shot": "en-360-06-opened",
+          "until": "This project has no corpus yet",
+          "within": 30000
+        },
+        {"gone": true, "until": "You can't open this project", "within": 1000},
+        {"gone": true, "until": "You aren't in this project", "within": 1000}
+      ],
+      "as": "second-newcomer",
+      "height": 780,
+      "locale": "en-GB",
+      "width": 360
+    }
+  ]
+}

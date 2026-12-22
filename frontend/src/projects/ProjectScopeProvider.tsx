@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { refusalOfProblem, type AccessRefusal, type Decision } from "../api/access/decisions";
 import type { ProjectOverview } from "../api/projectsApi";
 import { isProblemWithCode } from "../errors/uiError";
 import { useLoad } from "../shared/loading/useLoad";
@@ -13,9 +14,17 @@ interface ProjectScopeProviderProps {
   /** The project its address names (Q-37), or `null` outside every project. */
   readonly projectId: string | null;
   /** What shows instead of `children` when the person can't open the project (anymore); `null` shows `children` all the same. */
-  readonly outOfReach: ReactNode | null;
+  readonly outOfReach: ((why: OutOfReachAnswer) => ReactNode) | null;
   readonly children: ReactNode;
 }
+
+/**
+ * What the server has said about a project out of reach: `reading` while its answer is awaited; then the refusal
+ * of the project's read, `null` where it carries none (the project is gone, or it is the DMW core).
+ */
+export type OutOfReachAnswer =
+  { readonly reading: true } | { readonly reading: false; readonly refusal: Refusal | null };
+type Refusal = Decision<AccessRefusal>;
 
 /**
  * The pages below are in project `projectId` (Q-37): what `useProjects` gives them, and what
@@ -40,6 +49,17 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
     state.status === "failed" &&
     (isProblemWithCode(state.error, "resource_not_found") || isProblemWithCode(state.error, "permission_denied"));
   const reach = refused ? "outOfReach" : projectReach(list, projectId);
+  // The project this scope asked about is the one a refusal of its read may be asked for in (GS-8).
+  const answer: OutOfReachAnswer =
+    state.status === "loading"
+      ? { reading: true }
+      : {
+          reading: false,
+          refusal:
+            projectId !== null && state.status === "failed" && state.error.kind === "problem"
+              ? refusalOfProblem(state.error.problem.details, projectId)
+              : null,
+        };
   // The window's one verdict: no chip, title or chooser names it any longer.
   useEffect(() => {
     if (refused && projectId !== null) projectRefused(projectId);
@@ -72,7 +92,7 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
 
   return (
     <ProjectContext.Provider value={value}>
-      {reach === "outOfReach" && outOfReach !== null ? outOfReach : children}
+      {reach === "outOfReach" && outOfReach !== null ? outOfReach(answer) : children}
     </ProjectContext.Provider>
   );
 }
