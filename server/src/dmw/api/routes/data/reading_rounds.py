@@ -19,6 +19,7 @@ from fastapi import APIRouter, Response, status
 
 from dmw.accounts import Action, ItemResource, ProjectResource
 from dmw.api.composition.result_curation import knowledge_data_curation
+from dmw.api.composition.result_instructions import ResultInstructions
 from dmw.api.content_reads import ContentReads
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -154,13 +155,12 @@ async def read_round_document(
         if r.result is None
         and (await caller.threads.reads.record(ThreadId.parse(r.rerun.run))).open_turn_id
     }
-    return RoundDocumentReadingBody.of(
-        await caller.knowledge.reading_rounds.item(
-            round_id, person, item, classes, by_right=by_right
-        ),
-        reruns,
-        working,
+    reading = await caller.knowledge.reading_rounds.item(
+        round_id, person, item, classes, by_right=by_right
     )
+    instructions = ResultInstructions(caller.knowledge, caller.threads, content)
+    given = await instructions.given_to(reading.reading_round.items[item - 1].sources)
+    return RoundDocumentReadingBody.of(reading, reruns, working, given)
 
 
 @reading_rounds_router.put(

@@ -19051,6 +19051,8 @@ export interface components {
             applying: {
                 [key: string]: string[];
             };
+            /** Instructions */
+            instructions: string[];
             /** Parts */
             parts: {
                 [key: string]: {

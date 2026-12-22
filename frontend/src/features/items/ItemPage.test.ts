@@ -154,6 +154,20 @@ describe("an item's page", () => {
   });
 });
 
+describe("a skill's page", () => {
+  // Spec: issue #350 row 1: whoever reads a long instruction text finds a word in it.
+  it("finds words in the instructions it shows", async () => {
+    Object.assign(named, { viewer: "markdown", markdown: "# Guide\n\nName the petitioner." });
+    await openToolPage("[role=search]");
+    const field = container.querySelector<HTMLInputElement>("[role=search] input");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "petitioner");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.querySelector("[role=status]")?.textContent).toBe("1 of 1");
+  });
+});
+
 describe("a tool's page", () => {
   it("shows the tool's code as code and its declaration in words, never its stored JSON", async () => {
     await openToolPage();

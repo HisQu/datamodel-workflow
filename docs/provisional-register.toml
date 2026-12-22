@@ -250,6 +250,14 @@ decision = "An error notice offers \"Report this problem\" and shows the request
 source = "The orchestrator's answer of 22 Dec to package P18's design note (A-B26; IM-RULES P-F; web-app.md's report line; F13)"
 exit = "He or the orchestrator accepts it from P18's walk pictures; undo: the notice shows the reference for every answer with a request id again"
 
+[[open]]
+id = "PRV-183"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "A reading round's document names the instruction files its results' extractions were given, each in that version and only to who may read it: the skills the turn's own request records (the step version's, where the Run holds no such request, as when it is gone), the Markdown files those bundle at the result's content version, and the Markdown files the request records its prompt was filled from; never what the agent's tool calls read, and nothing where there is none."
+source = "The orchestrator's answer of 22 Dec to the guideline-link note and to its review (issue #350 row 1; F104; FR-DATA-3)"
+exit = "He or the orchestrator accepts it from the guideline walk's pictures; undo: the round document's read serves no instruction files and the link goes"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

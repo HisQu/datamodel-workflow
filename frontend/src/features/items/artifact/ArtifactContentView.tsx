@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ArtifactContent } from "../../../api/content/authoring/processContentDecoders";
+import FindInText from "../../../ui/content/FindInText";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import {
   annotationSetOf,
@@ -29,7 +30,11 @@ export default function ArtifactContentView({
   const { t } = useTranslation();
   const editor = editorOf(artifact.media_type, artifact.schema);
   if (editor === "markdown" && typeof artifact.content === "string") {
-    return <MarkdownRenderer content={artifact.content} className="app-markdown max-h-[32rem] overflow-auto text-sm" />;
+    return (
+      <FindInText key={artifact.content}>
+        <MarkdownRenderer content={artifact.content} className="app-markdown max-h-[75vh] overflow-auto text-sm" />
+      </FindInText>
+    );
   }
   const glossary = editor === "glossary" ? glossaryRows(artifact.content) : null;
   if (glossary !== null) {

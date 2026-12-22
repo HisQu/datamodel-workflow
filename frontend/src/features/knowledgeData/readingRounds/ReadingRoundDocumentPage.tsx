@@ -22,6 +22,7 @@ import Section from "../../../ui/forms/Section";
 import { labelMeaning, useLabelListNames, type LabelListNames } from "../../annotation";
 import { useReadingWidth } from "../../profile";
 import ABoxView from "../abox/ABoxView";
+import InstructionLinks from "./InstructionLinks";
 import MissingEntries from "./MissingEntries";
 import { takenBy } from "./rerunMessage";
 import SentForRerun from "./SentForRerun";
@@ -67,6 +68,7 @@ export default function ReadingRoundDocumentPage() {
       units={reading.units}
       sent={reading.sent}
       reruns={reading.reruns}
+      instructions={reading.instructions}
       reload={reload}
     />
   );
@@ -86,6 +88,8 @@ interface RoundDocumentProps {
   /** Sent items: a reader's own, the lead every reader's; and the lead's reruns of them. */
   readonly sent: readonly SentItems[];
   readonly reruns: readonly RoundRerun[];
+  /** The exact versions of the instruction files its extraction was given. */
+  readonly instructions: readonly string[];
   /** Read the document again, after sending or taking back. */
   readonly reload: () => void;
 }
@@ -108,6 +112,7 @@ export function RoundDocument({
   units,
   sent,
   reruns,
+  instructions,
   reload,
 }: RoundDocumentProps) {
   const { t } = useTranslation();
@@ -279,6 +284,7 @@ export function RoundDocument({
         )}
         {judges ? <span className="app-text-muted">{unitProgress(t, done, count)}</span> : null}
       </nav>
+      <InstructionLinks projectId={round.projectId} references={instructions} />
       <ABoxView
         subject={{
           project: round.projectId,

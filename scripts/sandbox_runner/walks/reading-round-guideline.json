@@ -1,0 +1,101 @@
+{
+  "seed": "staged:tests.e2e.round_guideline_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@document", "wait": 6000},
+        {"click": "Given to the extraction: 2 files", "shot": "en-1280-1-given", "wait": 500},
+        {
+          "click": "Extraction guide for the fictional register",
+          "shot": "en-1280-2-beside",
+          "wait": 4000
+        },
+        {"fill": "petitioner", "selector": "input[aria-label=\"Find in this text\"]", "wait": 300},
+        {
+          "selector": "[role=search] [role=status]:text-is(\"1 of 1\")",
+          "shot": "en-1280-3-found",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "rita",
+      "height": 900,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 6000},
+        {"click": "Given to the extraction: 2 files", "shot": "en-360-1-given", "wait": 500},
+        {
+          "click": "Extraction guide for the fictional register",
+          "shot": "en-360-2-beside",
+          "wait": 4000
+        },
+        {"fill": "petitioner", "selector": "input[aria-label=\"Find in this text\"]", "wait": 300},
+        {
+          "selector": "[role=search] [role=status]:text-is(\"1 of 1\")",
+          "shot": "en-360-3-found",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "rita",
+      "height": 900,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 6000},
+        {"click": "Der Extraktion mitgegeben: 2 Dateien", "shot": "de-1280-1-given", "wait": 500},
+        {
+          "click": "Extraction guide for the fictional register",
+          "shot": "de-1280-2-beside",
+          "wait": 4000
+        },
+        {
+          "fill": "petitioner",
+          "selector": "input[aria-label=\"In diesem Text suchen\"]",
+          "wait": 300
+        },
+        {
+          "selector": "[role=search] [role=status]:text-is(\"1 von 1\")",
+          "shot": "de-1280-3-found",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "rita",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 6000},
+        {"click": "Der Extraktion mitgegeben: 2 Dateien", "shot": "de-360-1-given", "wait": 500},
+        {
+          "click": "Extraction guide for the fictional register",
+          "shot": "de-360-2-beside",
+          "wait": 4000
+        },
+        {
+          "fill": "petitioner",
+          "selector": "input[aria-label=\"In diesem Text suchen\"]",
+          "wait": 300
+        },
+        {
+          "selector": "[role=search] [role=status]:text-is(\"1 von 1\")",
+          "shot": "de-360-3-found",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "rita",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
