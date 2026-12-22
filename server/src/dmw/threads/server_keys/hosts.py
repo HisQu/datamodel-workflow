@@ -4,7 +4,8 @@ step with the projects' rules (ADR-0023, MA-C4).
 A person gets a server host, a connector of theirs paired once, the first time a project's
 rule `server_key_groups` lets them use the keys. It is online while some project still does,
 and offline, not revoked, while none does, so Threads attached to it wait and its connector
-stays theirs."""
+stays theirs. The host follows that rule, not its device: a device revoked with the person's
+connectors (a password change or reset) or by hand is paired anew at the next sync (PRV-178)."""
 
 from __future__ import annotations
 
@@ -70,8 +71,10 @@ class ServerKeyHosts:
         "_keys",
         "_now",
         "_off_reason",
+        "_pairing_refusals",
         "_runner",
         "_settings",
+        "_syncing",
         "_threads",
         "_users",
         "_vault",
@@ -103,6 +106,9 @@ class ServerKeyHosts:
         self._active_keys: dict[str, ServerKey] = {}
         self._candidates: dict[str, GtaRoute] = {}
         self._hosts: dict[uuid.UUID, ServerHost] = {}
+        self._syncing = asyncio.Lock()
+        self._pairing_refusals: dict[uuid.UUID, str] = {}
+        """Per person, the last reason a pairing was refused: each is logged once."""
         self._vault, self._off_reason = vault.vault, vault.off_reason
         self.provider_spend = ProviderSpendReader(settings.provider_spend, now=now)
         """The providers' own spend, for the admin console: monitoring only (PR-10)."""
@@ -156,7 +162,9 @@ class ServerKeyHosts:
 
     async def run(self, stop: asyncio.Event) -> None:
         """Keep one host online per person who may use the keys until `stop` is set. The
-        stores are made ready first, so no host serves a turn on a key not yet ready."""
+        stores are made ready first, so no host serves a turn on a key not yet ready. A round
+        that fails, for any reason, is logged and the next one runs: if this loop ended, no
+        host would be repaired until a restart. Cancellation still ends it."""
         ready = False
         while not stop.is_set():
             try:
@@ -169,12 +177,20 @@ class ServerKeyHosts:
                     "Server hosts could not be matched to the projects' rules; trying again",
                     extra=log_fields(error_code=error.code.identifier),
                 )
+            except Exception:
+                # The loop outlives any round; the cause is logged with its traceback.
+                _logger.exception("A round of the server hosts failed; trying again")
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=SYNC_INTERVAL_SECONDS)
 
     async def sync_hosts(self) -> None:
         """A host online for everyone who may use the keys, paired the first time; the
-        others offline; every host reports the active keys again."""
+        others offline; every host reports the active keys again. The background loop and a
+        key's change both sync: one at a time, so two never pair a host for one person."""
+        async with self._syncing:
+            await self._sync_hosts()
+
+    async def _sync_hosts(self) -> None:
         if self._runner is None:
             return
         self._active_keys = {
@@ -183,7 +199,7 @@ class ServerKeyHosts:
         users = {user.value for user in await self._users.everyone()}
         records = {record.user_id: record for record in await self._host_records.list_all()}
         for user_id in [user_id for user_id in self._hosts if user_id not in users]:
-            await self._hosts.pop(user_id).stop()
+            await self._stopped(user_id)
         for user_id in sorted(users):
             record = records.get(user_id) or await self._paired(UserId(user_id))
             if record is None:
@@ -193,13 +209,47 @@ class ServerKeyHosts:
                 await host.report_changed()
                 continue
             if host is not None:
-                await host.stop()
+                await self._stopped(user_id)
+            record = await self._still_paired(record)
+            if record is None:
+                continue
             host = self._new_host(record)
             self._hosts[user_id] = host
             host.start()
 
-    async def _paired(self, user_id: UserId) -> ServerHostRecord | None:
-        """The person's first server host; `None`, logged, if pairing failed: the next sync
+    async def _still_paired(self, record: ServerHostRecord) -> ServerHostRecord | None:
+        """`record` while its device is paired; else the host paired anew in its place."""
+        user_id = UserId(record.user_id)
+        try:
+            if await self._accounts.host_device_active(user_id, ConnectorId(record.connector_id)):
+                return record
+        except DmwError as error:
+            # Unreadable now: this person waits for the next sync, the others don't.
+            _logger.warning(
+                "A server host's device could not be read; trying again",
+                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+            )
+            return None
+        return await self._paired(user_id, replacing=record)
+
+    async def _stopped(self, user_id: uuid.UUID) -> None:
+        """Take the person's host out of the table, then stop it: a stop that fails, for any
+        reason, is logged and holds up no other person's host (its connection's cleanup failed,
+        or the hub answered a handshake on the socket this stop had closed)."""
+        host = self._hosts.pop(user_id)
+        try:
+            await host.stop()
+        except Exception:
+            # One host's failed stop holds up no other's.
+            _logger.exception(
+                "A server host did not stop cleanly", extra=log_fields(user=str(user_id))
+            )
+
+    async def _paired(
+        self, user_id: UserId, *, replacing: ServerHostRecord | None = None
+    ) -> ServerHostRecord | None:
+        """The person's server host, paired for the first time or in place of `replacing`;
+        `None`, logged, if pairing failed or another sync replaced it first: the next sync
         tries again."""
         vault, _ = self._require()
         device_key = DeviceKey.generate()
@@ -211,11 +261,15 @@ class ServerKeyHosts:
                 version=self._version,
             )
         except DmwError as error:
-            _logger.warning(
-                "A server host could not be paired; trying again",
-                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
-            )
+            # Refused at every sync while the cause lasts (a full set of connectors): said once.
+            if self._pairing_refusals.get(user_id.value) != error.code.identifier:
+                self._pairing_refusals[user_id.value] = error.code.identifier
+                _logger.warning(
+                    "A server host could not be paired; trying again at every sync",
+                    extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+                )
             return None
+        self._pairing_refusals.pop(user_id.value, None)
         record = ServerHostRecord(
             user_id=user_id.value,
             connector_id=connector_id.value,
@@ -225,7 +279,15 @@ class ServerKeyHosts:
             device_public_key=device_key.public,
             paired_at=self._now(),
         )
-        await self._host_records.insert(record)
+        if replacing is None:
+            await self._host_records.insert(record)
+        elif not await self._host_records.replace(record, previous=replacing.connector_id):
+            return None
+        else:
+            _logger.info(
+                "A server host's device was revoked; a new one is paired",
+                extra=log_fields(user=str(user_id), connector_id=str(connector_id)),
+            )
         return record
 
     async def close(self) -> None:

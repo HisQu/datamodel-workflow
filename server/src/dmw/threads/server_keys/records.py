@@ -235,6 +235,13 @@ class MongoServerHostRecords:
         found = await self._collection.find_one({"connector_id": connector_id})
         return _host(found) if found is not None else None
 
+    async def replace(self, host: ServerHostRecord, *, previous: uuid.UUID) -> bool:
+        document = _document(host, "user_id")
+        person = document.pop("_id")
+        return await self._collection.update_one(
+            {"_id": person, "connector_id": previous}, {"$set": document}
+        )
+
     async def list_all(self) -> list[ServerHostRecord]:
         found = await self._collection.find_many(
             {}, sort=(("paired_at", SortDirection.ASCENDING),), limit=None

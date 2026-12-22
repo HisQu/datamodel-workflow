@@ -124,6 +124,22 @@ async def test_a_person_has_one_server_host(stores: _Stores) -> None:
     assert await stores.hosts.of_connector(kept.connector_id) == kept
 
 
+async def test_a_host_is_replaced_only_from_the_connector_it_still_has(stores: _Stores) -> None:
+    person = generate_uuid7()
+    first, second, third = _host(person), _host(person), _host(person)
+    await stores.hosts.insert(first)
+
+    replaced = await asyncio.gather(
+        stores.hosts.replace(second, previous=first.connector_id),
+        stores.hosts.replace(third, previous=first.connector_id),
+    )
+
+    assert sorted(replaced) == [False, True]
+    kept = second if replaced[0] else third
+    assert await stores.hosts.list_all() == [kept]
+    assert await stores.hosts.of_connector(first.connector_id) is None
+
+
 async def test_of_two_turns_wanting_the_last_calls_one_gets_them(stores: _Stores) -> None:
     key = _key(budget_calls=3)
     await stores.keys.insert(key)
