@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { ReadingRound } from "../../../../api/knowledgeData/readingRoundsApi";
 import {
+  alreadyInRound,
   classesByKind,
   fromRuns,
   isVita,
@@ -83,6 +84,18 @@ const CHOICES: OpeningChoices = {
   commentRequiredFor: new Set(["x0"]),
   blind: true,
 };
+
+describe("a document added to a round that has it (PRV-184)", () => {
+  const there = (document: string, ...sources: string[]) =>
+    ({ documents: [{ document, sources, assembled: sources.length > 1, readers: [] }] }) as Partial<ReadingRound>;
+  it("is named only where the round reads it by the same results, whatever their order", () => {
+    const named = (round: Partial<ReadingRound>) => alreadyInRound(round as ReadingRound, CHOICES.documents);
+    expect(named(there("ortwin@v1", "run-a#3", "run-b#4"))).toEqual(["1/1"]);
+    expect(named(there("ortwin@v1", "run-a#2", "run-a#3"))).toEqual([]);
+    expect(named(there("ortwin@v1", "run-b#4"))).toEqual([]);
+    expect(named(there("other@v1", "run-a#3", "run-b#4"))).toEqual([]);
+  });
+});
 
 describe("opening the round", () => {
   it("sends a vita as one document with its parts' results, and a single result as it is", () => {

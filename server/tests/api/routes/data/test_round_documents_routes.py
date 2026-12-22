@@ -73,6 +73,10 @@ def test_a_document_taken_out_leaves_the_others_verdicts_where_they_are(
         ]
     }
     assert client.post(f"{path}/documents", headers=lead, json=added).status_code == 204
+    # The readers as a page opened before the two were added sends them: refused, nothing lost.
+    stale = {"leads": [lead_id], "readers": [[ada_id]]}
+    assert client.put(f"{path}/people", headers=lead, json=stale).status_code == 409
+    assert len(each(ok(client.get(path, headers=lead)), "documents")) == 3
     verdicts = {n: f"{path}/documents/{n}/verdicts" for n in (1, 2, 3)}
     for number, headers in ((2, ada), (3, ada), (3, bo)):
         ok(client.put(verdicts[number], headers=headers, json=VERDICT))

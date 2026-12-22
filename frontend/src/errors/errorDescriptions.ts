@@ -184,7 +184,10 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = [
  */
 export const REASONS_WITH_OWN_TEXT = {
   // A library's item, which the project derives instead of replacing (ADR-0037 D7, J2-09).
-  resource_not_found: ["held_by_library"],
+  // A document of a reading round one gave something on and was taken off (C-B3): not a broken link.
+  resource_not_found: ["held_by_library", "reading_document_no_longer_yours"],
+  // A document added to a reading round that has it with the same result, also while nobody reads it (C-B3).
+  resource_already_exists: ["reading_document_in_round"],
   // A connector older than the tool needs: the one remedy is an update on that PC (PK2-T1).
   tool_runtime_unavailable: ["connector_outdated"],
   // A tool's setup names its cause (#206, #214): only the network is told to check the internet;

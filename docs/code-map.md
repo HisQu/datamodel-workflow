@@ -447,7 +447,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/ui-boundary-baseline.json` | 3 |
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 207 |
-| `scripts/core_boundary_baseline.toml` | 2993 |
+| `scripts/core_boundary_baseline.toml` | 2992 |
 | `scripts/file_size_baseline.toml` | 3 |
 | `scripts/line_length_baseline.toml` | 2541 |
 | `scripts/one_owner_baseline.toml` | 134 |
