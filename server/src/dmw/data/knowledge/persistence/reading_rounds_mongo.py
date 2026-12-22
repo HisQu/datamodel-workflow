@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
+from dmw.data.knowledge.domain.reading_round_changes import changed_meanwhile
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
@@ -23,6 +24,7 @@ from dmw.data.knowledge.domain.reading_rounds import (
     RoundState,
     StagedReading,
     StatementVerdict,
+    round_not_found,
 )
 from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -32,6 +34,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from dmw.data.knowledge.domain.reading_round_changes import RoundRule
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 type PersonalValue = StatementVerdict | DocumentReading | StagedReading
@@ -115,35 +118,15 @@ class MongoReadingRoundRecords:
             {"$push": {"round.reruns": stored}},
         )
 
-    async def close(self, reading_round: ReadingRound) -> bool:
-        return await self._set(reading_round, RoundState.OPEN, ("state", "closed_at"))
-
-    async def delete(self, reading_round: ReadingRound, was: RoundState) -> bool:
-        return await self._set(reading_round, was, ("state", "deleted"))
-
-    async def set_people(self, reading_round: ReadingRound, was: RoundState) -> bool:
-        """The leads and each document's readers, if the round is still `was`; its reruns,
-        which a lead adds meanwhile, stay."""
-        return await self._set(reading_round, was, ("leads", "items"), former=True)
-
-    async def _set(
-        self,
-        reading_round: ReadingRound,
-        was: RoundState,
-        keys: tuple[str, ...],
-        *,
-        former: bool = False,
-    ) -> bool:
-        """Set these fields of the round if it is still `was`; `former`, with the fields of the
-        shape before 18 Dec dropped, as the new leads and readers replace them."""
-        stored = _round_document(reading_round)
-        changes: Document = {f"round.{key}": stored.round[key] for key in keys}
-        update: Document = {
-            "$set": {"state": stored.state.value, "people": list(stored.people), **changes}
-        }
-        if former:
-            update["$unset"] = {"round.lead": "", "round.annotators": ""}
-        return await self._collection.update_one({"_id": stored.id, "state": was.value}, update)
+    async def change(self, round_id: str, rule: RoundRule) -> ReadingRound:
+        for _ in range(2):
+            document = await self._collection.find_one({"_id": round_id})
+            if document is None:
+                raise round_not_found(round_id)
+            changed = rule(_round(document))
+            if await self._collection.update_one(*_replacement(document, changed)):
+                return changed
+        raise changed_meanwhile()
 
     async def upgrade_stored(self) -> int:
         """Rewrite each round stored before 18 Dec in today's shape; how many it rewrote."""
@@ -229,6 +212,31 @@ def _round_document(reading_round: ReadingRound) -> _RoundDocument:
         state=reading_round.state,
         round=reading_round.model_dump(mode="json"),
     )
+
+
+_CHANGED: Final = ("leads", "items", "state", "closed_at", "deleted")
+"""What a change may set: not its reruns, which a lead adds meanwhile."""
+
+
+def _replacement(document: Document, changed: ReadingRound) -> tuple[Document, Document]:
+    """The query and update that store `changed` over the round read as `document`, if its state,
+    leads and documents are still the values stored there, compared as stored, whatever shape
+    wrote them. The fields of the shape before 18 Dec go, as leads and readers replace them."""
+    read, stored = _RoundDocument.from_document(document), _round_document(changed)
+    unchanged: Document = {
+        "_id": read.id,
+        "state": read.state.value,
+        "round.leads": read.round.get("leads"),
+        "round.items": read.round["items"],
+    }
+    return unchanged, {
+        "$set": {
+            "state": stored.state.value,
+            "people": list(stored.people),
+            **{f"round.{key}": stored.round[key] for key in _CHANGED if key in stored.round},
+        },
+        "$unset": {"round.lead": "", "round.annotators": ""},
+    }
 
 
 def _round(document: Document) -> ReadingRound:

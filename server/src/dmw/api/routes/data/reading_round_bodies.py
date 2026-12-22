@@ -36,8 +36,8 @@ class RoundDocumentBody(_Body):
     readers: list[str] | None = Field(
         default=None,
         max_length=100,
-        description="Who reads it, by account ID; on opening, the round's `annotators` if left "
-        "out.",
+        description="Who reads it, by account ID; if left out, the `annotators` named on "
+        "opening, or everyone who reads in the round a document is added to.",
     )
 
 
@@ -58,6 +58,10 @@ class OpenRoundBody(_Body):
         description="A label list version: a missing item names one of its labels."
     )
     blind: bool = Field(default=True, description="Annotators see only their own until it closes.")
+
+
+class AddDocumentsBody(_Body):
+    documents: list[RoundDocumentBody] = Field(min_length=1, max_length=500)
 
 
 class LabelChoiceBody(_Body):

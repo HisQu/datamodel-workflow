@@ -6,9 +6,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from pydantic import ValidationError
+
 from dmw.data.knowledge.domain.facts import AgentGeneration
 from dmw.data.knowledge.domain.reading_round_export import RoundStatement, round_statement
-from dmw.data.knowledge.domain.reading_rounds import RoundItem, statement_digest
+from dmw.data.knowledge.domain.reading_rounds import RoundItem, invalid_round, statement_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SEGMENT_SEPARATOR, ResultKey, VersionRef
 
@@ -42,7 +44,24 @@ class RoundDocuments:
         found = await self._context.records.extractions.find_many(keys)
         return {record.facts.key: record.facts for record in found}
 
-    def item(
+    def admitted(
+        self,
+        project_id: str,
+        requests: Sequence[ItemRequest],
+        sources: Mapping[ResultKey, ExtractionFacts],
+        annotators: tuple[str, ...],
+    ) -> tuple[RoundItem, ...]:
+        """The documents a round takes, each readable as its results stand; one that names no
+        readers is read by `annotators`."""
+        try:
+            items = tuple(self._item(project_id, each, sources, annotators) for each in requests)
+        except ValidationError as refused:
+            raise invalid_round(refused) from refused
+        for item in items:
+            self.digests(project_id, item, sources)
+        return items
+
+    def _item(
         self,
         project_id: str,
         request: ItemRequest,

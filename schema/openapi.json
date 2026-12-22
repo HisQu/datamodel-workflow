@@ -669,6 +669,21 @@
         "title": "AdapterInfo",
         "type": "object"
       },
+      "AddDocumentsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "items": {"$ref": "#/components/schemas/RoundDocumentBody"},
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": ["documents"],
+        "title": "AddDocumentsBody",
+        "type": "object"
+      },
       "AgentAuthor": {
         "additionalProperties": false,
         "properties": {
@@ -20645,7 +20660,7 @@
               },
               {"type": "null"}
             ],
-            "description": "Who reads it, by account ID; on opening, the round's `annotators` if left out.",
+            "description": "Who reads it, by account ID; if left out, the `annotators` named on opening, or everyone who reads in the round a document is added to.",
             "title": "Readers"
           },
           "sources": {
@@ -44951,6 +44966,104 @@
           }
         },
         "summary": "Close the round (its lead): every annotator then sees every verdict",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents": {
+      "post": {
+        "operationId": "add_round_documents_api_knowledge_data_reading_rounds__round_id__documents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AddDocumentsBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Add documents to an open round, after the ones it has (who holds the right to run reading rounds); without `readers`, everyone who reads in the round now reads them. The same results a second time are refused",
         "tags": ["knowledge data"]
       }
     },

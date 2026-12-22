@@ -337,10 +337,7 @@ def round_not_found(round_id: str) -> DmwError:
     )
 
 
-def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> RoundItem:
-    """The item an annotator writes about, if the round is open and it is theirs to read; a
-    lead judges only where they read too."""
-    seen_by(reading_round, annotator, by_right=False)
+def check_open(reading_round: ReadingRound) -> None:
     if reading_round.state is not RoundState.OPEN:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
@@ -351,6 +348,13 @@ def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> Ro
                 "reason": "reading_round_closed",
             },
         )
+
+
+def check_writable(reading_round: ReadingRound, annotator: str, item: int) -> RoundItem:
+    """The item an annotator writes about, if the round is open and it is theirs to read; a
+    lead judges only where they read too."""
+    seen_by(reading_round, annotator, by_right=False)
+    check_open(reading_round)
     selected = readable_item(reading_round, annotator, item)
     if annotator not in selected.readers:
         raise DmwError(ErrorCode.PERMISSION_DENIED, "You do not read this document.")
@@ -403,6 +407,16 @@ def check_verdict(
     )
     if needs_comment and not verdict.comment.strip():
         raise DmwError(ErrorCode.INVALID_VALUE, "This verdict needs a comment.")
+
+
+def reads_no_longer() -> DmwError:
+    """For someone taken off a document they gave a verdict or a reading on: said only to them,
+    so nobody learns of a document they never read."""
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "You no longer read this document in the round. What you saved on it is kept.",
+        details={"reason": "reading_document_no_longer_yours"},
+    )
 
 
 def check_missing(reading_round: ReadingRound, missing: Sequence[MissingItem]) -> None:

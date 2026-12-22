@@ -10,7 +10,13 @@ from typing import TYPE_CHECKING, final
 from pydantic import ValidationError
 
 from dmw.content.public.project import ancestors
-from dmw.data.knowledge.domain.reading_round_changes import closed, deleted, with_people
+from dmw.data.knowledge.domain.reading_round_changes import (
+    check_right,
+    closed,
+    deleted,
+    with_documents,
+    with_people,
+)
 from dmw.data.knowledge.domain.reading_round_export import (
     RoundExport,
     round_export,
@@ -29,7 +35,9 @@ from dmw.data.knowledge.domain.reading_rounds import (
     check_writable,
     current_verdicts,
     invalid_round,
+    leads_it,
     readable_item,
+    reads_no_longer,
     round_not_found,
     seen_by,
 )
@@ -55,10 +63,15 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.reading_round_changes import RoundRule
     from dmw.data.knowledge.domain.reading_rounds import MissingItem, RoundItem
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
-    from dmw.data.knowledge.services.reading_round_values import RoundOpening, UnitClasses
+    from dmw.data.knowledge.services.reading_round_values import (
+        ItemRequest,
+        RoundOpening,
+        UnitClasses,
+    )
     from dmw.kernel.refs import ResultKey
 
 
@@ -72,12 +85,9 @@ class ReadingRounds:
 
     async def open(self, project_id: str, lead: str, opening: RoundOpening) -> ReadingRound:
         """A new open round; one that breaks a round's rules is `invalid_value`, with why."""
+        sources = await self._documents.sources(opening.items)
+        items = self._documents.admitted(project_id, opening.items, sources, opening.annotators)
         try:
-            sources = await self._documents.sources(opening.items)
-            items = tuple(
-                self._documents.item(project_id, request, sources, opening.annotators)
-                for request in opening.items
-            )
             reading_round = ReadingRound(
                 round_id=str(ReadingRoundId.generate()),
                 project_id=project_id,
@@ -93,8 +103,6 @@ class ReadingRounds:
             )
         except ValidationError as refused:
             raise invalid_round(refused) from refused
-        for item in items:
-            self._documents.digests(project_id, item, sources)
         await self._context.records.reading_rounds.insert(reading_round)
         return reading_round
 
@@ -176,6 +184,24 @@ class ReadingRounds:
             units=offered.units,
         )
 
+    async def check_still_reads(
+        self, round_id: str, person: str, item: int, *, writing: bool = False
+    ) -> None:
+        """Refuse, with why, someone taken off a document they gave something on, before it is
+        "not found" to them; a lead still opens it, but writes on it no more. Nobody else is
+        told anything here."""
+        reading_round = await self._round(round_id)
+        numbered = dict(enumerate(reading_round.items, start=1))
+        if item not in numbered or person in numbered[item].readers:
+            return
+        if leads_it(reading_round, person) and not writing:
+            return
+        records = self._context.records
+        given = {each.item for each in await records.reading_verdicts.list_for(round_id, person)}
+        given |= {each.item for each in await records.readings.list_for(round_id, person)}
+        if item in given:
+            raise reads_no_longer()
+
     async def judge(  # noqa: PLR0913 - the annotator, the statement and the verdict's parts
         self,
         round_id: str,
@@ -244,12 +270,10 @@ class ReadingRounds:
         return reading
 
     async def close(self, round_id: str, person: str, *, by_right: bool = False) -> ReadingRound:
-        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        done = closed(reading_round, person, self._context.now())
-        if not await self._context.records.reading_rounds.close(done):
-            # Closed meanwhile: the state machine refuses it as it is now.
-            closed(await self._round(round_id), person, done.opened_at)
-        return done
+        at = self._context.now()
+        return await self._change(
+            round_id, person, lambda now: closed(now, person, at), by_right=by_right
+        )
 
     async def change_people(
         self,
@@ -262,31 +286,56 @@ class ReadingRounds:
     ) -> ReadingRound:
         """Who holds the right sets the leads and each document's readers. A reader taken off keeps
         their verdicts and comments in the round's record; they no longer read it there."""
-        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        changed = with_people(reading_round, leads, readers, by_right=by_right)
-        records = self._context.records.reading_rounds
-        if not await records.set_people(changed, reading_round.state):
-            # Changed meanwhile: the rules again on the round as it is now, then once more.
-            now = await self._round(round_id)
-            changed = with_people(now, leads, readers, by_right=by_right)
-            if not await records.set_people(changed, now.state):
-                raise _changed_meanwhile()
-        return changed
+
+        def named(now: ReadingRound) -> ReadingRound:
+            return with_people(now, leads, readers, by_right=by_right)
+
+        return await self._change(round_id, person, named, by_right=by_right)
+
+    async def add_documents(
+        self,
+        round_id: str,
+        person: str,
+        requests: Sequence[ItemRequest],
+        *,
+        by_right: bool = False,
+    ) -> ReadingRound:
+        """Who holds the right adds documents to the open round, checked as at opening; one that
+        names no readers is read by everyone who reads in the round now."""
+        sources = await self._documents.sources(requests)
+
+        def added(now: ReadingRound) -> ReadingRound:
+            check_right(by_right=by_right)
+            items = self._documents.admitted(now.project_id, requests, sources, now.annotators)
+            return with_documents(now, items, by_right=by_right)
+
+        return await self._change(round_id, person, added, by_right=by_right)
 
     async def delete(self, round_id: str, person: str, *, by_right: bool = False) -> None:
         """Who holds the right deletes a round with no verdict and no comment; the record of who did
         and when stays, and the round is gone for everyone."""
-        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
-        judged = await self._judged(round_id)
-        now_at = self._context.now()
-        gone = deleted(reading_round, person, now_at, judged=judged, by_right=by_right)
-        records = self._context.records.reading_rounds
-        if not await records.delete(gone, reading_round.state):
-            # Changed meanwhile: the rules again on the round as it is now, then once more.
-            now = await self._round(round_id)
-            gone = deleted(now, person, now_at, judged=judged, by_right=by_right)
-            if not await records.delete(gone, now.state):
-                raise _changed_meanwhile()
+        judged, at = await self._judged(round_id), self._context.now()
+
+        def gone(now: ReadingRound) -> ReadingRound:
+            return deleted(now, person, at, judged=judged, by_right=by_right)
+
+        await self._change(round_id, person, gone, by_right=by_right)
+
+    async def _change(
+        self,
+        round_id: str,
+        person: str,
+        rule: RoundRule,
+        *,
+        by_right: bool,
+    ) -> ReadingRound:
+        """`rule` applied to the round, if it is known to `person`; else it is not found."""
+
+        def known(now: ReadingRound) -> ReadingRound:
+            seen_by(now, person, by_right=by_right)
+            return rule(now)
+
+        return await self._context.records.reading_rounds.change(round_id, known)
 
     async def _judged(self, round_id: str) -> bool:
         """Whether the round holds anyone's verdict or comment: then it is closed, never deleted."""
@@ -363,9 +412,3 @@ class ReadingRounds:
             await classes.unit_shapes(instance.model),
             self._context.mapping_for(reading_round.project_id).terms.assertion_class,
         )
-
-
-def _changed_meanwhile() -> DmwError:
-    return DmwError(
-        ErrorCode.ILLEGAL_STATE_TRANSITION, "The round changed meanwhile. Reload it and try again."
-    )
