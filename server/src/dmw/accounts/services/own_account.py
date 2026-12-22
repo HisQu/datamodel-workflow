@@ -4,10 +4,9 @@ The name: every screen reads it from the account, so it shows at once, and recor
 a name keep the one they were made under.
 
 The password (PRV-174): only with the current one, checked and counted as a login is. The
-new one ends every other session and revokes every connector of the account, as a reset
-does (security review L-2), and keeps the session that changed it. The write comes first,
-then the two revocations, in the reset's order: if they fail, the new password stands, and
-changing it again with it ends them.
+new one ends what the old one gave out, as a reset does, and keeps the session that changed
+it (`CredentialEnds`, PRV-179). The write comes first, then the ends: if one fails, the new
+password stands, and changing it again with it ends everything again.
 """
 
 from __future__ import annotations
@@ -25,14 +24,14 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import DisplayName
     from dmw.accounts.persistence.ports.identity import OwnAccountRecords, UserRecords
     from dmw.accounts.ports import PasswordHasher
-    from dmw.accounts.services.connector_pairing import ConnectorPairingService
+    from dmw.accounts.services.credential_ends import CredentialEnds
     from dmw.accounts.services.request_throttle import ClientAddress
     from dmw.accounts.services.sessions import AuthenticatedSession, SessionService
 
 
 @final
 class OwnAccountService:
-    __slots__ = ("_connectors", "_hasher", "_own_accounts", "_policy", "_sessions", "_users")
+    __slots__ = ("_ends", "_hasher", "_own_accounts", "_policy", "_sessions", "_users")
 
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
@@ -42,14 +41,14 @@ class OwnAccountService:
         sessions: SessionService,
         hasher: PasswordHasher,
         policy: PasswordPolicy,
-        connectors: ConnectorPairingService,
+        ends: CredentialEnds,
     ) -> None:
         self._users = users
         self._own_accounts = own_accounts
         self._sessions = sessions
         self._hasher = hasher
         self._policy = policy
-        self._connectors = connectors
+        self._ends = ends
 
     async def change_display_name(self, principal: Principal, name: DisplayName) -> User:
         """Rename the principal's own account; the account as it is now."""
@@ -82,5 +81,4 @@ class OwnAccountService:
             # A reset or another change since the check: the password checked is no longer
             # the account's.
             raise DmwError(ErrorCode.INVALID_CREDENTIALS, "The current password is wrong.")
-        await self._sessions.revoke_others_of(user.id, keep=signed_in.session.id)
-        await self._connectors.revoke_all_of(user.id)
+        await self._ends.credentials_replaced(user.id, keep=signed_in.session.id)

@@ -218,6 +218,14 @@ decision = "A server host follows the key-use grant: while the grant holds, the 
 source = "The orchestrator, 22 Dec, package credential-ends, slice 0 (provider-routes.md PR-1; accounts.md `use_server_keys`)"
 exit = "He or the orchestrator accepts it; undo: the route refuses to revoke a server host, which needs module A to know one"
 
+[[open]]
+id = "PRV-179"
+date = 2026-12-22
+owner = "orchestrator"
+decision = "A password change or reset also ends every scoped token and every companion sign-in of the account; a disable ends every scoped token too, and an enable first ends again what a disable left."
+source = "The orchestrator, 22 Dec, package credential-ends, slice 1 (security review L-2's stated purpose; ADR-0024 on scoped credentials and re-enable; accounts.md invariant 8; PRV-174)"
+exit = "He or the orchestrator accepts it; undo: the reset and the change end sessions and PCs only; the disable ends sessions and companion sign-ins only"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

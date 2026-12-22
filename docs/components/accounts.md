@@ -145,8 +145,8 @@ tag `accounts`.
 | `access.covering_grants` | principal, item → their curation of the item and the groups that let them curate its kind now (F133) | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
 | `registration.status` · `register` | → mode, and whether mail is delivered · email, password, name, mail language → nothing (202) | `self_registration_closed`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
 | `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
-| `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session ends | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
-| `own_account.change_display_name` · `change_password` | principal, name → user · the signed-in session, current and new password, client address → nothing; every other session ends and every connector is revoked, this session stays (#338, PRV-174) | `invalid_value` · `invalid_value`, `invalid_credentials` (counted as a failed login), `rate_limited` | no |
+| `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session, scoped token, connector and companion sign-in ends (`CredentialEnds`, PRV-179) | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
+| `own_account.change_display_name` · `change_password` | principal, name → user · the signed-in session, current and new password, client address → nothing; every other session, every scoped token, connector and companion sign-in ends, this session stays (#338, PRV-174, PRV-179) | `invalid_value` · `invalid_value`, `invalid_credentials` (counted as a failed login), `rate_limited` | no |
 | `users.list_pending` · `approve` · `reject` | administrator, user → user (approval mails its owner) | `permission_denied`, `illegal_state_transition` | no |
 | `permission_history.history` · `permissions_at` | principal, project (, time) → events · each person's grants, Everyone's and the item curators then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
@@ -155,7 +155,7 @@ tag `accounts`.
 | `connector_pairing.list_connectors` · `revoke` | principal (owner, or administrator for revoke) | `resource_not_found`, `illegal_state_transition` | revoke: no; publishes the kernel event `ConnectorRevoked`, on which module C closes the connection, saves its Threads and revokes its tokens |
 | `users.display_names` | user IDs → display names | — | yes; for Thread preambles, behind module C's `ParticipantDirectory` port |
 | `connector_authentication.issue_challenge` · `authenticate` · `active_connector` | — · nonce, connector ID, signature → connector and principal · connector ID | `authentication_required`, `connector_revoked`, `rate_limited` | no; a challenge is used once |
-| `scoped_tokens.issue` · `authenticate` · `revoke` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
+| `scoped_tokens.issue` · `authenticate` · `revoke` · `revoke_all_of` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count · user → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
 
 All errors are `DmwError` with codes from `kernel/error_codes.py`, sent as problem details.
 401 `authentication_required` never says why (unknown, expired, ended or wrong transport),
@@ -280,7 +280,8 @@ The verification page is `<public origin>/connectors/pair`, in the web app.
    Reviewing also needs a membership, so a stale assignment grants nothing. After the switch:
    every project grant, Curate included, counts only for someone who may view the project.
 8. A disabled user has no active session; their connectors and scoped tokens do not
-   authenticate.
+   authenticate. A disable revokes the scoped tokens, and an enable ends them again before
+   the account is active, so it revives none (ADR-0024, PRV-179).
 9. Indexes exist before the first read or write of A.
 10. Only public keys of connectors and SHA-256 digests of device codes, user codes and
     scoped tokens are stored. A device authorization is decided at most once.
@@ -456,6 +457,14 @@ example's signature as a test vector.
   read, and starts the next one, so earlier email links prove nothing. Then every other
   session ends and every connector is revoked, as after a reset (L-2), in the reset's
   order; the session that changed it stays.
+- **As built (PRV-179, built provisionally, awaiting acceptance):** one service,
+  `CredentialEnds` (`accounts/services/credential_ends.py`), states what ends. A change or a
+  reset ends the sessions (a change keeps its own), every scoped token, every connector and
+  every companion sign-in; a disable ends the sessions, every scoped token and every
+  companion sign-in, and leaves the connectors refused while the account is off; an enable
+  ends them again first. Every step runs whatever the steps before it did; the first failure
+  is then raised, and the caller's write stands. Tests: `tests/accounts/test_credential_ends.py`,
+  `tests/source_control/test_git_tokens_end.py`.
 - Without mail (`sender = none`), a forgotten password needs an administrator, who can only
   disable the account. Proposal: an administrator-issued reset link, shown once as
   invitation tokens are.
@@ -534,8 +543,8 @@ user's pending tokens of one purpose all work until one is used, which supersede
 (Johannes, 4 Nov: asking twice must not void the first mail); mail sent off the request; no `dev_token`; request
 routes answer alike for every email (a taken email gets an "account exists" mail instead);
 throttled per email and client address; a reset ends every session, revokes every
-connector of the account (`ConnectorRevoked`, security review L-2), and verifies the
-email. Routes: `/api/accounts/registration`, `registrations`, `email-verifications` (and
+connector of the account (`ConnectorRevoked`, security review L-2), ends every scoped token
+and companion sign-in (PRV-179), and verifies the email. Routes: `/api/accounts/registration`, `registrations`, `email-verifications` (and
 `/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
 `users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.
 
@@ -1420,7 +1429,8 @@ OIDC engine; module A is its login, consent and logout. No Kratos, no Java servi
   releases `openid` plus the app's configured scopes, the claim `preferred_username` (the
   same pseudonym) and the app's configured `roles` in the access token. No name or email.
 - **Disable.** `UserAdministrationService.disable` ends the DMW sessions and revokes the
-  engine's login and consent sessions of every link of the account. A failure is recorded
+  engine's login and consent sessions of every link of the account; a password change and a
+  reset do too (PRV-179). A failure is recorded
   in `accounts_companion_revocations` and retried by a background task
   (`revocation_retry_seconds`).
 - **Settings.** `[accounts.companion_identity]`: `engine_admin_url` (empty turns the bridge

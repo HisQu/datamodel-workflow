@@ -93,7 +93,7 @@ class CompanionLoginService:
         that user only; the DMW session and other apps stay (local logout, not single logout)."""
         return await self._engine.accept_logout(challenge)
 
-    async def user_disabled(self, user_id: UserId) -> None:
+    async def end_sign_ins(self, user_id: UserId) -> None:
         """Record that the account's engine sessions must end, and try at once. A failure
         stays recorded and `retry_due_revocations` tries again."""
         await self._storage.companion_revocations.request(user_id, now=self._clock.now())
