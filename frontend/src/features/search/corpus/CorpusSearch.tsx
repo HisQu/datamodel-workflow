@@ -91,11 +91,9 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
   const opensResults = hitAction.kind === "open";
   const search = useCorpusSearch(props, opensResults, activate);
   const { corpora, corpusList, searchedCorpora, results, rows } = search;
-  // A hit names its corpus only while several are searched; over one the name would repeat (C2).
-  const namesCorpora = searchedCorpora.length > 1;
   const corpusName = new Map(corpusList.map((corpus) => [corpus.corpusId, corpus.name]));
   const corpusOf = (row: ResultRow) =>
-    row.hit === null || !namesCorpora
+    row.hit === null || !search.namesCorpora
       ? null
       : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId);
   const offersCorpusChoice = hosted === undefined && version === undefined && corpusList.length > 1;
@@ -123,16 +121,18 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
       {search.scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
       {results.status === "failed" && isFuzzyRefusal(results.error) ? (
         <StatusMessage tone="warning">{t("search.fuzzyRefused")}</StatusMessage>
-      ) : results.status !== "loaded" ? (
+      ) : rows === null || (results.status === "loading" && search.stale) ? (
         <LoadStatus state={results} loadingLabel={t("search.searching")} onRetry={search.reload} compact />
-      ) : rows === null ? null : rows.length === 0 ? (
+      ) : null}
+      {rows === null || (search.stale && rows.length === 0) ? null : rows.length === 0 ? (
         search.indexPreparing ? (
           <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage>
         ) : (
           <EmptyState size="small">{t("search.noHits")}</EmptyState>
         )
       ) : (
-        <>
+        // A stale answer's rows hold the place and can't be acted on until the new answer is in.
+        <div className="space-y-2" inert={search.stale}>
           {search.indexPreparing ? <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage> : null}
           {search.total === null ? null : (
             <p className="app-text-muted text-xs">{t("search.total", { count: search.total })}</p>
@@ -152,12 +152,14 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
               </li>
             ))}
           </ul>
-          {search.hasMore ? (
+          {!search.hasMore ? null : results.status === "loading" && !search.stale ? (
+            <LoadStatus state={results} loadingLabel={t("search.searching")} compact />
+          ) : (
             <AppButton variant="secondary" size="xs" onClick={search.showMore}>
               {t("search.showMore")}
             </AppButton>
-          ) : null}
-        </>
+          )}
+        </div>
       )}
     </div>
   );

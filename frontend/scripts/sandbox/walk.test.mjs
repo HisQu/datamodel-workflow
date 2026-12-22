@@ -69,6 +69,8 @@ function browserDouble({ noisy = false } = {}) {
       fill: async (value) => {
         element(selector).value = value;
       },
+      // Where "#start" stands in a window 600 px high; "#hidden" is not drawn.
+      boundingBox: async () => (selector === "#hidden" ? null : { x: 400, y: 612.4, width: 80, height: 32 }),
       click: async (options) => {
         if (options?.trial) {
           if (selector === "#never")
@@ -96,6 +98,7 @@ function browserDouble({ noisy = false } = {}) {
         handlers.console?.({ type: () => "error", text: () => `rejected ${PASSWORD}` });
       },
       url: () => address,
+      viewportSize: () => ({ width: 1280, height: 600 }),
       locator: located,
       waitForTimeout: async () => {},
       screenshot: async ({ path: file }) => {
@@ -307,6 +310,22 @@ describe("what a walk writes", () => {
     expect(lines).toContain('  - waiting for #fails beside "@password"');
     expect(JSON.parse(verdict).segments[0].failed.error).toBe('locator.click: the form still holds "@password"');
     for (const text of [lines, verdict]) expect(text).not.toContain(PASSWORD.slice(0, 4));
+  });
+
+  // Spec: the kept-rows package (orchestrator, 22 Dec): Start's place before and after the first tick "as a measured
+  // number in the walk's output"; the action "prints, it asserts nothing and it changes nothing a walk does otherwise".
+  it("says where a control stands in the window, and does nothing else", async () => {
+    capture();
+    const double = browserDouble();
+    const { done, results } = walkWith(
+      [{ actions: [{ goto: "/start" }, { place: true, selector: "#start" }, { place: true, selector: "#hidden" }] }],
+      double,
+    );
+    await done;
+    const lines = written.join("");
+    expect(lines).toContain("PLACE #start: top 612, bottom 644, in a window 600 px high");
+    expect(lines).toContain("PLACE #hidden: not drawn, in a window 600 px high");
+    expect([double.seen.filled, double.seen.shots, results[0]?.failed]).toEqual([[], [], undefined]);
   });
 
   it("names an accounts file that isn't JSON without quoting it", async () => {

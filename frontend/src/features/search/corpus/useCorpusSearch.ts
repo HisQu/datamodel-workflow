@@ -62,6 +62,17 @@ export type Found =
   | { readonly kind: "hits"; readonly result: CorpusSearchResult }
   | { readonly kind: "named"; readonly named: NamedAddress };
 
+/**
+ * An answer with what it answers, made by the request that asked: the search (its identity, without the page), the
+ * scope searched and the earlier pages it follows.
+ */
+export interface SearchAnswer {
+  readonly search: string;
+  readonly scope: CorpusSearchScope;
+  readonly earlier: readonly CorpusSearchHit[];
+  readonly found: Found;
+}
+
 /** One result: what it opens, and the document it shows. */
 export interface ResultRow {
   readonly id: string;
@@ -89,8 +100,19 @@ export interface CorpusSearchState {
   /** `null` when the user unticked every corpus. */
   readonly scope: CorpusSearchScope | null;
   readonly fuzzy: FuzzySupport;
-  readonly results: LoadState<Found | null>;
+  readonly results: LoadState<SearchAnswer | null>;
+  /**
+   * `rows`, `total`, `indexPreparing`, `hasMore` and `namesCorpora` all come from one answer: the last one that came,
+   * kept while the next loads and dropped when a search fails. `stale` says it answers another search than the one
+   * asked now (another query, scope or filter): its rows stay for the layout and are not to be acted on
+   * (IM-DOCUMENTS, 16 Nov: "the navigation keeps its proportions while a search runs"). "Show more" asks the same
+   * search, so its rows stay live. An answer applies only to the state it was started for: the request makes the
+   * record, and a render keeps or drops it, never stamps it.
+   */
   readonly rows: readonly ResultRow[] | null;
+  readonly stale: boolean;
+  /** A hit names its corpus only where its answer searched several; over one the name would repeat (C2). */
+  readonly namesCorpora: boolean;
   /** How many hits the search matches in all; `null` without hits to count. */
   readonly total: number | null;
   /** The server is still preparing a corpus version's search index: only key matches are listed, and the search runs again by itself. */
@@ -179,12 +201,13 @@ export function useCorpusSearch(
   // newer typing. Set after each render, so the answer reaches the latest field and filters.
   const clearAnswered = useRef<(cleared: string) => void>(() => undefined);
   const load = useCallback(
-    async (signal: AbortSignal): Promise<Found | null> => {
+    async (signal: AbortSignal): Promise<SearchAnswer | null> => {
       if (searched === "" || scope === null) return null;
+      const asked = { search: searchIdentity, scope, earlier };
       const named = opensResults
         ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal)
         : null;
-      if (named !== null) return { kind: "named", named };
+      if (named !== null) return { ...asked, found: { kind: "named", named } };
       const request = {
         query: searched,
         scope,
@@ -202,23 +225,28 @@ export function useCorpusSearch(
         return null;
       }
       if (result.cleared && !signal.aborted) clearAnswered.current(searched);
-      return { kind: "hits", result };
+      return { ...asked, found: { kind: "hits", result } };
     },
-    [projectId, searched, scope, filters, offset, earlierVersions, opensResults],
+    [projectId, searched, scope, filters, searchIdentity, earlier, offset, earlierVersions, opensResults],
   );
   const { state: results, reload, refresh } = useLoad(load);
-  const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value, earlier) : null;
-  const total = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result.total : null;
-  const shownPage = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result : null;
+  // Kept as it came; a new answer replaces it, a failure drops it, a load keeps it. Render-time adjustment, as
+  // `useLoad`'s own.
+  const [kept, setKept] = useState<SearchAnswer | null>(null);
+  const answer = results.status === "loading" ? kept : results.status === "failed" ? null : results.value;
+  if (answer !== kept) setKept(answer);
+  // By identity, not by the load: the scope changes at a tick a render before the load starts again.
+  const stale = answer !== null && answer.search !== searchIdentity;
+  const rows = answer === null ? null : rowsOf(answer.found, answer.earlier);
+  const shownPage = answer?.found.kind === "hits" ? answer.found.result : null;
   // The server says where the next page starts, within what a search may list.
   const hasMore = shownPage?.nextOffset != null;
-  const indexPreparing =
-    results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
+  const indexPreparing = shownPage?.index === "preparing";
   // Nobody waits on a request for the index (SG-8): the search asks again, keeping what it
   // shows, until the server has prepared it.
-  useRefreshWhileVisible(refresh, indexPreparing ? PREPARING_RETRY_MS : null);
+  useRefreshWhileVisible(refresh, indexPreparing && !stale ? PREPARING_RETRY_MS : null);
   const activateFirst = () => {
-    const first = rows?.[0];
+    const first = stale ? undefined : rows?.[0];
     if (first !== undefined) activate(first);
   };
   // Enter before the search has answered takes the answer to what was typed, never an older one.
@@ -232,7 +260,7 @@ export function useCorpusSearch(
   const takeFirst = () => {
     const typed = query.trim();
     if (typed === "") return;
-    if (typed === searched && results.status !== "loading") activateFirst();
+    if (typed === searched && results.status !== "loading" && !stale) activateFirst();
     else enterPressedFor.current = typed;
   };
   const changeQuery = (next: string) => {
@@ -271,7 +299,11 @@ export function useCorpusSearch(
     fuzzy,
     results,
     rows,
-    total: indexPreparing ? null : total,
+    stale,
+    // All corpora (no IDs, no versions) are the ones listed.
+    namesCorpora:
+      answer !== null && (answer.scope.corpusIds.length + answer.scope.versions.length || corpusList.length) > 1,
+    total: indexPreparing || shownPage === null ? null : shownPage.total,
     indexPreparing,
     hasMore,
     showMore: () => {

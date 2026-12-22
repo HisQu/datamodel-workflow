@@ -688,9 +688,8 @@
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",
-      "limit_one": "Ein Durchlauf liest höchstens {{count}} Dokument oder Teil, die Teile, mit denen es gelesen wird, mitgezählt.",
-      "limit_other": "Ein Durchlauf liest höchstens {{count}} Dokumente und Teile, die Teile, mit denen sie gelesen werden, mitgezählt.",
-      "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
+      "limit_one": "Ein Durchlauf liest höchstens {{count}} Dokument oder Teil. Der Teil, den eine Karte nach „mit“ nennt, zählt mit.",
+      "limit_other": "Ein Durchlauf liest höchstens {{count}} Dokumente und Teile. Der Teil, den eine Karte nach „mit“ nennt, zählt mit.",
       "part": "Teil",
       "remove": "{{document}} entfernen",
       "subject": "Gegenstand",
