@@ -5,7 +5,7 @@
   "noToken": "This link is incomplete. Open the link from the email again.",
   "passwordMismatch": "The passwords do not match.",
   "submit": "Set password",
-  "successMessage": "You can sign in with your new password now. Taking you to sign-in…",
+  "successMessage": "You can sign in with your new password now. You are signed out everywhere, and your PCs can no longer run steps until you connect them again on the Connect this PC page. Taking you to sign-in…",
   "successTitle": "Password changed",
   "title": "Choose a new password"
 }
