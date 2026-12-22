@@ -462,8 +462,10 @@ example's signature as a test vector.
   reset ends the sessions (a change keeps its own), every scoped token, every connector and
   every companion sign-in; a disable ends the sessions, every scoped token and every
   companion sign-in, and leaves the connectors refused while the account is off; an enable
-  ends them again first. Every step runs whatever the steps before it did; the first failure
-  is then raised, and the caller's write stands. Tests: `tests/accounts/test_credential_ends.py`,
+  ends them again first. The PCs end before the tokens, so none is issued to a PC still
+  connected. Every step runs whatever the steps before it did; the first failure is then
+  raised. A change, a reset and a disable write first, and their write stands; an enable ends
+  first, so a failed end leaves the account off. Tests: `tests/accounts/test_credential_ends.py`,
   `tests/source_control/test_git_tokens_end.py`.
 - Without mail (`sender = none`), a forgotten password needs an administrator, who can only
   disable the account. Proposal: an administrator-issued reset link, shown once as

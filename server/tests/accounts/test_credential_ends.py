@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 NEW_PASSWORD: Final = Password("a different fictional passphrase")
+THIRD_PASSWORD: Final = Password("yet another fictional passphrase")
 
 
 @pytest.fixture
@@ -89,8 +90,8 @@ class _Grants:
     mira: User
     this_session: SecretToken
     other_session: SecretToken
-    git_token: SecretToken
-    agent_token: SecretToken
+    tokens: tuple[SecretToken, ...]
+    """One of each kind: a person's Git token, an agent session's, a tool upload's."""
     pc: ConnectorId
     companion_subject: str
 
@@ -100,7 +101,7 @@ async def _grants(accounts: AccountsModule) -> _Grants:
     mira = await invite_and_accept(accounts, administrator, "mira.member")
     project = ProjectId.generate()
     tokens = []
-    for kind in ("git_access", "thread_agent_session"):
+    for kind in ("git_access", "thread_agent_session", "tool_output_upload"):
         issued = await accounts.scoped_tokens.issue(
             user_id=mira.id,
             project_id=project,
@@ -115,17 +116,21 @@ async def _grants(accounts: AccountsModule) -> _Grants:
         mira=mira,
         this_session=await log_in(accounts, mira),
         other_session=await log_in(accounts, mira),
-        git_token=tokens[0],
-        agent_token=tokens[1],
+        tokens=tuple(tokens),
         pc=pc,
         companion_subject=link.app_subject,
     )
 
 
-async def _change(accounts: AccountsModule, grants: _Grants, current: Password = PASSWORD) -> None:
+async def _change(
+    accounts: AccountsModule,
+    grants: _Grants,
+    current: Password = PASSWORD,
+    new: Password = NEW_PASSWORD,
+) -> None:
     signed_in = await accounts.sessions.authenticate(grants.this_session, SessionTransport.BEARER)
     await accounts.own_account.change_password(
-        signed_in, current, NEW_PASSWORD, client_address=CLIENT_ADDRESS
+        signed_in, current, new, client_address=CLIENT_ADDRESS
     )
 
 
@@ -155,19 +160,34 @@ def _token_step_fails_once(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 async def _session_works(accounts: AccountsModule, token: SecretToken) -> bool:
+    """Whether the session acts; refused only as a client is, any other error raises."""
     try:
         await accounts.sessions.authenticate(token, SessionTransport.BEARER)
-    except DmwError:
+    except DmwError as error:
+        if error.code is not ErrorCode.AUTHENTICATION_REQUIRED:
+            raise
         return False
     return True
 
 
-async def _token_works(accounts: AccountsModule, token: SecretToken) -> bool:
-    try:
-        await accounts.scoped_tokens.authenticate(token)
-    except DmwError:
-        return False
-    return True
+async def _tokens_work(accounts: AccountsModule, grants: _Grants) -> list[bool]:
+    """For each scoped token, whether it acts; refused only as a client is."""
+    working = []
+    for token in grants.tokens:
+        try:
+            await accounts.scoped_tokens.authenticate(token)
+        except DmwError as error:
+            if error.code is not ErrorCode.AUTHENTICATION_REQUIRED:
+                raise
+            working.append(False)
+        else:
+            working.append(True)
+    return working
+
+
+async def _revokes_nothing(tokens: ScopedTokenService, user_id: UserId) -> int:
+    del tokens, user_id
+    return 0
 
 
 async def _pc_state(accounts: AccountsModule, grants: _Grants) -> ConnectorDeviceState:
@@ -187,13 +207,15 @@ async def _pc_state(accounts: AccountsModule, grants: _Grants) -> ConnectorDevic
 async def test_each_event_ends_what_the_table_says_and_an_enable_revives_nothing(
     accounts: AccountsModule,
     engine: FakeEngine,
+    monkeypatch: pytest.MonkeyPatch,
     event: str,
     *,
     this_session_stays: bool,
     pc_after: ConnectorDeviceState,
 ) -> None:
     grants = await _grants(accounts)
-    assert await _token_works(accounts, grants.git_token)
+    assert await _tokens_work(accounts, grants) == [True, True, True]
+    assert await _session_works(accounts, grants.other_session)
 
     match event:
         case "change":
@@ -202,23 +224,25 @@ async def test_each_event_ends_what_the_table_says_and_an_enable_revives_nothing
             await _reset(accounts, grants)
         case _:
             await _disable(accounts, grants)
+            assert engine.revoked == [grants.companion_subject]
+            # The enable's own ends do nothing here (a double), so what is ended after it was
+            # ended by the disable.
+            monkeypatch.setattr(ScopedTokenService, "revoke_all_of", _revokes_nothing)
             await accounts.users.enable(principal_of(grants.administrator), grants.mira.id)
 
     assert await _session_works(accounts, grants.this_session) is this_session_stays
     assert not await _session_works(accounts, grants.other_session)
-    assert not await _token_works(accounts, grants.git_token)
-    assert not await _token_works(accounts, grants.agent_token)
+    assert await _tokens_work(accounts, grants) == [False, False, False]
     assert await _pc_state(accounts, grants) is pc_after
-    # The enable ends the sign-ins again: the engine hears the same subject twice.
-    assert set(engine.revoked) == {grants.companion_subject}
+    assert grants.companion_subject in engine.revoked
 
 
 async def test_a_change_whose_token_step_fails_ends_the_rest_and_a_second_change_ends_all(
     accounts: AccountsModule, engine: FakeEngine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The step between the sessions and the PCs fails once (a double): the change answers
-    with its error, the new password stands, and every later step has run. Changing it again,
-    with the new password as the current one, ends the tokens too."""
+    """The token step fails once (a double): the change answers with its error, the new
+    password stands, and the companion step after it has run. Changing it again, with the new
+    password as the current one, ends the tokens too."""
     grants = await _grants(accounts)
     _token_step_fails_once(monkeypatch)
 
@@ -226,13 +250,30 @@ async def test_a_change_whose_token_step_fails_ends_the_rest_and_a_second_change
         await _change(accounts, grants)
     assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
     assert not await _session_works(accounts, grants.other_session)
-    assert await _token_works(accounts, grants.git_token)
     assert await _pc_state(accounts, grants) is ConnectorDeviceState.REVOKED
+    assert await _tokens_work(accounts, grants) == [True, True, True]
     assert engine.revoked == [grants.companion_subject]
 
-    await _change(accounts, grants, current=NEW_PASSWORD)
-    assert not await _token_works(accounts, grants.git_token)
-    assert not await _token_works(accounts, grants.agent_token)
+    await _change(accounts, grants, current=NEW_PASSWORD, new=THIRD_PASSWORD)
+    assert await _tokens_work(accounts, grants) == [False, False, False]
+
+
+async def test_a_change_ends_the_pcs_before_the_tokens(
+    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No token is issued to a PC still connected: when the tokens end, the PC already has."""
+    grants = await _grants(accounts)
+    original = ScopedTokenService.revoke_all_of
+    pc_when_tokens_end: list[ConnectorDeviceState] = []
+
+    async def noting_the_pc(tokens: ScopedTokenService, user_id: UserId) -> int:
+        pc_when_tokens_end.append(await _pc_state(accounts, grants))
+        return await original(tokens, user_id)
+
+    monkeypatch.setattr(ScopedTokenService, "revoke_all_of", noting_the_pc)
+    await _change(accounts, grants)
+
+    assert pc_when_tokens_end == [ConnectorDeviceState.REVOKED]
 
 
 async def test_a_disable_whose_token_step_fails_ends_the_rest_and_the_enable_ends_the_tokens(
@@ -248,10 +289,12 @@ async def test_a_disable_whose_token_step_fails_ends_the_rest_and_the_enable_end
     assert engine.revoked == [grants.companion_subject]
     assert not await _session_works(accounts, grants.other_session)
 
+    assert await _tokens_work(accounts, grants) == [False, False, False]  # refused while off
+
     await accounts.users.enable(principal_of(grants.administrator), grants.mira.id)
+    # The disable's token step never ended a token; the enable's did.
     assert calls == ["tokens", "tokens"]
-    assert not await _token_works(accounts, grants.git_token)
-    assert not await _token_works(accounts, grants.agent_token)
+    assert await _tokens_work(accounts, grants) == [False, False, False]
     assert await _session_works(accounts, await log_in(accounts, grants.mira))
 
 
@@ -265,7 +308,7 @@ async def test_enabling_an_active_account_ends_nothing(
 
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert await _session_works(accounts, grants.other_session)
-    assert await _token_works(accounts, grants.git_token)
+    assert await _tokens_work(accounts, grants) == [True, True, True]
     assert engine.revoked == []
 
 
@@ -282,7 +325,7 @@ async def test_a_reset_while_the_sign_in_engine_is_down_ends_its_sign_ins_once_i
     await _reset(accounts, grants)
 
     assert engine.revoked == []
-    assert not await _token_works(accounts, grants.git_token)
+    assert await _tokens_work(accounts, grants) == [False, False, False]
     engine.revocation_fails = False
     assert await login.retry_due_revocations() == 1
     assert engine.revoked == [grants.companion_subject]

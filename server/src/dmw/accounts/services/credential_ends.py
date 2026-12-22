@@ -1,11 +1,11 @@
 """`CredentialEnds`: what ends when an account's credentials end (PRV-179).
 
-| Event | Sessions | Scoped tokens | Paired PCs | Companion sign-ins |
+| Event | Sessions | Paired PCs | Scoped tokens | Companion sign-ins |
 |---|---|---|---|---|
 | Own password change | every other one | every one | every one | every one |
 | Password reset | every one | every one | every one | every one |
-| Disable | every one | every one | refused while off | every one |
-| Enable, before its write | every one | every one | (refused until active) | every one |
+| Disable | every one | refused while off | every one | every one |
+| Enable, before its write | every one | (refused until active) | every one | every one |
 
 A change and a reset start a new credential generation: whoever held the old credential
 loses everything it gave out (security review L-2). A disable ends what the account gave out,
@@ -13,11 +13,17 @@ so that an enable revives no token (ADR-0024); its PCs are only refused while it
 (accounts.md invariant 8). The enable ends them again first, so whatever a disable left
 behind half-way never comes back.
 
-Each caller writes first (the new password, the account's state), then ends. Every step runs,
-whatever the steps before it did: a later grant must not outlive an earlier step's failure,
-and nothing retries a change or a reset. Then the first failure is raised and every failure is
-logged. The caller's request answers with it while its write stands. A second attempt ends
-everything again, each step being idempotent: the change made again with the new password,
+The steps run in the table's order. The sessions end first, so no new token is asked for
+through one; the PCs before the tokens, so none is issued to a PC still connected (a
+workspace's Git token is issued while the account is still active).
+
+A change, a reset and a disable write first (the new password, the account's state), then
+end; an enable ends first, then writes, so a failed end leaves the account off. Every step
+runs, whatever the steps before it did: a later grant must not outlive an earlier step's
+failure, and nothing retries a change or a reset. Then the first failure is raised and every
+failure is logged; a cancellation is not caught and ends the rest. A caller that wrote first
+answers with the failure while its write stands. A second attempt ends everything again,
+each step being idempotent: the change made again with the new password as the current one,
 or a new reset link. A disable cannot be repeated; while the account is off, every grant it
 left is refused on use, and the enable ends them before the account is active again.
 """
@@ -75,8 +81,8 @@ class CredentialEnds:
                         else sessions.revoke_others_of(user_id, keep=keep)
                     ),
                 ),
-                ("scoped_tokens", lambda: self._tokens.revoke_all_of(user_id)),
                 ("connectors", lambda: self._connectors.revoke_all_of(user_id)),
+                ("scoped_tokens", lambda: self._tokens.revoke_all_of(user_id)),
                 *self._companion_step(user_id),
             ),
         )
