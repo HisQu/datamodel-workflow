@@ -214,7 +214,7 @@ exit = "He or the orchestrator accepts it from S1b's walk picture; undo: entrySe
 id = "PRV-178"
 date = 2026-12-22
 owner = "orchestrator"
-decision = "A server host follows the key-use grant: while the grant holds, the server pairs it again at the next sync after any revoke of its device (a password change's, a reset's or one by hand), so a revoke by hand is undone; pairing it first revokes any other active host device of the person."
+decision = "A server host follows the key-use grant: while the grant holds, the server pairs it again at the next sync after any revoke of its device (a password change's, a reset's or one by hand), so a revoke by hand is undone."
 source = "The orchestrator, 22 Dec, package credential-ends, slice 0 (provider-routes.md PR-1; accounts.md `use_server_keys`)"
 exit = "He or the orchestrator accepts it; undo: the route refuses to revoke a server host, which needs module A to know one"
 

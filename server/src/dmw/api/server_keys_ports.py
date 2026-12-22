@@ -35,19 +35,8 @@ class AccountsServerHostAccounts:
     async def pair_server_host(
         self, user_id: UserId, *, public_key: str, label: str, version: str
     ) -> ConnectorId:
-        """The person's one active server host device: any other they still have is revoked
-        first, so a pairing whose record was never stored (a stop between the two writes)
-        leaves none behind. This assumes one server process serves the hosts: two would each
-        revoke the other's device at every pairing, and their hosts would take turns."""
         pairing = self._accounts.connector_pairing
         principal = Principal(user_id=user_id, account_role=AccountRole.MEMBER)
-        for device in await pairing.list_connectors(principal):
-            held_by_server = (
-                device.device.platform_os,
-                device.device.platform_arch,
-            ) == SERVER_HOST_PLATFORM
-            if held_by_server and device.state is ConnectorDeviceState.ACTIVE:
-                await pairing.revoke(principal, device.id)
         started = await pairing.start(
             DeviceDescription(
                 public_key=DevicePublicKey.parse(public_key),
