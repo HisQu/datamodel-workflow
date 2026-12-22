@@ -58,7 +58,16 @@ class ContentAuthor:
         guide_version = self.merge(markdown(GUIDE_NAME, guide))[0]
         conventions = self.merge(markdown("Fictional conventions", "# Conventions\n\nBrief.\n"))[0]
         table = self.merge(_create({"kind": "artifact", **_TABLE}))[0]
-        skill = self.merge(_create(_skill(guide_version, table)))[0]
+        skill = self.merge(
+            skill_bundling(guide={"item": _item(guide_version)}, table={"item": _item(table)})
+        )[0]
+        plain, pinned = self.steps(skill)
+        return InstructionFiles(
+            guide_version, conventions, table, skill, pinned, plain, self.latest()
+        )
+
+    def steps(self, skill: str) -> tuple[str, str]:
+        """An extraction step that pins no skill, and one that pins `skill`."""
         # The test world's own prompt and labels stay in an unmerged change set: these are merged.
         prompt = self.merge(_create(ANNOTATION_PROMPT.model_dump(mode="json")))[0]
         labels = self.merge(_create(LABELS.model_dump(mode="json")))[0]
@@ -67,9 +76,7 @@ class ContentAuthor:
         step["definition"]["name"] = "Extract with the fictional guide"
         step["definition"]["skills"] = [{"skill": skill, "use": "requested"}]
         pinned = self.merge(_create(StepContent.model_validate(step).model_dump(mode="json")))[0]
-        return InstructionFiles(
-            guide_version, conventions, table, skill, pinned, plain, self.latest()
-        )
+        return plain, pinned
 
     def rewrite_guide(self, files: InstructionFiles, guide: str) -> str:
         """The guide's next version, which the unchanged skill now bundles."""
@@ -102,17 +109,35 @@ _TABLE: Final[dict[str, JsonValue]] = {
 }
 
 
-def _skill(guide: str, table: str) -> dict[str, JsonValue]:
-    return {
-        "kind": "skill",
-        "name": "fictional-extraction",
-        "description": "Extract a fictional entry by the guide.",
-        "files": [
-            {"path": "references/guide.md", "artifact": {"item": _item(guide)}},
-            {"path": "references/table.json", "artifact": {"item": _item(table)}},
-        ],
-        "body": SKILL_BODY,
-    }
+def binding(roles: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """The project's bindings, naming the item of each role."""
+    return _create(
+        {
+            "kind": "artifact",
+            "name": "Fictional bindings",
+            "description": "",
+            "media_type": "application/json",
+            "schema": "dmw-bindings/1",
+            "derived_from": [],
+            "content": {"module": "project", "libraries": {}, "roles": roles},
+        }
+    )
+
+
+def skill_bundling(**files: JsonValue) -> dict[str, JsonValue]:
+    """A new skill that bundles each file by its selector, as `references/<name>.md`."""
+    return _create(
+        {
+            "kind": "skill",
+            "name": "fictional-extraction",
+            "description": "Extract a fictional entry by the guide.",
+            "files": [
+                {"path": f"references/{name}.md", "artifact": selector}
+                for name, selector in files.items()
+            ],
+            "body": SKILL_BODY,
+        }
+    )
 
 
 def _item(reference: str) -> str:

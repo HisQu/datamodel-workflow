@@ -99,14 +99,14 @@ class ResultInstructions:
         found: list[str] = []
         for use in definition.skills:
             try:
-                reference = VersionRef.parse(use.skill)
-                await self.content.require_readable_item(reference)
-                skill = await items.open_skill(reference)
+                skill = await items.open_skill(VersionRef.parse(use.skill))
             except DmwError as error:
                 if error.code not in _NOT_SHOWN:
                     raise
                 continue
-            found.append(use.skill)
+            # A file the skill bundles may be readable where the skill no longer is: each is asked.
+            if await self._readable(use.skill):
+                found.append(use.skill)
             for bundled in skill.files:
                 if isinstance(bundled, BundledArtifact):
                     found.extend(await self._bundled(version, bundled))
@@ -124,16 +124,27 @@ class ResultInstructions:
             return []
         return [str(reference)] if await self._is_markdown(str(reference)) else []
 
+    async def _readable(self, text: str) -> bool:
+        try:
+            await self.content.require_readable_item(VersionRef.parse(text))
+        except DmwError as error:
+            if error.code not in _NOT_SHOWN:
+                raise
+            return False
+        return True
+
     async def _is_markdown(self, text: str) -> bool:
         if text not in self._markdown:
             self._markdown[text] = await self._reads_markdown(text)
         return self._markdown[text]
 
     async def _reads_markdown(self, text: str) -> bool:
+        if not await self._readable(text):
+            return False
         try:
-            reference = VersionRef.parse(text)
-            await self.content.require_readable_item(reference)
-            artifact = await self.content.content.process_items.open_artifact(reference)
+            artifact = await self.content.content.process_items.open_artifact(
+                VersionRef.parse(text)
+            )
         except DmwError as error:
             if error.code not in _NOT_SHOWN:
                 raise

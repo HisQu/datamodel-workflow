@@ -13,8 +13,13 @@ import pytest
 from dmw.api.resources import ApplicationResources
 from dmw.data import KNOWLEDGE_DATA_CURATION_KIND, CarriedForwardGeneration, HumanGeneration
 from dmw.kernel.ids import ChangeSetId
-from tests.api.project_groups import curate_kind
-from tests.api.routes.data.instruction_files import ContentAuthor, markdown
+from tests.api.project_groups import curate_kind, let_sole_curators_merge
+from tests.api.routes.data.instruction_files import (
+    ContentAuthor,
+    binding,
+    markdown,
+    skill_bundling,
+)
 from tests.api.routes.data.knowledge_world import member, ok
 from tests.api.routes.data.test_reading_round_routes import _label_list
 from tests.data.knowledge import fictional_facts as fictional
@@ -84,6 +89,14 @@ def _made(
             "generation": generation,
         }
     )
+
+
+def _closed_project(author: ContentAuthor) -> ContentAuthor:
+    """Another project of the author's, which no reader of the round belongs to."""
+    created = author.client.post(
+        "/api/projects", json={"name": "Closed project"}, headers=author.headers
+    )
+    return ContentAuthor(author.client, author.headers, str(ok(created, 201)["id"]), author.user_id)
 
 
 def _open(author: ContentAuthor, reader: str, *documents: Mapping[str, object]) -> str:
@@ -199,8 +212,7 @@ def test_a_file_of_a_project_the_reader_may_not_read_is_left_out_for_them(
 ) -> None:
     client, author = api_world.client, _author(api_world)
     ada, ada_id = _reader_without_runs(api_world)
-    created = client.post("/api/projects", json={"name": "Closed notes"}, headers=author.headers)
-    closed = ContentAuthor(client, author.headers, str(ok(created, 201)["id"]), author.user_id)
+    closed = _closed_project(author)
     hidden = closed.merge(markdown("Closed notes", "# Closed\n"))[0]
     files = author.publish("# Guide\n\n1.1 Quote the shortest words.\n")
     made = _made(api_world, 7, files.step, files.content_version, hidden)
@@ -212,3 +224,23 @@ def test_a_file_of_a_project_the_reader_may_not_read_is_left_out_for_them(
     assert mine == [files.skill, files.guide]
     assert leads == [files.skill, files.guide, hidden], "who may read the project sees it"
     assert client.get(f"/api/content/items/{hidden}", headers=ada).status_code == 403
+
+
+def test_a_guide_the_reader_may_read_shows_though_the_skill_that_bundles_it_does_not(
+    api_world: ApiWorld,
+) -> None:
+    """A step and its skill of a library the project no longer pins: the skill bundles the
+    project's own guide, by its role."""
+    client, author = api_world.client, _author(api_world)
+    ada, ada_id = _reader_without_runs(api_world)
+    let_sole_curators_merge(client, author.headers, author.project_id, "governance")
+    guide = author.merge(markdown("Our guide", "# Guide\n\n1.1 Quote the shortest words.\n"))[0]
+    role = "fictional_guide"
+    author.merge(binding({role: guide.split("@", maxsplit=1)[0]}))
+    library = _closed_project(author)
+    skill = library.merge(skill_bundling(guide={"role": role}))[0]
+    made = _made(api_world, 7, library.steps(skill)[1], author.latest())
+    documents = _open(author, ada_id, {"sources": [_record(api_world, made)]})
+
+    assert client.get(f"/api/content/items/{skill}", headers=ada).status_code == 403
+    assert at(ok(client.get(f"{documents}/1", headers=ada)), "instructions") == [guide]
