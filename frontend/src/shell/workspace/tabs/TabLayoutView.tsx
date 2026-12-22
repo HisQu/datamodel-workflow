@@ -2,7 +2,7 @@ import { XMarkIcon } from "@heroicons/react/20/solid";
 import { ChevronDoubleRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceController } from "../workspaceController";
 import type { TabRoutes } from "../workspaceTypes";
@@ -10,7 +10,7 @@ import { newTabAddress } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
-import { tabPlace } from "./tabLayout";
+import { tabPlace, tabsOf } from "./tabLayout";
 import { layoutString, routeIcon, tabLabel } from "./tabLabels";
 import TabHost from "./TabHost";
 import { keepTabsWhole } from "./wholeTabs";
@@ -53,6 +53,16 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     const inProject = withProject ? projectName(tabProjects[tabId] ?? null) : null;
     return inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
   };
+  // The library draws its overflow menu once, in a React root of its own, so a menu open while a tab's name changes
+  // (its project refused) would keep the old name: it closes, by the key that closes it, and opened again names anew.
+  const layoutRoot = useRef<HTMLElement | null>(null);
+  const names = tabsOf(controller.model)
+    .map((tab) => tabLabel(tab, believed, t))
+    .join("\n");
+  useEffect(() => {
+    const menu = layoutRoot.current?.querySelector('[role="menu"][data-layout-path="/popup-menu"]');
+    menu?.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  }, [names]);
   const factory = useCallback(
     (node: TabNode) => {
       const place = tabPlace(node);
@@ -107,6 +117,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         ref={(layout) => {
           const root = layout?.getRootDiv();
           if (root == null) return;
+          layoutRoot.current = root;
           const focusTab = (event: FocusEvent) => {
             // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).
             if (

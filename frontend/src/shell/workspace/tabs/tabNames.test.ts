@@ -69,40 +69,63 @@ afterEach(async () => {
   windowProjects = null;
   localStorage.clear();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+/** The window on two tabs of project B, each titled with its name, the projects listed; returns the tabs' ids. */
+async function openWindow(language: string) {
+  await i18n.changeLanguage(language);
+  vi.mocked(listProjects).mockResolvedValueOnce([project("project-a"), project("project-b")]);
+  const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/p/project-b/documents"] });
+  const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "fictional-tab-names");
+  detach = controller.attach();
+  const first = controller.getSnapshot().activeTab;
+  controller.open(first, "/p/project-b/workflows", "newTab");
+  const [documents = "", workflows = ""] = controller.listTabs().map(({ id }) => id);
+  controller.setTitle(documents, `Documents of ${REFUSED_NAME}`);
+  controller.setTitle(workflows, `Process schemas of ${REFUSED_NAME}`);
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () => {
+    root?.render(
+      createElement(ProjectProvider, {
+        workedIn: null,
+        children: [
+          createElement(WindowProbe, { key: "probe" }),
+          createElement(TabSwitcher, { key: "switcher", controller }),
+          createElement(TabLayoutView, { key: "strip", controller, tabRoutes: { inProject: [], outside: [] } }),
+        ],
+      }),
+    );
+    await Promise.resolve();
+  });
+  await settle();
+  return { documents, workflows };
+}
+
+/** The refusal arrives: the next list lacks project B. */
+async function refuseProjectB() {
+  vi.mocked(listProjects).mockResolvedValueOnce([project("project-a")]);
+  await act(async () => {
+    windowProjects?.reloadProjects();
+    await Promise.resolve();
+  });
+  await settle();
+}
+
+const tabOf = (id: string) => document.querySelector(`[data-tab-id="${id}"]`);
+const click = (element: HTMLElement | null) =>
+  act(async () => {
+    element?.click();
+    await Promise.resolve();
+  });
 
 // Spec: the orchestrator's decision 5 of 19 Nov ("its name does not show in a chip, a hover card, a title or the
 // chooser"), GS-8, and R3-2 of the join-project reviews: a hint shown before the refusal kept the name it was given.
 it.each(["en", "de"])(
   "names a refused project in no tab, hint or switcher row, also one shown before (%s)",
   async (language) => {
-    await i18n.changeLanguage(language);
-    vi.mocked(listProjects).mockResolvedValueOnce([project("project-a"), project("project-b")]);
-    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/p/project-b/documents"] });
-    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "fictional-tab-names");
-    detach = controller.attach();
-    const first = controller.getSnapshot().activeTab;
-    controller.open(first, "/p/project-b/workflows", "newTab");
-    const [documents, workflows] = controller.listTabs().map(({ id }) => id);
-    controller.setTitle(first, `Documents of ${REFUSED_NAME}`);
-    if (workflows !== undefined) controller.setTitle(workflows, `Process schemas of ${REFUSED_NAME}`);
-    root = createRoot(document.body.appendChild(document.createElement("div")));
-    await act(async () => {
-      root?.render(
-        createElement(ProjectProvider, {
-          workedIn: null,
-          children: [
-            createElement(WindowProbe, { key: "probe" }),
-            createElement(TabSwitcher, { key: "switcher", controller }),
-            createElement(TabLayoutView, { key: "strip", controller, tabRoutes: { inProject: [], outside: [] } }),
-          ],
-        }),
-      );
-      await Promise.resolve();
-    });
-    await settle();
-    const tabOf = (id: string | undefined) => document.querySelector(`[data-tab-id="${id ?? ""}"]`);
+    const { documents, workflows } = await openWindow(language);
     // One tab hovered, the other focused from the keyboard: the hover shows, the focus waits behind it.
     await pointer("mouseover", tabOf(workflows));
     await act(async () => {
@@ -113,23 +136,42 @@ it.each(["en", "de"])(
       `Process schemas of ${REFUSED_NAME} · ${i18n.t("shell.tabs.inProject", { project: REFUSED_NAME })}`,
     );
 
-    // The refusal arrives: the next list lacks the project.
-    vi.mocked(listProjects).mockResolvedValueOnce([project("project-a")]);
-    await act(async () => {
-      windowProjects?.reloadProjects();
-      await Promise.resolve();
-    });
-    await settle();
+    await refuseProjectB();
     expect(hint()).toBe(i18n.t("sections.workflows"));
     await pointer("pointerout", tabOf(workflows));
     expect(hint()).toBe(i18n.t("sections.sources"));
     const tabNames = [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.getAttribute("aria-label"));
     expect(tabNames).toEqual([i18n.t("sections.sources"), i18n.t("sections.workflows")]);
-    await act(async () => {
-      document.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.click();
-      await Promise.resolve();
-    });
+    await click(document.querySelector<HTMLElement>('[aria-haspopup="menu"]'));
     expect(document.querySelector('[role="menu"]')?.textContent).toContain(i18n.t("sections.workflows"));
     expect(document.body.textContent).not.toContain(REFUSED_NAME);
   },
 );
+
+// Spec: as above, and round 1 of slice 2: the strip's overflow menu, drawn once by the library, kept a name it showed
+// while open; a menu open during the refusal names nothing, and opened again it names the tab's kind of page.
+it("names a refused project in no row of the overflow menu, also one open when the refusal arrives", async () => {
+  // The strip 150 px wide, each tab 100 px: the second tab is hidden behind the overflow button.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const index = this.classList.contains("flexlayout__tab_button")
+      ? [...(this.parentElement?.children ?? [])].indexOf(this)
+      : -1;
+    const left = index < 0 ? 0 : index * 100;
+    return DOMRect.fromRect({ x: left, y: 0, width: index < 0 ? 150 : 100, height: 30 });
+  });
+  await openWindow("en");
+  const overflow = () => document.querySelector<HTMLElement>('[data-layout-path$="/button/overflow"]');
+  const menuRows = () =>
+    [...document.querySelectorAll('[data-layout-path="/popup-menu"] [role="menuitem"]')].map(
+      (row) => `${row.getAttribute("aria-label") ?? ""} ${row.textContent}`,
+    );
+  await click(overflow());
+  expect(menuRows().join(" ")).toContain(`Process schemas of ${REFUSED_NAME}`);
+
+  await refuseProjectB();
+  expect(menuRows().join(" ")).not.toContain(REFUSED_NAME);
+  await click(overflow());
+  const kinds = ["sections.sources", "sections.workflows"].map((key) => `${i18n.t(key)} ${i18n.t(key)}`);
+  expect(menuRows().length).toBeGreaterThan(0);
+  expect(menuRows().every((row) => kinds.includes(row))).toBe(true);
+});
