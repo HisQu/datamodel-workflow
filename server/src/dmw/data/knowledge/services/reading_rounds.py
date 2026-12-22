@@ -41,6 +41,7 @@ from dmw.data.knowledge.domain.reading_rounds import (
     reads_no_longer,
     round_not_found,
     seen_by,
+    told_everyone,
     told_items,
 )
 from dmw.data.knowledge.domain.reading_units import (
@@ -134,6 +135,7 @@ class ReadingRounds:
         manages it, and deletable while nobody judged."""
         reading_round, seen = await self._seen(round_id, person, by_right=by_right)
         lead = leads_it(reading_round, person)
+        everyone = told_everyone(reading_round, person, by_right=by_right)
         documents = told_items(reading_round, person, by_right=by_right)
         opened = {n: item for n, item in documents.items() if opens(reading_round, person, item)}
         # How far the others got is a lead's to follow; verdicts are read on their document.
@@ -168,8 +170,8 @@ class ReadingRounds:
             state=reading_round.state,
             opened_at=reading_round.opened_at,
             closed_at=reading_round.closed_at,
-            leads=reading_round.leads if lead or by_right else (),
-            annotators=reading_round.annotators if lead or by_right else (person,),
+            leads=reading_round.leads if everyone else (),
+            annotators=reading_round.annotators if everyone else (person,),
             documents=documents,
             visibility=seen,
             opened=frozenset(opened),

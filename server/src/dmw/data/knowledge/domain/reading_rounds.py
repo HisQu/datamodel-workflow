@@ -326,11 +326,16 @@ def opens(reading_round: ReadingRound, person: str, item: RoundItem) -> bool:
     return leads_it(reading_round, person) or person in item.readers
 
 
+def told_everyone(reading_round: ReadingRound, person: str, *, by_right: bool) -> bool:
+    """Whether `person` is told of all the round's documents and people: its named leads and who
+    manages it (`by_right`); a reader is told of themselves alone (PRV-185)."""
+    return by_right or leads_it(reading_round, person)
+
+
 def told_items(reading_round: ReadingRound, person: str, *, by_right: bool) -> dict[int, RoundItem]:
-    """The documents `person` is told of, by their numbers in the round: those they open, or, who
-    manages the round (`by_right`), all. Its people are for its leads and who manages it; a
-    reader is told of themselves alone (PRV-185)."""
-    everyone = by_right or leads_it(reading_round, person)
+    """The documents `person` is told of, by their numbers in the round, each with the readers
+    they are told of (`told_everyone`)."""
+    everyone = told_everyone(reading_round, person, by_right=by_right)
     return {
         number: item if everyone else item.model_copy(update={"readers": (person,)})
         for number, item in enumerate(reading_round.items, start=1)

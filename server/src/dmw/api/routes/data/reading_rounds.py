@@ -225,9 +225,8 @@ async def close_round(round_id: str, caller: Caller, content: ContentReader) -> 
     responses=DATA_WRITE_RESPONSES,
 )
 async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller) -> None:
-    view = await round_view(round_id, caller, Action.READ_PROJECT)
+    view = await _managed_round(round_id, caller)
     project = ProjectId.parse(view.project_id)
-    await caller.accounts.access.require(caller.principal, *_opening(project))
     # Only who is added is checked: a lead or reader already there stays without it. Any member
     # who may take part may lead (19 Dec: "no restrictions"); people and delete stay the right's.
     added = {r for readers in body.readers for r in readers} - set(view.annotators)
@@ -247,10 +246,9 @@ async def put_round_people(round_id: str, body: RoundPeopleBody, caller: Caller)
     responses=DATA_WRITE_RESPONSES,
 )
 async def add_round_documents(round_id: str, body: AddDocumentsBody, caller: Caller) -> None:
-    view = await round_view(round_id, caller, Action.READ_PROJECT)
-    project = ProjectId.parse(view.project_id)
-    await caller.accounts.access.require(caller.principal, *_opening(project))
+    view = await _managed_round(round_id, caller)
     named = _named(body.documents) - set(view.annotators)
+    project = ProjectId.parse(view.project_id)
     await _check_may(caller, project, named, (Action.COMMENT, ProjectResource(project)))
     await caller.knowledge.reading_rounds.add_documents(
         round_id, str(caller.principal.user_id), _requests(body.documents), by_right=True
@@ -265,9 +263,7 @@ async def add_round_documents(round_id: str, body: AddDocumentsBody, caller: Cal
     responses=DATA_WRITE_RESPONSES,
 )
 async def delete_round(round_id: str, caller: Caller) -> None:
-    view = await round_view(round_id, caller, Action.READ_PROJECT)
-    project = ProjectId.parse(view.project_id)
-    await caller.accounts.access.require(caller.principal, *_opening(project))
+    await _managed_round(round_id, caller)
     await caller.knowledge.reading_rounds.delete(
         round_id, str(caller.principal.user_id), by_right=True
     )
@@ -329,6 +325,18 @@ async def round_view(
     view = await rounds.view(round_id, person, classes, by_right=by_right)
     await caller.require(action, project)
     return view
+
+
+async def _managed_round(round_id: str, caller: DataCaller) -> RoundView:
+    """The round whole, as who manages it is told of it; refused to anyone else who knows it."""
+    view = await round_view(round_id, caller, Action.READ_PROJECT)
+    project = ProjectId.parse(view.project_id)
+    await caller.accounts.access.require(caller.principal, *_opening(project))
+    if view.by_right:
+        return view
+    # Given the right since the round was read: what they were told of it before is not all of it.
+    person = str(caller.principal.user_id)
+    return await caller.knowledge.reading_rounds.view(round_id, person, by_right=True)
 
 
 def _requests(documents: list[RoundDocumentBody]) -> tuple[ItemRequest, ...]:
