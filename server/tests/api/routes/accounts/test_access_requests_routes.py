@@ -5,7 +5,11 @@ Fictional people only; a disposable database."""
 
 from __future__ import annotations
 
+import os
+import statistics
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,6 +19,7 @@ from dmw.accounts import SystemGroup
 from dmw.api import application
 from dmw.api.resources import ApplicationResources
 from dmw.kernel.ids import ProjectId
+from dmw.kernel.json_forms import readable_json_text
 from tests.api.account_signup import signed_in_invitee
 from tests.api.project_groups import project_group_id
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -27,13 +32,13 @@ from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
     import httpx2 as httpx
 
 pytestmark = pytest.mark.mongo_integration
 
 REQUESTS = "/api/accounts/access-requests"
+TIMED_READS = 20
 
 
 @pytest.fixture
@@ -367,12 +372,37 @@ def test_an_outsider_asks_to_join_where_the_project_refuses_them_and_opens_it_on
     )
 
 
+def _read_milliseconds(client: TestClient, headers: dict[str, str]) -> float:
+    """The median time of `/waiting` over a few reads, in milliseconds."""
+    took = []
+    for _ in range(TIMED_READS):
+        started = time.perf_counter()
+        assert client.get(f"{REQUESTS}/waiting", headers=headers).status_code == 200
+        took.append((time.perf_counter() - started) * 1000)
+    return round(statistics.median(took), 1)
+
+
 def test_where_requests_wait_is_served_for_whoever_may_grant_them(client: TestClient) -> None:
     """PRV-180: `/waiting` serves the scopes `waiting_scopes` finds, with the project's name and
-    as many requests as `/to-decide` lists there; the asker is told of none."""
+    as many requests as `/to-decide` lists there; the asker is told of none. Every signed-in
+    window reads it every two minutes, deciders or not, so the gate's lane keeps what one read
+    takes with none waiting and with one (`$FLEET_OUT`, the orchestrator's measure of 22 Dec)."""
     world = _world(client)
     project = world.project_id
+    none_waits = {
+        "lead": _read_milliseconds(client, world.lea),
+        "reader": _read_milliseconds(client, world.bo),
+    }
     _ask(client, world.olaf, project, "view")
+    one_waits = {
+        "lead": _read_milliseconds(client, world.lea),
+        "reader": _read_milliseconds(client, world.bo),
+    }
+    if out := os.environ.get("FLEET_OUT"):
+        timings = {"none_waits_ms": none_waits, "one_waits_ms": one_waits, "reads": TIMED_READS}
+        (Path(out) / "waiting-read-milliseconds.json").write_text(
+            readable_json_text(timings), encoding="utf-8"
+        )
     listed = client.get("/api/projects", headers=world.lea).json()
     (name,) = (at(item, "name") for item in each(listed) if at(item, "id") == project)
 

@@ -22,6 +22,7 @@
         {"goto": "@projects"},
         {"shot": "de-360-04a-told", "until": "1 Anfrage nach Zugriff", "within": 30000},
         {"click": true, "selector": "header.app-topbar button:has-text('Anfrage nach Zugriff')"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
         {"shot": "de-360-04b-inbox", "until": "1 Anfrage in Fictional chronicle", "within": 30000}
       ],
       "as": "lead",
@@ -38,7 +39,19 @@
         {"shot": "de-04-to-decide", "until": "Bruno Beispiel", "within": 30000},
         {"click": "Zu „Lesende“ hinzufügen", "exact": true},
         {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000},
-        {"gone": true, "until": "1 Anfrage nach Zugriff", "within": 30000}
+        {"gone": true, "until": "1 Anfrage nach Zugriff", "within": 30000},
+        {"goto": "@projects"},
+        {
+          "click": true,
+          "selector": "header.app-topbar button:has-text('Durchläufe')",
+          "wait": 2000
+        },
+        {
+          "gone": true,
+          "shot": "de-04c-nothing-waits",
+          "until": "Anfragen nach Zugriff",
+          "within": 1000
+        }
       ],
       "as": "lead"
     },
@@ -127,6 +140,7 @@
         {"goto": "@projects"},
         {"shot": "en-360-04a-told", "until": "1 request for access", "within": 30000},
         {"click": true, "selector": "header.app-topbar button:has-text('request for access')"},
+        {"click": true, "selector": "button[aria-label='Open sidebar']"},
         {"shot": "en-360-04b-inbox", "until": "1 request in Fictional chronicle", "within": 30000}
       ],
       "as": "lead",
