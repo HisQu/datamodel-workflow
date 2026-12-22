@@ -27,6 +27,8 @@ let server: ChronicleServer;
 let root: Root;
 let host: HTMLDivElement;
 let tabs: number[];
+/** Whether the top bar is in the project: until the person leaves it for a page outside every project. */
+let top = true;
 let nextTab: number;
 
 beforeEach(() => {
@@ -37,6 +39,7 @@ beforeEach(() => {
   host = document.createElement("div");
   root = createRoot(host);
   tabs = [];
+  top = true;
   nextTab = 0;
 });
 afterEach(() => {
@@ -92,7 +95,7 @@ function draw() {
         // The top bar's scope shows its children all the same; each tab says so in place.
         children: [
           createElement(Listed, { key: "listed" }),
-          scope("top", null),
+          ...(top ? [scope("top", null)] : []),
           ...tabs.map((tab) => scope(`tab-${String(tab)}`, () => createElement("p", null, "out of reach"))),
         ],
       }),
@@ -135,12 +138,20 @@ const STEPS = {
     await settle();
   },
   open: async () => {
+    top = true;
     tabs = [...tabs, (nextTab += 1)];
     draw();
     await settle();
   },
   close: async () => {
     tabs = tabs.slice(1);
+    draw();
+    await settle();
+  },
+  // Every tab of the project closed, and the top bar outside it.
+  leave: async () => {
+    top = false;
+    tabs = [];
     draw();
     await settle();
   },
@@ -173,7 +184,7 @@ async function drain(pick: (pending: number[]) => number, trail: string[]) {
   }
   if (server.newestSays() === "open") {
     const names = [...host.querySelectorAll("p")].filter((line) => line.textContent === CHRONICLE.name).length;
-    expect(names, trail.join(" ")).toBe(tabs.length + 1);
+    expect(names, trail.join(" ")).toBe(tabs.length + (top ? 1 : 0));
   }
 }
 
@@ -226,6 +237,7 @@ it("names the project only while the newest answer by sending says it is open, w
       "decisions",
       "open",
       "close",
+      "leave",
     ] as const),
     "arrive",
     "arrive",
@@ -305,4 +317,39 @@ it("reads the list once more for a project a newer read opened, and shows the li
   await drain(oldest, []);
   expect(server.sent.filter((read) => read.kind === "list").length).toBe(lists);
   expect(host.querySelector("ul")?.textContent).toContain(`${CHRONICLE.name} (basis)`);
+});
+
+// R1-2 of this package's review: View granted, ended before the window heard, then granted again; the new visit
+// gets the list's full row.
+it("shows the list's full row after a second grant and a new visit", async () => {
+  // The window hears the grant; View ends before the list read it asked for; the person leaves the project, and
+  // that list lacks it; then View is granted again and the person comes back.
+  await run(["open", "first", "first", "grant", "open", "end", "last", "leave", "first", "grant", "open"], oldest);
+  expect(host.querySelector("ul")?.textContent).toContain(`${CHRONICLE.name} (basis)`);
+});
+
+// R2-1 of this package's review: lists that hold only one of two open projects, the other each time, while both
+// reads succeed. The window reads the list again at most once per visit, so it rests without the person.
+it("rests when every list lacks another project that its read opens", async () => {
+  const other = { ...CHRONICLE, projectId: "0193f1a2-7c00-7000-8000-0000000000bb", name: "Fictional register" };
+  let lists = 0;
+  vi.mocked(listProjects).mockImplementation(() => {
+    lists += 1;
+    return Promise.resolve([lists % 2 === 0 ? other : CHRONICLE]);
+  });
+  vi.mocked(readProject).mockImplementation((projectId) =>
+    Promise.resolve({ project: projectId === other.projectId ? other : CHRONICLE, decisions: new Map() }),
+  );
+  const scope = (projectId: string) =>
+    createElement(ProjectScopeProvider, { key: projectId, projectId, outOfReach: null, children: createElement(Page) });
+  act(() => {
+    root.render(
+      createElement(ProjectProvider, {
+        workedIn: null,
+        children: [scope(CHRONICLE.projectId), scope(other.projectId)],
+      }),
+    );
+  });
+  for (let turn = 0; turn < 20; turn += 1) await settle();
+  expect(lists).toBeLessThanOrEqual(2);
 });

@@ -33,7 +33,8 @@ type Refusal = Decision<AccessRefusal>;
  */
 export default function ProjectScopeProvider({ projectId, outOfReach, children }: ProjectScopeProviderProps) {
   const list = useProjectList();
-  const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged, readOverview } = list;
+  const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged, readOverview, projectVisited } =
+    list;
   const revision = projectId === null ? 0 : decisionsRevision(projectId);
   const seenRevision = useRef(revision);
   // One read for every scope of the project in the window (the top bar's and its tabs').
@@ -43,6 +44,9 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
     [projectId, readOverview],
   );
   const { state, refresh } = useLoad(loadProject);
+  useEffect(() => {
+    if (projectId !== null) projectVisited();
+  }, [projectId, projectVisited]);
   // The window's verdict, never this scope's own answer: another read may have said something newer.
   const known = projectId === null ? null : list.believed(projectId);
   const reach = projectReach(known, projectId, mayChoose);

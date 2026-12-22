@@ -42,8 +42,8 @@ const OVERVIEWS = 16;
  *   so they read again too; meanwhile a scope's own refusal shows as loading while the belief says open.
  * - The belief turned to refused by an overview's refusal: nothing is read again; its scopes hold that refusal, and
  *   the belief carries it to the others.
- * - An overview opened a project the newest list lacks: the list is read again, once per project until a list holds
- *   it or its read is refused.
+ * - An overview opened a project the newest list lacks: the list is read again, at most once per visit (a scope
+ *   opening a project); the window's own reads never earn another list.
  * None of them loops: each read again is sent after the answer that caused it, so its answer is newer and agrees
  * with the belief it makes; it can come too late again only if a read sent after it answered first, and those come
  * from the person (a list, a tab opened, a language). A server whose list and overview disagree (the DMW core for
@@ -128,20 +128,16 @@ export default function ProjectProvider({
     [overviews, learn],
   );
 
-  // A project a newer overview opened that the newest list lacks: the list is read again once for it, so its row
-  // gets what only the list serves (its basis, F63) and the list's order. Once per project until a list holds it or
-  // its read is refused: a server whose list lacks a project its read opens costs one list read, then is quiet.
-  const askedListFor = useRef(new Set<string>());
+  // A project a newer overview opened that the newest list lacks: the list is read again, so its row gets what only
+  // the list serves (its basis, F63) and the list's order. At most once per visit, a scope opening a project: the
+  // window's own reads never earn another, so lists that keep disagreeing with the reads cannot keep each other going.
+  const listMayFollow = useRef(false);
+  const projectVisited = useCallback(() => {
+    listMayFollow.current = true;
+  }, []);
   useEffect(() => {
-    const asked = askedListFor.current;
-    for (const projectId of asked) {
-      const now = believed(belief, projectId);
-      if (belief.list?.byId.has(projectId) === true || (now?.kind === "refused" && now.error !== null))
-        asked.delete(projectId);
-    }
-    const unasked = openedSinceList(belief).filter(({ projectId }) => !asked.has(projectId));
-    if (unasked.length === 0) return;
-    for (const { projectId } of unasked) asked.add(projectId);
+    if (!listMayFollow.current || openedSinceList(belief).length === 0) return;
+    listMayFollow.current = false;
     refreshList();
   }, [belief, refreshList]);
 
@@ -178,12 +174,22 @@ export default function ProjectProvider({
       projects,
       believed: believedNow,
       readOverview,
+      projectVisited,
       mayChoose,
       reloadProjects,
       decisionsRevision,
       decisionsChanged,
     }),
-    [projects, believedNow, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged],
+    [
+      projects,
+      believedNow,
+      readOverview,
+      projectVisited,
+      mayChoose,
+      reloadProjects,
+      decisionsRevision,
+      decisionsChanged,
+    ],
   );
   return <ProjectListContext.Provider value={value}>{children}</ProjectListContext.Provider>;
 }
