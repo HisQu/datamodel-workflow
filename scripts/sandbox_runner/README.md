@@ -295,6 +295,7 @@ package's scratch, not here.
 | `import-view-update.json` | An upstream release that removes a class the document view names | `import_view_update_world` |
 | `import-widening.json` | Upstream imports that widen a class an accepted result uses | `import_widening_world` |
 | `missing-imports.json` | An imported ontology the project does not hold: the warning's way to add it as a module, a project that follows no repository, and the page after the merge | `missing_imports_world` |
+| `error-ways-out.json` | A page that throws on every render (a part that cannot load, staged): the ways out of a work tab and of a window page, Sign out from both; a mistyped pairing code without a report offer; a refused import option by keyboard and by tap (P18) | `import_self_service_world` |
 | `version-overview.json`, `upstream-check-now.json` | The version overview of a pinned, released module; checking upstream now | `version_overview_world` |
 | `upstream-files.json` | One import proposes the guide and worked example beside a module | `upstream_files_world` |
 | `upstream-follow.json` | The background proposal when a pinned module's upstream moved on | `upstream_follow_world` |

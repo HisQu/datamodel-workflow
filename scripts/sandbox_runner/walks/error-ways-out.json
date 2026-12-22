@@ -1,0 +1,249 @@
+{
+  "seed": "staged-over-api:tests.e2e.import_self_service_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "respond": "/EditGraph[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {
+          "respond": "/HelpCenterPage[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {"goto": "@new-workflow", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-1-tab-error",
+          "until": "Something went wrong in the app",
+          "within": 60000
+        },
+        {"click": "Try again", "exact": true, "role": "button", "wait": 4000},
+        {
+          "shot": "en-1280-2-tab-error-again",
+          "until": "Something went wrong in the app",
+          "within": 60000
+        },
+        {"click": "Go to New tab", "exact": true, "role": "button", "wait": 2000},
+        {
+          "gone": true,
+          "shot": "en-1280-3-new-tab",
+          "until": "Something went wrong in the app",
+          "within": 20000
+        },
+        {"goto": "/help", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-4-window-error",
+          "until": "Something went wrong in the app",
+          "within": 60000
+        },
+        {"click": "Go to Documents", "exact": true, "role": "button", "wait": 3000},
+        {
+          "gone": true,
+          "shot": "en-1280-5-working-app",
+          "until": "Something went wrong in the app",
+          "within": 20000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {
+          "respond": "/EditGraph[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {
+          "respond": "/HelpCenterPage[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {"goto": "@new-workflow", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-360-1-tab-error",
+          "until": "Something went wrong in the app",
+          "within": 60000
+        },
+        {"click": "Go to New tab", "exact": true, "role": "button", "wait": 2000},
+        {
+          "gone": true,
+          "shot": "en-360-3-new-tab",
+          "until": "Something went wrong in the app",
+          "within": 20000
+        },
+        {"goto": "/help", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-360-4-window-error",
+          "until": "Something went wrong in the app",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "respond": "/EditGraph[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {
+          "respond": "/HelpCenterPage[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {"goto": "@new-workflow", "wait": 3000},
+        {
+          "full": true,
+          "shot": "de-1280-1-tab-error",
+          "until": "In der App ist etwas schiefgegangen",
+          "within": 60000
+        },
+        {"click": "Zu „Neuer Tab“", "exact": true, "role": "button", "wait": 2000},
+        {
+          "gone": true,
+          "shot": "de-1280-3-new-tab",
+          "until": "In der App ist etwas schiefgegangen",
+          "within": 20000
+        },
+        {"goto": "/help", "wait": 3000},
+        {
+          "full": true,
+          "shot": "de-1280-4-window-error",
+          "until": "In der App ist etwas schiefgegangen",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {
+          "respond": "/EditGraph[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {
+          "respond": "/HelpCenterPage[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {"goto": "@new-workflow", "wait": 3000},
+        {
+          "full": true,
+          "shot": "de-360-1-tab-error",
+          "until": "In der App ist etwas schiefgegangen",
+          "within": 60000
+        },
+        {"click": "Zu „Neuer Tab“", "exact": true, "role": "button", "wait": 2000},
+        {
+          "gone": true,
+          "shot": "de-360-3-new-tab",
+          "until": "In der App ist etwas schiefgegangen",
+          "within": 20000
+        },
+        {"goto": "/help", "wait": 3000},
+        {
+          "full": true,
+          "shot": "de-360-4-window-error",
+          "until": "In der App ist etwas schiefgegangen",
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "respond": "/HelpCenterPage[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {"goto": "/help", "wait": 3000},
+        {"until": "Something went wrong in the app", "within": 60000},
+        {"click": "Sign out", "exact": true, "role": "button", "wait": 3000},
+        {"shot": "en-1280-6-signed-out-from-window", "until": "Sign in", "within": 20000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {
+          "respond": "/EditGraph[.-]/",
+          "status": 500,
+          "with": "error-ways-out/part-not-loaded.json"
+        },
+        {"goto": "@new-workflow", "wait": 3000},
+        {"until": "Something went wrong in the app", "within": 60000},
+        {
+          "click": "/^Account menu of/",
+          "role": "button",
+          "shot": "en-360-6-account-menu-beside-tab-error",
+          "wait": 1000
+        },
+        {"click": "Sign out", "exact": true, "role": "menuitem", "wait": 3000},
+        {"shot": "en-360-7-signed-out-from-tab", "until": "Sign in", "within": 20000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "/connectors/pair", "wait": 3000},
+        {"fill": "BCDF-GHJK", "label": "Code from the DMW Connector"},
+        {"click": "Show the request", "exact": true, "role": "button", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-8-mistyped-code",
+          "until": "No pairing has this code",
+          "within": 30000
+        },
+        {"goto": "@import", "wait": 3000},
+        {"until": "Cloud", "within": 60000},
+        {"click": "Local", "exact": true, "role": "button", "wait": 500},
+        {"press": "Tab", "shot": "en-1280-9-refused-option-focused", "wait": 1000},
+        {"press": "Enter", "shot": "en-1280-10-refused-option-opened", "wait": 1500}
+      ],
+      "as": "contributor",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "/connectors/pair", "wait": 3000},
+        {"fill": "BCDF-GHJK", "label": "Code from the DMW Connector"},
+        {"click": "Show the request", "exact": true, "role": "button", "wait": 3000},
+        {"shot": "en-360-8-mistyped-code", "until": "No pairing has this code", "within": 30000},
+        {"goto": "@import", "wait": 3000},
+        {"shot": "en-360-9-refused-option", "until": "Cloud", "within": 60000},
+        {
+          "click": "Cloud",
+          "exact": true,
+          "role": "button",
+          "shot": "en-360-10-refused-option-tapped",
+          "wait": 1500
+        }
+      ],
+      "as": "contributor",
+      "locale": "en-GB",
+      "width": 360
+    }
+  ]
+}
