@@ -1,12 +1,14 @@
 import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router";
-import { acceptInvitation, type AcceptedInvitation } from "../../api/accountsApi";
+import { useLocation, useNavigate } from "react-router";
+import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
 import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { isProblemWithCode } from "../../errors/uiError";
+import { isProblemWithCode, reportUiError, toUiError, type UiError } from "../../errors/uiError";
 import { HeldPermissions, systemGroupName } from "../access";
+import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
+import { appPaths } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -28,8 +30,11 @@ function tokenFromFragment(hash: string): string {
 /**
  * `/invitation`: accept an invitation. With the link's token it first says who invited the
  * person and what they get (F133); a token typed in is checked on accepting. Accepting creates
- * the account and puts it into the invitation's groups at once, with no approval (GS-7); the page
- * then says what the account still waits for, as the server says. The inviter passes the link on.
+ * the account and puts it into the invitation's groups at once, with no approval (GS-7). An
+ * account that waits for nothing is signed in at once (#335); otherwise the page says what it
+ * still waits for, as the server says. The inviter passes the link on. The page keeps no session
+ * rule of its own: the session owner decides whether that sign-in may start, whatever the tab's
+ * state, and a refusal shows beside "ready" like any failed sign-in (#339).
  */
 export default function InvitationAcceptancePage() {
   const location = useLocation();
@@ -45,7 +50,7 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
     [linkToken],
   );
   const { state: link, reload } = useLoad(loadLink);
-  const [accepted, setAccepted] = useState<AcceptedInvitation | null>(null);
+  const [accepted, setAccepted] = useState<Accepted | null>(null);
 
   return (
     <AuthCardPage title={t("invitation.title")}>
@@ -107,13 +112,21 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
   );
 }
 
-function AcceptedMessage({ accepted: { email, waitsFor } }: { accepted: AcceptedInvitation }) {
+/** An accepted invitation the page stays on: its account waits, or signing it in failed. */
+interface Accepted {
+  readonly email: string;
+  readonly waitsFor: AccountWait | null;
+  readonly signInError: UiError | null;
+}
+
+function AcceptedMessage({ accepted: { email, waitsFor, signInError } }: { accepted: Accepted }) {
   const { t } = useTranslation();
   return (
     <div className="mb-4 space-y-3">
       <StatusMessage tone="success">
         {waitsFor === null ? t("invitation.ready") : t(`waitingApproval.waitsFor.${waitsFor}`)}
       </StatusMessage>
+      {signInError === null ? null : <ErrorNotice error={signInError} />}
       {waitsFor === "confirm_email" || waitsFor === "confirm_email_then_approval" ? (
         <EmailLinkRequest purpose="verification" email={email} />
       ) : null}
@@ -121,14 +134,10 @@ function AcceptedMessage({ accepted: { email, waitsFor } }: { accepted: Accepted
   );
 }
 
-function AcceptanceForm({
-  linkToken,
-  onAccepted,
-}: {
-  linkToken: string;
-  onAccepted: (accepted: AcceptedInvitation) => void;
-}) {
+function AcceptanceForm({ linkToken, onAccepted }: { linkToken: string; onAccepted: (accepted: Accepted) => void }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { signIn } = useSession();
   const { state, submit } = useSubmission();
   const [typedToken, setTypedToken] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -143,15 +152,34 @@ function AcceptanceForm({
       return;
     }
     setMismatch(false);
-    submit(async () => {
-      const accepted = await acceptInvitation({
+    submit(async (unmounted) => {
+      const left = (): boolean => unmounted.aborted;
+      const { email, waitsFor } = await acceptInvitation({
         acceptanceToken: (linkToken === "" ? typedToken : linkToken).trim(),
         displayName,
         password,
       });
       setPassword("");
       setConfirmation("");
-      onAccepted(accepted);
+      // A person who left the form (back to sign-in, another invitation's link) is not signed in or sent on.
+      if (left()) return;
+      if (waitsFor === null) {
+        // The password typed here goes to this one sign-in and nowhere else; where a fresh
+        // session goes next is the sign-in page's decision (the first sign-in's guide, OB-5).
+        try {
+          await signIn({ email, password });
+        } catch (caught) {
+          // Reported here, as useSubmission reports what it catches: the page may be gone by now.
+          const signInError = toUiError(caught);
+          reportUiError(signInError);
+          onAccepted({ email, waitsFor, signInError });
+          return;
+        }
+        if (left()) return;
+        await navigate(appPaths.login(), { replace: true });
+        return;
+      }
+      onAccepted({ email, waitsFor, signInError: null });
     });
   };
 
