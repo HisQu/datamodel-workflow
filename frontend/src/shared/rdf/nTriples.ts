@@ -33,6 +33,12 @@ export function parseNTriple(line: string): RdfTriple | null {
   return { subject, predicate: predicate.iri, object };
 }
 
+/** One term in N-Triples syntax, such as a cell of a query's expected results; `null` if it is none. */
+export function parseNTriplesTerm(text: string): RdfTerm | null {
+  const match = TERM.exec(text.trim());
+  return match === null ? null : termOf(match);
+}
+
 function termOf(match: RegExpExecArray): RdfTerm {
   const [, iri, blankNode, text, language] = match;
   if (iri !== undefined) return { kind: "iri", iri };

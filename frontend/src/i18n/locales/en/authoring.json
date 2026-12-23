@@ -329,6 +329,33 @@
   },
   "loadingOptions": "Reading the project's process items…",
   "markdown": {"empty": "Nothing written yet.", "preview": "Preview", "write": "Write"},
+  "question": {
+    "answers": {
+      "atLeastOne": "At least one result",
+      "exactly_one": "Exactly this result:",
+      "exactly_other": "Exactly these {{count}} results:",
+      "none": "No result"
+    },
+    "askedOf": "Asked of",
+    "exampleAnswer": "Example answer",
+    "expected": "Expected answer",
+    "folded": "Consolidated into it",
+    "graph": {
+      "model": "The data model and its data",
+      "process": "The project's process schemas and steps"
+    },
+    "importedFrom": "Imported from the {{source}}, exported on {{date}}",
+    "inference": {
+      "none": "Only what is written counts",
+      "owl_2_rl": "What follows from the data model counts too"
+    },
+    "origin": "Origin",
+    "query": "Query",
+    "reasoning": "Reasoning",
+    "someTestExample": "A test example",
+    "tags": "Tags",
+    "testExample": "Asked over the test example"
+  },
   "selector": {
     "chooseItem": "Choose an item",
     "eachSegment": "each segment of type",

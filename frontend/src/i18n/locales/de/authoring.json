@@ -333,6 +333,33 @@
   },
   "loadingOptions": "Prozesselemente des Projekts werden gelesen…",
   "markdown": {"empty": "Noch nichts geschrieben.", "preview": "Vorschau", "write": "Schreiben"},
+  "question": {
+    "answers": {
+      "atLeastOne": "Mindestens ein Ergebnis",
+      "exactly_one": "Genau dieses Ergebnis:",
+      "exactly_other": "Genau diese {{count}} Ergebnisse:",
+      "none": "Kein Ergebnis"
+    },
+    "askedOf": "Gestellt an",
+    "exampleAnswer": "Beispielantwort",
+    "expected": "Erwartete Antwort",
+    "folded": "Darin zusammengefasst",
+    "graph": {
+      "model": "Das Datenmodell und seine Daten",
+      "process": "Die Prozessschemata und Schritte des Projekts"
+    },
+    "importedFrom": "Aus dem {{source}} importiert, exportiert am {{date}}",
+    "inference": {
+      "none": "Nur was geschrieben steht, zählt",
+      "owl_2_rl": "Auch was aus dem Datenmodell folgt, zählt"
+    },
+    "origin": "Herkunft",
+    "query": "Abfrage",
+    "reasoning": "Schlussfolgern",
+    "someTestExample": "Ein Testbeispiel",
+    "tags": "Schlagwörter",
+    "testExample": "Gestellt über das Testbeispiel"
+  },
   "selector": {
     "chooseItem": "Element wählen",
     "eachSegment": "jedes Segment vom Typ",
