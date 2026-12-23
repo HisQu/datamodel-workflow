@@ -12429,7 +12429,14 @@
         "type": "object"
       },
       "ItemViewer": {
-        "enum": ["stored_text", "markdown", "tool_script", "artifact_content", "data_model"],
+        "enum": [
+          "stored_text",
+          "markdown",
+          "tool_script",
+          "artifact_content",
+          "data_model",
+          "question"
+        ],
         "title": "ItemViewer",
         "type": "string"
       },

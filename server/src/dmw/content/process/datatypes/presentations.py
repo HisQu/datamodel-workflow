@@ -64,6 +64,8 @@ class ItemViewer(StrEnum):
     """An artifact's content by its media type and schema, with its versions."""
     DATA_MODEL = "data_model"
     """An RDF graph's terms as the Data model page lists them, its Turtle one tab away."""
+    QUESTION = "question"
+    """A competency question as people read it, its stored file on request."""
 
 
 type View = EditView | PickView | InspectView | ItemViewer
@@ -176,6 +178,7 @@ PRESENTATIONS: Final[tuple[Presentation, ...]] = (
                 DMWP.term(name).value: ItemViewer.DATA_MODEL
                 for name in ("OntologyModule", "ShapesGraph")
             },
+            DMWP.term("CompetencyQuestion").value: ItemViewer.QUESTION,
         },
     ),
 )

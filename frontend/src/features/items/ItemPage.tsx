@@ -29,6 +29,7 @@ import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import SourceView from "../../ui/content/source/SourceView";
 import { ItemDataModel } from "../ontology";
 import ArtifactDetails from "./artifact/ArtifactDetails";
+import QuestionContentView from "./question/QuestionContentView";
 import ToolDetails from "./tool/ToolDetails";
 
 /**
@@ -139,6 +140,17 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
       </>
     ),
   data_model: ({ item }) => <ItemDataModel item={item} />,
+  question: ({ item, projectId }) =>
+    item.question == null ? (
+      <CannotShow why="noMarkdown" item={item} />
+    ) : (
+      <>
+        <section className="app-card p-4">
+          <QuestionContentView before={null} after={item.question} projectId={projectId} commit={null} />
+        </section>
+        <Fold of="storedFile" item={item} />
+      </>
+    ),
 };
 
 function StoredText({ item }: ViewerProps) {
