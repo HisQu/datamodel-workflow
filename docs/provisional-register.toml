@@ -274,6 +274,14 @@ decision = "A reader of a reading round is told of themselves alone, not who lea
 source = "The orchestrator's answers of 22 Dec to the round-projection design note (knowledge-data.md, What each is told of a round)"
 exit = "He or the orchestrator accepts it; undo: `told_items` and `RoundView` name the round's people to its readers"
 
+[[open]]
+id = "PRV-187"
+date = 2026-12-23
+owner = "Johannes"
+decision = "Edit on a competency question opens \"Edit an item\" with a form for it, as on the kinds ADR-0031 D2 names; D2's sentence does not name it. The form changes its words, example answer, query, expected answer, test example, reasoning and tags; what it asks, where it came from and what was folded into it stay as stored."
+source = "ADR-0031 D1 and D2; FR-MODEL-3 (questions are created in a Thread or by hand); FR-VERSION-1 (editing one creates a new version); the orchestrator's answer of 23 Dec to the edit-forms design note"
+exit = "The owner's acceptance, or an amendment of D2's sentence; undo: `OFFERS_EDIT` and `EDIT_FORMS` lose the kind"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

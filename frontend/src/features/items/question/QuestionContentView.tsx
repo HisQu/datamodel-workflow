@@ -78,7 +78,8 @@ export default function QuestionContentView({ before, after, projectId, commits 
         (question) => some(question.folded.map((folded) => ({ key: folded.item_id, text: folded.question }))),
         { once: bullets, both: entries },
       )}
-      {part("authoring.question.origin", (question) => question.provenance, {
+      {/* Its source and day; that system's own ID and columns stay in the stored file (P-F). */}
+      {part("authoring.question.origin", (question) => shownOrigin(question.provenance), {
         once: (source) => {
           // The day as the export names it, in no time zone.
           const [year = 0, month = null, day = null] = source.export_date.split("-").map(Number);
@@ -143,6 +144,8 @@ interface Entry {
   readonly text: string;
 }
 
+const shownOrigin = (origin: QuestionContent["provenance"]) =>
+  origin === null ? null : { source_system: origin.source_system, export_date: origin.export_date };
 const some = (entries: readonly Entry[]) => (entries.length === 0 ? null : entries);
 const plain = (text: string) => <p className="whitespace-pre-wrap">{text}</p>;
 const lines = (before: string | null, after: string | null, label: string) => (
@@ -178,7 +181,7 @@ const entries = (before: readonly Entry[] | null, after: readonly Entry[] | null
 };
 
 /** What the query must give for the question's check to pass. */
-function ExpectedAnswer({ expected }: { readonly expected: ExpectedResult }) {
+export function ExpectedAnswer({ expected }: { readonly expected: ExpectedResult }) {
   const { t } = useTranslation();
   if (expected.kind === "boolean") return t(`authoring.step.human.${expected.value ? "yes" : "no"}`);
   if (expected.kind === "at_least_one_solution") return t("authoring.question.answers.atLeastOne");

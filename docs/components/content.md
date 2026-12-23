@@ -414,6 +414,10 @@ Competency questions live in DMW (Q-23). File `dmw-competency-question/1`, canon
   as an example a step learns from (`ExampleEligibility`).
 - Tags are sorted, unique and trimmed. The query is not parsed on save: the check engine
   decides what SPARQL it accepts, and an invalid query is reported by the check.
+- **As built, edited by hand** (23 Dec, PRV-187): Edit on its page opens "Edit an item" with a form
+  for its words, example answer, tags, query, reasoning, test example and expected answer. An exact
+  result it has is shown and can be kept; editing its rows is not built. What it asks, its origin
+  and its folded questions are saved as stored.
 - Importing the CQ Manager's export once (Q-23) produces these items through a curator-reviewed change set.
 
 #### As built: CQ Manager import (FR-MODEL-3, C-7; 2026-10-20)

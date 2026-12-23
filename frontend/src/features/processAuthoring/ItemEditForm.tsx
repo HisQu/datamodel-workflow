@@ -3,6 +3,7 @@ import ArtifactForm from "./artifacts/ArtifactForm";
 import CapabilityOverridesForm from "./capabilities/CapabilityOverridesForm";
 import type { AuthoringOptions } from "./draft/authoringOptions";
 import LabelListForm from "./labelLists/LabelListForm";
+import QuestionForm from "./questions/QuestionForm";
 import SkillForm from "./skills/SkillForm";
 import { skillDraftOf } from "./skills/skillDraft";
 import StepForm from "./steps/StepForm";
@@ -16,8 +17,8 @@ interface ItemEditFormProps {
 
 /**
  * The form for the next version of an item, starting from `item` (AU-5 "Edit"): a step, an
- * artifact, a label list, capability overrides, a tool's file or a skill. One switch for the item's edit page and
- * the "Edit an item" step's view (ADR-0031 D2); `null` for a kind without a form, which is
+ * artifact, a label list, capability overrides, a tool's file, a skill or a competency question. One switch for the
+ * item's edit page and the "Edit an item" step's view (ADR-0031 D2); `null` for a kind without a form, which is
  * edited in its graph (a Workflow) or with the agent.
  */
 export default function ItemEditForm({ item, projectId, options }: ItemEditFormProps) {
@@ -38,6 +39,8 @@ export default function ItemEditForm({ item, projectId, options }: ItemEditFormP
           initial={content.definition}
         />
       );
+    case "competency_question":
+      return <QuestionForm projectId={projectId} options={options} base={{ ...base, content: content.definition }} />;
     case "tool":
       return <ToolForm projectId={projectId} base={base} />;
     case "skill": {

@@ -24,6 +24,7 @@ import {
 import { decodeLabelTexts, type ServedLabelTexts } from "./labelTexts";
 import { decodeRecord, oneOf } from "./selectorDecoders";
 import { itemIdOf } from "../processDefinitions";
+import { decodeQuestionContent, type QuestionContent } from "../questionContent";
 
 /**
  * The reads and checks the authoring forms need from module B (authoring-ui.md AU-3,
@@ -37,8 +38,9 @@ export interface AuthoredItem {
   readonly itemId: string;
   readonly kind: ItemKind;
   readonly name: string;
-  /** `null` for kinds the forms do not read (ontology modules, shapes, questions, examples). */
-  readonly content: ProcessItemContent | null;
+  /** `null` for kinds the forms do not read (ontology modules, shapes, examples, rules). */
+  readonly content:
+    ProcessItemContent | { readonly kind: "competency_question"; readonly definition: QuestionContent } | null;
   /** Artifacts only: the change set, Thread and Workflow that made this version. */
   readonly madeBy: ItemMadeBy | null;
   /** Label lists only: each label's texts by key, in the person's language where the list has one (P-21). */
@@ -105,7 +107,10 @@ export function readAuthoredItem(reference: string, signal?: AbortSignal): Promi
         itemId: itemIdOf(itemReference),
         kind,
         name: readString(item, "name"),
-        content: decodeProcessItemContent(kind, item["definition"]),
+        content:
+          kind === "competency_question"
+            ? { kind, definition: decodeQuestionContent(item["competency_question"]) }
+            : decodeProcessItemContent(kind, item["definition"]),
         madeBy: decodeMadeBy(item["made_by"]),
         labelTexts: decodeLabelTexts(item["label_texts"]),
       };
@@ -185,8 +190,8 @@ async function readProjectItemPages(
   }
 }
 
-/** The process kinds a definition check reads (W-12). */
-export type ProcessContentBody = ApiSchema<"ProcessDefinitionBody">;
+/** The content of an item a definition check reads (W-12): any kind's. */
+export type ItemContentBody = ApiSchema<"ItemContent">;
 
 /** The server's verdict on a draft: what a commit would refuse, and on request what the review's shapes say. */
 export interface DefinitionValidation {
@@ -218,7 +223,7 @@ const INPUT_FILLS = enumMembers<InputFill>({
  */
 export function validateDefinition(
   projectId: string,
-  content: ProcessContentBody,
+  content: ItemContentBody,
   itemId: string | null,
   { checkShapes = false, signal }: { readonly checkShapes?: boolean; readonly signal?: AbortSignal } = {},
 ): Promise<DefinitionValidation> {
