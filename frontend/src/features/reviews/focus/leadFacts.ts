@@ -23,6 +23,8 @@ export interface ReviewLead {
   readonly checks: {
     readonly total: number;
     readonly failed: readonly CheckResult[];
+    /** Questions with nothing to compare yet: neither passed nor failed (content.md D-10). */
+    readonly notChecked: number;
     readonly warnings: number;
   } | null;
   /** What the merge waits for: nothing, another person's approval, a block, or a state that takes no merge. */
@@ -55,6 +57,7 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
         : {
             total: results.length,
             failed: results.filter((result) => FAILED_STATUSES.has(result.status)),
+            notChecked: results.filter((result) => result.status === "not_checked").length,
             warnings: severityCounts(results).bySeverity.warning,
           },
     merge:
