@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.git_host.quarantine import (
@@ -29,6 +30,7 @@ from dmw.content.git_host.quarantine import (
 )
 from dmw.content.git_host.upstream_git import fetch_into
 from dmw.kernel.background_tasks import finish_despite_cancellation
+from dmw.kernel.data_volume import StorageLowError
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -47,12 +49,12 @@ _MORE_ROOM_BYTES: Final = 1024 * 1024
 stands as it did then, or nearly, never starts it again."""
 
 
-def room_lacked(volume: DataVolume, quarantine: Path, *, copies: int) -> int:
-    """What a fetch that ran out of room waits for: what it brought, for each of the `copies` it
-    is held in, and in any case more than there is once the quarantine is gone."""
+def room_lacked(low: StorageLowError, quarantine: Path, *, copies: int) -> int:
+    """What a fetch refused with `low` waits for: what it brought, for each of the `copies` it is
+    held in, and in any case more than there was then with the quarantine gone. The room is the
+    refusal's own: by now another write may have given back what it was promised."""
     brought = quarantine_bytes(quarantine)
-    left = volume.read().room_bytes + brought
-    return max(copies * brought, left + _MORE_ROOM_BYTES)
+    return max(copies * brought, low.room_bytes + brought + _MORE_ROOM_BYTES)
 
 
 class FetchOutOfRoomError(DmwError):
@@ -64,17 +66,15 @@ class FetchOutOfRoomError(DmwError):
 
 
 @contextlib.asynccontextmanager
-async def _quarantine_in(directory: Path, volume: DataVolume) -> AsyncIterator[Path]:
+async def _quarantine_in(directory: Path) -> AsyncIterator[Path]:
     """A quarantine for one fetch, deleted after it, however it ends. Out of room, the fetch
     says what it needs, for the quarantine and for the source."""
     quarantine = await _to_the_end(new_quarantine, directory)
     try:
         yield quarantine
-    except DmwError as error:
-        if error.code is not ErrorCode.STORAGE_LOW:
-            raise
-        needed = await _to_the_end(lambda: room_lacked(volume, quarantine, copies=2))
-        raise FetchOutOfRoomError(error, needed) from error
+    except StorageLowError as low:
+        lacked = partial(room_lacked, low, quarantine, copies=2)
+        raise FetchOutOfRoomError(low, await _to_the_end(lacked)) from low
     finally:
         await _to_the_end(discard_quarantine, quarantine)
 
@@ -110,7 +110,7 @@ async def fetch_upstream(  # noqa: PLR0913 - the fetch's facts, by keyword
         lease = await credentials.lease(
             project_id=project_id, binding=mirror.credential_binding, remote=mirror.remote
         )
-    async with _quarantine_in(directory, volume) as quarantine:
+    async with _quarantine_in(directory) as quarantine:
 
         async def admitted() -> MirrorFetchResult:
             copied = await _to_the_end(quarantine_bytes, quarantine)
@@ -121,7 +121,6 @@ async def fetch_upstream(  # noqa: PLR0913 - the fetch's facts, by keyword
                 volume.release(copied)
 
         await _to_the_end(prepare_quarantine, directory, quarantine)
-        volume.require_room()
         await fetch_into(quarantine, mirror.remote, mirror.branches, lease, limits, volume=volume)
         async with write_lock:
             # The settings first: a remote no longer followed publishes nothing, whatever its

@@ -41,6 +41,19 @@ class DataVolumeReading:
         return self.room_bytes < 0
 
 
+class StorageLowError(DmwError):
+    """`storage_low`: no number in it, as only whoever manages the installation reads the floor
+    and the free space. `room_bytes` is for the server alone: the room there was."""
+
+    def __init__(self, room_bytes: int) -> None:
+        super().__init__(
+            ErrorCode.STORAGE_LOW,
+            "The server is low on disk space and takes nothing new for now. Ask an administrator.",
+            details={"setting": FREE_DISK_FLOOR_SETTING},
+        )
+        self.room_bytes = room_bytes
+
+
 @final
 class DataVolume:
     """One per server, so writes at once see each other's promises: a body being received, a
@@ -73,8 +86,8 @@ class DataVolume:
     def require_room(self, amount: int = 0) -> None:
         """Raise `storage_low` unless `amount` more bytes, besides what is promised, leave the
         floor free; nothing is promised."""
-        if self.read().room_bytes < amount:
-            raise storage_low()
+        if (room := self.read().room_bytes) < amount:
+            raise StorageLowError(room)
 
     def claim(self, amount: int) -> None:
         """Promise `amount` bytes to a write, or raise `storage_low`; `release` ends it."""
@@ -83,15 +96,6 @@ class DataVolume:
 
     def release(self, amount: int) -> None:
         self._promised = max(0, self._promised - amount)
-
-
-def storage_low() -> DmwError:
-    """No number in it: whoever manages the installation reads the floor and the free space."""
-    return DmwError(
-        ErrorCode.STORAGE_LOW,
-        "The server is low on disk space and takes nothing new for now. Ask an administrator.",
-        details={"setting": FREE_DISK_FLOOR_SETTING},
-    )
 
 
 def _existing(directory: Path) -> Path:

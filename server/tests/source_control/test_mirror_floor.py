@@ -1,8 +1,8 @@
 """Spec (accounts.md SU-1; content.md, "Pull mirror"): a mirror fetch keeps the data volume's
 floor. Without room it doesn't begin; at the floor it ends as at its deadline and nothing is
 kept; and it isn't tried again until the room it lacked is free, which isn't counted as a
-failure of the upstream. The disk is a stand-in: its free space is a fixed size less what the
-fetches really wrote. All data is fictional; the upstreams are local."""
+failure of the upstream. The disk is a stand-in: its free space is a fixed size less the blocks
+of what the fetches really wrote. All data is fictional; the upstreams are local."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import shutil
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
+import pygit2
 import pytest
 
 from dmw.content.git_host import upstream_fetch
@@ -35,7 +36,8 @@ FLOOR = 10 * MIB
 
 
 class _Disk:
-    """What `shutil.disk_usage` reports: `size` less the bytes of the hosted repositories."""
+    """What `shutil.disk_usage` reports: `size` less what the hosted repositories take, each
+    file and folder in whole blocks of 4 KiB."""
 
     def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         self._root = tmp_path / "hosted"
@@ -44,7 +46,8 @@ class _Disk:
         monkeypatch.setattr(shutil, "disk_usage", lambda _: SimpleNamespace(free=self._free()))
 
     def _free(self) -> int:
-        return self.size - sum(f.stat().st_size for f in self._root.rglob("*") if f.is_file())
+        entries = (entry.stat().st_size for entry in self._root.rglob("*"))
+        return self.size - sum(4096 * max(1, (size + 4095) // 4096) for size in entries)
 
     def leave_above_the_floor(self, room: int) -> None:
         self.size += FLOOR + room - self._free()
@@ -112,36 +115,33 @@ async def test_a_fetch_without_room_waits_for_it_and_never_fetches_to_delete_aga
 async def test_an_unchanged_disk_never_fetches_the_same_thing_twice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # At the edge: exactly twice what the fetch measures. If it doesn't fit after all, the disk
-    # stands as before once its quarantine is gone, and that must not start it again.
+    # A quarantine starts from the source's branches, each a small file that takes a whole
+    # block: with 400 of them it gives back far more, once deleted, than its files are long.
     disk = _Disk(tmp_path, monkeypatch)
     setup = _Setup(tmp_path, monkeypatch, disk.volume)
-    setup.upstream.commit("main", {"letters/scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
     await setup.prepare()
-    measured: list[int] = []
+    disk.leave_above_the_floor(100 * MIB)
+    assert await setup.fetches_after(0) == 1
+    head = await setup.harness.host.branch_head(setup.source, "main")
+    directory = setup.harness.host.root_directory / f"{setup.source}.git"
+    repository = pygit2.Repository(str(directory))
+    for number in range(400):
+        repository.references.create(f"refs/heads/fictional-{number}", str(head))
+    repository.free()
+    setup.upstream.commit("main", {"letters/scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
 
-    def recorded(quarantine: Path) -> int:
-        measured.append(quarantine_bytes(quarantine))
-        return measured[-1]
-
-    monkeypatch.setattr(upstream_fetch, "quarantine_bytes", recorded)
-    disk.leave_above_the_floor(3 * MIB // 2)
-    await setup.fetches_after(0)
-    await setup.configure(2 * INTERVAL)  # other settings: the job starts afresh
-
-    disk.leave_above_the_floor(2 * measured[0])
-    assert await setup.fetches_after(2 * INTERVAL) == 1
-    fits = setup.jobs.failure(setup.source) is None
-    again = [await setup.fetches_after(2 * INTERVAL) for _ in range(3)]
-
-    assert fits or again == [0, 0, 0]
+    disk.leave_above_the_floor(3 * MIB)
+    assert await setup.fetches_after(INTERVAL) == 1
+    assert setup.jobs.failure(setup.source) is FetchFailure.STORAGE_LOW
+    assert [await setup.fetches_after(INTERVAL) for _ in range(3)] == [0, 0, 0]
 
 
 async def test_a_fetch_that_lost_its_room_to_a_passing_upload_runs_once_that_is_over(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The fetch needs 2 MiB of the 4 MiB there are. An upload is promised 2.5 MiB while it runs
-    # and then gives them back: the fetch must not wait for more than it needs.
+    # and gives them back right after the copy was refused, before the fetch works out what it
+    # lacked: it must not wait for more than it needs.
     disk = _Disk(tmp_path, monkeypatch)
     setup = _Setup(tmp_path, monkeypatch, disk.volume)
     setup.upstream.commit("main", {"letters/scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
@@ -154,12 +154,21 @@ async def test_a_fetch_that_lost_its_room_to_a_passing_upload_runs_once_that_is_
         await counted(*arguments, **named)
         disk.volume.claim(upload)
 
+    measured = 0
+
+    def measured_as_the_upload_ends(quarantine: Path) -> int:
+        nonlocal measured
+        measured += 1
+        if measured == 2:  # first for the copy, then for what was lacked
+            disk.volume.release(upload)
+        return quarantine_bytes(quarantine)
+
     with monkeypatch.context() as meanwhile:
         meanwhile.setattr(upstream_fetch, "fetch_into", beside_an_upload)
+        meanwhile.setattr(upstream_fetch, "quarantine_bytes", measured_as_the_upload_ends)
         assert await setup.fetches_after(0) == 1
     assert setup.jobs.failure(setup.source) is FetchFailure.STORAGE_LOW
 
-    disk.volume.release(upload)
     assert await setup.fetches_after(INTERVAL) == 1
     assert setup.jobs.failure(setup.source) is None
 

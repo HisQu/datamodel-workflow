@@ -14,7 +14,7 @@ import pytest
 
 from dmw.api.upstream_follows import follow_upstream_modules, run_upstream_follows_in_background
 from dmw.content.term_alignment.upstream_imports import RequestedVersion
-from dmw.kernel.data_volume import storage_low
+from dmw.kernel.data_volume import StorageLowError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -114,7 +114,7 @@ async def test_repositories_without_room_are_told_in_one_line_for_the_whole_chec
     # Spec: accounts.md SU-1: while the disk stays low each check says so once, not once for
     # each repository, and a repository that fails for another reason still has its own line.
     async def no_room(_version: RequestedVersion, _stop: asyncio.Event | None) -> object:
-        raise storage_low()
+        raise StorageLowError(-1)
 
     async def gone(_version: RequestedVersion, _stop: asyncio.Event | None) -> object:
         raise DmwError(
@@ -129,13 +129,15 @@ async def test_repositories_without_room_are_told_in_one_line_for_the_whole_chec
     )
 
     with caplog.at_level(logging.INFO, logger="dmw.api.upstream_follows"):
-        assert await follow_upstream_modules(accounts, content) == ()
+        for _ in range(2):
+            assert await follow_upstream_modules(accounts, content) == ()
 
+    assert {record.levelno for record in caplog.records} == {logging.WARNING}
     lines = [vars(record)["dmw_fields"] for record in caplog.records]
     assert [(line["error_code"], line.get("repositories")) for line in lines] == [
         ("dependency_unavailable", None),
         ("storage_low", 3),
-    ]
+    ] * 2
 
 
 async def test_a_stopping_server_cancels_a_running_check() -> None:

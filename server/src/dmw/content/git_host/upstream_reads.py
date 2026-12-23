@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import check_mirror_settings
@@ -31,6 +32,7 @@ from dmw.content.git_host.quarantine import (
 from dmw.content.git_host.upstream_fetch import room_lacked
 from dmw.content.git_host.upstream_git import ONE_REF_READ, fetch_one_into
 from dmw.kernel.background_tasks import finish_despite_cancellation
+from dmw.kernel.data_volume import StorageLowError
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -123,11 +125,9 @@ class UpstreamReads:
                 await _fetched(
                     quarantine, remote, ref, lease, self._limits, volume=self._volume, stop=stop
                 )
-            except DmwError as error:
-                if error.code is ErrorCode.STORAGE_LOW:
-                    self._lacked[remote, ref] = await _in_worker(
-                        lambda: room_lacked(self._volume, quarantine, copies=1)
-                    )
+            except StorageLowError as low:
+                lacked = partial(room_lacked, low, quarantine, copies=1)
+                self._lacked[remote, ref] = await _in_worker(lacked)
                 raise
             self._lacked.pop((remote, ref), None)
 

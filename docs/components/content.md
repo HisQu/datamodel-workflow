@@ -1373,7 +1373,8 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   another host is offered nothing.
   A fetch keeps the data volume's floor (`DataVolume`; accounts.md SU-1, PRV-186). It does
   not begin without room. While it runs, the free space is read each second, and at the
-  floor its deadline comes at once. Before it is admitted, the bytes the source will copy
+  floor its deadline comes at once; when `git` is done, the space is read once more, since a
+  short fetch ends between two readings. Before it is admitted, the bytes the source will copy
   are promised. In each case nothing is kept and the failure is `storage_low`, which does
   not count as the upstream failing. The job remembers the room the fetch lacked: twice
   what it had brought (the quarantine and the source), and at least 1 MiB more than its end

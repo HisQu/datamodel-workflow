@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.git_host.git_processes import git_process_environment, run_git
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX
 from dmw.content.git_host.model import FetchFailure
-from dmw.kernel.data_volume import storage_low
+from dmw.kernel.data_volume import StorageLowError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
@@ -148,6 +148,7 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
         remote,
         *refspecs,
     )
+    volume.require_room()
     deadline = asyncio.timeout(limits.deadline_seconds)
     watch = asyncio.create_task(_end_at_floor(volume, deadline))
     try:
@@ -160,13 +161,15 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
             )
     except TimeoutError as error:
         if watch.done():
-            raise storage_low() from error
+            raise StorageLowError(watch.result()) from error
         raise _unfetched(FetchFailure.DEADLINE) from error
     except OSError as error:
         _logger.warning("git could not be started for a mirror fetch", exc_info=error)
         raise _unfetched(FetchFailure.OTHER) from error
     finally:
         watch.cancel()
+    # A short fetch is over before the watch looks again, and a full disk may be why it failed.
+    volume.require_room()
     if returncode != 0:
         reason = reason_of(stderr.decode("utf-8", "replace"))
         _logger.warning(
@@ -176,14 +179,16 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
         raise _unfetched(reason)
 
 
-async def _end_at_floor(volume: DataVolume, deadline: asyncio.Timeout) -> None:
-    """Return once `volume` is below its floor, or can't be read, after bringing `deadline`
-    to now: the fetch ends as at its deadline."""
+async def _end_at_floor(volume: DataVolume, deadline: asyncio.Timeout) -> int:
+    """The room there is once `volume` is below its floor (none if it can't be read), after
+    bringing `deadline` to now: the fetch ends as at its deadline."""
+    room = 0
     with contextlib.suppress(OSError):
-        while not volume.read().low:  # noqa: ASYNC110 - a disk sends no event
+        while (room := volume.read().room_bytes) >= 0:  # noqa: ASYNC110 - a disk sends no event
             await asyncio.sleep(_FLOOR_CHECK_SECONDS)
     if not deadline.expired():
         deadline.reschedule(asyncio.get_running_loop().time())
+    return min(room, 0)
 
 
 def fetch_environment(

@@ -13,6 +13,7 @@ quarantine beside the repositories, reads the files it needs and deletes it.
 
 from __future__ import annotations
 
+import math
 import tempfile
 import uuid
 from pathlib import Path
@@ -30,6 +31,8 @@ if TYPE_CHECKING:
 
 
 _PREFIX: Final = "dmw-quarantine-"
+_BLOCK_BYTES: Final = 4096
+"""What the usual file systems allocate at least for a file or a folder, however small."""
 
 
 def discard_leftovers(directory: Path) -> None:
@@ -63,8 +66,10 @@ def prepare_quarantine(directory: Path, quarantine: Path) -> None:
 
 
 def quarantine_bytes(quarantine: Path) -> int:
-    """What `quarantine` holds on the disk: what was fetched, not the borrowed objects."""
-    return sum(found.stat().st_size for found in quarantine.rglob("*") if found.is_file())
+    """What `quarantine` takes on the disk and gives back when it is deleted, in whole blocks:
+    what was fetched and the refs it started from, not the borrowed objects."""
+    sizes = (found.stat().st_size for found in quarantine.rglob("*"))
+    return sum(max(1, math.ceil(size / _BLOCK_BYTES)) * _BLOCK_BYTES for size in sizes)
 
 
 def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:
