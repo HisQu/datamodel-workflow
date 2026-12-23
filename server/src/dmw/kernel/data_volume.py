@@ -1,7 +1,7 @@
 """The installation's data volume and the free space it keeps (`content.hosting.
 minimum_free_disk_bytes`): the one reading of free space, the one floor and the one count of
 bytes promised to writes. Module A asks it before a new account or project, module B before
-an upload, an import or a mirror fetch writes, and while one fetches (PRV-186).
+an upload, an import or a fetch writes, and while one fetches (PRV-186).
 
 It reads the disk when asked, with no timer of its own: one `statvfs` (`GetDiskFreeSpaceEx` on
 Windows), microseconds, no I/O on the data itself. The floor counts what other apps on the

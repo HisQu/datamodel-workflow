@@ -148,8 +148,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     external connections) lets mirrors fetch private repositories, and `required_libraries`
     (A's) names the DMW library no project may unpin; `recorded_results` (D's) what
     knowledge data recorded on documents; `quote_anchoring` (C's) anchors an example's quote
-    as a submission's evidence is, for readiness (ADR-0045). `data_volume` is the server's
-    one, module A's too. Does no I/O."""
+    as a submission's evidence is, for readiness (ADR-0045). Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -326,6 +325,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     upstream_reads = UpstreamReads(
         repositories_root=settings.repositories_root_directory,
         limits=fetch_limits,
+        volume=data_volume,
         credentials=upstream_credentials,
         maximum_file_bytes=settings.maximum_item_bytes,
         allow_local=settings.hosting.allow_local_mirrors,

@@ -47,6 +47,14 @@ _MORE_ROOM_BYTES: Final = 1024 * 1024
 stands as it did then, or nearly, never starts it again."""
 
 
+def room_lacked(volume: DataVolume, quarantine: Path, *, copies: int) -> int:
+    """What a fetch that ran out of room waits for: what it brought, for each of the `copies` it
+    is held in, and in any case more than there is once the quarantine is gone."""
+    brought = quarantine_bytes(quarantine)
+    left = volume.read().room_bytes + brought
+    return max(copies * brought, left + _MORE_ROOM_BYTES)
+
+
 class FetchOutOfRoomError(DmwError):
     """`storage_low` for a fetch that was under way: `needed_bytes` is the room it lacked."""
 
@@ -58,17 +66,15 @@ class FetchOutOfRoomError(DmwError):
 @contextlib.asynccontextmanager
 async def _quarantine_in(directory: Path, volume: DataVolume) -> AsyncIterator[Path]:
     """A quarantine for one fetch, deleted after it, however it ends. Out of room, the fetch
-    says what it needs: twice what it brought, for the quarantine and for the source, and in
-    any case more than there is once the quarantine is gone."""
+    says what it needs, for the quarantine and for the source."""
     quarantine = await _to_the_end(new_quarantine, directory)
     try:
         yield quarantine
     except DmwError as error:
         if error.code is not ErrorCode.STORAGE_LOW:
             raise
-        brought = await _to_the_end(quarantine_bytes, quarantine)
-        left = volume.read().room_bytes + brought
-        raise FetchOutOfRoomError(error, max(2 * brought, left + _MORE_ROOM_BYTES)) from error
+        needed = await _to_the_end(lambda: room_lacked(volume, quarantine, copies=2))
+        raise FetchOutOfRoomError(error, needed) from error
     finally:
         await _to_the_end(discard_quarantine, quarantine)
 

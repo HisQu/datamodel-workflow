@@ -582,11 +582,12 @@ disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCa
 - **The data volume's floor**, `content.hosting.minimum_free_disk_bytes` (2 GiB; deploy.md
   recommends 4 GiB on a host that redeploys on itself), read by `kernel/data_volume.py`
   (`DataVolume`), the one reading of free space, when a request would grow storage, and
-  each second while a mirror is fetched. Bytes promised to a write in progress count as
+  each second while a repository is fetched. Bytes promised to a write in progress count as
   used. Below it a sign-up and a non-administrator's invitation or project are
   refused with `storage_low` (507), and so are module B's uploads, Cloud imports, Git
-  pushes and people's corpus imports, an administrator's too; a mirror fetch does not
-  begin, and one that runs is stopped (content.md, "Pull mirror"). An administrator's
+  pushes and people's corpus imports, an administrator's too; no fetch from
+  another repository begins, a mirror's or an import's, and one that runs is stopped
+  (content.md, "Pull mirror"); a Run whose step needs one is told so. An administrator's
   invitation and project, reading, reviewing, merging and a running Run's own results go on.
 - They are no defence against a member who means harm: ordinary work, a Run's own output
   and pictures go on below the floor, and there is no quota per project.

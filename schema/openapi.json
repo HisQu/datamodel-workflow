@@ -49640,6 +49640,15 @@
               "application/problem+json": {}
             },
             "description": "Unexpected server error."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`storage_low`: the server's disk is below the floor it keeps free."
           }
         },
         "summary": "The repository and branch, tag or commit a line names, as the import of the pinned modules reads it",

@@ -1378,7 +1378,10 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   not count as the upstream failing. The job remembers the room the fetch lacked: twice
   what it had brought (the quarantine and the source), and at least 1 MiB more than its end
   leaves free. It fetches nothing until that is free, "Update now" included. Each pass of the loop first
-  deletes what a killed fetch left in a source. There is no other cap on a fetch's size.
+  deletes what a killed fetch left in a source. A read of one upstream commit (an import
+  Run's step, its preview, the hourly check of followed modules) keeps the floor in the same
+  way and is refused with `storage_low`; the hourly check logs that once a round. There is no
+  other cap on a fetch's size.
 - **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
   `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
   `mirror_check_interval_seconds`, `mirror_fetch_deadline_seconds` (3600),

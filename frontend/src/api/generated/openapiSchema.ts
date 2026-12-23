@@ -43916,6 +43916,16 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
+            /** @description `storage_low`: the server's disk is below the floor it keeps free. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
         };
     };
     prepare_api_projects__project_id__content_prepare_post: {

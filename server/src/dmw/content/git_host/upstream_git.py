@@ -1,8 +1,8 @@
 """The network part of a mirror fetch: `git fetch` as a child process (SC-23, ADR-0035 D6).
 
 The child runs in a process group of its own, so its deadline kills it with what it started
-(`git_processes.run_git`); git's own low-speed limit ends a fetch that stalls. A mirror's
-deadline comes at once when the data volume falls below its floor. It fetches into a
+(`git_processes.run_git`); git's own low-speed limit ends a fetch that stalls. The deadline
+comes at once when the data volume falls below its floor. It fetches into a
 quarantine (`quarantine.py`), never into the source.
 
 A private upstream's lease reaches the child through its environment only: two variables
@@ -61,7 +61,7 @@ _REASONS: Final = (
 ONE_REF_READ: Final = "refs/dmw/read"
 """Where `fetch_one_into` puts the commit it fetched."""
 _FLOOR_CHECK_SECONDS: Final = 1.0
-"""How often a mirror's fetch looks at the free space: one `statvfs`."""
+"""How often a fetch looks at the free space: one `statvfs`."""
 _NOT_IN_A_REF: Final = frozenset(" \t\r\n\0:^~*?[\\")
 
 
@@ -106,6 +106,7 @@ async def fetch_one_into(  # noqa: PLR0913 - one read's facts
     lease: UpstreamLease | None,
     limits: FetchLimits,
     *,
+    volume: DataVolume,
     stop: asyncio.Event | None = None,
 ) -> None:
     """Fetch the branch, tag or commit `ref` of `remote`, its last commit only, into
@@ -118,7 +119,8 @@ async def fetch_one_into(  # noqa: PLR0913 - one read's facts
             "A branch, tag or commit name holds no space, colon or pattern.",
             details={"field": "ref", "rule": "plain_ref"},
         )
-    await _fetch(quarantine, remote, (f"+{ref}:{ONE_REF_READ}",), lease, limits, depth=1, stop=stop)
+    refspecs = (f"+{ref}:{ONE_REF_READ}",)
+    await _fetch(quarantine, remote, refspecs, lease, limits, volume=volume, depth=1, stop=stop)
 
 
 async def _fetch(  # noqa: PLR0913 - one fetch's facts
@@ -128,9 +130,9 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
     lease: UpstreamLease | None,
     limits: FetchLimits,
     *,
+    volume: DataVolume,
     depth: int | None = None,
     stop: asyncio.Event | None = None,
-    volume: DataVolume | None = None,
 ) -> None:
     if lease is not None and lease.remote != remote:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A mirror lease names another remote.")
@@ -146,11 +148,10 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
         remote,
         *refspecs,
     )
-    watch: asyncio.Task[None] | None = None
+    deadline = asyncio.timeout(limits.deadline_seconds)
+    watch = asyncio.create_task(_end_at_floor(volume, deadline))
     try:
-        async with asyncio.timeout(limits.deadline_seconds) as deadline:
-            if volume is not None:
-                watch = asyncio.create_task(_end_at_floor(volume, deadline))
+        async with deadline:
             returncode, stderr = await run_git(
                 limits.git_executable,
                 arguments,
@@ -158,15 +159,14 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
                 stop=stop,
             )
     except TimeoutError as error:
-        if watch is not None and watch.done():
+        if watch.done():
             raise storage_low() from error
         raise _unfetched(FetchFailure.DEADLINE) from error
     except OSError as error:
         _logger.warning("git could not be started for a mirror fetch", exc_info=error)
         raise _unfetched(FetchFailure.OTHER) from error
     finally:
-        if watch is not None:
-            watch.cancel()
+        watch.cancel()
     if returncode != 0:
         reason = reason_of(stderr.decode("utf-8", "replace"))
         _logger.warning(
