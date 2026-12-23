@@ -659,6 +659,13 @@ kept_by = "contract check-libraries-behind-check-engine"
 debt = ["SRD-14"]
 
 [[concerns]]
+id = "checks.shown-results"
+group = "Checks"
+concern = "Check results as people see them: how many by status and by severity, their words and tone"
+owner = "frontend/src/features/reviews/checks"
+also = ["docs/components/checks.md"]
+
+[[concerns]]
 id = "checks.check-ids"
 group = "Checks"
 concern = "The fixed ids of DMW's checks, as the web app shows them"

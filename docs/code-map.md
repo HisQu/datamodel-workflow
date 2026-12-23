@@ -234,7 +234,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-104 concerns: 83 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+105 concerns: 84 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -363,6 +363,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Concern | Owner | Kept by | To merge or open |
 |---|---|---|---|
 | Checking data: SHACL, competency questions, consistency | `server/src/dmw/data/checks` | contract check-libraries-behind-check-engine | open at the owner: SRD-14 |
+| Check results as people see them: how many by status and by severity, their words and tone | `frontend/src/features/reviews/checks`; also `docs/components/checks.md` | — | — |
 | The fixed ids of DMW's checks, as the web app shows them | `server/src/dmw/kernel/checks.py` | — | to merge: `frontend/src/features/reviews/checks/checkKinds.ts` (WEB-5): copied by hand; generate it as problemCodes.ts is |
 | Repository checks and their ratchet baselines | `scripts/ratchet_baseline.py`; also `justfile` | just check (_static-checks); the baseline ceilings below | open at the owner: EDGES-8 |
 | One job, one owner in code: rules that refuse a second copy | `scripts/check_one_owner.py`; also `scripts/one_owner_baseline.toml` | check-one-owner | — |

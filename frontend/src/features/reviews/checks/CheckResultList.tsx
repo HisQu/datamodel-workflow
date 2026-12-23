@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { CheckResult, QuestionAnswer, ResultFinding } from "../../../api/content/reviewDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
-import { severityCounts, statusText, statusTone } from "./checkRollup";
+import { severityCounts, statusCounts, statusText, statusTone } from "./checkRollup";
 import CheckFindingView, { type CheckedTerms } from "./CheckFindingView";
 import { shownFindings, type CheckSplit } from "./checkFindings";
 import { checkKindText } from "./checkKinds";
@@ -62,7 +62,7 @@ export default function CheckResultList({
     );
   // The questions a query checked: a consolidation's row relates a question to the model's, and checks nothing.
   const questions = results.filter((result) => result.kind === QUESTION_KIND && result.consolidation === null);
-  const notChecked = questions.filter((result) => result.status === "not_checked").length;
+  const notChecked = statusCounts(questions).not_checked;
   // Questions asked over a Run's extraction, without their expected answers: answered or not, never checked (K-9).
   const answered = (answer: QuestionAnswer) => questions.filter((result) => result.answer === answer).length;
   const asked = questions.some((result) => result.answer !== null);

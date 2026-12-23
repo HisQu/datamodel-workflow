@@ -12,6 +12,13 @@ export const SEVERITY_TONE: Readonly<Record<FindingSeverity, ChipTone>> = {
   info: "info",
 };
 
+/** How many results have each status (checks.md, Status): the one count every place that says so reads. */
+export function statusCounts(results: readonly CheckResult[]): Readonly<Record<CheckStatus, number>> {
+  const counts: Record<CheckStatus, number> = { pass: 0, fail: 0, cannot_run: 0, not_checked: 0 };
+  for (const { status } of results) counts[status] += 1;
+  return counts;
+}
+
 /** How many listed findings carry each severity, and how many findings have none stated: unlisted ones, a readiness case's. */
 export interface SeverityCounts {
   readonly bySeverity: Readonly<Record<FindingSeverity, number>>;
