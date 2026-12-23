@@ -61,8 +61,8 @@ CHANGED_QUESTION: Final = "01a153ae-35c1-736a-b530-cda317892297"
 _DECIMAL: Final = XSD["decimal"].value
 _DATA: Final = "http://example.invalid/petitions/data/"
 ANNUAL_VALUES: Final[list[JsonValue]] = [
-    [f"<{_DATA}st-peter-sonstwo-benefice>", f'"4.0"^^<{_DECIMAL}>', '"fl."'],
-    [f"<{_DATA}irgendwo-vicarage>", f'"12.0"^^<{_DECIMAL}>', '"m. arg."'],
+    [f"<{_DATA}st-peter-sonstwo-benefice>", f'"4"^^<{_DECIMAL}>', '"fl."'],
+    [f"<{_DATA}irgendwo-vicarage>", f'"12"^^<{_DECIMAL}>', '"m. arg."'],
 ]
 """What the seed's two worked examples say, so that the question still passes."""
 EXPORT: Final = Path(__file__).parents[1] / "content" / "fixtures" / "cq-manager-fictional.csv"
