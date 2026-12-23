@@ -16,7 +16,7 @@ export default function QuestionUnit({ item, review }: { readonly item: ItemChan
       before={state.value.before?.question ?? null}
       after={state.value.after?.question ?? null}
       projectId={review.changeSet.projectId}
-      commits={{ before: review.baseCommit, after: review.head }}
+      commits={{ before: review.diffBase, after: review.head }}
     />
   );
 }
