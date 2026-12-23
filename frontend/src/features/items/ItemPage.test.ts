@@ -136,7 +136,7 @@ describe("an item's page", () => {
   it("shows a competency question in words, with its stored file in a closed fold", async () => {
     named.viewer = "question";
     await openToolPage("dl");
-    expect(container.querySelector("dl")?.textContent).toBe("Example answerThe register of Sonstwo.");
+    expect(container.querySelector("dl")?.textContent).toContain("Example answerThe register of Sonstwo.");
     expect(container.querySelector("details")?.open).toBe(false);
   });
 

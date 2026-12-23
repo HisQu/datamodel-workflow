@@ -38,7 +38,7 @@ it("reads the exact results a question must give, an unbound place as none, and 
     },
   });
   expect(read.expected_result).toEqual(expected);
-  expect(read.folded).toEqual(["Who is named?"]);
+  expect(read.folded).toEqual([{ item_id: "0192f0c6-0000-7000-8000-0000000000e1", question: "Who is named?" }]);
   // The other system's own ID and columns are not read: no page shows them (P-F).
   expect(read.provenance).toEqual({ source_system: "CQ Manager", export_date: "2026-10-20" });
 });

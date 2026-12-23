@@ -16,6 +16,7 @@ function response() {
     review: {
       change_set: {
         change_set_id: "cs",
+        base_commit: "base",
         project_id: "p",
         title: "Fictional review",
         description: "",

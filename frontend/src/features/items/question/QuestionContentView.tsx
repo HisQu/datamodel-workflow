@@ -9,13 +9,15 @@ import Chip from "../../../ui/feedback/Chip";
 import { expectedCell } from "./expectedCells";
 import TestExampleName from "./TestExampleName";
 
+type Side = "before" | "after";
+
 interface QuestionContentViewProps {
   /** The question before and after a change; one side alone is a question as it stands, with nothing marked. */
   readonly before: QuestionContent | null;
   readonly after: QuestionContent | null;
-  /** Where the test example it is asked over is read, to name it. */
+  /** Where the test example each side is asked over is read, to name it: in which project, at which version. */
   readonly projectId: string | null;
-  readonly commit: string | null;
+  readonly commits: Readonly<Record<Side, string | null>>;
 }
 
 /**
@@ -24,7 +26,7 @@ interface QuestionContentViewProps {
  * changed as it was and as it is (IM-DATA-MODEL: "reads as the definition, before and after"). What it holds none of is
  * left out. The caller names the question; its words show here only where they changed.
  */
-export default function QuestionContentView({ before, after, projectId, commit }: QuestionContentViewProps) {
+export default function QuestionContentView({ before, after, projectId, commits }: QuestionContentViewProps) {
   const { t, i18n } = useTranslation();
   const compared = before !== null && after !== null;
   const shown = after ?? before;
@@ -34,6 +36,7 @@ export default function QuestionContentView({ before, after, projectId, commit }
       label={t(label)}
       before={compared ? read(before) : null}
       after={read(shown)}
+      alone={after === null ? "before" : "after"}
       changed={compared && JSON.stringify(read(before)) !== JSON.stringify(read(after))}
       show={show}
     />
@@ -48,25 +51,33 @@ export default function QuestionContentView({ before, after, projectId, commit }
         : null}
       {part("authoring.question.exampleAnswer", (question) => question.example_answer, { once: plain, both: lines })}
       {part("authoring.question.query", (question) => question.sparql, { once: code, both: lines })}
-      {/* How the query is asked, which says nothing of a question without one. */}
-      {(before?.sparql ?? after?.sparql ?? null) === null ? null : (
-        <>
-          {part("authoring.question.reasoning", (question) => question.inference, {
-            once: (inference) => t(`authoring.question.inference.${inference}`),
-          })}
-          {part("authoring.question.askedOf", (question) => question.graph, {
-            once: (graph) => t(`authoring.question.graph.${graph}`),
-          })}
-          {part("authoring.question.testExample", (question) => question.test_data, {
-            once: (itemId) => <TestExampleName projectId={projectId} itemId={itemId} commit={commit} />,
-          })}
-        </>
-      )}
+      {/* No choice of a question about the process schemas, whose checks always reason (checks.md, F72). */}
+      {part("authoring.question.reasoning", (question) => (question.graph === "process" ? null : question.inference), {
+        once: (inference) => t(`authoring.question.inference.${inference}`),
+      })}
+      {part("authoring.question.askedOf", (question) => question.graph, {
+        once: (graph) => t(`authoring.question.graph.${graph}`),
+      })}
+      {part("authoring.question.testExample", (question) => question.test_data, {
+        once: (itemId, side) =>
+          projectId === null ? (
+            t("authoring.question.someTestExample")
+          ) : (
+            <TestExampleName projectId={projectId} itemId={itemId} commit={commits[side]} />
+          ),
+      })}
       {part("authoring.question.expected", (question) => question.expected_result, {
         once: (expected) => <ExpectedAnswer expected={expected} />,
       })}
-      {part("authoring.question.tags", (question) => some(question.tags), { once: chips, both: entries })}
-      {part("authoring.question.folded", (question) => some(question.folded), { once: bullets, both: entries })}
+      {part("authoring.question.tags", (question) => some(question.tags.map((tag) => ({ key: tag, text: tag }))), {
+        once: chips,
+        both: entries,
+      })}
+      {part(
+        "authoring.question.folded",
+        (question) => some(question.folded.map((folded) => ({ key: folded.item_id, text: folded.question }))),
+        { once: bullets, both: entries },
+      )}
       {part("authoring.question.origin", (question) => question.provenance, {
         once: (source) => {
           // The day as the export names it, in no time zone.
@@ -84,7 +95,7 @@ export default function QuestionContentView({ before, after, projectId, commit }
 /** How one thing a question holds reads: as it stands, and where it changed, both sides together; without `both` each
  * side in a row of its own. */
 interface Show<T> {
-  readonly once: (value: T) => ReactNode;
+  readonly once: (value: T, side: Side) => ReactNode;
   readonly both?: (before: T | null, after: T | null, label: string) => ReactNode;
 }
 
@@ -92,12 +103,15 @@ function Part<T>({
   label,
   before,
   after,
+  alone,
   changed,
   show: { once, both },
 }: {
   readonly label: string;
   readonly before: T | null;
   readonly after: T | null;
+  /** Whose value `after` is where nothing is compared: a removed question's is the one before. */
+  readonly alone: Side;
   readonly changed: boolean;
   readonly show: Show<T>;
 }) {
@@ -108,14 +122,14 @@ function Part<T>({
       <dd className="[overflow-wrap:anywhere]">
         {!changed ? (
           after === null ? null : (
-            once(after)
+            once(after, alone)
           )
         ) : both !== undefined ? (
           both(before, after, label)
         ) : (
           <ul className="space-y-0.5">
-            {before === null ? null : <ChangeRow kind="removed">{once(before)}</ChangeRow>}
-            {after === null ? null : <ChangeRow kind="added">{once(after)}</ChangeRow>}
+            {before === null ? null : <ChangeRow kind="removed">{once(before, "before")}</ChangeRow>}
+            {after === null ? null : <ChangeRow kind="added">{once(after, "after")}</ChangeRow>}
           </ul>
         )}
       </dd>
@@ -123,48 +137,58 @@ function Part<T>({
   );
 }
 
-const some = (entries: readonly string[]) => (entries.length === 0 ? null : entries);
+/** One of a list: told from the others by its key, since two may read the same. */
+interface Entry {
+  readonly key: string;
+  readonly text: string;
+}
+
+const some = (entries: readonly Entry[]) => (entries.length === 0 ? null : entries);
 const plain = (text: string) => <p className="whitespace-pre-wrap">{text}</p>;
 const lines = (before: string | null, after: string | null, label: string) => (
   <SourceDiff label={label} language="plaintext" original={before ?? ""} modified={after ?? ""} />
 );
-const chips = (tags: readonly string[]) => (
+const chips = (tags: readonly Entry[]) => (
   <span className="flex flex-wrap gap-2">
     {tags.map((tag) => (
-      <Chip key={tag}>{tag}</Chip>
+      <Chip key={tag.key}>{tag.text}</Chip>
     ))}
   </span>
 );
-const bullets = (questions: readonly string[]) => (
+const bullets = (questions: readonly Entry[]) => (
   <ul className="list-disc pl-5">
     {questions.map((question) => (
-      <li key={question}>{question}</li>
+      <li key={question.key}>{question.text}</li>
     ))}
   </ul>
 );
 /** A changed list: each entry new, gone or as it was. */
-const entries = (before: readonly string[] | null, after: readonly string[] | null) => (
-  <ul className="space-y-0.5">
-    {[...new Set([...(before ?? []), ...(after ?? [])])].map((entry) => (
-      <ChangeRow
-        key={entry}
-        kind={!after?.includes(entry) ? "removed" : before?.includes(entry) ? "unchanged" : "added"}
-      >
-        {entry}
-      </ChangeRow>
-    ))}
-  </ul>
-);
+const entries = (before: readonly Entry[] | null, after: readonly Entry[] | null) => {
+  const was = new Set(before?.map((entry) => entry.key));
+  const is = new Set(after?.map((entry) => entry.key));
+  return (
+    <ul className="space-y-0.5">
+      {[...(before ?? []).filter((entry) => !is.has(entry.key)), ...(after ?? [])].map((entry) => (
+        <ChangeRow key={entry.key} kind={!is.has(entry.key) ? "removed" : was.has(entry.key) ? "unchanged" : "added"}>
+          {entry.text}
+        </ChangeRow>
+      ))}
+    </ul>
+  );
+};
 
 /** What the query must give for the question's check to pass. */
 function ExpectedAnswer({ expected }: { readonly expected: ExpectedResult }) {
   const { t } = useTranslation();
   if (expected.kind === "boolean") return t(`authoring.step.human.${expected.value ? "yes" : "no"}`);
   if (expected.kind === "at_least_one_solution") return t("authoring.question.answers.atLeastOne");
-  if (expected.rows.length === 0) return t("authoring.question.answers.none");
   return (
     <>
-      <p>{t("authoring.question.answers.exactly", { count: expected.rows.length })}</p>
+      <p>
+        {expected.rows.length === 0
+          ? t("authoring.question.answers.none")
+          : t("authoring.question.answers.exactly", { count: expected.rows.length })}
+      </p>
       <div className="overflow-x-auto">
         <table className="app-table text-sm">
           <thead>

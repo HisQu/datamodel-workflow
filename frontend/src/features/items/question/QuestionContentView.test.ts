@@ -23,14 +23,14 @@ const FULL: QuestionContent = {
     ],
   },
   tags: ["people"],
-  folded: ["Who asked for a fictional grant?"],
+  folded: [{ item_id: "folded-1", question: "Who asked for a fictional grant?" }],
   provenance: { source_system: "CQ Manager", export_date: "2026-10-20" },
 };
 
 function shown(before: QuestionContent | null, after: QuestionContent | null): HTMLElement {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
-    createElement(QuestionContentView, { before, after, projectId: null, commit: null }),
+    createElement(QuestionContentView, { before, after, projectId: null, commits: { before: null, after: null } }),
   );
   return page;
 }
@@ -72,26 +72,26 @@ describe("a new question", () => {
     expect([...page.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual([
       "ortwin",
       "Ortwin (de)",
-      "8",
+      "8 (number)",
       "—",
     ]);
     expect(page.textContent).not.toMatch(STORED);
   });
 
   it("shows nothing for what it does not hold, and marks nothing as added", () => {
-    expect(parts(shown(null, BARE))).toEqual({});
+    expect(parts(shown(null, BARE))).toEqual({ Reasoning: "What follows from the data model counts too" });
     expect(shown(null, FULL).querySelector("[class*=app-change-]")).toBeNull();
   });
 
   it.each([
     [{ kind: "boolean", value: false }, "No", "Nein"],
     [{ kind: "at_least_one_solution" }, "At least one result", "Mindestens ein Ergebnis"],
-    [{ kind: "solutions", variables: ["house"], rows: [] }, "No result", "Kein Ergebnis"],
+    [{ kind: "solutions", variables: ["house"], rows: [] }, "No resulthouse", "Kein Ergebnishouse"],
   ] as const)("says in both languages what must come back for its check to pass: %o", async (expected, en, de) => {
     const question = { ...BARE, expected_result: expected as unknown as QuestionContent["expected_result"] };
-    expect(parts(shown(null, question))).toEqual({ "Expected answer": en });
+    expect(parts(shown(null, question))["Expected answer"]).toBe(en);
     await i18n.changeLanguage("de");
-    expect(parts(shown(null, question))).toEqual({ "Erwartete Antwort": de });
+    expect(parts(shown(null, question))["Erwartete Antwort"]).toBe(de);
   });
 });
 
@@ -115,11 +115,58 @@ describe("a changed question", () => {
     expect(parts(page)["Wording"]).toContain("Who asked for a fictional grant, and when?");
     expect(changes("Expected answer")).toEqual(["removed", "added"]);
     expect(parts(page)["Expected answer"]).toContain("At least one result");
-    expect(changes("Tags")).toEqual(["unchanged", "added"]);
+    expect(changes("Tags")).toEqual(["added", "unchanged"]);
     expect(changes("Origin")).toEqual(["removed"]);
   });
 });
 
+// Review round 1: each of these changed the question, or what its check compares, and read as if nothing had.
+describe("a change that is easy to lose", () => {
+  const rows = (before: Partial<QuestionContent>, after: Partial<QuestionContent>) =>
+    [...shown({ ...BARE, ...before }, { ...BARE, ...after }).querySelectorAll("li")].map((row) => row.textContent);
+  const exactly = (variable: string, ...cells: string[]): Partial<QuestionContent> => ({
+    expected_result: { kind: "solutions", variables: [variable], rows: cells.map((cell) => [cell]) },
+  });
+
+  it("names what is asked for where an exact answer is empty", () => {
+    expect(rows(exactly("abbey"), exactly("priory"))).toEqual([
+      "− Removed: No resultabbey",
+      "+ Added: No resultpriory",
+    ]);
+  });
+
+  it("tells the text 8 from the number 8", () => {
+    const [text, number] = rows(
+      exactly("value", '"8"'),
+      exactly("value", '"8"^^<http://www.w3.org/2001/XMLSchema#integer>'),
+    );
+    expect(text).toMatch(/value8$/u);
+    expect(number).toMatch(/value8 \(integer\)$/u);
+  });
+
+  it("shows how a question without a query is to be asked", () => {
+    expect(rows({}, { test_data: "example-1" })).toEqual(["+ Added: A test example"]);
+    expect(rows({}, { inference: "none" })).toEqual([
+      "− Removed: What follows from the data model counts too",
+      "+ Added: Only what is written counts",
+    ]);
+  });
+
+  it("claims no reasoning setting for a question about the process schemas, whose checks always reason", () => {
+    const page = parts(shown(null, { ...BARE, graph: "process", inference: "none" }));
+    expect(page).toEqual({ "Asked of": "The project's process schemas and steps" });
+  });
+
+  it("keeps two folded questions with the same words apart", () => {
+    const folded = (...ids: string[]) => ({ folded: ids.map((item_id) => ({ item_id, question: "Same?" })) });
+    expect(rows(folded("one"), folded("one", "two"))).toEqual(["  Same?", "+ Added: Same?"]);
+  });
+});
+
 it("shows what a removed question held", () => {
-  expect(parts(shown(FULL, null))).toEqual(parts(shown(null, FULL)));
+  expect(parts(shown(FULL, null))).toMatchObject({
+    "Example answer": "Ortwin Fabelmann",
+    Tags: "people",
+    Origin: "Imported from the CQ Manager, exported on 20 Oct 2026",
+  });
 });

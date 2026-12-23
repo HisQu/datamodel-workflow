@@ -8,7 +8,12 @@ export const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 export type RdfTerm =
   | { readonly kind: "iri"; readonly iri: string }
   | { readonly kind: "blank"; readonly label: string }
-  | { readonly kind: "literal"; readonly text: string; readonly language: string | null };
+  | {
+      readonly kind: "literal";
+      readonly text: string;
+      readonly language: string | null;
+      readonly datatype: string | null;
+    };
 
 export interface RdfTriple {
   readonly subject: RdfTerm;
@@ -16,7 +21,7 @@ export interface RdfTriple {
   readonly object: RdfTerm;
 }
 
-const TERM = /^<([^>]*)>|^(_:\S+)|^"((?:[^"\\]|\\.)*)"(?:@([A-Za-z0-9-]+)|\^\^<[^>]*>)?/;
+const TERM = /^<([^>]*)>|^(_:\S+)|^"((?:[^"\\]|\\.)*)"(?:@([A-Za-z0-9-]+)|\^\^<([^>]*)>)?/;
 
 /** The line's three terms, or `null` if it is not an N-Triples line with an IRI predicate. */
 export function parseNTriple(line: string): RdfTriple | null {
@@ -40,10 +45,10 @@ export function parseNTriplesTerm(text: string): RdfTerm | null {
 }
 
 function termOf(match: RegExpExecArray): RdfTerm {
-  const [, iri, blankNode, text, language] = match;
+  const [, iri, blankNode, text, language, datatype] = match;
   if (iri !== undefined) return { kind: "iri", iri };
   if (blankNode !== undefined) return { kind: "blank", label: blankNode };
-  return { kind: "literal", text: unescaped(text ?? ""), language: language ?? null };
+  return { kind: "literal", text: unescaped(text ?? ""), language: language ?? null, datatype: datatype ?? null };
 }
 
 function unescaped(text: string): string {

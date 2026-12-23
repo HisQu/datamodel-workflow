@@ -146,7 +146,12 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
     ) : (
       <>
         <section className="app-card p-4">
-          <QuestionContentView before={null} after={item.question} projectId={projectId} commit={null} />
+          <QuestionContentView
+            before={null}
+            after={item.question}
+            projectId={projectId}
+            commits={{ before: null, after: null }}
+          />
         </section>
         <Fold of="storedFile" item={item} />
       </>

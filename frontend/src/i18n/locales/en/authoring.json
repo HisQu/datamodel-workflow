@@ -349,6 +349,7 @@
       "none": "Only what is written counts",
       "owl_2_rl": "What follows from the data model counts too"
     },
+    "missingTestExample": "A test example that is not there",
     "origin": "Origin",
     "query": "Query",
     "reasoning": "Reasoning",

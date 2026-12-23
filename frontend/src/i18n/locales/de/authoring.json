@@ -353,6 +353,7 @@
       "none": "Nur was geschrieben steht, zählt",
       "owl_2_rl": "Auch was aus dem Datenmodell folgt, zählt"
     },
+    "missingTestExample": "Ein Testbeispiel, das es nicht gibt",
     "origin": "Herkunft",
     "query": "Abfrage",
     "reasoning": "Schlussfolgern",

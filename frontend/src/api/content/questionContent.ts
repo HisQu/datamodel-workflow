@@ -18,8 +18,8 @@ export type ExpectedResult = Served["expected_result"] & object;
  * came from is its source and date; that system's own ID and columns stay in the stored file (P-F).
  */
 export interface QuestionContent extends Omit<Required<Served>, "kind" | "folded" | "graph" | "provenance"> {
-  /** The words of the questions folded into this one. */
-  readonly folded: readonly string[];
+  /** The questions folded into this one: two may have the same words, so each keeps its ID, which no page shows. */
+  readonly folded: readonly Pick<ApiSchema<"FoldedQuestion">, "item_id" | "question">[];
   /** What the query asks; `null` where the server leaves it out, which is its default. */
   readonly graph: Served["graph"] | null;
   readonly provenance: Pick<ApiSchema<"QuestionProvenance">, "source_system" | "export_date"> | null;
@@ -44,9 +44,10 @@ export function decodeQuestionContent(value: unknown): QuestionContent {
     graph: whenServed(content, "graph", () => readOneOf(content, "graph", CHECKED_GRAPHS)),
     test_data: textWhenServed(content, "test_data"),
     tags: readArray(content["tags"], "tags", (tag) => readString({ tag }, "tag")),
-    folded: readArray(content["folded"] ?? [], "folded questions", (folded) =>
-      readString(readObject(folded, "folded question"), "question"),
-    ),
+    folded: readArray(content["folded"] ?? [], "folded questions", (value) => {
+      const folded = readObject(value, "folded question");
+      return { item_id: readString(folded, "item_id"), question: readString(folded, "question") };
+    }),
     provenance: whenServed(content, "provenance", (value) => {
       const source = readObject(value, "provenance");
       return {
