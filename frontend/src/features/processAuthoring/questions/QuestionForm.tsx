@@ -6,6 +6,7 @@ import {
   type EditedQuestion,
   type QuestionContent,
 } from "../../../api/content/questionContent";
+import { itemKindText } from "../../../api/content/processTermWords";
 import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
 import Section from "../../../ui/forms/Section";
@@ -51,7 +52,7 @@ export default function QuestionForm({ projectId, options, base }: QuestionFormP
   return (
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
-        <Section title={t("authoring.ask.kinds.competency_question")}>
+        <Section title={itemKindText("competency_question", t)}>
           <Field label={t("reviews.fold.question")} errors={<FieldProblems check={check} path="question" />}>
             {(control) => (
               <TextArea

@@ -9,7 +9,7 @@
         {"click": "Edit", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {"click": "By hand", "nth": 0, "role": "radio"},
         {"selector": "select:visible", "until": true, "within": 20000},
-        {"full": true, "shot": "en-01-form", "wait": 3000},
+        {"shot": "en-01-form", "wait": 3000},
         {"fill": "Which persons are named in the entry, and how?", "label": "Wording"},
         {"click": "At least one result", "nth": 0, "role": "radio", "wait": 4000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
@@ -19,6 +19,7 @@
         {"full": true, "shot": "en-02-review", "wait": 500}
       ],
       "as": "administrator",
+      "height": 1500,
       "locale": "en-GB",
       "width": 1280
     },
@@ -36,7 +37,7 @@
         },
         {"click": "Von Hand", "nth": 0, "role": "radio"},
         {"selector": "select:visible", "until": true, "within": 20000},
-        {"full": true, "shot": "de-01-form", "wait": 3000},
+        {"shot": "de-01-form", "wait": 3000},
         {"click": "Mindestens ein Ergebnis", "nth": 0, "role": "radio", "wait": 4000},
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {"role": "button", "until": "/^Which persons are named/", "within": 300000},
@@ -45,6 +46,7 @@
         {"full": true, "shot": "de-02-review", "wait": 500}
       ],
       "as": "administrator",
+      "height": 2400,
       "locale": "de-DE",
       "width": 360
     }
