@@ -234,7 +234,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-105 concerns: 84 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+106 concerns: 85 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -258,6 +258,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | How a screen is designed: parts first, same thing same look, no new look (the DMW UI standard) | `frontend/docs/ui-primitives.md`; also `docs/intent-map.md` | a reviewer ticks its eight lines; the catalogue below it is generated (check-code-map) | — |
 | Visual language: colour, type, spacing tokens, the themes and the app-* classes | `frontend/src/theme` | UI standard line 3 | — |
 | Shared UI parts and the job each owns (card, fold, field, chip, button) | `frontend/src/ui`; also `frontend/shared-components.json` | ESLint dmw-ui/shared-components with its baseline; check:ui-boundary | open at the owner: WEB-8 |
+| Whether a key press is typed text, which no key of a page acts on (fields, the source editor) | `frontend/src/ui/typingTarget.ts`; also `docs/components/curation-ui.md` | — | — |
 | Where a page is placed: the shell, the split view, layout state | `frontend/src/shell/workspace`; also `frontend/src/shell` | web-app.md WA-10 to WA-13; the workspace check | — |
 | Web routes and the paths to each item kind | `frontend/src/shared/routing`; also `frontend/src/app` | check:project-routes with its baseline | open at the owner: WEB-2 |
 

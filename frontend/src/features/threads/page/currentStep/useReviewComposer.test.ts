@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import { keepComposerCollapsed, keepComposerOpen } from "../../preferences/composerChoice";
 import { CHAT_SELECTION_ITEM, CHAT_SELECTION_OFFERED } from "../../../chatReferences";
+import { pressInEditor } from "../../../../ui/content/source/monaco/editorInput.test.fixture";
 import { useReviewComposer } from "./reviewComposer";
 
 // Spec: Johannes, 30 Nov 10:20 (IM-THREAD): the person collapses the Run's message box by its chevron and opens it again;
@@ -210,6 +211,25 @@ it("brings the box back during a review when a passage in the Run is selected, l
   // A review that asks anew has the room again.
   await show({ a: { request: review(25), page } });
   expect(run("a").shown).toBe(false);
+});
+
+// Spec: #255: the box comes back when the reader scrolls to the end; a key typed into the source editor scrolls
+// nothing (#356).
+it("brings the box back when the reader's key reaches the end, not for one typed into the source editor", async () => {
+  const { pane, page } = runPage();
+  await show({ a: { request: review(21), page } });
+  const reachEnd = (key: () => void) =>
+    act(async () => {
+      key();
+      pane.dispatchEvent(new Event("scroll"));
+      await Promise.resolve();
+    });
+  await reachEnd(() => {
+    pressInEditor("End", page);
+  });
+  expect(run("a").shown).toBe(false);
+  await reachEnd(() => page.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+  expect(run("a").shown).toBe(true);
 });
 
 it("keeps the box the person collapsed collapsed when a passage is selected", async () => {

@@ -1,3 +1,5 @@
+import { isTypingTarget } from "../../../ui/typingTarget";
+
 /**
  * The review page's keys (curation-ui.md CU-8). Keys never fire inside text fields, and
  * every key has a visible button. `1`, `2`, `3` (keep, merge, drop) belong to the
@@ -57,13 +59,6 @@ export const KEY_HELP: readonly (readonly [string, string])[] = [
   ["?", "help"],
   ["Esc", "close"],
 ];
-
-export function isTypingTarget(target: EventTarget | null): boolean {
-  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) {
-    return false;
-  }
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-}
 
 export interface KeyPress {
   readonly key: string;

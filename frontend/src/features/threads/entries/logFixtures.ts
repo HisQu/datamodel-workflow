@@ -51,7 +51,7 @@ export function toolRequested(number: number, turnId: string, stepKey = "check")
 export function checkOutput(
   number: number,
   turnId: string,
-  statuses: readonly ("pass" | "fail" | "cannot_run")[],
+  statuses: readonly ("pass" | "fail" | "cannot_run" | "not_checked")[],
   changeSetId: string | null = "change-set-1",
 ): ThreadEntry {
   return entry(number, {

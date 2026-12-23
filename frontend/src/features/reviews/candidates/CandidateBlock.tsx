@@ -12,7 +12,6 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import TermSearch from "../../ontology/browse/TermSearch";
-import { isTypingTarget } from "../state/keyboard";
 import {
   candidateTermName,
   initialDraft,
@@ -30,6 +29,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import Field from "../../../ui/forms/Field";
 import { useWorkspace } from "../../../shell/workspace";
 import TextArea from "../../../ui/forms/TextArea";
+import { isTypingTarget } from "../../../ui/typingTarget";
 
 const KINDS: readonly ResolutionKind[] = ["keep_new", "merge_into", "drop_new"];
 

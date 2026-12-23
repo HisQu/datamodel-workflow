@@ -139,6 +139,13 @@ kept_by = "ESLint dmw-ui/shared-components with its baseline; check:ui-boundary"
 debt = ["WEB-8"]
 
 [[concerns]]
+id = "design.typing-target"
+group = "Design"
+concern = "Whether a key press is typed text, which no key of a page acts on (fields, the source editor)"
+owner = "frontend/src/ui/typingTarget.ts"
+also = ["docs/components/curation-ui.md"]
+
+[[concerns]]
 id = "design.layout"
 group = "Design"
 concern = "Where a page is placed: the shell, the split view, layout state"

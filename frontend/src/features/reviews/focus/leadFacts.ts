@@ -42,6 +42,7 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
   }
   const terms = rows.filter((row) => row.unit.kind === "term");
   const results = review.checks === null ? null : [...review.checks.results, ...(review.checks.processResults ?? [])];
+  const counts = statusCounts(results ?? []);
   const refusal = servedAction(review, "merge")?.refusal;
   return {
     terms,
@@ -58,8 +59,8 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
         : {
             total: results.length,
             failed: results.filter((result) => result.status === "fail"),
-            couldNotRun: statusCounts(results).cannot_run,
-            notChecked: statusCounts(results).not_checked,
+            couldNotRun: counts.cannot_run,
+            notChecked: counts.not_checked,
             warnings: severityCounts(results).bySeverity.warning,
           },
     merge:

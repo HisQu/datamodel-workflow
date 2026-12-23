@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CandidateView } from "../../../api/content/curationApi";
+import { pressInEditor } from "../../../ui/content/source/monaco/editorInput.test.fixture";
 import CandidateBlock from "./CandidateBlock";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -52,6 +53,21 @@ it("names a candidate's target by the review's names, not the summary's English 
   expect(host.textContent).not.toContain("Friar");
 });
 
+// Spec: curation-ui.md CU-8: `1`, `2`, `3` choose on a candidate, but never while the person types (#356).
+it("takes the number keys, but not one typed into the source editor", () => {
+  showTargets([view("urn:fictional:Frater", "Friar")], {}, true);
+  const chosen = () =>
+    [...host.querySelectorAll('[role="radio"]')].findIndex((choice) => choice.getAttribute("aria-checked") === "true");
+  act(() => {
+    pressInEditor("3");
+  });
+  expect(chosen()).toBe(0);
+  act(() => {
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true }));
+  });
+  expect(chosen()).toBe(2);
+});
+
 const view = (target: string, summaryLabel: string | null): CandidateView =>
   ({
     candidate: {
@@ -75,7 +91,7 @@ const view = (target: string, summaryLabel: string | null): CandidateView =>
     suggestsMerge: false,
   }) as unknown as CandidateView;
 
-function showTargets(views: readonly CandidateView[], labels: Readonly<Record<string, string>>) {
+function showTargets(views: readonly CandidateView[], labels: Readonly<Record<string, string>>, canEdit = false) {
   const props = {
     views,
     modules: [],
@@ -87,9 +103,7 @@ function showTargets(views: readonly CandidateView[], labels: Readonly<Record<st
     labels,
   };
   act(() => {
-    root.render(
-      createElement(CandidateBlock, { ...props, canEdit: false, canPropose: false, onChanged: () => undefined }),
-    );
+    root.render(createElement(CandidateBlock, { ...props, canEdit, canPropose: false, onChanged: () => undefined }));
   });
 }
 
