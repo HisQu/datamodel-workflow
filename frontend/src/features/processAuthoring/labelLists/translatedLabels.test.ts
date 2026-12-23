@@ -80,11 +80,7 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  const base = { reference: `${ITEM}@${"a".repeat(40)}`, itemId: ITEM, content: LIST };
-  await act(async () => {
-    root.render(createElement(LabelListForm, { projectId: "project", base }));
-    await Promise.resolve();
-  });
+  await open(LIST);
   // The untouched list can be saved, so what holds a save back below is the edit.
   await checked();
   expect(saving).toMatchObject({ refusal: null, blockedBy: null });
@@ -99,6 +95,17 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+async function open(content: LabelListContent): Promise<void> {
+  const base = { reference: `${ITEM}@${"a".repeat(40)}`, itemId: ITEM, content };
+  await act(async () => {
+    root.render(createElement(LabelListForm, { key: JSON.stringify(content), projectId: "project", base }));
+    await Promise.resolve();
+  });
+}
+async function savedContent(): Promise<LabelListContent | null> {
+  const [saved] = (await saving.commits?.()[0]?.(null)) ?? [];
+  return saved?.operation === "replace" ? (saved.content as LabelListContent) : null;
+}
 /** The server's check of the draft as it stands is done and shown. */
 async function checked(): Promise<void> {
   await act(async () => {
@@ -128,10 +135,29 @@ it.each([
   });
   await checked();
   expect(saving).toMatchObject({ refusal: null, blockedBy: null });
-  const [saved] = (await saving.commits?.()[0]?.(null)) ?? [];
-  const content = saved?.operation === "replace" ? (saved.content as LabelListContent) : null;
+  const content = await savedContent();
   expect(content?.translations?.["de"]?.label_names).toEqual(names);
   expect(content?.translations?.["de"]?.label_guidelines).toEqual(guidelines);
+});
+
+// Spec: ADR-0032 D8: saving keeps what the stored list holds and nobody changed, an empty member included.
+it("keeps a translation's empty member while a text typed under it comes and goes around another edit", async () => {
+  const german = { name: "Erfundene Labels", description: "Eines erfundenen Registers.", label_names: {} };
+  const stored = { ...LIST, translations: { de: german } };
+  await open(stored);
+  // The first empty input is the first label's German name.
+  for (const [value, next] of [
+    ["", "Mensch"],
+    ["Fictional labels", "Fictional register labels"],
+    ["Mensch", ""],
+  ] as const) {
+    await act(async () => {
+      typeOver(value, next);
+      await Promise.resolve();
+    });
+  }
+  await checked();
+  expect(await savedContent()).toEqual({ ...stored, name: "Fictional register labels" });
 });
 
 // Spec: WD-1+3 D-9: a language that was started has both the list's name and its description, as every form asks.

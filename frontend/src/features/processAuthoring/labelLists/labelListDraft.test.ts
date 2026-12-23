@@ -68,7 +68,7 @@ it("drops a language whose first text was cleared again, also after the list's o
   const german = { ...opened, rows: [withLabelColumn(row, "de", "name", "Mensch"), ...opened.rows.slice(1)] };
   const described = { ...german, list: withItemText(labelListOf(german), "en", "description", "Reworded.") };
   const cleared = described.rows.map((entry) => withLabelColumn(entry, "de", "name", ""));
-  expect(labelListOf({ ...described, rows: cleared }).translations).toBeNull();
+  expect(labelListOf({ ...described, rows: cleared })).toEqual({ ...plain, description: "Reworded." });
 });
 
 it("keeps what another language holds, empty or not, when a German text changes", () => {

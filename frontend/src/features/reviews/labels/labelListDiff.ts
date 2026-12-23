@@ -114,8 +114,14 @@ export function labelListDiff(before: LabelListContent | null, after: LabelListC
     (list?.labels ?? []).filter(({ key }) => labelIn(other, key) !== null);
   const [was, is] = [shared(before, after), shared(after, before)];
   const names = (kept: readonly Label[]) => kept.map((label) => label.name);
+  // Names that repeat, or that changed so that both orders read alike, are told apart by their keys.
+  const namesTell =
+    [was, is].every((kept) => new Set(names(kept)).size === kept.length) &&
+    names(was).join("\n") !== names(is).join("\n");
+  const inOrder = (kept: readonly Label[]) =>
+    namesTell ? names(kept) : kept.map((label) => `${label.name} (${label.key})`);
   const reordered: FieldChange[] = is.some((label, index) => label.key !== was[index]?.key)
-    ? [{ field: "order", language: null, before: names(was), after: names(is) }]
+    ? [{ field: "order", language: null, before: inOrder(was), after: inOrder(is) }]
     : [];
   const listChanges = changesOf(before === null ? [] : listSays(before), after === null ? [] : listSays(after));
   const of = (kind: PartChange["kind"]) => labelParts.filter((change) => change.kind === kind);

@@ -84,6 +84,20 @@ describe("labelListDiff", () => {
     expect(labelListDiff(both, after).unchangedCount).toBe(2);
   });
 
+  it("names the keys in a changed order whose names read alike before and after", () => {
+    const orderOf = (before: LabelListContent, after: LabelListContent) =>
+      changesBetween(before, after).filter((change) => change[2] === "order");
+    const [a, b] = [label("a", "Abbey"), label("b", "Abbey")];
+    const order = ["changed", null, "order", null];
+    expect(orderOf(list(a, b), list(b, a))).toEqual([
+      [...order, ["Abbey (a)", "Abbey (b)"], ["Abbey (b)", "Abbey (a)"]],
+    ]);
+    // Moved and given each other's name.
+    expect(orderOf(list(a, label("b", "Priory")), list(b, label("a", "Priory")))).toEqual([
+      [...order, ["Abbey (a)", "Priory (b)"], ["Abbey (b)", "Priory (a)"]],
+    ]);
+  });
+
   it("shows a translation that came, was reworded or went, alone", () => {
     const translated = { ...both, translations: german({ abbey: "Abtei" }, {}) };
     const reworded = { ...both, translations: german({ abbey: "Kloster" }, {}, "Neu.") };
