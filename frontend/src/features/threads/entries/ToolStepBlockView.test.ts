@@ -326,9 +326,13 @@ describe("a tool step's block", () => {
 
   it("names the checks that didn't pass", () => {
     const markup = text(
-      render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "fail", "cannot_run"]), toolFinished(46, "t1")]),
+      render([
+        toolRequested(44, "t1"),
+        checkOutput(45, "t1", ["pass", "fail", "cannot_run", "not_checked"]),
+        toolFinished(46, "t1"),
+      ]),
     );
-    expect(markup).toContain("1 failed, 1 could not run, 1 passed");
+    expect(markup).toContain("1 failed, 1 could not run, 1 passed, 1 not checked");
     // The failing consistency check reads in the reader's words (checkSummary.ts); the stopped one names no reason in
     // DMW's terms, so its report's own sentence shows.
     expect(markup).toContain(`Fail Consistency ${i18n.t("reviews.checks.summary.consistency.fail")}`);
