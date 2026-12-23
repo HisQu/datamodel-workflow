@@ -353,7 +353,7 @@
     "keepExact": "Exactly the results below, as they are",
     "missingTestExample": "A test example that is not there",
     "needsQuery": "Write a query first; the answer is what it must give.",
-    "noTestExample": "None: asked of the project's data",
+    "noTestExample": "None: the project's data",
     "notChecked": "None yet: the question is not checked",
     "origin": "Origin",
     "query": "Query",

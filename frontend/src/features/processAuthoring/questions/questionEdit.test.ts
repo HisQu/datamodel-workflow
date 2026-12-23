@@ -47,9 +47,13 @@ vi.mock("../../../api/content/authoring/processAuthoringApi", async (original) =
 const ITEM = "0192f0e2-aaaa-7000-8000-000000000001";
 const REFERENCE = `${ITEM}@${"a".repeat(40)}`;
 const EXAMPLE = "0192f0e2-aaaa-7000-8000-0000000000e1";
+const PROMPT = "0192f0e2-aaaa-7000-8000-0000000000d1";
 const OPTIONS: AuthoringOptions = {
   projectId: "project",
-  items: [{ kind: "few_shot_example", itemId: EXAMPLE, name: "Ortwin", reference: `${EXAMPLE}@b` }],
+  items: [
+    { kind: "few_shot_example", itemId: EXAMPLE, name: "Ortwin", reference: `${EXAMPLE}@b` },
+    { kind: "prompt", itemId: PROMPT, name: "A prompt", reference: `${PROMPT}@c` },
+  ],
   mainVersion: null,
   catalogue: { status: "failed", error: { kind: "serverUnreachable" } },
   talkSteps: { status: "loaded", value: [] },
@@ -160,7 +164,7 @@ it.each<[string, () => Promise<void>, Partial<Record<keyof typeof STORED, unknow
   ["that nothing is expected", () => press("None yet: the question is not checked"), { expected_result: null }],
   ["its test example", () => write("Asked over the test example", EXAMPLE), { test_data: EXAMPLE }],
   ["that it has none", () => write("Asked over the test example", ""), { test_data: null }],
-  ["its reasoning", () => write("Reasoning", "owl_2_rl"), { inference: "owl_2_rl" }],
+  ["its reasoning", () => press("What follows from the data model counts too"), { inference: "owl_2_rl" }],
   ["a tag less", () => press("Remove Tags 1"), { tags: ["people"] }],
 ])("changes only %s", async (_what, edit, changed) => {
   await open(OF_THE_DATA_MODEL);
@@ -193,9 +197,18 @@ it("keeps an answer stored empty, and none where none was, after a text came and
     await write("Example answer", "Ortwin.");
     await press("Add: Tags");
     await write("Wording", "Who is named?");
-    await write("Example answer", "");
-    expect(await saved()).toEqual({ ...STORED, example_answer, question: "Who is named?" });
+    for (const blank of ["", " "]) {
+      await write("Example answer", blank);
+      expect(await saved()).toEqual({ ...STORED, example_answer, question: "Who is named?" });
+    }
   }
+});
+
+it.each([STORED.test_data, PROMPT])("says that a test example the project has none of is not there: %s", async (id) => {
+  await open({ ...STORED, test_data: id });
+  const shown = control("Asked over the test example") as HTMLSelectElement;
+  expect(shown.selectedOptions[0]?.textContent).toBe("A test example that is not there");
+  expect(await saved()).toEqual({ ...STORED, test_data: id });
 });
 
 it("shows a problem at its field and holds the save back", async () => {

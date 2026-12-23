@@ -92,7 +92,10 @@ function readProvenance(value: unknown): Required<ApiSchema<"QuestionProvenance"
   };
 }
 
-function readExpectedResult(value: unknown): ExpectedResult {
+/** Every member of each kind of result, so that one the server adds, optional or not, fails the type check here. */
+type Whole<T> = T extends unknown ? Required<T> : never;
+
+function readExpectedResult(value: unknown): Whole<ExpectedResult> {
   const expected = readObject(value, "expected result");
   const kind = readOneOf(expected, "kind", EXPECTED_KINDS);
   switch (kind) {

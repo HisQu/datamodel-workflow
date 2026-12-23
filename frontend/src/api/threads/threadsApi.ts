@@ -1,3 +1,4 @@
+import { firstCharacters } from "../../shared/formatting/firstCharacters";
 import type { ApiSchema } from "../apiSchema";
 import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
@@ -112,9 +113,9 @@ export function searchThreads(query: string, signal?: AbortSignal): Promise<read
  */
 export const THREAD_TITLE_MAX_LENGTH = 200;
 
-/** A title cut to the server's limit, counting characters as the server does, not UTF-16 units. */
+/** A title cut to the server's limit. */
 export function fitThreadTitle(title: string): string {
-  return Array.from(title).slice(0, THREAD_TITLE_MAX_LENGTH).join("");
+  return firstCharacters(title, THREAD_TITLE_MAX_LENGTH);
 }
 
 export interface StartThreadRequest {

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   INFERENCE_MODES,
@@ -9,12 +9,14 @@ import {
 import { itemKindText } from "../../../api/content/processTermWords";
 import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 import Section from "../../../ui/forms/Section";
 import TextArea from "../../../ui/forms/TextArea";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets";
 import AddToChangeSet from "../draft/AddToChangeSet";
-import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
+import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
@@ -48,7 +50,9 @@ export default function QuestionForm({ projectId, options, base }: QuestionFormP
   const change = (changed: Partial<EditedQuestion>) => {
     setDraft({ stored, edited: { ...edited, ...changed } });
   };
+  const reasoningName = useId();
   const example = edited.test_data;
+  const examples = itemsOfKind(options, "few_shot_example");
   return (
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
@@ -115,25 +119,21 @@ export default function QuestionForm({ projectId, options, base }: QuestionFormP
           )}
           {/* No choice for a question about the process schemas, whose checks always reason (checks.md, F72). */}
           {stored.graph === "process" ? null : (
-            <Field label={t("authoring.question.reasoning")}>
-              {(control) => (
-                <select
-                  {...control}
-                  className={FORM_SELECT_CLASS}
-                  value={edited.inference}
-                  onChange={(event) => {
-                    const inference = INFERENCE_MODES.find((mode) => mode === event.target.value);
-                    if (inference !== undefined) change({ inference });
-                  }}
-                >
-                  {INFERENCE_MODES.map((mode) => (
-                    <option key={mode} value={mode}>
-                      {t(`authoring.question.inference.${mode}`)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
+            <FieldGroup legend={t("authoring.question.reasoning")}>
+              {INFERENCE_MODES.map((mode) => (
+                <OptionLabel key={mode}>
+                  <input
+                    type="radio"
+                    name={reasoningName}
+                    checked={edited.inference === mode}
+                    onChange={() => {
+                      change({ inference: mode });
+                    }}
+                  />
+                  <span>{t(`authoring.question.inference.${mode}`)}</span>
+                </OptionLabel>
+              ))}
+            </FieldGroup>
           )}
           <Field label={t("authoring.question.testExample")} errors={<FieldProblems check={check} path="test_data" />}>
             {(control) => (
@@ -146,10 +146,10 @@ export default function QuestionForm({ projectId, options, base }: QuestionFormP
                 }}
               >
                 <option value="">{t("authoring.question.noTestExample")}</option>
-                {example === null || listedItem(options, example) !== undefined ? null : (
+                {example === null || examples.some((item) => item.itemId === example) ? null : (
                   <option value={example}>{t("authoring.question.missingTestExample")}</option>
                 )}
-                {itemsOfKind(options, "few_shot_example").map((item) => (
+                {examples.map((item) => (
                   <option key={item.itemId} value={item.itemId}>
                     {item.name}
                   </option>

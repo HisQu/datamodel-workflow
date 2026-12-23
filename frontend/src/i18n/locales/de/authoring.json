@@ -357,7 +357,7 @@
     "keepExact": "Genau die Ergebnisse unten, wie sie sind",
     "missingTestExample": "Ein Testbeispiel, das es nicht gibt",
     "needsQuery": "Schreiben Sie zuerst eine Abfrage; die Antwort ist, was sie ergeben muss.",
-    "noTestExample": "Keines: an die Daten des Projekts gestellt",
+    "noTestExample": "Keines: Projektdaten",
     "notChecked": "Noch keine: Die Frage wird nicht geprüft",
     "origin": "Herkunft",
     "query": "Abfrage",

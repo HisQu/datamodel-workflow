@@ -27,7 +27,8 @@ export function questionOf({ stored, edited }: QuestionDraft): QuestionContent {
   };
 }
 
-/** A blank text says the question has none, unless it is the one stored. */
+/** A blank text says the question has none, in the way it was stored: a question stored with a blank one keeps that. */
 function textOrNone(typed: string | null, stored: string | null): string | null {
-  return typed !== stored && typed?.trim() === "" ? null : typed;
+  if (typed?.trim() !== "") return typed;
+  return stored?.trim() === "" ? stored : null;
 }
