@@ -111,6 +111,35 @@
     },
     {
       "actions": [
+        {"goto": "/administration/installation", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c4-settings-account-limit-de",
+          "until": "Konten: 2 von 2",
+          "within": 30000
+        },
+        {"fill": "0", "label": "Kontengrenze"},
+        {"fill": "Erfunden: keine neuen Konten", "selector": "form textarea"},
+        {"click": "Speichern", "role": "button", "wait": 1500},
+        {"full": true, "shot": "c5-settings-invalid-limit-refused-de", "wait": 200},
+        {
+          "method": "GET",
+          "respond": "/installation-capacity",
+          "with": "installation-guards/capacity-storage-low.json"
+        },
+        {"goto": "/administration/installation", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c6-settings-storage-low-de-staged",
+          "until": "Speicher fast voll",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
         {
           "method": "POST",
           "respond": "/\\/api\\/projects$/",

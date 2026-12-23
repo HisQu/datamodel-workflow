@@ -237,6 +237,31 @@ it.each(["0", "-3", "1.5"])("does not save %s as no limit", async (typed) => {
   expect(accountLimitField()?.value).toBe(typed);
 });
 
+// Spec: the same: an invalid limit typed first stays, and keeps the form from being saved, when
+// another setting is changed after it.
+it("keeps an invalid limit typed first when another setting is changed", async () => {
+  await type(accountLimitField(), "0");
+  await act(async () => {
+    labelled(i18n.t("administration.installation.accessRequests"))?.click();
+    await Promise.resolve();
+  });
+  await type(container.querySelector("textarea"), "Fictional: no more accounts");
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(changeInstallationSettings).not.toHaveBeenCalled();
+  expect(accountLimitField()?.value).toBe("0");
+
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((each) => each.textContent === i18n.t("common.cancel"))?.click();
+    await Promise.resolve();
+  });
+  expect(accountLimitField()?.value).toBe("200");
+});
+
 // Spec: the same: the account limit is an installation setting an administrator
 // changes with a reason; empty means no limit.
 it("clears the account limit as a change with its reason", async () => {

@@ -209,8 +209,8 @@ function InstallationFields({
   );
 }
 
-/** A limit of one or more; empty is no limit. Anything else shows as typed, changes nothing and keeps the form
- * from being saved (its own validity), so a 0 never turns into no limit. */
+/** A limit of one or more; empty is no limit. Anything else shows as typed, starts the draft unchanged and keeps
+ * it from being saved (its own validity), so a 0 never turns into no limit. */
 function LimitInput({
   control,
   limit,
@@ -239,6 +239,7 @@ function LimitInput({
           onChange(text === "" ? null : Number(text));
         } else {
           setTyped(text);
+          onChange(limit);
         }
       }}
     />
