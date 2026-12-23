@@ -8,20 +8,28 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.corpus import (
+    AttachedData,
+    AttachedKind,
+    AttachedState,
+    AttachedWith,
     CitationForm,
     CorpusImportRecord,
     CorpusImportRequest,
     EntryOrder,
     ImportMode,
     KeyForm,
+    LabelMark,
+    LabelRef,
 )
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.search.corpus_search_support import ACTOR, make_corpus
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.refs import CollectionVersionRef
+    from tests.content.search.corpus_search_support import Recorded
 
 pytestmark = [pytest.mark.asyncio(loop_scope="module"), pytest.mark.xdist_group("corpus_search")]
 
@@ -196,3 +204,121 @@ async def test_a_citation_finds_its_document_first_and_opens_the_part_it_counts(
     keyed = await first("3/58")
     assert keyed is not None
     assert (keyed[0], keyed[3]) == ("10300058", None)
+
+
+async def test_a_cited_unit_keeps_a_label_only_on_that_unit_or_its_head(
+    search_module: ContentModule, recorded: Recorded
+) -> None:
+    """#167, #218 (the orchestrator's default, built provisionally, awaiting acceptance; Sol r1
+    finding 1 and its re-check): a citation's part is the hit's unit, whether hits are units or
+    whole documents, so a label the filter names counts for it as for any unit, on that part
+    or its head; a cited sibling without it is no hit. The document's own key still finds the
+    document wherever its label lies."""
+    cited = _KEYED.model_copy(
+        update={"citation_forms": (CitationForm(short="{document}/{segment}", first=0),)}
+    )
+    entry = CorpusImportRecord(
+        key="10300060",
+        text="Hugo Erdichtet, cleric.\n1. Asks for a benefice.\n2. Asks for a dispensation.",
+    )
+    register = await make_corpus(search_module, (entry,), cited)
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=1)
+    document = listed.documents[0].reference.item_id
+    labels = VersionRef(ItemId.generate(), GitObjectId("1" * 40))
+    place = LabelRef(labels.item_id, "place")
+    recorded.data = [
+        AttachedData(
+            document=document,
+            kind=AttachedKind.ANNOTATION,
+            state=AttachedState.ACCEPTED,
+            label_list=labels,
+            labels=frozenset({place}),
+            terms=frozenset(),
+            label_marks=frozenset({LabelMark(place, SegmentPath.parse("subentry.1"), "")}),
+        )
+    ]
+    with_place = AttachedWith(
+        kinds=frozenset(), labels=frozenset({place}), terms=frozenset(), accepted_only=False
+    )
+
+    async def by_key(query: str, unit_type: str | None) -> tuple[list[str | None], int]:
+        result = await search_module.corpus_search.search(
+            [register],
+            query,
+            segment_type=None,
+            unit_type=unit_type,
+            limit=10,
+            attached=with_place,
+        )
+        found = [
+            None if hit.unit is None else str(hit.unit.segment_path)
+            for hit in result.hits
+            if hit.by_key
+        ]
+        return found, result.total
+
+    for unit_type in ("subentry", None):
+        assert (await by_key("3/60/1", unit_type))[0] == ["subentry.1"]
+        assert (await by_key("3/60/2", unit_type))[0] == []
+    # Units count as listed. A whole-document search still counts the entry where its own
+    # text matches the words ("2"), as any document it leaves.
+    assert await by_key("3/60/1", "subentry") == (["subentry.1"], 1)
+    assert await by_key("3/60/2", "subentry") == ([], 0)
+    assert await by_key("3/60", None) == ([None], 1)
+
+
+async def test_a_cited_unit_in_a_search_of_one_kind_takes_the_label_from_that_kind_only(
+    search_module: ContentModule, recorded: Recorded
+) -> None:
+    """F141 with #167, #218 (Sol review of the merge e2971f7c1): a search limited to a kind of
+    segment takes the labels named from that kind only, for the cited part too. A label on the
+    head and on subentry 2 leaves subentry 2 cited, never subentry 1 by its head."""
+    cited = _KEYED.model_copy(
+        update={"citation_forms": (CitationForm(short="{document}/{segment}", first=0),)}
+    )
+    entry = CorpusImportRecord(
+        key="10300061",
+        text="Hugo Erdichtet, cleric.\n1. Asks for a benefice.\n2. Asks for a dispensation.",
+    )
+    register = await make_corpus(search_module, (entry,), cited)
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=1)
+    document = listed.documents[0].reference.item_id
+    labels = VersionRef(ItemId.generate(), GitObjectId("1" * 40))
+    place = LabelRef(labels.item_id, "place")
+    recorded.data = [
+        AttachedData(
+            document=document,
+            kind=AttachedKind.ANNOTATION,
+            state=AttachedState.ACCEPTED,
+            label_list=labels,
+            labels=frozenset({place}),
+            terms=frozenset(),
+            label_marks=frozenset(
+                {
+                    LabelMark(place, SegmentPath.parse("head"), ""),
+                    LabelMark(place, SegmentPath.parse("subentry.2"), ""),
+                }
+            ),
+        )
+    ]
+    with_place = AttachedWith(
+        kinds=frozenset(), labels=frozenset({place}), terms=frozenset(), accepted_only=False
+    )
+
+    async def by_key(query: str) -> list[str | None]:
+        # A search in one kind of segment finds whole documents (#218).
+        result = await search_module.corpus_search.search(
+            [register],
+            query,
+            segment_type="subentry",
+            limit=10,
+            attached=with_place,
+        )
+        return [
+            None if hit.unit is None else str(hit.unit.segment_path)
+            for hit in result.hits
+            if hit.by_key
+        ]
+
+    assert await by_key("3/61/2") == ["subentry.2"]
+    assert await by_key("3/61/1") == []

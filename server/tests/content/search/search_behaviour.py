@@ -19,7 +19,7 @@ from dmw.content.public.corpus import (
     SearchScoring,
 )
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 
 CASES_FILE: Final = Path(__file__).with_name("search_behaviour_cases.toml")
 
@@ -108,7 +108,7 @@ def behaviour_attached(keys: dict[str, ItemId]) -> list[AttachedData]:
             labels=frozenset({(label := LabelRef(label_list.item_id, str(raw["label"])))}),
             terms=frozenset(),
             label_marks=frozenset(
-                {LabelMark(label, frozenset({str(raw["in"])}), str(raw["quote"]))}
+                {LabelMark(label, SegmentPath.parse(str(raw["in"])), str(raw["quote"]))}
             ),
         )
         for raw in corpus.get("labels", [])

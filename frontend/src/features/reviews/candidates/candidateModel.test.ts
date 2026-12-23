@@ -35,6 +35,7 @@ function view(
       evidence: [],
       sources: [],
       state,
+      foundAtHead: "h1",
       resolution: null,
       history: [],
     },

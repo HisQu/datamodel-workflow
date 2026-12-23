@@ -66,13 +66,16 @@ async def text_page(  # noqa: PLR0913 - the engine, the query, the keys found, t
             corpora, query, segment_type=None, unit_type=unit_type, restriction=restriction
         )
         if cited:  # every unit of the cited documents the words match, to count each once
+            labelled = (
+                restriction.labelled_segments if isinstance(restriction, OnlyDocuments) else ()
+            )
             in_cited = await engine.search(
                 corpora,
                 query,
                 segment_type=None,
                 unit_type=unit_type,
                 limit=page.reach,
-                restriction=OnlyDocuments(frozenset(unit[1].item_id for unit in cited)),
+                restriction=OnlyDocuments(frozenset(unit[1].item_id for unit in cited), labelled),
             )
             matched -= sum(_unit_of(match) in cited for match in in_cited)
         return FoundPage([*listed_keys, *matches], len(keyed) + matched)

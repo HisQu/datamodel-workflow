@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
 from typing import TYPE_CHECKING, Final, Self, override
 
 from dmw.content.process.graph.renamed_classes import current_class_iri
@@ -32,9 +33,10 @@ from dmw.content.search.matching import text_matches
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import SegmentPath
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from dmw.kernel.rdf import Iri
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -133,13 +135,37 @@ class LabelPlace:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemSegment:
+    """A segment of a document, in whichever of its versions: where a label lies, or a hit
+    unit or its context (#167, #218). Its text is the key both engines index and filter by."""
+
+    item_id: ItemId
+    segment_path: SegmentPath
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.item_id}/{self.segment_path}"
+
+
+@dataclass(frozen=True, slots=True)
 class LabelMark:
-    """One annotation's label on a document: the text it marks, and the kinds of segment it
-    lies in, its segment's parents included (the steps of its segment path)."""
+    """One annotation's label on a document: the text it marks, and the segment it lies in."""
 
     label: LabelRef
-    segment_types: frozenset[str]
+    segment_path: SegmentPath
     quote: str
+
+    @property
+    def segment_types(self) -> frozenset[str]:
+        """The kinds of segment it lies in, its segment's parents included."""
+        return frozenset(step.segment_type for step in self.segment_path.steps)
+
+    def segments_in(self, document: ItemId) -> frozenset[ItemSegment]:
+        """Its segment and that segment's parents, in `document`."""
+        steps = self.segment_path.steps
+        return frozenset(
+            ItemSegment(document, SegmentPath(steps[:end])) for end in range(1, len(steps) + 1)
+        )
 
     @property
     def places(self) -> frozenset[LabelPlace]:
@@ -159,22 +185,25 @@ class LabelNamed:
     value: str | None = None
 
     def found_in(self, attachments: DocumentAttachments) -> bool:
-        """With a value, Simeon's two stages (MongoDBAPI `feature/regest_search` `d5b1e248`,
-        `ontologies.py`): an indexed phrase over every text marked in the place, so the
-        value's words stand as whole words, folded, in one of them; then an unanchored,
-        case-blind regular expression on a text this label marks there. His docs say the
-        value matches exactly; his code is followed."""
+        return bool(self.marks_in(attachments))
+
+    def marks_in(self, attachments: DocumentAttachments) -> frozenset[LabelMark]:
+        """Its marks on the document. With a value, Simeon's two stages (MongoDBAPI
+        `feature/regest_search` `d5b1e248`, `ontologies.py`): an indexed phrase over every
+        text marked in the place, so the value's words stand as whole words, folded, in one
+        of them; then an unanchored, case-blind regular expression on a text this label marks
+        there. His docs say the value matches exactly; his code is followed."""
         placed = [
             mark for mark in attachments.label_marks if mark.segment_types & self.segment_types
         ]
         named = [mark for mark in placed if mark.label.key.casefold() == self.key.casefold()]
         if self.value is None:
-            return bool(named)
+            return frozenset(named)
         value = self.value
         phrase = SearchQuery((AllTerms((PhraseTerm(value),)),))
-        return text_matches(phrase, [mark.quote for mark in placed]) and any(
-            value.casefold() in mark.quote.casefold() for mark in named
-        )
+        if not text_matches(phrase, [mark.quote for mark in placed]):
+            return frozenset()
+        return frozenset(mark for mark in named if value.casefold() in mark.quote.casefold())
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,6 +325,16 @@ class OnlyDocuments:
     """Search or list only these documents."""
 
     item_ids: frozenset[ItemId]
+    labelled_segments: tuple[frozenset[ItemSegment], ...] = ()
+    """For each label the filter names, the segments it lies in, their parents included
+    (#167, #218). A unit hit, and the part a citation names whatever the hits are, is left
+    only where, for each, it or its context is one of them: the label is on the unit or on
+    its head (built provisionally, awaiting acceptance). A whole-document hit ignores them."""
+
+    def leaves_unit(self, unit: ItemSegment, context: ItemSegment | None) -> bool:
+        """Whether every label it names lies on `unit` or on its `context`: what each engine
+        asks in its own filter, here for a part a citation names (`corpus_keys.py`)."""
+        return all(unit in each or context in each for each in self.labelled_segments)
 
 
 @dataclass(frozen=True, slots=True)
@@ -309,11 +348,17 @@ type DocumentRestriction = OnlyDocuments | ExceptDocuments
 
 
 def restriction_of(
-    attached: Sequence[AttachedData], wanted: AttachedFilter, *, segment_type: str | None = None
+    attached: Sequence[AttachedData],
+    wanted: AttachedFilter,
+    *,
+    segment_type: str | None = None,
+    by_unit: bool = False,
 ) -> DocumentRestriction:
-    """Which documents `wanted` leaves, as the engines and the entry index take it. A search
-    limited to a kind of segment (F141) takes the labels named from that kind only; kinds and
-    terms count over the whole document."""
+    """Which documents `wanted` leaves, as the engines and the entry index take it, and where
+    each label it names lies, for a unit hit and for a citation's part, whatever the hits are.
+    A search limited to a kind of segment (F141) takes the labels named from that kind only.
+    With `by_unit`, the hits are units, so a label that lies in no segment leaves none. Kinds
+    and terms count over the whole document."""
     counted = attachments_by_document(
         data
         for data in attached
@@ -321,16 +366,49 @@ def restriction_of(
     )
     if isinstance(wanted, NothingAttached):
         return ExceptDocuments(frozenset(counted))
-    return OnlyDocuments(
+    left = {
+        document: attachments
+        for document, attachments in counted.items()
+        if wanted.kinds <= attachments.states.keys()
+        and wanted.labels <= attachments.labels_in(segment_type)
+        and wanted.placed <= attachments.label_places
+        and wanted.terms <= attachments.terms
+        and all(named.found_in(attachments) for named in wanted.named)
+    }
+    labelled = _labelled_segments(left, wanted, segment_type)
+    if by_unit and not all(labelled):  # a label that lies in no segment is on no unit
+        return OnlyDocuments(frozenset())
+    return OnlyDocuments(frozenset(left), labelled)
+
+
+def _labelled_segments(
+    left: Mapping[ItemId, DocumentAttachments], wanted: AttachedWith, segment_type: str | None
+) -> tuple[frozenset[ItemSegment], ...]:
+    """For each label `wanted` names, the segments of the documents left that it lies in; in a
+    search limited to a kind of segment, only those of that kind, as the documents are left."""
+    conditions: list[Callable[[DocumentAttachments], Iterable[LabelMark]]] = [
+        *(partial(_marks_of, label, segment_type) for label in wanted.labels),
+        *(partial(_marks_of, place.label, place.segment_type) for place in wanted.placed),
+        *(named.marks_in for named in wanted.named),
+    ]
+    return tuple(
         frozenset(
-            document
-            for document, attachments in counted.items()
-            if wanted.kinds <= attachments.states.keys()
-            and wanted.labels <= attachments.labels_in(segment_type)
-            and wanted.placed <= attachments.label_places
-            and wanted.terms <= attachments.terms
-            and all(named.found_in(attachments) for named in wanted.named)
+            segment
+            for document, attachments in left.items()
+            for mark in marks_of(attachments)
+            for segment in mark.segments_in(document)
         )
+        for marks_of in conditions
+    )
+
+
+def _marks_of(
+    label: LabelRef, segment_type: str | None, attachments: DocumentAttachments
+) -> Iterable[LabelMark]:
+    return (
+        mark
+        for mark in attachments.label_marks
+        if mark.label == label and (segment_type is None or segment_type in mark.segment_types)
     )
 
 
