@@ -12,12 +12,12 @@ export type LabelTextField = keyof LabelTexts;
 type Translation = ApiSchema<"LabelListTranslation">;
 
 /** Where a list's translation keeps each label text, by the label's key. */
-const MEMBER_OF = {
+export const LABEL_TEXT_MEMBERS = {
   name: "label_names",
   description: "label_descriptions",
   guidelines: "label_guidelines",
 } as const satisfies Readonly<Record<LabelTextField, keyof Translation>>;
-export const LABEL_TEXT_FIELDS = Object.keys(MEMBER_OF) as readonly LabelTextField[];
+export const LABEL_TEXT_FIELDS = Object.keys(LABEL_TEXT_MEMBERS) as readonly LabelTextField[];
 
 /** A label's text in the list's translation into `language`; `undefined` where readers get the label's own. */
 export function translatedLabelText(
@@ -26,12 +26,14 @@ export function translatedLabelText(
   key: string,
   field: LabelTextField,
 ): string | undefined {
-  return list.translations?.[language]?.[MEMBER_OF[field]]?.[key];
+  return list.translations?.[language]?.[LABEL_TEXT_MEMBERS[field]]?.[key];
 }
 
-/** The members of a translation that hold `texts`, each label's by its key; a member with none is left out. */
+/** The members of a translation that hold `texts`, each label's by its key; a member with none is left out, unless
+ * `stored` holds it empty. */
 export function labelTextMembers(
   texts: readonly { readonly key: string; readonly texts: Partial<LabelTexts> }[],
+  stored: Translation | undefined,
 ): Partial<Translation> {
   return Object.fromEntries(
     LABEL_TEXT_FIELDS.flatMap((field) => {
@@ -39,7 +41,10 @@ export function labelTextMembers(
         const text = label.texts[field];
         return text === undefined ? [] : [[label.key, text] as const];
       });
-      return written.length === 0 ? [] : [[MEMBER_OF[field], Object.fromEntries(written)] as const];
+      const member = LABEL_TEXT_MEMBERS[field];
+      if (written.length > 0) return [[member, Object.fromEntries(written)] as const];
+      const kept = stored?.[member];
+      return kept !== undefined && Object.keys(kept ?? {}).length === 0 ? [[member, kept] as const] : [];
     }),
   );
 }

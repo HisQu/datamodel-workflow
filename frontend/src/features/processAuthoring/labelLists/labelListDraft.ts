@@ -54,22 +54,22 @@ export function labelListDraft(list: LabelListContent): LabelListDraft {
 }
 
 /** The list the draft saves. A language with a label's text but no name or description of the list keeps those empty,
- * which the form says to write (`incompleteLanguages`). */
+ * which the form says to write (`incompleteLanguages`); one with no text left goes. */
 export function labelListOf({ list, rows }: LabelListDraft): LabelListContent {
   const { translations, ...own } = list;
-  const written = new Set([
-    ...Object.keys(translations ?? {}),
-    ...rows.flatMap(({ translated }) => Object.keys(translated).filter((language) => holdsText(translated[language]))),
-  ]);
-  const translationOf = (language: string): Translation => ({
-    name: translations?.[language]?.name ?? "",
-    description: translations?.[language]?.description ?? "",
-    ...labelTextMembers(rows.map((row) => ({ key: row.label.key, texts: row.translated[language] ?? {} }))),
+  const languages = new Set([translations ?? {}, ...rows.map((row) => row.translated)].flatMap(Object.keys));
+  const entries = [...languages].flatMap((language): [string, Translation][] => {
+    const { name = "", description = "" } = translations?.[language] ?? {};
+    const texts = rows.map((row) => ({ key: row.label.key, texts: row.translated[language] ?? {} }));
+    const says = name !== "" || description !== "" || texts.some((label) => Object.keys(label.texts).length > 0);
+    return says ? [[language, { name, description, ...labelTextMembers(texts, translations?.[language]) }]] : [];
   });
-  const entries = [...written].map((language): [string, Translation] => [language, translationOf(language)]);
   const labels = rows.map((row) => row.label);
   if (entries.length > 0) return { ...own, labels, translations: Object.fromEntries(entries) };
-  return translations === undefined ? { ...own, labels } : { ...own, labels, translations: null };
+  if (translations === undefined) return { ...own, labels };
+  // None left; a list that had none keeps saying so its way.
+  const none = Object.keys(translations ?? {}).length === 0 ? translations : null;
+  return { ...own, labels, translations: none };
 }
 
 /** What a language's column shows of a label's text: its translation, else in English the label's own. */
@@ -84,8 +84,4 @@ export function withLabelColumn(row: LabelRow, language: FormLanguage, field: La
   const label = language === "en" ? { ...row.label, [field]: value } : row.label;
   const texts = value === "" || (language === "en" && before === undefined) ? others : { ...others, [field]: value };
   return { ...row, label, translated: { ...row.translated, [language]: texts } };
-}
-
-function holdsText(texts: Partial<LabelTexts> | undefined): boolean {
-  return texts !== undefined && Object.keys(texts).length > 0;
 }

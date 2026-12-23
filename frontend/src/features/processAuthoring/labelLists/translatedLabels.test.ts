@@ -89,10 +89,14 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** Writes `next` into the field that holds `value`. */
+function typeOver(value: string, next: string): void {
+  const field = [...host.querySelectorAll("input")].find((input) => input.value === value);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, next);
+  field?.dispatchEvent(new Event("input", { bubbles: true }));
+}
 function renameFirst(): void {
-  const key = [...host.querySelectorAll("input")].find((input) => input.value === "person");
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(key, "individual");
-  key?.dispatchEvent(new Event("input", { bubbles: true }));
+  typeOver("person", "individual");
 }
 function removeFirst(): void {
   [...host.querySelectorAll("button")].find((button) => button.textContent === "Remove label")?.click();
@@ -118,4 +122,21 @@ it.each([
   const content = saved?.operation === "replace" ? (saved.content as LabelListContent) : null;
   expect(content?.translations?.["de"]?.label_names).toEqual(names);
   expect(content?.translations?.["de"]?.label_guidelines).toEqual(guidelines);
+});
+
+// Spec: WD-1+3 D-9: a language that was started has both the list's name and its description, as every form asks.
+it("holds the save back while a language the list was given lacks its name", async () => {
+  await act(async () => {
+    typeOver("Erfundene Labels", "");
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await vi.waitFor(
+      () => {
+        expect(saving.blockedBy).toBe(i18n.t("authoring.bilingual.blocked"));
+      },
+      { timeout: 3000 },
+    );
+  });
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("Deutsch");
 });

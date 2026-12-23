@@ -4,6 +4,7 @@ import type { LabelListContent } from "../../../api/content/authoring/processCon
 import AppButton from "../../../ui/buttons/AppButton";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
+import { incompleteLanguages } from "../draft/bilingualTexts";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import ItemTextFields from "../draft/ItemTextFields";
@@ -114,7 +115,13 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
             name: changeSetName(t, content.name),
           })}
           commits={commits}
-          blockedBy={check.status !== "checked" || check.problems.length > 0 ? t("authoring.labelList.blocked") : null}
+          blockedBy={
+            check.status !== "checked" || check.problems.length > 0
+              ? t("authoring.labelList.blocked")
+              : incompleteLanguages(content.translations).length > 0
+                ? t("authoring.bilingual.blocked")
+                : null
+          }
           onSaved={markSaved}
         />
       </div>

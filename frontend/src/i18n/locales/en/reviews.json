@@ -159,7 +159,8 @@
         "examples": "Examples",
         "guidelines": "Guidelines",
         "name": "Name",
-        "ontology_terms": "Ontology terms"
+        "ontology_terms": "Ontology terms",
+        "order": "Order of the labels"
       },
       "labels": "Labels",
       "linkRemoved": "{{label}} links {{term}}, which this change set removes.",

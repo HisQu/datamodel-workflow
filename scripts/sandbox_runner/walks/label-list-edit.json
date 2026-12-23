@@ -11,6 +11,7 @@
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
         {"full": true, "shot": "en-01-form-in-two-languages", "wait": 500},
         {"fill": "individual", "label": "Key", "nth": 0},
+        {"fill": "Einzelperson", "label": "Display name · Deutsch", "nth": 0},
         {"fill": "Ortschaft", "label": "Display name · Deutsch", "nth": 1, "wait": 4000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
         {
@@ -40,6 +41,7 @@
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
         {"full": true, "shot": "de-01-form-in-two-languages", "wait": 500},
         {"fill": "individual", "label": "Schlüssel", "nth": 0},
+        {"fill": "Einzelperson", "label": "Anzeigename · Deutsch", "nth": 0},
         {"fill": "Ortschaft", "label": "Anzeigename · Deutsch", "nth": 1, "wait": 4000},
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {

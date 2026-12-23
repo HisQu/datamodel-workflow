@@ -2,6 +2,7 @@
 // D-9 (both languages side by side; an older English entry never shadows the edit). Fictional labels.
 import { expect, it } from "vitest";
 import type { LabelListContent } from "../../../api/content/authoring/processContentDecoders";
+import { withItemText } from "../draft/bilingualTexts";
 import { labelColumn, labelListDraft, labelListOf, withLabelColumn, type LabelRow } from "./labelListDraft";
 
 const LIST: LabelListContent = {
@@ -57,6 +58,27 @@ it("starts a language with a label's first text, its list's name still to write"
   expect(started.translations).toEqual({
     de: { name: "", description: "", label_descriptions: { person: "Ein Mensch." } },
   });
+});
+
+it("drops a language whose first text was cleared again, also after the list's own texts changed", () => {
+  const { translations: _none, ...plain } = LIST;
+  const opened = labelListDraft(plain);
+  const row = opened.rows[0];
+  if (row === undefined) throw new Error("a label");
+  const german = { ...opened, rows: [withLabelColumn(row, "de", "name", "Mensch"), ...opened.rows.slice(1)] };
+  const described = { ...german, list: withItemText(labelListOf(german), "en", "description", "Reworded.") };
+  const cleared = described.rows.map((entry) => withLabelColumn(entry, "de", "name", ""));
+  expect(labelListOf({ ...described, rows: cleared }).translations).toBeNull();
+});
+
+it("keeps what another language holds, empty or not, when a German text changes", () => {
+  const french = { name: "Fictif", description: "", label_names: {} };
+  const stored = { ...LIST, translations: { ...LIST.translations, fr: french } };
+  const saved = savedAfter((row) => withLabelColumn(row, "de", "guidelines", "Nur Namen."), stored);
+  expect(saved.translations?.["fr"]).toEqual(french);
+  expect(savedAfter((row) => withLabelColumn(row, "en", "name", "Someone"), { ...LIST, translations: {} })).toEqual(
+    expect.objectContaining({ translations: {} }),
+  );
 });
 
 it("keeps both labels' texts apart while one key is typed through the other's", () => {

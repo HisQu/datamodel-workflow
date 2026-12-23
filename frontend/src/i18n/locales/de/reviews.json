@@ -163,7 +163,8 @@
         "examples": "Beispiele",
         "guidelines": "Richtlinien",
         "name": "Name",
-        "ontology_terms": "Ontologie-Begriffe"
+        "ontology_terms": "Ontologie-Begriffe",
+        "order": "Reihenfolge der Labels"
       },
       "labels": "Labels",
       "linkRemoved": "{{label}} verweist auf {{term}}, den dieser Änderungssatz entfernt.",

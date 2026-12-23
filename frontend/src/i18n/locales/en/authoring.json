@@ -167,7 +167,7 @@
   "bilingual": {
     "blocked": "Write the name and the description in each language you started, or clear that language.",
     "field": "{{field}} · {{language}}",
-    "incomplete": "{{language}}: write both the name and the description, or clear both."
+    "incomplete": "{{language}}: write both the name and the description, or clear all its texts."
   },
   "capabilities": {
     "about": "About",
