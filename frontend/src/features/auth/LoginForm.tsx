@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
-import { registrationOpen } from "./registrationOffer";
+import { invitationsOpen, registrationOpen } from "./registrationOffer";
 import RegistrationClosedNote from "./RegistrationClosedNote";
 import { appPaths, carryingReturnAfterSignIn, HOME_PATH, returnAfterSignInOf } from "../../shared/routing/appPaths";
 import { isProblemWithCode, toUiError } from "../../errors/uiError";
@@ -227,12 +227,14 @@ export default function LoginForm() {
                 </Link>
               </div>
             ) : null}
-            <div className="mt-2 text-sm">
-              {t("login.haveInvitation")}{" "}
-              <Link to={appPaths.invitationAcceptance()} className="app-link underline">
-                {t("login.acceptInvitation")}
-              </Link>
-            </div>
+            {registration.status === "loaded" && !invitationsOpen(registration.value) ? null : (
+              <div className="mt-2 text-sm">
+                {t("login.haveInvitation")}{" "}
+                <Link to={appPaths.invitationAcceptance()} className="app-link underline">
+                  {t("login.acceptInvitation")}
+                </Link>
+              </div>
+            )}
           </fieldset>
         </form>
       </div>

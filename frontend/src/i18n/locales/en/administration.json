@@ -55,7 +55,7 @@
         "account_limit": "Limit reached: no new accounts. Raise it, or disable accounts.",
         "storage_low": "Disk almost full: no sign-ups, uploads, imports or Git pushes; members can't create projects or invite. Free space on the server."
       },
-      "disk": "Free disk space: {{free}} (keeps {{floor}} free)"
+      "disk": "Free disk space: {{free}} (at least {{floor}} should stay free)"
     },
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",
@@ -64,6 +64,7 @@
     "firstStart": "Set from the configuration file at the first start",
     "hint": "Limits, the groups new accounts join, and the rules new projects start with. Every change needs a reason.",
     "history": "Changes",
+    "limitInvalid": "Enter a whole number of 1 or more, or leave it empty for no limit.",
     "memberProjectLimit": "Projects one member may create",
     "memberProjectLimitHint": "Empty: no limit. Administrators have none.",
     "names": {

@@ -466,7 +466,7 @@
       "title": "The skills this step needs couldn't be reached"
     },
     "storage_low": {
-      "message": "The server is low on disk space and takes nothing new for now. Ask an administrator.",
+      "message": "The server is low on disk space, and this needs more of it. Ask an administrator.",
       "title": "Server low on disk space"
     },
     "stored_content_invalid": {

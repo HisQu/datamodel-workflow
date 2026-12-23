@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import type { RegistrationStatus } from "../../api/accountsApi";
 import i18n from "../../i18n";
 import RegistrationClosedNote from "./RegistrationClosedNote";
-import { registrationOpen } from "./registrationOffer";
+import { invitationsOpen, registrationOpen } from "./registrationOffer";
 
 const OPEN: RegistrationStatus = { selfRegistration: "open", emailDelivery: true, closedBecause: null };
 
@@ -42,4 +42,12 @@ it("says nothing while sign-up is open or switched off", async () => {
   expect(registrationOpen(OPEN)).toBe(true);
   expect(await rendered(OPEN)).toBe("");
   expect(await rendered({ ...OPEN, selfRegistration: "off" })).toBe("");
+});
+
+// Spec: IM-PROJECTS (a control that cannot work where it stands is not offered) and accounts.md SU-1:
+// at the account limit accepting an invitation is refused; with the server low on disk it is not.
+it("offers accepting an invitation except at the account limit", () => {
+  expect(invitationsOpen(OPEN)).toBe(true);
+  expect(invitationsOpen({ ...OPEN, closedBecause: "storage_low" })).toBe(true);
+  expect(invitationsOpen({ ...OPEN, closedBecause: "account_limit" })).toBe(false);
 });

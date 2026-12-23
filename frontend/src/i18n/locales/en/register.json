@@ -3,8 +3,8 @@
   "checkEmailTitle": "Check your email",
   "closed": "This installation creates accounts by invitation only. Ask an administrator for one.",
   "closedBecause": {
-    "account_limit": "This installation has reached its account limit. Ask an administrator.",
-    "storage_low": "The server is low on disk space and takes no new accounts. Try again later."
+    "account_limit": "This installation has reached its account limit. Ask an administrator. An invitation can be accepted once there is room again.",
+    "storage_low": "The server is low on disk space, so sign-up is closed for now. Try again later."
   },
   "intro": "We send a link to your email address. Open it to confirm the address.",
   "introApproval": "An administrator approves new accounts here. Then you can sign in.",

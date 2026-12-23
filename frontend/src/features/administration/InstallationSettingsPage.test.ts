@@ -201,7 +201,7 @@ it("sets an agent's reasoning level back to the agent's own", async () => {
 it("shows the accounts against their limit, the free disk space, and why sign-ups are closed", () => {
   const text = container.textContent;
   expect(text).toContain("Accounts: 37 of 200");
-  expect(text).toContain("Free disk space: 3\u00a0GiB (keeps 4\u00a0GiB free)");
+  expect(text).toContain("Free disk space: 3\u00a0GiB (at least 4\u00a0GiB should stay free)");
   expect(text).toContain(i18n.t("administration.installation.capacity.closed.storage_low"));
 });
 
@@ -235,6 +235,8 @@ it.each(["0", "-3", "1.5"])("does not save %s as no limit", async (typed) => {
 
   expect(changeInstallationSettings).not.toHaveBeenCalled();
   expect(accountLimitField()?.value).toBe(typed);
+  // What is wrong stands at the field in the app's language; the browser's own words follow the browser's.
+  expect(container.textContent).toContain(i18n.t("administration.installation.limitInvalid"));
 });
 
 // Spec: the same: an invalid limit typed first stays, and keeps the form from being saved, when

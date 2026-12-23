@@ -596,7 +596,7 @@ disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCa
   installation settings page; nobody else may read it.
 - `GET /api/accounts/registration` says `closed_because` while a mode other than `off`
   takes no one; the sign-in, sign-up and join-link pages then offer no new account and say
-  why.
+  why. At the account limit the sign-in page offers no invitation to accept either.
 
 ## As built: each user's view settings (D14, 2026-10-26)
 

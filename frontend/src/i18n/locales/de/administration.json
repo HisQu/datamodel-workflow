@@ -59,7 +59,7 @@
         "account_limit": "Grenze erreicht: keine neuen Konten. Heben Sie sie an oder sperren Sie Konten.",
         "storage_low": "Speicher fast voll: keine Registrierungen, Uploads, Importe oder Git-Pushes; Mitglieder können keine Projekte anlegen oder einladen. Schaffen Sie Platz auf dem Server."
       },
-      "disk": "Freier Speicherplatz: {{free}} (hält {{floor}} frei)"
+      "disk": "Freier Speicherplatz: {{free}} (mindestens {{floor}} sollen frei bleiben)"
     },
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
@@ -68,6 +68,7 @@
     "firstStart": "Beim ersten Start aus der Konfigurationsdatei übernommen",
     "hint": "Grenzen, die Gruppen für neue Konten und die Regeln, mit denen neue Projekte beginnen. Jede Änderung braucht eine Begründung.",
     "history": "Änderungen",
+    "limitInvalid": "Geben Sie eine ganze Zahl ab 1 ein, oder lassen Sie das Feld leer: keine Grenze.",
     "memberProjectLimit": "Projekte, die ein Mitglied anlegen darf",
     "memberProjectLimitHint": "Leer: unbegrenzt. Für Administratorinnen und Administratoren gilt keine Grenze.",
     "names": {

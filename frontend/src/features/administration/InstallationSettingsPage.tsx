@@ -86,40 +86,26 @@ function InstallationFields({
     groups.status === "loaded" ? groups.value.groups.filter((group) => group.system === null) : [];
   return (
     <div className="space-y-4 text-sm">
-      <Field
+      <LimitField
         id={limitId}
         label={t("administration.installation.memberProjectLimit")}
         hint={t("administration.installation.memberProjectLimitHint")}
-        layout="inline"
-      >
-        {(control) => (
-          <LimitInput
-            control={control}
-            limit={settings.memberProjectLimit}
-            disabled={readOnly}
-            onChange={(memberProjectLimit) => {
-              onChange?.({ ...settings, memberProjectLimit });
-            }}
-          />
-        )}
-      </Field>
-      <Field
+        limit={settings.memberProjectLimit}
+        disabled={readOnly}
+        onChange={(memberProjectLimit) => {
+          onChange?.({ ...settings, memberProjectLimit });
+        }}
+      />
+      <LimitField
         id={accountLimitId}
         label={t("administration.installation.accountLimit")}
         hint={t("administration.installation.accountLimitHint")}
-        layout="inline"
-      >
-        {(control) => (
-          <LimitInput
-            control={control}
-            limit={settings.accountLimit}
-            disabled={readOnly}
-            onChange={(accountLimit) => {
-              onChange?.({ ...settings, accountLimit });
-            }}
-          />
-        )}
-      </Field>
+        limit={settings.accountLimit}
+        disabled={readOnly}
+        onChange={(accountLimit) => {
+          onChange?.({ ...settings, accountLimit });
+        }}
+      />
       <OptionLabel>
         <input
           type="checkbox"
@@ -209,40 +195,44 @@ function InstallationFields({
   );
 }
 
-/** A limit of one or more; empty is no limit. Anything else shows as typed, starts the draft unchanged and keeps
- * it from being saved (its own validity), so a 0 never turns into no limit. */
-function LimitInput({
-  control,
+/** A limit of one or more; empty is no limit. Anything else shows as typed with what is wrong, starts the draft
+ * unchanged and keeps it from being saved (its own validity), so a 0 never turns into no limit. */
+function LimitField({
   limit,
   disabled,
   onChange,
+  ...field
 }: {
-  control: FieldControlProps;
+  id: string;
+  label: string;
+  hint: string;
   limit: number | null;
   disabled: boolean;
   onChange: (limit: number | null) => void;
 }) {
+  const { t } = useTranslation();
   const [typed, setTyped] = useState<string | null>(null);
+  const wrong =
+    typed === null ? null : <p className="app-error-text text-xs">{t("administration.installation.limitInvalid")}</p>;
   return (
-    <input
-      {...control}
-      type="number"
-      min={1}
-      className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`}
-      disabled={disabled}
-      step={1}
-      value={typed ?? limit ?? ""}
-      onChange={(event) => {
-        const { value: text, validity } = event.target;
-        if (validity.valid) {
-          setTyped(null);
-          onChange(text === "" ? null : Number(text));
-        } else {
-          setTyped(text);
-          onChange(limit);
-        }
-      }}
-    />
+    <Field {...field} layout="inline" errors={wrong}>
+      {(control) => (
+        <input
+          {...control}
+          type="number"
+          min={1}
+          step={1}
+          className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`}
+          disabled={disabled}
+          value={typed ?? limit ?? ""}
+          onChange={(event) => {
+            const { value: text, validity } = event.target;
+            setTyped(validity.valid ? null : text);
+            onChange(!validity.valid ? limit : text === "" ? null : Number(text));
+          }}
+        />
+      )}
+    </Field>
   );
 }
 

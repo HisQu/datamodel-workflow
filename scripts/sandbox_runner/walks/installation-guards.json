@@ -121,7 +121,12 @@
         {"fill": "0", "label": "Kontengrenze"},
         {"fill": "Erfunden: keine neuen Konten", "selector": "form textarea"},
         {"click": "Speichern", "role": "button", "wait": 1500},
-        {"full": true, "shot": "c5-settings-invalid-limit-refused-de", "wait": 200},
+        {
+          "full": true,
+          "shot": "c5-settings-invalid-limit-refused-de",
+          "until": "Geben Sie eine ganze Zahl ab 1 ein",
+          "within": 5000
+        },
         {
           "method": "GET",
           "respond": "/installation-capacity",
@@ -158,6 +163,27 @@
       ],
       "as": "member",
       "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "method": "POST",
+          "respond": "/\\/api\\/projects$/",
+          "status": 507,
+          "with": "installation-guards/project-storage-low.json"
+        },
+        {"goto": "/projects", "wait": 1500},
+        {"click": "Neues Projekt …", "role": "button", "wait": 800},
+        {"fill": "Fictional letters", "label": "Name"},
+        {"click": "Projekt anlegen", "role": "button"},
+        {
+          "shot": "d2-member-project-storage-low-de-staged",
+          "until": "Kaum Speicherplatz auf dem Server",
+          "within": 20000
+        }
+      ],
+      "as": "member",
+      "locale": "de-DE"
     },
     {
       "actions": [
