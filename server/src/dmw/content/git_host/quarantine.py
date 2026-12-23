@@ -32,11 +32,15 @@ if TYPE_CHECKING:
 _PREFIX: Final = "dmw-quarantine-"
 
 
-def new_quarantine(directory: Path) -> Path:
-    """An empty quarantine folder inside the source's `directory`. Leftovers of a fetch that
-    stopped half-way are deleted first: one fetch of a source runs at a time (its job)."""
+def discard_leftovers(directory: Path) -> None:
+    """Delete what a fetch that stopped half-way left in the source's `directory`; for its
+    jobs, which run one fetch at a time, between two of them."""
     for stale in directory.glob(f"{_PREFIX}*"):
         discard_quarantine(stale)
+
+
+def new_quarantine(directory: Path) -> Path:
+    """An empty quarantine folder inside the source's `directory`."""
     return Path(tempfile.mkdtemp(prefix=_PREFIX, dir=directory))
 
 
@@ -59,9 +63,8 @@ def prepare_quarantine(directory: Path, quarantine: Path) -> None:
 
 
 def quarantine_bytes(quarantine: Path) -> int:
-    """What a fetch brought into `quarantine`: its own objects, not the borrowed ones."""
-    objects = (quarantine / "objects").rglob("*")
-    return sum(found.stat().st_size for found in objects if found.is_file())
+    """What `quarantine` holds on the disk: what was fetched, not the borrowed objects."""
+    return sum(found.stat().st_size for found in quarantine.rglob("*") if found.is_file())
 
 
 def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:

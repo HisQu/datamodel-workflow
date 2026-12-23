@@ -11191,12 +11191,12 @@
             "title": "Account Limit"
           },
           "accounts": {
-            "description": "People's accounts that count against the limit: with a proven email, waiting for approval or active.",
+            "description": "People's accounts that count against the limit: waiting for approval or active.",
             "title": "Accounts",
             "type": "integer"
           },
           "free_disk_bytes": {
-            "description": "Free space on the data volume, read now.",
+            "description": "Free space on the data volume, read now, less what writes in progress are promised.",
             "title": "Free Disk Bytes",
             "type": "integer"
           },

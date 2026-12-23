@@ -288,11 +288,14 @@ class InstallationCapacityBody(ResponseBody):
     """The two fail-safes before new accounts, projects and uploads, as they stand now."""
 
     accounts: int = Field(
-        description="People's accounts that count against the limit: with a proven email, "
-        "waiting for approval or active."
+        description="People's accounts that count against the limit: waiting for approval or "
+        "active."
     )
     account_limit: PositiveInt | None
-    free_disk_bytes: int = Field(description="Free space on the data volume, read now.")
+    free_disk_bytes: int = Field(
+        description="Free space on the data volume, read now, less what writes in "
+        "progress are promised."
+    )
     minimum_free_disk_bytes: int = Field(
         description="The floor it keeps free (`content.hosting.minimum_free_disk_bytes`)."
     )

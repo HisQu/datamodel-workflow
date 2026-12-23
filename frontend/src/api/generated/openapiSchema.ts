@@ -13038,12 +13038,12 @@ export interface components {
             account_limit: number | null;
             /**
              * Accounts
-             * @description People's accounts that count against the limit: with a proven email, waiting for approval or active.
+             * @description People's accounts that count against the limit: waiting for approval or active.
              */
             accounts: number;
             /**
              * Free Disk Bytes
-             * @description Free space on the data volume, read now.
+             * @description Free space on the data volume, read now, less what writes in progress are promised.
              */
             free_disk_bytes: number;
             /**

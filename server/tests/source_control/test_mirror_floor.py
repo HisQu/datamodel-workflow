@@ -14,7 +14,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.git_host import upstream_fetch
 from dmw.content.git_host.model import FetchFailure
+from dmw.content.git_host.quarantine import quarantine_bytes
 from dmw.kernel.data_volume import DataVolume
 from tests.source_control.git_harness import GitHostHarness
 from tests.source_control.test_mirror_back_off import INTERVAL, _Setup
@@ -105,6 +107,51 @@ async def test_a_fetch_without_room_waits_for_it_and_never_fetches_to_delete_aga
     assert await setup.fetches_after(INTERVAL) == 1, "its next interval, not a longer one"
     assert setup.jobs.failure(setup.source) is None
     assert await setup.harness.host.branch_head(setup.source, "main") is not None
+
+
+async def test_an_unchanged_disk_never_fetches_the_same_thing_twice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # At the edge: exactly twice what the fetch measures. If it doesn't fit after all, the disk
+    # stands as before once its quarantine is gone, and that must not start it again.
+    disk = _Disk(tmp_path, monkeypatch)
+    setup = _Setup(tmp_path, monkeypatch, disk.volume)
+    setup.upstream.commit("main", {"letters/scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
+    await setup.prepare()
+    measured: list[int] = []
+
+    def recorded(quarantine: Path) -> int:
+        measured.append(quarantine_bytes(quarantine))
+        return measured[-1]
+
+    monkeypatch.setattr(upstream_fetch, "quarantine_bytes", recorded)
+    disk.leave_above_the_floor(3 * MIB // 2)
+    await setup.fetches_after(0)
+    await setup.configure(2 * INTERVAL)  # other settings: the job starts afresh
+
+    disk.leave_above_the_floor(2 * measured[0])
+    assert await setup.fetches_after(2 * INTERVAL) == 1
+    fits = setup.jobs.failure(setup.source) is None
+    again = [await setup.fetches_after(2 * INTERVAL) for _ in range(3)]
+
+    assert fits or again == [0, 0, 0]
+
+
+async def test_what_a_killed_fetch_left_is_deleted_before_room_is_asked_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    disk = _Disk(tmp_path, monkeypatch)
+    setup = _Setup(tmp_path, monkeypatch, disk.volume)
+    await setup.prepare()
+    disk.leave_above_the_floor(MIB)
+    left = setup.harness.host.root_directory / f"{setup.source}.git" / "dmw-quarantine-killed"
+    left.mkdir()
+    (left / "tmp_pack").write_bytes(bytes(2 * MIB))
+    assert disk.volume.read().low, "the leftover holds the disk below its floor"
+
+    assert await setup.fetches_after(0) == 1
+    assert setup.jobs.failure(setup.source) is None
+    assert not left.exists()
 
 
 async def test_a_fetch_without_room_leaves_the_upstreams_count_of_failures(

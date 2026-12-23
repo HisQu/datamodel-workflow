@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import read_host_state
 from dmw.content.git_host.model import FetchFailure
+from dmw.content.git_host.quarantine import discard_leftovers
 from dmw.content.git_host.upstream_fetch import FetchOutOfRoomError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
@@ -124,6 +125,8 @@ class MirrorJobs:
         for directory in directories:
             try:
                 source_id = CollectionId.parse(directory.name.removesuffix(".git"))
+                # Before anything asks for room: a killed fetch may be what fills the disk.
+                await asyncio.to_thread(discard_leftovers, directory)
                 state = await asyncio.to_thread(read_host_state, directory)
             except ValueError:
                 continue

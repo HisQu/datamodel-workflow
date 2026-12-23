@@ -57,7 +57,7 @@
       "accountsUnlimited": "Konten: {{accounts}}, keine Grenze",
       "closed": {
         "account_limit": "Grenze erreicht: keine neuen Konten. Heben Sie sie an oder sperren Sie Konten.",
-        "storage_low": "Speicher fast voll: keine Anmeldungen, Uploads, Importe oder Git-Pushes; Mitglieder können keine Projekte anlegen oder einladen. Schaffen Sie Platz auf dem Server."
+        "storage_low": "Speicher fast voll: keine Registrierungen, Uploads, Importe oder Git-Pushes; Mitglieder können keine Projekte anlegen oder einladen. Schaffen Sie Platz auf dem Server."
       },
       "disk": "Freier Speicherplatz: {{free}} (hält {{floor}} frei)"
     },

@@ -1375,9 +1375,10 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   not begin without room. While it runs, the free space is read each second, and at the
   floor its deadline comes at once. Before it is admitted, the bytes the source will copy
   are promised. In each case nothing is kept and the failure is `storage_low`, which does
-  not count as the upstream failing. The job remembers the room the fetch lacked, twice
-  what it had brought (the quarantine and the source), and fetches nothing until that is
-  free, "Update now" included. There is no other cap on a fetch's size.
+  not count as the upstream failing. The job remembers the room the fetch lacked: twice
+  what it had brought (the quarantine and the source), and at least 1 MiB more than it had.
+  It fetches nothing until that is free, "Update now" included. Each pass of the loop first
+  deletes what a killed fetch left in a source. There is no other cap on a fetch's size.
 - **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
   `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
   `mirror_check_interval_seconds`, `mirror_fetch_deadline_seconds` (3600),

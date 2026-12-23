@@ -188,9 +188,9 @@ export function changeInstallationSettings(
 
 const INSTALLATION_SETTINGS_PATH = "/accounts/installation-settings";
 
-/** The two fail-safes before new accounts, projects and uploads, as they stand now (administrators). */
+/** The two fail-safes before new accounts, projects and uploads, as they stand now. */
 export interface InstallationCapacity {
-  /** People's accounts that count: waiting for their email, waiting for approval, or active. */
+  /** People's accounts that count: waiting for approval or active. */
   readonly accounts: number;
   readonly accountLimit: number | null;
   readonly freeDiskBytes: number;

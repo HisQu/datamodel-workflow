@@ -1,7 +1,7 @@
 """`AccountCapacity`: the two fail-safes before a new account (accounts.md SU-1).
 
-- The account limit (`InstallationSettings.account_limit`): people's accounts with a proven
-  email count, waiting for approval or active. Unconfirmed sign-ups don't, so nobody can fill
+- The account limit (`InstallationSettings.account_limit`): people's accounts count while they
+  wait for approval or are active. Unconfirmed sign-ups don't, so nobody can fill
   the limit with addresses they don't hold; the request throttle and the floor bound those.
   Confirming one is where it starts to count, so the limit is checked there too. Disabled and
   rejected accounts don't count: an administrator makes room by disabling or rejecting.
@@ -102,7 +102,7 @@ class AccountCapacity:
 
 
 def account_limit_reached() -> DmwError:
-    """No number in it: only administrators read the limit (`InstallationCapacity`)."""
+    """No number in it: whoever manages the installation reads it (`InstallationCapacity`)."""
     return DmwError(
         ErrorCode.ACCOUNT_LIMIT_REACHED,
         "This installation has reached its account limit. Ask an administrator.",

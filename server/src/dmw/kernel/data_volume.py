@@ -27,14 +27,18 @@ FREE_DISK_FLOOR_SETTING: Final = "content.hosting.minimum_free_disk_bytes"
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DataVolumeReading:
     free_bytes: int
-    promised_bytes: int
-    """Promised to writes that are not on the disk yet (`DataVolume.claim`)."""
+    """Less what is promised to writes that are not on the disk yet (`DataVolume.claim`)."""
     minimum_free_bytes: int
+
+    @property
+    def room_bytes(self) -> int:
+        """What may still be written above the floor; negative below it."""
+        return self.free_bytes - self.minimum_free_bytes
 
     @property
     def low(self) -> bool:
         """Below its floor: the installation takes on nothing that grows its storage."""
-        return self.free_bytes - self.promised_bytes < self.minimum_free_bytes
+        return self.room_bytes < 0
 
 
 @final
@@ -62,15 +66,14 @@ class DataVolume:
 
     def read(self) -> DataVolumeReading:
         return DataVolumeReading(
-            free_bytes=shutil.disk_usage(_existing(self._directory)).free,
-            promised_bytes=self._promised,
+            free_bytes=shutil.disk_usage(_existing(self._directory)).free - self._promised,
             minimum_free_bytes=self._minimum_free_bytes,
         )
 
     def require_room(self, amount: int = 0) -> None:
         """Raise `storage_low` unless `amount` more bytes, besides what is promised, leave the
         floor free; nothing is promised."""
-        if self.read().free_bytes - self._promised - amount < self._minimum_free_bytes:
+        if self.read().room_bytes < amount:
             raise storage_low()
 
     def claim(self, amount: int) -> None:
@@ -83,7 +86,7 @@ class DataVolume:
 
 
 def storage_low() -> DmwError:
-    """No number in it: only administrators read the floor and the free space."""
+    """No number in it: whoever manages the installation reads the floor and the free space."""
     return DmwError(
         ErrorCode.STORAGE_LOW,
         "The server is low on disk space and takes nothing new for now. Ask an administrator.",

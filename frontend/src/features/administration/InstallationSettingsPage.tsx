@@ -209,7 +209,8 @@ function InstallationFields({
   );
 }
 
-/** A limit of one or more; empty is no limit. */
+/** A limit of one or more; empty is no limit. Anything else shows as typed, changes nothing and keeps the form
+ * from being saved (its own validity), so a 0 never turns into no limit. */
 function LimitInput({
   control,
   limit,
@@ -221,6 +222,7 @@ function LimitInput({
   disabled: boolean;
   onChange: (limit: number | null) => void;
 }) {
+  const [typed, setTyped] = useState<string | null>(null);
   return (
     <input
       {...control}
@@ -228,10 +230,16 @@ function LimitInput({
       min={1}
       className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`}
       disabled={disabled}
-      value={limit ?? ""}
+      step={1}
+      value={typed ?? limit ?? ""}
       onChange={(event) => {
-        const typed = Number.parseInt(event.target.value, 10);
-        onChange(Number.isInteger(typed) && typed >= 1 ? typed : null);
+        const { value: text, validity } = event.target;
+        if (validity.valid) {
+          setTyped(null);
+          onChange(text === "" ? null : Number(text));
+        } else {
+          setTyped(text);
+        }
       }}
     />
   );

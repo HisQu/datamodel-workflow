@@ -196,9 +196,8 @@ it("sets an agent's reasoning level back to the agent's own", async () => {
   );
 });
 
-// Spec: the package contract of open-installation-guards (Johannes, 15 Dec: "if we hit 200 users
-// or the file system is low we can have fail safes"): the administrator sees both fail-safes
-// where the installation's settings are, and why sign-ups are closed.
+// Spec: accounts.md SU-1: whoever manages the installation's settings sees both fail-safes there,
+// and why sign-ups are closed.
 it("shows the accounts against their limit, the free disk space, and why sign-ups are closed", () => {
   const text = container.textContent;
   expect(text).toContain("Accounts: 37 of 200");
@@ -206,13 +205,42 @@ it("shows the accounts against their limit, the free disk space, and why sign-up
   expect(text).toContain(i18n.t("administration.installation.capacity.closed.storage_low"));
 });
 
-// Spec: the same contract: the account limit is an installation setting an administrator
-// changes with a reason; empty means no limit.
-it("clears the account limit as a change with its reason", async () => {
+const accountLimitField = () => {
   const label = [...container.querySelectorAll("label")].find((each) =>
     each.textContent.startsWith(i18n.t("administration.installation.accountLimit")),
   );
-  const limit = label === undefined ? null : container.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`);
+  return label === undefined ? null : container.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`);
+};
+
+async function type(field: HTMLInputElement | HTMLTextAreaElement | null, text: string) {
+  if (field === null) throw new Error("the field is missing");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+// Spec: accounts.md SU-1: only an empty field means no limit. An administrator who types 0, to
+// stop new accounts, must not switch the limit off.
+it.each(["0", "-3", "1.5"])("does not save %s as no limit", async (typed) => {
+  await type(accountLimitField(), "150");
+  await type(accountLimitField(), typed);
+  expect(accountLimitField()?.value).toBe(typed);
+  await type(container.querySelector("textarea"), "Fictional: no more accounts");
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(changeInstallationSettings).not.toHaveBeenCalled();
+});
+
+// Spec: the same: the account limit is an installation setting an administrator
+// changes with a reason; empty means no limit.
+it("clears the account limit as a change with its reason", async () => {
+  const limit = accountLimitField();
   expect(limit?.value).toBe("200");
   await act(async () => {
     if (limit === null) return;

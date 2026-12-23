@@ -69,7 +69,7 @@ def _invitation(local_part: str, groups: frozenset[GroupId] = frozenset()) -> In
 async def test_at_the_account_limit_no_new_account_is_made_and_existing_ones_go_on(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
-    # Spec: accounts.md SU-1: accounts with a proven email count (waiting or active);
+    # Spec: accounts.md SU-1: accounts count while waiting for approval or active;
     # unconfirmed sign-ups and disabled accounts do not. At the limit a sign-up, a
     # confirmation, an invitation and accepting one sent before are refused with
     # `account_limit_reached` and no number; the link and the invitation stay usable, and

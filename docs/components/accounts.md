@@ -565,8 +565,8 @@ disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCa
 (`services/account_capacity.py`) holds both; neither touches an existing account.
 
 - **The account limit**, the installation setting `account_limit` (ST-1; 200 by default and
-  in records made before it existed; none: no limit). People's accounts with a proven email
-  count, `pending_approval` or `active`. Unconfirmed sign-ups do not, so nobody fills the
+  in records made before it existed; none: no limit). People's accounts count
+  while `pending_approval` or `active`. Unconfirmed sign-ups do not, so nobody fills the
   limit with addresses they don't hold; the request throttle (20 requests per client address
   in 15 minutes) and the floor bound those. Disabled and rejected accounts do not count, so
   an administrator makes room by disabling, rejecting or raising the limit. At the limit, a
@@ -590,8 +590,8 @@ disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCa
   invitation and project, reading, reviewing, merging and a running Run's own results go on.
 - They are no defence against a member who means harm: ordinary work, a Run's own output
   and pictures go on below the floor, and there is no quota per project.
-- Refusals carry no number: only the setting's name. Administrators read both fail-safes,
-  with their numbers, at `GET /api/accounts/installation-capacity`, shown on the
+- Refusals carry no number: only the setting's name. Whoever may manage the installation's
+  settings (`manage_installation`) reads both fail-safes, with their numbers, at `GET /api/accounts/installation-capacity`, shown on the
   installation settings page; nobody else may read it.
 - `GET /api/accounts/registration` says `closed_because` while a mode other than `off`
   takes no one; the sign-in, sign-up and join-link pages then offer no new account and say
