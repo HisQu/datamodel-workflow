@@ -13,6 +13,16 @@
         {"fill": "individual", "label": "Key", "nth": 0},
         {"fill": "Ortschaft", "label": "Display name · Deutsch", "nth": 1, "wait": 4000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 60000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
         {"selector": "dt:visible:text('Name · Deutsch')", "until": true, "within": 60000},
         {"full": true, "shot": "en-02-review-shows-german-text", "wait": 500}
       ],
@@ -32,6 +42,16 @@
         {"fill": "individual", "label": "Schlüssel", "nth": 0},
         {"fill": "Ortschaft", "label": "Anzeigename · Deutsch", "nth": 1, "wait": 4000},
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 60000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
         {"selector": "dt:visible:text('Name · Deutsch')", "until": true, "within": 60000},
         {"full": true, "shot": "de-02-review-shows-german-text", "wait": 500}
       ],
