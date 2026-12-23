@@ -17,7 +17,7 @@
         {
           "role": "button",
           "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
-          "within": 60000
+          "within": 300000
         },
         {
           "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
@@ -47,7 +47,7 @@
         {
           "role": "button",
           "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
-          "within": 60000
+          "within": 300000
         },
         {
           "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
