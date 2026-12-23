@@ -1,0 +1,48 @@
+{
+  "seed": "staged:tests.e2e.review_findings_world",
+  "segments": [
+    {
+      "actions": [
+        {"full": true, "goto": "@review", "shot": "en-01-opens-on-what-changed", "wait": 6000},
+        {"click": "/^Whom, if anyone/", "nth": 0, "role": "button", "wait": 2500},
+        {"full": true, "shot": "en-02-new-question", "until": "Example answer", "within": 20000},
+        {"click": "Open the proposed version", "nth": 0, "wait": 4000},
+        {"full": true, "shot": "en-03-its-page", "until": "Example answer", "within": 20000},
+        {"goto": "@review", "wait": 6000},
+        {"click": "/^What is a benefice worth/", "nth": 0, "role": "button", "wait": 2500},
+        {
+          "full": true,
+          "shot": "en-04-changed-question",
+          "until": "Exactly these 2 results:",
+          "within": 20000
+        },
+        {"goto": "@run", "wait": 6000},
+        {"full": true, "shot": "en-05-in-its-run", "until": "Example answer", "within": 30000},
+        {"goto": "@imported", "wait": 6000},
+        {"click": "/^Checks of this version/", "nth": 0, "role": "button", "wait": 1500},
+        {"full": true, "shot": "en-06-questions-alone", "until": "Not checked", "within": 20000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@imported", "shot": "de-01-questions-alone", "wait": 6000},
+        {"click": "/^Which dragons/", "nth": 0, "role": "button", "wait": 2500},
+        {"full": true, "shot": "de-02-imported-question", "until": "Herkunft", "within": 20000},
+        {"goto": "@review", "wait": 6000},
+        {"click": "/^What is a benefice worth/", "nth": 0, "role": "button", "wait": 2500},
+        {
+          "full": true,
+          "shot": "de-03-changed-question",
+          "until": "Beispielantwort",
+          "within": 20000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
