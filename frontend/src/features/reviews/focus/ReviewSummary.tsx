@@ -64,17 +64,23 @@ export default function ReviewSummary({
         ]
           .filter((fact) => fact !== null)
           .join(" ");
+  // None of these passed or failed; each is counted in a sentence of its own.
+  const unsettled = lead.checks === null ? 0 : lead.checks.couldNotRun + lead.checks.notChecked;
   const checks =
     lead.checks === null
       ? null
       : lead.checks.failed.length > 0
         ? t("reviews.lead.checksFailed", { failed: lead.checks.failed.length, count: lead.checks.total })
-        : lead.checks.notChecked === 0
+        : unsettled === 0
           ? t("reviews.lead.checksPassed", { count: lead.checks.total })
           : t("reviews.lead.checksPassedOf", {
-              passed: lead.checks.total - lead.checks.notChecked,
+              passed: lead.checks.total - unsettled,
               count: lead.checks.total,
             });
+  const couldNotRun =
+    lead.checks === null || lead.checks.couldNotRun === 0
+      ? null
+      : t("reviews.lead.checksCouldNotRun", { count: lead.checks.couldNotRun });
   const notChecked =
     lead.checks === null || lead.checks.notChecked === 0
       ? null
@@ -98,7 +104,7 @@ export default function ReviewSummary({
         : lead.merge === "blocked"
           ? t("reviews.lead.mergeBlocked")
           : null;
-  const facts = [kind, checks, warnings, notChecked, users, merge].filter((fact) => fact !== null);
+  const facts = [kind, checks, warnings, couldNotRun, notChecked, users, merge].filter((fact) => fact !== null);
   return (
     <section className="space-y-2" aria-label={t("reviews.lead.label")}>
       {headed ? null : (

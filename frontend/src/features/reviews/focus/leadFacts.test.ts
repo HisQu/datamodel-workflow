@@ -100,6 +100,12 @@ describe("reviewLead (14 Dec: what changed, and where to look)", () => {
       checks: { checkRunId: "run", status: "pass", results: [shapes], processResults: null },
     });
 
-    expect(reviewLead(review, ROWS).checks).toEqual({ total: 1, failed: [], notChecked: 0, warnings: 2 });
+    expect(reviewLead(review, ROWS).checks).toEqual({
+      total: 1,
+      failed: [],
+      couldNotRun: 0,
+      notChecked: 0,
+      warnings: 2,
+    });
   });
 });

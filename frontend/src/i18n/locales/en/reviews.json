@@ -604,6 +604,8 @@
     "alsoWording_other": "{{count}} more terms: only their labels or notes changed.",
     "checkWarnings_one": "They list 1 warning, which does not block the merge.",
     "checkWarnings_other": "They list {{count}} warnings, which do not block the merge.",
+    "checksCouldNotRun_one": "{{count}} could not run.",
+    "checksCouldNotRun_other": "{{count}} could not run.",
     "checksFailed_one": "The one check failed.",
     "checksFailed_other": "{{failed}} of {{count}} checks failed.",
     "checksNotChecked_one": "{{count}} was not checked.",

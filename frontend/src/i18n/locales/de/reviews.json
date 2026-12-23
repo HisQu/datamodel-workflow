@@ -617,6 +617,8 @@
     "alsoWording_other": "{{count}} weitere Begriffe: nur Bezeichnungen oder Anmerkungen geändert.",
     "checkWarnings_one": "Sie nennen 1 Warnung, die die Übernahme nicht blockiert.",
     "checkWarnings_other": "Sie nennen {{count}} Warnungen, die die Übernahme nicht blockieren.",
+    "checksCouldNotRun_one": "{{count}} war nicht ausführbar.",
+    "checksCouldNotRun_other": "{{count}} waren nicht ausführbar.",
     "checksFailed_one": "Die eine Prüfung ist fehlgeschlagen.",
     "checksFailed_other": "{{failed}} von {{count}} Prüfungen fehlgeschlagen.",
     "checksNotChecked_one": "{{count}} wurde nicht geprüft.",

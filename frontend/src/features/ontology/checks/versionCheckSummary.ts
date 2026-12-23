@@ -1,5 +1,6 @@
 import type { DataModelReadiness, ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { CheckStatus } from "../../../api/content/reviewDecoders";
+import { statusCounts } from "../../reviews/checks/checkRollup";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 
@@ -16,12 +17,10 @@ export interface VersionCheckSummary {
 
 export function versionCheckSummary(checks: ModelVersionChecks): VersionCheckSummary {
   const results = [...checks.results, ...checks.processResults];
-  const counted = (status: CheckStatus) => results.filter((result) => result.status === status).length;
-  const failing = counted("fail");
-  if (failing > 0) return { tone: CHECK_STATUS_TONE.fail, key: "fail", count: failing };
-  if (counted("cannot_run") > 0)
-    return { tone: CHECK_STATUS_TONE.cannot_run, key: "notRun", count: counted("cannot_run") };
-  const questions = counted("not_checked");
+  const counts = statusCounts(results);
+  if (counts.fail > 0) return { tone: CHECK_STATUS_TONE.fail, key: "fail", count: counts.fail };
+  if (counts.cannot_run > 0) return { tone: CHECK_STATUS_TONE.cannot_run, key: "notRun", count: counts.cannot_run };
+  const questions = counts.not_checked;
   if (questions === results.length && questions > 0)
     return { tone: CHECK_STATUS_TONE.not_checked, key: "questions", count: questions };
   return { tone: CHECK_STATUS_TONE.pass, key: questions > 0 ? "passWithQuestions" : "pass", count: questions };

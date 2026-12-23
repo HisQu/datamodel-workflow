@@ -184,17 +184,18 @@ function ExpectedAnswer({ expected }: { readonly expected: ExpectedResult }) {
   if (expected.kind === "at_least_one_solution") return t("authoring.question.answers.atLeastOne");
   return (
     <>
-      <p>
+      {/* Inline, so that a change's sign stands on this line (`ChangeRow`). */}
+      <span>
         {expected.rows.length === 0
           ? t("authoring.question.answers.none")
           : t("authoring.question.answers.exactly", { count: expected.rows.length })}
-      </p>
+      </span>
       <div className="overflow-x-auto">
         <table className="app-table text-sm">
           <thead>
             <tr className="app-table-head-row text-left text-xs">
               {expected.variables.map((variable) => (
-                <th key={variable} scope="col" className="app-table-head px-2 py-1">
+                <th key={variable} scope="col" className="app-table-head px-2 py-1 [overflow-wrap:normal]">
                   {variable}
                 </th>
               ))}

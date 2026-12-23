@@ -1,10 +1,5 @@
 import { shortReference } from "../../../shared/references/shortReferences";
-import {
-  readCheckReport,
-  type CheckReport,
-  type CheckResult,
-  type CheckStatus,
-} from "../../../api/content/reviewDecoders";
+import { readCheckReport, type CheckReport } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput, TurnUsage } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -195,13 +190,3 @@ export function runDurationMilliseconds(startedAt: string | null, finishedAt: st
 
 // One formatter for durations, beside the dates it formats with.
 export { formatDuration } from "../../../shared/formatting/durations";
-
-/** How many checks failed, could not run, passed and were not checked, in that order; kinds with none are left out. */
-export function checkCounts(
-  results: readonly CheckResult[],
-): { readonly status: CheckStatus; readonly count: number }[] {
-  const order: readonly CheckStatus[] = ["fail", "cannot_run", "pass", "not_checked"];
-  return order
-    .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
-    .filter(({ count }) => count > 0);
-}

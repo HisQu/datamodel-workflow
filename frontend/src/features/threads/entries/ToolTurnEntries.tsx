@@ -15,18 +15,11 @@ import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
-import { findingParts, severityCounts } from "../../reviews/checks/checkRollup";
+import { findingParts, severityCounts, statusCounts } from "../../reviews/checks/checkRollup";
 import { useThreadContext } from "../page/threadPageContext";
 import { htmlPageUrl } from "../../../api/threads/htmlPagesApi";
 import RecordedProblemNotice from "./RecordedProblemNotice";
-import {
-  checkCounts,
-  formatDuration,
-  hasUsage,
-  runDurationMilliseconds,
-  valuePreview,
-  type RankedResult,
-} from "./toolValues";
+import { formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
 import { CostLine, UsageLine } from "./VersionsUsedList";
 import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
@@ -372,12 +365,13 @@ function CheckSummary({ run }: { run: CheckReport }) {
   const results = [...run.results, ...(run.processResults ?? [])];
   const worthListing = results.filter((result) => result.status !== "pass" || result.findingCount > 0);
   // A question that says whether a Run's data answers it is counted in no status: its list line counts it (K-9).
+  const counts = statusCounts(results.filter((result) => result.answer === null));
   return (
     <div className="space-y-1">
       <p className="text-sm">
         {[
-          checkCounts(results.filter((result) => result.answer === null))
-            .map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count }))
+          CHECK_COUNT_ORDER.filter((status) => counts[status] > 0)
+            .map((status) => t(CHECK_COUNT_KEYS[status], { count: counts[status] }))
             .join(", "),
           ...findingParts(severityCounts(results), t),
         ].join(" · ")}
@@ -387,6 +381,8 @@ function CheckSummary({ run }: { run: CheckReport }) {
   );
 }
 
+/** What needs a look first, then what passed; a status no check has is left out. */
+const CHECK_COUNT_ORDER: readonly CheckStatus[] = ["fail", "cannot_run", "pass", "not_checked"];
 const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
   fail: "threads.toolStep.checks.failed",
   cannot_run: "threads.toolStep.checks.cannotRun",
