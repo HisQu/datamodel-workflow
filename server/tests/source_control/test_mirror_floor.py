@@ -131,7 +131,8 @@ async def test_an_unchanged_disk_never_fetches_the_same_thing_twice(
     setup.upstream.commit("main", {"letters/scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
 
     disk.leave_above_the_floor(3 * MIB)
-    assert await setup.fetches_after(INTERVAL) == 1
+    # Past the interval: the host dates a success by the real clock, a moment after the test's.
+    assert await setup.fetches_after(2 * INTERVAL) == 1
     assert setup.jobs.failure(setup.source) is FetchFailure.STORAGE_LOW
     assert [await setup.fetches_after(INTERVAL) for _ in range(3)] == [0, 0, 0]
 
