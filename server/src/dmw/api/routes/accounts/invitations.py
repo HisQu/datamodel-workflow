@@ -15,7 +15,7 @@ from dmw.accounts import (
     InvitationPreview,
     InvitationState,
 )
-from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.problem_responses import problem_response_documentation, storage_low_documentation
 from dmw.api.process_term_words import ProcessTermsBody
 from dmw.api.routes.accounts.access.bodies import GroupNameBody
 from dmw.api.routes.accounts.dependencies import (
@@ -93,8 +93,10 @@ class InvitationLinkBody(ResponseBody):
     responses={
         **AUTHENTICATED_ROUTE_RESPONSES,
         409: problem_response_documentation(
-            "`resource_already_exists`: the email has an account or a pending invitation."
+            "`resource_already_exists`: the email has an account or a pending invitation; "
+            "`account_limit_reached`: the installation holds as many accounts as it allows."
         ),
+        507: storage_low_documentation(),
     },
 )
 async def invite(
@@ -178,7 +180,8 @@ async def revoke_invitation(
     responses={
         404: problem_response_documentation("`resource_not_found`: unknown token."),
         409: problem_response_documentation(
-            "`illegal_state_transition`: accepted, revoked or expired already."
+            "`illegal_state_transition`: accepted, revoked or expired already; "
+            "`account_limit_reached`: the installation holds as many accounts as it allows."
         ),
     },
 )

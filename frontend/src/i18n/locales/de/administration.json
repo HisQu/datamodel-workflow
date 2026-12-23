@@ -50,6 +50,17 @@
   "installation": {
     "accessRequests": "Personen können fehlende Berechtigungen anfragen",
     "accessRequestsHint": "Wo eine Berechtigung fehlt, fragen Personen sie an, und wer sie hinzufügen könnte, entscheidet. Aus: Sie erfahren trotzdem, wer entscheidet.",
+    "accountLimit": "Kontengrenze",
+    "accountLimitHint": "Leer: keine Grenze. Gesperrte und abgelehnte Konten zählen nicht.",
+    "capacity": {
+      "accounts": "Konten: {{accounts}} von {{limit}}",
+      "accountsUnlimited": "Konten: {{accounts}}, keine Grenze",
+      "closed": {
+        "account_limit": "Grenze erreicht: keine neuen Konten. Heben Sie sie an oder sperren Sie Konten.",
+        "storage_low": "Speicher fast voll: keine Registrierungen, Uploads, Importe oder Git-Pushes; Mitglieder können keine Projekte anlegen oder einladen. Schaffen Sie Platz auf dem Server."
+      },
+      "disk": "Freier Speicherplatz: {{free}} (mindestens {{floor}} sollen frei bleiben)"
+    },
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
     "deletedProjectRestoreDays": "Tage, die ein gelöschtes Projekt wiederherstellbar bleibt",
@@ -57,10 +68,12 @@
     "firstStart": "Beim ersten Start aus der Konfigurationsdatei übernommen",
     "hint": "Grenzen, die Gruppen für neue Konten und die Regeln, mit denen neue Projekte beginnen. Jede Änderung braucht eine Begründung.",
     "history": "Änderungen",
+    "limitInvalid": "Geben Sie eine ganze Zahl ab 1 ein, oder lassen Sie das Feld leer: keine Grenze.",
     "memberProjectLimit": "Projekte, die ein Mitglied anlegen darf",
     "memberProjectLimitHint": "Leer: unbegrenzt. Für Administratorinnen und Administratoren gilt keine Grenze.",
     "names": {
       "access_requests": "Zugriff anfragen",
+      "account_limit": "Kontengrenze",
       "creator_curates": "Ersteller kuratiert",
       "deleted_project_restore_days": "Wiederherstellungsfrist gelöschter Projekte",
       "member_project_limit": "Projektgrenze",

@@ -14,9 +14,11 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.public.git_host import SourceImports, parse_upload_archive
 from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import RepositoryPath
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -186,7 +188,12 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     # Spec: content.md D-18: streaming a tar on disk writes identical trees and skips
     # unchanged uploads.
     harness = GitHostHarness(tmp_path)
-    imports = SourceImports(harness.host, harness.connections(), upload_limits=TEST_UPLOAD_LIMITS)
+    imports = SourceImports(
+        harness.host,
+        harness.connections(),
+        upload_limits=TEST_UPLOAD_LIMITS,
+        volume=ROOMY_DATA_VOLUME,
+    )
     corpus = await harness.adopt(PROJECT, CollectionKind.CORPUS)
     first_tar = tmp_path / "first.tar"
     first_tar.write_bytes(
@@ -246,7 +253,12 @@ async def test_a_git_checkouts_own_files_are_documents_like_any_other(tmp_path: 
     # Spec: content.md D-18: only Git's own folder is refused; the files a checkout keeps
     # beside it are a source's files, and Git stores them.
     harness = GitHostHarness(tmp_path)
-    imports = SourceImports(harness.host, harness.connections(), upload_limits=TEST_UPLOAD_LIMITS)
+    imports = SourceImports(
+        harness.host,
+        harness.connections(),
+        upload_limits=TEST_UPLOAD_LIMITS,
+        volume=ROOMY_DATA_VOLUME,
+    )
     corpus = await harness.adopt(PROJECT, CollectionKind.CORPUS)
     archive_path = tmp_path / "upload.tar"
     archive_path.write_bytes(
@@ -312,7 +324,8 @@ async def test_an_upload_that_would_take_the_repositories_disk_below_its_floor_w
     imports = SourceImports(
         harness.host,
         harness.connections(),
-        upload_limits=replace(TEST_UPLOAD_LIMITS, minimum_free_disk_bytes=floor),
+        upload_limits=TEST_UPLOAD_LIMITS,
+        volume=DataVolume(harness.host.root_directory, floor),
     )
     corpus = await harness.adopt(PROJECT, CollectionKind.CORPUS)
     archive_path = tmp_path / "upload.tar"
@@ -331,7 +344,7 @@ async def test_an_upload_that_would_take_the_repositories_disk_below_its_floor_w
             authorize=allow,
         )
 
-    assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert raised.value.code is ErrorCode.STORAGE_LOW
     assert raised.value.details["setting"] == "content.hosting.minimum_free_disk_bytes"
     assert await harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []
 

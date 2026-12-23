@@ -183,6 +183,7 @@ from dmw.accounts.services.access_lists import (
     StarterGroupView,
 )
 from dmw.accounts.services.access_requests.requests import DecidableRequest, WaitingScope
+from dmw.accounts.services.account_capacity import InstallationCapacity, RegistrationClosure
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
     CompanionIdentityService,
@@ -298,6 +299,7 @@ __all__ = [
     "GroupId",
     "GroupName",
     "HeldCuration",
+    "InstallationCapacity",
     "InstallationResource",
     "InstallationSettingName",
     "InstallationSettings",
@@ -364,6 +366,7 @@ __all__ = [
     "ReasoningLevelChange",
     "RecordingEmailSender",
     "Registration",
+    "RegistrationClosure",
     "RegistrationStatus",
     "RemoteRevocation",
     "RenderedEmail",

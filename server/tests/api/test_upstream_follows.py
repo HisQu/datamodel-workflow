@@ -14,6 +14,8 @@ import pytest
 
 from dmw.api.upstream_follows import follow_upstream_modules, run_upstream_follows_in_background
 from dmw.content.term_alignment.upstream_imports import RequestedVersion
+from dmw.kernel.data_volume import StorageLowError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 
 if TYPE_CHECKING:
@@ -104,6 +106,38 @@ async def test_a_failing_project_stops_only_itself_and_no_log_names_a_credential
     assert any(record.levelno == logging.WARNING for record in caplog.records)
     logged = " ".join(f"{record.getMessage()} {vars(record)}" for record in caplog.records)
     assert MARKER not in logged, "no credential, message or traceback of the address"
+
+
+async def test_repositories_without_room_are_told_in_one_line_for_the_whole_check(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Spec: accounts.md SU-1: while the disk stays low each check says so once, not once for
+    # each repository, and a repository that fails for another reason still has its own line.
+    async def no_room(_version: RequestedVersion, _stop: asyncio.Event | None) -> object:
+        raise StorageLowError(-1)
+
+    async def gone(_version: RequestedVersion, _stop: asyncio.Event | None) -> object:
+        raise DmwError(
+            ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional.", details={"reason": "not_found"}
+        )
+
+    accounts, content = _modules(
+        {
+            ProjectId.generate(): (RequestedVersion(SOUND, "main"), proposal)
+            for proposal in (no_room, gone, no_room, no_room)
+        }
+    )
+
+    with caplog.at_level(logging.INFO, logger="dmw.api.upstream_follows"):
+        for _ in range(2):
+            assert await follow_upstream_modules(accounts, content) == ()
+
+    assert {record.levelno for record in caplog.records} == {logging.WARNING}
+    lines = [vars(record)["dmw_fields"] for record in caplog.records]
+    assert [(line["error_code"], line.get("repositories")) for line in lines] == [
+        ("dependency_unavailable", None),
+        ("storage_low", 3),
+    ] * 2
 
 
 async def test_a_stopping_server_cancels_a_running_check() -> None:

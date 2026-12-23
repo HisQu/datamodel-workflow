@@ -20,6 +20,7 @@ from tests.accounts.support import (
     principal_of,
     set_up_administrator,
 )
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -56,6 +57,7 @@ async def heard(
             clock=clock,
             events=bus,
             curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+            data_volume=ROOMY_DATA_VOLUME,
         )
         await accounts.ensure_storage_ready()
         yield _Heard(accounts, events)

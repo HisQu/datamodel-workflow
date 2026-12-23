@@ -5,10 +5,13 @@ local repository."""
 
 from __future__ import annotations
 
+import asyncio
+import random
 from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.git_host import upstream_git
 from dmw.content.git_host.upstream_reads import (
     READS_DIRECTORY_NAME,
     UpstreamFiles,
@@ -17,19 +20,26 @@ from dmw.content.git_host.upstream_reads import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from tests.source_control.git_harness import TEST_FETCH_LIMITS, GitUpstream
+from tests.source_control.test_mirror_fetch_bounds import _silent_upstream
+from tests.source_control.test_mirror_floor import MIB, _Disk
+from tests.support import ROOMY_DATA_VOLUME
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from dmw.kernel.data_volume import DataVolume
 
 pytestmark = pytest.mark.asyncio
 
 PROJECT = ProjectId.generate()
 
 
-def _reads(root: Path) -> UpstreamReads:
+def _reads(root: Path, volume: DataVolume = ROOMY_DATA_VOLUME) -> UpstreamReads:
     return UpstreamReads(
         repositories_root=root,
         limits=TEST_FETCH_LIMITS,
+        volume=volume,
         credentials=None,
         maximum_file_bytes=1024,
         allow_local=True,
@@ -133,3 +143,71 @@ async def test_what_keeps_the_files_fails_and_nothing_is_left(tmp_path: Path) ->
     assert failed.value.code is ErrorCode.CONTENT_STORE_FAILED, "keep's error passes through"
     assert [dict(files.files) for files in kept] == [{"src/a.ttl": b"first"}]
     assert list((root / READS_DIRECTORY_NAME).iterdir()) == []
+
+
+async def _refusal(reads: UpstreamReads, remote: str) -> ErrorCode | None:
+    try:
+        await reads.read(
+            project_id=PROJECT,
+            person=None,
+            remote=remote,
+            ref="main",
+            paths=("src/a.ttl",),
+            keep=_as_read,
+        )
+    except DmwError as error:
+        return error.code
+    return None
+
+
+async def test_a_read_keeps_the_floor_and_is_not_begun_again_before_there_is_room(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec: accounts.md SU-1; content.md, "Pull mirror": a read of one commit keeps the data
+    # volume's floor as a mirror's fetch does. Below it no `git` starts. The commit here is
+    # 1 MiB: with half of that free, `git` is done at once and has taken the disk below its
+    # floor, so nothing is kept. Deleted, it leaves the disk above the floor again, and that
+    # must not start it again; more room does.
+    disk = _Disk(tmp_path, monkeypatch)
+    upstream = GitUpstream(tmp_path / "upstream")
+    upstream.commit("main", {"src/a.ttl": b"small", "scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
+    root = tmp_path / "hosted"
+    reads = _reads(root, disk.volume)
+    begun = 0
+    run = vars(upstream_git)["run_git"]
+
+    async def counted(*arguments: object, **named: object) -> object:
+        nonlocal begun
+        begun += 1
+        return await run(*arguments, **named)
+
+    monkeypatch.setattr(upstream_git, "run_git", counted)
+
+    disk.leave_above_the_floor(-1)
+    assert (await _refusal(reads, upstream.remote), begun) == (ErrorCode.STORAGE_LOW, 0)
+    disk.leave_above_the_floor(MIB // 2)
+    assert (await _refusal(reads, upstream.remote), begun) == (ErrorCode.STORAGE_LOW, 1)
+    assert list((root / READS_DIRECTORY_NAME).iterdir()) == []
+    assert [await _refusal(reads, upstream.remote) for _ in range(3)] == [ErrorCode.STORAGE_LOW] * 3
+    assert begun == 1, "the same disk: not again"
+    disk.leave_above_the_floor(3 * MIB)
+    assert (await _refusal(reads, upstream.remote), begun) == (None, 2)
+
+
+async def test_a_long_read_ends_when_the_disk_reaches_its_floor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    disk = _Disk(tmp_path, monkeypatch)
+    reads = _reads(tmp_path / "hosted", disk.volume)
+    with _silent_upstream() as (remote, asked):
+        disk.leave_above_the_floor(MIB)
+        reading = asyncio.create_task(_refusal(reads, remote))
+
+        async def reached() -> bool | None:
+            return True if asked.is_set() else None
+
+        await wait_until(reached, "the read to reach the upstream", within=10)
+        disk.leave_above_the_floor(-1)
+        # Far sooner than its deadline (120 s) or the stall limit (30 s).
+        assert await asyncio.wait_for(reading, timeout=15) is ErrorCode.STORAGE_LOW
+    assert list((tmp_path / "hosted" / READS_DIRECTORY_NAME).iterdir()) == []

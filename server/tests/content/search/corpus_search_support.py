@@ -17,6 +17,7 @@ from dmw.content.search.mongo_corpus_search import (
     MongoCorpusSearch,
 )
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import SearchIndexDefinition
@@ -121,6 +122,7 @@ class SearchModule:
         self._engine.start()
         self._module = build_content_module_from_parts(
             self._settings.content,
+            data_volume=DataVolume.of(self._settings.content),
             provider=version_store_provider(self._settings.content.repositories_root_directory),
             records=self._records,
             check_engine=self._engine,

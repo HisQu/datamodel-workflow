@@ -46,6 +46,17 @@
   "installation": {
     "accessRequests": "People can ask for permissions they lack",
     "accessRequestsHint": "Where a permission is missing, people ask for it, and whoever could add them decides. Off, they're still told who decides.",
+    "accountLimit": "Account limit",
+    "accountLimitHint": "Empty: no limit. Disabled and rejected accounts don't count.",
+    "capacity": {
+      "accounts": "Accounts: {{accounts}} of {{limit}}",
+      "accountsUnlimited": "Accounts: {{accounts}}, no limit",
+      "closed": {
+        "account_limit": "Limit reached: no new accounts. Raise it, or disable accounts.",
+        "storage_low": "Disk almost full: no sign-ups, uploads, imports or Git pushes; members can't create projects or invite. Free space on the server."
+      },
+      "disk": "Free disk space: {{free}} (at least {{floor}} should stay free)"
+    },
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",
     "deletedProjectRestoreDays": "Days a deleted project can be restored",
@@ -53,10 +64,12 @@
     "firstStart": "Set from the configuration file at the first start",
     "hint": "Limits, the groups new accounts join, and the rules new projects start with. Every change needs a reason.",
     "history": "Changes",
+    "limitInvalid": "Enter a whole number of 1 or more, or leave it empty for no limit.",
     "memberProjectLimit": "Projects one member may create",
     "memberProjectLimitHint": "Empty: no limit. Administrators have none.",
     "names": {
       "access_requests": "asking for access",
+      "account_limit": "account limit",
       "creator_curates": "creator curates",
       "deleted_project_restore_days": "restore period for deleted projects",
       "member_project_limit": "project limit",

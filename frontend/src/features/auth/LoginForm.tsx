@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
+import { invitationsOpen, registrationOpen } from "./registrationOffer";
+import RegistrationClosedNote from "./RegistrationClosedNote";
 import { appPaths, carryingReturnAfterSignIn, HOME_PATH, returnAfterSignInOf } from "../../shared/routing/appPaths";
 import { isProblemWithCode, toUiError } from "../../errors/uiError";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -210,7 +212,10 @@ export default function LoginForm() {
               {submitting ? t("login.pleaseWait") : t("login.submit")}
             </AppButton>
 
-            {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
+            {registration.status === "loaded" ? (
+              <RegistrationClosedNote status={registration.value} className="mt-4 text-sm app-text-muted" />
+            ) : null}
+            {registration.status === "loaded" && registrationOpen(registration.value) ? (
               <div className="mt-4 text-sm">
                 {t("login.noAccount")}{" "}
                 <Link
@@ -222,12 +227,14 @@ export default function LoginForm() {
                 </Link>
               </div>
             ) : null}
-            <div className="mt-2 text-sm">
-              {t("login.haveInvitation")}{" "}
-              <Link to={appPaths.invitationAcceptance()} className="app-link underline">
-                {t("login.acceptInvitation")}
-              </Link>
-            </div>
+            {registration.status === "loaded" && !invitationsOpen(registration.value) ? null : (
+              <div className="mt-2 text-sm">
+                {t("login.haveInvitation")}{" "}
+                <Link to={appPaths.invitationAcceptance()} className="app-link underline">
+                  {t("login.acceptInvitation")}
+                </Link>
+              </div>
+            )}
           </fieldset>
         </form>
       </div>

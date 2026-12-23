@@ -36,6 +36,7 @@ if TYPE_CHECKING:
         SourceConnectionService,
         UpstreamLease,
     )
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import CollectionId
 
 pytestmark = pytest.mark.asyncio
@@ -59,11 +60,13 @@ class _HeldFetches:
             branches: Sequence[str],
             lease: UpstreamLease | None,
             limits: FetchLimits,
+            *,
+            volume: DataVolume,
         ) -> None:
             self.count += 1
             self.started.set()
             await self.release.wait()
-            await real(quarantine, remote, branches, lease, limits)
+            await real(quarantine, remote, branches, lease, limits, volume=volume)
 
         monkeypatch.setattr(upstream_fetch, "fetch_into", held)
 

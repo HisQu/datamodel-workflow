@@ -359,6 +359,11 @@ class UserRepository:
         )
         return [_user_from(_UserDocument.from_document(document)) for document in documents]
 
+    async def count_persons_in_states(self, states: Iterable[AccountState]) -> int:
+        return await self._collection.count(
+            {"state": {"$in": [state.value for state in states]}, **_persons()}
+        )
+
     async def change_state(
         self, user_id: UserId, *, expected: AccountState, target: AccountState
     ) -> User | None:

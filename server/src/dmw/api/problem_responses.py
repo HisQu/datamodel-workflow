@@ -76,6 +76,13 @@ def problem_response_documentation(description: str) -> dict[str, object]:
     }
 
 
+def storage_low_documentation() -> dict[str, object]:
+    """The 507 a route answers below the data volume's floor (accounts.md SU-1)."""
+    return problem_response_documentation(
+        "`storage_low`: the server's disk is below the floor it keeps free."
+    )
+
+
 def register_framework_error_handlers(application: FastAPI) -> None:
     application.add_exception_handler(RequestValidationError, _handle_request_validation_error)
     application.add_exception_handler(StarletteHTTPException, _handle_framework_http_exception)

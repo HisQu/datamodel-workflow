@@ -782,7 +782,7 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   head that is already imported. While no update is pending or runs, the connection's state
   is the fetch's: `fetching`, or `fetch_failed` with `fetch_failure` (`deadline`, `stalled`,
   `unreachable`, `not_found`, `access_withdrawn`, `not_configured`, `history_rewritten`,
-  `other`). Built provisionally: whoever may propose changes may make DMW fetch a public
+  `storage_low`, `other`). Built provisionally: whoever may propose changes may make DMW fetch a public
   upstream.
 - **Local: a JSON Lines file of document records** (D-7) goes up as any upload does, below,
   and the library's "Update the corpus from document records" (purpose
@@ -825,9 +825,11 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   refused). The server is shared, so the other `content.hosting.*upload*` settings bound it
   before anything is written: how many uploads and bytes are received at once, how long one
   body may take, the folders and path components of one archive, and the free space
-  (`minimum_free_disk_bytes`) the repositories' disk keeps, checked before staging and again
-  before the repository is written, each time counting what other uploads have yet to
-  write. Bodies are staged on that disk, in the repositories' `upload-staging` folder, whose
+  (`minimum_free_disk_bytes`, 2 GiB) the installation's data volume keeps (`DataVolume`, the
+  one reading of free space; accounts.md SU-1), checked before staging and again before the
+  repository is written, each time counting what other uploads have yet to write; below it
+  the refusal is `storage_low` (507), as for Cloud imports, Git pushes and people's corpus
+  imports. Bodies are staged on that disk, in the repositories' `upload-staging` folder, whose
   leftovers each start removes. The corpus's **upload source** is the hosted source without
   a mirror that is connected to this corpus; the first upload creates it with its
   connection (`automatic`), all or none as above, with `propose_change` when it runs an
@@ -1368,7 +1370,19 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   redirects, as git does by default (the orchestrator's decision, provisional, 19 Nov): a
   redirect within the same host keeps a lease with the provider that minted it, scoped to one
   repository, and refusing redirects would break mirrors of renamed repositories; a redirect to
-  another host is offered nothing. Not built: a size cap on a mirror fetch.
+  another host is offered nothing.
+  A fetch keeps the data volume's floor (`DataVolume`; accounts.md SU-1, PRV-186). It does
+  not begin without room. While it runs, the free space is read each second, and at the
+  floor its deadline comes at once; when `git` is done, the space is read once more, since a
+  short fetch ends between two readings. Before it is admitted, the bytes the source will copy
+  are promised. In each case nothing is kept and the failure is `storage_low`, which does
+  not count as the upstream failing. The job remembers the room the fetch lacked: twice
+  what it had brought (the quarantine and the source), and at least 1 MiB more than its end
+  leaves free. It fetches nothing until that is free, "Update now" included. Each pass of the loop first
+  deletes what a killed fetch left in a source. A read of one upstream commit (an import
+  Run's step, its preview, the hourly check of followed modules) keeps the floor in the same
+  way and is refused with `storage_low`; the hourly check logs that once a round. There is no
+  other cap on a fetch's size.
 - **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
   `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
   `mirror_check_interval_seconds`, `mirror_fetch_deadline_seconds` (3600),

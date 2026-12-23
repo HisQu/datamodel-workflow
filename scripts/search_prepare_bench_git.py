@@ -45,6 +45,7 @@ from dmw.content.search.ports import SearchedCorpus, SearchEngineDescription
 from dmw.content.search.segment_texts import indexed_texts
 from dmw.data import build_check_engine
 from dmw.kernel.config import SearchEngine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import MongoDatabaseConnection
 from dmw.threads import ThreadsStepCatalogue
@@ -139,6 +140,7 @@ async def measure_from_git(
         provider = version_store_provider(Path(repositories))
         module = build_content_module_from_parts(
             settings.content,
+            data_volume=DataVolume.of(settings.content),
             provider=provider,
             records=InMemoryContentRecords(),
             check_engine=checks,

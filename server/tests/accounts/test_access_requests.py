@@ -35,6 +35,7 @@ from tests.accounts.support import (
     set_up_administrator,
 )
 from tests.mongo_databases import disposable_mongo_url
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule, Principal
@@ -155,6 +156,7 @@ async def test_installation_settings_from_before_the_switch_read_as_on(
             clock=clock,
             events=EventBus(),
             curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+            data_volume=ROOMY_DATA_VOLUME,
         )
         await started.ensure_storage_ready()
         records = await started.installation_settings.history(admin, limit=10)

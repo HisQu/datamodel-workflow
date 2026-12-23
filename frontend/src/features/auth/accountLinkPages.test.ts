@@ -76,7 +76,11 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: true });
+  vi.mocked(readRegistrationStatus).mockResolvedValue({
+    selfRegistration: "with_approval",
+    emailDelivery: true,
+    closedBecause: null,
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -197,7 +201,11 @@ it("replaces a refused reset link's password fields with a way to a new reset li
 });
 
 it("offers no reset form where the server sends no mail", async () => {
-  vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: false });
+  vi.mocked(readRegistrationStatus).mockResolvedValue({
+    selfRegistration: "with_approval",
+    emailDelivery: false,
+    closedBecause: null,
+  });
   await open("/forgot");
   expect(container.querySelector("form")).toBeNull();
   expect(container.textContent).toContain(i18n.t("emailLink.noDelivery"));
@@ -205,7 +213,11 @@ it("offers no reset form where the server sends no mail", async () => {
 });
 
 it("says, without mail, that an administrator approves a registration, and nothing of a link", async () => {
-  vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: false });
+  vi.mocked(readRegistrationStatus).mockResolvedValue({
+    selfRegistration: "with_approval",
+    emailDelivery: false,
+    closedBecause: null,
+  });
   await open("/register");
   expect(container.textContent).toContain(i18n.t("register.introApproval"));
   type("#register-email", "tessa@example.org");

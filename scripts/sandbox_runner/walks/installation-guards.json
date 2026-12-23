@@ -1,0 +1,235 @@
+{
+  "seed": "staged-over-api:tests.e2e.installation_guards_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/administration/installation", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c1-settings-normal-en",
+          "until": "Accounts: 2 of 200",
+          "within": 30000
+        },
+        {"fill": "2", "label": "Account limit"},
+        {"fill": "Fictional: a small server", "selector": "form textarea"},
+        {"click": "Save", "role": "button", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c2-settings-account-limit-en",
+          "until": "Limit reached",
+          "within": 20000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "/login"},
+        {
+          "shot": "a1-sign-in-account-limit-en",
+          "until": "This installation has reached its account limit",
+          "within": 30000
+        },
+        {"goto": "/register"},
+        {
+          "shot": "a2-register-account-limit-en",
+          "until": "This installation has reached its account limit",
+          "within": 30000
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/accounts\\/registration$/",
+          "with": "installation-guards/registration-storage-low.json"
+        },
+        {"goto": "/login"},
+        {
+          "shot": "b1-sign-in-storage-low-en-staged",
+          "until": "The server is low on disk space",
+          "within": 30000
+        },
+        {"goto": "/register"},
+        {
+          "shot": "b2-register-storage-low-en-staged",
+          "until": "The server is low on disk space",
+          "within": 30000
+        }
+      ],
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "/login"},
+        {
+          "shot": "a3-sign-in-account-limit-de",
+          "until": "Diese Installation hat ihre Kontengrenze erreicht",
+          "within": 30000
+        },
+        {"goto": "/register"},
+        {
+          "shot": "a4-register-account-limit-de",
+          "until": "Diese Installation hat ihre Kontengrenze erreicht",
+          "within": 30000
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/accounts\\/registration$/",
+          "with": "installation-guards/registration-storage-low.json"
+        },
+        {"goto": "/login"},
+        {
+          "shot": "b3-sign-in-storage-low-de-staged",
+          "until": "Der Server hat kaum noch Speicherplatz",
+          "within": 30000
+        },
+        {"goto": "/register"},
+        {
+          "shot": "b4-register-storage-low-de-staged",
+          "until": "Der Server hat kaum noch Speicherplatz",
+          "within": 30000
+        }
+      ],
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {
+          "method": "GET",
+          "respond": "/installation-capacity",
+          "with": "installation-guards/capacity-storage-low.json"
+        },
+        {"goto": "/administration/installation", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c3-settings-storage-low-en-staged",
+          "until": "Disk almost full",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "/administration/installation", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c4-settings-account-limit-de",
+          "until": "Konten: 2 von 2",
+          "within": 30000
+        },
+        {"fill": "0", "label": "Kontengrenze"},
+        {"fill": "Erfunden: keine neuen Konten", "selector": "form textarea"},
+        {"click": "Speichern", "role": "button", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c5-settings-invalid-limit-refused-de",
+          "until": "Geben Sie eine ganze Zahl ab 1 ein",
+          "within": 5000
+        },
+        {
+          "method": "GET",
+          "respond": "/installation-capacity",
+          "with": "installation-guards/capacity-storage-low.json"
+        },
+        {"goto": "/administration/installation", "wait": 1500},
+        {
+          "full": true,
+          "shot": "c6-settings-storage-low-de-staged",
+          "until": "Speicher fast voll",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {
+          "method": "POST",
+          "respond": "/\\/api\\/projects$/",
+          "status": 507,
+          "with": "installation-guards/project-storage-low.json"
+        },
+        {"goto": "/projects", "wait": 1500},
+        {"click": "New project…", "role": "button", "wait": 800},
+        {"fill": "Fictional letters", "label": "Name"},
+        {"click": "Create project", "role": "button"},
+        {
+          "shot": "d1-member-project-storage-low-en-staged",
+          "until": "Server low on disk space",
+          "within": 20000
+        }
+      ],
+      "as": "member",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "method": "POST",
+          "respond": "/\\/api\\/projects$/",
+          "status": 507,
+          "with": "installation-guards/project-storage-low.json"
+        },
+        {"goto": "/projects", "wait": 1500},
+        {"click": "Neues Projekt …", "role": "button", "wait": 800},
+        {"fill": "Fictional letters", "label": "Name"},
+        {"click": "Projekt anlegen", "role": "button"},
+        {
+          "shot": "d2-member-project-storage-low-de-staged",
+          "until": "Kaum Speicherplatz auf dem Server",
+          "within": 20000
+        }
+      ],
+      "as": "member",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/sources$/",
+          "with": "installation-guards/sources-one-mirror.json"
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/sources\\/[^/]+\\/connections$/",
+          "with": "installation-guards/connections-storage-low.json"
+        },
+        {"goto": "@documents", "wait": 1500},
+        {
+          "full": true,
+          "shot": "e1-source-list-storage-low-en-staged",
+          "until": "low on disk space, so nothing was fetched",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/sources$/",
+          "with": "installation-guards/sources-one-mirror.json"
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/sources\\/[^/]+\\/connections$/",
+          "with": "installation-guards/connections-storage-low.json"
+        },
+        {"goto": "@documents", "wait": 1500},
+        {
+          "full": true,
+          "shot": "e2-source-list-storage-low-de-staged",
+          "until": "daher wurde nichts abgerufen",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}

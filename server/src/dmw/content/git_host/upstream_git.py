@@ -1,8 +1,9 @@
 """The network part of a mirror fetch: `git fetch` as a child process (SC-23, ADR-0035 D6).
 
 The child runs in a process group of its own, so its deadline kills it with what it started
-(`git_processes.run_git`); git's own low-speed limit ends a fetch that stalls. It fetches
-into a quarantine (`quarantine.py`), never into the source.
+(`git_processes.run_git`); git's own low-speed limit ends a fetch that stalls. The deadline
+comes at once when the data volume falls below its floor. It fetches into a
+quarantine (`quarantine.py`), never into the source.
 
 A private upstream's lease reaches the child through its environment only: two variables
 that only this child has, read by a credential helper scoped to the leased remote. The
@@ -14,6 +15,7 @@ another address, or another remote, is offered nothing.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -21,6 +23,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.git_host.git_processes import git_process_environment, run_git
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX
 from dmw.content.git_host.model import FetchFailure
+from dmw.kernel.data_volume import StorageLowError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
@@ -29,6 +32,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content.git_host.model import UpstreamLease
+    from dmw.kernel.config import HostingSettings
+    from dmw.kernel.data_volume import DataVolume
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -55,6 +60,8 @@ _REASONS: Final = (
 
 ONE_REF_READ: Final = "refs/dmw/read"
 """Where `fetch_one_into` puts the commit it fetched."""
+_FLOOR_CHECK_SECONDS: Final = 1.0
+"""How often a fetch looks at the free space: one `statvfs`."""
 _NOT_IN_A_REF: Final = frozenset(" \t\r\n\0:^~*?[\\")
 
 
@@ -64,20 +71,32 @@ class FetchLimits:
     deadline_seconds: float
     stall_seconds: int
 
+    @classmethod
+    def of(cls, hosting: HostingSettings) -> FetchLimits:
+        """The limits the `content.hosting` settings name."""
+        return cls(
+            git_executable=hosting.git_executable,
+            deadline_seconds=hosting.mirror_fetch_deadline_seconds,
+            stall_seconds=hosting.mirror_fetch_stall_seconds,
+        )
 
-async def fetch_into(
+
+async def fetch_into(  # noqa: PLR0913 - one fetch's facts
     quarantine: Path,
     remote: str,
     branches: Sequence[str],
     lease: UpstreamLease | None,
     limits: FetchLimits,
+    *,
+    volume: DataVolume,
 ) -> None:
     """Fetch the branches of `remote` into `refs/dmw/mirror/<branch>` of `quarantine`.
-    `DEPENDENCY_UNAVAILABLE` with a `reason` when it fails."""
+    `DEPENDENCY_UNAVAILABLE` with a `reason` when it fails, `STORAGE_LOW` when it was ended
+    because `volume` fell below its floor."""
     refspecs = tuple(
         f"+refs/heads/{branch}:{MIRROR_TRACKING_PREFIX}{branch}" for branch in branches
     )
-    await _fetch(quarantine, remote, refspecs, lease, limits)
+    await _fetch(quarantine, remote, refspecs, lease, limits, volume=volume)
 
 
 async def fetch_one_into(  # noqa: PLR0913 - one read's facts
@@ -87,6 +106,7 @@ async def fetch_one_into(  # noqa: PLR0913 - one read's facts
     lease: UpstreamLease | None,
     limits: FetchLimits,
     *,
+    volume: DataVolume,
     stop: asyncio.Event | None = None,
 ) -> None:
     """Fetch the branch, tag or commit `ref` of `remote`, its last commit only, into
@@ -99,7 +119,8 @@ async def fetch_one_into(  # noqa: PLR0913 - one read's facts
             "A branch, tag or commit name holds no space, colon or pattern.",
             details={"field": "ref", "rule": "plain_ref"},
         )
-    await _fetch(quarantine, remote, (f"+{ref}:{ONE_REF_READ}",), lease, limits, depth=1, stop=stop)
+    refspecs = (f"+{ref}:{ONE_REF_READ}",)
+    await _fetch(quarantine, remote, refspecs, lease, limits, volume=volume, depth=1, stop=stop)
 
 
 async def _fetch(  # noqa: PLR0913 - one fetch's facts
@@ -109,6 +130,7 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
     lease: UpstreamLease | None,
     limits: FetchLimits,
     *,
+    volume: DataVolume,
     depth: int | None = None,
     stop: asyncio.Event | None = None,
 ) -> None:
@@ -126,8 +148,11 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
         remote,
         *refspecs,
     )
+    volume.require_room()
+    deadline = asyncio.timeout(limits.deadline_seconds)
+    watch = asyncio.create_task(_end_at_floor(volume, deadline))
     try:
-        async with asyncio.timeout(limits.deadline_seconds):
+        async with deadline:
             returncode, stderr = await run_git(
                 limits.git_executable,
                 arguments,
@@ -135,10 +160,16 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
                 stop=stop,
             )
     except TimeoutError as error:
+        if watch.done():
+            raise StorageLowError(watch.result()) from error
         raise _unfetched(FetchFailure.DEADLINE) from error
     except OSError as error:
         _logger.warning("git could not be started for a mirror fetch", exc_info=error)
         raise _unfetched(FetchFailure.OTHER) from error
+    finally:
+        watch.cancel()
+    # A short fetch is over before the watch looks again, and a full disk may be why it failed.
+    volume.require_room()
     if returncode != 0:
         reason = reason_of(stderr.decode("utf-8", "replace"))
         _logger.warning(
@@ -146,6 +177,18 @@ async def _fetch(  # noqa: PLR0913 - one fetch's facts
             extra=log_fields(returncode=returncode, reason=reason.value),
         )
         raise _unfetched(reason)
+
+
+async def _end_at_floor(volume: DataVolume, deadline: asyncio.Timeout) -> int:
+    """The room there is once `volume` is below its floor (none if it can't be read), after
+    bringing `deadline` to now: the fetch ends as at its deadline."""
+    room = 0
+    with contextlib.suppress(OSError):
+        while (room := volume.read().room_bytes) >= 0:  # noqa: ASYNC110 - a disk sends no event
+            await asyncio.sleep(_FLOOR_CHECK_SECONDS)
+    if not deadline.expired():
+        deadline.reschedule(asyncio.get_running_loop().time())
+    return min(room, 0)
 
 
 def fetch_environment(

@@ -13,6 +13,7 @@ import pytest_asyncio
 from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.services.context import NO_RECORDED_RESULTS, PACKAGED_CORES
 from dmw.data import build_check_engine, open_data_module
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads import ThreadsQuoteAnchoring, ThreadsStepCatalogue
@@ -92,6 +93,7 @@ async def content_module(
     try:
         module = build_content_module_from_parts(
             settings.content,
+            data_volume=DataVolume.of(settings.content),
             provider=version_store_provider(settings.content.repositories_root_directory),
             records=content_records,
             check_engine=check_engine,

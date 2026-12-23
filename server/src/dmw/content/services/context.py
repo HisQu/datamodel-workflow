@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import CandidateSettings
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.instance_iris import InstanceIris
@@ -122,6 +123,8 @@ class ContentContext:
     main_branch: ReferenceName
     import_limits: ImportLimits
     segmentation_limits: SegmentationLimits
+    data_volume: DataVolume
+    """The installation's data volume: a person's import stops below its floor."""
     item_files: ItemFileCodec
     check_engine: CheckEngine
     step_catalogue: StepCatalogue

@@ -11,6 +11,7 @@ import pytest
 from dmw.content import build_content_module
 from dmw.content.public.versioning import CollectionKind
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.mongo_support import (
@@ -31,6 +32,7 @@ async def test_racing_first_change_sets_share_one_project_content(tmp_path: Path
         content = build_content_module(
             settings.content,
             connection,
+            data_volume=DataVolume.of(settings.content),
             check_engine=build_check_engine(settings.data.checks),
             step_catalogue=ThreadsStepCatalogue(),
             iri_base=settings.data.identifiers.iri_base,

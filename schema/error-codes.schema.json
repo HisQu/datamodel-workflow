@@ -172,6 +172,9 @@
     "account_disabled": {
       "const": {"retry_helps": false, "status": 403, "title": "Account disabled"}
     },
+    "account_limit_reached": {
+      "const": {"retry_helps": false, "status": 409, "title": "Account limit reached"}
+    },
     "account_pending": {
       "const": {"retry_helps": false, "status": 403, "title": "Account not active yet"}
     },
@@ -492,6 +495,9 @@
     "state_machine_definition_invalid": {
       "const": {"retry_helps": false, "status": 500, "title": "Invalid state machine definition"}
     },
+    "storage_low": {
+      "const": {"retry_helps": false, "status": 507, "title": "Storage low"}
+    },
     "stored_content_invalid": {
       "const": {"retry_helps": false, "status": 500, "title": "Stored content invalid"}
     },
@@ -563,6 +569,7 @@
     "internal_error",
     "configuration_invalid",
     "dependency_unavailable",
+    "storage_low",
     "invalid_identifier",
     "invalid_version_reference",
     "illegal_state_transition",
@@ -592,6 +599,7 @@
     "email_link_conflict",
     "project_creation_not_allowed",
     "project_limit_reached",
+    "account_limit_reached",
     "project_restore_period_running",
     "project_purge_unavailable",
     "content_version_conflict",

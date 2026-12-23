@@ -21,6 +21,7 @@ import contextlib
 import logging
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.data_volume import StorageLowError
 from dmw.kernel.errors import DmwError
 from dmw.kernel.remote_addresses import shown_remote
 from dmw.kernel.structured_logging import log_fields
@@ -45,9 +46,11 @@ async def follow_upstream_modules(
 ) -> tuple[ChangeSetView, ...]:
     """One check of every project's followed upstream repositories, as the installation; the
     change sets it proposed or found proposed for the commits read. Once `stop` is set, no
-    `git` starts, so a stopping server reads no further repository."""
+    `git` starts, so a stopping server reads no further repository. Those the data volume has
+    no room for are told in one line for the whole check."""
     installation = await accounts.installation.principal()
     proposals: list[ChangeSetView] = []
+    without_room = 0
     for project in await accounts.projects.list_visible(installation):
         fields: dict[str, JsonValue] = {"project": str(project.id)}
         try:
@@ -64,6 +67,9 @@ async def follow_upstream_modules(
                 proposed = await content.upstream_imports.proposed_update(
                     project.id, version, repository, actor=installation.user_id, stop=stop
                 )
+            except StorageLowError:
+                without_room += 1
+                continue
             except Exception as error:  # noqa: BLE001 - one repository's failure stops only it
                 _not_followed(error, shown)
                 continue
@@ -73,6 +79,8 @@ async def follow_upstream_modules(
                     "A newer upstream version of pinned modules is proposed",
                     extra=log_fields(change_set=str(proposed.record.change_set_id), **shown),
                 )
+    if without_room:
+        _not_followed(StorageLowError(0), {"repositories": without_room})
     return tuple(proposals)
 
 

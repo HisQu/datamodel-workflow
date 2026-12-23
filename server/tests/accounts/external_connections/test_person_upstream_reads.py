@@ -28,6 +28,7 @@ from tests.accounts.external_connections.test_private_cloud_import import (
 )
 from tests.source_control.git_harness import TEST_FETCH_LIMITS
 from tests.source_control.live_git import live_server, own_user_id, second_user
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -65,6 +66,7 @@ async def _as_read(files: UpstreamFiles) -> UpstreamFiles:
 def _read(live: LiveServer, tmp_path: Path, person: str, remote: str) -> UpstreamFiles:
     async def read() -> UpstreamFiles:
         reads = UpstreamReads(
+            volume=ROOMY_DATA_VOLUME,
             repositories_root=tmp_path / "reads",
             limits=TEST_FETCH_LIMITS,
             credentials=AccountsUpstreamCredentials(live.resources.accounts),

@@ -43,7 +43,7 @@ from dmw.content.git_host.source_imports import (
     SourceUpload,
 )
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
-from dmw.content.git_host.upload_admission import DiskHeadroom, UploadLimits
+from dmw.content.git_host.upload_admission import UploadLimits
 from dmw.content.git_host.uploads import (
     UploadedFile,
     UploadManifest,
@@ -67,7 +67,6 @@ __all__ = [
     "CloudImport",
     "ConnectionState",
     "ConnectionView",
-    "DiskHeadroom",
     "FetchFailure",
     "GitHttpAnswer",
     "GitHttpRequest",

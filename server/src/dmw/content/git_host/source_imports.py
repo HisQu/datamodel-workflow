@@ -24,7 +24,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
 from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
-from dmw.content.git_host.upload_admission import DiskHeadroom, publication_bytes
+from dmw.content.git_host.upload_admission import publication_bytes
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from dmw.content.git_host.source_connections import SourceConnectionService
     from dmw.content.git_host.upload_admission import UploadLimits
     from dmw.content.git_host.uploads import UploadedFile, UploadManifest
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -90,18 +91,19 @@ class SourceImports:
         connections: SourceConnectionService,
         *,
         upload_limits: UploadLimits,
+        volume: DataVolume,
     ) -> None:
         self._host = host
         self._connections = connections
         self._upload_limits = upload_limits
-        self._disk = DiskHeadroom(host.root_directory, upload_limits.minimum_free_disk_bytes)
+        self._disk = volume
 
     @property
     def upload_limits(self) -> UploadLimits:
         return self._upload_limits
 
     @property
-    def disk(self) -> DiskHeadroom:
+    def disk(self) -> DataVolume:
         """The repositories' disk, which the HTTP layer stages upload bodies on as well."""
         return self._disk
 
@@ -109,7 +111,9 @@ class SourceImports:
         self, *, project_id: ProjectId, request: CloudImport, actor: UserId
     ) -> ImportedSource:
         """A hosted source following `request.remote`, its mirror and its connection to the
-        corpus, created together. Nothing is fetched yet."""
+        corpus, created together. Nothing is fetched yet. Refused below the data volume's
+        floor, as an upload is."""
+        self._disk.require_room()
         mirror = MirrorIn(
             remote=request.remote,
             branches=(request.branch,),

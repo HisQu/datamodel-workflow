@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.account_capacity import AccountCapacity
     from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_groups.starter import StarterGroups
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -98,6 +99,7 @@ class InvitationService:
     __slots__ = (
         "_access",
         "_authority",
+        "_capacity",
         "_clock",
         "_hasher",
         "_history",
@@ -124,7 +126,9 @@ class InvitationService:
         onboarding: AccountOnboarding,
         reader: PermissionReader,
         starter: StarterGroups,
+        capacity: AccountCapacity,
     ) -> None:
+        self._capacity = capacity
         self._reader = reader
         self._authority = InvitationAuthority(storage=storage, reader=reader, access=access)
         self._starter = starter
@@ -159,6 +163,7 @@ class InvitationService:
                 ResourceKindName.ACCOUNT,
                 "An account with this email exists. Add it to the project as a member instead.",
             )
+        await self._capacity.require_new_account(principal)
         now = self._clock.now()
         await self._store_expiry_of_pending_invitation_for(terms.email, now)
         token = SecretToken.issue(TokenPurpose.INVITATION)
@@ -368,6 +373,7 @@ class InvitationService:
         password_hash = await self._hasher.hash(password)
         existing = await self._storage.users.find_by_email(invitation.email)
         placeholder = existing if existing is not None and existing.invited else None
+        await self._capacity.require_account_slot()
         user_id = placeholder.id if placeholder is not None else UserId.generate()
         now = await self._transition(invitation, InvitationEvent.ACCEPT, accepted_user_id=user_id)
         user = User(
@@ -389,7 +395,7 @@ class InvitationService:
             )
             raise
         # No mail: the inviter vouches for the address they handed the link to (PP-D2).
-        if not self._registration.status().email_delivery:
+        if not self._registration.email_delivery:
             return AcceptedInvitation(
                 user=await self._activate_unverified(accepted.user, invitation),
                 membership=accepted.membership,

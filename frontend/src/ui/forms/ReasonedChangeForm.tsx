@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Decision } from "../../api/access/decisions";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -27,48 +27,52 @@ export default function ReasonedChangeForm<T>({ value, requires, children, onSav
   const { t } = useTranslation();
   const [draft, setDraft] = useState<T | null>(null);
   const [reason, setReason] = useState("");
+  // Closing the draft draws the fields afresh: what was typed and never became a value goes too.
+  const [drawing, setDrawing] = useState(0);
   const { state, submit, reset } = useSubmission();
   const pending = state.status === "submitting";
 
-  if (draft === null) {
-    return (
-      <div className="space-y-3">
-        {children(value, requires === undefined || requires.refusal === null ? setDraft : undefined)}
-        {requires === undefined ? null : <BlockedState decision={requires} />}
-      </div>
-    );
-  }
   const close = () => {
     setDraft(null);
     setReason("");
+    setDrawing((last) => last + 1);
   };
   const cancel = () => {
     close();
     // A failure is forgotten with the draft.
     reset();
   };
+  const mayChange = draft !== null || requires === undefined || requires.refusal === null;
   return (
-    <form
-      className="space-y-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit(async () => {
-          await onSave(draft, reason.trim());
-          close();
-        });
-      }}
-    >
-      {children(draft, setDraft)}
-      <ReasonField value={reason} hint={t("common.settings.reasonHint")} onChange={setReason} />
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      <div className="flex gap-2">
-        <AppButton type="submit" variant="primary" size="sm" disabled={pending || reason.trim() === ""}>
-          {t("common.settings.save")}
-        </AppButton>
-        <AppButton variant="secondary" size="sm" disabled={pending} onClick={cancel}>
-          {t("common.cancel")}
-        </AppButton>
-      </div>
-    </form>
+    <div className="space-y-3">
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (draft === null) return;
+          submit(async () => {
+            await onSave(draft, reason.trim());
+            close();
+          });
+        }}
+      >
+        <Fragment key={drawing}>{children(draft ?? value, mayChange ? setDraft : undefined)}</Fragment>
+        {draft === null ? null : (
+          <>
+            <ReasonField value={reason} hint={t("common.settings.reasonHint")} onChange={setReason} />
+            {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+            <div className="flex gap-2">
+              <AppButton type="submit" variant="primary" size="sm" disabled={pending || reason.trim() === ""}>
+                {t("common.settings.save")}
+              </AppButton>
+              <AppButton variant="secondary" size="sm" disabled={pending} onClick={cancel}>
+                {t("common.cancel")}
+              </AppButton>
+            </div>
+          </>
+        )}
+      </form>
+      {draft === null && requires !== undefined ? <BlockedState decision={requires} /> : null}
+    </div>
   );
 }

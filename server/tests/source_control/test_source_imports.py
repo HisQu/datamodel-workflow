@@ -22,9 +22,11 @@ from dmw.content.public.git_host import (
     UploadedFile,
     read_upload_archive,
 )
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -61,11 +63,11 @@ def _tar(
 
 
 class _Imports:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self, tmp_path: Path, volume: DataVolume = ROOMY_DATA_VOLUME) -> None:
         self.harness = GitHostHarness(tmp_path)
         self.connections = self.harness.connections()
         self.imports = SourceImports(
-            self.harness.host, self.connections, upload_limits=TEST_UPLOAD_LIMITS
+            self.harness.host, self.connections, upload_limits=TEST_UPLOAD_LIMITS, volume=volume
         )
 
     async def update_now(self, source: CollectionId, connection: str) -> ConnectionView:
@@ -154,6 +156,25 @@ async def test_a_refused_cloud_import_leaves_nothing_behind(tmp_path: Path, case
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert await setup.harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []
     assert setup.repositories() == before
+
+
+async def test_below_the_floor_a_cloud_import_is_refused_and_creates_no_source(
+    tmp_path: Path,
+) -> None:
+    # Spec: accounts.md SU-1: below the data volume's floor a Cloud import, which mirrors a
+    # whole repository, is refused with `storage_low` for everyone, as an upload is.
+    setup = _Imports(tmp_path, DataVolume(tmp_path, 1 << 62))
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+    upstream = setup.harness.upstream()
+    upstream.commit("main", {"letters/one.txt": b"A\n"})
+
+    with pytest.raises(DmwError) as raised:
+        await setup.imports.from_cloud(
+            project_id=PROJECT, request=setup.cloud(upstream.remote, corpus), actor=ACTOR
+        )
+
+    assert raised.value.code is ErrorCode.STORAGE_LOW
+    assert await setup.harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []
 
 
 async def test_a_cloud_source_of_the_corpus_is_not_its_upload_source(tmp_path: Path) -> None:

@@ -54,6 +54,7 @@ export const FETCH_FAILURES = enumMembers<FetchFailure>({
   access_withdrawn: true,
   not_configured: true,
   history_rewritten: true,
+  storage_low: true,
   other: true,
 });
 

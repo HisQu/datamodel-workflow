@@ -15,6 +15,7 @@ from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import (
@@ -344,6 +345,7 @@ async def build_world(
     try:
         content = build_content_module_from_parts(
             settings.content,
+            data_volume=DataVolume.of(settings.content),
             provider=version_store_provider(settings.content.repositories_root_directory),
             records=InMemoryContentRecords(),
             check_engine=check_engine,

@@ -1,0 +1,7 @@
+[
+  {
+    "name": "letters",
+    "repository_id": "fictional-source",
+    "upstream_remote": "https://github.com/open-fictional/letters.git"
+  }
+]

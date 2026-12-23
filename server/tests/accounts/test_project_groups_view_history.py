@@ -34,6 +34,7 @@ from tests.accounts.support import (
     set_up_administrator,
 )
 from tests.mongo_databases import leased_database
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -63,6 +64,7 @@ async def _starts(
                     clock=clock,
                     events=EventBus(),
                     curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+                    data_volume=ROOMY_DATA_VOLUME,
                 )
 
             yield connection, start

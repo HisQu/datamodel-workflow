@@ -11,7 +11,9 @@ this module applies B's push policy and keeps B the only writer of refs:
   Otherwise Git receives the pack into an intake namespace, and
   `GitRepositoryHost.accept_push` moves the pushed refs Git applied there (or the proposal
   refs) through the same compare-and-swap merges use. If the host refuses one, the client
-  gets `ng` for it instead of Git's `ok`. One push per repository at a time.
+  gets `ng` for it instead of Git's `ok`. One push per repository at a time. Below the data
+  volume's floor a push is refused (`storage_low`) before Git receives a byte: by its length
+  where the client sends one, else as soon as it starts, as an upload is.
 
 As ADR-0022 decides.
 """
@@ -45,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.model import Pusher
     from dmw.kernel.config import HostingSettings
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import CollectionId
 
 UPLOAD_PACK: Final = "git-upload-pack"
@@ -82,11 +85,14 @@ async def _bytes(*chunks: bytes) -> AsyncIterator[bytes]:
 
 
 class GitSmartHttp:
-    __slots__ = ("_host", "_settings")
+    __slots__ = ("_disk", "_host", "_settings")
 
-    def __init__(self, host: GitRepositoryHost, settings: HostingSettings) -> None:
+    def __init__(
+        self, host: GitRepositoryHost, settings: HostingSettings, disk: DataVolume
+    ) -> None:
         self._host = host
         self._settings = settings
+        self._disk = disk
 
     async def handle(
         self,
@@ -110,6 +116,8 @@ class GitSmartHttp:
         if service == RECEIVE_PACK:
             if not request.may_push:
                 raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not push to this project.")
+            if request.method == "POST":
+                self._disk.require_room(request.content_length or 0)
             await self._host.writable(record.collection_id)
             answer = await self._receive(record, pusher, request, body)
         else:

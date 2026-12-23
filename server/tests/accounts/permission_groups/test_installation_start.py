@@ -44,6 +44,7 @@ from tests.accounts.support import (
     accounts_test_settings,
     email,
 )
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -153,6 +154,7 @@ def _module(
         clock=clock,
         events=EventBus(),
         curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+        data_volume=ROOMY_DATA_VOLUME,
     )
 
 

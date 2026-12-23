@@ -29,6 +29,7 @@ from dmw.api.routes.content.bodies import (
     JsonLinesImportQuery,
 )
 from dmw.api.routes.content.dependencies import (
+    CONTENT_IMPORT_RESPONSES,
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
     Caller,
@@ -109,7 +110,7 @@ async def read_corpus(corpus_id: str, caller: Caller) -> CorpusBody:
 @corpora_router.post(
     "/corpora/{corpus_id}/imports",
     summary="Import documents as one new corpus version (none if nothing changed)",
-    responses=CONTENT_WRITE_RESPONSES,
+    responses=CONTENT_IMPORT_RESPONSES,
 )
 async def import_documents(
     corpus_id: str, body: CorpusImportBody, caller: Caller
@@ -131,7 +132,7 @@ async def import_documents(
     summary="Import a JSON Lines file of documents (one {key, text, metadata} per line), "
     "optionally with a new segmentation, as one new corpus version, or with "
     "`proposal_title` propose it for the corpus's curators (once per `client_key`)",
-    responses=CONTENT_WRITE_RESPONSES,
+    responses=CONTENT_IMPORT_RESPONSES,
     openapi_extra={
         "requestBody": {
             "required": True,

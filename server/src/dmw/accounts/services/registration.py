@@ -26,6 +26,7 @@ from dmw.accounts.domain.users import (
 )
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.services.account_capacity import COUNTED_ACCOUNT_STATES
 from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE, email_link_invalid
 from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.config import SelfRegistration, SignUpApproval
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock, PasswordHasher
+    from dmw.accounts.services.account_capacity import AccountCapacity, RegistrationClosure
     from dmw.accounts.services.email_links import EmailTokenIssuer
     from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -61,6 +63,8 @@ class RegistrationStatus:
     self_registration: SelfRegistration
     email_delivery: bool
     """False with sender `none`: no email is delivered; verification needs mail configured."""
+    closed_because: RegistrationClosure | None
+    """Why a mode other than `off` takes no one now (`AccountCapacity`)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,6 +78,7 @@ class Registration:
 @final
 class RegistrationService:
     __slots__ = (
+        "_capacity",
         "_clock",
         "_hasher",
         "_history",
@@ -101,7 +106,9 @@ class RegistrationService:
         settings: SignUpSettings,
         history: PermissionHistoryService,
         onboarding: AccountOnboarding,
+        capacity: AccountCapacity,
     ) -> None:
+        self._capacity = capacity
         self._onboarding = onboarding
         self._users = users
         self._hasher = hasher
@@ -114,16 +121,28 @@ class RegistrationService:
         self._settings = settings
         self._history = history
 
-    def status(self) -> RegistrationStatus:
+    def _shown_mode(self) -> SelfRegistration:
+        """The configured mode, read as the sign-in page reads it."""
+        return (
+            self._mode
+            if self._mode is SelfRegistration.OFF
+            else SelfRegistration.WITH_APPROVAL
+            if self._settings.approval is SignUpApproval.REQUIRED
+            else SelfRegistration.OPEN
+        )
+
+    @property
+    def email_delivery(self) -> bool:
+        return self._outbox.delivers
+
+    async def status(self) -> RegistrationStatus:
+        mode = self._shown_mode()
         return RegistrationStatus(
-            self_registration=(
-                self._mode
-                if self._mode is SelfRegistration.OFF
-                else SelfRegistration.WITH_APPROVAL
-                if self._settings.approval is SignUpApproval.REQUIRED
-                else SelfRegistration.OPEN
-            ),
-            email_delivery=self._outbox.delivers,
+            self_registration=mode,
+            email_delivery=self.email_delivery,
+            closed_because=None
+            if mode is SelfRegistration.OFF
+            else (await self._capacity.read()).registration_closure,
         )
 
     async def register(self, registration: Registration, address: ClientAddress) -> None:
@@ -137,6 +156,8 @@ class RegistrationService:
         self._throttle.admit(registration.email, address)
         self._policy.check(registration.password)
         password_hash = await self._hasher.hash(registration.password)
+        # Before the lookup, so a known and an unknown email get the same answer.
+        await self._capacity.require_new_account(None)
         user = User(
             id=UserId.generate(),
             email=registration.email,
@@ -218,6 +239,9 @@ class RegistrationService:
                 else AccountEvent.VERIFY_EMAIL_OPEN
             )
             target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
+            if event is not None and target in COUNTED_ACCOUNT_STATES:
+                # Proven, the account starts to count; the link stays usable to try later.
+                await self._capacity.require_account_slot()
             if event is not None and target is AccountState.ACTIVE:
                 await self._onboarding.join_groups(user, actor=user.id)
             proven = await self._users.mark_email_verified(

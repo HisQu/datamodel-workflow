@@ -143,7 +143,7 @@ tag `accounts`.
 | Assign, list, remove item curators | user, one item | `resource_already_exists`, `resource_not_found`, `invalid_value` (a whole kind is a group's Curate) | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
 | `access.covering_grants` | principal, item → their curation of the item and the groups that let them curate its kind now (F133) | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
-| `registration.status` · `register` | → mode, and whether mail is delivered · email, password, name, mail language → nothing (202) | `self_registration_closed`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
+| `registration.status` · `register` | → mode, whether mail is delivered, and why sign-up takes no one now (`closed_because`: `account_limit`, `storage_low`) · email, password, name, mail language → nothing (202) | `self_registration_closed`, `account_limit_reached`, `storage_low`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
 | `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
 | `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session, scoped token, connector and companion sign-in ends (`CredentialEnds`, PRV-179) | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
 | `own_account.change_display_name` · `change_password` | principal, name → user · the signed-in session, current and new password, client address → nothing; every other session, every scoped token, connector and companion sign-in ends, this session stays (#338, PRV-174, PRV-179) | `invalid_value` · `invalid_value`, `invalid_credentials` (counted as a failed login), `rate_limited` | no |
@@ -558,6 +558,47 @@ and companion sign-in (PRV-179), and verifies the email. Routes: `/api/accounts/
 `/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
 `users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.
 
+### SU-1 · Two fail-safes before a new account (built provisionally, awaiting acceptance, PRV-186)
+
+An installation open to anyone stops taking on new people before their number or a full
+disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCapacity`
+(`services/account_capacity.py`) holds both; neither touches an existing account.
+
+- **The account limit**, the installation setting `account_limit` (ST-1; 200 by default and
+  in records made before it existed; none: no limit). People's accounts count
+  while `pending_approval` or `active`. Unconfirmed sign-ups do not, so nobody fills the
+  limit with addresses they don't hold; the request throttle (20 requests per client address
+  in 15 minutes) and the floor bound those. Disabled and rejected accounts do not count, so
+  an administrator makes room by disabling, rejecting or raising the limit. At the limit, a
+  sign-up, an invitation for a new email, accepting an invitation and confirming an email
+  are refused with `account_limit_reached` (409); the link and the invitation stay usable.
+  A password reset that would prove an email is refused in the same way and changes
+  nothing. A seed's placeholder does not count; inviting its email or claiming it is
+  refused as for a new one. Existing accounts are never refused, and an administrator may
+  always enable a disabled account, or approve one with an unproven email where the
+  server sends no mail, also past the limit. Checked, then written, without a lock, as
+  `member_project_limit` is: confirmations at the same moment can each pass, so a burst can
+  go past the limit by its size.
+- **The data volume's floor**, `content.hosting.minimum_free_disk_bytes` (2 GiB; deploy.md
+  recommends 4 GiB on a host that redeploys on itself), read by `kernel/data_volume.py`
+  (`DataVolume`), the one reading of free space, when a request would grow storage, and
+  each second while a repository is fetched. Bytes promised to a write in progress count as
+  used. Below it a sign-up and a non-administrator's invitation or project are
+  refused with `storage_low` (507), and so are module B's uploads, Cloud imports, Git
+  pushes and people's corpus imports, an administrator's too; no fetch from
+  another repository begins, a mirror's or an import's, and one that runs is stopped
+  (content.md, "Pull mirror"); a Run whose step needs one is told so. An administrator's
+  invitation and project, reading, reviewing, merging and a running Run's own results go on.
+- They are no defence against a member who means harm: ordinary work, a Run's own output
+  and pictures go on below the floor, and there is no quota per project.
+- Refusals carry no number: only the setting's name. Whoever may manage the installation's
+  settings (`manage_installation`) reads both fail-safes, with their numbers, at `GET /api/accounts/installation-capacity`, shown on the
+  installation settings page; nobody else may read it.
+- `GET /api/accounts/registration` says `closed_because` while a mode other than `off`
+  takes no one; the sign-in, sign-up and join-link pages then offer no new account and say
+  why. At the account limit the sign-in page offers no invitation to accept either; with the
+  mode `off` the server does not say so, and the invitation is refused when it is accepted.
+
 ## As built: each user's view settings (D14, 2026-10-26)
 
 Johannes, on the Workflow graph: "maybe make the view a bit configurable for information
@@ -650,7 +691,8 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   time is in force, so the history answers what held then. A change that changes nothing
   is refused (`invalid_value`).
 - **Installation** (`installation_settings_changed`): `members_create_projects`,
-  `member_project_limit` (none: no limit), `creator_curates`, and `new_projects`, the rules
+  `member_project_limit` (none: no limit), `account_limit` (SU-1; 200, left out of a record
+  while it holds that default), `creator_curates`, and `new_projects`, the rules
   a new project starts with. The DMW library every project pins is no setting: the
   installation owns it (ADR-0037; "As built: the installation's account and its project"
   below). `new_project_libraries`, the provisional F16 list it replaces, is retired: records
