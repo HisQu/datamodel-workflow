@@ -41,6 +41,10 @@ class ErrorCode(Enum):
     DEPENDENCY_UNAVAILABLE = retryable(
         "dependency_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Dependency unavailable"
     )
+    STORAGE_LOW = ErrorCodeSpecification(
+        "storage_low", HTTPStatus.INSUFFICIENT_STORAGE, "Storage low"
+    )
+    """The data volume is below its floor: nothing that grows storage is taken on."""
     INVALID_IDENTIFIER = ErrorCodeSpecification(
         "invalid_identifier", HTTPStatus.BAD_REQUEST, "Invalid identifier"
     )
@@ -135,6 +139,9 @@ class ErrorCode(Enum):
     )
     PROJECT_LIMIT_REACHED = ErrorCodeSpecification(
         "project_limit_reached", HTTPStatus.CONFLICT, "Project limit reached"
+    )
+    ACCOUNT_LIMIT_REACHED = ErrorCodeSpecification(
+        "account_limit_reached", HTTPStatus.CONFLICT, "Account limit reached"
     )
     PROJECT_RESTORE_PERIOD_RUNNING = ErrorCodeSpecification(
         "project_restore_period_running", HTTPStatus.CONFLICT, "Restore period still running"

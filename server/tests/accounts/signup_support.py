@@ -26,6 +26,7 @@ from tests.accounts.support import (
     email,
     open_test_accounts,
 )
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
         RenderedEmail,
         User,
     )
+    from dmw.kernel.data_volume import DataVolume
     from tests.accounts.support import ControlledClock
 
 """From the documentation range: no real client."""
@@ -51,6 +53,7 @@ async def signup_accounts(
     *,
     self_registration: str = "with_approval",
     email_sender: EmailSender | None = None,
+    data_volume: DataVolume = ROOMY_DATA_VOLUME,
 ) -> AsyncIterator[AccountsModule]:
     """`email_sender`: a `DeliveringEmailSender` for a server that sends mail."""
     approval = "none" if self_registration == "open" else "required"
@@ -62,6 +65,7 @@ async def signup_accounts(
             f'[accounts.sign_up]\napproval = "{approval}"'
         ),
         email_sender=email_sender,
+        data_volume=data_volume,
     ) as module:
         yield module
 

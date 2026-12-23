@@ -2,6 +2,10 @@
   "checkEmailMessage": "Wenn sich {{email}} registrieren lässt, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um die Adresse zu bestätigen.",
   "checkEmailTitle": "Sehen Sie in Ihr Postfach",
   "closed": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
+  "closedBecause": {
+    "account_limit": "Diese Installation hat ihre Kontengrenze erreicht. Fragen Sie eine Administratorin oder einen Administrator. Eine Einladung lässt sich annehmen, sobald wieder Platz ist.",
+    "storage_low": "Der Server hat kaum noch Speicherplatz, daher ist die Registrierung vorerst geschlossen. Versuchen Sie es später noch einmal."
+  },
   "intro": "Wir senden einen Link an Ihre E-Mail-Adresse. Öffnen Sie ihn, um die Adresse zu bestätigen.",
   "introApproval": "Neue Konten gibt hier eine Administratorin oder ein Administrator frei. Danach können Sie sich anmelden.",
   "requestedMessage": "Wenn sich {{email}} registrieren lässt, gibt nun eine Administratorin oder ein Administrator das Konto frei. Danach können Sie sich anmelden.",

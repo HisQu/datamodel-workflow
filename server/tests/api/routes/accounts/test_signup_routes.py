@@ -34,6 +34,7 @@ from tests.content.versioning.test_change_set_routes import (
 )
 from tests.fictional_ontologies import CORE_TURTLE
 from tests.mongo_databases import leased_database
+from tests.support import FREE_DISK_FLOOR_VARIABLE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -115,7 +116,11 @@ def test_a_registration_is_verified_by_link_and_approved_by_an_administrator(app
     client = app.client
     administrator = _administrator(client)
     status = client.get("/api/accounts/registration").json()
-    assert status == {"self_registration": "with_approval", "email_delivery": False}
+    assert status == {
+        "self_registration": "with_approval",
+        "email_delivery": False,
+        "closed_because": None,
+    }
 
     registered = client.post(
         "/api/accounts/registrations",
@@ -179,6 +184,61 @@ def test_request_routes_answer_alike_and_a_reset_ends_every_session(app: _App) -
         "authentication_required",
     )
     _bearer(client, ADMINISTRATOR_EMAIL, NEW_PASSWORD)
+
+
+@pytest.mark.parametrize(
+    "fail_safe",
+    [(0, 1, 409, "account_limit_reached"), (1 << 62, None, 507, "storage_low")],
+    ids=["account limit", "low disk"],
+)
+def test_closed_by_a_fail_safe_a_known_and_an_unknown_email_get_the_same_answer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fail_safe: tuple[int, int | None, int, str],
+) -> None:
+    # Spec: accounts.md SU-1: the account limit refuses a sign-up with 409
+    # `account_limit_reached`, low disk with 507 `storage_low`; neither tells whether the
+    # email has an account, and neither carries a number.
+    floor, account_limit, status, code = fail_safe
+    monkeypatch.setenv(FREE_DISK_FLOOR_VARIABLE, str(floor))
+    with (
+        leased_database() as database_name,
+        TestClient(
+            application.create_app(accounts_test_settings(tmp_path, database_name=database_name))
+        ) as client,
+    ):
+        administrator = _administrator(client)
+        if account_limit is not None:
+            [current] = client.get(
+                "/api/accounts/installation-settings", params={"limit": 1}, headers=administrator
+            ).json()
+            changed = client.put(
+                "/api/accounts/installation-settings",
+                json={
+                    "settings": {**current["settings"], "account_limit": account_limit},
+                    "reason": "Fictional: a small server.",
+                },
+                headers=administrator,
+            )
+            assert changed.status_code == 200, changed.text
+        answers = [
+            client.post(
+                "/api/accounts/registrations",
+                json={
+                    "email": email,
+                    "password": PASSWORD.plaintext,
+                    "display_name": "Bo Signup",
+                    "locale": "en",
+                },
+            )
+            for email in (ADMINISTRATOR_EMAIL, "nobody.signup@example.org")
+        ]
+
+    for answer in answers:
+        _assert_problem(answer, status, code)
+    known, unknown = ({**answer.json(), "request_id": None} for answer in answers)
+    assert known == unknown
+    assert set(known["details"]) == {"setting"}
 
 
 def test_a_past_approval_counts_after_its_curator_leaves_the_group(tmp_path: Path) -> None:

@@ -14,7 +14,7 @@ from __future__ import annotations
 import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from pydantic import JsonValue
+
+    from dmw.kernel.config import ContentSettings
 
 DOCUMENT_KEY_MAXIMUM_LENGTH: Final = 200
 _REPORTED_PROBLEMS_MAXIMUM: Final = 20
@@ -65,6 +67,15 @@ class ImportLimits:
     maximum_import_bytes: int
     maximum_documents_per_import: int
     maximum_document_characters: int
+
+    @classmethod
+    def of(cls, content: ContentSettings) -> Self:
+        """The limits the `content` settings name."""
+        return cls(
+            maximum_import_bytes=content.maximum_import_bytes,
+            maximum_documents_per_import=content.maximum_documents_per_import,
+            maximum_document_characters=content.maximum_document_characters,
+        )
 
 
 def parse_json_lines(content: bytes, limits: ImportLimits) -> list[CorpusImportRecord]:

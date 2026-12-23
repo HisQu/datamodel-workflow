@@ -33,6 +33,7 @@ from tests.accounts.support import (
     project_group,
     set_up_administrator,
 )
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -269,6 +270,7 @@ async def test_deleting_a_group_removes_its_members_inclusions_and_set(
             clock=clock,
             events=EventBus(),
             curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+            data_volume=ROOMY_DATA_VOLUME,
         )
         await accounts.ensure_storage_ready()
         administrator = await set_up_administrator(accounts)

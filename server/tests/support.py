@@ -6,6 +6,7 @@ import json
 import os
 import socket
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.config import (
@@ -15,12 +16,12 @@ from dmw.kernel.config import (
     DmwSettings,
     load_settings,
 )
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
     from collections.abc import Callable, Collection, Iterable
-    from pathlib import Path
 
     import pytest
     from pydantic import JsonValue
@@ -36,6 +37,12 @@ MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 LIBRARY_INSTALL_MARKER: Final = "library_install"
 """A test that installs the shipped library (`server/seed/library`) in a database of its own,
 which takes minutes: these tests run first, side by side on separate xdist workers."""
+
+ROOMY_DATA_VOLUME: Final = DataVolume(Path(), 0)
+"""A data volume whose floor is nothing: the free-space guard never refuses."""
+FREE_DISK_FLOOR_VARIABLE: Final = "DMW_CONTENT__HOSTING__MINIMUM_FREE_DISK_BYTES"
+"""`content.hosting.minimum_free_disk_bytes` from the environment, which every test's
+settings read first (`isolated_environment` sets it to 0; a guard's own test raises it)."""
 
 
 def settings_with_local_configuration(tmp_path: Path, local_configuration: str) -> DmwSettings:

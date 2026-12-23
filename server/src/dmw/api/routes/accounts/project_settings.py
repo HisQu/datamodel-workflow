@@ -18,6 +18,7 @@ from dmw.accounts import (
     REASON_MAXIMUM_LENGTH,
     AccountsModule,
     GroupId,
+    InstallationCapacity,
     InstallationSettingName,
     InstallationSettings,
     InstallationSettingsRecord,
@@ -26,6 +27,7 @@ from dmw.accounts import (
     ProjectRuleName,
     ProjectRules,
     ProjectSettings,
+    RegistrationClosure,
     RuleChange,
 )
 from dmw.api.problem_responses import problem_response_documentation
@@ -159,6 +161,10 @@ class InstallationSettingsValuesBody(RequestBody):
     access_requests: bool = Field(
         description="People may ask for a permission they lack where they meet the refusal (GS-8)."
     )
+    account_limit: PositiveInt | None = Field(
+        description="How many accounts the installation holds before sign-ups and invitations "
+        "make no more; None: no limit. Existing accounts are never affected."
+    )
     reasoning_levels: list[ReasoningLevelBody] = Field(
         description="The reasoning level per agent for Runs and people that leave it at "
         "Standard; one per agent. Applied only where the agent offers it."
@@ -181,6 +187,7 @@ class InstallationSettingsValuesBody(RequestBody):
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(str(group) for group in settings.new_account_groups),
             access_requests=settings.access_requests,
+            account_limit=settings.account_limit,
             reasoning_levels=[
                 ReasoningLevelBody.of(level) for level in settings.reasoning_levels or ()
             ],
@@ -197,6 +204,7 @@ class InstallationSettingsValuesBody(RequestBody):
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId.parse(group) for group in self.new_account_groups),
             access_requests=self.access_requests,
+            account_limit=self.account_limit,
             reasoning_levels=tuple(level.domain() for level in self.reasoning_levels),
         )
 
@@ -276,6 +284,34 @@ class InstallationSettingsRecordBody(ResponseBody):
     at: datetime
 
 
+class InstallationCapacityBody(ResponseBody):
+    """The two fail-safes before new accounts, projects and uploads, as they stand now."""
+
+    accounts: int = Field(
+        description="People's accounts that count against the limit: waiting for approval or "
+        "active."
+    )
+    account_limit: PositiveInt | None
+    free_disk_bytes: int = Field(
+        description="Free space on the data volume, read now, less what writes in "
+        "progress are promised."
+    )
+    minimum_free_disk_bytes: int = Field(
+        description="The floor it keeps free (`content.hosting.minimum_free_disk_bytes`)."
+    )
+    registration_closed_because: RegistrationClosure | None
+
+    @classmethod
+    def of(cls, capacity: InstallationCapacity) -> Self:
+        return cls(
+            accounts=capacity.accounts,
+            account_limit=capacity.account_limit,
+            free_disk_bytes=capacity.volume.free_bytes,
+            minimum_free_disk_bytes=capacity.volume.minimum_free_bytes,
+            registration_closed_because=capacity.registration_closure,
+        )
+
+
 class InstallationSettingsChangeBody(RequestBody):
     settings: InstallationSettingsValuesBody
     reason: str = Field(min_length=1, max_length=REASON_MAXIMUM_LENGTH)
@@ -322,6 +358,17 @@ async def read_installation_settings(
 ) -> list[InstallationSettingsRecordBody]:
     records = await accounts.installation_settings.history(principal, limit=limit)
     return await _records_body(accounts, records)
+
+
+@settings_router.get(
+    "/accounts/installation-capacity",
+    summary="Accounts against their limit and the data volume's free space",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def read_installation_capacity(
+    principal: CurrentPrincipal, accounts: Accounts
+) -> InstallationCapacityBody:
+    return InstallationCapacityBody.of(await accounts.installation_settings.capacity(principal))
 
 
 @settings_router.put(

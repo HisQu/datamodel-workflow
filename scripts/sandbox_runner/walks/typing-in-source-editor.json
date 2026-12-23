@@ -1,0 +1,107 @@
+{
+  "seed": "staged:tests.e2e.blocked_review_step_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@review", "wait": 3000},
+        {
+          "clicking": "Try again",
+          "exact": true,
+          "nth": 1,
+          "role": "button",
+          "until": "Persons live in a monastery",
+          "within": 240000
+        },
+        {
+          "click": "Persons live in a monastery",
+          "exact": true,
+          "nth": 1,
+          "role": "button",
+          "wait": 2500
+        },
+        {
+          "selector": "h3:visible:text-is('Persons live in a monastery')",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": "button[aria-keyshortcuts='o']:visible:text-is('Reviewed')",
+          "until": true,
+          "within": 5000
+        },
+        {"click": "Edit Turtle", "exact": true, "role": "button", "wait": 5000},
+        {"click": true, "selector": ".monaco-editor .view-lines", "wait": 500},
+        {"press": "Control+End"},
+        {"press": "Enter"},
+        {"press": "#", "wait": 200},
+        {"press": "Space", "wait": 200},
+        {"press": "j", "wait": 200},
+        {"press": "k", "wait": 200},
+        {"press": "n", "wait": 200},
+        {"press": "N", "wait": 200},
+        {"press": "o", "wait": 200},
+        {"press": "x", "wait": 200},
+        {"press": "c", "wait": 200},
+        {"press": "t", "wait": 200},
+        {"press": "a", "wait": 200},
+        {"press": "r", "wait": 200},
+        {"press": "m", "wait": 200},
+        {"press": "[", "wait": 200},
+        {"press": "]", "wait": 200},
+        {"press": "/", "wait": 200},
+        {"press": "?", "wait": 200},
+        {"dump": true, "full": true, "shot": "01-letters-typed", "wait": 3000},
+        {
+          "selector": ".monaco-editor .view-line:has-text('jknNoxctarm[]/?')",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": "textarea[aria-label='Write a comment (Markdown)']:placeholder-shown",
+          "until": true,
+          "within": 5000
+        },
+        {"gone": true, "selector": "[data-decision-bar] form", "until": true, "within": 5000},
+        {"gone": true, "selector": "footer form", "until": true, "within": 5000},
+        {
+          "gone": true,
+          "selector": "input[placeholder='Filter sections']:visible",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": "h3:visible:text-is('Persons live in a monastery')",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": "button[aria-keyshortcuts='o']:visible:text-is('Reviewed')",
+          "until": true,
+          "within": 5000
+        },
+        {"press": "Reload", "wait": 3000},
+        {
+          "clicking": "Try again",
+          "exact": true,
+          "role": "button",
+          "until": "Edit Turtle",
+          "within": 60000
+        },
+        {
+          "selector": "h3:visible:text-is('Persons live in a monastery')",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": "button[aria-keyshortcuts='o']:visible:text-is('Reviewed')",
+          "until": true,
+          "within": 5000
+        },
+        {"full": true, "shot": "02-read-again", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

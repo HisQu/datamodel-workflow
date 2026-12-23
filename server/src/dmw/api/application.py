@@ -78,6 +78,7 @@ from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -210,10 +211,13 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             events = EventBus()
             # One vault for every module that seals secrets (dmw.kernel.secret_vault).
             vault = open_vault(settings.vault)
+            # One for both modules: each sees the bytes the other's writes are promised.
+            data_volume = DataVolume.of(settings.content)
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
                 vault=vault.vault,
+                data_volume=data_volume,
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
@@ -226,6 +230,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             content = build_content_module(
                 settings.content,
                 connection,
+                data_volume=data_volume,
                 check_engine=data.check_engine,
                 step_catalogue=ThreadsStepCatalogue(),
                 iri_base=settings.data.identifiers.iri_base,

@@ -22,6 +22,7 @@ from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.conftest import settings_for
@@ -38,6 +39,7 @@ async def benchmark(directory: Path, original: bytes | None) -> None:
     try:
         content = build_content_module_from_parts(
             settings.content,
+            data_volume=DataVolume.of(settings.content),
             provider=version_store_provider(settings.content.repositories_root_directory),
             records=InMemoryContentRecords(),
             check_engine=engine,

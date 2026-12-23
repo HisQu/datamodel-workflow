@@ -6,6 +6,7 @@ import { atEndOf } from "../../entries/logFollow";
 import { responseDefinition, reviewPartOf } from "../../entries/humanStepResponse";
 import { selectedRangeIn } from "../../../../shared/selection/selectedRange";
 import { scrollPaneOf } from "../../../../shared/layout/scrollPane";
+import { isTypingTarget } from "../../../../ui/typingTarget";
 
 /**
  * The last thing done to the message box; the newest wins.
@@ -148,7 +149,7 @@ export function useReviewComposer(
     let readerAt = -Infinity;
     let pressed = false;
     const onInput = (event: Event) => {
-      if (event instanceof KeyboardEvent && (!DOWN_KEYS.has(event.key) || typedInField(event.target))) return;
+      if (event instanceof KeyboardEvent && (!DOWN_KEYS.has(event.key) || isTypingTarget(event.target))) return;
       if (event instanceof WheelEvent && event.deltaY <= 0) return;
       readerAt = performance.now();
     };
@@ -223,12 +224,4 @@ function keepSelectionAbove(page: HTMLElement, composer: HTMLElement): void {
   const room = passage.top - pane.getBoundingClientRect().top - PASSAGE_GAP_PX;
   const by = Math.min(hidden, room);
   if (by > 0) pane.scrollBy({ top: by });
-}
-
-/** A key typed into a field, which moves its caret, not the view. */
-function typedInField(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
 }

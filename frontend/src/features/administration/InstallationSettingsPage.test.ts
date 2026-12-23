@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAccessList, readStarterGroups } from "../../api/access/accessApi";
 import {
   changeInstallationSettings,
+  readInstallationCapacity,
   readInstallationSettings,
   type InstallationSettingsRecord,
 } from "../../api/settingsApi";
@@ -16,6 +17,7 @@ vi.mock("../../api/settingsApi", async (original) => ({
   ...(await original()),
   readInstallationSettings: vi.fn(),
   changeInstallationSettings: vi.fn(),
+  readInstallationCapacity: vi.fn(),
 }));
 vi.mock("../../api/access/accessApi", () => ({ readAccessList: vi.fn(), readStarterGroups: vi.fn() }));
 vi.mock("../../api/projectsApi", async (original) => ({
@@ -34,6 +36,7 @@ const RECORD: InstallationSettingsRecord = {
   changed: [],
   settings: {
     memberProjectLimit: null,
+    accountLimit: 200,
     creatorCurates: true,
     deletedProjectRestoreDays: 30,
     newAccountGroups: [],
@@ -58,6 +61,13 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.mocked(readInstallationSettings).mockResolvedValue([RECORD]);
   vi.mocked(changeInstallationSettings).mockResolvedValue([RECORD]);
+  vi.mocked(readInstallationCapacity).mockResolvedValue({
+    accounts: 37,
+    accountLimit: 200,
+    freeDiskBytes: 3 * 2 ** 30,
+    minimumFreeDiskBytes: 4 * 2 ** 30,
+    registrationClosedBecause: "storage_low",
+  });
   vi.mocked(readAccessList).mockResolvedValue({
     projectId: null,
     revision: 1,
@@ -183,5 +193,106 @@ it("sets an agent's reasoning level back to the agent's own", async () => {
   expect(changeInstallationSettings).toHaveBeenCalledWith(
     expect.objectContaining({ reasoningLevels: {} }),
     "Fictional: the agent decides",
+  );
+});
+
+// Spec: accounts.md SU-1: whoever manages the installation's settings sees both fail-safes there,
+// and why sign-ups are closed.
+it("shows the accounts against their limit, the free disk space, and why sign-ups are closed", () => {
+  const text = container.textContent;
+  expect(text).toContain("Accounts: 37 of 200");
+  expect(text).toContain("Free disk space: 3\u00a0GiB (at least 4\u00a0GiB should stay free)");
+  expect(text).toContain(i18n.t("administration.installation.capacity.closed.storage_low"));
+});
+
+const accountLimitField = () => {
+  const label = [...container.querySelectorAll("label")].find((each) =>
+    each.textContent.startsWith(i18n.t("administration.installation.accountLimit")),
+  );
+  return label === undefined ? null : container.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`);
+};
+
+async function type(field: HTMLInputElement | HTMLTextAreaElement | null, text: string) {
+  if (field === null) throw new Error("the field is missing");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+// Spec: accounts.md SU-1: only an empty field means no limit. An administrator who types 0, to
+// stop new accounts, must not switch the limit off.
+it.each(["0", "-3", "1.5"])("does not save %s as no limit", async (typed) => {
+  await type(accountLimitField(), "150");
+  await type(accountLimitField(), typed);
+  await type(container.querySelector("textarea"), "Fictional: no more accounts");
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(changeInstallationSettings).not.toHaveBeenCalled();
+  expect(accountLimitField()?.value).toBe(typed);
+  // What is wrong stands at the field in the app's language; the browser's own words follow the browser's.
+  expect(container.textContent).toContain(i18n.t("administration.installation.limitInvalid"));
+});
+
+// Spec: the same: an invalid limit typed first stays, and keeps the form from being saved, when
+// another setting is changed after it.
+it("keeps an invalid limit typed first when another setting is changed", async () => {
+  await type(accountLimitField(), "0");
+  await act(async () => {
+    labelled(i18n.t("administration.installation.accessRequests"))?.click();
+    await Promise.resolve();
+  });
+  await type(container.querySelector("textarea"), "Fictional: no more accounts");
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(changeInstallationSettings).not.toHaveBeenCalled();
+  expect(accountLimitField()?.value).toBe("0");
+
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((each) => each.textContent === i18n.t("common.cancel"))?.click();
+    await Promise.resolve();
+  });
+  expect(accountLimitField()?.value).toBe("200");
+});
+
+// Spec: the same: the account limit is an installation setting an administrator
+// changes with a reason; empty means no limit.
+it("clears the account limit as a change with its reason", async () => {
+  const limit = accountLimitField();
+  expect(limit?.value).toBe("200");
+  await act(async () => {
+    if (limit === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(limit, "");
+    limit.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  const reason = container.querySelector("textarea");
+  await act(async () => {
+    if (reason === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+      reason,
+      "Fictional: a larger server",
+    );
+    reason.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(changeInstallationSettings).toHaveBeenCalledWith(
+    expect.objectContaining({ accountLimit: null }),
+    "Fictional: a larger server",
   );
 });

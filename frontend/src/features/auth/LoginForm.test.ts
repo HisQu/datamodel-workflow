@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest";
 import { allowing } from "../../api/access/decisionFixtures";
-import type { BrowserSession } from "../../api/accountsApi";
+import { readRegistrationStatus, type BrowserSession } from "../../api/accountsApi";
 import { rememberSession } from "../../api/http/sessionCredentials";
 import i18n from "../../i18n";
 import { SessionContext, type SessionContextValue } from "../../session/sessionContext";
@@ -13,7 +13,7 @@ import LoginForm from "./LoginForm";
 
 vi.mock("../../api/accountsApi", () => ({
   readFirstAdministratorSetupOpen: () => Promise.resolve(false),
-  readRegistrationStatus: () => Promise.resolve({ selfRegistration: "off" }),
+  readRegistrationStatus: vi.fn(() => Promise.resolve({ selfRegistration: "off", closedBecause: null })),
 }));
 vi.mock("../../ui/controls/LanguageThemeControls", () => ({ default: () => null }));
 
@@ -148,4 +148,23 @@ it("continues at once after the person signed in on this page", async () => {
   });
   expect(assign).toHaveBeenCalledExactlyOnceWith(`${BRIDGE}&dmw_session=${SESSION.sessionTag}`);
   expect(container.textContent).not.toContain("Continue as");
+});
+
+// Spec: IM-PROJECTS (a control that cannot work where it stands is not offered) and accounts.md SU-1: at
+// the account limit neither a new account nor accepting an invitation is offered, and the page says why;
+// low disk leaves the invitation.
+it.each([
+  { closedBecause: "account_limit", invitation: false },
+  { closedBecause: "storage_low", invitation: true },
+] as const)("offers what can work while sign-up is closed: $closedBecause", async ({ closedBecause, invitation }) => {
+  vi.mocked(readRegistrationStatus).mockResolvedValueOnce({
+    selfRegistration: "open",
+    emailDelivery: true,
+    closedBecause,
+  });
+  await open({ status: "signedOut" });
+  const links = [...container.querySelectorAll("a")].map((link) => link.textContent);
+  expect(links.includes(i18n.t("login.acceptInvitation"))).toBe(invitation);
+  expect(links).not.toContain(i18n.t("login.register"));
+  expect(container.textContent).toContain(i18n.t(`register.closedBecause.${closedBecause}`));
 });

@@ -266,6 +266,7 @@ package's scratch, not here.
 | `review-lead.json` | A review opens on what was written and where to look | `review_lead_world` |
 | `review-send-back.json` | The owner sends a change back in "Improve the ontology" | `review_send_back_world` |
 | `blocked-review-steps.json` | A blocked review's next steps: Send back, Check this version and Talk with the agent in a Run's review step, the review page of a change no Run owns, and Talk under an acceptance its checks refuse | `blocked_review_step_world` |
+| `typing-in-source-editor.json` | Every letter that is a review shortcut, typed into "Edit Turtle": it stands in the editor, and no focus, form, section or mark changes, also after reading again (#356) | `blocked_review_step_world` |
 | `bulk-review-model.json`, `bulk-review-results.json` | Uncertain changes decided one by one, the certain rest in bulk | `bulk_review_model_world`, `bulk_review_results_world` |
 | `bulk-decision.json` | A batch's results decided together | `bulk_decision_world` |
 | `batch-problems.json` | A batch whose item failed at a usage limit, its problem whole and redacted | `batch_problem_world` |

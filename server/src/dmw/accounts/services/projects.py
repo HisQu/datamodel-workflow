@@ -3,7 +3,7 @@ joins Administrators and, where the installation says so, Curators (`creator_cur
 The project's first rules are the installation's defaults (ST-1).
 
 Administrators create projects without a limit; members as the installation's settings
-allow (J-1, ST-1).
+allow (J-1, ST-1), and not while the data volume is below its floor (`DataVolume`).
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_groups.starter import StarterGroups
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.project_settings import ProjectSettingsService
+    from dmw.kernel.data_volume import DataVolume
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -51,7 +52,16 @@ class ProjectOverview:
 
 @final
 class ProjectService:
-    __slots__ = ("_access", "_clock", "_installed", "_reader", "_rules", "_starter", "_storage")
+    __slots__ = (
+        "_access",
+        "_clock",
+        "_installed",
+        "_reader",
+        "_rules",
+        "_starter",
+        "_storage",
+        "_volume",
+    )
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
@@ -63,7 +73,9 @@ class ProjectService:
         rules: ProjectSettingsService,
         starter: StarterGroups,
         reader: PermissionReader,
+        volume: DataVolume,
     ) -> None:
+        self._volume = volume
         self._storage = storage
         self._access = access
         self._clock = clock
@@ -119,7 +131,10 @@ class ProjectService:
                 "You may not create projects here.",
                 details=refused,
             )
-        if limit is None or principal.account_role is AccountRole.ADMINISTRATOR:
+        if principal.account_role is AccountRole.ADMINISTRATOR:
+            return
+        self._volume.require_room()
+        if limit is None:
             return
         if await self._storage.projects.count_created_by(principal.user_id) >= limit:
             raise DmwError(

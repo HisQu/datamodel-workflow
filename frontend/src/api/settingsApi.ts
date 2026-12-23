@@ -12,6 +12,7 @@ import {
   type JsonObject,
 } from "./http/jsonDecoding";
 import { decodePerson, type HistoryPerson } from "./people";
+import { REGISTRATION_CLOSURES, type RegistrationClosure } from "./accountsApi";
 
 /**
  * A project's rules and the installation's settings (accounts.md ST-1): the
@@ -51,6 +52,7 @@ const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({
   new_account_groups: true,
   access_requests: true,
   reasoning_levels: true,
+  account_limit: true,
 });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
@@ -99,6 +101,8 @@ export interface InstallationSettings {
   readonly newAccountGroups: readonly string[];
   /** GS-8: people may ask for a permission they lack where they meet the refusal. */
   readonly accessRequests: boolean;
+  /** How many accounts the installation holds before sign-ups and invitations make no more; `null`: no limit. */
+  readonly accountLimit: number | null;
   /** The reasoning level per agent ID for Runs and people left at "Standard"; applied only where the agent offers it (module C). */
   readonly reasoningLevels: Readonly<Record<string, string>>;
 }
@@ -184,6 +188,38 @@ export function changeInstallationSettings(
 
 const INSTALLATION_SETTINGS_PATH = "/accounts/installation-settings";
 
+/** The two fail-safes before new accounts, projects and uploads, as they stand now. */
+export interface InstallationCapacity {
+  /** People's accounts that count: waiting for approval or active. */
+  readonly accounts: number;
+  readonly accountLimit: number | null;
+  readonly freeDiskBytes: number;
+  /** The floor the server's disk keeps free; set in the server's configuration file. */
+  readonly minimumFreeDiskBytes: number;
+  readonly registrationClosedBecause: RegistrationClosure | null;
+}
+
+export function readInstallationCapacity(signal?: AbortSignal): Promise<InstallationCapacity> {
+  return requestJson({
+    method: "GET",
+    path: "/accounts/installation-capacity",
+    signal,
+    decodeResponse: (body) => {
+      const capacity = readObject(body, "installation capacity");
+      return {
+        accounts: readInteger(capacity, "accounts"),
+        accountLimit: readNullableInteger(capacity, "account_limit"),
+        freeDiskBytes: readInteger(capacity, "free_disk_bytes"),
+        minimumFreeDiskBytes: readInteger(capacity, "minimum_free_disk_bytes"),
+        registrationClosedBecause:
+          capacity["registration_closed_because"] === null
+            ? null
+            : readOneOf(capacity, "registration_closed_because", REGISTRATION_CLOSURES),
+      };
+    },
+  });
+}
+
 function projectSettingsPath(projectId: string): `/${string}` {
   return `/projects/${encodeURIComponent(projectId)}/settings`;
 }
@@ -262,6 +298,7 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
       readString({ group }, "group"),
     ),
     accessRequests: readBoolean(settings, "access_requests"),
+    accountLimit: readNullableInteger(settings, "account_limit"),
     reasoningLevels: Object.fromEntries(
       readArray(settings["reasoning_levels"], "reasoning levels", (item) => {
         const level = readObject(item, "reasoning level");
@@ -324,6 +361,7 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     deleted_project_restore_days: settings.deletedProjectRestoreDays,
     new_account_groups: [...settings.newAccountGroups],
     access_requests: settings.accessRequests,
+    account_limit: settings.accountLimit,
     reasoning_levels: Object.entries(settings.reasoningLevels).map(([agentId, effortId]) => ({
       agent_id: agentId,
       effort_id: effortId,

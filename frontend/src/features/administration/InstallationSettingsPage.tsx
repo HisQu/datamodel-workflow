@@ -13,6 +13,7 @@ import { personName } from "../../projects/settings/settingsTexts";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { StarterGroups } from "../access";
+import InstallationCapacity from "./InstallationCapacity";
 import InstallationReasoningLevels from "./InstallationReasoningLevels";
 import EmptyState from "../../ui/feedback/EmptyState";
 import HoverHint from "../../ui/feedback/HoverHint";
@@ -24,8 +25,9 @@ import Section from "../../ui/forms/Section";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 
 /**
- * `/administration/installation` (accounts.md ST-1): how many projects one person may
- * create, whether a creator curates, whether people may ask for access (GS-8), the groups new
+ * `/administration/installation` (accounts.md ST-1): how many accounts the installation holds
+ * and how much disk it has free (the fail-safes before new accounts, projects and uploads), how
+ * many projects one person may create, whether a creator curates, whether people may ask for access (GS-8), the groups new
  * accounts join, how long a deleted project can be restored, and what a new project starts
  * with: its starter groups, as the server says them, and its rules. Who may create projects and use
  * the server's keys are group permissions now (Administration › Groups, GS-2). Every change
@@ -43,6 +45,7 @@ export default function InstallationSettingsPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <Section title={t("administration.installation.title")} hint={t("administration.installation.hint")}>
+        <InstallationCapacity key={current.at} />
         <ReasonedChangeForm
           value={current.settings}
           onSave={async (settings, reason) => {
@@ -73,6 +76,7 @@ function InstallationFields({
 }) {
   const { t } = useTranslation();
   const limitId = useId();
+  const accountLimitId = useId();
   const restoreDaysId = useId();
   const readOnly = onChange === undefined;
   const loadGroups = useCallback((signal: AbortSignal) => readAccessList(null, signal), []);
@@ -82,27 +86,26 @@ function InstallationFields({
     groups.status === "loaded" ? groups.value.groups.filter((group) => group.system === null) : [];
   return (
     <div className="space-y-4 text-sm">
-      <Field
+      <LimitField
         id={limitId}
         label={t("administration.installation.memberProjectLimit")}
         hint={t("administration.installation.memberProjectLimitHint")}
-        layout="inline"
-      >
-        {(control) => (
-          <input
-            {...control}
-            type="number"
-            min={1}
-            className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`}
-            disabled={readOnly}
-            value={settings.memberProjectLimit ?? ""}
-            onChange={(event) => {
-              const limit = Number.parseInt(event.target.value, 10);
-              onChange?.({ ...settings, memberProjectLimit: Number.isInteger(limit) && limit >= 1 ? limit : null });
-            }}
-          />
-        )}
-      </Field>
+        limit={settings.memberProjectLimit}
+        disabled={readOnly}
+        onChange={(memberProjectLimit) => {
+          onChange?.({ ...settings, memberProjectLimit });
+        }}
+      />
+      <LimitField
+        id={accountLimitId}
+        label={t("administration.installation.accountLimit")}
+        hint={t("administration.installation.accountLimitHint")}
+        limit={settings.accountLimit}
+        disabled={readOnly}
+        onChange={(accountLimit) => {
+          onChange?.({ ...settings, accountLimit });
+        }}
+      />
       <OptionLabel>
         <input
           type="checkbox"
@@ -174,7 +177,8 @@ function InstallationFields({
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
         <StarterGroups itemKinds={groups.status === "loaded" ? groups.value.itemKinds : []} />
-        {/* The note belongs to the defaults one changes here, not to the fixed starter groups above (Sol critique C5). */}
+        {/* The note belongs to the defaults one changes here, not to the fixed starter groups above
+            (Sol critique C5). */}
         <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
         <ProjectRulesFields
           rules={settings.newProjects}
@@ -188,6 +192,47 @@ function InstallationFields({
         />
       </div>
     </div>
+  );
+}
+
+/** A limit of one or more; empty is no limit. Anything else shows as typed with what is wrong, starts the draft
+ * unchanged and keeps it from being saved (its own validity), so a 0 never turns into no limit. */
+function LimitField({
+  limit,
+  disabled,
+  onChange,
+  ...field
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  limit: number | null;
+  disabled: boolean;
+  onChange: (limit: number | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState<string | null>(null);
+  const wrong =
+    typed === null ? null : <p className="app-error-text text-xs">{t("administration.installation.limitInvalid")}</p>;
+  return (
+    <Field {...field} layout="inline" errors={wrong}>
+      {(control) => (
+        <input
+          {...control}
+          type="number"
+          min={1}
+          step={1}
+          className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`}
+          disabled={disabled}
+          value={typed ?? limit ?? ""}
+          onChange={(event) => {
+            const { value: text, validity } = event.target;
+            setTyped(validity.valid ? null : text);
+            onChange(!validity.valid ? limit : text === "" ? null : Number(text));
+          }}
+        />
+      )}
+    </Field>
   );
 }
 

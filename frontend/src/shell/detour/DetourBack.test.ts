@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HOME_PATH } from "../../shared/routing/appPaths";
+import { pressInEditor } from "../../ui/content/source/monaco/editorInput.test.fixture";
 import DetourBack from "./DetourBack";
 import { asDetour } from "./detourRoutes";
 
@@ -46,4 +47,13 @@ it("takes the workspace's one step back by its control and by Escape, the browse
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(workspace.back.mock.calls).toEqual([[HOME_PATH], [HOME_PATH]]);
+});
+
+// Spec: F87: Escape goes back in the tab worked in, but belongs to what is typed in, the source editor too (#356).
+it("leaves Escape to the source editor", async () => {
+  await act(async () => {
+    pressInEditor("Escape");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(workspace.back).not.toHaveBeenCalled();
 });

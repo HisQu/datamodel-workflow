@@ -23,6 +23,7 @@ from tests.mongo_databases import (
 )
 from tests.outward_http import OutwardHttpRecorder
 from tests.support import (
+    FREE_DISK_FLOOR_VARIABLE,
     LIBRARY_INSTALL_MARKER,
     MONGO_INTEGRATION_MARKER,
     JsonLogCapture,
@@ -111,8 +112,11 @@ def _library_installs_first(items: list[pytest.Item]) -> None:
 
 @pytest.fixture(autouse=True)
 def isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep the developer's DMW_ environment variables out of every test."""
+    """Keep the developer's DMW_ environment variables out of every test. The data volume's
+    floor is nothing, so a full test host refuses no unrelated test; the free-disk guard's
+    own tests raise it, or build a `DataVolume` of their own."""
     clear_dmw_environment(monkeypatch)
+    monkeypatch.setenv(FREE_DISK_FLOOR_VARIABLE, "0")
 
 
 @pytest.fixture

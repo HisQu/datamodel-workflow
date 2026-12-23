@@ -14,7 +14,7 @@ from dmw.accounts import Action, Principal, SessionId
 from dmw.api.composition.review_authority import ReviewAuthority
 from dmw.api.content_negotiation import RequestLanguage, request_language
 from dmw.api.content_reads import ContentReads
-from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.problem_responses import problem_response_documentation, storage_low_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -53,6 +53,10 @@ CONTENT_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
         "`request_validation_failed`, `corpus_import_invalid` or "
         "`segmentation_configuration_invalid`."
     ),
+}
+CONTENT_IMPORT_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **CONTENT_WRITE_RESPONSES,
+    507: storage_low_documentation(),
 }
 
 

@@ -55,6 +55,7 @@ from tests.accounts.support import (
     set_up_administrator,
 )
 from tests.mongo_databases import disposable_mongo_url
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -414,6 +415,7 @@ async def test_the_server_takes_up_a_database_of_records_from_before_by_itself(
             clock=clock,
             events=EventBus(),
             curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+            data_volume=ROOMY_DATA_VOLUME,
         )
         await started.ensure_storage_ready()
         (offer,) = await started.invitations.list_invitations(admin, None)

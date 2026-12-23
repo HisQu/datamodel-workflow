@@ -326,10 +326,14 @@ maximum_upload_bytes = 1073741824
 # maximum_active_uploads at once; one body may take upload_receive_deadline_seconds to arrive
 # (1 GiB in an hour is 300 kB/s). Staged bodies live in <repositories root>/upload-staging.
 # Before staging, and again before any repository write, an upload is refused if the disk
-# would keep less than minimum_free_disk_bytes (2 GiB): the server is shared with other apps.
+# would keep less than minimum_free_disk_bytes: the server is shared with other apps.
 upload_staging_bytes = 2147483648
 maximum_active_uploads = 2
 upload_receive_deadline_seconds = 3600
+# The floor the data volume keeps free (kernel/data_volume.py), 2 GiB. Below it the
+# installation takes on nothing that grows its storage: no sign-ups, no members' projects or
+# invitations, no uploads, pushes or imports; reading, reviewing and running Runs go on. A host
+# that redeploys on itself wants 4 GiB (docs/deploy.md, "Disk").
 minimum_free_disk_bytes = 2147483648
 # One upload's shape, checked before any blob is written: its folders, and all path components
 # of all its files together (20000 files ten levels deep), which bound its tree writes.

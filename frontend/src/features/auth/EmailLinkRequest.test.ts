@@ -25,7 +25,11 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: true });
+  vi.mocked(readRegistrationStatus).mockResolvedValue({
+    selfRegistration: "with_approval",
+    emailDelivery: true,
+    closedBecause: null,
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -118,7 +122,11 @@ it("answers every address with the same words, naming none of them", async () =>
 });
 
 it("says that no link can be sent, and offers nothing, where the server sends no mail", async () => {
-  vi.mocked(readRegistrationStatus).mockResolvedValue({ selfRegistration: "with_approval", emailDelivery: false });
+  vi.mocked(readRegistrationStatus).mockResolvedValue({
+    selfRegistration: "with_approval",
+    emailDelivery: false,
+    closedBecause: null,
+  });
   await show("verification", "tessa@example.org");
   expect(container.textContent).toBe(i18n.t("emailLink.noDelivery"));
   expect(buttons()).toEqual([]);

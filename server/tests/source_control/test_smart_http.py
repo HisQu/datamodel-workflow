@@ -29,6 +29,7 @@ from tests.source_control.live_git import (
     own_user_id,
     second_user,
 )
+from tests.support import FREE_DISK_FLOOR_VARIABLE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -152,6 +153,27 @@ def test_an_oversized_push_is_refused_and_leaves_no_ref(tmp_path: Path) -> None:
 
         assert pushed.returncode != 0
         assert git("ls-remote", remote, cwd=work).output.strip() == ""
+
+
+def test_below_the_floor_a_push_is_refused_with_507_and_reading_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec: accounts.md SU-1: below the data volume's floor a push is refused before Git
+    # receives a byte; the person sees HTTP 507 and the repository can still be read.
+    monkeypatch.setenv(FREE_DISK_FLOOR_VARIABLE, str(1 << 62))
+    with live_server(tmp_path / "server") as live:
+        source = live.create_source()
+        remote = live.remote(source, live.issue_token())
+        work = new_local_repository(tmp_path / "work")
+        commit_file(work, "entries.txt", b"Fabelbach 1: version A\n")
+
+        pushed = git("push", remote, "HEAD:refs/heads/main", cwd=work)
+
+        assert pushed.returncode != 0
+        assert "507" in pushed.output
+        listed = git("ls-remote", remote, cwd=work)
+        assert listed.returncode == 0, listed.output
+        assert listed.output.strip() == ""
 
 
 def test_a_partial_clone_filter_is_served(tmp_path: Path) -> None:

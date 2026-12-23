@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useMatches } from "react-router";
 import { HOME_PATH } from "../../shared/routing/appPaths";
 import BackControl from "../../ui/navigation/BackControl";
+import { isTypingTarget } from "../../ui/typingTarget";
 import { useWorkspace } from "../workspace";
 import { detourOfMatches, detourReturnOfMatches } from "./detourRoutes";
 
-/** Where Escape belongs to something else: typing, an open menu or dialog. */
-const ESCAPE_OWNERS =
-  'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
+/** Where Escape belongs to something else than typing: an open menu, dialog or list. */
+const ESCAPE_OWNERS = '[role="menu"], [role="dialog"], [role="listbox"]';
 
 /**
  * The one back control of a detour page (F87), top left above it, the same on every one: it
@@ -33,6 +33,7 @@ export default function DetourBack() {
     if (!detour || !isActive) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.repeat) return;
+      if (isTypingTarget(event.target)) return;
       if (event.target instanceof Element && event.target.closest(ESCAPE_OWNERS) !== null) return;
       if (document.querySelector('[aria-modal="true"]') !== null) return;
       // Decided once every listener had the key: a page that used Escape, such as the review

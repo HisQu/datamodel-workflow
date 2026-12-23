@@ -13,6 +13,7 @@ quarantine beside the repositories, reads the files it needs and deletes it.
 
 from __future__ import annotations
 
+import math
 import tempfile
 import uuid
 from pathlib import Path
@@ -30,13 +31,19 @@ if TYPE_CHECKING:
 
 
 _PREFIX: Final = "dmw-quarantine-"
+_BLOCK_BYTES: Final = 4096
+"""What the usual file systems allocate at least for a file or a folder, however small."""
+
+
+def discard_leftovers(directory: Path) -> None:
+    """Delete what a fetch that stopped half-way left in the source's `directory`; for its
+    jobs, which run one fetch at a time, between two of them."""
+    for stale in directory.glob(f"{_PREFIX}*"):
+        discard_quarantine(stale)
 
 
 def new_quarantine(directory: Path) -> Path:
-    """An empty quarantine folder inside the source's `directory`. Leftovers of a fetch that
-    stopped half-way are deleted first: one fetch of a source runs at a time (its job)."""
-    for stale in directory.glob(f"{_PREFIX}*"):
-        discard_quarantine(stale)
+    """An empty quarantine folder inside the source's `directory`."""
     return Path(tempfile.mkdtemp(prefix=_PREFIX, dir=directory))
 
 
@@ -56,6 +63,20 @@ def prepare_quarantine(directory: Path, quarantine: Path) -> None:
         for repository in (held, source):
             if repository is not None:
                 repository.free()
+
+
+def quarantine_bytes(quarantine: Path) -> int:
+    """What `quarantine` takes on the disk and gives back when it is deleted: what was fetched
+    and the refs it started from, not the borrowed objects. As the file system allocated it,
+    where it says so (`st_blocks`, in units of 512 bytes), and at least in whole blocks."""
+    found = [entry.stat() for entry in (quarantine, *quarantine.rglob("*"))]
+    return sum(
+        max(
+            getattr(entry, "st_blocks", 0) * 512,
+            math.ceil(max(entry.st_size, 1) / _BLOCK_BYTES) * _BLOCK_BYTES,
+        )
+        for entry in found
+    )
 
 
 def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:

@@ -17,6 +17,7 @@ from tests.accounts.support import (
     open_test_accounts,
 )
 from tests.mongo_databases import leased_database
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
@@ -54,6 +55,7 @@ async def accounts(
             clock=clock,
             events=EventBus(),
             curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+            data_volume=ROOMY_DATA_VOLUME,
         )
         await module.ensure_storage_ready()
         yield module

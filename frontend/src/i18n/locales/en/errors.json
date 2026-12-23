@@ -37,6 +37,10 @@
       "message": "An administrator has disabled this account. Ask them if you need access again.",
       "title": "This account is disabled"
     },
+    "account_limit_reached": {
+      "message": "This installation has reached its account limit. Ask an administrator.",
+      "title": "Account limit reached"
+    },
     "account_pending": {
       "message": "Confirm your email address with the link we sent, or wait until an administrator approves your account.",
       "title": "Account not active yet"
@@ -460,6 +464,10 @@
     "skill_server_unavailable": {
       "message": "Run the step again in a moment. If it keeps failing, tell this installation's administrator.",
       "title": "The skills this step needs couldn't be reached"
+    },
+    "storage_low": {
+      "message": "The server is low on disk space, and this needs more of it. Ask an administrator.",
+      "title": "Server low on disk space"
     },
     "stored_content_invalid": {
       "message": "The server found stored content it cannot read. Please report this with the reference below.",

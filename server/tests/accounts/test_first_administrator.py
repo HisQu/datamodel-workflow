@@ -19,6 +19,7 @@ from tests.accounts.support import (
     email,
     set_up_administrator,
 )
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
@@ -89,6 +90,7 @@ async def test_setup_is_closed_without_a_configured_token(
             clock=clock,
             events=EventBus(),
             curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+            data_volume=ROOMY_DATA_VOLUME,
         )
         await accounts.ensure_storage_ready()
 

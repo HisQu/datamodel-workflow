@@ -146,6 +146,9 @@ class FetchFailure(StrEnum):
     """External connections are not configured on this server."""
     HISTORY_REWRITTEN = "history_rewritten"
     """The upstream branch no longer continues DMW's copy; nothing was changed."""
+    STORAGE_LOW = "storage_low"
+    """The server's disk has no room for it above the floor it keeps free (`DataVolume`):
+    not begun, or stopped and nothing kept."""
     OTHER = "other"
     """Anything else; the server's log names the cause."""
 

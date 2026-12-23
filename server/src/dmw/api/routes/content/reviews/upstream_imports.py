@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.problem_responses import storage_low_documentation
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.project_content.ontology import ModelVersion
 from dmw.api.routes.content.project_content.ontology_bodies import UpstreamVersionLineBody
@@ -34,7 +35,7 @@ upstream_imports_router = APIRouter(tags=["ontology"])
     "would, through the caller's own grants, and the change set it would propose is read as "
     "its review would read it, without proposing or storing anything; that needs "
     "`propose_change`, as starting the import does, and is refused as the import would be.",
-    responses=CONTENT_READ_RESPONSES,
+    responses={**CONTENT_READ_RESPONSES, 507: storage_low_documentation()},
 )
 async def read_upstream_version(
     project_id: str,

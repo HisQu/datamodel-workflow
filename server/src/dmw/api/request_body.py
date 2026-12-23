@@ -19,7 +19,8 @@ if TYPE_CHECKING:
 
     from starlette.requests import Request
 
-    from dmw.content.public.git_host import DiskHeadroom, UploadLimits
+    from dmw.content.public.git_host import UploadLimits
+    from dmw.kernel.data_volume import DataVolume
 
 _logger: Final = logging.getLogger(__name__)
 STAGING_FOLDER: Final = "upload-staging"
@@ -38,7 +39,7 @@ _STAGING_ALLOCATION: Final = 1024 * 1024
 
 class _StagingBudget:
     """Process-wide count and byte reservation of the uploads being received. The bytes are
-    promised to the disk's headroom as well, in the same decision."""
+    promised to the data volume as well, in the same decision."""
 
     __slots__ = ("_active", "_reserved")
 
@@ -46,7 +47,7 @@ class _StagingBudget:
         self._active = 0
         self._reserved = 0
 
-    def admit(self, amount: int, limits: UploadLimits, disk: DiskHeadroom) -> None:
+    def admit(self, amount: int, limits: UploadLimits, disk: DataVolume) -> None:
         """One more upload with `amount` bytes reserved; `leave` gives both back."""
         if self._active >= limits.maximum_active:
             raise DmwError(
@@ -61,7 +62,7 @@ class _StagingBudget:
         self._active += 1
 
     def reserve(
-        self, amount: int, limits: UploadLimits, disk: DiskHeadroom, *, allocation: int = 0
+        self, amount: int, limits: UploadLimits, disk: DataVolume, *, allocation: int = 0
     ) -> None:
         if self._reserved + amount > limits.staging_bytes:
             raise DmwError(
@@ -86,7 +87,7 @@ class _StagingBudget:
 _UPLOAD_STAGING_BUDGET: Final = _StagingBudget()
 
 
-def remove_staged_uploads(disk: DiskHeadroom) -> None:
+def remove_staged_uploads(disk: DataVolume) -> None:
     """At start-up, before any upload: remove the staged bodies a stopped process left in the
     staging folder, only regular files named as `tempfile` names them here, never through a
     link; a linked staging folder is left alone. One that cannot be removed is logged and
@@ -135,7 +136,7 @@ async def bounded_import_body(request: Request, maximum_bytes: int) -> bytes:
 
 @asynccontextmanager
 async def bounded_streamed_body(
-    request: Request, limits: UploadLimits, disk: DiskHeadroom
+    request: Request, limits: UploadLimits, disk: DataVolume
 ) -> AsyncIterator[Path]:
     """Stream the request body to a file in `disk`'s staging folder up to
     `limits.maximum_bytes`. Before the file is opened, the upload is admitted in one decision:

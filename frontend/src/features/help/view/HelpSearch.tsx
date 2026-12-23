@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { classNames } from "../../../ui/styles/classNames";
+import { isTypingTarget } from "../../../ui/typingTarget";
 import { helpLanguageOf } from "../content/helpLanguage";
 import { searchHelp, type HelpSearchHit } from "../content/helpSearch";
 import { helpPlaceHref } from "../helpArticles";
@@ -27,10 +28,7 @@ export default function HelpSearch({ className }: { className?: string }) {
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing =
-        target !== null && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
-      if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.key === "/" && !isTypingTarget(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         inputRef.current?.focus();
       }

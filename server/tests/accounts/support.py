@@ -32,7 +32,7 @@ from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.mongo_databases import disposable_mongo_url, leased_database
-from tests.support import settings_with_local_configuration
+from tests.support import ROOMY_DATA_VOLUME, settings_with_local_configuration
 
 
 def signal_acquire_attempt(
@@ -70,6 +70,7 @@ if TYPE_CHECKING:
         User,
     )
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import ProjectId
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
@@ -164,6 +165,7 @@ async def open_test_accounts(
     *,
     extra_configuration: str = "",
     email_sender: EmailSender | None = None,
+    data_volume: DataVolume = ROOMY_DATA_VOLUME,
 ) -> AsyncIterator[AccountsModule]:
     """The accounts module on a test database of its own, its storage ready, given back
     afterwards. `extra_configuration` is TOML inside `[accounts]` (see `accounts_test_settings`)."""
@@ -180,6 +182,7 @@ async def open_test_accounts(
                 events=EventBus(),
                 email_sender=email_sender,
                 curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+                data_volume=data_volume,
             )
             await module.ensure_storage_ready()
             yield module

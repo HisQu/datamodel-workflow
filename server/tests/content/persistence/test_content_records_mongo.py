@@ -30,6 +30,7 @@ from dmw.content.public.versioning import (
     CollectionRecord,
 )
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef, ThreadEntryRef
@@ -136,6 +137,7 @@ async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
         content = build_content_module(
             settings.content,
             connection,
+            data_volume=DataVolume.of(settings.content),
             check_engine=build_check_engine(settings.data.checks),
             step_catalogue=ThreadsStepCatalogue(),
             iri_base=settings.data.identifiers.iri_base,

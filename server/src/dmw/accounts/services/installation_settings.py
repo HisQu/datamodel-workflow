@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.projects import GroupRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.account_capacity import AccountCapacity, InstallationCapacity
     from dmw.kernel.ids import UserId
 
 
@@ -97,7 +98,7 @@ class InstalledSettings:
 class InstallationSettingsService:
     """Reading and changing the installation's settings: administrators only."""
 
-    __slots__ = ("_access", "_events", "_groups", "_installed")
+    __slots__ = ("_access", "_capacity", "_events", "_groups", "_installed")
 
     def __init__(
         self,
@@ -106,7 +107,9 @@ class InstallationSettingsService:
         events: PermissionEventRecords,
         access: AccessControl,
         groups: GroupRecords,
+        capacity: AccountCapacity,
     ) -> None:
+        self._capacity = capacity
         self._installed = installed
         self._events = events
         self._access = access
@@ -122,6 +125,11 @@ class InstallationSettingsService:
             replace(record, settings=self._installed.completed(record.settings))
             for record in records
         ]
+
+    async def capacity(self, principal: Principal) -> InstallationCapacity:
+        """The accounts held against the limit and the data volume's free space, now."""
+        await self._access.require(principal, Action.MANAGE_INSTALLATION, InstallationResource())
+        return await self._capacity.read()
 
     async def change(
         self, principal: Principal, settings: InstallationSettings, *, reason: str
@@ -158,6 +166,10 @@ class InstallationSettingsService:
                 message=f"A deleted project stays restorable for "
                 f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.start} to "
                 f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1} days.",
+            )
+        if settings.account_limit is not None and settings.account_limit < 1:
+            raise invalid_value(
+                field="account_limit", rule="range", message="The account limit is at least 1."
             )
         named = list(settings.new_account_groups)
         if named:
