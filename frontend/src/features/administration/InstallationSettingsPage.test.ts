@@ -226,7 +226,6 @@ async function type(field: HTMLInputElement | HTMLTextAreaElement | null, text: 
 it.each(["0", "-3", "1.5"])("does not save %s as no limit", async (typed) => {
   await type(accountLimitField(), "150");
   await type(accountLimitField(), typed);
-  expect(accountLimitField()?.value).toBe(typed);
   await type(container.querySelector("textarea"), "Fictional: no more accounts");
   await act(async () => {
     container.querySelector("form")?.requestSubmit();
@@ -235,6 +234,7 @@ it.each(["0", "-3", "1.5"])("does not save %s as no limit", async (typed) => {
   });
 
   expect(changeInstallationSettings).not.toHaveBeenCalled();
+  expect(accountLimitField()?.value).toBe(typed);
 });
 
 // Spec: the same: the account limit is an installation setting an administrator

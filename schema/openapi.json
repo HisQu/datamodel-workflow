@@ -31884,7 +31884,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Accounts against their limit and the data volume's free space (administrators)",
+        "summary": "Accounts against their limit and the data volume's free space",
         "tags": ["projects"]
       }
     },

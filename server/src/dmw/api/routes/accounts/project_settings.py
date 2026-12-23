@@ -362,7 +362,7 @@ async def read_installation_settings(
 
 @settings_router.get(
     "/accounts/installation-capacity",
-    summary="Accounts against their limit and the data volume's free space (administrators)",
+    summary="Accounts against their limit and the data volume's free space",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
 async def read_installation_capacity(

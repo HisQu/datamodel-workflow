@@ -431,7 +431,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Accounts against their limit and the data volume's free space (administrators) */
+        /** Accounts against their limit and the data volume's free space */
         get: operations["read_installation_capacity_api_accounts_installation_capacity_get"];
         put?: never;
         post?: never;

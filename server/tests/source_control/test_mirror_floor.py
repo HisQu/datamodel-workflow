@@ -137,6 +137,33 @@ async def test_an_unchanged_disk_never_fetches_the_same_thing_twice(
     assert fits or again == [0, 0, 0]
 
 
+async def test_a_fetch_that_lost_its_room_to_a_passing_upload_runs_once_that_is_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The fetch needs 2 MiB of the 4 MiB there are. An upload is promised 2.5 MiB while it runs
+    # and then gives them back: the fetch must not wait for more than it needs.
+    disk = _Disk(tmp_path, monkeypatch)
+    setup = _Setup(tmp_path, monkeypatch, disk.volume)
+    setup.upstream.commit("main", {"letters/scan.bin": random.Random(7).randbytes(MIB)})  # noqa: S311
+    await setup.prepare()
+    disk.leave_above_the_floor(4 * MIB)
+    upload = 5 * MIB // 2
+    counted = vars(upstream_fetch)["fetch_into"]
+
+    async def beside_an_upload(*arguments: object, **named: object) -> None:
+        await counted(*arguments, **named)
+        disk.volume.claim(upload)
+
+    with monkeypatch.context() as meanwhile:
+        meanwhile.setattr(upstream_fetch, "fetch_into", beside_an_upload)
+        assert await setup.fetches_after(0) == 1
+    assert setup.jobs.failure(setup.source) is FetchFailure.STORAGE_LOW
+
+    disk.volume.release(upload)
+    assert await setup.fetches_after(INTERVAL) == 1
+    assert setup.jobs.failure(setup.source) is None
+
+
 async def test_what_a_killed_fetch_left_is_deleted_before_room_is_asked_for(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

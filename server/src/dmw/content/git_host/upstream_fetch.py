@@ -43,8 +43,8 @@ if TYPE_CHECKING:
 
 
 _MORE_ROOM_BYTES: Final = 1024 * 1024
-"""How much more room than it had a fetch that ran out waits for, at least: a disk that stands
-as it did, or nearly, never starts it again."""
+"""How much more room than its end leaves a fetch that ran out waits for, at least: a disk that
+stands as it did then, or nearly, never starts it again."""
 
 
 class FetchOutOfRoomError(DmwError):
@@ -59,8 +59,7 @@ class FetchOutOfRoomError(DmwError):
 async def _quarantine_in(directory: Path, volume: DataVolume) -> AsyncIterator[Path]:
     """A quarantine for one fetch, deleted after it, however it ends. Out of room, the fetch
     says what it needs: twice what it brought, for the quarantine and for the source, and in
-    any case more than it had."""
-    room = volume.read().room_bytes
+    any case more than there is once the quarantine is gone."""
     quarantine = await _to_the_end(new_quarantine, directory)
     try:
         yield quarantine
@@ -68,7 +67,8 @@ async def _quarantine_in(directory: Path, volume: DataVolume) -> AsyncIterator[P
         if error.code is not ErrorCode.STORAGE_LOW:
             raise
         brought = await _to_the_end(quarantine_bytes, quarantine)
-        raise FetchOutOfRoomError(error, max(2 * brought, room + _MORE_ROOM_BYTES)) from error
+        left = volume.read().room_bytes + brought
+        raise FetchOutOfRoomError(error, max(2 * brought, left + _MORE_ROOM_BYTES)) from error
     finally:
         await _to_the_end(discard_quarantine, quarantine)
 
