@@ -1,13 +1,16 @@
+// @vitest-environment happy-dom
 // Spec: the Run's log follows its end as T3 Code's chat does (Johannes, 12 Nov 13:56-14:08: "same behaviour as t3
 // code!"; HisQu/datamodel-workflow#204): only the reader ends following, never the log's growth; coming back to the end
 // after leaving it, or asking for the end, resumes it (T3 Code timelineViewport.ts, timelineScrollTarget.ts).
 import { expect, it } from "vitest";
+import { pressInEditor } from "../../../ui/content/source/monaco/editorInput.test.fixture";
 import {
   atFollowedEnd,
   FOLLOWING,
   pastLogEnd,
   nextLogFollow,
   readMove,
+  startsMoveUp,
   type LogFollow,
   type LogFollowEvent,
 } from "./logFollow";
@@ -54,4 +57,16 @@ it("measures the end following keeps above a waiting step, and a move down past 
   expect(pastLogEnd(pane, end(284), "newestEntry", 100)).toBe(false);
   expect(pastLogEnd(pane, end(120), "paneEnd", 100)).toBe(false);
   expect(after(["movedPastEnd"])).toEqual({ mode: "released", atEnd: true });
+});
+
+// Spec: the same (#204): only the reader's move up ends following; a key typed into the source editor moves its
+// caret (#356).
+it("reads a key as the reader's move up, but not one typed into the source editor", () => {
+  const pane = document.createElement("div");
+  pane.scrollTop = 50;
+  const moves: boolean[] = [];
+  pane.addEventListener("keydown", (event) => moves.push(startsMoveUp(event, pane)));
+  pane.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
+  pressInEditor("ArrowUp", pane);
+  expect(moves).toEqual([true, false]);
 });

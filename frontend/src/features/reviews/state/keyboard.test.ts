@@ -1,4 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
+import { editorNode } from "../../../ui/content/source/monaco/editorInput.test.fixture";
 import { reviewKeyAction } from "./keyboard";
 
 const press = (key: string, extra: Partial<{ ctrlKey: boolean; target: EventTarget | null }> = {}) => ({
@@ -22,5 +24,15 @@ describe("reviewKeyAction", () => {
     expect(reviewKeyAction(press("q"))).toBeNull();
     // leaves modified keys alone.
     expect(reviewKeyAction(press("j", { ctrlKey: true }))).toBeNull();
+  });
+
+  // Spec: curation-ui.md CU-8: "Keys never fire inside text fields"; Escape closes what is open there too (#356).
+  it("leaves every key typed into the source editor to it, but Escape", () => {
+    const target = editorNode("div").textbox;
+    const acting = ["j", "k", "n", "N", "o", "x", "c", "t", "/", "[", "]", "a", "r", "m", "?"].filter(
+      (key) => reviewKeyAction(press(key, { target })) !== null,
+    );
+    expect(acting).toEqual([]);
+    expect(reviewKeyAction(press("Escape", { target }))).toBe("close");
   });
 });

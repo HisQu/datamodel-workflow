@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
+import { pressInEditor } from "../../../ui/content/source/monaco/editorInput.test.fixture";
 import HelpTopBar from "./HelpTopBar";
 
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedIn" } }) }));
@@ -62,5 +63,25 @@ describe("the help's top bar", () => {
     expect(probe.address).toBe("/help/start");
     await click(container.querySelector("button[aria-pressed=true]"));
     expect(router.state.location.pathname).toBe("/threads/t-1");
+  });
+
+  // Spec: HelpSearch: "/" jumps to the search, but is a character where the person types (#356).
+  it("jumps to the search by its key, but not for one typed into the source editor", async () => {
+    const router = createMemoryRouter([{ path: "/help/:page", element: createElement(HelpPage) }], {
+      initialEntries: ["/help/threads"],
+    });
+    await act(async () => {
+      root.render(createElement(RouterProvider, { router }));
+      await Promise.resolve();
+    });
+    const search = container.querySelector('input[type="search"]');
+    act(() => {
+      pressInEditor("/");
+    });
+    expect(document.activeElement).not.toBe(search);
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+    });
+    expect(document.activeElement).toBe(search);
   });
 });

@@ -1,3 +1,5 @@
+import { isTypingTarget } from "../../../ui/typingTarget";
+
 /**
  * Where following keeps the view: the pane's end, which shows the steps below the log (`paneEnd`); the log's newest
  * entry, above a step that waits (`newestEntry`); or nowhere, while that step holds the view (`held`).
@@ -109,14 +111,13 @@ export function startsMoveUp(event: Event, pane: HTMLElement): boolean {
         !event.ctrlKey &&
         !event.metaKey &&
         !event.shiftKey;
-  if (!up || pane.scrollTop <= 0) return false;
+  if (!up || pane.scrollTop <= 0 || isTypingTarget(event.target)) return false;
   for (
     let node = event.target instanceof HTMLElement ? event.target : null;
     node !== null && node !== pane;
     node = node.parentElement
   ) {
-    if (node.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(node.tagName) || node.scrollTop > 0)
-      return false;
+    if (node.scrollTop > 0) return false;
   }
   return true;
 }
