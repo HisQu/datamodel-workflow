@@ -9,12 +9,16 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LabelListContent } from "../../../api/content/authoring/processContentDecoders";
 import i18n from "../../../i18n";
 import type { CommitBuilder } from "../../changeSets";
+import { CHECK_DELAY_MILLISECONDS } from "../draft/useDefinitionCheck";
 import LabelListForm from "./LabelListForm";
 
-const saving = vi.hoisted<{ blockedBy: string | null; commits: (() => readonly CommitBuilder[]) | null }>(() => ({
-  blockedBy: null,
-  commits: null,
-}));
+interface Saving {
+  blockedBy: string | null;
+  /** Why the server refuses the draft it checked last. */
+  refusal: string | null;
+  commits: (() => readonly CommitBuilder[]) | null;
+}
+const saving = vi.hoisted<Saving>(() => ({ blockedBy: null, refusal: null, commits: null }));
 vi.mock("../draft/AddToChangeSet", () => ({
   default: (props: { blockedBy: string | null; commits: () => readonly CommitBuilder[] }) => {
     Object.assign(saving, props);
@@ -37,8 +41,9 @@ vi.mock("../../../api/content/authoring/processAuthoringApi", async (original) =
       ),
     );
     const unknown = named.filter((key) => !keys.includes(key));
-    const problem = { path: "content.label_list", message: `no label named ${unknown.join()}`, check: null };
-    return Promise.resolve({ problems: unknown.length === 0 ? [] : [{ ...problem, limit: null, rule: null }] });
+    saving.refusal = unknown.length === 0 ? null : `no label named ${unknown.join()}`;
+    const problem = { path: "content.label_list", message: saving.refusal, check: null, limit: null, rule: null };
+    return Promise.resolve({ problems: saving.refusal === null ? [] : [problem] });
   },
 }));
 
@@ -71,6 +76,7 @@ let root: Root;
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage("en");
+  vi.useFakeTimers();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -79,6 +85,9 @@ beforeEach(async () => {
     root.render(createElement(LabelListForm, { projectId: "project", base }));
     await Promise.resolve();
   });
+  // The untouched list can be saved, so what holds a save back below is the edit.
+  await checked();
+  expect(saving).toMatchObject({ refusal: null, blockedBy: null });
 });
 afterEach(async () => {
   await act(async () => {
@@ -86,9 +95,16 @@ afterEach(async () => {
     await Promise.resolve();
   });
   host.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
+/** The server's check of the draft as it stands is done and shown. */
+async function checked(): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(CHECK_DELAY_MILLISECONDS);
+  });
+}
 /** Writes `next` into the field that holds `value`. */
 function typeOver(value: string, next: string): void {
   const field = [...host.querySelectorAll("input")].find((input) => input.value === value);
@@ -110,14 +126,8 @@ it.each([
     edit();
     await Promise.resolve();
   });
-  await act(async () => {
-    await vi.waitFor(
-      () => {
-        expect(saving.blockedBy).toBeNull();
-      },
-      { timeout: 3000 },
-    );
-  });
+  await checked();
+  expect(saving).toMatchObject({ refusal: null, blockedBy: null });
   const [saved] = (await saving.commits?.()[0]?.(null)) ?? [];
   const content = saved?.operation === "replace" ? (saved.content as LabelListContent) : null;
   expect(content?.translations?.["de"]?.label_names).toEqual(names);
@@ -130,13 +140,7 @@ it("holds the save back while a language the list was given lacks its name", asy
     typeOver("Erfundene Labels", "");
     await Promise.resolve();
   });
-  await act(async () => {
-    await vi.waitFor(
-      () => {
-        expect(saving.blockedBy).toBe(i18n.t("authoring.bilingual.blocked"));
-      },
-      { timeout: 3000 },
-    );
-  });
+  await checked();
+  expect(saving).toMatchObject({ refusal: null, blockedBy: i18n.t("authoring.bilingual.blocked") });
   expect(host.querySelector('[role="alert"]')?.textContent).toContain("Deutsch");
 });
