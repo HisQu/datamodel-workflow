@@ -34,8 +34,8 @@ describe("labelListDiff", () => {
     const diff = labelListDiff(before, after);
 
     expect(diff.parts.map(({ kind, key, fields }) => [kind, key, fields.map((change) => change.field)])).toEqual([
-      ["added", "convent", ["description"]],
-      ["removed", "grange", ["description"]],
+      ["added", "convent", ["key", "description"]],
+      ["removed", "grange", ["key", "description"]],
       ["changed", "abbey", ["name", "description"]],
     ]);
     expect(diff.unchangedCount).toBe(1);
@@ -60,9 +60,11 @@ describe("labelListDiff", () => {
       translations: german({ house: "Priorat" }, { house: "Nachher." }),
     };
     expect(changesBetween(before, after)).toEqual([
+      ["added", "house", "key", null, null, "house"],
       ["added", "house", "description", null, null, "Priory."],
       ["added", "house", "name", "de", null, "Priorat"],
       ["added", "house", "guidelines", "de", null, "Nachher."],
+      ["removed", "priory", "key", null, "priory", null],
       ["removed", "priory", "description", null, "Priory.", null],
       ["removed", "priory", "name", "de", "Priorat", null],
       ["removed", "priory", "guidelines", "de", "Vorher.", null],

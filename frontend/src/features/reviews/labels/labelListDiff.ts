@@ -10,7 +10,7 @@ import type { ConflictFinding } from "../../../api/content/reviewDecoders";
  */
 
 type Label = LabelListContent["labels"][number];
-const LABEL_FIELDS = ["name", "description", "guidelines", "examples", "ontology_terms"] as const;
+const LABEL_FIELDS = ["key", "name", "description", "guidelines", "examples", "ontology_terms"] as const;
 
 /** One thing the list or a label says: in its own words (`language` is `null`) or in one more language. */
 interface Said {

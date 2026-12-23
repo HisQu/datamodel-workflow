@@ -158,6 +158,7 @@
         "description": "Description",
         "examples": "Examples",
         "guidelines": "Guidelines",
+        "key": "Key",
         "name": "Name",
         "ontology_terms": "Ontology terms",
         "order": "Order of the labels"

@@ -162,6 +162,7 @@
         "description": "Beschreibung",
         "examples": "Beispiele",
         "guidelines": "Richtlinien",
+        "key": "Schlüssel",
         "name": "Name",
         "ontology_terms": "Ontologie-Begriffe",
         "order": "Reihenfolge der Labels"

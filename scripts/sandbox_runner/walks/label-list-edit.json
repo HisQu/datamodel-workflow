@@ -36,7 +36,7 @@
         {"goto": "@labels", "wait": 4000},
         {"selector": "h3:visible:text('Ort')", "until": true, "within": 20000},
         {"full": true, "shot": "de-00-page", "wait": 300},
-        {"click": "Bearbeiten", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"click": "Bearbeiten (neue Version)", "nth": 0, "role": "button", "wait": 3000},
         {"click": "Von Hand", "nth": 0, "role": "radio"},
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
         {"full": true, "shot": "de-01-form-in-two-languages", "wait": 500},
