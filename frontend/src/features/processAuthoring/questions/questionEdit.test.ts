@@ -175,7 +175,7 @@ it.each<[string, () => Promise<void>, Partial<Record<keyof typeof STORED, unknow
 it("has the exact results again after the query was cleared, another field changed and one written", async () => {
   await open(STORED);
   await write("Query", "");
-  expect(control("Yes").matches(":disabled")).toBe(true);
+  expect(control("Yes").closest("fieldset")?.disabled).toBe(true);
   expect(host.textContent).toContain("Write a query first");
   expect(await saved()).toEqual({ ...STORED, sparql: null, expected_result: null });
   await write("Wording", "Who is named?");
