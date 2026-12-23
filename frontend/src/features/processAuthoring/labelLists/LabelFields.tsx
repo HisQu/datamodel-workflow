@@ -1,18 +1,18 @@
 import { useTranslation } from "react-i18next";
-import type { LabelListContent } from "../../../api/content/authoring/processContentDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import BilingualColumns from "../draft/BilingualColumns";
+import { formLanguages } from "../draft/bilingualTexts";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import TextArea from "../../../ui/forms/TextArea";
-
-type Label = LabelListContent["labels"][number];
+import { labelColumn, withLabelColumn, type Label, type LabelRow } from "./labelListDraft";
 
 export default function LabelFields({
-  label,
+  row,
   index,
   count,
   check,
@@ -20,15 +20,20 @@ export default function LabelFields({
   onMove,
   onRemove,
 }: {
-  label: Label;
+  row: LabelRow;
   index: number;
   count: number;
   check: DefinitionCheck;
-  onChange: (label: Label) => void;
+  onChange: (row: LabelRow) => void;
   onMove: (offset: number) => void;
   onRemove: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { label } = row;
+  const languages = formLanguages(i18n.resolvedLanguage);
+  const write = (changed: Partial<Label>) => {
+    onChange({ ...row, label: { ...label, ...changed } });
+  };
   return (
     <FieldGroup legend={t("authoring.labelList.label", { position: index + 1 })} className="app-card space-y-2 p-3">
       <div className="flex flex-wrap gap-2">
@@ -56,54 +61,81 @@ export default function LabelFields({
           {t("authoring.labelList.removeLabel")}
         </AppButton>
       </div>
-      {(["key", "name", "description"] as const).map((field) => (
-        <Field
-          key={field}
-          label={t(`authoring.labelList.fields.${field}`)}
-          errors={<FieldProblems check={check} path={`labels.${index}.${field}`} />}
-        >
-          {(control) =>
-            field === "description" ? (
-              <TextArea
-                {...control}
-                className={FORM_COMPACT_CONTROL_CLASS}
-                rows={3}
-                maxLength={20000}
-                value={label[field]}
-                onChange={(event) => {
-                  onChange({ ...label, [field]: event.target.value });
-                }}
-              />
-            ) : (
-              <input
-                {...control}
-                className={FORM_COMPACT_CONTROL_CLASS}
-                maxLength={field === "key" ? 63 : 200}
-                value={label[field]}
-                onChange={(event) => {
-                  onChange({ ...label, [field]: event.target.value });
-                }}
-              />
-            )
-          }
-        </Field>
+      <Field
+        label={t("authoring.labelList.fields.key")}
+        errors={<FieldProblems check={check} path={`labels.${index}.key`} />}
+      >
+        {(control) => (
+          <input
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            maxLength={63}
+            value={label.key}
+            onChange={(event) => {
+              write({ key: event.target.value });
+            }}
+          />
+        )}
+      </Field>
+      {(["name", "description", "guidelines"] as const).map((field) => (
+        <div key={field}>
+          <BilingualColumns languages={languages}>
+            {(language, languageName) => {
+              const named = t("authoring.bilingual.field", {
+                field: t(`authoring.labelList.fields.${field}`),
+                language: languageName,
+              });
+              const text = {
+                lang: language,
+                value: labelColumn(row, language, field),
+                // Blank, its readers get the label's own text.
+                placeholder: language === "en" ? undefined : label[field],
+              };
+              const change = (value: string) => {
+                onChange(withLabelColumn(row, language, field, value));
+              };
+              return field === "guidelines" ? (
+                <MarkdownField label={named} rows={4} {...text} onChange={change} />
+              ) : (
+                <Field label={named}>
+                  {(control) =>
+                    field === "description" ? (
+                      <TextArea
+                        {...control}
+                        {...text}
+                        className={FORM_COMPACT_CONTROL_CLASS}
+                        rows={3}
+                        maxLength={20000}
+                        onChange={(event) => {
+                          change(event.target.value);
+                        }}
+                      />
+                    ) : (
+                      <input
+                        {...control}
+                        {...text}
+                        className={FORM_COMPACT_CONTROL_CLASS}
+                        maxLength={200}
+                        onChange={(event) => {
+                          change(event.target.value);
+                        }}
+                      />
+                    )
+                  }
+                </Field>
+              );
+            }}
+          </BilingualColumns>
+          <FieldProblems check={check} path={`labels.${index}.${field}`} />
+        </div>
       ))}
-      <MarkdownField
-        label={t("authoring.labelList.fields.guidelines")}
-        value={label.guidelines}
-        rows={4}
-        onChange={(guidelines) => {
-          onChange({ ...label, guidelines });
-        }}
-      />
-      <FieldProblems check={check} path={`labels.${index}.guidelines`} />
       <StringValues
         title={t("authoring.labelList.fields.examples")}
         values={label.examples}
         maximum={200}
         maximumLength={2000}
         onChange={(examples) => {
-          onChange({ ...label, examples });
+          write({ examples });
         }}
       />
       <FieldProblems check={check} path={`labels.${index}.examples`} />
@@ -112,7 +144,7 @@ export default function LabelFields({
         values={label.ontology_terms}
         maximum={50}
         onChange={(ontology_terms) => {
-          onChange({ ...label, ontology_terms });
+          write({ ontology_terms });
         }}
       />
       <FieldProblems check={check} path={`labels.${index}.ontology_terms`} />

@@ -1,21 +1,19 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LabelListContent } from "../../../api/content/authoring/processContentDecoders";
-import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
+import ItemTextFields from "../draft/ItemTextFields";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import Section from "../../../ui/forms/Section";
 import LabelFields from "./LabelFields";
-import Field from "../../../ui/forms/Field";
-import TextArea from "../../../ui/forms/TextArea";
+import { labelListDraft, labelListOf, newLabelRow, type LabelListDraft, type LabelRow } from "./labelListDraft";
 import { FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import { changeSetName } from "../draft/saveWording";
 
@@ -27,12 +25,20 @@ interface LabelListBase {
 
 const NEW_LABEL_LIST: LabelListContent = { kind: "label_list", name: "", description: "", labels: [] };
 
-/** The current hand-authored label-list format, checked and reviewed like an artifact. */
+/**
+ * The current hand-authored label-list format, checked and reviewed like an artifact, its texts in both languages side
+ * by side (WD-1+3 D-9).
+ */
 export default function LabelListForm({ projectId, base }: { projectId: string; base: LabelListBase | null }) {
   const { t } = useTranslation();
-  const [content, setContent] = useState(() => base?.content ?? NEW_LABEL_LIST);
-  // Row identities stay with their editors when labels move or their keys change.
-  const [rowIds, setRowIds] = useState(() => content.labels.map(() => newItemId()));
+  const stored = base?.content ?? NEW_LABEL_LIST;
+  const [opened] = useState(() => labelListDraft(stored));
+  const [draft, setDraft] = useState<LabelListDraft>(opened);
+  // Untouched, it is the stored list itself, so a save finds nothing to change.
+  const content = useMemo(() => (draft === opened ? opened.list : labelListOf(draft)), [draft, opened]);
+  const setRows = (rows: readonly LabelRow[]) => {
+    setDraft({ ...draft, rows });
+  };
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
 
   const { connectSaver, markSaved } = useUnsavedDraft(content);
@@ -42,66 +48,42 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
     [projectId, target, content],
   );
   const move = (index: number, offset: number) => {
-    const to = index + offset;
-    const order = content.labels.map((_, at) => at);
-    order.splice(index, 1);
-    order.splice(to, 0, index);
-    setContent({ ...content, labels: order.flatMap((at) => content.labels[at] ?? []) });
-    setRowIds(order.flatMap((at) => rowIds[at] ?? []));
+    const rows = [...draft.rows];
+    rows.splice(index + offset, 0, ...rows.splice(index, 1));
+    setRows(rows);
   };
 
   return (
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <Section title={t("authoring.labelList.about")}>
-          <Field label={t("authoring.labelList.name")}>
-            {(control) => (
-              <input
-                {...control}
-                className={FORM_COMPACT_CONTROL_CLASS}
-                value={content.name}
-                maxLength={200}
-                onChange={(event) => {
-                  setContent({ ...content, name: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-          <FieldProblems check={check} path="name" />
-          <Field label={t("authoring.labelList.description")}>
-            {(control) => (
-              <TextArea
-                {...control}
-                className={FORM_COMPACT_CONTROL_CLASS}
-                rows={3}
-                maxLength={20000}
-                value={content.description}
-                onChange={(event) => {
-                  setContent({ ...content, description: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-          <FieldProblems check={check} path="description" />
+          <ItemTextFields
+            item={content}
+            nameLabel={t("authoring.labelList.name")}
+            descriptionLabel={t("authoring.labelList.description")}
+            check={check}
+            onChange={(list) => {
+              setDraft({ ...draft, list });
+            }}
+          />
         </Section>
         <Section title={t("authoring.labelList.labels")}>
           <FieldProblems check={check} path="labels" />
-          {content.labels.map((label, index) => (
+          {draft.rows.map((row, index) => (
             <LabelFields
-              key={rowIds[index]}
-              label={label}
+              key={row.id}
+              row={row}
               index={index}
-              count={content.labels.length}
+              count={draft.rows.length}
               check={check}
               onChange={(updated) => {
-                setContent({ ...content, labels: content.labels.map((entry, at) => (at === index ? updated : entry)) });
+                setRows(draft.rows.map((entry) => (entry.id === row.id ? updated : entry)));
               }}
               onMove={(offset) => {
                 move(index, offset);
               }}
               onRemove={() => {
-                setContent({ ...content, labels: content.labels.filter((_, at) => at !== index) });
-                setRowIds(rowIds.filter((_, at) => at !== index));
+                setRows(draft.rows.filter((entry) => entry.id !== row.id));
               }}
             />
           ))}
@@ -109,14 +91,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
             variant="secondary"
             size="sm"
             onClick={() => {
-              setContent({
-                ...content,
-                labels: [
-                  ...content.labels,
-                  { key: "", name: "", description: "", guidelines: "", examples: [], ontology_terms: [] },
-                ],
-              });
-              setRowIds([...rowIds, newItemId()]);
+              setRows([...draft.rows, newLabelRow()]);
             }}
           >
             {t("authoring.labelList.addLabel")}

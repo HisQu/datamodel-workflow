@@ -257,6 +257,7 @@ package's scratch, not here.
 | `run-box-agent.json` | The Run's message box with a real agent | `acceptance_world` |
 | `affected-work.json`, `model-update-impact.json` | A data-model update's review: what the conflict check tells and which accepted results it affects | `model_update_world` |
 | `question-review.json` | A new, a changed and two imported competency questions as their review, their Run and their page show them; 1280 English, 360 German | `review_findings_world` |
+| `label-list-edit.json` | A translated label list edited by hand: both languages side by side, a renamed key saved with its German texts, a changed German text in the review; 1280 English, 360 German | `question_answers_world` |
 | `check-findings.json` | A review's check findings: what each concerns and whether the change brought it | `check_findings_world` |
 | `unchecked-head.json` | A change no check ran on is refused until "Check again", then merges | `unchecked_head_world` |
 | `release-export.json` | A release page without ResearchSpace says why nothing is published; a Run's failed recording is recorded again from its problem card (PRV-181); German at 360 wide | `release_export_world` |

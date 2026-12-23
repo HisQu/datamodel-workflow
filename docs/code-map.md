@@ -234,7 +234,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-103 concerns: 82 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+104 concerns: 83 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -325,6 +325,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Storing versioned content in Git: branches, merges, layout | `server/src/dmw/content/versioning`; also `server/src/dmw/content/git_host` | contract pygit2-behind-versioning-and-hosting-adapters | open at the owner: SC-9 |
 | Item kinds, their files, edits and diffs in a project's repository | `server/src/dmw/content/project` | — | — |
+| Which kind of item is changed by hand: in which form, with which texts | `frontend/src/features/processAuthoring/itemEditForms.ts`; also `frontend/src/features/processAuthoring/ItemEditForm.tsx` | — | — |
 | Versions people read: semantic labels and proposed bumps | `server/src/dmw/content/versions` | — | open at the owner: SC-9 |
 | Which library version a project pins, and its bindings | `server/src/dmw/content/services/process`; also `docs/adr/0037-the-dmw-library-is-part-of-dmw.md` | — | — |
 | Importing, patching and proposing back pinned upstream files | `server/src/dmw/content/term_alignment`; also `server/src/dmw/content/services/project`, `server/src/dmw/content/git_host`, `server/src/dmw/api/upstream_follows.py` | pure planners in term_alignment, their use cases in services/project; one job spread over four folders | open at the owner: SC-8 |
@@ -449,7 +450,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/shared-components.json` | 207 |
 | `scripts/core_boundary_baseline.toml` | 2991 |
 | `scripts/file_size_baseline.toml` | 3 |
-| `scripts/line_length_baseline.toml` | 2538 |
+| `scripts/line_length_baseline.toml` | 2537 |
 | `scripts/one_owner_baseline.toml` | 134 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |

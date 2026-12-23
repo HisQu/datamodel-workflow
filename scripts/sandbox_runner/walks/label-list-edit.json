@@ -1,0 +1,39 @@
+{
+  "seed": "staged:tests.e2e.question_answers_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@labels", "wait": 4000},
+        {"click": "Edit", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"click": "By hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"full": true, "shot": "en-01-form-in-two-languages", "wait": 500},
+        {"fill": "individual", "label": "Key", "nth": 0},
+        {"fill": "Ortschaft", "label": "Display name · German", "nth": 1, "wait": 4000},
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {"selector": "dt:visible:text('Name · Deutsch')", "until": true, "within": 60000},
+        {"full": true, "shot": "en-02-review-shows-german-text", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@labels", "wait": 4000},
+        {"click": "Bearbeiten", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"click": "Von Hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"full": true, "shot": "de-01-form-in-two-languages", "wait": 500},
+        {"fill": "individual", "label": "Schlüssel", "nth": 0},
+        {"fill": "Ortschaft", "label": "Anzeigename · Deutsch", "nth": 1, "wait": 4000},
+        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {"selector": "dt:visible:text('Name · Deutsch')", "until": true, "within": 60000},
+        {"full": true, "shot": "de-02-review-shows-german-text", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

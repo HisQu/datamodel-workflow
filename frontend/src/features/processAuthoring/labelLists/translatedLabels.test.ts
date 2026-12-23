@@ -1,0 +1,121 @@
+// @vitest-environment happy-dom
+// Spec: processes.md P-21: a translation naming a label the list has not is refused. So a label's German texts go
+// with it when its key changes or it is removed; left behind, they blocked the save with a problem no field shows.
+// The server's check is a double that applies that one rule (`label_lists.py`, tested in
+// test_label_list_translations.py); the form, its check and the edit it saves are the real ones.
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { LabelListContent } from "../../../api/content/authoring/processContentDecoders";
+import i18n from "../../../i18n";
+import type { CommitBuilder } from "../../changeSets";
+import LabelListForm from "./LabelListForm";
+
+const saving = vi.hoisted<{ blockedBy: string | null; commits: (() => readonly CommitBuilder[]) | null }>(() => ({
+  blockedBy: null,
+  commits: null,
+}));
+vi.mock("../draft/AddToChangeSet", () => ({
+  default: (props: { blockedBy: string | null; commits: () => readonly CommitBuilder[] }) => {
+    Object.assign(saving, props);
+    return null;
+  },
+}));
+vi.mock("../similar/SimilarItemsPanel", () => ({ default: () => null }));
+vi.mock("../draft/DefinitionPanel", () => ({ default: () => null }));
+vi.mock("../../../api/content/itemsApi", async (original) => ({
+  ...(await original()),
+  readItemShowing: () => Promise.resolve({ projectIds: ["project"], ownProjectId: "project" }),
+}));
+vi.mock("../../../api/content/authoring/processAuthoringApi", async (original) => ({
+  ...(await original()),
+  validateDefinition: (_project: string, content: LabelListContent) => {
+    const keys = content.labels.map((label) => label.key);
+    const named = Object.values(content.translations ?? {}).flatMap((translation) =>
+      [translation.label_names, translation.label_descriptions, translation.label_guidelines].flatMap((texts) =>
+        Object.keys(texts ?? {}),
+      ),
+    );
+    const unknown = named.filter((key) => !keys.includes(key));
+    const problem = { path: "content.label_list", message: `no label named ${unknown.join()}`, check: null };
+    return Promise.resolve({ problems: unknown.length === 0 ? [] : [{ ...problem, limit: null, rule: null }] });
+  },
+}));
+
+const label = (key: string, name: string) => ({
+  key,
+  name,
+  description: "",
+  guidelines: "",
+  examples: [],
+  ontology_terms: [],
+});
+const LIST: LabelListContent = {
+  kind: "label_list",
+  name: "Fictional labels",
+  description: "Of an invented register.",
+  labels: [label("person", "Person"), label("place", "Place")],
+  translations: {
+    de: {
+      name: "Erfundene Labels",
+      description: "Eines erfundenen Registers.",
+      label_names: { person: "Mensch", place: "Ort" },
+      label_guidelines: { person: "Nur Namen." },
+    },
+  },
+};
+const ITEM = "0192f0e2-aaaa-7000-8000-000000000001";
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  await i18n.changeLanguage("en");
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  const base = { reference: `${ITEM}@${"a".repeat(40)}`, itemId: ITEM, content: LIST };
+  await act(async () => {
+    root.render(createElement(LabelListForm, { projectId: "project", base }));
+    await Promise.resolve();
+  });
+});
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+function renameFirst(): void {
+  const key = [...host.querySelectorAll("input")].find((input) => input.value === "person");
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(key, "individual");
+  key?.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function removeFirst(): void {
+  [...host.querySelectorAll("button")].find((button) => button.textContent === "Remove label")?.click();
+}
+
+it.each([
+  ["renamed", renameFirst, { individual: "Mensch", place: "Ort" }, { individual: "Nur Namen." }],
+  ["removed", removeFirst, { place: "Ort" }, undefined],
+] as const)("saves a list whose translated label was %s, its texts with it", async (_what, edit, names, guidelines) => {
+  await act(async () => {
+    edit();
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await vi.waitFor(
+      () => {
+        expect(saving.blockedBy).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+  });
+  const [saved] = (await saving.commits?.()[0]?.(null)) ?? [];
+  const content = saved?.operation === "replace" ? (saved.content as LabelListContent) : null;
+  expect(content?.translations?.["de"]?.label_names).toEqual(names);
+  expect(content?.translations?.["de"]?.label_guidelines).toEqual(guidelines);
+});

@@ -1,5 +1,6 @@
 import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { LabelTextField } from "../../../api/content/authoring/labelTexts";
 import { decodeProcessItemContent, type LabelListContent } from "../../../api/content/authoring/processContentDecoders";
 import { commitItemEdits } from "../../../api/content/changeSetsApi";
 import type { ItemVersion } from "../../../api/content/itemsApi";
@@ -10,7 +11,14 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import { iriLocalName } from "../../../shared/references/shortReferences";
-import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type LabelField } from "./labelListDiff";
+import {
+  brokenLinks,
+  labelListDiff,
+  relinkedDefinition,
+  type BrokenLink,
+  type LabelField,
+  type TranslatedChange,
+} from "./labelListDiff";
 import ChangeRow from "../../../ui/content/ChangeRow";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -63,10 +71,18 @@ export default function LabelListUnit({
         <h4 id={diffHeadingId} className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.labels")}
         </h4>
-        {diff.added.length + diff.removed.length + diff.changed.length === 0 ? (
+        {diff.added.length + diff.removed.length + diff.changed.length + diff.listTranslated.length === 0 ? (
           <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.noLabelChange")}</p>
         ) : null}
         <ul className="space-y-1 text-sm">
+          {diff.listTranslated.length === 0 || after === null ? null : (
+            <ChangeRow kind="changed" className="py-1">
+              <p className="font-medium">{t("reviews.collaboration.labels.changed", { name: after.name })}</p>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+                <TranslatedRows changes={diff.listTranslated} />
+              </dl>
+            </ChangeRow>
+          )}
           {diff.added.map((label) => (
             <ChangeRow key={`added:${label.key}`} kind="added" className="py-1">
               <span className="font-medium">{t("reviews.collaboration.labels.added", { name: label.name })}</span>{" "}
@@ -83,14 +99,14 @@ export default function LabelListUnit({
               <p className="font-medium">{t("reviews.collaboration.labels.changed", { name: change.after.name })}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
                 {change.fields.map((field) => (
-                  <div key={field} className="contents">
-                    <dt className="app-text-muted">{t(`reviews.collaboration.labels.fields.${field}`)}</dt>
-                    <dd>
-                      <span className="line-through opacity-75">{show(change.before[field], field, termName)}</span>{" "}
-                      <span className="font-medium">{show(change.after[field], field, termName)}</span>
-                    </dd>
-                  </div>
+                  <FieldRow
+                    key={field}
+                    name={t(`reviews.collaboration.labels.fields.${field}`)}
+                    before={show(change.before[field], field, termName)}
+                    after={show(change.after[field], field, termName)}
+                  />
                 ))}
+                <TranslatedRows changes={change.translated} />
               </dl>
             </ChangeRow>
           ))}
@@ -138,6 +154,33 @@ export default function LabelListUnit({
       </section>
     </div>
   );
+}
+
+function FieldRow({ name, before, after }: { readonly name: string; readonly before: string; readonly after: string }) {
+  return (
+    <div className="contents">
+      <dt className="app-text-muted">{name}</dt>
+      <dd>
+        <span className="line-through opacity-75">{before}</span> <span className="font-medium">{after}</span>
+      </dd>
+    </div>
+  );
+}
+
+/** The changed texts of other languages, each named by its field and its language in that language's own words. */
+function TranslatedRows({ changes }: { readonly changes: readonly TranslatedChange<LabelTextField>[] }) {
+  const { t } = useTranslation();
+  return changes.map(({ field, language, before, after }) => (
+    <FieldRow
+      key={`${language}:${field}`}
+      name={t("authoring.bilingual.field", {
+        field: t(`reviews.collaboration.labels.fields.${field}`),
+        language: new Intl.DisplayNames([language], { type: "language" }).of(language) ?? language,
+      })}
+      before={before ?? "—"}
+      after={after ?? "—"}
+    />
+  ));
 }
 
 /** A field's value in words; linked terms by their labels, everything else as written. */
