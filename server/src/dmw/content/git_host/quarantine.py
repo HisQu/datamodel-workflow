@@ -66,10 +66,17 @@ def prepare_quarantine(directory: Path, quarantine: Path) -> None:
 
 
 def quarantine_bytes(quarantine: Path) -> int:
-    """What `quarantine` takes on the disk and gives back when it is deleted, in whole blocks:
-    what was fetched and the refs it started from, not the borrowed objects."""
-    sizes = (found.stat().st_size for found in quarantine.rglob("*"))
-    return sum(max(1, math.ceil(size / _BLOCK_BYTES)) * _BLOCK_BYTES for size in sizes)
+    """What `quarantine` takes on the disk and gives back when it is deleted: what was fetched
+    and the refs it started from, not the borrowed objects. As the file system allocated it,
+    where it says so (`st_blocks`, in units of 512 bytes), and at least in whole blocks."""
+    found = [entry.stat() for entry in (quarantine, *quarantine.rglob("*"))]
+    return sum(
+        max(
+            getattr(entry, "st_blocks", 0) * 512,
+            math.ceil(max(entry.st_size, 1) / _BLOCK_BYTES) * _BLOCK_BYTES,
+        )
+        for entry in found
+    )
 
 
 def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:

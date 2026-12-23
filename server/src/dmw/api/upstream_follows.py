@@ -50,7 +50,7 @@ async def follow_upstream_modules(
     no room for are told in one line for the whole check."""
     installation = await accounts.installation.principal()
     proposals: list[ChangeSetView] = []
-    without_room: list[StorageLowError] = []
+    without_room = 0
     for project in await accounts.projects.list_visible(installation):
         fields: dict[str, JsonValue] = {"project": str(project.id)}
         try:
@@ -67,8 +67,8 @@ async def follow_upstream_modules(
                 proposed = await content.upstream_imports.proposed_update(
                     project.id, version, repository, actor=installation.user_id, stop=stop
                 )
-            except StorageLowError as low:
-                without_room.append(low)
+            except StorageLowError:
+                without_room += 1
                 continue
             except Exception as error:  # noqa: BLE001 - one repository's failure stops only it
                 _not_followed(error, shown)
@@ -80,7 +80,7 @@ async def follow_upstream_modules(
                     extra=log_fields(change_set=str(proposed.record.change_set_id), **shown),
                 )
     if without_room:
-        _not_followed(without_room[-1], {"repositories": len(without_room)})
+        _not_followed(StorageLowError(0), {"repositories": without_room})
     return tuple(proposals)
 
 
