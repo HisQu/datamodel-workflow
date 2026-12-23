@@ -559,7 +559,10 @@ list becomes the seed core label list. Matrix rows to add then. No v1 code is ca
 
 The Library's Label lists tab offers New label list and Edit forms for the current
 `dmw-label-list/1` format: name, description and ordered labels with keys, display names,
-descriptions, guidelines, examples and ontology-term IRIs. Drafts pass the server's
-definition check and save into change sets for review. All current content fields are
-editable; file format and item identity are server-managed. Groups, generation rules
+descriptions, guidelines, examples and ontology-term IRIs. Names, descriptions and guidelines
+stand in English and German side by side; a label's texts stay with it when its key changes
+and go with it when it is removed. A review shows every changed text in any language and a
+changed order of the labels, and a list's page shows its labels in the reader's language.
+Drafts pass the server's definition check and save into change sets for review. All current
+content fields are editable; file format and item identity are server-managed. Groups, generation rules
 and adjustment layers described above remain later work.

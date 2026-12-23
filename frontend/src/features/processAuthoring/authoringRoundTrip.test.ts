@@ -212,9 +212,9 @@ describe("authoring round trips", () => {
   // Spec: AU-3 (draft/itemEdits.ts): a new item is saved under the ID its form chose, so a save after another edit is the same item.
   it("saves a new label list as one item across edits", async () => {
     await mount(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
-    await change("authoring.labelList.name", "Fictional letter labels");
+    await change("authoring.labelList.name · English", "Fictional letter labels");
     const first = await savedEdit();
-    await change("authoring.labelList.description", "For fictional letters.");
+    await change("authoring.labelList.description · English", "For fictional letters.");
     const second = await savedEdit();
     expect(first).toMatchObject({
       operation: "create",
@@ -249,7 +249,7 @@ describe("authoring round trips", () => {
     await mount(
       createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: decoded.definition } }),
     );
-    await change("authoring.labelList.description", "Changed description.");
+    await change("authoring.labelList.description · English", "Changed description.");
     expect(await savedEdit()).toEqual({
       operation: "replace",
       item_id: ITEM_ID,
@@ -426,7 +426,7 @@ describe("authoring similarity", () => {
       form: () =>
         createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: listContent } }),
       field: "labelList",
-      column: "",
+      column: " · English",
       passed: { excludeItemId: ITEM_ID },
     },
   ])("gives the similar search what is typed into the $kind form", async ({ kind, form, field, column, passed }) => {

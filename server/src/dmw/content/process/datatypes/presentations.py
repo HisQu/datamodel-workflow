@@ -66,6 +66,8 @@ class ItemViewer(StrEnum):
     """An RDF graph's terms as the Data model page lists them, its Turtle one tab away."""
     QUESTION = "question"
     """A competency question as people read it, its stored file on request."""
+    LABEL_LIST = "label_list"
+    """A label list's labels in the reader's language, its stored file on request."""
 
 
 type View = EditView | PickView | InspectView | ItemViewer
@@ -179,6 +181,7 @@ PRESENTATIONS: Final[tuple[Presentation, ...]] = (
                 for name in ("OntologyModule", "ShapesGraph")
             },
             DMWP.term("CompetencyQuestion").value: ItemViewer.QUESTION,
+            DMWP.term("LabelList").value: ItemViewer.LABEL_LIST,
         },
     ),
 )

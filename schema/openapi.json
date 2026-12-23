@@ -12435,7 +12435,8 @@
           "tool_script",
           "artifact_content",
           "data_model",
-          "question"
+          "question",
+          "label_list"
         ],
         "title": "ItemViewer",
         "type": "string"

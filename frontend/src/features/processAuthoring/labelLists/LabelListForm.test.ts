@@ -35,7 +35,9 @@ vi.mock("../../../api/content/itemsApi", async (original) => ({
   ...(await original()),
   readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["fictional-project"], ownProjectId: "fictional-project" }),
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
 vi.mock("../draft/useDefinitionCheck", () => ({
   useDefinitionCheck: (_project: string, content: unknown, itemId: string | null) => {
     observed.content = content;

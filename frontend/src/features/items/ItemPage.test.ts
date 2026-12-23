@@ -61,12 +61,13 @@ vi.mock("../../api/content/itemsApi", () => ({
         settings: { keep_layout: { label: null, description: "Keep the register's line breaks." } },
         outputs: { corpus: { label: null, description: null } },
       },
+      ...named.version,
     }),
   readItemFile: () => Promise.resolve(storedFile),
 }));
 // The viewer module B names for the version (#287): a tool's script, unless a test says otherwise.
 const { named } = vi.hoisted(() => ({
-  named: { viewer: "tool_script", project: "fictional-project", markdown: null as string | null },
+  named: { viewer: "tool_script", project: "fictional-project", markdown: null as string | null, version: {} },
 }));
 vi.mock("../../api/content/typePresentations", async (original) => ({
   ...(await original()),
@@ -92,7 +93,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  Object.assign(named, { viewer: "tool_script", project: "fictional-project", markdown: null });
+  Object.assign(named, { viewer: "tool_script", project: "fictional-project", markdown: null, version: {} });
 });
 afterEach(async () => {
   await act(async () => {
@@ -137,6 +138,31 @@ describe("an item's page", () => {
     named.viewer = "question";
     await openToolPage("dl");
     expect(container.querySelector("dl")?.textContent).toContain("Example answerThe register of Sonstwo.");
+    expect(container.querySelector("details")?.open).toBe(false);
+  });
+
+  // Spec: C-B6 and P-21: a label list's page reads as its labels in the words the server gives the reader, a label
+  // without them in its own; examples and terms, which have no language, as stored. It showed the stored JSON.
+  it("shows a label list as its labels in the reader's words, with its stored file in a closed fold", async () => {
+    const term = "https://example.invalid/fictional#Person";
+    const person = { key: "person", name: "Person", description: "Invented.", guidelines: "", examples: ["Ortwin"] };
+    const place = { key: "place", name: "Place", description: "", guidelines: "", examples: [], ontology_terms: [] };
+    const labels = [{ ...person, ontology_terms: [term] }, place];
+    named.viewer = "label_list";
+    named.version = {
+      kind: "label_list",
+      description: "Erfundene Labels.",
+      definition: { kind: "label_list", name: "Fictional labels", description: "Invented labels.", labels },
+      labelTexts: new Map([["person", { name: "Mensch", description: "Erfunden.", guidelines: "Nur *Namen*." }]]),
+    };
+    await openToolPage("h3");
+    const shown = [...container.querySelectorAll("section")].map((part) => part.textContent);
+    expect(shown.slice(0, 2)).toEqual([
+      "MenschErfunden.GuidelinesNur Namen.ExamplesOrtwinOntology termsPerson",
+      "Place",
+    ]);
+    expect(container.textContent).toContain("Erfundene Labels.");
+    expect(container.querySelector(`[title="${term}"]`)?.textContent).toBe("Person");
     expect(container.querySelector("details")?.open).toBe(false);
   });
 

@@ -7,6 +7,8 @@ example gives, so its review merges them without an acknowledgement; a question 
 yet would ask for one, and the spec tests show it instead.
 
 - `checked`: the Run, its check step's report showing each question's answer.
+- `labels`: the project's label list, translated into German (P-21): one label in every text,
+  one by its name alone.
 
     python -m tests.e2e.question_answers_world --sandbox-stage
 
@@ -18,14 +20,16 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.translations import LabelListTranslation
 from dmw.content.public.project import CompetencyQuestionContent, SolutionsExpectedResult
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import merge_reviewed, seed_library
 from tests.api.routes.data.test_instance_data_routes import EX, MODEL
 from tests.api.threads_setup import build_api_world
 from tests.e2e.chat_correction_world import _waiting_review
-from tests.e2e.library_project import current_connector, pinned_project
+from tests.e2e.library_project import PinnedProject, current_connector, pinned_project
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
+from tests.threads.fictional_threads import LABELS
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -49,6 +53,31 @@ QUESTIONS: Final = (
 extraction names him, as its own individual, and states no monastery."""
 
 
+GERMAN_LABELS: Final = LABELS.model_copy(
+    update={
+        "translations": {
+            "de": LabelListTranslation(
+                name="Fiktive Registerlabels",
+                description="Personen und Orte des erfundenen Registers.",
+                label_names={"person": "Person", "place": "Ort"},
+                label_descriptions={"person": "Eine erfundene Person."},
+                label_guidelines={"person": "Nur Namen markieren."},
+            )
+        }
+    }
+)
+
+
+def _translate_labels(project: PinnedProject) -> None:
+    replace: JsonValue = {
+        "operation": "replace",
+        "item_id": project.roles["label_list"],
+        "content": GERMAN_LABELS.model_dump(mode="json"),
+        "based_on": project.own("label_list").split("@", 1)[1],
+    }
+    merge_reviewed(project.demo.world, "The register's labels in German", [replace])
+
+
 def _stage(client: TestClient) -> Seed:
     world = build_api_world(client, model=MODEL)
     ada = administrator(world)
@@ -70,10 +99,12 @@ def _stage(client: TestClient) -> Seed:
         for question, sparql, variables, rows in QUESTIONS
     ]
     merge_reviewed(world, "The register's questions", questions)
+    _translate_labels(project)
     with current_connector(world) as connector:
         checked, _ = _waiting_review(project, connector, "Extract Ortwin, his questions asked")
     project.demo.post(f"/threads/{checked}/detach", None, status=200)
-    pages = {"checked": f"/threads/{checked}"}
+    labels = project.own("label_list")
+    pages = {"checked": f"/threads/{checked}", "labels": f"/items/{labels}"}
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
     return Seed({"administrator": ada}, pages)
 

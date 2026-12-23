@@ -33,12 +33,84 @@ describe("labelListDiff", () => {
 
     const diff = labelListDiff(before, after);
 
-    expect(diff.added.map((entry) => entry.key)).toEqual(["convent"]);
-    expect(diff.removed.map((entry) => entry.key)).toEqual(["grange"]);
-    expect(diff.changed.map((entry) => [entry.after.key, entry.fields])).toEqual([["abbey", ["name", "description"]]]);
+    expect(diff.parts.map(({ kind, key, fields }) => [kind, key, fields.map((change) => change.field)])).toEqual([
+      ["added", "convent", ["key", "description"]],
+      ["removed", "grange", ["key", "description"]],
+      ["changed", "abbey", ["name", "description"]],
+    ]);
     expect(diff.unchangedCount).toBe(1);
     // shows a new list as all added.
-    expect(labelListDiff(null, list(label("abbey", "Abbey"))).added).toHaveLength(1);
+    expect(labelListDiff(null, after).parts.map((entry) => entry.kind)).toEqual(["added", "added", "added"]);
+  });
+
+  // Spec: CU-4 and P-21: whatever the list or a label says in any language, its review shows.
+  const german = (names: Record<string, string>, guidelines: Record<string, string>, description = "Erfunden.") => ({
+    de: { name: "Häuser", description, label_names: names, label_guidelines: guidelines },
+  });
+  const both = list(label("abbey", "Abbey"), label("priory", "Priory"));
+  const changesBetween = (before: LabelListContent | null, after: LabelListContent | null) =>
+    labelListDiff(before, after).parts.flatMap(({ kind, key, fields }) =>
+      fields.map(({ field, language, before: was, after: is }) => [kind, key, field, language, was, is]),
+    );
+
+  it("shows a renamed key's texts in every language, on the label that went and the one that came", () => {
+    const before = { ...both, translations: german({ priory: "Priorat" }, { priory: "Vorher." }) };
+    const after = {
+      ...list(label("abbey", "Abbey"), label("house", "Priory")),
+      translations: german({ house: "Priorat" }, { house: "Nachher." }),
+    };
+    expect(changesBetween(before, after)).toEqual([
+      ["added", "house", "key", null, null, "house"],
+      ["added", "house", "description", null, null, "Priory."],
+      ["added", "house", "name", "de", null, "Priorat"],
+      ["added", "house", "guidelines", "de", null, "Nachher."],
+      ["removed", "priory", "key", null, "priory", null],
+      ["removed", "priory", "description", null, "Priory.", null],
+      ["removed", "priory", "name", "de", "Priorat", null],
+      ["removed", "priory", "guidelines", "de", "Vorher.", null],
+    ]);
+  });
+
+  it.each<[string, LabelListContent, unknown[]]>([
+    ["description", { ...both, description: "Of a register." }, ["description", null, null, "Of a register."]],
+    ["name", { ...both, name: "Houses" }, ["name", null, "Fictional houses", "Houses"]],
+    [
+      "labels' order",
+      { ...both, labels: [...both.labels].reverse() },
+      ["order", null, ["Abbey", "Priory"], ["Priory", "Abbey"]],
+    ],
+  ])("shows the list's own %s where that alone changed", (_what, after, change) => {
+    expect(changesBetween(both, after)).toEqual([["changed", null, ...change]]);
+    expect(labelListDiff(both, after).unchangedCount).toBe(2);
+  });
+
+  it("names the keys in a changed order whose names read alike before and after", () => {
+    const orderOf = (before: LabelListContent, after: LabelListContent) =>
+      changesBetween(before, after).filter((change) => change[2] === "order");
+    const [a, b] = [label("a", "Abbey"), label("b", "Abbey")];
+    const order = ["changed", null, "order", null];
+    expect(orderOf(list(a, b), list(b, a))).toEqual([
+      [...order, ["Abbey (a)", "Abbey (b)"], ["Abbey (b)", "Abbey (a)"]],
+    ]);
+    // Moved and given each other's name.
+    expect(orderOf(list(a, label("b", "Priory")), list(b, label("a", "Priory")))).toEqual([
+      [...order, ["Abbey (a)", "Priory (b)"], ["Abbey (b)", "Priory (a)"]],
+    ]);
+  });
+
+  it("shows a translation that came, was reworded or went, alone", () => {
+    const translated = { ...both, translations: german({ abbey: "Abtei" }, {}) };
+    const reworded = { ...both, translations: german({ abbey: "Kloster" }, {}, "Neu.") };
+    expect(changesBetween(translated, reworded)).toEqual([
+      ["changed", null, "description", "de", "Erfunden.", "Neu."],
+      ["changed", "abbey", "name", "de", "Abtei", "Kloster"],
+    ]);
+    expect(changesBetween(translated, both)).toEqual([
+      ["changed", null, "name", "de", "Häuser", null],
+      ["changed", null, "description", "de", "Erfunden.", null],
+      ["changed", "abbey", "name", "de", "Abtei", null],
+    ]);
+    expect(changesBetween(null, reworded)).toContainEqual(["added", "abbey", "name", "de", null, "Kloster"]);
   });
 });
 

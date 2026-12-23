@@ -475,6 +475,13 @@ concern = "Item kinds, their files, edits and diffs in a project's repository"
 owner = "server/src/dmw/content/project"
 
 [[concerns]]
+id = "items.edit-by-hand"
+group = "Items, versions and pins"
+concern = "Which kind of item is changed by hand: in which form, with which texts"
+owner = "frontend/src/features/processAuthoring/itemEditForms.ts"
+also = ["frontend/src/features/processAuthoring/ItemEditForm.tsx"]
+
+[[concerns]]
 id = "items.version-labels"
 group = "Items, versions and pins"
 concern = "Versions people read: semantic labels and proposed bumps"
@@ -952,7 +959,7 @@ to_merge = [
 [baselines]
 "scripts/core_boundary_baseline.toml" = 2991
 "scripts/file_size_baseline.toml" = 3
-"scripts/line_length_baseline.toml" = 2538
+"scripts/line_length_baseline.toml" = 2537
 "frontend/.prettierignore" = { entries = 30, table = "packed" }
 "scripts/one_owner_baseline.toml" = 134
 "scripts/test_waits_baseline.toml" = 36
