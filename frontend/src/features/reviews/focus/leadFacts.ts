@@ -22,7 +22,10 @@ export interface ReviewLead {
    * says whether this change made a warning, so the lead says only how many there are. */
   readonly checks: {
     readonly total: number;
+    /** Those that ran to the end and found problems (checks.md, Status). */
     readonly failed: readonly CheckResult[];
+    /** Those that did not run, or not to the end: neither passed nor failed (checks.md, Status). */
+    readonly couldNotRun: number;
     /** Questions with nothing to compare yet: neither passed nor failed (content.md D-10). */
     readonly notChecked: number;
     readonly warnings: number;
@@ -30,8 +33,6 @@ export interface ReviewLead {
   /** What the merge waits for: nothing, another person's approval, a block, or a state that takes no merge. */
   readonly merge: "alone" | "needs_another" | "blocked" | "unavailable";
 }
-
-const FAILED_STATUSES: ReadonlySet<CheckResult["status"]> = new Set<CheckResult["status"]>(["fail", "cannot_run"]);
 
 export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewLead {
   // Each module's own term changes, classed by module B as the conflict check classes them (`term_changes.py`).
@@ -56,7 +57,8 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
         ? null
         : {
             total: results.length,
-            failed: results.filter((result) => FAILED_STATUSES.has(result.status)),
+            failed: results.filter((result) => result.status === "fail"),
+            couldNotRun: results.filter((result) => result.status === "cannot_run").length,
             notChecked: results.filter((result) => result.status === "not_checked").length,
             warnings: severityCounts(results).bySeverity.warning,
           },

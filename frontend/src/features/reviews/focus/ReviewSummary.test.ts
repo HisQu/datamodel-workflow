@@ -71,7 +71,69 @@ it("names the change set only where no header does, and points no link at the te
 
 // Spec: content.md D-10: a question without an expected answer never passes. The walk of 23 Dec showed "All 6 checks
 // passed" above a list of six with a question "Not checked" among them.
+// Spec: checks.md, Status: `fail` ran to the end and found problems, `cannot_run` did not run, or not to the end. So a
+// check that could not run is counted apart, in the checks list's word: every mix of the four, then the plurals.
 it.each([
+  [["pass"], "The one check passed.", "Die eine Prüfung ist bestanden."],
+  [["fail"], "The one check failed.", "Die eine Prüfung ist fehlgeschlagen."],
+  [["cannot_run"], "0 of 1 check passed. 1 could not run.", "0 von 1 Prüfung bestanden. 1 war nicht ausführbar."],
+  [["not_checked"], "0 of 1 check passed. 1 was not checked.", "0 von 1 Prüfung bestanden. 1 wurde nicht geprüft."],
+  [["pass", "fail"], "1 of 2 checks failed.", "1 von 2 Prüfungen fehlgeschlagen."],
+  [
+    ["pass", "cannot_run"],
+    "1 of 2 checks passed. 1 could not run.",
+    "1 von 2 Prüfungen bestanden. 1 war nicht ausführbar.",
+  ],
+  [
+    ["pass", "not_checked"],
+    "1 of 2 checks passed. 1 was not checked.",
+    "1 von 2 Prüfungen bestanden. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["fail", "cannot_run"],
+    "1 of 2 checks failed. 1 could not run.",
+    "1 von 2 Prüfungen fehlgeschlagen. 1 war nicht ausführbar.",
+  ],
+  [
+    ["fail", "not_checked"],
+    "1 of 2 checks failed. 1 was not checked.",
+    "1 von 2 Prüfungen fehlgeschlagen. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["cannot_run", "not_checked"],
+    "0 of 2 checks passed. 1 could not run. 1 was not checked.",
+    "0 von 2 Prüfungen bestanden. 1 war nicht ausführbar. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["pass", "fail", "cannot_run"],
+    "1 of 3 checks failed. 1 could not run.",
+    "1 von 3 Prüfungen fehlgeschlagen. 1 war nicht ausführbar.",
+  ],
+  [
+    ["pass", "fail", "not_checked"],
+    "1 of 3 checks failed. 1 was not checked.",
+    "1 von 3 Prüfungen fehlgeschlagen. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["pass", "cannot_run", "not_checked"],
+    "1 of 3 checks passed. 1 could not run. 1 was not checked.",
+    "1 von 3 Prüfungen bestanden. 1 war nicht ausführbar. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["fail", "cannot_run", "not_checked"],
+    "1 of 3 checks failed. 1 could not run. 1 was not checked.",
+    "1 von 3 Prüfungen fehlgeschlagen. 1 war nicht ausführbar. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["pass", "fail", "cannot_run", "not_checked"],
+    "1 of 4 checks failed. 1 could not run. 1 was not checked.",
+    "1 von 4 Prüfungen fehlgeschlagen. 1 war nicht ausführbar. 1 wurde nicht geprüft.",
+  ],
+  [
+    ["cannot_run", "cannot_run"],
+    "0 of 2 checks passed. 2 could not run.",
+    "0 von 2 Prüfungen bestanden. 2 waren nicht ausführbar.",
+  ],
   [["pass", "pass"], "All 2 checks passed.", "Alle 2 Prüfungen bestanden."],
   [
     ["pass", "pass", "not_checked"],
@@ -83,13 +145,18 @@ it.each([
     "1 of 4 checks failed. 2 were not checked.",
     "1 von 4 Prüfungen fehlgeschlagen. 2 wurden nicht geprüft.",
   ],
-] as const)("counts no unchecked question as passed: %j", async (statuses, english, german) => {
-  const results = statuses.map(
-    (status: CheckStatus) => ({ status, findings: [], findingCount: 0 }) as unknown as CheckResult,
-  );
-  const review = fictionalReview({ checks: { checkRunId: "run", status: "pass", results, processResults: null } });
-  expect(shown(true, review)).toContain(english);
-  await i18n.changeLanguage("de");
-  expect(shown(true, review)).toContain(german);
-  await i18n.changeLanguage("en");
-});
+] as const)(
+  "counts what passed, failed, could not run and was not checked apart: %j",
+  async (statuses, english, german) => {
+    const results = statuses.map(
+      (status: CheckStatus) => ({ status, findings: [], findingCount: 0 }) as unknown as CheckResult,
+    );
+    const review = fictionalReview({ checks: { checkRunId: "run", status: "pass", results, processResults: null } });
+    // The next fact follows at once, so the line says these sentences and none beside them.
+    const line = (sentences: string) => `${sentences} ${i18n.t("reviews.lead.usersToLook", { count: 2 })}`;
+    expect(shown(true, review)).toContain(line(english));
+    await i18n.changeLanguage("de");
+    expect(shown(true, review)).toContain(line(german));
+    await i18n.changeLanguage("en");
+  },
+);
