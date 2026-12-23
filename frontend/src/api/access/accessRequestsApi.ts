@@ -1,6 +1,14 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 
 /**
  * Asking for access (accounts.md GS-8, `/api/accounts/access-requests`): one asks for a permission
@@ -10,7 +18,13 @@ import { readArray, readNullableString, readObject, readOneOf, readString, type 
  */
 
 export type AccessRequestState = ApiSchema<"AccessRequestState">;
-const REQUEST_STATES = enumMembers<AccessRequestState>({ pending: true, granted: true, declined: true, withdrawn: true, expired: true });
+const REQUEST_STATES = enumMembers<AccessRequestState>({
+  pending: true,
+  granted: true,
+  declined: true,
+  withdrawn: true,
+  expired: true,
+});
 
 export interface AccessRequest {
   readonly requestId: string;
@@ -46,7 +60,12 @@ export interface DecidableRequest {
 
 export function askForAccess(projectId: string | null, needs: string, reason: string): Promise<AccessRequest> {
   const body = { project_id: projectId, needs, reason } satisfies ApiSchema<"AskBody">;
-  return requestJson({ method: "POST", path: "/accounts/access-requests", body: jsonBody(body), decodeResponse: decodeRequest });
+  return requestJson({
+    method: "POST",
+    path: "/accounts/access-requests",
+    body: jsonBody(body),
+    decodeResponse: decodeRequest,
+  });
 }
 
 /** One's own latest requests, newest first. */
@@ -60,18 +79,50 @@ export function listOwnRequests(signal?: AbortSignal): Promise<readonly AccessRe
 }
 
 /** The waiting requests in a project, or (`null`) at the installation, that one may grant. */
-export function listRequestsToDecide(projectId: string | null, signal?: AbortSignal): Promise<readonly DecidableRequest[]> {
+export function listRequestsToDecide(
+  projectId: string | null,
+  signal?: AbortSignal,
+): Promise<readonly DecidableRequest[]> {
   return requestJson({
     method: "GET",
     path: withQuery("/accounts/access-requests/to-decide", { project_id: projectId }),
     signal,
-    decodeResponse: (body) => readArray(body, "requests to decide", (item) => decodeDecidable(readObject(item, "request to decide"))),
+    decodeResponse: (body) =>
+      readArray(body, "requests to decide", (item) => decodeDecidable(readObject(item, "request to decide"))),
+  });
+}
+
+/** A scope where requests one may grant wait: a project one can open, or the installation. */
+export type WaitingScope =
+  | { readonly projectId: string; readonly projectName: string; readonly waiting: number }
+  | { readonly projectId: null; readonly waiting: number };
+
+/** Where requests one may grant wait, each project one can open and the installation (PRV-180). */
+export function listWaitingScopes(signal?: AbortSignal): Promise<readonly WaitingScope[]> {
+  return requestJson({
+    method: "GET",
+    path: "/accounts/access-requests/waiting",
+    signal,
+    decodeResponse: (body) =>
+      readArray(body, "scopes with waiting requests", (item) => {
+        const scope = readObject(item, "scope with waiting requests");
+        const projectId = readNullableString(scope, "project_id");
+        const waiting = readInteger(scope, "waiting");
+        return projectId === null
+          ? { projectId, waiting }
+          : { projectId, projectName: readString(scope, "project_name"), waiting };
+      }),
   });
 }
 
 export function grantRequest(requestId: string, groupId: string): Promise<AccessRequest> {
   const body = { group_id: groupId } satisfies ApiSchema<"GrantThroughBody">;
-  return requestJson({ method: "POST", path: `${requestPath(requestId)}/grant`, body: jsonBody(body), decodeResponse: decodeRequest });
+  return requestJson({
+    method: "POST",
+    path: `${requestPath(requestId)}/grant`,
+    body: jsonBody(body),
+    decodeResponse: decodeRequest,
+  });
 }
 
 export function declineRequest(requestId: string): Promise<AccessRequest> {

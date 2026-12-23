@@ -6,7 +6,7 @@ published at once. The HTTP layer stages within them; `uploads` checks the archi
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -42,7 +42,8 @@ class UploadLimits:
     """All path components of all files together; bounds the tree writes as well."""
 
     @classmethod
-    def of(cls, hosting: HostingSettings) -> Self:
+    def of(cls, hosting: HostingSettings) -> UploadLimits:
+        """The limits the `content.hosting` settings name."""
         return cls(
             maximum_bytes=hosting.maximum_upload_bytes,
             staging_bytes=hosting.upload_staging_bytes,

@@ -74,12 +74,15 @@ def regest_view_of_files(
     model, tbox = _model(modules)
     view: str | None = None
     notes: tuple[str, ...] = ()
+    kinds: frozenset[str] = frozenset()
     if profile is not None:
         artifact = json.loads(profile.read_text(encoding="utf-8"))
         if artifact.get("schema") != ABOX_VIEW_SCHEMA:
             message = f"{profile} is no view profile ({ABOX_VIEW_SCHEMA})."
             raise ValueError(message)
-        notes = tuple(AboxView.model_validate(artifact["content"]).name_notes or ())
+        read = AboxView.model_validate(artifact["content"])
+        notes = tuple(read.name_notes or ())
+        kinds = frozenset(read.kind_properties or ())
         view = f"{_item(profile)}@{_blob_id(profile.read_bytes())}"
     regest = project_regest_turtle(
         VersionRef.parse(f"{_item(data)}@{_blob_id(abox)}"),
@@ -89,6 +92,7 @@ def regest_view_of_files(
         language,
         view=view,
         name_notes=notes,
+        kind_properties=kinds,
         maximum_triples=MAXIMUM_REGEST_TRIPLES,
     )
     return RegestViewBody(

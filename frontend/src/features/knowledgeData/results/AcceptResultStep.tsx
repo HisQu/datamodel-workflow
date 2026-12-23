@@ -35,18 +35,40 @@ export default function AcceptResultStep({ threadId, entry, payload }: AcceptRes
   const decided = useMemo(() => decidedResultOf(payload), [payload]);
   // The common review part's comment rule (proposal 0.8, O1): with it, every decision carries a comment.
   const commentRequired = reviewPartOf(responseDefinition(payload.response))?.commentRequired === true;
-  const load = useCallback(async (signal: AbortSignal) => {
-    if (decided === null || "assembly" in decided) return null;
-    return getExtraction("key" in decided ? decided.key : await resultOfEntry(threadId, decided.entry, signal), signal);
-  }, [decided, threadId]);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      if (decided === null || "assembly" in decided) return null;
+      return getExtraction(
+        "key" in decided ? decided.key : await resultOfEntry(threadId, decided.entry, signal),
+        signal,
+      );
+    },
+    [decided, threadId],
+  );
   const { state, reload } = useLoad(load);
   if (decided === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
-  if ("assembly" in decided) return <AcceptVitaStep threadId={threadId} entry={entry} assembly={decided.assembly} commentRequired={commentRequired} />;
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} commentRequired={commentRequired} />;
+  if ("assembly" in decided)
+    return (
+      <AcceptVitaStep threadId={threadId} entry={entry} assembly={decided.assembly} commentRequired={commentRequired} />
+    );
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  return state.value === null ? null : (
+    <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} commentRequired={commentRequired} />
+  );
 }
 
-function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { threadId: string; entry: ThreadEntry; extraction: Extraction; commentRequired: boolean }) {
+function AcceptResultForm({
+  threadId,
+  entry,
+  extraction,
+  commentRequired,
+}: {
+  threadId: string;
+  entry: ThreadEntry;
+  extraction: Extraction;
+  commentRequired: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const people = useMemberNames(extraction.projectId);
@@ -55,12 +77,17 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
     <div className="space-y-3">
       <LineageNotice extraction={extraction} />
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
-        <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
+        <h3 id={headingId} className="app-title text-base font-semibold">
+          {t("data.curation.title")}
+        </h3>
         <ul className="space-y-1 text-sm">
           {extraction.decisions.map((decision) => (
             <li key={decision.decisionId}>
               <span className="font-semibold">{t(`data.curation.kinds.${decision.kind}`)}</span>{" "}
-              {t("data.curation.by", { ...namedPerson(people, decision.curator), time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })}
+              {t("data.curation.by", {
+                ...namedPerson(people, decision.curator),
+                time: formatTimeAgo(decision.at, i18n.resolvedLanguage),
+              })}
               {decision.comment !== "" ? <span> — {decision.comment}</span> : null}
             </li>
           ))}
@@ -71,8 +98,16 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
           results={[extraction]}
           canDecide={extraction.canDecide}
           acceptable={true}
-          merge={extraction.labelList === null ? { newerCount: extraction.lineage.pending.filter((pending) => pending.newer).length } : null}
-          notCurator={extraction.state === "proposed" ? t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator") : null}
+          merge={
+            extraction.labelList === null
+              ? { newerCount: extraction.lineage.pending.filter((pending) => pending.newer).length }
+              : null
+          }
+          notCurator={
+            extraction.state === "proposed"
+              ? t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator")
+              : null
+          }
           recorded={recordedDecision(extraction)}
           commentRequired={commentRequired}
         />

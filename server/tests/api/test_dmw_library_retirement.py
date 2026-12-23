@@ -13,25 +13,21 @@ only it pins (propose-the-process-change) changed. MongoDB; a fictional administ
 
 from __future__ import annotations
 
-import json
-import shutil
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.public.project import read_item_file
-from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding.loader_change_sets import LOADER_TITLE_PREFIX
 from dmw.seeding.process_seed import git_blob_id
-from tests.api.library_extraction import LIBRARY
 from tests.api.shipped_library import (
     SHIPPED_LIBRARY_GROUP,
     ShippedLibraryWorld,
+    next_release,
     shipped_load_outcome,
 )
 from tests.api.test_dmw_library import _installing, _log_in_headers
 from tests.content.mongo_support import mongo_test_settings, release_test_database
-from tests.seed.seed_files import item_file_codec
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,34 +36,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)]
-
-ROOT: Final = "workflows/improve-this-process.json"
-"""A top-level Workflow nothing names, and the only one that pins `PART`."""
-PART: Final = "steps/propose-the-process-change.json"
-
-
-def _next_release(directory: Path) -> tuple[Path, str, bytes]:
-    """The shipped library's next release: `ROOT` retired, `PART` changed. Its folder, the
-    root's item ID and the part's new file."""
-    seed = directory / "next-library"
-    shutil.copytree(LIBRARY, seed)
-    root = seed / "items" / ROOT
-    root_id = str(json.loads(root.read_bytes())["item_id"])
-    root.unlink()
-    part = seed / "items" / PART
-    stored = read_item_file(part.read_bytes())
-    definition = stored.content.definition.model_copy(  # type: ignore[union-attr]
-        update={"description": "Propose the change, in a fictional next version."}
-    )
-    changed = item_file_codec().serialise(
-        stored.item_id, stored.content.model_copy(update={"definition": definition})
-    )
-    part.write_bytes(changed)
-    manifest = seed / "seed.json"
-    declared = json.loads(manifest.read_bytes())
-    declared["retired"] = [*declared["retired"], {"item_id": root_id, "kind": "workflow"}]
-    manifest.write_bytes(readable_json_bytes(declared))
-    return seed, root_id, changed
 
 
 def _layer_process_checks(
@@ -100,10 +68,10 @@ def test_the_library_installs_a_release_that_retires_a_root_whose_part_it_change
     settings = mongo_test_settings(tmp_path)
     try:
         shipped_library_world.installed.copy_into(settings, tmp_path)
-        next_release, root_id, part_file = _next_release(tmp_path)
+        seed, root_id, part_file = next_release(tmp_path)
         part_id = str(read_item_file(part_file).item_id)
 
-        with _installing(settings, tmp_path, next_release) as client:
+        with _installing(settings, tmp_path, seed) as client:
             administrator = _log_in_headers(client)
             second = shipped_load_outcome(client, administrator)
 

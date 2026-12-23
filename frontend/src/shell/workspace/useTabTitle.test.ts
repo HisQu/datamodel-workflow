@@ -31,8 +31,17 @@ it("names a tab after what it shows: a process schema as 'Process schema: …', 
   await show({ kind: "preparation", heading: "Work on an item", name: "Annotate" });
   await show({ kind: "preparation", heading: "Start a Run", name: "" });
   await show(null);
-  expect(setTitle.mock.calls).toEqual([["Process schema: Annotate the letters"], ["Annotate letter 12"], ["Letter 12"], ["Work on an item: Annotate"], ["Start a Run"], [null]]);
-  act(() => { root.unmount(); });
+  expect(setTitle.mock.calls).toEqual([
+    ["Process schema: Annotate the letters"],
+    ["Annotate letter 12"],
+    ["Letter 12"],
+    ["Work on an item: Annotate"],
+    ["Start a Run"],
+    [null],
+  ]);
+  act(() => {
+    root.unmount();
+  });
   // Spec: visual review of 25 Nov (SHELL-R2-2): a restored or reloaded tab keeps its name while its page loads; the name
   // a page gave goes back when the page no longer knows its thing.
   // keeps the tab's name while the page loads, and gives back only a name the page gave.
@@ -51,6 +60,8 @@ it("names a tab after what it shows: a process schema as 'Process schema: …', 
     await show({ kind: "thread", name: "Annotate letter 12" });
     await show(null);
     expect(setTitle.mock.calls).toEqual([["Annotate letter 12"], [null]]);
-    act(() => { root.unmount(); });
+    act(() => {
+      root.unmount();
+    });
   }
 });

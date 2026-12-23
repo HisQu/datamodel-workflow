@@ -1,5 +1,5 @@
 """What a Thread tells module B about its Workflow's steps (ADR-0032 D7; Johannes, 27 Oct,
-point 8; built provisionally, awaiting acceptance): what its bindings are, which step
+point 8): what its bindings are, which step
 parts have an output and a preview of each (F56: what has a value is shown), which steps
 settled, the start's values with a failed step's retry's over them (`retry_basis`), and the
 outputs a switch carried into its inputs (F126).
@@ -166,7 +166,7 @@ def planned_waits(
     the agent and tool steps a required input of which only a passed-over review's hand-on
     fills: they do not start by themselves, but wait to be run as an `on_request` step does,
     so no work starts on a value nobody reviewed (#100 cut 1b, the orchestrator's decision
-    of 19 Nov 18:23; built provisionally, awaiting acceptance)."""
+    of 19 Nov 18:23)."""
     plans = planner.plans(_planned_facts(view, retried))
     asks = MappingProxyType(
         {
@@ -192,8 +192,8 @@ def needed_by_later_steps(
     planner: WorkflowPlanner, view: PathView, retried: RetriedValues
 ) -> NeededSteps:
     """The later inputs only each step's output fills, as module B plans them with what has
-    run (`needed_steps`): what a person may not skip (ADR-0047, D1;
-    built provisionally, awaiting acceptance)."""
+    run (`needed_steps`): what a person may not skip (ADR-0047,
+    D1)."""
     return needed_steps(planner.flat, planner.plans, _planned_facts(view, retried))
 
 

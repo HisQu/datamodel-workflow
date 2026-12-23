@@ -55,7 +55,15 @@ export default function StepReads({ reads, node, bindings }: StepReadsProps) {
           size="xs"
           requires={changing}
           title={t("threads.steps.changeBoundHint", { items: bound.map((read) => read.name).join(", ") })}
-          onClick={() => { preparation.prepare(editIntent(overview.projectId, { itemKind: "artifact", name: t("threads.steps.bindingsName"), reference: bindings }, here)); }}
+          onClick={() => {
+            preparation.prepare(
+              editIntent(
+                overview.projectId,
+                { itemKind: "artifact", name: t("threads.steps.bindingsName"), reference: bindings },
+                here,
+              ),
+            );
+          }}
         >
           {t("threads.steps.changeBound")}
         </AppButton>

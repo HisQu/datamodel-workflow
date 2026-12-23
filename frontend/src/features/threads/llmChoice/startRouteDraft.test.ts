@@ -4,7 +4,6 @@ import { draftWithDefault, draftWithStepRoute } from "./startRouteDraft";
 const DEFAULT = { kind: "agent", agent_id: "codex", model_id: null } as const;
 const OWN = { kind: "agent", agent_id: "codex", model_id: "fictional-small" } as const;
 
-
 describe("the LLMs a start chooses (F106, TR-A2-04)", () => {
   // Spec: Sol S3: nothing the person chose is dropped unasked; the step's row says when the PC doesn't offer it.
   it("keeps a step's own LLM when the default changes, on any PC, until the person takes it off", () => {

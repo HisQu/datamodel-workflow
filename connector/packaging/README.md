@@ -18,6 +18,8 @@ behaviour: the connector (`src/`) stays its one owner, and the tray only shows a
 - `tray/`: the Tauri 2 tray and its per-user installer.
   - `just check-tray`: its tests and lints, and the release signatures' checks.
     `just test-tray-update-signing`: the release signing, checked by the updater's own code.
+    `just test-tray-installer-hooks` (in `check-tray` on Windows): the installer's stop hook
+    (`windows/hooks.nsh`, `stop-installed.ps1`) against stand-in processes in folders of its own.
   - Releases (docs/connector-release.md): `just connector-release` builds one with no secret,
     `just connector-release-sign` signs it beside the key, `just connector-updater-key` keeps
     that key.

@@ -10,11 +10,29 @@ import ThreadView from "./ThreadView";
 const answer = vi.hoisted((): { details: Record<string, unknown> } => ({ details: {} }));
 vi.mock("../data/useThreadOverview", () => ({
   useThreadOverview: () => ({
-    state: { status: "failed", error: { kind: "problem", problem: { type: "about:blank", title: "Not found", status: 404, detail: "No Thread has this ID.", code: "resource_not_found", details: { resource_kind: "thread", ...answer.details } } } },
+    state: {
+      status: "failed",
+      error: {
+        kind: "problem",
+        problem: {
+          type: "about:blank",
+          title: "Not found",
+          status: 404,
+          detail: "No Thread has this ID.",
+          code: "resource_not_found",
+          details: { resource_kind: "thread", ...answer.details },
+        },
+      },
+    },
     reload: () => undefined,
   }),
 }));
-vi.mock("../live/threadLiveContext", () => ({ useWatchThread: () => undefined, useLiveRunFacts: () => null, useLiveEntries: () => undefined, useThreadLiveClient: () => ({}) }));
+vi.mock("../live/threadLiveContext", () => ({
+  useWatchThread: () => undefined,
+  useLiveRunFacts: () => null,
+  useLiveEntries: () => undefined,
+  useThreadLiveClient: () => ({}),
+}));
 
 async function shown(details: Record<string, unknown>): Promise<string> {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -22,16 +40,32 @@ async function shown(details: Record<string, unknown>): Promise<string> {
   answer.details = details;
   const container = document.createElement("div");
   const root = createRoot(container);
-  const view = createElement(ThreadView, { threadId: "fictional-run", highlightedEntry: null, addressKey: "fictional", hostOfferId: null });
+  const view = createElement(ThreadView, {
+    threadId: "fictional-run",
+    highlightedEntry: null,
+    addressKey: "fictional",
+    hostOfferId: null,
+  });
   await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: ["/threads/fictional-run"] }, createElement(Routes, null,
-      createElement(Route, { path: "/threads/:threadId", element: view }),
-      createElement(Route, { path: appPaths.threads(), element: createElement("p", null, "the Runs list") }),
-    )));
+    root.render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ["/threads/fictional-run"] },
+        createElement(
+          Routes,
+          null,
+          createElement(Route, { path: "/threads/:threadId", element: view }),
+          createElement(Route, { path: appPaths.threads(), element: createElement("p", null, "the Runs list") }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
   const text = container.textContent;
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   return text;
 }
 

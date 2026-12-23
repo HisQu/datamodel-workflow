@@ -17,14 +17,14 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
 - `roles` floats: a `{"role": …}` selector resolves to the bound item's version at the
   Thread's content version, as `{"item": …}` would.
 - `workflows` names the library Workflows the project runs (optional). PCQ-5 checks the
-  roles of these and of the project's own Workflows, not of every library Workflow
-  (built provisionally 2026-10-21, awaiting acceptance). Deriving a named Workflow puts the
+  roles of these and of the project's own Workflows, not of every library Workflow.
+  Deriving a named Workflow puts the
   project's copy in its place (PK-12).
 - `starters`, only in a library's bindings (optional): for a role its items read, the
   library's own artifact a new project starts from. A project created with the library
   pinned gets a copy of it as its own item, `derived_from` the library version, bound to
-  the role, and changes it by change set like any item (F16; built provisionally
-  2026-10-27, awaiting acceptance). A project that pins the library later binds its own.
+  the role, and changes it by change set like any item (F16).
+  A project that pins the library later binds its own.
   In a library's bindings, `workflows` names the library Workflows such a project runs;
   they become the new project's `workflows`, which Workflow pickers offer first.
 - `maintained` (optional, ADR-0044): `{"<role>": {"step": "<step id>@<version>", "output":

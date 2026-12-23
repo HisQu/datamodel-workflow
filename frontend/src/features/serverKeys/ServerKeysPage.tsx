@@ -15,10 +15,17 @@ import BudgetFields from "./BudgetFields";
 import KeyForm from "./KeyForm";
 import ProviderSpendSection from "./ProviderSpendSection";
 import { usageText } from "./usageText";
-import { budgetOf, changeKeyBudget, readServerKeys, revokeServerKey, type ServerHost, type ServerKey } from "./serverKeysApi";
+import {
+  budgetOf,
+  changeKeyBudget,
+  readServerKeys,
+  revokeServerKey,
+  type ServerHost,
+  type ServerKey,
+} from "./serverKeysApi";
 
 /**
- * Server keys (account administrators; ADR-0023, MA-C4, built provisionally): the
+ * Server keys (account administrators; ADR-0023, MA-C4): the
  * installation's API keys, write-only, each with its monthly budget and DMW's count of its
  * use; who has a "DMW server" because a project names a group of theirs that administrators
  * approved; and the
@@ -90,34 +97,63 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
               time: formatDateTime(serverKey.addedAt, i18n.language),
             })}
           </p>
-          <p className="text-xs">{usageText(serverKey.usage, { calls: serverKey.budgetCalls, tokens: serverKey.budgetTokens }, t)}</p>
+          <p className="text-xs">
+            {usageText(serverKey.usage, { calls: serverKey.budgetCalls, tokens: serverKey.budgetTokens }, t)}
+          </p>
           {revoked ? <Chip className="mt-1">{t("serverKeys.revoked")}</Chip> : null}
         </div>
         {!revoked ? (
           <div className="flex shrink-0 gap-2">
-            <AppButton size="sm" disabled={state.status === "submitting"}
-              onClick={() => { setEditing({ calls: serverKey.budgetCalls?.toString() ?? "", tokens: serverKey.budgetTokens?.toString() ?? "" }); }}>
+            <AppButton
+              size="sm"
+              disabled={state.status === "submitting"}
+              onClick={() => {
+                setEditing({
+                  calls: serverKey.budgetCalls?.toString() ?? "",
+                  tokens: serverKey.budgetTokens?.toString() ?? "",
+                });
+              }}
+            >
               {t("serverKeys.changeBudget")}
             </AppButton>
-            <AppButton size="sm" variant="danger" disabled={state.status === "submitting"} onClick={() => { setRevoking(true); }}>
+            <AppButton
+              size="sm"
+              variant="danger"
+              disabled={state.status === "submitting"}
+              onClick={() => {
+                setRevoking(true);
+              }}
+            >
               {t("serverKeys.revokeKey")}
             </AppButton>
           </div>
         ) : null}
       </div>
       {editing !== null ? (
-        <form className="space-y-2" onSubmit={(event) => {
-          event.preventDefault();
-          submit(async () => {
-            await changeKeyBudget(serverKey.keyId, budgetOf(editing));
-            setEditing(null);
-            onChanged();
-          });
-        }}>
+        <form
+          className="space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(async () => {
+              await changeKeyBudget(serverKey.keyId, budgetOf(editing));
+              setEditing(null);
+              onChanged();
+            });
+          }}
+        >
           <BudgetFields value={editing} onChange={setEditing} />
           <div className="flex gap-2">
-            <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting"}>{t("serverKeys.saveBudget")}</AppButton>
-            <AppButton size="sm" onClick={() => { setEditing(null); }}>{t("common.cancel")}</AppButton>
+            <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting"}>
+              {t("serverKeys.saveBudget")}
+            </AppButton>
+            <AppButton
+              size="sm"
+              onClick={() => {
+                setEditing(null);
+              }}
+            >
+              {t("common.cancel")}
+            </AppButton>
           </div>
         </form>
       ) : null}
@@ -131,7 +167,9 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
             await revokeServerKey(serverKey.keyId);
             onChanged();
           }}
-          onClose={() => { setRevoking(false); }}
+          onClose={() => {
+            setRevoking(false);
+          }}
         >
           <p>{t("serverKeys.revokeKeyConfirm")}</p>
         </ConfirmAction>
@@ -145,7 +183,9 @@ function HostRow({ host }: { host: ServerHost }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
       <span className="min-w-0 truncate">{host.userName ?? t("serverKeys.removedAccount")}</span>
-      <span className="app-text-muted text-xs">{t("serverKeys.pairedAt", { time: formatDateTime(host.pairedAt, i18n.language) })}</span>
+      <span className="app-text-muted text-xs">
+        {t("serverKeys.pairedAt", { time: formatDateTime(host.pairedAt, i18n.language) })}
+      </span>
       <Chip>{host.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</Chip>
     </li>
   );

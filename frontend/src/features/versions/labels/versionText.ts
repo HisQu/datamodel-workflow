@@ -14,8 +14,21 @@ export function versionLabelText(t: TFunction, name: string | null, version: str
 }
 
 /** A version in a list of choices: its tags (such as "Newest"), label, change line and date. */
-export function versionOptionText(t: TFunction, name: string | null, label: VersionLabel, tags: readonly string[], language: string | undefined): string {
-  return [...tags, versionLabelText(t, name, label.version), label.changeLine, formatDateTime(label.labelledAt, language)].filter((part) => part !== "").join(" · ");
+export function versionOptionText(
+  t: TFunction,
+  name: string | null,
+  label: VersionLabel,
+  tags: readonly string[],
+  language: string | undefined,
+): string {
+  return [
+    ...tags,
+    versionLabelText(t, name, label.version),
+    label.changeLine,
+    formatDateTime(label.labelledAt, language),
+  ]
+    .filter((part) => part !== "")
+    .join(" · ");
 }
 
 export function bumpText(t: TFunction, bump: VersionBump): string {

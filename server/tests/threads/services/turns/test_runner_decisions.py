@@ -250,7 +250,7 @@ def test_an_automatic_step_hands_over_the_hosts_messages_only() -> None:
 
 
 def test_an_automatic_step_waits_for_the_inputs_a_person_gives() -> None:
-    """F33 and point 8 (built provisionally, awaiting acceptance): a step with a required
+    """F33 and point 8: a step with a required
     input a person still gives, as module B plans it with what has run, does not start by
     itself; once nothing is left to give, it does. What fills the input is B's plan
     (`tests/threads/preparation/test_person_inputs.py`)."""
@@ -437,7 +437,7 @@ def test_a_log_that_does_not_fit_the_machines_is_a_defect() -> None:
 
 
 def test_a_run_that_stops_before_agent_steps_starts_none_by_itself() -> None:
-    """Spec: O4 of proposal section 0.8 (built provisionally, awaiting Johannes's answer): while
+    """Spec: O4 of proposal section 0.8: while
     the Run stops before agent steps, its automatic agent step waits to be run; without the stop,
     the same step starts by itself."""
     stops = settings().model_copy(update={"stop_before_agent_steps": True})

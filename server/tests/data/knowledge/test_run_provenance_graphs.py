@@ -1,4 +1,4 @@
-"""The provenance of a run (K-3, extended; built provisionally, awaiting acceptance): every
+"""The provenance of a run (K-3, extended): every
 step run is plain PROV-O and P-Plan of the process, the lineage between steps joins at the
 entries DMW already issues, the LLM that ran is a fact of its own, tool calls name only the
 tool, status, server start time and IDs read, and every IRI DMW writes there resolves.

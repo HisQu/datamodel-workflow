@@ -27,6 +27,7 @@ levels: ModuleType = importlib.import_module("gate_runner.levels")
 common: ModuleType = importlib.import_module("gate_runner.common")
 mongo_search: ModuleType = importlib.import_module("mongo_search")
 EXCHANGE_TEST: Final = common.EXCHANGE_TEST
+EXCHANGE_TESTS: Final = common.EXCHANGE_TESTS
 # The server tests that start containers of their own beside the MongoDB stack, as the rest
 # shard's runs show them (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026): the F144 proof's
 # mongod and the backup proof's one-shot containers, whose limits no declaration can name.
@@ -47,13 +48,21 @@ OWN_CONTAINER_TESTS: Final = (
             found(focused=("tests/a/test_b.py",)),
             [("focused", {"server-tests"}, ("tests/a/test_b.py",))],
         ),
-        (found({"exchange"}), [("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,))]),
+        (found({"exchange"}), [("exchange", {"server-tests", "exchange"}, EXCHANGE_TESTS)]),
         # A mirrored exchange test runs in the exchange lane alone (gate-speed, Sol r1 P4).
         (
             found(focused=("tests/a/test_b.py", EXCHANGE_TEST)),
             [
                 ("focused", {"server-tests"}, ("tests/a/test_b.py",)),
-                ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+                ("exchange", {"server-tests", "exchange"}, EXCHANGE_TESTS),
+            ],
+        ),
+        # So does a mirrored NRESE test: it needs the stack's NRESE (#303).
+        (
+            found(focused=("tests/a/test_b.py", "tests/data/nrese/test_nrese_contracts.py")),
+            [
+                ("focused", {"server-tests"}, ("tests/a/test_b.py",)),
+                ("exchange", {"server-tests", "exchange"}, EXCHANGE_TESTS),
             ],
         ),
         (found({"packaged-narrow"}), [("packaged", {"packaged-install"}, ())]),
@@ -129,7 +138,7 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
         ("server-content", {"server-tests"}, ("tests/content",)),
         ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS),
         ("server-rest", {"server-tests"}, ()),
-        ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+        ("exchange", {"server-tests", "exchange"}, EXCHANGE_TESTS),
         ("visible-ids", {"check-visible-ids"}, ()),
     ]
     stages = {"packaged": {"packaged-install"}, "tray": {"check-tray"}}
@@ -167,7 +176,7 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
             ("exchange", "packaged"),
             [
                 ("focused", {"server-tests"}, ("tests/api/a.py",)),
-                ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
+                ("exchange", {"server-tests", "exchange"}, EXCHANGE_TESTS),
                 ("packaged", {"packaged-install"}, ()),
             ],
         ),
@@ -381,7 +390,9 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
 def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
     fleet: ModuleType, tests: tuple[str, ...], *, declared: bool
 ) -> None:
-    (unit,) = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
+    # A selection holding the shipped library's modules runs them apart (selection.LIBRARY_APART).
+    unit, *apart = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
+    assert all(each.shard == "library" for each in apart)
     spec = fleet.job(unit, Path("/c"))
 
     if declared:

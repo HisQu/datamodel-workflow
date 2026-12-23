@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from xml.etree import ElementTree
 
-from .common import EXCHANGE_TEST, TEST_OUTCOMES, GateError
+from .common import EXCHANGE_TESTS, TEST_OUTCOMES, TEST_TIMEOUT_SECONDS, GateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -16,12 +16,21 @@ if TYPE_CHECKING:
 RERUN_LIMIT: Final = 20
 PASSED: Final = "passed"
 FAILED: Final = "failed"
+# A test past this share of its limit passes with no margin: one api test ran 1008 to 1490 s
+# against 1500 s from 15 Dec 2026 on and decided two merge gates green. The same test varied by
+# half again between runs, so one past two thirds of its limit can reach it on a slower run.
+NEAR_LIMIT_SHARE: Final = 2 / 3
+NEAR_LIMIT_PREFIX: Final = "NEAR LIMIT: "
+# A test's bound where it is longer than the run's, which server/tests/time_limits.py (its owner:
+# a test's `time_limit`, a library install's) writes into the JUnit report; a literal copy of its
+# BOUND_PROPERTY, since the gate runs on bare Python (test_gate_near_limit.py compares them).
+TIME_LIMIT_PROPERTY: Final = "dmw_gate_time_limit"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Pytest plugin: carry structural coverage requirements into its own JUnit report."""
     for item in items:
-        if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TEST):
+        if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TESTS):
             item.user_properties.append(("dmw_gate_required", "true"))
 
 
@@ -49,6 +58,31 @@ def forbidden_outcomes(report: Path) -> list[str]:
         if case.find("properties/property[@name='dmw_gate_required'][@value='true']") is not None
         for skipped in case.findall("skipped")
     ]
+
+
+def near_limit(report: Path, host: str) -> list[str]:
+    """Each test of the JUnit report that passed after more than NEAR_LIMIT_SHARE of its limit: its
+    time, that limit and `host`. Its limit covers setup, call and teardown, as its JUnit time does:
+    the bound the report records for it (TIME_LIMIT_PROPERTY), else the run's
+    (TEST_TIMEOUT_SECONDS). A warning, never a verdict: a failed or skipped test, no report, or
+    one that doesn't read, names none."""
+    try:
+        root = ElementTree.parse(report).getroot()  # noqa: S314 - our own pytest report
+    except (OSError, ElementTree.ParseError):
+        return []
+    found: list[str] = []
+    for case in root.iter("testcase"):
+        if any(case.find(end) is not None for end in ("failure", "error", "skipped")):
+            continue
+        seconds = float(case.get("time", 0))
+        own = case.find(f"properties/property[@name='{TIME_LIMIT_PROPERTY}']")
+        limit = float(own.get("value", 0)) if own is not None else TEST_TIMEOUT_SECONDS
+        if seconds > NEAR_LIMIT_SHARE * limit:
+            found.append(
+                f"{case.get('classname')}::{case.get('name')} took {seconds:.0f} s of its "
+                f"{limit:.0f} s limit ({seconds / limit:.0%}) on {host}"
+            )
+    return found
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:

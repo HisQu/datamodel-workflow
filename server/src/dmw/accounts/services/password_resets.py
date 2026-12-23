@@ -16,22 +16,20 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import EmailAddress
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import PasswordHasher
-    from dmw.accounts.services.connector_pairing import ConnectorPairingService
+    from dmw.accounts.services.credential_ends import CredentialEnds
     from dmw.accounts.services.email_links import EmailTokenIssuer
     from dmw.accounts.services.registration import RegistrationService
     from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
-    from dmw.accounts.services.sessions import SessionService
 
 
 @final
 class PasswordResetService:
     __slots__ = (
-        "_connectors",
+        "_ends",
         "_hasher",
         "_issuer",
         "_policy",
         "_registration",
-        "_sessions",
         "_throttle",
         "_users",
     )
@@ -44,17 +42,15 @@ class PasswordResetService:
         policy: PasswordPolicy,
         issuer: EmailTokenIssuer,
         throttle: RequestThrottle,
-        sessions: SessionService,
         registration: RegistrationService,
-        connectors: ConnectorPairingService,
+        ends: CredentialEnds,
     ) -> None:
-        self._connectors = connectors
+        self._ends = ends
         self._users = users
         self._hasher = hasher
         self._policy = policy
         self._issuer = issuer
         self._throttle = throttle
-        self._sessions = sessions
         self._registration = registration
 
     async def request(self, email: EmailAddress, address: ClientAddress) -> None:
@@ -66,8 +62,8 @@ class PasswordResetService:
         await self._registration.send_password_reset(user)
 
     async def confirm(self, token: SecretToken, new_password: Password) -> None:
-        """Set the new password with a reset link, once, and end every session and
-        connector: whoever took the account over loses both (security review L-2)."""
+        """Set the new password with a reset link, once, and end everything the old
+        credential gave out: whoever took the account over loses it (L-2, PRV-179)."""
         # A password that breaks the policy must not use up the link.
         self._policy.check(new_password)
         link = await self._issuer.check(token, EmailTokenPurpose.RESET_PASSWORD)
@@ -78,6 +74,5 @@ class PasswordResetService:
             generation=link.credential_generation,
             password_hash=await self._hasher.hash(new_password),
         )
-        await self._sessions.revoke_all_of(link.user_id)
-        await self._connectors.revoke_all_of(link.user_id)
+        await self._ends.credentials_replaced(link.user_id, keep=None)
         await self._issuer.finish(link)

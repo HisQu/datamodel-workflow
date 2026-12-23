@@ -29,7 +29,9 @@ export default function AccountMenu({ className }: { className?: string }) {
   const glow = useConnectorSetupGlow();
   if (session.status !== "signedIn") return null;
   const { account } = session.session;
-  const go = (path: string) => () => { void navigate(path); };
+  const go = (path: string) => () => {
+    void navigate(path);
+  };
   // Administration opens on the first of its pages the person may use (GS-2).
   const administration = ADMINISTRATION_PAGES.find((page) => isAllowed(sessionDecision(session, page.action)));
   const sections: MenuSection[] = [
@@ -44,19 +46,38 @@ export default function AccountMenu({ className }: { className?: string }) {
     },
     {
       id: "administration",
-      items: administration === undefined
-        ? []
-        : [{ id: "administration", label: t("administration.title"), action: { kind: "select", onSelect: go(administration.path) } }],
+      items:
+        administration === undefined
+          ? []
+          : [
+              {
+                id: "administration",
+                label: t("administration.title"),
+                action: { kind: "select", onSelect: go(administration.path) },
+              },
+            ],
     },
     {
       id: "session",
-      items: [{
-        id: "signOut",
-        label: t("profile.logout"),
-        // Unsaved drafts are offered for saving first, as when leaving a page. If signing out
-        // fails, the profile page's own Sign out shows why and can try again.
-        action: { kind: "select", onSelect: () => { requestClose(() => { void signOut().then(() => navigate(appPaths.login()), () => navigate(appPaths.profile())); }); } },
-      }],
+      items: [
+        {
+          id: "signOut",
+          label: t("profile.logout"),
+          // Unsaved drafts are offered for saving first, as when leaving a page. If signing out
+          // fails, the profile page's own Sign out shows why and can try again.
+          action: {
+            kind: "select",
+            onSelect: () => {
+              requestClose(() => {
+                void signOut().then(
+                  () => navigate(appPaths.login()),
+                  () => navigate(appPaths.profile()),
+                );
+              });
+            },
+          },
+        },
+      ],
     },
   ];
   return (
@@ -75,8 +96,13 @@ export default function AccountMenu({ className }: { className?: string }) {
         </div>
       }
       renderTrigger={(trigger) => (
-        <button {...trigger} type="button" className={classNames("app-topbar-avatar", glow && "app-connector-glow")}
-          aria-label={t("shell.account.open", { name: account.displayName })} title={account.displayName}>
+        <button
+          {...trigger}
+          type="button"
+          className={classNames("app-topbar-avatar", glow && "app-connector-glow")}
+          aria-label={t("shell.account.open", { name: account.displayName })}
+          title={account.displayName}
+        >
           <PersonAvatar userId={account.userId} name={account.displayName} />
         </button>
       )}

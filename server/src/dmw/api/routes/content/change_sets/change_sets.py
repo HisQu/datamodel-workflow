@@ -27,6 +27,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     TransitionBody,
     VersionChecksBody,
 )
+from dmw.api.routes.content.change_sets.dependent_move_bodies import DependentMovesBody
 from dmw.api.routes.content.change_sets.term_alignment_bodies import ChangeSetAlignmentsBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -34,7 +35,8 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content.public.project import CheckStart, NothingToChange
+from dmw.content.public.project import CheckStart, NothingToChange, requested_run
+from dmw.content.public.reviews import FOLLOW_KEY_PREFIX
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -110,6 +112,21 @@ async def list_change_sets(
 
 
 @change_sets_router.get(
+    "/projects/{project_id}/content/upstream-imports",
+    summary="The imports of a newer upstream version that wait for review or revision, "
+    "newest first",
+    description="The open or sent-back change sets proposed under an import's key, so the data "
+    "model page leads to them.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_waiting_upstream_imports(project_id: str, caller: Caller) -> list[ChangeSetBody]:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    waiting = await caller.content.project_change_sets.deciding_keyed(project, FOLLOW_KEY_PREFIX)
+    return [ChangeSetBody.of(record, project) for record in waiting]
+
+
+@change_sets_router.get(
     "/content/change-sets/{change_set_id}",
     summary="A change set with its triple-level diff and the checks of its head",
     responses=CONTENT_READ_RESPONSES,
@@ -156,6 +173,19 @@ async def commit_item_edits(
     return ChangeSetViewBody.of(view)
 
 
+@change_sets_router.get(
+    "/content/change-sets/{change_set_id}/dependents",
+    summary="The items that still pin an older version of what the change set changes, and the "
+    "edits that move them, with the Workflows that run them, for `…/commits` (#282)",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_dependents(change_set_id: str, caller: Caller) -> DependentMovesBody:
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
+    return DependentMovesBody.of(
+        await caller.content.project_change_sets.dependent_moves(change_set)
+    )
+
+
 @change_sets_router.post(
     "/content/change-sets/{change_set_id}/checks",
     summary="Run the checks on the change set's head again",
@@ -176,7 +206,7 @@ async def run_checks(
     change_set = await caller.require_check_request(change_set_id)
     checks = caller.content.project_change_sets
     start = CheckStart.REVIEW_OPEN if once else CheckStart.REQUESTED
-    return CheckRunBody.of(await checks.run_checks(change_set, start))
+    return CheckRunBody.of(requested_run(await checks.run_checks(change_set, start)))
 
 
 @change_sets_router.get(
@@ -192,11 +222,21 @@ async def read_model_version_checks(
     version: Annotated[
         str | None, Query(description="Commit ID of the model version; the latest if none.")
     ] = None,
+    *,
+    again: Annotated[
+        bool,
+        Query(
+            description="Run again the checks that did not finish in time, instead of "
+            "showing their kept report (checks.md, reuse of a report)."
+        ),
+    ] = False,
 ) -> VersionChecksBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
-    checks = await caller.content.project_change_sets.model_version_checks(model_version)
+    checks = await caller.content.project_change_sets.model_version_checks(
+        model_version, view=not again
+    )
     readiness = await caller.content.data_model_readiness.readiness(model_version, checks.model)
     return VersionChecksBody.of(model_version, checks, readiness)
 

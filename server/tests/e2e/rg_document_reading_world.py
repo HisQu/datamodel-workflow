@@ -20,7 +20,6 @@ from dmw.accounts import ProjectRole
 from dmw.api.resources import ApplicationResources
 from dmw.data import CurationDecisionKind, InstanceDataFacts, RecordedEvidence, RecordedStatement
 from dmw.kernel.ids import UserId
-from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.test_pinned_library_reads import _merged
 from tests.api.test_role_item_reads import _created
@@ -37,6 +36,7 @@ from tests.e2e.sandbox_seed import (
 )
 from tests.seed.rg_worked_examples import WORKED_EXAMPLES, worked_example
 from tests.seeding.in_process import TestClientTransport
+from tests.seeding.test_rg_seed_loads import worked_examples_corpus
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -47,11 +47,6 @@ if TYPE_CHECKING:
     from tests.seed.rg_worked_examples import WorkedExample
 
 RG: Final = Path(__file__).resolve().parents[2] / "seed/rg"
-KEYS: Final = {
-    "rg-iii-01482-johannes-zadelman": "10301482",
-    "rg-vi-02029-henricus-sculteti": "10602029",
-}
-"""Each worked example's RG key; the walk names their pages `document` and `second_document`."""
 
 
 def _recorded(
@@ -92,18 +87,11 @@ def stage(client: TestClient, *, with_view: bool = True) -> Seed:
     assert isinstance(resources, ApplicationResources)
 
     examples = {name: worked_example(name) for name in WORKED_EXAMPLES}
-    shipped = read_process_seed(RG, without_saved_runs=True)
-    items = tuple(item for item in shipped.items if item.kind.value == "ontology_module")
-    assert shipped.corpus is not None
     texts = {name: "\n".join(example.texts) for name, example in examples.items()}
-    records = "".join(
-        compact_json_text({"key": KEYS[name], "text": text, "metadata": {}}) + "\n"
-        for name, text in texts.items()
-    )
-    corpus = replace(shipped.corpus, source=None, documents_json_lines=records.encode())
+    shipped = worked_examples_corpus(read_process_seed(RG, without_saved_runs=True))
+    items = tuple(item for item in shipped.items if item.kind.value == "ontology_module")
     subset = replace(
         shipped,
-        corpus=corpus,
         layers=(replace(shipped.layers[0], items=items),),
         curated_kinds=frozenset(item.kind for item in items),
         history=(),
@@ -111,7 +99,6 @@ def stage(client: TestClient, *, with_view: bool = True) -> Seed:
         retired=(),
         retired_runs=(),
         hosted_sources=(),
-        recorded_documents=(),
     )
     report = seed_processes(api, subset, project_name="RG", user=user)
     assert report.corpus is not None

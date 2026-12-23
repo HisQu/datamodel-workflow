@@ -3,7 +3,10 @@ import type { UiError } from "../../errors/uiError";
 import LoadingIndicator from "./LoadingIndicator";
 
 /** The part of a load state that is not a value: what LoadStatus shows. */
-type PendingLoad = { readonly status: "loading" } | { readonly status: "failed"; readonly error: UiError } | { readonly status: "loaded" };
+type PendingLoad =
+  | { readonly status: "loading" }
+  | { readonly status: "failed"; readonly error: UiError }
+  | { readonly status: "loaded" };
 
 interface LoadStatusProps {
   state: PendingLoad;
@@ -26,12 +29,28 @@ interface LoadStatusProps {
  * when it fails, nothing once it has loaded. Return it while `state.status !== "loaded"`,
  * or place it above the loaded content.
  */
-export default function LoadStatus({ state, loadingLabel, onRetry, compact = false, loadingClassName, failedClassName, failedTitle }: LoadStatusProps) {
+export default function LoadStatus({
+  state,
+  loadingLabel,
+  onRetry,
+  compact = false,
+  loadingClassName,
+  failedClassName,
+  failedTitle,
+}: LoadStatusProps) {
   switch (state.status) {
     case "loading":
       return <LoadingIndicator label={loadingLabel} className={loadingClassName} />;
     case "failed":
-      return <ErrorNotice error={state.error} onRetry={onRetry} compact={compact} className={failedClassName} title={failedTitle} />;
+      return (
+        <ErrorNotice
+          error={state.error}
+          onRetry={onRetry}
+          compact={compact}
+          className={failedClassName}
+          title={failedTitle}
+        />
+      );
     case "loaded":
       return null;
   }

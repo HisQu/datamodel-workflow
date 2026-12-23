@@ -13,14 +13,19 @@ export default function HelpNavigation({ current }: { current: HelpPageId | null
     <ul className="space-y-5">
       {HELP_GROUPS.map((group) => (
         <li key={group.id}>
-          <p className="app-text-muted mb-1 px-3 text-xs font-semibold uppercase tracking-wide">{t(`help.groups.${group.id}`)}</p>
+          <p className="app-text-muted mb-1 px-3 text-xs font-semibold uppercase tracking-wide">
+            {t(`help.groups.${group.id}`)}
+          </p>
           <ul className="space-y-0.5">
             {group.pages.map((page) => (
               <li key={page}>
                 <HelpPageLink
                   place={{ page, section: null }}
                   aria-current={page === current ? "page" : undefined}
-                  className={classNames("app-nav-item block px-3 py-1.5 text-sm", page === current && "app-nav-item-active")}
+                  className={classNames(
+                    "app-nav-item block px-3 py-1.5 text-sm",
+                    page === current && "app-nav-item-active",
+                  )}
                 >
                   {pages.get(page)?.title}
                 </HelpPageLink>
@@ -33,7 +38,9 @@ export default function HelpNavigation({ current }: { current: HelpPageId | null
   );
   return (
     <nav aria-label={t("help.topics")} className="contents">
-      <div className="sticky top-16 hidden max-h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto py-8 lg:block">{groups}</div>
+      <div className="sticky top-16 hidden max-h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto py-8 lg:block">
+        {groups}
+      </div>
       <details className="app-card-muted fixed bottom-4 left-4 z-40 max-h-[70vh] overflow-y-auto rounded-lg p-2 shadow lg:hidden">
         <summary className="app-text cursor-pointer px-2 py-1 text-sm font-semibold">{t("help.topics")}</summary>
         <div className="pt-2">{groups}</div>

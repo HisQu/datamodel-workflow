@@ -1,8 +1,8 @@
 # Every tool, service image and CI action version DMW pins: this file is their one owner.
 #
-# Scripts read it (scripts/pinned_versions.py; scripts/fleet/install-toolchain.sh). Files that
-# cannot read it (CI workflows, compose files, Dockerfiles, package.json `engines`, pyproject
-# files, the justfile, README commands) keep a literal copy, and server/tests/setup/test_pins.py
+# Scripts read it (scripts/pinned_versions.py; scripts/fleet/install-toolchain.sh), and so does
+# the justfile. Files that cannot read it (CI workflows, compose files, Dockerfiles, package.json
+# `engines`, pyproject files, README commands) keep a literal copy, and server/tests/setup/test_pins.py
 # fails `just check` when a copy disagrees. To move a version: change it here, then the copies
 # the test names. `python scripts/refresh_image_digests.py` re-resolves each image tag's digest.
 #
@@ -22,6 +22,23 @@ packages = ["frontend"]
 name = "typescript"
 version = "~6.0.3"
 packages = ["frontend", "connector"]
+
+# `just embedding-model-fetch` runs the embedding package (its version is in
+# scripts/tool_wheels.toml) on this Python, with this huggingface-hub. The justfile reads the
+# three keys in this order.
+[[model_fetch]]
+name = "embedding"
+python_version = "3.12"
+huggingface_hub = "0.36.0"
+
+# Images DMW builds itself, by the exact commit of their source. NRESE (Q-79): `just nrese-build`
+# builds OWL-RS at this commit; the justfile reads it and derives the local image tag from it.
+# sha256 is its binary's, built once and the same on each build (`just nrese-artefact` prints
+# it); deploy-archive ships only those bytes.
+[[built_image]]
+name = "nrese"
+commit = "f635a6cec6d45d3af55b4a124b21a1da71f563d5"
+sha256 = "7ce3cef7ea903903f69cb3dd0da1d5a9e832c41d6a65739bdeb9f3f11fb989f8"
 
 # Each [[tool]] carries its Linux x86_64 release for the fleet hosts (scripts/fleet/README.md).
 # Each sha256 is copied from the release's own checksum file, named in `checksum_source`.

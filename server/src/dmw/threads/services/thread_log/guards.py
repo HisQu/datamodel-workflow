@@ -165,7 +165,7 @@ def require_deferrable(
 ) -> None:
     """A batch's review at the end defers a waiting step by the skip's rules: never one whose
     output a later step requires (D1), and its review is taken up where the result is
-    accepted (ADR-0047, D3, built provisionally, awaiting acceptance). A
+    accepted (ADR-0047, D3). A
     step that accepts knowledge data is never deferred, requested or not: that is where a
     deferred review is taken up."""
     step = None if outline is None else outline.step(step_key)

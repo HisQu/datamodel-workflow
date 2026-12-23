@@ -38,8 +38,14 @@ if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.provider_http import NoAnswer, OutwardRequest, ProviderResponse
 
-pytest_plugins = ("tests.api.shipped_library", "tests.api.seeded_library")
-"""Session fixtures that tests in several folders share. Only the root conftest may load them."""
+pytest_plugins = (
+    "tests.api.shipped_library",
+    "tests.api.seeded_library",
+    "tests.time_limits",
+    "tests.coroutine_marks",
+)
+"""Session fixtures that tests in several folders share, each test's time bound, and the check
+that an asyncio test is a coroutine. Only the root conftest may load them."""
 
 _SHORT_TEMPORARY_ROOT: Final = pytest.StashKey[Path]()
 
@@ -65,6 +71,10 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    # Imported here: pytest_plugins loads it after this module, for assertion rewriting.
+    from tests.api.shipped_library import mark_install_users  # noqa: PLC0415
+
+    mark_install_users(items)
     _library_installs_first(items)
     if TEST_MONGO_CONFIGURED:
         return

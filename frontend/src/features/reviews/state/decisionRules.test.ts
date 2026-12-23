@@ -12,7 +12,12 @@ const STATE = "change_set_state" as const;
 
 function sentBack(mayPropose: boolean): Review {
   const review = fictionalReview({
-    actions: servedActions({ approve: STATE, request_changes: STATE, merge: STATE, resubmit: mayPropose ? null : "missing_permission" }),
+    actions: servedActions({
+      approve: STATE,
+      request_changes: STATE,
+      merge: STATE,
+      resubmit: mayPropose ? null : "missing_permission",
+    }),
   });
   return { ...review, changeSet: { ...review.changeSet, state: "sent_back" } };
 }
@@ -23,7 +28,10 @@ describe("decision rules", () => {
   it("leads with the action that settles module B's next step", () => {
     const at = (nextStep: Review["openDecisions"]["nextStep"]) => {
       const review = fictionalReview();
-      return fictionalReview({ openDecisions: { ...review.openDecisions, nextStep }, ...(nextStep === "approvals" ? { actions: servedActions({ merge: "approvals_missing" }) } : {}) });
+      return fictionalReview({
+        openDecisions: { ...review.openDecisions, nextStep },
+        ...(nextStep === "approvals" ? { actions: servedActions({ merge: "approvals_missing" }) } : {}),
+      });
     };
     expect(primaryAction(offeredActions(at("blocked")), at("blocked"), loaded)).toBe("request_changes");
     expect(primaryAction(offeredActions(at("approvals")), at("approvals"), loaded)).toBe("approve");
@@ -32,7 +40,10 @@ describe("decision rules", () => {
     expect(primaryAction(offeredActions(at("check")), at("check"), loaded)).toBeNull();
     // Uncovered items the viewer's own merge covers lead with merge, not with an approval (Sol r2, the image check of 3 Dec).
     const covered = at("merge");
-    const ownMerge = { ...covered, summary: { ...covered.summary, uncovered: [{ kind: "ontology_module" as const, itemId: "core" }] } };
+    const ownMerge = {
+      ...covered,
+      summary: { ...covered.summary, uncovered: [{ kind: "ontology_module" as const, itemId: "core" }] },
+    };
     expect(primaryAction(offeredActions(ownMerge), ownMerge, loaded)).toBe("merge");
     // weights merge once possible, else approve, and resubmit when sent back.
     {
@@ -100,7 +111,14 @@ describe("decision rules", () => {
   });
 
   it("offers nothing to a caller who curates none of the changed items, and says so", () => {
-    const review = fictionalReview({ actions: servedActions({ approve: "curates_none", request_changes: "curates_none", scrap: "curates_none", merge: "curates_none" }) });
+    const review = fictionalReview({
+      actions: servedActions({
+        approve: "curates_none",
+        request_changes: "curates_none",
+        scrap: "curates_none",
+        merge: "curates_none",
+      }),
+    });
     expect(offeredActions(review)).toEqual([]);
     expect(curatesNone(review)).toBe(true);
     expect(curatesNone(fictionalReview())).toBe(false);
@@ -108,7 +126,9 @@ describe("decision rules", () => {
 
   // Spec: F-A (Johannes, 25 Nov), an author merges their own routine work without curating it.
   it("offers an author who curates none the merge of their own routine work, without saying they cannot decide", () => {
-    const review = fictionalReview({ actions: servedActions({ approve: "curates_none", request_changes: "curates_none", scrap: "curates_none" }) });
+    const review = fictionalReview({
+      actions: servedActions({ approve: "curates_none", request_changes: "curates_none", scrap: "curates_none" }),
+    });
     expect(offeredActions(review)).toEqual(["merge"]);
     expect(curatesNone(review)).toBe(false);
   });

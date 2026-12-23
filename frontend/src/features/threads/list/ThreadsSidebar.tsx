@@ -1,3 +1,4 @@
+import { NONE_WAITING } from "../../../api/threads/statusForViewer";
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
@@ -15,7 +16,7 @@ import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import NewThreadButton from "./NewThreadButton";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
-import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
+import { runlessProposals, runlessWaiting } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "../../../ui/layout/SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -26,7 +27,13 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import SettleWaitingRuns from "./SettleWaitingRuns";
 import RoundFromRuns from "./RoundFromRuns";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { THREAD_SECTIONS, threadSections, waitingForInput, type PlacedThread, type ThreadSection } from "./threadSections";
+import {
+  THREAD_SECTIONS,
+  threadSections,
+  waitingForInput,
+  type PlacedThread,
+  type ThreadSection,
+} from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
 import type { RunsOrder } from "../../../api/userPreferencesApi";
 import { useUserPreferences } from "../../profile";
@@ -38,9 +45,10 @@ const MINIMUM_QUERY_LENGTH = 2;
  * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;
  * F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them
  * (F109). An address that names a Workflow (`appPaths.runOfWorkflow`) lists only its Runs, by
- * section, until the person removes that filter (#192; IM-THREADS: filtering lives here).
+ * section, until the person removes that filter (#192; IM-THREADS: filtering lives here). `toDecide` is what other
+ * modules say waits for the person to decide, shown beside the host offers made to them (PRV-180).
  */
-export default function ThreadsSidebar() {
+export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
@@ -78,12 +86,17 @@ export default function ThreadsSidebar() {
       <Field labelHidden label={t("threads.search.label")}>
         {(control) => (
           <div className="relative">
-            <MagnifyingGlassIcon className="app-icon-subtle pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
+            <MagnifyingGlassIcon
+              className="app-icon-subtle pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2"
+              aria-hidden="true"
+            />
             <input
               {...control}
               type="search"
               value={queryText}
-              onChange={(event) => { setQueryText(event.target.value); }}
+              onChange={(event) => {
+                setQueryText(event.target.value);
+              }}
               placeholder={t("threads.search.placeholder")}
               className={`${FORM_COMPACT_CONTROL_CLASS} pl-7`}
             />
@@ -91,13 +104,27 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
+      {toDecide}
       {workflow === null || searching ? null : (
         <p className={chipClassName("neutral", "regular")}>
-          <span className="truncate">{t("threads.list.ofWorkflow")} <ItemReferenceName reference={workflow} link={false} showVersion={false} /></span>
-          <IconButton label={t("threads.list.allRuns")} className="h-4 w-4 shrink-0" onClick={() => {
-            setWorkflow(null);
-            if (named !== null) setSearchParams((current) => { current.delete(RUNS_OF_WORKFLOW_PARAMETER); return current; }, { replace: true });
-          }}>
+          <span className="truncate">
+            {t("threads.list.ofWorkflow")} <ItemReferenceName reference={workflow} link={false} showVersion={false} />
+          </span>
+          <IconButton
+            label={t("threads.list.allRuns")}
+            className="h-4 w-4 shrink-0"
+            onClick={() => {
+              setWorkflow(null);
+              if (named !== null)
+                setSearchParams(
+                  (current) => {
+                    current.delete(RUNS_OF_WORKFLOW_PARAMETER);
+                    return current;
+                  },
+                  { replace: true },
+                );
+            }}
+          >
             <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </IconButton>
         </p>
@@ -105,7 +132,13 @@ export default function ThreadsSidebar() {
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
-        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} workflow={workflow} order={order} />
+        <ProjectThreads
+          projectId={projectId}
+          currentUserId={people.currentUserId}
+          nameOf={people.nameOf}
+          workflow={workflow}
+          order={order}
+        />
       )}
     </div>
   );
@@ -131,97 +164,178 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
   const endsWaiting = useUserPreferences().preferences.settleWaiting === "end";
   // One Run is one row (Johannes, 4 Nov 23:04); what waits for the person and belongs to no listed Run is a row too.
   const inbox = useReviewInbox(projectId);
-  useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
+  useEffect(() => {
+    revalidateReviewInbox(projectId);
+  }, [projectId]);
   const [dragged, setDragged] = useState<string | null>(null);
   // While Runs are ticked for a reading round, each row is a tick (RoundFromRuns).
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
   // What waits for the person is read apart from the Runs: a failed read says so, never "No Runs yet" (P-B).
-  const inboxFailed = inbox?.status === "failed" ? <ErrorNotice error={inbox.error} compact={true} onRetry={() => { revalidateReviewInbox(projectId); }} /> : null;
-  const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
+  const inboxFailed =
+    inbox?.status === "failed" ? (
+      <ErrorNotice
+        error={inbox.error}
+        compact={true}
+        onRetry={() => {
+          revalidateReviewInbox(projectId);
+        }}
+      />
+    ) : null;
+  // The Runs module C says wait for the person, served with their inbox.
+  const waitingRuns = read?.runsWaitingForYou ?? NONE_WAITING;
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, order, waitingRuns);
-  // What Settle ends rather than keeps waiting: the person's own Runs waiting for their input, as they chose (15 Dec).
-  const ending = new Set(endsWaiting ? waitingForInput(THREAD_SECTIONS.flatMap((section) => sections[section]), waitingRuns ?? new Set()).map(({ summary }) => summary.threadId) : []);
-  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); settled ones what they decide (1 Dec 13:15).
-  const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
-  const settled = new Set(sections.settled.map(({ summary }) => summary.threadId));
-  // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
-  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView), settled);
-  const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
-  const proposals = read === null || workflow !== null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
-  const mine = proposals.length === 0 ? null : (
-    <SidebarShelf storageKey="dmw.threads.shelf.myOpenProposals" title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: proposals.length })}>
-      {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul> : null)}
-    </SidebarShelf>
+  // Where a row's Settle says it ends the Run: the person's own Runs waiting for their input, as they chose (15 Dec).
+  // Module C's Settle decides again, and ends only what the person was told it may end (`settleRuns`' `mayEnd`).
+  const ending = new Set(
+    endsWaiting
+      ? waitingForInput(
+          THREAD_SECTIONS.flatMap((section) => sections[section]),
+          waitingRuns,
+        ).map(({ summary }) => summary.threadId)
+      : [],
   );
+  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35); module C says what a
+  // settled one sets aside (1 Dec 13:15).
+  const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
+  // Filtered by a Workflow, the list holds its Runs only: what belongs to no Run waits in the unfiltered list.
+  const runless = read === null || workflow !== null ? [] : runlessWaiting(read, new Set(inView));
+  const waiting =
+    runless.length === 0 ? null : (
+      <ul className="space-y-0.5">
+        {runless.map((item) => (
+          <WaitingItemRow key={item.key} item={item} />
+        ))}
+      </ul>
+    );
+  const proposals =
+    read === null || workflow !== null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
+  const mine =
+    proposals.length === 0 ? null : (
+      <SidebarShelf
+        storageKey="dmw.threads.shelf.myOpenProposals"
+        title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: proposals.length })}
+      >
+        {(open) =>
+          open ? (
+            <ul className="space-y-0.5">
+              {proposals.map((item) => (
+                <WaitingItemRow key={item.key} item={item} />
+              ))}
+            </ul>
+          ) : null
+        }
+      </SidebarShelf>
+    );
   if (state.value.length === 0) {
-    return waiting === null && mine === null && inboxFailed === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{inboxFailed}{waiting}{mine}</>;
+    return waiting === null && mine === null && inboxFailed === null ? (
+      <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>
+    ) : (
+      <>
+        {inboxFailed}
+        {waiting}
+        {mine}
+      </>
+    );
   }
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
+  // A Settle that settled a Run but couldn't end it names that Run (15 Dec: the end is never silently dropped).
+  const settledNotEndedTitle = (threadId: string | null) => {
+    const run = threadId === null ? undefined : state.value.find((summary) => summary.threadId === threadId);
+    return run === undefined ? undefined : t("threads.list.placement.settleNotEnded", { title: run.title });
+  };
   const dropOn = (target: DropTarget) => {
     if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target), ending);
     setDragged(null);
   };
   const dropZone = (section: DropSection) => ({
-    onDragOver: (event: DragEvent) => { if (dragged !== null) event.preventDefault(); },
-    onDrop: (event: DragEvent) => { event.preventDefault(); dropOn({ section, beforeThreadId: null }); },
+    onDragOver: (event: DragEvent) => {
+      if (dragged !== null) event.preventDefault();
+    },
+    onDrop: (event: DragEvent) => {
+      event.preventDefault();
+      dropOn({ section, beforeThreadId: null });
+    },
   });
-  const rows = (threads: readonly PlacedThread[], section: ThreadSection) => ticked !== null ? (
-    <ul className="space-y-0.5">
-      {threads.map(({ summary }) => (
-        <li key={summary.threadId}>
-          <OptionLabel className="px-2 py-1 text-sm">
-            <input type="checkbox" checked={ticked.has(summary.threadId)} onChange={(event) => {
-              const next = new Set(ticked);
-              if (event.target.checked) next.add(summary.threadId); else next.delete(summary.threadId);
-              setTicked(next);
-            }} />
-            <span className="min-w-0 truncate">{summary.title}</span>
-          </OptionLabel>
-        </li>
-      ))}
-    </ul>
-  ) : (
-    <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement, canSettle, shown }) => (
-        <ThreadListRow
-          key={summary.threadId}
-          summary={summary}
-          waitsForMe={waitingRuns?.has(summary.threadId) === true}
-          ofWorkflow={workflow}
-          hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
-          selected={summary.threadId === selectedThreadId}
-          place={place}
-          snoozedUntil={placement?.snoozedUntil ?? null}
-          pinned={placement?.pinnedAt != null}
-          canSettle={canSettle}
-          endsOnSettle={ending.has(summary.threadId)}
-          shown={shown}
-          onPlace={(event, until) => { placements.place(summary.threadId, event, until, ending.has(summary.threadId)); }}
-          drag={
-            // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
-            section === "working" || workflow !== null
-              ? undefined
-              : {
-                  onStart: () => { setDragged(summary.threadId); },
-                  onEnd: () => { setDragged(null); },
-                  ...(section === "pinned"
-                    ? {
-                        onDropOnRow: (upperHalf: boolean) => { dropOn(pinRowTarget(sections, summary.threadId, upperHalf)); },
-                        onMove: (direction: "up" | "down") => { placements.drop(planPinMove(sections, pins, summary.threadId, direction), ending); },
-                      }
-                    : {}),
-                }
-          }
-        />
-      ))}
-    </ul>
-  );
+  const rows = (threads: readonly PlacedThread[], section: ThreadSection) =>
+    ticked !== null ? (
+      <ul className="space-y-0.5">
+        {threads.map(({ summary }) => (
+          <li key={summary.threadId}>
+            <OptionLabel className="px-2 py-1 text-sm">
+              <input
+                type="checkbox"
+                checked={ticked.has(summary.threadId)}
+                onChange={(event) => {
+                  const next = new Set(ticked);
+                  if (event.target.checked) next.add(summary.threadId);
+                  else next.delete(summary.threadId);
+                  setTicked(next);
+                }}
+              />
+              <span className="min-w-0 truncate">{summary.title}</span>
+            </OptionLabel>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <ul className="space-y-0.5">
+        {threads.map(({ summary, place, placement, canSettle, shown }) => (
+          <ThreadListRow
+            key={summary.threadId}
+            summary={summary}
+            runsWaitingForYou={waitingRuns}
+            ofWorkflow={workflow}
+            hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
+            selected={summary.threadId === selectedThreadId}
+            place={place}
+            snoozedUntil={placement?.snoozedUntil ?? null}
+            pinned={placement?.pinnedAt != null}
+            canSettle={canSettle}
+            endsOnSettle={ending.has(summary.threadId)}
+            shown={shown}
+            onPlace={(event, until) => {
+              placements.place(summary.threadId, event, until, ending.has(summary.threadId));
+            }}
+            drag={
+              // A filtered list moves nothing: a pin's place is among all pins (Sol on 1c37973bb, P2-1).
+              section === "working" || workflow !== null
+                ? undefined
+                : {
+                    onStart: () => {
+                      setDragged(summary.threadId);
+                    },
+                    onEnd: () => {
+                      setDragged(null);
+                    },
+                    ...(section === "pinned"
+                      ? {
+                          onDropOnRow: (upperHalf: boolean) => {
+                            dropOn(pinRowTarget(sections, summary.threadId, upperHalf));
+                          },
+                          onMove: (direction: "up" | "down") => {
+                            placements.drop(planPinMove(sections, pins, summary.threadId, direction), ending);
+                          },
+                        }
+                      : {}),
+                  }
+            }
+          />
+        ))}
+      </ul>
+    );
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
-      {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
+      {placements.error === null ? null : (
+        <ErrorNotice
+          error={placements.error.error}
+          compact={true}
+          title={settledNotEndedTitle(placements.error.settledNotEnded)}
+        />
+      )}
       {inboxFailed}
       {sections.pinned.length === 0 ? (
         dragged === null ? null : (
@@ -230,12 +344,23 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
           </p>
         )
       ) : (
-        <section {...dropZone("pinned")} aria-label={t("threads.list.placement.pinned")} className="app-divider-bottom border-b pb-1">
+        <section
+          {...dropZone("pinned")}
+          aria-label={t("threads.list.placement.pinned")}
+          className="app-divider-bottom border-b pb-1"
+        >
           {rows(sections.pinned, "pinned")}
         </section>
       )}
-      <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
-        <SettleWaitingRuns runs={waitingForInput(sections.active, waitingRuns ?? new Set())} ends={endsWaiting} settleAll={(threadIds) => placements.settleAll(threadIds, ending)} />
+      <div
+        {...dropZone("active")}
+        className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}
+      >
+        <SettleWaitingRuns
+          runs={waitingForInput(sections.active, waitingRuns)}
+          ends={endsWaiting}
+          settleAll={(threadIds) => placements.settleAll(threadIds, endsWaiting)}
+        />
         <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />
         {waiting}
         {rows(sections.active, "active")}
@@ -249,11 +374,26 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
           selectedThreadId={selectedThreadId}
           dropZone={shelf === "settled" && dragged !== null ? dropZone("settled") : undefined}
         >
-          {(threads) => shelf === "shared" ? [...new Set(threads.map(({ summary }) => summary.host))].map((hostId) => (
-            <SidebarShelf key={hostId} storageKey={`dmw.threads.shelf.shared.${projectId}.${hostId}`} title={nameOf(hostId)}>
-              {(open) => rows(threads.filter(({ summary }) => summary.host === hostId && (open || summary.threadId === selectedThreadId)), shelf)}
-            </SidebarShelf>
-          )) : rows(threads, shelf)}
+          {(threads) =>
+            shelf === "shared"
+              ? [...new Set(threads.map(({ summary }) => summary.host))].map((hostId) => (
+                  <SidebarShelf
+                    key={hostId}
+                    storageKey={`dmw.threads.shelf.shared.${projectId}.${hostId}`}
+                    title={nameOf(hostId)}
+                  >
+                    {(open) =>
+                      rows(
+                        threads.filter(
+                          ({ summary }) => summary.host === hostId && (open || summary.threadId === selectedThreadId),
+                        ),
+                        shelf,
+                      )
+                    }
+                  </SidebarShelf>
+                ))
+              : rows(threads, shelf)
+          }
         </Shelf>
       ))}
     </nav>
@@ -280,7 +420,11 @@ function Shelf({ shelf, threads, selectedThreadId, dropZone, children }: ShelfPr
   const { t } = useTranslation();
   if (threads.length === 0 && dropZone === undefined) return null;
   return (
-    <SidebarShelf storageKey={`dmw.threads.shelf.${shelf}`} title={t(`threads.list.placement.${shelf}`, { count: threads.length })} dropZone={dropZone}>
+    <SidebarShelf
+      storageKey={`dmw.threads.shelf.${shelf}`}
+      title={t(`threads.list.placement.${shelf}`, { count: threads.length })}
+      dropZone={dropZone}
+    >
       {(open) => {
         const shown = open ? threads : threads.filter((thread) => thread.summary.threadId === selectedThreadId);
         return shown.length === 0 ? null : children(shown);

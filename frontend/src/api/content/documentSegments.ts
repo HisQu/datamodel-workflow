@@ -50,26 +50,37 @@ export function displayKeyOf(part: Pick<DocumentSegment, "segmentPath" | "displa
  * Preserve every uncovered code point, including whitespace, at its original offset.
  * A split source's first own piece owns its summaries; later pieces are continuations.
  */
-export function partitionDisplaySources(sources: readonly (DocumentSegment & { readonly parents: readonly string[] })[]): DocumentSegment[] {
-  return sources.flatMap((source) => {
-    const children = sources.filter((child) => child.parents.includes(source.segmentPath)).sort((a, b) => a.start - b.start);
-    const points = Array.from(source.text), pieces: DocumentSegment[] = [];
-    const add = (start: number, end: number) => {
-      if (end <= start) return;
-      pieces.push({ segmentPath: source.segmentPath, segmentType: source.segmentType, start, end,
-        text: points.slice(start - source.start, end - source.start).join(""),
-        ...(children.length === 0 ? {} : { displayKey: JSON.stringify([source.segmentPath, start]) }),
-        ...(pieces.length === 0 ? {} : { continuation: true as const }),
-      });
-    };
-    let cursor = source.start;
-    for (const child of children) {
-      add(cursor, child.start);
-      cursor = Math.max(cursor, child.end);
-    }
-    add(cursor, source.end);
-    return pieces;
-  }).sort((a, b) => a.start - b.start);
+export function partitionDisplaySources(
+  sources: readonly (DocumentSegment & { readonly parents: readonly string[] })[],
+): DocumentSegment[] {
+  return sources
+    .flatMap((source) => {
+      const children = sources
+        .filter((child) => child.parents.includes(source.segmentPath))
+        .sort((a, b) => a.start - b.start);
+      const points = Array.from(source.text),
+        pieces: DocumentSegment[] = [];
+      const add = (start: number, end: number) => {
+        if (end <= start) return;
+        pieces.push({
+          segmentPath: source.segmentPath,
+          segmentType: source.segmentType,
+          start,
+          end,
+          text: points.slice(start - source.start, end - source.start).join(""),
+          ...(children.length === 0 ? {} : { displayKey: JSON.stringify([source.segmentPath, start]) }),
+          ...(pieces.length === 0 ? {} : { continuation: true as const }),
+        });
+      };
+      let cursor = source.start;
+      for (const child of children) {
+        add(cursor, child.start);
+        cursor = Math.max(cursor, child.end);
+      }
+      add(cursor, source.end);
+      return pieces;
+    })
+    .sort((a, b) => a.start - b.start);
 }
 
 /** Adapt the segment tree; an unsplit document still uses the full-text fallback. */
@@ -78,9 +89,17 @@ export function listDisplaySegments(text: string, root: SegmentNode): DocumentSe
   const codePoints = Array.from(text);
   const sources: (DocumentSegment & { parents: readonly string[] })[] = [];
   const collect = (node: SegmentNode, parents: readonly string[]) => {
-    sources.push({ segmentPath: node.path, segmentType: node.segmentType, start: node.start, end: node.end,
-      text: codePoints.slice(node.start, node.end).join(""), parents });
-    node.children.forEach((child) => { collect(child, [node.path]); });
+    sources.push({
+      segmentPath: node.path,
+      segmentType: node.segmentType,
+      start: node.start,
+      end: node.end,
+      text: codePoints.slice(node.start, node.end).join(""),
+      parents,
+    });
+    node.children.forEach((child) => {
+      collect(child, [node.path]);
+    });
   };
   collect(root, []);
   return partitionDisplaySources(sources);

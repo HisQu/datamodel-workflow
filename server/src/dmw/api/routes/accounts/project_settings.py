@@ -14,6 +14,7 @@ from pydantic import Field, PositiveInt, field_validator, model_validator
 
 from dmw.accounts import (
     DELETED_PROJECT_RESTORE_DAYS_RANGE,
+    LARGE_BATCH_PILOT_ABOVE_WHEN_ON,
     REASON_MAXIMUM_LENGTH,
     AccountsModule,
     GroupId,
@@ -76,12 +77,18 @@ class ProjectRulesBody(RequestBody):
     installation_merges_system_changes: bool = Field(
         description="The installation merges its own system change here, such as a move to a "
         "new DMW process ontology release; off, the change waits for the project's curators "
-        "(MA-C1, built provisionally)."
+        "(MA-C1)."
     )
     new_member_group: str | None = Field(
         default=None,
         description="The ID of the project's own group a new join link and Add people start "
         "at; None: the project's Readers. Always None in the rules new projects start with.",
+    )
+    large_batch_pilot_above: PositiveInt | None = Field(
+        default=None,
+        description="Above this many plannable documents, a batch plan runs only at a released "
+        "content version and after a pilot: a smaller completed batch of the same unit "
+        "Workflow version with a result a curator accepted (R10). None, the default: off.",
     )
 
     @model_validator(mode="after")
@@ -109,6 +116,7 @@ class ProjectRulesBody(RequestBody):
             new_member_group=None
             if settings.new_member_group is None
             else str(settings.new_member_group),
+            large_batch_pilot_above=settings.large_batch_pilot_above,
         )
 
     def domain(self) -> ProjectSettings:
@@ -132,6 +140,7 @@ class ProjectRulesBody(RequestBody):
             new_member_group=None
             if self.new_member_group is None
             else GroupId.parse(self.new_member_group),
+            large_batch_pilot_above=self.large_batch_pilot_above,
         )
 
 
@@ -143,11 +152,11 @@ class InstallationSettingsValuesBody(RequestBody):
         ge=DELETED_PROJECT_RESTORE_DAYS_RANGE.start,
         le=DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1,
         description="How many days an administrator can restore a deleted project before it "
-        "may be purged (F121, built provisionally).",
+        "may be purged (F121).",
     )
     new_account_groups: list[str] = Field(
         description="The IDs of the installation groups every new account joins when it first "
-        "becomes active (F133, built provisionally)."
+        "becomes active (F133)."
     )
     access_requests: bool = Field(
         description="People may ask for a permission they lack where they meet the refusal (GS-8)."
@@ -255,6 +264,10 @@ class ProjectSettingsBody(ResponseBody):
     )
     curatable_item_kinds: list[str] = Field(
         description="Every kind a curator assignment can name, as modules B and D register them."
+    )
+    large_batch_pilot_above_when_on: int = Field(
+        default=LARGE_BATCH_PILOT_ABOVE_WHEN_ON,
+        description="The value `large_batch_pilot_above` takes when the project switches it on.",
     )
 
 

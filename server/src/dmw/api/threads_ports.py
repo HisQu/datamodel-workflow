@@ -17,8 +17,7 @@ from dmw.accounts import (
     TokenScopeFilter,
     ToolApprovalMode,
 )
-from dmw.api.routes.content.dependencies import ContentCaller
-from dmw.api.routes.data.dependencies import principal_curates
+from dmw.api.composition.result_curation import principal_curates
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import (
@@ -39,7 +38,7 @@ if TYPE_CHECKING:
     from datetime import timedelta
 
     from dmw.accounts import AccountsModule, GitHubRepositoryWriter, ScopedTokenGrant
-    from dmw.content import ContentModule
+    from dmw.api.composition.review_authority import ReviewAuthority
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
@@ -133,7 +132,7 @@ class AccountsReasoningLevels:
 @final
 class GitHubDraftPullRequests:
     """Module A's GitHub App writes what a person confirmed in a built-in step, as the
-    installation (ADR-0037 D8; built provisionally, awaiting acceptance): an ontology release
+    installation (ADR-0037 D8): an ontology release
     or a change proposed upstream. Who may do it was decided before, by `make_release`."""
 
     __slots__ = ("_writer",)
@@ -193,14 +192,14 @@ class KnowledgeDataReleases:
 
 @final
 class AccountsChangeSetCuration:
-    """The review routes' own answers (`ContentCaller`), for the acting curator while they
-    are still active: a Thread's review step decides with the same coverage as a route."""
+    """`ReviewAuthority`'s answers, as the review routes get them, for the acting curator
+    while they are still active: a Thread's review step decides with the same coverage."""
 
-    __slots__ = ("_accounts", "_content")
+    __slots__ = ("_accounts", "_authority")
 
-    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
+    def __init__(self, accounts: AccountsModule, authority: ReviewAuthority) -> None:
         self._accounts = accounts
-        self._content = content
+        self._authority = authority
 
     async def standing(
         self,
@@ -214,20 +213,21 @@ class AccountsChangeSetCuration:
         principal = await self._accounts.users.active_principal(actor)
         if principal is None:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "The acting account is not active.")
-        caller = ContentCaller(principal=principal, accounts=self._accounts, content=self._content)
-        covered = await caller.covered_for_decision(project_id, touched, decision, change_set_id)
+        authority = self._authority
+        covered = await authority.covered_for_decision(
+            principal, project_id, touched, decision, change_set_id
+        )
         return CuratorStanding(
             covered_items=covered,
-            grants=await caller.curation_grants_for(project_id, tuple(covered)),
-            second_reviewer_required=await caller.second_reviewer_required(project_id),
+            grants=await authority.curation_grants_for(principal, project_id, tuple(covered)),
+            second_reviewer_required=await authority.second_reviewer_required(project_id),
         )
 
     async def merges_corpus_change(self, actor: UserId, change_set_id: ChangeSetId) -> bool:
         principal = await self._accounts.users.active_principal(actor)
         if principal is None:
             return False
-        caller = ContentCaller(principal=principal, accounts=self._accounts, content=self._content)
-        return await caller.merges_corpus_change(change_set_id)
+        return await self._authority.merges_corpus_change(principal, change_set_id)
 
 
 @final
@@ -299,26 +299,6 @@ class AccountsProjectReaders:
         return principal is not None and await self._accounts.access.can(
             principal, Action.READ_PROJECT, ProjectResource(project_id)
         )
-
-
-async def people_curating(
-    accounts: AccountsModule,
-    content: ContentModule,
-    project_id: ProjectId,
-    people: Collection[UserId],
-    items: Sequence[ItemLocation],
-) -> frozenset[UserId]:
-    """The active ones among `people` who curate one of `items`, by the review routes' own
-    answer (`ContentCaller`); for `AccountsPeoplePermissions.curating`."""
-    found: set[UserId] = set()
-    for user_id in people:
-        principal = await accounts.users.active_principal(user_id)
-        if principal is None:
-            continue
-        caller = ContentCaller(principal=principal, accounts=accounts, content=content)
-        if await caller.coverage_of(project_id, items):
-            found.add(user_id)
-    return frozenset(found)
 
 
 @final

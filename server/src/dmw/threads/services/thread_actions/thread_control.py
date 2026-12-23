@@ -305,8 +305,8 @@ class Hosting:
     async def rename(
         self, thread_id: ThreadId, *, title: str, expected_last_entry: int, actor: UserId
     ) -> ThreadEntry:
-        """The host gives the Thread a title that fits its work (F68; built provisionally,
-        awaiting acceptance: who may rename is the host, as for its settings)."""
+        """The host gives the Thread a title that fits its work (F68; PRV-044:
+        who may rename is the host, as for its settings)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         if loaded.view.state is ThreadState.CLOSED:
@@ -369,7 +369,7 @@ class Hosting:
         self, thread_id: ThreadId, *, step_key: str, expected_last_entry: int, actor: UserId
     ) -> ThreadEntry:
         """A batch's review at the end defers a waiting step (ADR-0047,
-        D3, built provisionally, awaiting acceptance): the review is taken up where the
+        D3): the review is taken up where the
         result is accepted. Written as today's skip, by a person's skip rules, what later
         steps require included, until a deferral of its own is stored."""
         loaded = await self._context.runner.load(thread_id)

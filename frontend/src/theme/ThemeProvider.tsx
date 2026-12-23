@@ -17,7 +17,9 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
       if (event.key === THEME_STORAGE_KEY) setTheme(themeOf(event.newValue));
     };
     window.addEventListener("storage", onStorage);
-    return () => { window.removeEventListener("storage", onStorage); };
+    return () => {
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {

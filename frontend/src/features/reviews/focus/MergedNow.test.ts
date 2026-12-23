@@ -16,14 +16,24 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 
-const item = (kind: ItemChange["kind"], name: string, change: ItemChange["change"], newReference: string | null): ItemChange =>
+const item = (
+  kind: ItemChange["kind"],
+  name: string,
+  change: ItemChange["change"],
+  newReference: string | null,
+): ItemChange =>
   ({ ...fictionalReview().items[0], kind, itemId: name, name, change, oldReference: null, newReference }) as ItemChange;
 
-const shown = (review: Review) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(MergedNow, { review }))));
+const shown = (review: Review) =>
+  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(MergedNow, { review }))));
 
 it("offers each item a merge made with its next step, and nothing before the merge", () => {
   const base = fictionalReview();
-  const items = [item("workflow", "Names from letters", "added", "wf@1"), item("step", "Extract person names", "added", "st@1"), item("prompt", "An old prompt", "removed", null)];
+  const items = [
+    item("workflow", "Names from letters", "added", "wf@1"),
+    item("step", "Extract person names", "added", "st@1"),
+    item("prompt", "An old prompt", "removed", null),
+  ];
   const merged = shown({ ...base, items, changeSet: { ...base.changeSet, state: "merged" } });
   expect(merged).toContain(`href="${appPaths.workflow("wf@1")}"`);
   expect(merged).toContain("Open to start a Run");
@@ -36,7 +46,17 @@ it("offers each item a merge made with its next step, and nothing before the mer
 // the merge is, not as a line the reviewer must weigh before it. Fictional data.
 it("says on the merged card which items now differ from their upstream file", () => {
   const base = fictionalReview();
-  const upstreamChanges = [{ module: "019a0000-0000-7000-8000-000000000001", name: "Fictional core 0.2.0", licence: null, shareable: true, permission: null }];
-  expect(shown({ ...base, upstreamChanges, changeSet: { ...base.changeSet, state: "merged" } })).toContain("now differs from the upstream file it was taken from.");
+  const upstreamChanges = [
+    {
+      module: "019a0000-0000-7000-8000-000000000001",
+      name: "Fictional core 0.2.0",
+      licence: null,
+      shareable: true,
+      permission: null,
+    },
+  ];
+  expect(shown({ ...base, upstreamChanges, changeSet: { ...base.changeSet, state: "merged" } })).toContain(
+    "now differs from the upstream file it was taken from.",
+  );
   expect(shown({ ...base, upstreamChanges })).toBe("");
 });

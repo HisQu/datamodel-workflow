@@ -4,7 +4,7 @@ Before the permission, View let a person read every Run of the project. A group 
 View now also gives See others' Runs, and an inclusion that switches View on in a project
 switches it on there too. A Curators starter group gains it as well, as a new one is made
 with it: curators review others' work. Any other group without View gains nothing: a project
-permission counts only with View. Built provisionally, awaiting acceptance.
+permission counts only with View. PRV-141.
 """
 
 from __future__ import annotations

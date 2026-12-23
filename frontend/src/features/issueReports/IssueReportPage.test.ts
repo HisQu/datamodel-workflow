@@ -17,7 +17,8 @@ vi.mock("../../api/issueReportsApi", () => ({ reportIssue: vi.fn(), addReportIma
 vi.mock("../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
 // happy-dom draws no canvas: a readable picture comes back as itself, anything else is refused.
 vi.mock("../../shared/images/pictures", () => ({
-  fittedPicture: (file: File) => (file.type.startsWith("image/") ? Promise.resolve(file) : Promise.reject(new Error("unreadable"))),
+  fittedPicture: (file: File) =>
+    file.type.startsWith("image/") ? Promise.resolve(file) : Promise.reject(new Error("unreadable")),
 }));
 
 let container: HTMLDivElement;
@@ -33,15 +34,24 @@ beforeEach(async () => {
   vi.mocked(addReportImage).mockReset().mockResolvedValue(undefined);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
 const picture = (name: string, type = "image/png") => new File(["fictional bytes"], name, { type });
-const settle = () => act(async () => { for (let turn = 0; turn < 40; turn += 1) await Promise.resolve(); });
+const settle = () =>
+  act(async () => {
+    for (let turn = 0; turn < 40; turn += 1) await Promise.resolve();
+  });
 
 async function write(title: string, body: string) {
-  await act(async () => { root.render(createElement(IssueReportPage)); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(IssueReportPage));
+    await Promise.resolve();
+  });
   const [titleInput, bodyInput] = [container.querySelector("input[type=text]"), container.querySelector("textarea")];
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(titleInput, title);
@@ -56,7 +66,11 @@ async function write(title: string, body: string) {
 async function paste(...pastes: File[][]) {
   await act(async () => {
     for (const files of pastes) {
-      container.querySelector("textarea")?.dispatchEvent(Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files } }));
+      container
+        .querySelector("textarea")
+        ?.dispatchEvent(
+          Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files } }),
+        );
     }
     await Promise.resolve();
   });
@@ -65,22 +79,35 @@ async function paste(...pastes: File[][]) {
 
 /** The pictures' drop area, found by the name it gives assistive technology. */
 function dropArea() {
-  const area = [...container.querySelectorAll<HTMLElement>('[role="group"]')]
-    .find((element) => document.getElementById(element.getAttribute("aria-labelledby") ?? "")?.textContent === "Drop files here");
+  const area = [...container.querySelectorAll<HTMLElement>('[role="group"]')].find(
+    (element) =>
+      document.getElementById(element.getAttribute("aria-labelledby") ?? "")?.textContent === "Drop files here",
+  );
   if (area === undefined) throw new Error("no drop area named 'Drop files here'");
   return area;
 }
 
 async function drop(files: File[]) {
   await act(async () => {
-    dropArea().dispatchEvent(Object.assign(new Event("drop", { bubbles: true, cancelable: true }), { dataTransfer: { files } }));
+    dropArea().dispatchEvent(
+      Object.assign(new Event("drop", { bubbles: true, cancelable: true }), { dataTransfer: { files } }),
+    );
     await Promise.resolve();
   });
   await settle();
 }
 
-const button = (name: string) => [...container.querySelectorAll("button")].find((element) => element.textContent === name || element.getAttribute("aria-label") === name);
-const click = async (name: string) => { await act(async () => { button(name)?.click(); await Promise.resolve(); }); await settle(); };
+const button = (name: string) =>
+  [...container.querySelectorAll("button")].find(
+    (element) => element.textContent === name || element.getAttribute("aria-label") === name,
+  );
+const click = async (name: string) => {
+  await act(async () => {
+    button(name)?.click();
+    await Promise.resolve();
+  });
+  await settle();
+};
 
 it("sends the report first, then each picture; a picture that failed is named and sent again alone", async () => {
   await write("Saving froze", "It froze.");
@@ -88,11 +115,16 @@ it("sends the report first, then each picture; a picture that failed is named an
   await paste([first, second]);
   expect(button("Picture 1")).toBeDefined();
   expect(button("Picture 2")).toBeDefined();
-  vi.mocked(addReportImage).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  vi.mocked(addReportImage)
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
 
   await click("Send report");
   expect(reportIssue).toHaveBeenCalledExactlyOnceWith({ title: "Saving froze", body: "It froze." });
-  expect(vi.mocked(addReportImage).mock.calls).toEqual([["fictional-issue", first], ["fictional-issue", second]]);
+  expect(vi.mocked(addReportImage).mock.calls).toEqual([
+    ["fictional-issue", first],
+    ["fictional-issue", second],
+  ]);
   expect(container.textContent).toContain("Thank you. Your report was sent.");
   expect(container.textContent).toContain("Picture 2 wasn't added to your report.");
 
@@ -113,12 +145,19 @@ it("takes pictures by drop or by a paste on the focused drop area, and opens no 
   // Keyboard only: the area is reached with Tab, says a paste works, and a paste there adds the picture.
   const area = dropArea();
   expect(area.tabIndex).toBe(0);
-  const description = (area.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
+  const description = (area.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
   expect(description).toContain("You can also paste them.");
   area.focus();
   expect(document.activeElement).toBe(area);
   await act(async () => {
-    area.dispatchEvent(Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files: [picture("pasted.png")] } }));
+    area.dispatchEvent(
+      Object.assign(new Event("paste", { bubbles: true, cancelable: true }), {
+        clipboardData: { files: [picture("pasted.png")] },
+      }),
+    );
     await Promise.resolve();
   });
   await settle();
@@ -132,13 +171,20 @@ it("takes pictures by drop or by a paste on the focused drop area, and opens no 
 it("takes no picture while the report is being sent, so none is left out unseen", async () => {
   await write("Saving froze", "It froze.");
   let reported: (id: string) => void = () => undefined;
-  vi.mocked(reportIssue).mockReturnValueOnce(new Promise((resolve) => { reported = resolve; }));
+  vi.mocked(reportIssue).mockReturnValueOnce(
+    new Promise((resolve) => {
+      reported = resolve;
+    }),
+  );
   await click("Send report");
   // A paste can still reach the form through selected text in some browsers.
   await paste([picture("late.png")]);
   // The send took its list at the click: a picture listed now would show and never be sent.
   expect(button("Picture 1")).toBeUndefined();
-  await act(async () => { reported("fictional-issue"); await Promise.resolve(); });
+  await act(async () => {
+    reported("fictional-issue");
+    await Promise.resolve();
+  });
   await settle();
   expect(container.textContent).toContain("Thank you. Your report was sent.");
   expect(addReportImage).not.toHaveBeenCalled();

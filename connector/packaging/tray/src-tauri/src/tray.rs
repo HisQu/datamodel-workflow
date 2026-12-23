@@ -173,7 +173,7 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
         }
         "updates" => crate::updates::check_now(app),
         "update-install" => crate::updates::choose_install(app),
-        "quit" => connector::stop_then(app, |app| app.exit(0)),
+        "quit" => connector::quit(app),
         _ => {}
     }
 }

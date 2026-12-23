@@ -1,7 +1,13 @@
 import type { OutputPartReference } from "../../../api/content/processDefinitions";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { nodeAddress } from "../graph/nodeAddress";
-import { expandableNodeIds, workflowGraph, type GraphNode, type StepGraphNode, type WorkflowGraph } from "../model/workflowGraph";
+import {
+  expandableNodeIds,
+  workflowGraph,
+  type GraphNode,
+  type StepGraphNode,
+  type WorkflowGraph,
+} from "../model/workflowGraph";
 import type { ContextSources } from "./loadContextSources";
 import { stepContext, type StepContext } from "./stepContext";
 
@@ -30,7 +36,15 @@ export function contextEntries(process: LoadedProcess, loaded: ContextSources): 
   return numberedSteps(graph).map((node): ContextEntry => {
     const definition = loaded.definitions.get(node.reference);
     const context = definition === undefined ? null : stepContext(definition, bindingsOf(node, byId), loaded.sources);
-    return { node, graph, nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, address: nodeAddress(node), context };
+    return {
+      node,
+      graph,
+      nodeId: node.id,
+      number: node.number ?? "",
+      name: node.step?.name ?? node.stepKey,
+      address: nodeAddress(node),
+      context,
+    };
   });
 }
 
@@ -51,7 +65,10 @@ function numberedSteps(graph: WorkflowGraph): StepGraphNode[] {
  * The input bindings the step's Workflow gives it, as the graph resolved them (a bound abstract
  * step's included, ADR-0043 D5); none for a step of an artifact's producing Workflow.
  */
-function bindingsOf(node: StepGraphNode, byId: ReadonlyMap<string, GraphNode>): Readonly<Record<string, OutputPartReference>> {
+function bindingsOf(
+  node: StepGraphNode,
+  byId: ReadonlyMap<string, GraphNode>,
+): Readonly<Record<string, OutputPartReference>> {
   const parent = node.parentId === null ? null : byId.get(node.parentId);
   return parent === null || parent === undefined || parent.kind === "sub_workflow" ? node.bindings : {};
 }

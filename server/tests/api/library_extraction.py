@@ -4,7 +4,6 @@ the end-to-end runs of every library Workflow (tests/e2e/library_project.py)."""
 
 from __future__ import annotations
 
-import base64
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -22,14 +21,14 @@ from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from dmw.seeding.saved_runs import ReplayedChangeSet
 from dmw.threads.protocol.draft_messages import RUN_BOXES_FEATURE
 from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
+from tests.api.connector_frames import message, receive_until
 from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
     _ok,
 )
-from tests.api.threads_setup import SERVER_ORIGIN, SUBPROTOCOL, message, receive_until
+from tests.api.threads_setup import connected_connector as test_connector
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at, each, facts_of
-from tests.threads.fictional_threads import capability_report
 from tests.threads.tool_run_support import input_value, run_finished
 
 if TYPE_CHECKING:
@@ -53,41 +52,9 @@ def connected_connector(
     world: ApiWorld, features: Sequence[str] = (TOOL_RUNS_V2_FEATURE, RUN_BOXES_FEATURE)
 ) -> Iterator[WebSocketTestSession]:
     """The fake connector supports both tool turns and agent turns, and speaks `features`; a
-    current connector speaks every feature the server does (`SERVER_FEATURES`)."""
-    with world.client.websocket_connect(
-        "/api/connectors/live", subprotocols=[SUBPROTOCOL]
-    ) as socket:
-        challenge = socket.receive_json()
-        nonce = challenge["payload"]["nonce"]
-        signature = world.private_key.sign(
-            f"dmw-connector-auth/1\n{SERVER_ORIGIN}\n{world.connector_id}\n{nonce}".encode()
-        )
-        socket.send_text(
-            message(
-                "auth.response",
-                {
-                    "connector_id": world.connector_id,
-                    "signature": base64.urlsafe_b64encode(signature).rstrip(b"=").decode(),
-                    "connector_version": "0.0.1-fictional",
-                    "protocol_versions": [1],
-                    "features": list(features),
-                },
-            )
-        )
-        assert socket.receive_json()["type"] == "connection.welcome"
-        socket.send_text(
-            message(
-                "connector.hello",
-                {
-                    "report": capability_report(),
-                    "running_turns": [],
-                    "live_agent_sessions": [],
-                    "pending_result_turn_ids": [],
-                },
-            )
-        )
-        # With `workspaces/1`, the server tells it of the host's workspaces first.
-        receive_until(socket, "connector.hello.ack")
+    current connector speaks every feature the server does (`SERVER_FEATURES`). It is the test
+    connector of `threads_setup`, heartbeat included."""
+    with test_connector(world, features) as socket:
         yield socket
 
 

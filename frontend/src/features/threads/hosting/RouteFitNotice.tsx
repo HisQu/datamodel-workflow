@@ -13,7 +13,11 @@ import { gapsText } from "./routeFitText";
 export default function RouteFitNotice({ fit, failed }: { fit: RouteFit; failed: boolean }) {
   const { t } = useTranslation();
   if (fit.kind !== "lacks" && fit.kind !== "uncertain") {
-    const hint = failed ? "threads.hosting.fit.notChecked" : fit.kind === "fits" ? "threads.hosting.fit.fits" : "threads.hosting.capabilityHint";
+    const hint = failed
+      ? "threads.hosting.fit.notChecked"
+      : fit.kind === "fits"
+        ? "threads.hosting.fit.fits"
+        : "threads.hosting.capabilityHint";
     return <p className={FORM_HELP_TEXT_CLASS}>{t(hint)}</p>;
   }
   const byTurn = new Map<string | null, TurnGap[]>();
@@ -21,15 +25,21 @@ export default function RouteFitNotice({ fit, failed }: { fit: RouteFit; failed:
     byTurn.set(gap.stepKey, [...(byTurn.get(gap.stepKey) ?? []), gap]);
   }
   return (
-    <StatusMessage tone="warning" title={t(fit.kind === "lacks" ? "threads.hosting.fit.lacksTitle" : "threads.hosting.fit.uncertainTitle")}>
+    <StatusMessage
+      tone="warning"
+      title={t(fit.kind === "lacks" ? "threads.hosting.fit.lacksTitle" : "threads.hosting.fit.uncertainTitle")}
+    >
       <ul className="list-disc space-y-0.5 pl-4">
         {[...byTurn].map(([stepKey, gaps]) => (
           <li key={stepKey ?? ""}>
-            {stepKey === null ? t("threads.hosting.fit.replyTurns") : t("threads.hosting.fit.step", { step: stepKey })}: {gapsText(t, gaps)}
+            {stepKey === null ? t("threads.hosting.fit.replyTurns") : t("threads.hosting.fit.step", { step: stepKey })}:{" "}
+            {gapsText(t, gaps)}
           </li>
         ))}
       </ul>
-      {fit.gaps.some((gap) => gap.known === "unknown") ? <p className="mt-1">{t("threads.hosting.fit.unknownExplained")}</p> : null}
+      {fit.gaps.some((gap) => gap.known === "unknown") ? (
+        <p className="mt-1">{t("threads.hosting.fit.unknownExplained")}</p>
+      ) : null}
     </StatusMessage>
   );
 }

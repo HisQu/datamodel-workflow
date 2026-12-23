@@ -13,7 +13,9 @@ import ExportSection from "./ExportSection";
  * project's download is always there, taking the served decision (F6). Fictional data only.
  */
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
 vi.mock("../../../api/knowledgeData/releasesApi", () => ({ listReleases: vi.fn() }));
 vi.mock("../../../features/knowledgeData/releases/ReleaseButton", () => ({ default: () => null }));
 vi.mock("../../../features/knowledgeData/releases/ReleaseDownloads", () => ({ default: () => null }));
@@ -28,7 +30,9 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   host.remove();
   vi.unstubAllGlobals();
 });
@@ -43,7 +47,9 @@ async function show(canRelease: boolean, canDownload = true) {
     root.render(createElement(MemoryRouter, null, section));
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
 }
 
 it("gives someone who may not read the repositories no link, only the reason, and no empty release", async () => {

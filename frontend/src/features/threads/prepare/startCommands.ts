@@ -27,7 +27,7 @@ export interface RunStart {
   readonly contentVersion: string | null;
   readonly corpusVersion: string | null;
   readonly entries: readonly ThreadSubject[];
-  /** Values for the Workflow's inputs, by exposed name or destination (ADR-0032 D7, built provisionally). */
+  /** Values for the Workflow's inputs, by exposed name or destination (ADR-0032 D7). */
   readonly inputValues?: Readonly<Record<string, unknown>>;
   /** The LLMs the start chose (F106, TR-A2-04): sent so the first agent step runs on them. */
   readonly routes?: StartRouteDraft | null;
@@ -132,7 +132,12 @@ export interface EditSavedBefore {
 export async function startEdit(start: EditStart): Promise<StartedEdit | EditSavedBefore> {
   const bindings = { content_version: start.contentVersion, corpus_version: null, subject: null };
   // The first step's key as the server flattens it, so a sub-workflow's step is named in full.
-  const prepared = await prepareStart({ projectId: start.projectId, workflow: start.workflow, bindings, inputValues: {} });
+  const prepared = await prepareStart({
+    projectId: start.projectId,
+    workflow: start.workflow,
+    bindings,
+    inputValues: {},
+  });
   const editStep = prepared.steps[0]?.stepKey ?? null;
   const thread = await startThread({
     projectId: start.projectId,
@@ -145,10 +150,18 @@ export async function startEdit(start: EditStart): Promise<StartedEdit | EditSav
   notifyThreadListChanged();
   const waiting = thread.projection.open_human_step ?? null;
   const firstStep = editStep ?? thread.detail.steps?.[0]?.step_key;
-  if (firstStep === undefined) throw new Error("The \"Edit an item\" Workflow has no step to edit in.");
+  if (firstStep === undefined) throw new Error('The "Edit an item" Workflow has no step to edit in.');
   // Only the edit request itself is answered with the save; a Run waiting on another step, such as its review, saved it before (review of E3 round 3).
-  if (waiting !== null) return waiting.step_key === firstStep ? { threadId: thread.threadId, entry: waiting.request_entry } : { savedBefore: true, threadId: thread.threadId };
-  const request = await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
+  if (waiting !== null)
+    return waiting.step_key === firstStep
+      ? { threadId: thread.threadId, entry: waiting.request_entry }
+      : { savedBefore: true, threadId: thread.threadId };
+  const request = await requestTurn(thread.threadId, {
+    kind: "step",
+    stepKey: firstStep,
+    clientRequestId: `${start.requestKey}-edit`,
+    inputValues: { [EDITED_ITEM_INPUT]: start.item },
+  });
   return { threadId: thread.threadId, entry: request.number };
 }
 
@@ -183,7 +196,10 @@ export async function startKeepMemory(start: KeepMemoryStart): Promise<ThreadOve
       kind: "step",
       stepKey: firstStep,
       clientRequestId: `${start.requestKey}-keep`,
-      inputValues: { [PASSAGES_INPUT]: passagesInputText(start.passages), [ORIGIN_INPUT]: originInputText(start.originThreadId) },
+      inputValues: {
+        [PASSAGES_INPUT]: passagesInputText(start.passages),
+        [ORIGIN_INPUT]: originInputText(start.originThreadId),
+      },
     });
   }
   notifyThreadListChanged();

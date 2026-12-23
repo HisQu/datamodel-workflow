@@ -54,16 +54,40 @@ export interface ReadViewOffers {
   readonly edits: boolean;
 }
 
-export function cardInteraction(node: GraphNode, title: string, editing: CanvasEditing | undefined, offers: ReadViewOffers): CardInteraction {
+export function cardInteraction(
+  node: GraphNode,
+  title: string,
+  editing: CanvasEditing | undefined,
+  offers: ReadViewOffers,
+): CardInteraction {
   if (editing === undefined) {
     const { stepLinkInThread } = offers;
-    const stateLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
+    const stateLink =
+      node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null
+        ? stepLinkInThread(node.progressKey)
+        : null;
     const edit = offers.edits ? editTarget(node, title) : null;
-    return { name: { kind: "open" }, canOpen: true, marks: null, stateLink, edit, connectable: false, draggable: false };
+    return {
+      name: { kind: "open" },
+      canOpen: true,
+      marks: null,
+      stateLink,
+      edit,
+      connectable: false,
+      draggable: false,
+    };
   }
   const key = ownStepKey(node);
   if (key === null) {
-    return { name: { kind: "label" }, canOpen: false, marks: null, stateLink: null, edit: null, connectable: false, draggable: false };
+    return {
+      name: { kind: "label" },
+      canOpen: false,
+      marks: null,
+      stateLink: null,
+      edit: null,
+      connectable: false,
+      draggable: false,
+    };
   }
   const selected = key === editing.selectedKey;
   return {

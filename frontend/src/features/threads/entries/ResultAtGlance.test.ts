@@ -19,7 +19,10 @@ const context = vi.hoisted(() => ({
   changeSetReviewAt: () => null,
   changeSetOutputAt: () => null,
 }));
-vi.mock("../page/threadPageContext", async (importOriginal) => ({ ...(await importOriginal<object>()), useThreadContext: () => context }));
+vi.mock("../page/threadPageContext", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useThreadContext: () => context,
+}));
 
 const statement = { subject: "s", predicate: "p", object: "o" };
 const EXTRACTED = {
@@ -42,7 +45,10 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
 });
 

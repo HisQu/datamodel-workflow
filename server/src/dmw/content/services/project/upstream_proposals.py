@@ -1,6 +1,6 @@
 """Preparing a reviewed change set's draft pull request to the upstream repository of the
-modules it changes (M6, the ontology loop; built provisionally 2026-12-03, awaiting
-Johannes). The pure parts are `upstream_proposals.py` and `upstream_patches.py` in
+modules it changes (M6, the ontology loop).
+The pure parts are `upstream_proposals.py` and `upstream_patches.py` in
 `dmw.content.term_alignment`.
 
 The pins at the change set's base say, for each changed module, its repository, file and the

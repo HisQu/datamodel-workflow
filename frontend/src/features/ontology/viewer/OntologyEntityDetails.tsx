@@ -41,7 +41,11 @@ export default function OntologyEntityDetails({ entity, lookup }: OntologyEntity
   return (
     <div className="space-y-4">
       <EntityHeader name={entityDisplayName(entity)} iri={entity.iri} />
-      {entity.notHeld === true ? <p className="app-text-muted text-sm">{t("ontologyViewer.notHeldDetail")}</p> : null}
+      {entity.undeclared === undefined ? null : (
+        <p className="app-text-muted text-sm">
+          {t(entity.undeclared === "notHeld" ? "ontologyViewer.notHeldDetail" : "ontologyViewer.notInGraphDetail")}
+        </p>
+      )}
       <DetailSection title={t("ontologyViewer.labels")}>
         <LocalizedList values={entity.label} emptyText={t("ontologyViewer.noLabels")} />
       </DetailSection>

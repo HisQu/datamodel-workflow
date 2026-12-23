@@ -10,9 +10,7 @@ export interface FieldControlProps {
 }
 
 /** A label, or a named label with what the field does in a small mark beside it (IM-RULES hints). */
-type FieldLabel =
-  | { label: ReactNode; explanation?: undefined }
-  | { label: string; explanation: ReactNode };
+type FieldLabel = { label: ReactNode; explanation?: undefined } | { label: string; explanation: ReactNode };
 
 type FieldProps = FieldLabel & {
   /** Kept for screen readers only, where the control's placement already says what it is. */
@@ -40,7 +38,19 @@ type FieldProps = FieldLabel & {
  * describe it by `aria-describedby`. For a group of checkboxes or radio buttons use
  * FieldGroup with OptionLabel.
  */
-export default function Field({ label, explanation, labelHidden = false, layout = "stacked", id, hint, errors, actions, hidden, className, children }: FieldProps) {
+export default function Field({
+  label,
+  explanation,
+  labelHidden = false,
+  layout = "stacked",
+  id,
+  hint,
+  errors,
+  actions,
+  hidden,
+  className,
+  children,
+}: FieldProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const hintId = hint === undefined ? undefined : `${controlId}-hint`;
@@ -53,25 +63,43 @@ export default function Field({ label, explanation, labelHidden = false, layout 
   const inline = layout === "inline";
   const labelClass = labelHidden ? "sr-only" : inline ? "shrink-0" : FORM_LABEL_WITH_SPACING_CLASS;
   // The mark sits beside the label, outside it: a button inside a label would be labelled by it.
-  const named = explanation === undefined || labelHidden ? (
-    <label htmlFor={controlId} className={labelClass}>{label}</label>
-  ) : (
-    <span className={classNames("flex shrink-0 items-center gap-1", !inline && "app-label-spaced")}>
-      <label htmlFor={controlId} className={inline ? undefined : "app-label mb-0"}>{label}</label>
-      <HoverHint name={label}>{explanation}</HoverHint>
-    </span>
-  );
+  const named =
+    explanation === undefined || labelHidden ? (
+      <label htmlFor={controlId} className={labelClass}>
+        {label}
+      </label>
+    ) : (
+      <span className={classNames("flex shrink-0 items-center gap-1", !inline && "app-label-spaced")}>
+        <label htmlFor={controlId} className={inline ? undefined : "app-label mb-0"}>
+          {label}
+        </label>
+        <HoverHint name={label}>{explanation}</HoverHint>
+      </span>
+    );
   return (
-    <div className={classNames(inline ? "flex flex-wrap items-center gap-2" : "block text-sm", className)} hidden={hidden}>
-      {actions === undefined ? named : (
+    <div
+      className={classNames(inline ? "flex flex-wrap items-center gap-2" : "block text-sm", className)}
+      hidden={hidden}
+    >
+      {actions === undefined ? (
+        named
+      ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {named}
           <div className="flex flex-wrap gap-2">{actions}</div>
         </div>
       )}
       {children(control)}
-      {hintId === undefined ? null : <p id={hintId} className={classNames(FORM_HELP_TEXT_CLASS, inline && "basis-full")}>{hint}</p>}
-      {errorsId === undefined ? null : <div id={errorsId} className={inline ? "basis-full" : undefined}>{errors}</div>}
+      {hintId === undefined ? null : (
+        <p id={hintId} className={classNames(FORM_HELP_TEXT_CLASS, inline && "basis-full")}>
+          {hint}
+        </p>
+      )}
+      {errorsId === undefined ? null : (
+        <div id={errorsId} className={inline ? "basis-full" : undefined}>
+          {errors}
+        </div>
+      )}
     </div>
   );
 }

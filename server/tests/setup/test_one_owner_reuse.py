@@ -107,9 +107,9 @@ def _found(check: ModuleType, root: Path, rule: str) -> dict[tuple[str, str], li
             "def select_slice(index, request):\n    return select_ontology_slice(index, request)\n",
             1,
         ),
-        (  # CO-3's local re-implementation.
+        (  # CO-3's local re-implementation, as the example seed held it until EDGES-3.
             RANK,
-            "server/seed/processes/upcoming/tools/vector_query.py",
+            "server/seed/processes/items/tools/vector_query.py",
             "import faiss\n",
             "import json\n",
             1,

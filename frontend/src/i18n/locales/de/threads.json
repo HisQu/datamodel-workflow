@@ -186,6 +186,13 @@
       "send_back_you": "Sie haben den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
+    "recordAgain": {
+      "action": "Erneut als Wissensdaten erfassen",
+      "listFailed": "Welche Ergebnisse erneut erfasst werden können, ließ sich nicht lesen.",
+      "openResult": "Ergebnis öffnen",
+      "recorded": "Als Wissensdaten erfasst.",
+      "recording": "Wird erfasst…"
+    },
     "settingsChanged": "{{user}} hat die Einstellungen geändert: läuft mit {{route}}.",
     "settingsChanged_you": "Sie haben die Einstellungen geändert: läuft mit {{route}}.",
     "started": "„{{title}}“ gestartet.",
@@ -482,6 +489,7 @@
       "settleEndsTitle": "Beendet ihn, ohne etwas zu entscheiden, und nimmt ihn aus Ihrer Liste; öffnen Sie ihn wieder, um zu antworten.",
       "settleFailed": "Nicht archiviert: {{title}}",
       "settleNoLongerWaiting": "Nicht archiviert, er wartet nicht mehr auf Eingabe: {{title}}",
+      "settleNotEnded": "Archiviert, aber nicht beendet; er wartet weiter: {{title}}",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
       "settleWaitingTitle": "Aus Ihrer Liste; er wartet weiter auf eine Antwort.",
       "settled": "Archiviert ({{count}})",
@@ -687,9 +695,8 @@
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",
-      "limit_one": "Eine Arbeit umfasst höchstens {{count}} Dokument.",
-      "limit_other": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
-      "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
+      "limit_one": "Ein Durchlauf liest höchstens {{count}} Dokument oder Teil. Der Teil, den eine Karte nach „mit“ nennt, zählt mit.",
+      "limit_other": "Ein Durchlauf liest höchstens {{count}} Dokumente und Teile. Der Teil, den eine Karte nach „mit“ nennt, zählt mit.",
       "part": "Teil",
       "remove": "{{document}} entfernen",
       "subject": "Gegenstand",

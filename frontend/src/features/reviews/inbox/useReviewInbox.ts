@@ -54,6 +54,22 @@ function read(projectId: string): void {
   );
 }
 
+/** How long a burst of changes waits to be read once: Settle all announces one placement change per Run. */
+const REREAD_AFTER_MILLISECONDS = 400;
+const rereads = new Map<string, number>();
+
+/** Read it again past a read already on its way, after what it serves changed (a settle): once per burst of changes. */
+export function rereadReviewInbox(projectId: string): void {
+  window.clearTimeout(rereads.get(projectId));
+  rereads.set(
+    projectId,
+    window.setTimeout(() => {
+      rereads.delete(projectId);
+      read(projectId);
+    }, REREAD_AFTER_MILLISECONDS),
+  );
+}
+
 /** Read it again as a view shows it, unless a read is already on its way (the first one, say). */
 export function revalidateReviewInbox(projectId: string): void {
   if (inboxes.get(projectId)?.reading === null) read(projectId);
@@ -68,8 +84,12 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
   const shown = entry;
   shown.listeners.add(listener);
   if (shown.listeners.size === 1) {
-    const again = () => { read(projectId); };
-    const timer = setInterval(() => { if (!document.hidden) again(); }, READ_EVERY_MILLISECONDS);
+    const again = () => {
+      read(projectId);
+    };
+    const timer = setInterval(() => {
+      if (!document.hidden) again();
+    }, READ_EVERY_MILLISECONDS);
     window.addEventListener("focus", again);
     const unsubscribe = onChangeSetsChanged(again);
     shown.stop = () => {
@@ -91,7 +111,13 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
 
 /** The project's inbox as it was last read; `null` without a project. */
 export function useReviewInbox(projectId: string | null): LoadState<Inbox> | null {
-  const subscribe = useCallback((listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)), [projectId]);
-  const snapshot = useCallback(() => (projectId === null ? null : (inboxes.get(projectId)?.state ?? LOADING)), [projectId]);
+  const subscribe = useCallback(
+    (listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)),
+    [projectId],
+  );
+  const snapshot = useCallback(
+    () => (projectId === null ? null : (inboxes.get(projectId)?.state ?? LOADING)),
+    [projectId],
+  );
   return useSyncExternalStore(subscribe, snapshot);
 }

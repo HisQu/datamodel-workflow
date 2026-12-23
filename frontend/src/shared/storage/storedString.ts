@@ -60,13 +60,18 @@ export function setStoredString(storageKey: string, value: string | null): void 
  * the view re-renders when `setStoredString` changes it here, or another window changes it.
  */
 export function useStoredString(storageKey: string): string | null {
-  const subscribe = useCallback((reader: () => void) => {
-    followOtherWindows();
-    const own = readers.get(storageKey) ?? new Set<() => void>();
-    readers.set(storageKey, own);
-    own.add(reader);
-    return () => { own.delete(reader); };
-  }, [storageKey]);
+  const subscribe = useCallback(
+    (reader: () => void) => {
+      followOtherWindows();
+      const own = readers.get(storageKey) ?? new Set<() => void>();
+      readers.set(storageKey, own);
+      own.add(reader);
+      return () => {
+        own.delete(reader);
+      };
+    },
+    [storageKey],
+  );
   const read = () => (latest.has(storageKey) ? (latest.get(storageKey) ?? null) : readStoredString(storageKey));
   return useSyncExternalStore(subscribe, read, () => null);
 }

@@ -58,11 +58,33 @@ const NO_VALUES: GivenValues = {};
  * takes, and what it still lacks (TR-B1-04); its prompt and how each input is wired, from
  * module B's plan, fold under one detail. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, runToUnavailable, onRun = null, busy, runBusy = busy, open, onToggle, stateOf }: StepRowProps) {
+export default function StepRow({
+  stepKey,
+  number,
+  step,
+  state,
+  plan,
+  plans,
+  bindings,
+  stepName,
+  onRunTo,
+  runToTitle,
+  runToUnavailable,
+  onRun = null,
+  busy,
+  runBusy = busy,
+  open,
+  onToggle,
+  stateOf,
+}: StepRowProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   // A skipped step runs with what is typed in its row, as the current step does (PC-3, PC-4).
-  const draft = useRunDraft(threadId, onRun === null ? null : { stepKey, position: 0, state: "ready", shown: "ready" }, overview.lastEntryNumber);
+  const draft = useRunDraft(
+    threadId,
+    onRun === null ? null : { stepKey, position: 0, state: "ready", shown: "ready" },
+    overview.lastEntryNumber,
+  );
   const shownPlan = draft.plan ?? plan;
   const definitionKind = step?.step?.kind ?? null;
   const kind = definitionKind === null ? null : stepKindOfDefinition(definitionKind);
@@ -71,12 +93,26 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
   // A skipped step's inputs are edited for its rerun, so they stay out of the fold (PC-3, PC-4).
   const editsInputs = onRun !== null;
   return (
-    <li data-step-key={stepKey} className={classNames("pl-3", kind === null ? "" : `app-step-strip app-step-kind-${kind}`, optional ? "app-step-optional" : "")}>
-      <details open={open} onToggle={(event) => { onToggle(event.currentTarget.open); }}>
+    <li
+      data-step-key={stepKey}
+      className={classNames(
+        "pl-3",
+        kind === null ? "" : `app-step-strip app-step-kind-${kind}`,
+        optional ? "app-step-optional" : "",
+      )}
+    >
+      <details
+        open={open}
+        onToggle={(event) => {
+          onToggle(event.currentTarget.open);
+        }}
+      >
         <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm">
           <StepNumber number={number} />
           <span className="app-text">{stepName(stepKey)}</span>
-          {definitionKind === null ? null : <StepKindMark kind={definitionKind} needsPerson={plan?.needsPerson === true} />}
+          {definitionKind === null ? null : (
+            <StepKindMark kind={definitionKind} needsPerson={plan?.needsPerson === true} />
+          )}
           {optional ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
           {state === undefined || state === "upcoming" ? null : <StepStateChip state={state} />}
           {onRun === null ? null : (
@@ -121,11 +157,36 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
               <>
                 <RunsWithCard plan={shownPlan} />
                 {shownPlan.inputs.length === 0 ? null : (
-                  <p className={FORM_HELP_TEXT_CLASS}>{t("threads.steps.takes", { inputs: namesText(shownPlan.inputs.map((input) => input.label), t) })}</p>
+                  <p className={FORM_HELP_TEXT_CLASS}>
+                    {t("threads.steps.takes", {
+                      inputs: namesText(
+                        shownPlan.inputs.map((input) => input.label),
+                        t,
+                      ),
+                    })}
+                  </p>
                 )}
-                <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} stateOf={stateOf} />
-                <OpenedInputs plan={shownPlan} edits={editsInputs ? { values: draft.values, onChange: draft.change } : null} stepName={stepName} />
-                {draft.readFailed === null ? null : <ErrorNotice error={draft.readFailed} compact={true} title={t("threads.current.planReadFailed")} onRetry={draft.retryRead} />}
+                <StepReadiness
+                  plan={shownPlan}
+                  plans={plans}
+                  stepName={stepName}
+                  values={null}
+                  onChange={NO_CHANGE}
+                  stateOf={stateOf}
+                />
+                <OpenedInputs
+                  plan={shownPlan}
+                  edits={editsInputs ? { values: draft.values, onChange: draft.change } : null}
+                  stepName={stepName}
+                />
+                {draft.readFailed === null ? null : (
+                  <ErrorNotice
+                    error={draft.readFailed}
+                    compact={true}
+                    title={t("threads.current.planReadFailed")}
+                    onRetry={draft.retryRead}
+                  />
+                )}
               </>
             )}
           </div>
@@ -140,18 +201,48 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
  * under one fold. An agent step's prompt and each part it fills show as its run would fill them now, with the values
  * typed here, the ones Run sends (F148).
  */
-function OpenedInputs({ plan, edits, stepName }: { plan: ThreadStepPlan; edits: { values: GivenValues; onChange: (values: GivenValues) => void } | null; stepName: (stepKey: string) => string }) {
+function OpenedInputs({
+  plan,
+  edits,
+  stepName,
+}: {
+  plan: ThreadStepPlan;
+  edits: { values: GivenValues; onChange: (values: GivenValues) => void } | null;
+  stepName: (stepKey: string) => string;
+}) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const parts = usePromptParts(threadId, plan.stepKind === "agent" ? plan.stepKey : null, edits?.values ?? NO_VALUES, overview.lastEntryNumber);
+  const parts = usePromptParts(
+    threadId,
+    plan.stepKind === "agent" ? plan.stepKey : null,
+    edits?.values ?? NO_VALUES,
+    overview.lastEntryNumber,
+  );
   return (
     <>
-      {edits === null ? null : <PlannedInputsList inputs={plan.inputs} parts={parts} stepName={stepName} values={edits.values} onChange={edits.onChange} pickItemsIn={overview.projectId} pickAnnotationSetsFor={overview} />}
+      {edits === null ? null : (
+        <PlannedInputsList
+          inputs={plan.inputs}
+          parts={parts}
+          stepName={stepName}
+          values={edits.values}
+          onChange={edits.onChange}
+          pickItemsIn={overview.projectId}
+          pickAnnotationSetsFor={overview}
+        />
+      )}
       {plan.prompt === null && (edits !== null || plan.inputs.length === 0) ? null : (
         <details>
           <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
           <div className="mt-2">
-            <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={edits === null ? plan.inputs : []} stepName={stepName} values={null} onChange={NO_CHANGE} />
+            <PlannedInputsList
+              prompt={plan.prompt}
+              parts={parts}
+              inputs={edits === null ? plan.inputs : []}
+              stepName={stepName}
+              values={null}
+              onChange={NO_CHANGE}
+            />
           </div>
         </details>
       )}

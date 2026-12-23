@@ -368,8 +368,9 @@ pinned closure has it, for an agent that reuses or extends types (types-tooling 
   one.
 - **Bounded.** At most `limit` filled inputs and giving outputs, with their totals. Each
   port keeps its whole list of alternatives, each with its cardinality and facets.
-- **Presentation.** The lineage is also the order the web app tries for a view, the
-  base's last (ADR-0032 D8); which classes have a view is the web app's.
+- **Presentation.** The lineage is also the order module B tries for a view, the base's
+  last (ADR-0032 D8, Amendment 3); which classes have a view is module B's
+  (`datatypes/presentations.py`), and the web app renders the view it is named.
 - **Limit.** The core is the server's build. A Thread does not record the core vocabulary
   version it started with, so after a server upgrade a running Thread reads the new core.
 

@@ -44,7 +44,7 @@ Five reports go in beforehand, Bayer 2025 live. Each is one Thread on **Ingest a
 4. *Convert the report* runs on the connector, in Python, with the converter pinned by
    version: about a minute for 430 pages. On a PC where this converter version has not
    run yet, the step first stops and asks you to approve it on the connector's approval
-   page; approve, then **Return to failed step** ([README, step 5](../../../README.md#5-run-a-first-thread)). The first run installs its environment
+   page; approve, then **Return to failed step** ([README, step 5](../../../README.md#5-start-a-first-run)). The first run installs its environment
    (a few seconds more). The tool run shows the runtime, its environment digest, and the
    PDF's SHA-256.
 5. *Check the findings*. Read them aloud: the chapters left out because they are about
@@ -152,7 +152,7 @@ in "Find intangible disclosures" drag "Select candidate passages" into the input
 disclosures" and bind its `annotations` to "Gather links". The review of the change set
 shows the graph diff.
 
-If a live step fails, load the prepared layer instead: `just seed-mvp2-prepared <your
+If a live step fails, load the prepared layer instead: `just seed-annual-reports-prepared <your
 email>`. It brings the model, the glossary, the checklist and the linked Workflows. Load
 it **before** merging a model built live: on top of one, its change set conflicts with the
 live model, and the command stops and leaves the change set in **Reviews** for a curator

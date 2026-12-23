@@ -33,12 +33,18 @@ export function segmentDisplayName(segmentPath: string, labelOf: SegmentTypeLabe
  * The name `labels` gives in `language`: the language itself, then its base (`de` for `de-AT`), then English;
  * `undefined` if none of these is given, so the kind's own name shows.
  */
-export function segmentLabelIn(labels: Readonly<Record<string, string>> | undefined, language: string): string | undefined {
+export function segmentLabelIn(
+  labels: Readonly<Record<string, string>> | undefined,
+  language: string,
+): string | undefined {
   return inLanguage(labels, language) ?? labels?.["en"];
 }
 
 /** Names segment paths in `language` with the first of `corpora` that names each kind, else the kind's own name. */
 export function segmentNamer(corpora: readonly SegmentLabels[], language: string): (segmentPath: string) => string {
-  const labelOf = (segmentType: string) => corpora.map((corpus) => segmentLabelIn(corpus.segmentLabels[segmentType], language)).find((label) => label !== undefined);
+  const labelOf = (segmentType: string) =>
+    corpora
+      .map((corpus) => segmentLabelIn(corpus.segmentLabels[segmentType], language))
+      .find((label) => label !== undefined);
   return (segmentPath: string) => segmentDisplayName(segmentPath, labelOf);
 }

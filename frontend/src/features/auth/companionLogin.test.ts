@@ -3,7 +3,6 @@ import { rememberSession } from "../../api/http/sessionCredentials";
 import { companionLoginPathOf, resolverLoginPathOf, signedInContinuationOf } from "./companionLogin";
 
 describe("companionLoginPathOf", () => {
-
   it("ignores anything that is not our bridge path", () => {
     for (const other of [
       "https://evil.example/api/accounts/companion/login?login_challenge=x",
@@ -23,7 +22,9 @@ describe("companionLoginPathOf", () => {
 });
 
 it("preserves an issued-IRI return path and refuses external sign-in destinations", () => {
-  expect(resolverLoginPathOf("?resolver_login=%2Fid%2Fitems%2Ffictional%2Fversions%2Fabc")).toBe("/id/items/fictional/versions/abc");
+  expect(resolverLoginPathOf("?resolver_login=%2Fid%2Fitems%2Ffictional%2Fversions%2Fabc")).toBe(
+    "/id/items/fictional/versions/abc",
+  );
   for (const path of ["https://evil.invalid/id/a", "//evil.invalid/id/a", "/other", "/id/\\evil"])
     expect(resolverLoginPathOf(`?resolver_login=${encodeURIComponent(path)}`)).toBeNull();
 });
@@ -38,8 +39,12 @@ describe("signedInContinuationOf", () => {
   it("names the tab's session in the continuation", () => {
     rememberSession({ csrfToken: "fictional-csrf", sessionTag: "fictional-tag" });
     const bridge = "/api/accounts/companion/login?login_challenge=abc-123";
-    expect(signedInContinuationOf(`?companion_login=${encodeURIComponent(bridge)}`)).toBe(`${bridge}&dmw_session=fictional-tag`);
-    expect(signedInContinuationOf("?resolver_login=%2Fid%2Fitems%2Ffictional")).toBe("/id/items/fictional?dmw_session=fictional-tag");
+    expect(signedInContinuationOf(`?companion_login=${encodeURIComponent(bridge)}`)).toBe(
+      `${bridge}&dmw_session=fictional-tag`,
+    );
+    expect(signedInContinuationOf("?resolver_login=%2Fid%2Fitems%2Ffictional")).toBe(
+      "/id/items/fictional?dmw_session=fictional-tag",
+    );
     expect(signedInContinuationOf("")).toBeNull();
   });
 });

@@ -55,9 +55,8 @@ docker compose -f compose.exchange.yml down --volumes
 docker rm -f -v dmw-exchange-test-mongo
 ```
 
-`nrese-build` defaults to the pinned upstream commit. Its optional `source` argument
-can use a local checkout for development; then record that checkout's actual commit
-and dirty state instead of claiming the pinned build. Initial source compilation
+`nrese-build` builds the pinned upstream commit and nothing else, naming it as the build's
+revision (20 Dec: a build of another source must never pass as the pin). Initial source compilation
 can take several minutes. Images and build caches are retained for reuse.
 
 The tests capture only their explicit environment flags before pytest clears DMW

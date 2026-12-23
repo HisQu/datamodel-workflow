@@ -2,7 +2,14 @@ import type { TFunction } from "i18next";
 import type { CheckResult } from "../../../api/content/reviewDecoders";
 
 /** The kinds the check engine runs itself (server kernel/checks.py `CheckKind`): their summary follows from the result's data. */
-const ENGINE_KINDS: ReadonlySet<string> = new Set(["consistency", "unsatisfiable_classes", "shapes", "test_data", "competency_question", "run"]);
+const ENGINE_KINDS: ReadonlySet<string> = new Set([
+  "consistency",
+  "unsatisfiable_classes",
+  "shapes",
+  "test_data",
+  "competency_question",
+  "run",
+]);
 
 /** The reasoning checks, whose pass is only as wide as the rules they ran (AUD-12). */
 const REASONING_KINDS: ReadonlySet<string> = new Set(["consistency", "unsatisfiable_classes"]);
@@ -24,9 +31,13 @@ export function checkSummaryText(result: CheckResult, t: TFunction): string {
     // report that does not send one) the line names both.
     return result.status === "not_checked"
       ? t("reviews.checks.summary.competency_question.not_checkedCounted")
-      : t(`reviews.checks.summary.competency_question.${result.status}Counted`, { count: result.solutionCount, defaultValue: result.summary });
+      : t(`reviews.checks.summary.competency_question.${result.status}Counted`, {
+          count: result.solutionCount,
+          defaultValue: result.summary,
+        });
   }
   // A reasoning check stored before it named its rules shows no rule set: its pass names OWL 2 RL, as its sentence did.
-  const unscoped = REASONING_KINDS.has(result.kind) && result.status === "pass" && result.ruleSet === null ? "WithoutRuleSet" : "";
+  const unscoped =
+    REASONING_KINDS.has(result.kind) && result.status === "pass" && result.ruleSet === null ? "WithoutRuleSet" : "";
   return t(`reviews.checks.summary.${result.kind}.${result.status}${unscoped}`, { defaultValue: result.summary });
 }

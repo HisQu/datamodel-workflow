@@ -26,7 +26,10 @@ export default function RemoveRunDialog({ projectId, threadId, title, onClose }:
   const { t } = useTranslation();
   const navigate = useNavigate();
   const live = useThreadLiveClient();
-  const load = useCallback((signal: AbortSignal) => previewRunRemoval(projectId, threadId, signal), [projectId, threadId]);
+  const load = useCallback(
+    (signal: AbortSignal) => previewRunRemoval(projectId, threadId, signal),
+    [projectId, threadId],
+  );
   const { state, reload } = useLoad(load);
   const keptId = useId();
   const preview = state.status === "loaded" ? state.value : null;
@@ -35,7 +38,13 @@ export default function RemoveRunDialog({ projectId, threadId, title, onClose }:
   // The route's own answer: something keeps the Run, or the project no longer holds it.
   const blocked = preview !== null && !preview.removable;
   const unavailable =
-    state.status === "loading" ? t("common.loading") : state.status === "failed" ? t("threads.remove.unlisted") : blocked ? t("threads.remove.keptReason") : undefined;
+    state.status === "loading"
+      ? t("common.loading")
+      : state.status === "failed"
+        ? t("threads.remove.unlisted")
+        : blocked
+          ? t("threads.remove.keptReason")
+          : undefined;
   return (
     <ConfirmAction
       title={t("threads.remove.title", { title })}
@@ -57,13 +66,19 @@ export default function RemoveRunDialog({ projectId, threadId, title, onClose }:
       ) : (
         <>
           <ul>
-            {lines.goes.map((line) => <li key={line.kind}>{t(`threads.remove.goes.${line.kind}`, { count: line.count })}</li>)}
+            {lines.goes.map((line) => (
+              <li key={line.kind}>{t(`threads.remove.goes.${line.kind}`, { count: line.count })}</li>
+            ))}
           </ul>
           {kept ? (
             <section aria-labelledby={keptId} className="space-y-1">
-              <p id={keptId} className="app-label text-xs">{t("threads.remove.keptBy")}</p>
+              <p id={keptId} className="app-label text-xs">
+                {t("threads.remove.keptBy")}
+              </p>
               <ul>
-                {lines.keeps.map((line) => <li key={line.kind}>{t(`threads.remove.kept.${line.kind}`, { count: line.count })}</li>)}
+                {lines.keeps.map((line) => (
+                  <li key={line.kind}>{t(`threads.remove.kept.${line.kind}`, { count: line.count })}</li>
+                ))}
               </ul>
             </section>
           ) : null}

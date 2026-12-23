@@ -18,4 +18,3 @@ export const FORM_CARD_TIGHT_CLASS = "app-card space-y-3 p-4";
 export const FORM_SECTION_HEADING_CLASS = "app-title text-base font-semibold";
 
 export const FORM_DIVIDED_LIST_CLASS = "app-divide-y";
-

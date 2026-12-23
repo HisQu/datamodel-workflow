@@ -39,8 +39,8 @@ def reply_context_requirement(
     """A prepared `reply` requires an estimated minimum for the prepared input, at
     `characters_per_token`: only the newly prepared text, not what a continued session
     holds, tool schemas or results, or room for the answer. With no fact about the model's
-    window it is unknown, and the turn runs with a warning (D17). Built provisionally,
-    awaiting acceptance: steps state their own minimum."""
+    window it is unknown, and the turn runs with a warning (D17);
+    steps state their own minimum."""
     text = "".join(block.text for block in blocks)
     return AtLeastRequirement(
         capability="context_tokens", at_least=estimated_tokens(text, characters_per_token)

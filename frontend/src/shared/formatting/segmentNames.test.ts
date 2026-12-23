@@ -11,7 +11,10 @@ it.each([
 });
 
 // Johannes, 26 Nov 13:28: "head in german kopf and subentry being regest": the corpus's own names, never code's.
-const RG_LIKE: Readonly<Record<string, Readonly<Record<string, string>>>> = { head: { de: "Kopf", en: "Head" }, subentry: { de: "Regest", en: "Regest" } };
+const RG_LIKE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  head: { de: "Kopf", en: "Head" },
+  subentry: { de: "Regest", en: "Regest" },
+};
 
 it.each([
   ["head", "de", "Kopf"],
@@ -26,7 +29,10 @@ it.each([
 
 // Spec: useSegmentNamer: the first of the corpora that names the kind gives its name.
 it("names a kind by the first corpus that names it", () => {
-  const name = segmentNamer([{ segmentLabels: {} }, { segmentLabels: RG_LIKE }, { segmentLabels: { head: { de: "Anfang" } } }], "de");
+  const name = segmentNamer(
+    [{ segmentLabels: {} }, { segmentLabels: RG_LIKE }, { segmentLabels: { head: { de: "Anfang" } } }],
+    "de",
+  );
   expect(name("head")).toBe("Kopf");
   expect(name("petition.1")).toBe("Petition 1");
 });

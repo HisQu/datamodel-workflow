@@ -4,6 +4,7 @@ package worktree alike; RG_DATA_DIRECTORY names another clone."""
 
 from __future__ import annotations
 
+import importlib
 import json
 import shutil
 import subprocess
@@ -29,7 +30,9 @@ PATH_PARTS: Final = frozenset(
 def evaluated_rg_data(tree: Path) -> Path:
     """`just --evaluate rg_data` with the repository's justfile in `tree`."""
     assert JUST is not None
-    shutil.copyfile(REPOSITORY / "justfile", tree / "justfile")
+    for name in ("justfile", *importlib.import_module("gate_runner.common").JUSTFILE_READS):
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPOSITORY / name, tree / name)
     evaluate = [JUST, "--justfile", str(tree / "justfile"), "--evaluate", "rg_data"]
     answer = subprocess.run(evaluate, cwd=tree, capture_output=True, text=True, check=True)  # noqa: S603
     return Path(answer.stdout.strip())

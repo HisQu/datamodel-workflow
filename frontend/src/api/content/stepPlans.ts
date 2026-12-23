@@ -1,16 +1,33 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
-import { readTypeLineage, type TypeLineage } from "./typeLineage";
+import {
+  PICK_VIEWS,
+  readResolvedView,
+  readTypePresentation,
+  type PickView,
+  type ResolvedView,
+  type TypePresentation,
+} from "./typePresentations";
 import { readThreadBinding, readTypeRef, type DataTypeRef, type ThreadBinding } from "./workflowsApi";
 
 export type { ThreadBinding };
-import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  JsonContractError,
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readProjectedValue, type ProjectedValue } from "../threads/liveMessages";
 
 /**
  * Module B's answer to "where does each step input's value come from" (ADR-0032 D4, D7;
- * Johannes, 27 Oct, point 8; built provisionally, awaiting acceptance): a step's plan, which
+ * Johannes, 27 Oct, point 8): a step's plan, which
  * `prepare` gives before a start and a Thread's step plans give while it runs. The web app
  * renders these and decides none of them.
  */
@@ -74,8 +91,11 @@ export interface PlannedInput {
   readonly takesItem: boolean;
   /** It takes annotations: a picked annotation set's version fills it, and the server reads its annotations if the set fits (#230). */
   readonly takesAnnotationSet: boolean;
-  /** Each accepted type's lineage, in the order of `accepts` (ADR-0032 D8): what a view is picked by. */
-  readonly lineages: readonly TypeLineage[];
+  /**
+   * How each accepted type's value is entered, chosen and shown, in the order of `accepts`, as module B
+   * decides (ADR-0032 D8).
+   */
+  readonly presentations: readonly TypePresentation[];
   /** With `takesItem`: the kinds whose versions may fill it; a project subtype is checked on the version when the step runs. */
   readonly itemKinds: readonly ItemKind[];
   /** With what has run and this run's values, a person gives it: required, a value fills it, and nothing else does. */
@@ -112,15 +132,18 @@ export interface ExposedInput extends PlannedInput {
 }
 
 /** A capability an agent step needs of its LLM (CAP-5): equal to a value, or at least a number. */
-export type CapabilityRequirement = { readonly capability: string; readonly equals: boolean | number | string } | { readonly capability: string; readonly atLeast: number };
+export type CapabilityRequirement =
+  | { readonly capability: string; readonly equals: boolean | number | string }
+  | { readonly capability: string; readonly atLeast: number };
 
 /**
- * What an agent step needs of the LLM it runs with (F106): a route of `routeType` that meets
- * `requirements`. Who carries it out, not an input; the Thread chooses the route.
+ * What an agent step needs of the LLM it runs with (F106): a route that meets `requirements`. Who
+ * carries it out, not an input; the Thread chooses the route.
  */
 export interface LlmRequirements {
-  readonly routeType: string;
   readonly requirements: readonly CapabilityRequirement[];
+  /** How the route is chosen, as module B decides (ADR-0032 D8); `null` where no picker shows it. */
+  readonly routePick: ResolvedView<PickView> | null;
 }
 
 export interface StepPlan {
@@ -164,10 +187,18 @@ export interface PreparedWorkflow {
  * placement's axes from (WD-1+3). Any version the project can read, an earlier one too, unlike `prepare`, which
  * starts only Workflows the project lists. Writes nothing.
  */
-export function readWorkflowPlans(projectId: string, workflow: string, commit: string | null, signal?: AbortSignal): Promise<ReadonlyMap<string, StepPlan>> {
+export function readWorkflowPlans(
+  projectId: string,
+  workflow: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<ReadonlyMap<string, StepPlan>> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows/${encodeURIComponent(workflow)}/step-plans`, { version: commit }),
+    path: withQuery(
+      `/projects/${encodeURIComponent(projectId)}/content/workflows/${encodeURIComponent(workflow)}/step-plans`,
+      { version: commit },
+    ),
     signal,
     decodeResponse: (body) => {
       const steps = readArray(readObject(body, "Workflow step plans")["steps"], "step plans", readStepPlan);
@@ -203,10 +234,15 @@ export function readStepPlan(value: unknown): StepPlan {
     ready: readBoolean(object, "ready"),
     waitsFor: readArray(object["waits_for"], "waits_for", (item) => readText(item, "waits_for")),
     reasons: readArray(object["reasons"], "reasons", readReason),
-    inputs: readArray(object["inputs"], "planned inputs", (item) => readPlannedInput(readObject(item, "planned input"))),
+    inputs: readArray(object["inputs"], "planned inputs", (item) =>
+      readPlannedInput(readObject(item, "planned input")),
+    ),
     asked: readArray(object["asked"], "asked inputs", readAskedInput),
     prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
-    llmRequirements: object["llm_requirements"] === undefined || object["llm_requirements"] === null ? null : readLlmRequirements(readObject(object["llm_requirements"], "llm_requirements")),
+    llmRequirements:
+      object["llm_requirements"] === undefined || object["llm_requirements"] === null
+        ? null
+        : readLlmRequirements(readObject(object["llm_requirements"], "llm_requirements")),
     needsPerson: readBoolean(object, "needs_person"),
     usesLlm: object["uses_llm"] === null ? null : readBoolean(object, "uses_llm"),
   };
@@ -214,15 +250,16 @@ export function readStepPlan(value: unknown): StepPlan {
 
 function readLlmRequirements(object: JsonObject): LlmRequirements {
   return {
-    routeType: readString(object, "route_type"),
     requirements: readArray(object["requirements"], "requirements", (item): CapabilityRequirement => {
       const requirement = readObject(item, "requirement");
       const capability = readString(requirement, "capability");
       if (requirement["at_least"] !== undefined) return { capability, atLeast: readInteger(requirement, "at_least") };
       const equals = requirement["equals"];
-      if (typeof equals !== "boolean" && typeof equals !== "number" && typeof equals !== "string") throw new JsonContractError("Expected a requirement to have equals or at_least.");
+      if (typeof equals !== "boolean" && typeof equals !== "number" && typeof equals !== "string")
+        throw new JsonContractError("Expected a requirement to have equals or at_least.");
       return { capability, equals };
     }),
+    routePick: readResolvedView(object, "route_pick", PICK_VIEWS),
   };
 }
 
@@ -237,10 +274,16 @@ function readReason(value: unknown): DisabledReason {
 
 /** A prepared Workflow input has no `wired_from`, `takes_value`, `asks_person` or `asks_entry`: it is filled at the start. */
 function readPlannedInput(object: JsonObject): PlannedInput {
-  const wire = object["wired_from"] === undefined || object["wired_from"] === null ? null : readObject(object["wired_from"], "wired_from");
+  const wire =
+    object["wired_from"] === undefined || object["wired_from"] === null
+      ? null
+      : readObject(object["wired_from"], "wired_from");
   const source = readOneOf(object, "value_source", VALUE_SOURCES);
   // Module B carries an earlier step's output as module C summed it up (WD-4).
-  const made = MADE_SOURCES.has(source) && object["value"] !== undefined && object["value"] !== null ? readProjectedValue(object["value"]) : null;
+  const made =
+    MADE_SOURCES.has(source) && object["value"] !== undefined && object["value"] !== null
+      ? readProjectedValue(object["value"])
+      : null;
   return {
     name: readString(object, "name"),
     label: readString(object, "label"),
@@ -254,12 +297,19 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     wiredFrom: wire === null ? null : { stepKey: readString(wire, "step_key"), part: readString(wire, "part") },
     takesValue: object["takes_value"] === undefined ? true : readBoolean(object, "takes_value"),
     takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
-    takesAnnotationSet: object["takes_annotation_set"] === undefined ? false : readBoolean(object, "takes_annotation_set"),
-    lineages: object["lineages"] === undefined ? [] : readArray(object["lineages"], "type lineages", readTypeLineage),
-    itemKinds: object["item_kinds"] === undefined ? [] : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
+    takesAnnotationSet:
+      object["takes_annotation_set"] === undefined ? false : readBoolean(object, "takes_annotation_set"),
+    presentations: readArray(object["presentations"], "type presentations", readTypePresentation),
+    itemKinds:
+      object["item_kinds"] === undefined
+        ? []
+        : readArray(object["item_kinds"], "item kinds", (kind) => readOneOf({ kind }, "kind", ITEM_KINDS)),
     asksPerson: object["asks_person"] === undefined ? false : readBoolean(object, "asks_person"),
     asksEntry: object["asks_entry"] === undefined ? false : readBoolean(object, "asks_entry"),
-    domain: object["constraints"] === undefined ? OPEN_DOMAIN : readValueDomain(readObject(object["constraints"], "constraints")),
+    domain:
+      object["constraints"] === undefined
+        ? OPEN_DOMAIN
+        : readValueDomain(readObject(object["constraints"], "constraints")),
   };
 }
 
@@ -279,7 +329,11 @@ function readValueDomain(object: JsonObject): ValueDomain {
 
 function readAskedInput(value: unknown): AskedInput {
   const object = readObject(value, "asked input");
-  return { ...readPlannedInput(object), stepKey: readString(object, "step_key"), destination: readString(object, "destination") };
+  return {
+    ...readPlannedInput(object),
+    stepKey: readString(object, "step_key"),
+    destination: readString(object, "destination"),
+  };
 }
 
 function readText(value: unknown, context: string): string {

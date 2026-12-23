@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Literal, NoReturn
 
 import pytest
 
-from dmw.content.public.project import ReplaceItem, read_item_file
+from dmw.content.public.project import CheckStart, ReplaceItem, read_item_file
 from dmw.content.services.change_sets import project_change_sets
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.change_sets.proposal_retries import complete_proposal
@@ -321,11 +321,15 @@ def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
             )
             someone.append(str(edited.diff.head))
 
-        async def checked(self: ProjectChangeSetService, change_set_id: ChangeSetId) -> CheckRun:
+        async def checked(
+            self: ProjectChangeSetService,
+            change_set_id: ChangeSetId,
+            start: CheckStart = CheckStart.AFTER_WRITE,
+        ) -> CheckRun | None:
             checks.append(change_set_id)
             if during == "commit" and len(checks) == 2:
                 await someone_commits(change_set_id)
-            return await original(self, change_set_id)
+            return await original(self, change_set_id, start)
 
         async def ready(
             context: ContentContext, record: ChangeSetRecord, *, head: GitObjectId

@@ -20,13 +20,23 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
-  projection: { revision: 1, through_entry: 1, display_status: "done" },
-  canSettle: true, canSnooze: true,
+  projection: { revision: 1, through_entry: 1, display_status: "done", waited_on_status: "done" },
+  canSettle: true,
+  canSnooze: true,
   subject: null,
   ...facts,
 });
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
-  threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
+  threadId,
+  state: "active",
+  pinnedAt: null,
+  pinRank: null,
+  settledAt: null,
+  snoozedAt: null,
+  snoozedUntil: null,
+  wokeAt: null,
+  returnedAt: null,
+  ...facts,
 });
 const PINNED_AT = "2026-10-26T09:00:00Z";
 const sections = threadSections(
@@ -35,7 +45,11 @@ const sections = threadSections(
     thread("pin-2"),
     thread("pin-3"),
     thread("idle"),
-    thread("busy", { projection: { revision: 2, through_entry: 1, display_status: "working" }, canSettle: false, canSnooze: false }),
+    thread("busy", {
+      projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
+      canSettle: false,
+      canSnooze: false,
+    }),
     thread("settled"),
     thread("snoozed-pin"),
   ],
@@ -45,7 +59,12 @@ const sections = threadSections(
       placement("pin-2", { pinnedAt: PINNED_AT, pinRank: 1 }),
       placement("pin-3", { pinnedAt: PINNED_AT }),
       placement("settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
-      placement("snoozed-pin", { state: "snoozed", pinnedAt: PINNED_AT, snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-28T09:00:00Z" }),
+      placement("snoozed-pin", {
+        state: "snoozed",
+        pinnedAt: PINNED_AT,
+        snoozedAt: "2026-10-27T10:00:00Z",
+        snoozedUntil: "2026-10-28T09:00:00Z",
+      }),
     ].map((one) => [one.threadId, one]),
   ),
   NOW,
@@ -71,13 +90,20 @@ it("plans a drop as T3 Code does", () => {
     changes: [{ threadId: "idle", event: "pin" }],
     pinOrder: ["pin-1", "idle", "pin-2", "pin-3"],
   });
-  expect(planThreadDrop(sections, "pin-1", { section: "active", beforeThreadId: null }).changes).toEqual([{ threadId: "pin-1", event: "unpin" }]);
-  expect(planThreadDrop(sections, "settled", { section: "active", beforeThreadId: null }).changes).toEqual([{ threadId: "settled", event: "unsettle" }]);
+  expect(planThreadDrop(sections, "pin-1", { section: "active", beforeThreadId: null }).changes).toEqual([
+    { threadId: "pin-1", event: "unpin" },
+  ]);
+  expect(planThreadDrop(sections, "settled", { section: "active", beforeThreadId: null }).changes).toEqual([
+    { threadId: "settled", event: "unsettle" },
+  ]);
   expect(planThreadDrop(sections, "snoozed-pin", { section: "active", beforeThreadId: null }).changes).toEqual([
     { threadId: "snoozed-pin", event: "wake" },
     { threadId: "snoozed-pin", event: "unpin" },
   ]);
-  expect(planThreadDrop(sections, "idle", { section: "settled", beforeThreadId: null })).toEqual({ changes: [{ threadId: "idle", event: "settle" }], pinOrder: null });
+  expect(planThreadDrop(sections, "idle", { section: "settled", beforeThreadId: null })).toEqual({
+    changes: [{ threadId: "idle", event: "settle" }],
+    pinOrder: null,
+  });
   // Active keeps its own order; a working Thread doesn't move, nor settles while busy.
   expect(planThreadDrop(sections, "idle", { section: "active", beforeThreadId: null })).toEqual(NO_DROP);
   expect(planThreadDrop(sections, "busy", { section: "pinned", beforeThreadId: null })).toEqual(NO_DROP);
@@ -95,12 +121,20 @@ it("leaves a pin dropped on itself where it is", () => {
     expect(planThreadDrop(sections, "pin-1", pinRowTarget(sections, "pin-1", upperHalf))).toEqual(NO_DROP);
   }
   // Shown: pin-1 and pin-3; pin-2 hidden between them. Dropping pin-3 below pin-1 moves it there, past the hidden pin-2.
-  expect(planThreadDrop(sections, "pin-3", pinRowTarget(sections, "pin-1", false)).pinOrder).toEqual(["pin-1", "pin-3", "pin-2"]);
+  expect(planThreadDrop(sections, "pin-3", pinRowTarget(sections, "pin-1", false)).pinOrder).toEqual([
+    "pin-1",
+    "pin-3",
+    "pin-2",
+  ]);
 });
 
 // Spec: F44, keyboard reordering: Alt+Up and Alt+Down move a pin past the one shown above or below; pins the filter hides keep their places.
 it("moves a pin one shown place with the keyboard", () => {
-  expect(planPinMove(sections, ["pin-1", "pin-2", "pin-3"], "pin-2", "up").pinOrder).toEqual(["pin-2", "pin-1", "pin-3"]);
+  expect(planPinMove(sections, ["pin-1", "pin-2", "pin-3"], "pin-2", "up").pinOrder).toEqual([
+    "pin-2",
+    "pin-1",
+    "pin-3",
+  ]);
   expect(planPinMove(sections, ["pin-1", "pin-2", "pin-3"], "pin-1", "up")).toEqual(NO_DROP);
   // The filter hides pin-2: moving pin-1 down puts it after pin-3, the next pin shown; pin-2 stays in the order.
   expect(planPinMove(sections, ["pin-1", "pin-3"], "pin-1", "down").pinOrder).toEqual(["pin-2", "pin-3", "pin-1"]);

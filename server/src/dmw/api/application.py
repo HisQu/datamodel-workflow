@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
+from dmw.api.composition.review_authority import ReviewAuthority
 from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
 from dmw.api.dmw_library import (
     PublishedDmwLibrary,
@@ -24,6 +25,7 @@ from dmw.api.dmw_library import (
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
+from dmw.api.large_batch_rule import AccountsLargeBatchRule
 from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.paths import API_PATH_PREFIX, IRI_RESOLVER_PATH, api_path
 from dmw.api.problem_responses import (
@@ -249,6 +251,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             knowledge_impact = KnowledgeImpact(data.knowledge, content)
             content.impact.add_source(knowledge_impact)
             content.impact.add_term_source(knowledge_impact)
+            # Who may decide or merge a change set: one answer for the routes and C (SC-2).
+            review_authority = ReviewAuthority(accounts, content)
             session_tokens = AccountsSessionTokens(
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),
@@ -271,9 +275,9 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 memory_permissions=AccountsMemoryPermissions(accounts),
                 reasoning_levels=AccountsReasoningLevels(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
-                change_set_curation=AccountsChangeSetCuration(accounts, content),
+                change_set_curation=AccountsChangeSetCuration(accounts, review_authority),
                 result_curation=AccountsResultCuration(accounts),
-                people_permissions=AccountsPeoplePermissions(accounts, content),
+                people_permissions=AccountsPeoplePermissions(accounts, review_authority),
                 auto_settle=AccountsAutoSettlePolicies(accounts),
                 # A deleted project's batches and source updates start nothing (F121).
                 removed_projects=AccountsRemovedProjects(accounts),
@@ -295,8 +299,10 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )
+            # A project's rule says which batches need their pins first (R10).
+            threads.batches.large_batches.attach(AccountsLargeBatchRule(accounts))
             # Server hosts run turns on administrator-held keys for the people each
-            # project's rule names (ADR-0023, MA-C4; provisional).
+            # project's rule names (ADR-0023, MA-C4).
             server_keys = build_server_keys(
                 connection,
                 settings.threads.server_keys,
@@ -356,6 +362,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 threads=threads,
                 knowledge=data.knowledge,
                 session_tokens=session_tokens,
+                review_authority=review_authority,
                 server_keys=server_keys,
                 git_access=git_access,
                 workspace_notifier=workspace_notifier,

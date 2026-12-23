@@ -13,5 +13,9 @@ interface HelpPageLinkProps {
 /** A link from one help page to another; help keeps the page it was opened from. */
 export default function HelpPageLink({ place, children, ...linkProps }: HelpPageLinkProps) {
   const state: unknown = useLocation().state;
-  return <Link to={helpPlaceHref(place)} state={state} {...linkProps}>{children}</Link>;
+  return (
+    <Link to={helpPlaceHref(place)} state={state} {...linkProps}>
+      {children}
+    </Link>
+  );
 }

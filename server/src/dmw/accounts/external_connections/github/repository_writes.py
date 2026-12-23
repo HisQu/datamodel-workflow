@@ -1,6 +1,5 @@
 """Writing to one repository as DMW's GitHub App: a new branch with files, and a draft pull
-request from it (V14; ADR-0035 amendment D10, ADR-0037 D8; built provisionally, awaiting
-acceptance).
+request from it (V14; ADR-0035 amendment D10, ADR-0037 D8).
 
 The installation executes a release a person authorised in DMW (ADR-0037 D8), so no person's
 GitHub token is used: an installation token is minted for exactly the one named repository

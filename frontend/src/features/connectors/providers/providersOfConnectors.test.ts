@@ -13,28 +13,79 @@ function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedC
     state: "active",
     name: `fictional-${id}`,
     givenName: null,
-    toolApproval: "automatic", switchedOffTools: [],
-    device: { label: `fictional-${id}`, platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
+    toolApproval: "automatic",
+    switchedOffTools: [],
+    device: {
+      label: `fictional-${id}`,
+      platformOs: "win32",
+      platformArch: "x64",
+      connectorVersion: "0.1.0",
+      keyFingerprint: "00:11",
+    },
     pairedAt: AT,
     revokedAt: null,
-    status: { online: true, lastSeenAt: AT, reportReceivedAt: AT, runningVersion: "0.1.7", agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: PAGE, agentsAtOnce: 5, ...status },
+    status: {
+      online: true,
+      lastSeenAt: AT,
+      reportReceivedAt: AT,
+      runningVersion: "0.1.7",
+      agents: [],
+      apiRoutes: [],
+      permissionProfiles: [],
+      factSources: {},
+      gta: null,
+      approvalPageUrl: PAGE,
+      agentsAtOnce: 5,
+      ...status,
+    },
     hostedByServer: false,
     ...extra,
   };
 }
 
 function agent(agentId: string, status: ReportedAgent["status"], models = 0): ReportedAgent {
-  const offered = Array.from({ length: models }, (_, index) => ({ modelId: `m${String(index)}`, displayName: `M${String(index)}` }));
-  return { agentId, status, unavailableBecause: status === "ready" ? null : status, title: null, models: offered, modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0, program: null, accountChangeFailed: null };
+  const offered = Array.from({ length: models }, (_, index) => ({
+    modelId: `m${String(index)}`,
+    displayName: `M${String(index)}`,
+  }));
+  return {
+    agentId,
+    status,
+    unavailableBecause: status === "ready" ? null : status,
+    title: null,
+    models: offered,
+    modelsObservedAt: null,
+    defaultModelId: null,
+    reasoningEfforts: [],
+    catalogue: null,
+    problem: status === "ready" ? null : "The agent asks for a login.",
+    omittedFacts: 0,
+    program: null,
+    accountChangeFailed: null,
+  };
 }
 
-const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, unavailableBecause: "no_key", problem: null, omittedFacts: 0 };
+const route: ReportedApiRoute = {
+  routeId: "openai",
+  status: "ready",
+  baseUrlHost: "api.openai.com",
+  keyPresent: false,
+  models: [],
+  api: "openai",
+  providerState: null,
+  unavailableBecause: "no_key",
+  problem: null,
+  omittedFacts: 0,
+};
 
 describe("one card per provider on the person's PCs (F49)", () => {
   it("joins an agent across PCs, claims one state only where its PCs agree (F86), and names every PC where it needs repair (OW-05)", () => {
     const cards = providerCardsOf([
       pc("one", { agents: [agent("codex", "ready", 8), agent("claude-code", "not_logged_in")] }),
-      pc("two", { agents: [agent("claude-code", "not_logged_in"), agent("codex", "not_logged_in", 2)], apiRoutes: [route] }),
+      pc("two", {
+        agents: [agent("claude-code", "not_logged_in"), agent("codex", "not_logged_in", 2)],
+        apiRoutes: [route],
+      }),
     ]);
     expect(cards.map((card) => [card.key, card.state, card.models, card.pcs.length])).toEqual([
       ["agent:claude-code", "needs_sign_in", 0, 2],
@@ -43,7 +94,10 @@ describe("one card per provider on the person's PCs (F49)", () => {
     ]);
     // Ready on one PC does not hide the sign-in another PC needs; the card names that PC.
     expect(cards.map((card) => card.repairOn.map((onPc) => [onPc.pcLabel, onPc.hasPage]))).toEqual([
-      [["fictional-one", true], ["fictional-two", true]],
+      [
+        ["fictional-one", true],
+        ["fictional-two", true],
+      ],
       [["fictional-two", true]],
       [["fictional-two", true]],
     ]);
@@ -54,11 +108,22 @@ describe("one card per provider on the person's PCs (F49)", () => {
   // Spec: connector.md, agent account state (orchestrator, 30 Nov): a failed sign-out or sign-in says why on its PC
   // while the PC reports it; the connector alone decides how long it holds.
   it("names a PC's failed sign-out or sign-in while the PC reports it, and nothing while it is offline", () => {
-    const failed = (agentId: string, status: ReportedAgent["status"], cause: ReportedAgent["accountChangeFailed"]): ReportedAgent => ({ ...agent(agentId, status), accountChangeFailed: cause });
+    const failed = (
+      agentId: string,
+      status: ReportedAgent["status"],
+      cause: ReportedAgent["accountChangeFailed"],
+    ): ReportedAgent => ({ ...agent(agentId, status), accountChangeFailed: cause });
     const cards = providerCardsOf([
-      pc("one", { agents: [failed("codex", "ready", "sign_out_failed"), failed("claude-code", "not_logged_in", "sign_in_timed_out")] }),
+      pc("one", {
+        agents: [
+          failed("codex", "ready", "sign_out_failed"),
+          failed("claude-code", "not_logged_in", "sign_in_timed_out"),
+        ],
+      }),
       // The agent no longer starts: the PC still reports why its sign-out or sign-in failed.
-      pc("three", { agents: [failed("codex", "failed", "sign_out_failed"), failed("claude-code", "failed", "sign_in_failed")] }),
+      pc("three", {
+        agents: [failed("codex", "failed", "sign_out_failed"), failed("claude-code", "failed", "sign_in_failed")],
+      }),
       pc("asleep", { online: false, agents: [failed("codex", "ready", "sign_out_unsupported")] }),
     ]);
     expect(cards.map((card) => [card.key, card.pcs.map((onPc) => onPc.accountChangeFailed)])).toEqual([
@@ -73,17 +138,34 @@ describe("one card per provider on the person's PCs (F49)", () => {
       pc("server", { agents: [agent("server-only", "ready")] }, { hostedByServer: true }),
       pc("gone", { agents: [agent("revoked-only", "ready")] }, { state: "revoked" }),
     ]);
-    expect(cards.map((card) => [card.key, card.state, card.repairOn.length])).toEqual([["agent:claude-code", "offline", 0]]);
+    expect(cards.map((card) => [card.key, card.state, card.repairOn.length])).toEqual([
+      ["agent:claude-code", "offline", 0],
+    ]);
   });
 
   // ADR-0046 D-5 (#203): the update button for an agent's program is in the app, on its card.
   it("names each connected PC's program and offers the tested version there where another runs or it is missing", () => {
-    const withProgram = (program: ReportedAgent["program"]): ReportedAgent => ({ ...agent("claude-code", "ready"), program });
+    const withProgram = (program: ReportedAgent["program"]): ReportedAgent => ({
+      ...agent("claude-code", "ready"),
+      program,
+    });
     const cards = providerCardsOf([
-      pc("own", { agents: [withProgram({ choice: "own", version: "2.1.311", testedVersion: "2.1.300", testedPresent: false })] }),
-      pc("tested", { agents: [withProgram({ choice: "bundled", version: "2.1.300", testedVersion: "2.1.300", testedPresent: true })] }),
+      pc("own", {
+        agents: [withProgram({ choice: "own", version: "2.1.311", testedVersion: "2.1.300", testedPresent: false })],
+      }),
+      pc("tested", {
+        agents: [withProgram({ choice: "bundled", version: "2.1.300", testedVersion: "2.1.300", testedPresent: true })],
+      }),
       // Offline, its last report kept: the bundled program was missing there.
-      pc("asleep", { online: false, agents: [{ ...agent("claude-code", "not_installed"), program: { choice: "bundled", version: null, testedVersion: "2.1.300", testedPresent: false } }] }),
+      pc("asleep", {
+        online: false,
+        agents: [
+          {
+            ...agent("claude-code", "not_installed"),
+            program: { choice: "bundled", version: null, testedVersion: "2.1.300", testedPresent: false },
+          },
+        ],
+      }),
     ]);
     const card = cards[0];
     expect(card?.pcs.map((onPc) => onPc.program?.choice ?? null)).toEqual(["own", "bundled", null]);

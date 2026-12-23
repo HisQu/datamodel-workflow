@@ -99,7 +99,7 @@ class RoleWord(DefinitionModel):
 
 
 class RoleWords(DefinitionModel):
-    """Built provisionally, awaiting acceptance (Johannes, 4 Nov 16:37-16:39): the words belong
+    """Interim (Johannes, 4 Nov 16:37-16:39): the words belong
     to the data model, as labels of its role terms; until it has them, a project's profile words
     a role the data gives as an individual, and `interim` says so in the profile itself."""
 
@@ -293,6 +293,13 @@ class AboxView(DefinitionModel):
     """Of `entity_links`, those that say whose words a record carries (an attestation's entity),
     as against those that only tie evidence to a claim (an evidence set's): a record of evidence
     alone gives its words through these only; without, such a record gives none."""
+    kind_properties: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
+    )
+    """The properties that state an individual's kind besides its classes (the kind a source
+    claims for a record of an entity): where the data states one, the stated kinds are what the
+    view reads as its classes (groups, colours, role words, evidence, its kind's name) in place of
+    its types, and no rows; without, its classes alone."""
     entity_layer: tuple[GroupTitle, ...] | None = Field(
         default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
     )
@@ -383,6 +390,7 @@ class AboxView(DefinitionModel):
         successor = self.mention_successor
         listed("mention_successor", "property", () if successor is None else (successor,))
         listed("word_links", "property", self.word_links or ())
+        listed("kind_properties", "property", self.kind_properties or ())
         if self.conclusions is not None:
             single("conclusions", "property", premises=self.conclusions.premises)
         if self.texts is not None:

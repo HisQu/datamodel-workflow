@@ -341,6 +341,7 @@ def test_hold_ends_the_stack_on_every_way_out(
     left: tuple[tuple[str, str], ...],
 ) -> None:
     rehearse = importlib.import_module("deploy_rehearse")
+    sandbox_runner = importlib.import_module("sandbox_runner")
     job_body = importlib.import_module("sandbox_runner.job_body")
     monkeypatch.setenv("FLEET_OUT", str(tmp_path / "results"))
     # Its work folder goes beside the checkout: here, in this test's own folder.
@@ -363,7 +364,7 @@ def test_hold_ends_the_stack_on_every_way_out(
             raise job_body.JobStopped(signalled)
         if way_out == "failure":
             failed = "the stack didn't start"
-            raise rehearse.SandboxError(failed)
+            raise sandbox_runner.SandboxError(failed)
         return "held"
 
     monkeypatch.setattr(rehearse, "_rehearse", rehearsed)
@@ -372,7 +373,7 @@ def test_hold_ends_the_stack_on_every_way_out(
     def run_step(_file: Path, summary: dict[str, object], _minutes: int, body: object) -> int:
         try:
             summary["outcome"] = body()  # type: ignore[operator]
-        except (rehearse.SandboxError, job_body.JobStopped) as error:
+        except (sandbox_runner.SandboxError, job_body.JobStopped) as error:
             summary["outcome"] = f"failed: {error}"
         ran.append(str(summary["outcome"]))
         return 0

@@ -1,5 +1,5 @@
 """Whether a Thread's attached connector also runs other participants' turns (FR-THREAD-4 as
-amended by R2; built provisionally, awaiting acceptance).
+amended by R2).
 
 A PC's connector runs only its owner's turns: no one's agent runs on another person's
 subscription (Q-101). A server host runs anyone's, each charged to its causer (ADR-0023).

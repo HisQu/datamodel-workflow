@@ -15,7 +15,7 @@ this module applies B's push policy and keeps B the only writer of refs:
   volume's floor a push is refused (`storage_low`) before Git receives a byte: by its length
   where the client sends one, else as soon as it starts, as an upload is.
 
-Built provisionally, awaiting acceptance (ADR-0022).
+As ADR-0022 decides.
 """
 
 from __future__ import annotations

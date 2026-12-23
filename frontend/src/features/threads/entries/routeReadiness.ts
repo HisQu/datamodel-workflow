@@ -27,7 +27,10 @@ type RouteNotReadyReason = (typeof REASONS)[number];
  * (`agent_failed`, reason `usage_limit`), which another account signed in there lifts. A record that names no agent keeps
  * its generic words.
  */
-export function routeNotReadyOf(problem: ProblemPayload["problem"], turnConnectorId: string | null = null): RouteNotReadyProblem | null {
+export function routeNotReadyOf(
+  problem: ProblemPayload["problem"],
+  turnConnectorId: string | null = null,
+): RouteNotReadyProblem | null {
   const { details } = problem;
   const agentId: unknown = details["agent_id"];
   if (typeof agentId !== "string") return null;
@@ -35,7 +38,9 @@ export function routeNotReadyOf(problem: ProblemPayload["problem"], turnConnecto
     const missing: unknown = details["missing"];
     const reason: unknown = Array.isArray(missing) ? (missing as unknown[])[0] : undefined;
     const connectorId: unknown = details["connector_id"];
-    return (reason === "not_logged_in" || reason === "not_installed") && typeof connectorId === "string" ? { reason, agentId, connectorId } : null;
+    return (reason === "not_logged_in" || reason === "not_installed") && typeof connectorId === "string"
+      ? { reason, agentId, connectorId }
+      : null;
   }
   const reason: unknown = details["reason"];
   if (turnConnectorId === null) return null;
@@ -47,7 +52,8 @@ export function routeNotReadyOf(problem: ProblemPayload["problem"], turnConnecto
     return { reason: failed.reason, agentId, connectorId: turnConnectorId, usageLimit: { limit, resetsAt } };
   }
   if (problem.code !== "agent_unavailable" || !isReason(reason) || reason === "usage_limit") return null;
-  const runsChoice = reason === "permission_mode_unavailable" ? { runsChoice: typeof details["permission_mode"] === "string" } : {};
+  const runsChoice =
+    reason === "permission_mode_unavailable" ? { runsChoice: typeof details["permission_mode"] === "string" } : {};
   return { reason, agentId, connectorId: turnConnectorId, ...runsChoice };
 }
 

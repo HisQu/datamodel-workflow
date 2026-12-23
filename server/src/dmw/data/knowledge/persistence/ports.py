@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     )
     from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRecord, DatasetVersion
     from dmw.data.knowledge.domain.exports import ExportEvent, ExportRecord, ExportState
+    from dmw.data.knowledge.domain.reading_round_changes import RoundRule
     from dmw.data.knowledge.domain.reading_rounds import (
         DocumentReading,
         ReadingRound,
@@ -243,12 +244,20 @@ class ReadingRoundRecords(Protocol):
 
     async def find(self, round_id: str) -> ReadingRound | None: ...
 
-    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
-        """The project's rounds `person` leads or reads in, newest first."""
+    async def of_person(self, project_id: str, person: str | None) -> list[ReadingRound]:
+        """The project's rounds `person` leads or reads in, or all with `None`, newest first;
+        none deleted."""
         ...
 
-    async def close(self, reading_round: ReadingRound) -> bool:
-        """Store the closed round if it was still open; false if it was closed already."""
+    async def change(self, round_id: str, rule: RoundRule) -> ReadingRound:
+        """The one way a stored round changes, reruns apart: `rule` applied to it as it is now,
+        stored only if its state, leads and documents are still what the rule read. If another
+        change came first, the rule is applied once more to what that left; then
+        `illegal_state_transition`. What the rule refuses changes nothing."""
+        ...
+
+    async def upgrade_stored(self) -> int:
+        """Rewrite the rounds stored in a former shape in today's, at start; how many."""
         ...
 
     async def add_rerun(self, round_id: str, rerun: RoundRerun) -> bool:

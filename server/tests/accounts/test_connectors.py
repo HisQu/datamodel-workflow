@@ -85,7 +85,9 @@ async def _paired(
     accounts: AccountsModule, owner: User, key: Ed25519PrivateKey
 ) -> tuple[StartedDeviceAuthorization, ConnectorId]:
     started = await accounts.connector_pairing.start(_device(key))
-    connector = await accounts.connector_pairing.approve(principal_of(owner), started.user_code)
+    connector = await accounts.connector_pairing.approve(
+        principal_of(owner), started.user_code, session=None
+    )
     return started, connector.id
 
 
@@ -99,7 +101,7 @@ async def test_pairing_goes_from_pending_to_approved_and_polling_too_fast_slows_
     first = await pairing.poll(started.device_code)
     too_fast = await pairing.poll(started.device_code)
     looked_up = await pairing.look_up(started.user_code)
-    connector = await pairing.approve(principal_of(administrator), started.user_code)
+    connector = await pairing.approve(principal_of(administrator), started.user_code, session=None)
     clock.advance(POLL_INTERVAL)
     approved = await pairing.poll(started.device_code)
 
@@ -128,7 +130,7 @@ async def test_denied_and_expired_pairings_cannot_be_approved(
     assert (await pairing.poll(expiring.device_code)).status is DevicePollStatus.EXPIRED
     for user_code in (denied.user_code, expiring.user_code):
         with pytest.raises(DmwError) as refused:
-            await pairing.approve(principal_of(administrator), user_code)
+            await pairing.approve(principal_of(administrator), user_code, session=None)
         assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
 
 
@@ -141,8 +143,8 @@ async def test_approving_twice_at_once_pairs_exactly_one_account(
     started = await pairing.start(_device(Ed25519PrivateKey.generate()))
 
     outcomes = await asyncio.gather(
-        pairing.approve(principal_of(administrator), started.user_code),
-        pairing.approve(principal_of(member), started.user_code),
+        pairing.approve(principal_of(administrator), started.user_code, session=None),
+        pairing.approve(principal_of(member), started.user_code, session=None),
         return_exceptions=True,
     )
 
@@ -390,7 +392,7 @@ async def test_a_pcs_tool_approval_is_automatic_until_its_owner_sets_it_in_the_a
     connector_accounts: AccountsModule,
 ) -> None:
     """Johannes, 3 Nov 18:47: tool approval is a setting in the web app, per PC. A PC paired
-    now is Automatic (built provisionally, awaiting acceptance); only its owner changes it, and
+    now is Automatic; only its owner changes it, and
     the PC's connector reads it while the PC is active."""
     administrator = await set_up_administrator(connector_accounts)
     member = await invite_and_accept(connector_accounts, administrator, "fictional.member")
@@ -428,7 +430,7 @@ async def test_a_pc_stored_before_tool_approval_was_a_setting_reads_automatic(
     accounts: AccountsModule, mongo_accounts_settings: DmwSettings
 ) -> None:
     """The orchestrator's go, 3 Nov 18:51: a PC's record without the field reads Automatic, so
-    PCs paired before the setting need no migration (built provisionally, awaiting acceptance)."""
+    PCs paired before the setting need no migration."""
     administrator = await set_up_administrator(accounts)
     _, connector_id = await _paired(accounts, administrator, Ed25519PrivateKey.generate())
     await accounts.connector_pairing.set_tool_approval(

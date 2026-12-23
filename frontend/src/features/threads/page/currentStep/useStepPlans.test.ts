@@ -6,7 +6,9 @@ import i18n from "../../../../i18n";
 import { useStepPlans } from "./useStepPlans";
 
 const readStepPlans = vi.fn();
-vi.mock("../../../../api/threads/threadsApi", () => ({ readStepPlans: (...args: unknown[]) => readStepPlans(...args) as unknown }));
+vi.mock("../../../../api/threads/threadsApi", () => ({
+  readStepPlans: (...args: unknown[]) => readStepPlans(...args) as unknown,
+}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -14,7 +16,11 @@ let root: Root;
 /** What the plans read says, and its retry as a button, as a step shows them. */
 function Probe({ revision = "r1", entries = 12 }: { revision?: string; entries?: number }) {
   const { plans, failed, retry } = useStepPlans("thread-1", revision, true);
-  return createElement("button", { type: "button", onClick: retry, "data-entries": entries }, `${failed === null ? "read" : "failed"}:${[...plans.keys()].join(",")}`);
+  return createElement(
+    "button",
+    { type: "button", onClick: retry, "data-entries": entries },
+    `${failed === null ? "read" : "failed"}:${[...plans.keys()].join(",")}`,
+  );
 }
 
 beforeEach(() => {
@@ -25,7 +31,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -33,10 +42,16 @@ afterEach(async () => {
 // why, and the person reads them again, rather than the step waiting on plans that never come.
 it("says the step plans couldn't be read, and reads them again on retry", async () => {
   readStepPlans.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-  await act(async () => { root.render(createElement(Probe)); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(Probe));
+    await Promise.resolve();
+  });
   expect(container.textContent).toBe("failed:");
   readStepPlans.mockResolvedValueOnce([{ stepKey: "review" }]);
-  await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+  await act(async () => {
+    container.querySelector("button")?.click();
+    await Promise.resolve();
+  });
   expect(readStepPlans).toHaveBeenCalledTimes(2);
   expect(container.textContent).toBe("read:review");
 });
@@ -45,10 +60,19 @@ it("says the step plans couldn't be read, and reads them again on retry", async 
 // moves, not for each entry the log receives while it stays.
 it("reads the step plans again only when the plan revision moves", async () => {
   readStepPlans.mockResolvedValue([{ stepKey: "review" }]);
-  await act(async () => { root.render(createElement(Probe, { revision: "r1", entries: 12 })); await Promise.resolve(); });
-  await act(async () => { root.render(createElement(Probe, { revision: "r1", entries: 13 })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(Probe, { revision: "r1", entries: 12 }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    root.render(createElement(Probe, { revision: "r1", entries: 13 }));
+    await Promise.resolve();
+  });
   expect(readStepPlans).toHaveBeenCalledTimes(1);
-  await act(async () => { root.render(createElement(Probe, { revision: "r2", entries: 14 })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(Probe, { revision: "r2", entries: 14 }));
+    await Promise.resolve();
+  });
   expect(readStepPlans).toHaveBeenCalledTimes(2);
 });
 
@@ -56,8 +80,15 @@ it("reads the step plans again only when the plan revision moves", async () => {
 // again although the revision stays.
 it("reads the step plans again in the reader's new language", async () => {
   readStepPlans.mockResolvedValue([{ stepKey: "review" }]);
-  await act(async () => { await i18n.changeLanguage("de"); });
-  await act(async () => { root.render(createElement(Probe, { revision: "r1" })); await Promise.resolve(); });
-  await act(async () => { await i18n.changeLanguage("en"); });
+  await act(async () => {
+    await i18n.changeLanguage("de");
+  });
+  await act(async () => {
+    root.render(createElement(Probe, { revision: "r1" }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
   expect(readStepPlans).toHaveBeenCalledTimes(2);
 });

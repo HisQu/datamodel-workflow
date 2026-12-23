@@ -13,7 +13,9 @@ vi.mock("./ChangeDependents", () => ({ default: () => null }));
 const MODULE = "019a0000-0000-7000-8000-000000000001";
 
 function shown(review: Review): string {
-  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ReviewFirstLines, { review })));
+  return renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(ReviewFirstLines, { review, onChanged: () => undefined })),
+  );
 }
 
 function imported(oldLicence: string | null, licence: string | null): ModuleUpdate {
@@ -34,15 +36,24 @@ function imported(oldLicence: string | null, licence: string | null): ModuleUpda
 }
 
 function changed(overrides: Partial<UpstreamChange> = {}): UpstreamChange {
-  return { module: MODULE, name: "Fictional core 0.2.0", licence: "CC BY-NC-ND 4.0", shareable: false, permission: null, ...overrides };
+  return {
+    module: MODULE,
+    name: "Fictional core 0.2.0",
+    licence: "CC BY-NC-ND 4.0",
+    shareable: false,
+    permission: null,
+    ...overrides,
+  };
 }
 
-// Spec: the import-licence contract of 9 Dec (built provisionally): a licence the new files declare otherwise shows
+// Spec: the import-licence contract of 9 Dec: a licence the new files declare otherwise shows
 // before the merge; an unchanged one says nothing.
 it("shows an import's changed licence beside its release, and nothing for an unchanged one", async () => {
   await i18n.changeLanguage("en");
 
-  expect(shown(fictionalReview({ moduleUpdates: [imported("CC BY 4.0", "CC BY-NC-ND 4.0")] }))).toContain("licence CC BY 4.0 → CC BY-NC-ND 4.0");
+  expect(shown(fictionalReview({ moduleUpdates: [imported("CC BY 4.0", "CC BY-NC-ND 4.0")] }))).toContain(
+    "licence CC BY 4.0 → CC BY-NC-ND 4.0",
+  );
   expect(shown(fictionalReview({ moduleUpdates: [imported("CC BY 4.0", "CC BY 4.0")] }))).not.toContain("licence");
 });
 
@@ -57,11 +68,32 @@ it("says an item changed away from its upstream file won't be published while it
   const refused = shown(fictionalReview({ upstreamChanges: [changed()] }));
   const scope = "Use for the fictional projects' purposes";
   const inScope = shown(
-    fictionalReview({ upstreamChanges: [changed({ permission: { grantedBy: "Fictional Ontology Team", grantedOn: "2026-12-09", scope, allowsPublishingChanges: false } })] }),
+    fictionalReview({
+      upstreamChanges: [
+        changed({
+          permission: {
+            grantedBy: "Fictional Ontology Team",
+            grantedOn: "2026-12-09",
+            scope,
+            allowsPublishingChanges: false,
+          },
+        }),
+      ],
+    }),
   );
   const permitted = shown(
     fictionalReview({
-      upstreamChanges: [changed({ shareable: true, permission: { grantedBy: "Fictional Ontology Team", grantedOn: "2026-12-09", scope, allowsPublishingChanges: true } })],
+      upstreamChanges: [
+        changed({
+          shareable: true,
+          permission: {
+            grantedBy: "Fictional Ontology Team",
+            grantedOn: "2026-12-09",
+            scope,
+            allowsPublishingChanges: true,
+          },
+        }),
+      ],
     }),
   );
 

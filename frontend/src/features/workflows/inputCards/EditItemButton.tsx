@@ -19,13 +19,29 @@ export default function EditItemButton({ item, title, onEdit, compact = false }:
   const label = t("workflows.details.editNamed", { name: title });
   if (compact) {
     return (
-      <button type="button" className="app-flow-chevron app-flow-edit nodrag nopan relative z-10 shrink-0" aria-label={label} title={label} onClick={() => { onEdit(item); }}>
+      <button
+        type="button"
+        className="app-flow-chevron app-flow-edit nodrag nopan relative z-10 shrink-0"
+        aria-label={label}
+        title={label}
+        onClick={() => {
+          onEdit(item);
+        }}
+      >
         <PencilSquareIcon className="size-3.5" aria-hidden="true" />
       </button>
     );
   }
   return (
-    <AppButton variant="ghost" size="xs" className="ml-auto" aria-label={label} onClick={() => { onEdit(item); }}>
+    <AppButton
+      variant="ghost"
+      size="xs"
+      className="ml-auto"
+      aria-label={label}
+      onClick={() => {
+        onEdit(item);
+      }}
+    >
       {t("workflows.inputCard.edit")}
     </AppButton>
   );

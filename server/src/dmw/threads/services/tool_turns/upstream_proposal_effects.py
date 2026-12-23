@@ -1,10 +1,10 @@
-"""Runs `builtin:propose_upstream_change@1` (M6, the ontology loop; built provisionally
-2026-12-03, awaiting Johannes): the change set a curator asked to merge in the review step,
+"""Runs `builtin:propose_upstream_change@1` (M6, the ontology loop):
+the change set a curator asked to merge in the review step,
 proposed to its pinned modules' upstream repository as a draft pull request.
 
 It acts as that curator (`reviewed_merge`, as the merge step does), after module A answers
-afresh that they hold `make_release` (reused, built provisionally, awaiting Johannes's
-acceptance). Module B prepares the files at the reviewed head; module A's GitHub App opens
+afresh that they hold `make_release` (reused).
+Module B prepares the files at the reviewed head; module A's GitHub App opens
 the pull request, which finds the same one again by its content, so after a stop the server
 runs the step again. The text output, recorded on the Run, names the pull request.
 """

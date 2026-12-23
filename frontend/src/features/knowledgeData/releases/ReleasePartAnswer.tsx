@@ -10,7 +10,14 @@ import { includedMembers } from "../datasets/acceptedResults";
 import MemberProblems from "../datasets/MemberProblems";
 import RefusedReleaseChecks from "../datasets/RefusedReleaseChecks";
 import { loadReleaseContext, type ReleaseContext } from "./releaseContext";
-import { partComplete, releaseRequestOutput, requestWithPart, type ReleaseDraft, type ReleasePart, type ReleaseRequest } from "./releaseRequest";
+import {
+  partComplete,
+  releaseRequestOutput,
+  requestWithPart,
+  type ReleaseDraft,
+  type ReleasePart,
+  type ReleaseRequest,
+} from "./releaseRequest";
 import ReleaseRequestSummary from "./ReleaseRequestSummary";
 import { MetadataStep, WhatStep, WhereStep } from "./ReleaseSteps";
 
@@ -42,7 +49,16 @@ export default function ReleasePartAnswer({
   if (context.state.status !== "loaded") {
     return <LoadStatus state={context.state} loadingLabel={t("common.loading")} onRetry={context.reload} />;
   }
-  return <LoadedPart projectId={projectId} threadId={threadId} answersEntry={answersEntry} part={part} earlier={earlier} context={context.state.value} />;
+  return (
+    <LoadedPart
+      projectId={projectId}
+      threadId={threadId}
+      answersEntry={answersEntry}
+      part={part}
+      earlier={earlier}
+      context={context.state.value}
+    />
+  );
 }
 
 function LoadedPart({
@@ -72,27 +88,62 @@ function LoadedPart({
   }));
   const [clientRequestId] = useState(newClientKey);
   const { state, submit } = useSubmission();
-  const change = (update: Partial<ReleaseDraft>) => { setDraft((previous) => ({ ...previous, ...update })); };
+  const change = (update: Partial<ReleaseDraft>) => {
+    setDraft((previous) => ({ ...previous, ...update }));
+  };
   const members = includedMembers(context.choices, draft.overrides);
   const canPublish = context.researchSpace.available && context.researchSpace.publishes;
   // Where the project cannot publish, the release stays in DMW whatever the box says.
   const answered = part === "where" ? { ...draft, toResearchSpace: canPublish && draft.toResearchSpace } : draft;
-  const request = requestWithPart(part, answered, context.choices, earlier, context.series?.latestVersion ?? 0, last?.keywords ?? []);
+  const request = requestWithPart(
+    part,
+    answered,
+    context.choices,
+    earlier,
+    context.series?.latestVersion ?? 0,
+    last?.keywords ?? [],
+  );
   const settled = state.status === "submitting" || state.status === "succeeded";
 
   const send = () => {
     if (request === null) return;
     submit(async () => {
-      await answerHumanStep(threadId, { answersEntry, comment: null, choice: null, result: await releaseRequestOutput(request), workspaceFile: null, clientRequestId });
+      await answerHumanStep(threadId, {
+        answersEntry,
+        comment: null,
+        choice: null,
+        result: await releaseRequestOutput(request),
+        workspaceFile: null,
+        clientRequestId,
+      });
     });
   };
 
   return (
     <div className="space-y-3">
       {earlier !== null ? <ReleaseRequestSummary projectId={projectId} request={earlier} /> : null}
-      {part === "what" ? <WhatStep projectId={projectId} draft={draft} onChange={change} versions={context.versions} current={context.current} choices={context.choices} summaries={context.summaries} /> : null}
-      {part === "metadata" ? <MetadataStep draft={draft} onChange={change} firstRelease={context.series === null} /> : null}
-      {part === "where" ? <WhereStep draft={draft} onChange={change} available={context.researchSpace.available} canPublish={canPublish} /> : null}
+      {part === "what" ? (
+        <WhatStep
+          projectId={projectId}
+          draft={draft}
+          onChange={change}
+          versions={context.versions}
+          current={context.current}
+          choices={context.choices}
+          summaries={context.summaries}
+        />
+      ) : null}
+      {part === "metadata" ? (
+        <MetadataStep draft={draft} onChange={change} firstRelease={context.series === null} />
+      ) : null}
+      {part === "where" ? (
+        <WhereStep
+          draft={draft}
+          onChange={change}
+          available={context.researchSpace.available}
+          canPublish={canPublish}
+        />
+      ) : null}
       {state.status === "failed" ? (
         <div className="space-y-2">
           <ErrorNotice error={state.error} compact={true} />
@@ -101,7 +152,12 @@ function LoadedPart({
         </div>
       ) : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" disabled={settled || request === null || !partComplete(part, draft, members)} onClick={send}>
+        <AppButton
+          variant="primary"
+          size="sm"
+          disabled={settled || request === null || !partComplete(part, draft, members)}
+          onClick={send}
+        >
           {part === "what" ? t("data.release.step.sendWhat", { count: members.length }) : t("threads.humanStep.send")}
         </AppButton>
       </div>

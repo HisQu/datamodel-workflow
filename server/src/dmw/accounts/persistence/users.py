@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import Enum
 from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
@@ -28,6 +29,7 @@ from dmw.accounts.domain.users import (
     UserCredentials,
 )
 from dmw.accounts.domain.values import DisplayName, EmailAddress
+from dmw.accounts.persistence.credential_generations import at_generation, next_generation
 from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.persistence.preference_documents import (
     PreferencesDocument,
@@ -45,6 +47,26 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
+
+_ONE_FIELD_SETTINGS: Final = (
+    "workflow_graph_density",
+    "workflow_graph_layout",
+    "open_help_in_new_tab",
+    "open_content_in_new_tab",
+    "runs_order",
+    "auto_settle_after",
+    "settle_waiting",
+    "reading_width",
+)
+"""The settings a change sets as one stored field under `preferences`, by their own name."""
+
+
+def _stored_only_once_chosen(setting: str, value: object) -> bool:
+    """Whether `value` is the default of a setting `PreferencesDocument` leaves out while at
+    its default, so a record keeps it only while a person has chosen another."""
+    field = PreferencesDocument.model_fields[setting]
+    return field.exclude_if is not None and value == field.default
+
 
 USER_INDEXES: Final = (
     IndexDefinition(name="email_unique", keys=(("email", SortDirection.ASCENDING),), unique=True),
@@ -139,25 +161,12 @@ def _may_join_projects() -> Document:
     return {"state": AccountState.ACTIVE.value, "invited": {"$ne": True}, **_persons()}
 
 
-def _at_generation(generation: int) -> Document:
-    """The filter for an account still at credential `generation`. Records written before
-    generations existed have none: they are at the initial one."""
-    if generation == INITIAL_CREDENTIAL_GENERATION:
-        return {"credential_generation": {"$in": [INITIAL_CREDENTIAL_GENERATION, None]}}
-    return {"credential_generation": generation}
-
-
 def _in_guide_state(state: ConnectorSetupGuideState) -> Document:
     """The filter for a user whose guide is in `state`. Records written before the guide
     existed have none: they have not met it."""
     if state is ConnectorSetupGuideState.NOT_INTRODUCED:
         return {"connector_setup_guide.state": {"$in": [state.value, None]}}
     return {"connector_setup_guide.state": state.value}
-
-
-def _next_generation() -> Document:
-    """The update that starts the next credential generation."""
-    return {"$inc": {"credential_generation": 1}}
 
 
 class UserRepository:
@@ -305,9 +314,9 @@ class UserRepository:
         update: Document = {"$set": values}
         if password_hash is not None:
             values.update({"password_hash": password_hash.encoded, "invited": False})
-            update.update(_next_generation())
+            update.update(next_generation())
         document = await self._collection.find_one_and_update(
-            {"_id": user.id.value, "state": user.state.value, **_at_generation(generation)},
+            {"_id": user.id.value, "state": user.state.value, **at_generation(generation)},
             update,
         )
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
@@ -338,7 +347,7 @@ class UserRepository:
                 "state": AccountState.PENDING_VERIFICATION.value,
                 "email_verified": {"$ne": True},
             },
-            {"$set": values, **_next_generation()},
+            {"$set": values, **next_generation()},
         )
         return None if document is None else _user_from(_UserDocument.from_document(document))
 
@@ -396,23 +405,17 @@ class UserRepository:
         different settings never undo each other; a star is added or removed by itself. None
         if there is no such user."""
         fields: dict[str, object] = {}
-        if change.workflow_graph_density is not None:
-            fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        cleared: dict[str, object] = {}
+        for setting in _ONE_FIELD_SETTINGS:
+            value = getattr(change, setting)
+            if value is not None:
+                stored = value.value if isinstance(value, Enum) else value
+                # A setting stored only once chosen otherwise is removed again with its default.
+                target = cleared if _stored_only_once_chosen(setting, value) else fields
+                target[f"preferences.{setting}"] = stored
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
             fields["personal_memory_policy_reset"] = True
-        if change.runs_order is not None:
-            fields["preferences.runs_order"] = change.runs_order.value
-        if change.workflow_graph_layout is not None:
-            fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
-        if change.open_help_in_new_tab is not None:
-            fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
-        if change.open_content_in_new_tab is not None:
-            fields["preferences.open_content_in_new_tab"] = change.open_content_in_new_tab
-        if change.auto_settle_after is not None:
-            fields["preferences.auto_settle_after"] = change.auto_settle_after.value
-        if change.settle_waiting is not None:
-            fields["preferences.settle_waiting"] = change.settle_waiting.value
         added: dict[str, object] = {}
         pulled: dict[str, object] = {}
         if change.favourite_workflow is not None:
@@ -426,7 +429,6 @@ class UserRepository:
                 "route": star.route,
                 "model_id": star.model_id,
             }
-        cleared: dict[str, object] = {}
         if (level := change.reasoning_level) is not None:
             levels = cleared if level.effort_id is None else fields
             levels[reasoning_level_field(level.agent_id)] = level.effort_id or ""

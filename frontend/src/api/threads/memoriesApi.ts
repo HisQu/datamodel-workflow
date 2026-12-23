@@ -14,14 +14,20 @@ import {
  * Memories (`docs/components/memory.md`): a title, an optional note and the exact Thread
  * passages they rest on, kept by people or saved by agents. Each is its owner's alone
  * (J-01 (a)): the routes list and show only the caller's own. Routes:
- * `server/src/dmw/api/routes/threads/memories.py`. Built provisionally, awaiting acceptance.
+ * `server/src/dmw/api/routes/threads/memories.py`.
  */
 
 export type MemoryState = ApiSchema<"MemoryState">;
 /** What a person does to a memory by hand. */
 export type MemoryAction = ApiSchema<"MemoryAction">;
 
-export const MEMORY_STATES = enumMembers<MemoryState>({ proposed: true, active: true, stale: true, retired: true, discarded: true });
+export const MEMORY_STATES = enumMembers<MemoryState>({
+  proposed: true,
+  active: true,
+  stale: true,
+  retired: true,
+  discarded: true,
+});
 const ORIGIN_KINDS = ["person", "agent"] as const;
 
 export interface MemorySource {
@@ -54,7 +60,11 @@ export interface Memory {
 
 function decodeSource(value: unknown): MemorySource {
   const object = readObject(value, "memory source");
-  return { entry: readString(object, "entry"), threadTitle: readString(object, "thread_title"), text: readString(object, "text") };
+  return {
+    entry: readString(object, "entry"),
+    threadTitle: readString(object, "thread_title"),
+    text: readString(object, "text"),
+  };
 }
 
 export function decodeMemory(value: unknown): Memory {
@@ -83,7 +93,8 @@ function decodeAttachment(value: unknown): Memory["attachedTo"] {
   return { threadId: readString(attachment, "thread_id"), stepKey: readNullableString(attachment, "step_key") };
 }
 
-const memoriesPath = (projectId: string, rest = ""): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memories${rest}`;
+const memoriesPath = (projectId: string, rest = ""): `/${string}` =>
+  `/projects/${encodeURIComponent(projectId)}/memories${rest}`;
 
 /** Which Thread's memories: those kept from it (`attachedTo`), or the one it keeps (`keptIn`, its own small Thread). */
 export interface MemoryThreadFilter {
@@ -92,10 +103,19 @@ export interface MemoryThreadFilter {
 }
 
 /** The catalogue: by state, or one Thread's memories. */
-export function listMemories(projectId: string, state: MemoryState | null, signal?: AbortSignal, thread: MemoryThreadFilter = {}): Promise<readonly Memory[]> {
+export function listMemories(
+  projectId: string,
+  state: MemoryState | null,
+  signal?: AbortSignal,
+  thread: MemoryThreadFilter = {},
+): Promise<readonly Memory[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(memoriesPath(projectId), { state, attached_to: thread.attachedTo ?? null, kept_in: thread.keptIn ?? null }),
+    path: withQuery(memoriesPath(projectId), {
+      state,
+      attached_to: thread.attachedTo ?? null,
+      kept_in: thread.keptIn ?? null,
+    }),
     signal,
     decodeResponse: (body) => readArray(body, "memories", decodeMemory),
   });
@@ -117,16 +137,34 @@ export interface MemoryDraft {
 
 /** One memory, under the catalogue's read rule. */
 export function readMemory(projectId: string, memoryId: string, signal?: AbortSignal): Promise<Memory> {
-  return requestJson({ method: "GET", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`), signal, decodeResponse: decodeMemory });
+  return requestJson({
+    method: "GET",
+    path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`),
+    signal,
+    decodeResponse: decodeMemory,
+  });
 }
 
 /** New wording for a memory, from its Thread or a Workflow view (ADR-0031 D5); its state stays. */
-export function editMemory(projectId: string, memoryId: string, wording: { readonly title: string; readonly note: string | null }): Promise<Memory> {
-  return requestJson({ method: "PATCH", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`), body: jsonBody(wording), decodeResponse: decodeMemory });
+export function editMemory(
+  projectId: string,
+  memoryId: string,
+  wording: { readonly title: string; readonly note: string | null },
+): Promise<Memory> {
+  return requestJson({
+    method: "PATCH",
+    path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`),
+    body: jsonBody(wording),
+    decodeResponse: decodeMemory,
+  });
 }
 
 export function changeMemory(projectId: string, memoryId: string, action: MemoryAction): Promise<Memory> {
-  return requestJson({ method: "POST", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}/${action}`), decodeResponse: decodeMemory });
+  return requestJson({
+    method: "POST",
+    path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}/${action}`),
+    decodeResponse: decodeMemory,
+  });
 }
 
 export function deleteMemory(projectId: string, memoryId: string): Promise<void> {

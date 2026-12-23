@@ -26,7 +26,7 @@ class Action(StrEnum):
     READ_PROJECT = "read_project"
     READ_OTHERS_RUNS = "read_others_runs"
     """Read the project's Runs that one neither started, hosts nor wrote in; without it, a
-    reader sees only their own (built provisionally, awaiting acceptance)."""
+    reader sees only their own (PRV-141)."""
     COMMENT = "comment"
     PROPOSE_CHANGE = "propose_change"
     MANAGE_MEMBERS = "manage_members"
@@ -38,27 +38,24 @@ class Action(StrEnum):
     """Change the installation's settings, with a reason (ST-1). Administrators only."""
     REPORT_PROBLEM = "report_problem"
     """Report a problem with DMW: an issue on the installation's DMW project, which nobody
-    else may open (F13, W-08). Every signed-in person may; built provisionally, awaiting
-    acceptance."""
+    else may open (F13, W-08). Every signed-in person may."""
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
     READ_REPOSITORY = "read_repository"
-    """Clone and fetch the project's repositories from DMW's Git host (ADR-0022, built
-    provisionally, awaiting acceptance)."""
+    """Clone and fetch the project's repositories from DMW's Git host (ADR-0022)."""
     PUSH_REPOSITORY = "push_repository"
     """Push branches to them; the push policy of module B then decides which refs move."""
     MAKE_RELEASE = "make_release"
-    """Release the project's accepted results as its dataset's next version (F17, built
-    provisionally, awaiting acceptance). The project's rule `release_roles` names the roles
+    """Release the project's accepted results as its dataset's next version (F17).
+    The project's rule `release_roles` names the roles
     that may; by default only project administrators."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
-    """Add, budget and revoke server keys, and see their use (ADR-0023, built
-    provisionally). Account administrators only."""
+    """Add, budget and revoke server keys, and see their use (ADR-0023).
+    Account administrators only."""
     USE_SERVER_KEYS = "use_server_keys"
     """Run one's agent turns in the project on the server's paid API keys (MA-C4; Johannes,
     2026-10-28): members of a group the project's rule `server_key_groups` names that
-    account administrators approved (Q-SK-1). Built provisionally, awaiting acceptance of
-    ADR-0023."""
+    account administrators approved (Q-SK-1)."""
     DELETE_PROJECT = "delete_project"
     """Delete the project, which an administrator can restore until it is purged (F121):
     account administrators and the project's own administrators, as Johannes said on
@@ -66,7 +63,7 @@ class Action(StrEnum):
     project."""
     MANAGE_DELETED_PROJECTS = "manage_deleted_projects"
     """See the deleted projects, restore them, and purge them once their restore period is
-    over (F121, built provisionally). Account administrators only."""
+    over (F121). Account administrators only."""
 
 
 class ResourceKind(StrEnum):

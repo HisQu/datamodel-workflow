@@ -44,7 +44,11 @@
   border-radius: var(--app-radius-md);
   font-weight: 500;
   border: var(--app-border-width) solid transparent;
-  transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition), transform var(--app-transition);
+  transition:
+    background var(--app-transition),
+    color var(--app-transition),
+    border-color var(--app-transition),
+    transform var(--app-transition);
 }
 
 .app-button:hover:not(:disabled, [aria-disabled="true"]) {
@@ -142,7 +146,9 @@
   border-radius: var(--app-control-radius);
   padding: var(--app-space-2);
   color: var(--app-text-faint);
-  transition: background var(--app-transition), color var(--app-transition);
+  transition:
+    background var(--app-transition),
+    color var(--app-transition);
 }
 
 .app-icon-button:focus-visible,
@@ -156,4 +162,3 @@
   background: var(--app-surface-muted);
   color: var(--app-text-muted);
 }
-

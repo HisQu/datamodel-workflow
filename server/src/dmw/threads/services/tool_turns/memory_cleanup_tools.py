@@ -2,7 +2,7 @@
 
 Each tool is one stateless operation of `MemoryCleanup` over the project of the Thread the
 Workflow runs in, with the period the step passed. The result is a sentence in the step's
-`report` output. Built provisionally, awaiting acceptance.
+`report` output.
 """
 
 from __future__ import annotations

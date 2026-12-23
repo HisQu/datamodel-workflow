@@ -138,11 +138,17 @@ class ProviderHttp:
         provider: str,
         timeout_seconds: float,
         response_limit_bytes: int = DEFAULT_RESPONSE_LIMIT_BYTES,
+        direct: bool = False,
     ) -> None:
+        """`direct`: never through the environment's proxy, for a service on this host (the
+        server's own child processes on loopback)."""
         self._provider = provider
         self._timeout_seconds = timeout_seconds
         self._response_limit_bytes = response_limit_bytes
-        self._opener = urllib.request.build_opener(_NoRedirects())
+        handlers: tuple[urllib.request.BaseHandler, ...] = (_NoRedirects(),)
+        if direct:
+            handlers = (*handlers, urllib.request.ProxyHandler({}))
+        self._opener = urllib.request.build_opener(*handlers)
 
     @property
     def timeout_seconds(self) -> float:
@@ -172,9 +178,13 @@ class ProviderHttp:
     ) -> ProviderResponse | NoAnswer:
         """Any HTTP status, or `NoAnswer` when none came; never raises for the network.
         `read_body=False` takes the status alone, for a caller the status answers."""
-        return await asyncio.to_thread(self._exchange, request, read_body=read_body)
+        return await asyncio.to_thread(self.exchange_blocking, request, read_body=read_body)
 
-    def _exchange(self, outward: OutwardRequest, *, read_body: bool) -> ProviderResponse | NoAnswer:
+    def exchange_blocking(
+        self, outward: OutwardRequest, *, read_body: bool = True
+    ) -> ProviderResponse | NoAnswer:
+        """`exchange` on the calling thread, for a caller that already runs on a worker thread
+        of its own (the check engine's run thread)."""
         try:
             request = urllib.request.Request(  # noqa: S310 - configured http(s) URLs only
                 outward.url,

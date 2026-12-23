@@ -1,5 +1,4 @@
-"""Answering a waiting tool version from the Thread (connector.md TA-6, 29 Oct; built
-provisionally, awaiting acceptance).
+"""Answering a waiting tool version from the Thread (connector.md TA-6, 29 Oct).
 
 The host answers in the web app wherever they are signed in; the hub relays the answer to the
 connector that holds the request and returns what the connector made of it, like the other

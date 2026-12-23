@@ -86,6 +86,11 @@ def test_a_member_is_asked_to_look_and_finds_it_in_their_inbox(client: TestClien
     inbox = client.get(f"/api/projects/{project_id}/reviews/inbox", headers=reader).json()
     assert [entry["requests"][0]["note"] for entry in inbox["waiting_for_me"]] == ["Please read."]
     assert inbox["waiting_for_me"][0]["to_approve"] is False
+    # WEB-1 and the rule of 20 Dec: a hand-made change set waits in no Run, a row of its own,
+    # and nothing sets it aside.
+    assert inbox["waiting_for_me"][0]["run"] is None
+    assert inbox["waiting_for_me"][0]["set_aside"] is False
+    assert inbox["runs_waiting_for_you"] == []
 
     client.put(f"{change_set}/presence", headers=administrator, json={"unit_key": "conversation"})
     here = client.put(f"{change_set}/presence", headers=reader, json={"unit_key": None})

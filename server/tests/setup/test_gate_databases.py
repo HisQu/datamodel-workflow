@@ -4,6 +4,7 @@ once before the cleanup (BV-5)."""
 
 from __future__ import annotations
 
+import importlib
 import os
 import subprocess
 import sys
@@ -93,6 +94,10 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     monkeypatch.setattr(gate.mongo_search, "start_disposable", start_disposable)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "docker_lines", lambda *_args, **_kwargs: ["127.0.0.1:1"])
+    # The binary's copy (one step, nrese_artefact) runs Docker the same way.
+    monkeypatch.setattr(
+        importlib.import_module("nrese_artefact"), "docker_lines", lambda *_a, **_k: ["c"]
+    )
     monkeypatch.setattr(gate, "wait_until", not_ready)
     monkeypatch.setattr(gate, "remove_run", remove_run)
     monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
@@ -139,13 +144,15 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
         if "port" in argv:
             assert list(argv[-2:]) in (["qlever", "7001"], ["nrese", "8080"])
             return ["127.0.0.1:42221"] if argv[-2] == "qlever" else ["127.0.0.1:42222"]
-        return []
+        return ["fictional-container"] if "create" in argv else []
 
     def run(_cmd: list[str], _cwd: Path, env: dict[str, str], **_kw: object) -> str:
         seen.append(dict(env))
         return ""
 
     monkeypatch.setattr(gate, "docker_lines", docker_lines)
+    # The binary's copy (one step, nrese_artefact) runs Docker the same way.
+    monkeypatch.setattr(importlib.import_module("nrese_artefact"), "docker_lines", docker_lines)
     monkeypatch.setattr(gate, "run", run)
 
     gate.test_against_databases(
@@ -168,6 +175,7 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
         assert seen[-1]["DMW_TEST_QLEVER_TOKEN"] == exchange.token
         assert seen[-1]["DMW_TEST_NRESE_URL"] == "http://127.0.0.1:42222/dataset/data"
         assert seen[-1]["DMW_TEST_EXCHANGE_RESTART"] == "1"
+        assert seen[-1]["DMW_TEST_NRESE_BINARY"].endswith("nrese-server")
     assert not compose_inputs.keys() & seen[-1].keys()
     assert seen[-1]["COMPOSE_PROJECT_NAME"] == f"{SAMPLE_RUN_ID}-exchange"
     assert seen[-1]["DMW_TEST_MONGO_URL"] == "mongodb://fictional"

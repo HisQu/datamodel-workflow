@@ -11,7 +11,12 @@ import { useSession, type SessionContextValue } from "./sessionContext";
 import { onSignOut } from "./signOutCleanups";
 
 const SESSION: BrowserSession = {
-  account: { userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a", email: "erika@example.org", displayName: "Erika Beispiel", accountRole: "member" },
+  account: {
+    userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
+    email: "erika@example.org",
+    displayName: "Erika Beispiel",
+    accountRole: "member",
+  },
   csrfToken: "fictional-csrf-token",
   sessionTag: "fictional-session-tag",
   expiresAt: "2026-12-01T10:00:00Z",
@@ -21,14 +26,21 @@ const SESSION: BrowserSession = {
 
 const OTHER_SESSION: BrowserSession = {
   ...SESSION,
-  account: { userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b", email: "max@example.org", displayName: "Max Muster", accountRole: "member" },
+  account: {
+    userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b",
+    email: "max@example.org",
+    displayName: "Max Muster",
+    accountRole: "member",
+  },
   csrfToken: "fictional-other-csrf-token",
   sessionTag: "fictional-other-session-tag",
 };
 
 const server = vi.hoisted(() => ({ endSession: (): Promise<void> => Promise.resolve() }));
 const startSession = vi.hoisted(() => vi.fn<() => Promise<BrowserSession>>());
-const readCurrentSession = vi.hoisted(() => vi.fn<(signal?: AbortSignal, handedOn?: string | null) => Promise<BrowserSession | null>>());
+const readCurrentSession = vi.hoisted(() =>
+  vi.fn<(signal?: AbortSignal, handedOn?: string | null) => Promise<BrowserSession | null>>(),
+);
 vi.mock("../api/accountsApi", () => ({
   readCurrentSession,
   startSession,
@@ -58,7 +70,17 @@ beforeEach(async () => {
   container = document.createElement("div");
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(SessionProvider, null, createElement(Probe, { seen: (value) => { current = value; } })));
+    root.render(
+      createElement(
+        SessionProvider,
+        null,
+        createElement(Probe, {
+          seen: (value) => {
+            current = value;
+          },
+        }),
+      ),
+    );
     await Promise.resolve();
   });
 });
@@ -85,7 +107,17 @@ it("names the session an entry handed the page on to in its check, then drops it
   readCurrentSession.mockResolvedValue(null);
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(SessionProvider, null, createElement(Probe, { seen: (value) => { current = value; } })));
+    root.render(
+      createElement(
+        SessionProvider,
+        null,
+        createElement(Probe, {
+          seen: (value) => {
+            current = value;
+          },
+        }),
+      ),
+    );
     await Promise.resolve();
   });
   expect(readCurrentSession).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal), "handed-on-tag");
@@ -117,7 +149,10 @@ it("completes a sign-out whose session ended before its answer arrived", async (
 // that late answer can't clear the new session's cookie or sign the new session out.
 it("starts a sign-in only after a pending sign-out was answered, and keeps the new session", async () => {
   let answerSignOut: () => void = () => undefined;
-  server.endSession = () => new Promise<void>((resolve) => { answerSignOut = resolve; });
+  server.endSession = () =>
+    new Promise<void>((resolve) => {
+      answerSignOut = resolve;
+    });
   let signedOut: Promise<void> = Promise.resolve();
   act(() => {
     signedOut = current.signOut();

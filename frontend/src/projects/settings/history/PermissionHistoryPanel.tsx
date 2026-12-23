@@ -31,7 +31,8 @@ export default function PermissionHistoryPanel({ projectId }: { projectId: strin
   );
   const { state, reload } = useLoad(load);
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const [events, list] = state.value;
   const lines = historyLines(events);
   if (lines.length === 0) {
@@ -48,7 +49,15 @@ export default function PermissionHistoryPanel({ projectId }: { projectId: strin
   );
 }
 
-function HistoryEntry({ line, namer, words }: { line: HistoryLine; namer: GroupNamer; words: Omit<RuleValueWords, "groupNamesThen"> }) {
+function HistoryEntry({
+  line,
+  namer,
+  words,
+}: {
+  line: HistoryLine;
+  namer: GroupNamer;
+  words: Omit<RuleValueWords, "groupNamesThen">;
+}) {
   const { t, i18n } = useTranslation();
   const { first: event, itemKinds } = line;
 
@@ -56,15 +65,34 @@ function HistoryEntry({ line, namer, words }: { line: HistoryLine; namer: GroupN
     <li className="space-y-0.5 py-2">
       <p>
         {event.person === null ? null : <span className="font-semibold">{personName(t, event.person)} </span>}
-        {itemKinds === null ? <EventText event={event} namer={namer} /> : t("permissionHistory.becameKindCurator", { count: itemKinds.length })}
+        {itemKinds === null ? (
+          <EventText event={event} namer={namer} />
+        ) : (
+          t("permissionHistory.becameKindCurator", { count: itemKinds.length })
+        )}
       </p>
       {event.rules === null ? null : <RuleValues rules={event.rules} words={words} />}
-      {event.newMembersJoinReaders ? <p className="text-xs">{t("permissionHistory.newMembersJoinReaders", { readers: systemGroupName(t, "readers") })}</p> : null}
-      {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>}
-      {event.reason === null || event.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.reason })}</p>}
+      {event.newMembersJoinReaders ? (
+        <p className="text-xs">
+          {t("permissionHistory.newMembersJoinReaders", { readers: systemGroupName(t, "readers") })}
+        </p>
+      ) : null}
+      {itemKinds === null ? null : (
+        <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>
+      )}
+      {event.reason === null || event.reason === "" ? null : (
+        <p className="text-xs">{t("permissionHistory.reason", { reason: event.reason })}</p>
+      )}
       <p className="app-text-muted text-xs">
         {formatDateTime(event.at, i18n.language)}
-        {joinLinkMaker(event) !== null ? null : <>, {event.actor === null ? t("permissionHistory.reconstructed") : t("permissionHistory.by", { name: personName(t, event.actor) })}</>}
+        {joinLinkMaker(event) !== null ? null : (
+          <>
+            ,{" "}
+            {event.actor === null
+              ? t("permissionHistory.reconstructed")
+              : t("permissionHistory.by", { name: personName(t, event.actor) })}
+          </>
+        )}
       </p>
     </li>
   );
@@ -73,7 +101,13 @@ function HistoryEntry({ line, namer, words }: { line: HistoryLine; namer: GroupN
 /** Each changed rule's value: "from → to", or only the value the project's first record set. */
 function RuleValues({ rules, words }: { rules: RulesRecord; words: Omit<RuleValueWords, "groupNamesThen"> }) {
   const lines = shownOf(rules.changed).flatMap((name) => ruleChangeText(name, rules, words) ?? []);
-  return lines.length === 0 ? null : <ul className="text-xs">{lines.map((text) => <li key={text}>{text}</li>)}</ul>;
+  return lines.length === 0 ? null : (
+    <ul className="text-xs">
+      {lines.map((text) => (
+        <li key={text}>{text}</li>
+      ))}
+    </ul>
+  );
 }
 
 /** For a join through a link: the link's maker, the event's actor, whose rights put the joiner in.
@@ -88,14 +122,29 @@ function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer
   if (event.rules !== null) {
     if (event.rules.reason === "") return <>{t("permissionHistory.rulesFromDefaults")}</>;
     // With the values, each rule is named once, in its own line below (walk 5 of 17 Nov).
-    return event.rules.after !== null
-      ? <>{t("permissionHistory.rulesChangedHeadline")}</>
-      : <>{t("permissionHistory.rulesChanged", { rules: shownOf(event.rules.changed).map((name) => ruleName(t, name)).join(", ") })}</>;
+    return event.rules.after !== null ? (
+      <>{t("permissionHistory.rulesChangedHeadline")}</>
+    ) : (
+      <>
+        {t("permissionHistory.rulesChanged", {
+          rules: shownOf(event.rules.changed)
+            .map((name) => ruleName(t, name))
+            .join(", "),
+        })}
+      </>
+    );
   }
   if (event.curatedKinds !== null) {
-    return event.curatedKinds.length === 0
-      ? <>{t("permissionHistory.groupCurationTaken", { group })}</>
-      : <>{t("permissionHistory.changes.group_curation_changed", { group, kinds: event.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") })}</>;
+    return event.curatedKinds.length === 0 ? (
+      <>{t("permissionHistory.groupCurationTaken", { group })}</>
+    ) : (
+      <>
+        {t("permissionHistory.changes.group_curation_changed", {
+          group,
+          kinds: event.curatedKinds.map((kind) => itemKindText(kind, t)).join(", "),
+        })}
+      </>
+    );
   }
   const maker = joinLinkMaker(event);
   if (maker !== null) return <>{t("permissionHistory.joinedThroughLinkOf", { group, maker: personName(t, maker) })}</>;
@@ -105,7 +154,8 @@ function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer
   let scope = "";
   if (event.itemKind !== null) {
     const kind = itemKindText(event.itemKind, t);
-    scope = event.itemId === null ? t("permissionHistory.everyItemOf", { kind }) : t("permissionHistory.oneItemOf", { kind });
+    scope =
+      event.itemId === null ? t("permissionHistory.everyItemOf", { kind }) : t("permissionHistory.oneItemOf", { kind });
   }
   return (
     <>

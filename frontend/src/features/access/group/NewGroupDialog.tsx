@@ -44,31 +44,62 @@ export default function NewGroupDialog({ list, namer, onCreated, onClose }: NewG
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t("common.cancel")}</AppButton>
-          <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={pending || name.trim() === ""}>{t("access.create")}</AppButton>
+          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
+            {t("common.cancel")}
+          </AppButton>
+          <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={pending || name.trim() === ""}>
+            {t("access.create")}
+          </AppButton>
         </div>
       }
     >
-      <form id={formId} className="space-y-3 text-sm"
+      <form
+        id={formId}
+        className="space-y-3 text-sm"
         onSubmit={(event) => {
           event.preventDefault();
           // The server's keys are switched on afterwards, with a reason (GS-4); a new group never starts with them.
-          const grants = (list.groups.find((group) => group.groupId === like)?.grants ?? []).filter((grant) => grant.permission !== NEEDS_REASON);
+          const grants = (list.groups.find((group) => group.groupId === like)?.grants ?? []).filter(
+            (grant) => grant.permission !== NEEDS_REASON,
+          );
           submit(async () => {
             const groupId = await createGroup(list.projectId, name.trim(), grants, parentId === "" ? null : parentId);
             onClose();
             onCreated(groupId);
           });
-        }}>
+        }}
+      >
         <Field label={t("access.name")}>
-          {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={name} disabled={pending} onChange={(event) => { setName(event.target.value); }} />}
+          {(control) => (
+            <input
+              {...control}
+              className={FORM_CONTROL_CLASS}
+              value={name}
+              disabled={pending}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          )}
         </Field>
         {starters.length === 0 ? null : (
           <Field label={t("access.startsLike")}>
             {(control) => (
-              <select {...control} className={FORM_CONTROL_CLASS} value={like} disabled={pending} onChange={(event) => { setLike(event.target.value); }}>
+              <select
+                {...control}
+                className={FORM_CONTROL_CLASS}
+                value={like}
+                disabled={pending}
+                onChange={(event) => {
+                  setLike(event.target.value);
+                }}
+              >
                 <option value="">{t("access.startsEmpty")}</option>
-                {starters.map((group) => <option key={group.groupId} value={group.groupId}>{namer.name(group.groupId)}</option>)}
+                {starters.map((group) => (
+                  <option key={group.groupId} value={group.groupId}>
+                    {namer.name(group.groupId)}
+                  </option>
+                ))}
               </select>
             )}
           </Field>
@@ -76,9 +107,21 @@ export default function NewGroupDialog({ list, namer, onCreated, onClose }: NewG
         {parents.length === 0 ? null : (
           <Field label={t("access.inside")}>
             {(control) => (
-              <select {...control} className={FORM_CONTROL_CLASS} value={parentId} disabled={pending} onChange={(event) => { setParentId(event.target.value); }}>
+              <select
+                {...control}
+                className={FORM_CONTROL_CLASS}
+                value={parentId}
+                disabled={pending}
+                onChange={(event) => {
+                  setParentId(event.target.value);
+                }}
+              >
                 <option value="">{t("access.atTop")}</option>
-                {parents.map((group) => <option key={group.groupId} value={group.groupId}>{namer.name(group.groupId)}</option>)}
+                {parents.map((group) => (
+                  <option key={group.groupId} value={group.groupId}>
+                    {namer.name(group.groupId)}
+                  </option>
+                ))}
               </select>
             )}
           </Field>

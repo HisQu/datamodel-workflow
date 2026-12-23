@@ -10,8 +10,8 @@ from typing import Final
 
 import pytest
 
-from dmw.data.checks.engine import RUN_CHECK_ID, EmbeddedCheckEngine
-from dmw.data.checks.outcomes import CheckLimits
+from dmw.data.checks.engine import EmbeddedCheckEngine
+from dmw.data.checks.outcomes import RUN_CHECK_ID, CheckLimits
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckKind,

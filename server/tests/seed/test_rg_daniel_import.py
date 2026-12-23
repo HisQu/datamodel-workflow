@@ -1,8 +1,8 @@
 """Daniel's import into RG (`server/seed/rg/rg-derived/rg-daniel-import`): a targeted seed, over
 the versions a project holds once `rg-stack-upgrade` loaded, that makes Daniel Motz's corrected
 DMW runs RG's worked vitae, retires the earlier ones, and pins his extraction shapes, derivation
-rules and extraction profile at one upstream commit, as the import would. Built provisionally,
-awaiting acceptance (its README; Johannes, 9 Dec 16:40)."""
+rules and extraction profile at one upstream commit, as the import would
+(its README; Johannes, 9 Dec 16:40)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,11 @@ import pytest
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_values import RoleItemSelector
-from dmw.content.process.selectors import FewShotExamplesSelector, RankedExamples
+from dmw.content.process.selectors import (
+    FewShotExamplesSelector,
+    RankedExamples,
+    SubjectTextSelector,
+)
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import StepContent
@@ -25,6 +29,7 @@ from dmw.content.term_alignment.upstream_items import upstream_example_tag
 from dmw.content.term_alignment.upstream_modules import UPSTREAM_MODULES_SCHEMA, UpstreamModules
 from dmw.kernel.checks import InferenceMode
 from dmw.seeding import read_process_seed
+from dmw.threads.preparation.rendering import SUBJECT_CONTEXT_VERSION
 from tests.seed.test_rg_seed import DANIELS_REPOSITORY, RG_DERIVED_ITEMS, SEED_DIRECTORY
 
 if TYPE_CHECKING:
@@ -49,6 +54,9 @@ VITAE_STEPS: Final = (
     "01a22fb1-c128-7108-8e5f-a00c68d2a943",
     "01a1a5c4-51fd-7235-90de-df0dd6bf33a2",
 )
+EXTRACT_STEPS: Final = VITAE_STEPS[:2]
+""""Extract instance data with Daniel's worked vitae (demo)" and "… with the extraction
+profile": the steps that extract one entry."""
 
 # The RG seed's history is 2 MB of JSON: parse it once, on test_rg_seed's worker.
 pytestmark = pytest.mark.xdist_group("rg_seed")
@@ -106,6 +114,20 @@ def test_the_earlier_worked_vitae_retire_and_the_corrected_runs_are_the_pool(
         "RG V 01928: Fredericus Gresser, head and regest 9 (Daniel's corrected DMW run)",
     ]
     assert tagged == worked
+
+
+def test_the_extract_steps_read_a_single_regest_after_its_vita_head(
+    imported: dict[str, SeedItem],
+) -> None:
+    """#290: RG's extract steps read their subject with `subject_text` from the version that
+    renders a unit after its context, so a Run on one regest also reads its vita's head."""
+    for step_id in EXTRACT_STEPS:
+        step = imported[step_id].file.content
+        assert isinstance(step, StepContent)
+        placeholder = step.definition.placeholders["document"]  # type: ignore[union-attr]
+        assert isinstance(placeholder, SelectorSource), step.name
+        assert isinstance(placeholder.selector, SubjectTextSelector), step.name
+        assert placeholder.selector.version >= SUBJECT_CONTEXT_VERSION, step.name
 
 
 def test_the_vitae_steps_take_the_two_closest_vitae_from_the_tagged_pool(

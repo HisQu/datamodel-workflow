@@ -31,7 +31,11 @@ export function displayScale(picture: PictureSize, viewport: number, zoom: numbe
 /** Centred, just covering the viewport. */
 export function initialFrame(picture: PictureSize, viewport: number): CropFrame {
   const scale = displayScale(picture, viewport, MINIMUM_ZOOM);
-  return { zoom: MINIMUM_ZOOM, left: (viewport - picture.width * scale) / 2, top: (viewport - picture.height * scale) / 2 };
+  return {
+    zoom: MINIMUM_ZOOM,
+    left: (viewport - picture.width * scale) / 2,
+    top: (viewport - picture.height * scale) / 2,
+  };
 }
 
 /** Zoom about the viewport's centre, so what is in the middle stays there. */
@@ -45,7 +49,13 @@ export function zoomedFrame(frame: CropFrame, picture: PictureSize, viewport: nu
 }
 
 /** Drag by viewport pixels; the picture never leaves a gap in the viewport. */
-export function movedFrame(frame: CropFrame, picture: PictureSize, viewport: number, deltaX: number, deltaY: number): CropFrame {
+export function movedFrame(
+  frame: CropFrame,
+  picture: PictureSize,
+  viewport: number,
+  deltaX: number,
+  deltaY: number,
+): CropFrame {
   return framed(picture, viewport, frame.zoom, frame.left + deltaX, frame.top + deltaY);
 }
 
@@ -58,7 +68,11 @@ export function sourceSquare(frame: CropFrame, picture: PictureSize, viewport: n
 /** `left` and `top` clamped so the picture covers the viewport. */
 function framed(picture: PictureSize, viewport: number, zoom: number, left: number, top: number): CropFrame {
   const scale = displayScale(picture, viewport, zoom);
-  return { zoom, left: clamp(left, viewport - picture.width * scale, 0), top: clamp(top, viewport - picture.height * scale, 0) };
+  return {
+    zoom,
+    left: clamp(left, viewport - picture.width * scale, 0),
+    top: clamp(top, viewport - picture.height * scale, 0),
+  };
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {

@@ -84,11 +84,21 @@ export function setUpFirstAdministrator(setup: FirstAdministratorSetup): Promise
 /** What an account that isn't active yet waits for, as the server says (F133). */
 export type AccountWait = ApiSchema<"AccountWait">;
 
-export const ACCOUNT_WAITS = enumMembers<AccountWait>({ confirm_email: true, confirm_email_then_approval: true, approval: true });
+export const ACCOUNT_WAITS = enumMembers<AccountWait>({
+  confirm_email: true,
+  confirm_email_then_approval: true,
+  approval: true,
+});
 
-/** Accept an invitation: creates the account (and its project membership), and says what it
- * waits for; `null`: it is active, its owner signs in. */
-export function acceptInvitation(acceptance: InvitationAcceptance): Promise<AccountWait | null> {
+/** An accepted invitation: the new account's address, and what it waits for; `null`: it is
+ * active, its owner signs in. */
+export interface AcceptedInvitation {
+  readonly email: string;
+  readonly waitsFor: AccountWait | null;
+}
+
+/** Accept an invitation: creates the account (and its project membership). */
+export function acceptInvitation(acceptance: InvitationAcceptance): Promise<AcceptedInvitation> {
   const body = {
     acceptance_token: acceptance.acceptanceToken,
     display_name: acceptance.displayName,
@@ -100,7 +110,10 @@ export function acceptInvitation(acceptance: InvitationAcceptance): Promise<Acco
     body: jsonBody(body),
     decodeResponse: (response) => {
       const accepted = readObject(response, "accepted invitation");
-      return accepted["waits_for"] === null ? null : readOneOf(accepted, "waits_for", ACCOUNT_WAITS);
+      return {
+        email: readString(readObject(accepted["user"], "accepted invitation's user"), "email"),
+        waitsFor: accepted["waits_for"] === null ? null : readOneOf(accepted, "waits_for", ACCOUNT_WAITS),
+      };
     },
   });
 }
@@ -121,12 +134,33 @@ export function startSession(credentials: SignInCredentials): Promise<BrowserSes
   });
 }
 
+/** Renames one's own account (F82); the name as the server keeps it (trimmed). */
+export async function renameOwnAccount(displayName: string): Promise<SignedInAccount> {
+  const body = { display_name: displayName } satisfies ApiSchema<"DisplayNameChange">;
+  return requestJson({
+    method: "PUT",
+    path: "/accounts/users/me/display-name",
+    body: jsonBody(body),
+    decodeResponse: (response) => decodeUser(readObject(response, "user")),
+  });
+}
+
+/** Change one's own password with the current one; the server ends every other session and
+ * revokes every PC's connector, and keeps this session (#338, PRV-174). */
+export async function changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+  const body = { current_password: currentPassword, new_password: newPassword } satisfies ApiSchema<"PasswordChange">;
+  return requestWithoutContent({ method: "PUT", path: "/accounts/users/me/password", body: jsonBody(body) });
+}
+
 /** The session of this browser, or `null` when it has none (or it has ended). */
 /**
  * The session the browser holds, or null. With `handedOn`, the session a browser entry handed this page on to: the check
  * names it, and the server refuses another (null here), so the page never takes over another tab's account.
  */
-export async function readCurrentSession(signal?: AbortSignal, handedOn: string | null = null): Promise<BrowserSession | null> {
+export async function readCurrentSession(
+  signal?: AbortSignal,
+  handedOn: string | null = null,
+): Promise<BrowserSession | null> {
   try {
     return await requestJson({
       method: "GET",
@@ -156,7 +190,7 @@ export async function endCurrentSession(): Promise<void> {
 /** What the sign-in page offers (Q-36): self-registration, and whether the server sends mail. */
 export interface RegistrationStatus {
   readonly selfRegistration: SelfRegistration;
-  /** False when the server sends no mail: the operator must configure email for verification. */
+  /** False when the server sends no mail: no link can be sent, and an administrator approves new accounts. */
   readonly emailDelivery: boolean;
   /** Why a mode other than `off` takes no one now: the account limit, or a server low on disk. */
   readonly closedBecause: RegistrationClosure | null;
@@ -232,7 +266,8 @@ export function confirmEmailVerification(token: string): Promise<AccountState> {
     method: "POST",
     path: "/accounts/email-verifications/confirmation",
     body: jsonBody(body),
-    decodeResponse: (response) => readOneOf(readObject(response, "email verification"), "account_state", ACCOUNT_STATES),
+    decodeResponse: (response) =>
+      readOneOf(readObject(response, "email verification"), "account_state", ACCOUNT_STATES),
   });
 }
 
@@ -244,7 +279,11 @@ export function requestPasswordReset(email: string): Promise<void> {
 /** Set a new password with the link of a reset mail, once. Every session of the account ends. */
 export function confirmPasswordReset(token: string, newPassword: string): Promise<void> {
   const body = { token, new_password: newPassword } satisfies ApiSchema<"PasswordResetConfirmationBody">;
-  return requestWithoutContent({ method: "POST", path: "/accounts/password-resets/confirmation", body: jsonBody(body) });
+  return requestWithoutContent({
+    method: "POST",
+    path: "/accounts/password-resets/confirmation",
+    body: jsonBody(body),
+  });
 }
 
 function requestAccepted(path: `/${string}`, body: object): Promise<void> {

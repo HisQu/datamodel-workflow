@@ -1,4 +1,4 @@
-"""The step listing (F36, ADR-0032 D2; built provisionally, awaiting acceptance): a reader
+"""The step listing (F36, ADR-0032 D2): a reader
 of a project sees its own steps and those of the library it pins, each with its inputs
 and outputs. Fictional projects and people only."""
 

@@ -1,4 +1,8 @@
-import type { CurationDecision, CurationDecisionKind, Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import type {
+  CurationDecision,
+  CurationDecisionKind,
+  Extraction,
+} from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { parseResultKey } from "../../../shared/references/threadReferences";
 
 /**
@@ -72,10 +76,18 @@ export function resultProvenance(extraction: Extraction): readonly ProvenanceRow
   ];
 }
 
-const row = (key: ProvenanceRowKey, shown: ProvenanceShown | null, recorded: string): ProvenanceRow => ({ key, shown, recorded });
+const row = (key: ProvenanceRowKey, shown: ProvenanceShown | null, recorded: string): ProvenanceRow => ({
+  key,
+  shown,
+  recorded,
+});
 
 /** A row for a value that may not be recorded: none without it. */
-function optional(key: ProvenanceRowKey, recorded: string | null, shown: (value: string) => ProvenanceShown | null): ProvenanceRow[] {
+function optional(
+  key: ProvenanceRowKey,
+  recorded: string | null,
+  shown: (value: string) => ProvenanceShown | null,
+): ProvenanceRow[] {
   return recorded === null ? [] : [row(key, shown(recorded), recorded)];
 }
 
@@ -91,7 +103,11 @@ function generationRows(extraction: Extraction): ProvenanceRow[] {
     return [
       row("generatedBy", { kind: "generation", generation: "carried_forward" }, generation.kind),
       row("reviewedOutput", entryOf(generation.revises), generation.revises),
-      row("curator", { kind: "curation", curator: generation.curator, decision: "carried_forward" }, generation.curator),
+      row(
+        "curator",
+        { kind: "curation", curator: generation.curator, decision: "carried_forward" },
+        generation.curator,
+      ),
       row("finished", time(generation.at), generation.at),
     ];
   }
@@ -123,16 +139,32 @@ function generationRows(extraction: Extraction): ProvenanceRow[] {
     ...optional("started", generation.startedAt, time),
     ...optional("finished", generation.finishedAt, time),
     row("inputDigest", null, generation.inputDigest),
-    row("referencesRead", itemsRead(extraction, generation.referencesRead, [generation.contentVersion, generation.corpusVersion, generation.workflow, generation.step, generation.prompt]), generation.referencesRead.join(" ")),
+    row(
+      "referencesRead",
+      itemsRead(extraction, generation.referencesRead, [
+        generation.contentVersion,
+        generation.corpusVersion,
+        generation.workflow,
+        generation.step,
+        generation.prompt,
+      ]),
+      generation.referencesRead.join(" "),
+    ),
   ];
 }
 
 function curationRows(decisions: readonly CurationDecision[]): ProvenanceRow[] {
-  return decisions.map((decision) => row("curator", { kind: "curation", curator: decision.curator, decision: decision.kind }, decision.curator));
+  return decisions.map((decision) =>
+    row("curator", { kind: "curation", curator: decision.curator, decision: decision.kind }, decision.curator),
+  );
 }
 
 /** The items among the versions read: not the subject document or the versions shown in their own rows; `null` for none. */
-function itemsRead(extraction: Extraction, read: readonly string[], shownElsewhere: readonly (string | null)[]): ProvenanceShown | null {
+function itemsRead(
+  extraction: Extraction,
+  read: readonly string[],
+  shownElsewhere: readonly (string | null)[],
+): ProvenanceShown | null {
   const shown = new Set([extraction.document, ...shownElsewhere]);
   const references = read.filter((reference) => !shown.has(reference));
   return references.length === 0 ? null : { kind: "itemsRead", references };

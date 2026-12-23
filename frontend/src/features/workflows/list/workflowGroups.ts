@@ -45,8 +45,16 @@ export interface WorkflowGroup {
  * narrower than `dmwp:Workflow`; through a chain of kinds, the most general one. The list titles these groups with the server's words and
  * holds no list of areas or kinds. Each area or kind is a category, folded until opened (#251).
  */
-export function workflowGroups(workflows: readonly WorkflowSummary[], favourites: ReadonlySet<string>, recent: readonly string[], themeTitle: (theme: string) => string): readonly WorkflowGroup[] {
-  const ordered = [...workflows.filter((workflow) => workflow.runsInProject), ...workflows.filter((workflow) => !workflow.runsInProject)];
+export function workflowGroups(
+  workflows: readonly WorkflowSummary[],
+  favourites: ReadonlySet<string>,
+  recent: readonly string[],
+  themeTitle: (theme: string) => string,
+): readonly WorkflowGroup[] {
+  const ordered = [
+    ...workflows.filter((workflow) => workflow.runsInProject),
+    ...workflows.filter((workflow) => !workflow.runsInProject),
+  ];
   const starred = (workflow: WorkflowSummary) => favourites.has(itemIdOf(workflow.reference));
   const unstarred = ordered.filter((workflow) => !starred(workflow));
   const used = recent
@@ -57,11 +65,31 @@ export function workflowGroups(workflows: readonly WorkflowSummary[], favourites
   const groups: WorkflowGroup[] = [
     { name: "favourites", kind: null, workflows: ordered.filter(starred), folded: false, marksOrigin: true },
     { name: "recent", kind: null, workflows: used, folded: false, marksOrigin: true },
-    ...byKind("project", whole.filter((workflow) => workflow.library === null && !workflow.fromBasis), themeTitle),
+    ...byKind(
+      "project",
+      whole.filter((workflow) => workflow.library === null && !workflow.fromBasis),
+      themeTitle,
+    ),
     // The libraries it pins besides the DMW basis, each row marked with its library's name (F63).
-    { name: "library", kind: null, workflows: whole.filter((workflow) => workflow.library !== null && !workflow.fromBasis), folded: false, marksOrigin: true },
-    ...byKind("basis", whole.filter((workflow) => workflow.fromBasis), themeTitle),
-    { name: "parts", kind: null, workflows: rest.filter((workflow) => workflow.partOf.length > 0), folded: true, marksOrigin: true },
+    {
+      name: "library",
+      kind: null,
+      workflows: whole.filter((workflow) => workflow.library !== null && !workflow.fromBasis),
+      folded: false,
+      marksOrigin: true,
+    },
+    ...byKind(
+      "basis",
+      whole.filter((workflow) => workflow.fromBasis),
+      themeTitle,
+    ),
+    {
+      name: "parts",
+      kind: null,
+      workflows: rest.filter((workflow) => workflow.partOf.length > 0),
+      folded: true,
+      marksOrigin: true,
+    },
   ];
   return groups.filter((group) => group.workflows.length > 0);
 }
@@ -74,10 +102,17 @@ export function matchesSearch(workflow: WorkflowSummary, words: readonly string[
 
 /** The words of a search, lower case. */
 export function searchWords(query: string): readonly string[] {
-  return query.toLocaleLowerCase().split(/\s+/).filter((word) => word !== "");
+  return query
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== "");
 }
 
-function byKind(name: WorkflowGroupName, workflows: readonly WorkflowSummary[], themeTitle: (theme: string) => string): WorkflowGroup[] {
+function byKind(
+  name: WorkflowGroupName,
+  workflows: readonly WorkflowSummary[],
+  themeTitle: (theme: string) => string,
+): WorkflowGroup[] {
   const kinds = new Map<string, { kind: WorkflowKind; workflows: WorkflowSummary[] }>();
   const plain: WorkflowSummary[] = [];
   for (const workflow of workflows) {
@@ -97,7 +132,13 @@ function byKind(name: WorkflowGroupName, workflows: readonly WorkflowSummary[], 
   return [
     { name, kind: null, workflows: plain, folded: false, marksOrigin: false },
     // A category is folded until opened (#251), so the list shows its groups first.
-    ...[...themes, ...found.filter((group) => !("theme" in group.kind))].map((group) => ({ name, kind: group.kind, workflows: group.workflows, folded: true, marksOrigin: false })),
+    ...[...themes, ...found.filter((group) => !("theme" in group.kind))].map((group) => ({
+      name,
+      kind: group.kind,
+      workflows: group.workflows,
+      folded: true,
+      marksOrigin: false,
+    })),
   ];
 }
 
@@ -110,5 +151,7 @@ function kindOf(workflow: WorkflowSummary): WorkflowKind | null {
   if (general !== undefined) {
     return { key: `item:${itemIdOf(general.reference)}`, general };
   }
-  return workflow.kindClass === processTerm("Workflow") ? null : { key: `class:${workflow.kindClass}`, classIri: workflow.kindClass };
+  return workflow.kindClass === processTerm("Workflow")
+    ? null
+    : { key: `class:${workflow.kindClass}`, classIri: workflow.kindClass };
 }

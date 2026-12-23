@@ -34,10 +34,17 @@ afterEach(() => {
   fs.rmSync(top, { recursive: true, force: true });
 });
 
-const check = () => spawnSync(process.execPath, [path.join(top, "frontend", "scripts", "check-model-wording.mjs")], { encoding: "utf8" });
+const check = () =>
+  spawnSync(process.execPath, [path.join(top, "frontend", "scripts", "check-model-wording.mjs")], { encoding: "utf8" });
 
 /** A step item with the given screen texts; everything else as a seed step carries it. */
-function step({ name = "Review the change", instructions = "Read the change, then decide.", label = "Ontology", inputLabel = "Änderungen", prompt = "" } = {}) {
+function step({
+  name = "Review the change",
+  instructions = "Read the change, then decide.",
+  label = "Ontology",
+  inputLabel = "Änderungen",
+  prompt = "",
+} = {}) {
   return JSON.stringify({
     declared_inputs: [{ accepts: [], default: null, description: "", label, name: "ontology", required: true }],
     description: "A curator decides on the change.",
@@ -47,7 +54,13 @@ function step({ name = "Review the change", instructions = "Read the change, the
     kind: "human",
     name,
     ...(prompt === "" ? {} : { prompt }),
-    translations: { de: { description: "Ein Kurator entscheidet.", input_labels: { change_set: inputLabel }, name: "Review der Änderung" } },
+    translations: {
+      de: {
+        description: "Ein Kurator entscheidet.",
+        input_labels: { change_set: inputLabel },
+        name: "Review der Änderung",
+      },
+    },
   });
 }
 
@@ -67,8 +80,18 @@ it.each([
 });
 
 it.each([
-  ["an artifact's description", "artifacts/notes.md", "<!-- dmw-artifact/1 -->\n<!-- item_id: 01a155ea-395a-7d83-a736-ae61f0575f4c -->\n<!-- name: Notes -->\n<!-- description: Notes for the model. -->\n\n# Notes\n", "description"],
-  ["a shapes item's name", "shapes/rules.ttl", "# dmw-shapes/1\n# item_id: 01a18133-0fa7-74d5-8adb-331871978a07\n# name: Model rules\n\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n", "name"],
+  [
+    "an artifact's description",
+    "artifacts/notes.md",
+    "<!-- dmw-artifact/1 -->\n<!-- item_id: 01a155ea-395a-7d83-a736-ae61f0575f4c -->\n<!-- name: Notes -->\n<!-- description: Notes for the model. -->\n\n# Notes\n",
+    "description",
+  ],
+  [
+    "a shapes item's name",
+    "shapes/rules.ttl",
+    "# dmw-shapes/1\n# item_id: 01a18133-0fa7-74d5-8adb-331871978a07\n# name: Model rules\n\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n",
+    "name",
+  ],
 ])("fails on a bare model in %s header", (_what, file, text, field) => {
   fs.writeFileSync(path.join(seed, file), text);
   const result = check();
@@ -77,15 +100,28 @@ it.each([
 });
 
 it("passes a named kind, a prompt for the agent and an item's body", () => {
-  fs.writeFileSync(stepFile(), step({ name: "Extend the data model", instructions: "Read the LLM model's proposal for the Datenmodell.", prompt: "Propose model terms." }));
-  fs.writeFileSync(path.join(seed, "artifacts", "notes.md"), "<!-- dmw-artifact/1 -->\n<!-- item_id: 01a155ea-395a-7d83-a736-ae61f0575f4c -->\n<!-- name: Notes -->\n<!-- description: Notes for the data model. -->\n\n# Notes\n\nEvery model of a passage follows these notes.\n");
+  fs.writeFileSync(
+    stepFile(),
+    step({
+      name: "Extend the data model",
+      instructions: "Read the LLM model's proposal for the Datenmodell.",
+      prompt: "Propose model terms.",
+    }),
+  );
+  fs.writeFileSync(
+    path.join(seed, "artifacts", "notes.md"),
+    "<!-- dmw-artifact/1 -->\n<!-- item_id: 01a155ea-395a-7d83-a736-ae61f0575f4c -->\n<!-- name: Notes -->\n<!-- description: Notes for the data model. -->\n\n# Notes\n\nEvery model of a passage follows these notes.\n",
+  );
   const result = check();
   expect(result.status, result.stderr).toBe(0);
 });
 
 it("passes a bare model the baseline names, with its count and reason", () => {
   fs.writeFileSync(stepFile(), step({ instructions: "Check the model, then decide." }));
-  fs.writeFileSync(path.join(top, "frontend", "scripts", "model-wording-baseline.json"), JSON.stringify({ [`${stepId} instructions`]: { count: 1, reason: "Planted for the test." } }));
+  fs.writeFileSync(
+    path.join(top, "frontend", "scripts", "model-wording-baseline.json"),
+    JSON.stringify({ [`${stepId} instructions`]: { count: 1, reason: "Planted for the test." } }),
+  );
   const result = check();
   expect(result.status, result.stderr).toBe(0);
 });

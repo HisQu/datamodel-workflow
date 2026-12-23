@@ -3,8 +3,8 @@ import type { PendingToolApproval, ToolApprovalAnswer, ToolApprovalOutcome, Tool
 import type { ToolConsentAsk, ToolConsentRequest, ToolConsentStore } from "./consentStore.js";
 
 /**
- * Answers in the DMW web app, relayed by the server (connector.md TA-6, 29 Oct; built
- * provisionally, awaiting acceptance). Pure but for `answerFromWebApp`'s write. The web app is
+ * Answers in the DMW web app, relayed by the server (connector.md TA-6, 29 Oct).
+ * Pure but for `answerFromWebApp`'s write. The web app is
  * where a waiting tool is answered (Johannes, 3 Nov 18:47); this PC prompts nothing.
  *
  * The connector stays the one owner of whether a request waits. A relayed answer is taken

@@ -23,7 +23,12 @@ export interface ComposerSuggestions {
 }
 
 /** The composer's suggestion list: what it shows for the word at the caret, and its keys. */
-export function useComposerSuggestions({ text, caret, projectId, onInsert }: ComposerSuggestionsInput): ComposerSuggestions {
+export function useComposerSuggestions({
+  text,
+  caret,
+  projectId,
+  onInsert,
+}: ComposerSuggestionsInput): ComposerSuggestions {
   const query = suggestionQueryAt(text, caret);
   const sources = useSuggestionSources(query, projectId);
   const [activeIndex, setActiveIndex] = useState(0);

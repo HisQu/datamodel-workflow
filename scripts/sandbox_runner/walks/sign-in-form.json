@@ -1,0 +1,137 @@
+{
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/login", "wait": 1500},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "fictional-wrong-password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {"shot": "en-1280-1-wrong-password", "until": "Sign-in failed", "within": 15000},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "@password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "en-1280-2-signed-in",
+          "until": "Forgot your password?",
+          "wait": 1500,
+          "within": 20000
+        },
+        {"goto": "/login", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "en-1280-3-login-while-signed-in",
+          "until": "Forgot your password?",
+          "wait": 1500,
+          "within": 20000
+        },
+        {"goto": "/profile", "wait": 1500},
+        {"click": "Sign out", "exact": true, "role": "button", "wait": 1500},
+        {"shot": "en-1280-4-signed-out", "until": "Forgot your password?", "within": 15000},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "@password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "en-1280-5-signed-in-again",
+          "until": "Forgot your password?",
+          "wait": 1500,
+          "within": 20000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "start": "signed out",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "/login", "wait": 1500},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "fictional-wrong-password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {"shot": "de-1280-1-wrong-password", "until": "Anmeldung fehlgeschlagen", "within": 15000},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "@password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-1280-2-signed-in",
+          "until": "Passwort vergessen?",
+          "wait": 1500,
+          "within": 20000
+        },
+        {"goto": "/login", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-1280-3-login-while-signed-in",
+          "until": "Passwort vergessen?",
+          "wait": 1500,
+          "within": 20000
+        },
+        {"goto": "/profile", "wait": 1500},
+        {"click": "Abmelden", "exact": true, "role": "button", "wait": 1500},
+        {"shot": "de-1280-4-signed-out", "until": "Passwort vergessen?", "within": 15000},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "@password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-1280-5-signed-in-again",
+          "until": "Passwort vergessen?",
+          "wait": 1500,
+          "within": 20000
+        }
+      ],
+      "as": "contributor",
+      "locale": "de-DE",
+      "start": "signed out",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "/login", "wait": 1500},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "fictional-wrong-password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {"shot": "de-360-1-wrong-password", "until": "Anmeldung fehlgeschlagen", "within": 15000},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "@password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-360-2-signed-in",
+          "until": "Passwort vergessen?",
+          "wait": 1500,
+          "within": 20000
+        },
+        {"goto": "/login", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-360-3-login-while-signed-in",
+          "until": "Passwort vergessen?",
+          "wait": 1500,
+          "within": 20000
+        },
+        {"goto": "/profile", "wait": 1500},
+        {"click": "Abmelden", "exact": true, "role": "button", "wait": 1500},
+        {"shot": "de-360-4-signed-out", "until": "Passwort vergessen?", "within": 15000},
+        {"fill": "@email", "selector": "input[autocomplete=username]"},
+        {"fill": "@password", "selector": "input[type=password]"},
+        {"click": true, "selector": "button[type=submit]", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-360-5-signed-in-again",
+          "until": "Passwort vergessen?",
+          "wait": 1500,
+          "within": 20000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "start": "signed out",
+      "width": 360
+    }
+  ]
+}

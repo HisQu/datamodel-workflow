@@ -42,7 +42,7 @@ ROLE: Final = "http://example.invalid/fictional#role"
 
 VACANCY: Final = "http://example.invalid/fictional#Vacancy"
 CHAPEL: Final = "http://example.invalid/fictional#Chapel"
-INTERIM: Final = "built provisionally, removed once the data model has labelled role terms"
+INTERIM: Final = "interim, removed once the data model has labelled role terms"
 
 
 def _with_role_words(role_words: JsonValue) -> JsonValue:
@@ -259,7 +259,7 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
     # Spec: document-view package 3 (contract of 25 Nov): a view declares its colour families, the
     # rows its Essentials show, its clause property, its document class, its mention classes, name
     # notes, the archive key and its entity layer's name, and (#256) the links that give a record's
-    # words; an older item reads without them, and
+    # words, and (16 Dec) the properties that state a kind; an older item reads without them, and
     # the data model must declare each term they name (package 1's term validation).
     written: JsonValue = {
         "evidence": {"classes": [MENTION]},
@@ -275,6 +275,7 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
         "entity_links": [ATTESTS],
         "word_links": [ATTESTS],
         "name_notes": ["proxy"],
+        "kind_properties": [DERIVED],
         "entity_layer": [{"language": "de", "text": "Entitätsannotation"}],
     }
     profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
@@ -288,6 +289,7 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
         ("texts.document", AMOUNT),
         ("mentions", MENTION),
         ("word_links", ATTESTS),
+        ("kind_properties", DERIVED),
     } <= named
     assert _artifact({"evidence": {"classes": [MENTION]}}).content == {
         "evidence": {"classes": [MENTION]}

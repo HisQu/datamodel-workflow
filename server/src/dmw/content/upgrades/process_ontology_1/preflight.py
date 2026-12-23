@@ -33,11 +33,10 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import project_bindings_of
-from dmw.content.process.definition_references import ReferencePurpose, repinned
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
 from dmw.content.project.item_files import display_name, read_item_file
+from dmw.content.project.pin_moves import HeldVersion, repin_to_fixpoint, with_library_pins
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.process.project_libraries import read_bindings
@@ -248,7 +247,14 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
             stale_libraries, None if bindings is None else bindings.reference.item_id, findings
         ),
     }
-    _repin_to_fixpoint(items, rewritten, pins, store, codec, types=types)
+    held = {
+        i: HeldVersion(item.stored_blob, item.base) for i, item in items.items() if i in rewritten
+    }
+    for item_id, moved_version in repin_to_fixpoint(
+        held, pins, lambda i, content: store.blob_id_of(codec.serialise(i, content)), types=types
+    ).items():
+        items[item_id].final = moved_version.content
+        items[item_id].blob = moved_version.blob
     _judge_older_pins(
         items, rewritten, pins, stores=stores, codec=codec, types=types, findings=findings
     )
@@ -356,67 +362,6 @@ def _library_pin_moves(
     return moves
 
 
-def _repin_to_fixpoint(  # noqa: PLR0913 - the project's items, their moves and reads
-    items: Mapping[ItemId, _Item],
-    rewritten: frozenset[ItemId] | set[ItemId],
-    pins: dict[str, str],
-    store: VersionStore,
-    codec: ItemFileCodec,
-    *,
-    types: TypeModel,
-) -> None:
-    """Every rewritten item's final content and blob: its base with every replaced
-    version's pin moved, again until no blob changes. `pins` gains the project's own
-    moves."""
-    for _round in range(len(items) + 1):
-        moved = False
-        for item_id, item in items.items():
-            if item_id not in rewritten:
-                continue
-            final = _with_pins(item.base, pins, types)
-            if item.blob is None or final != item.final:
-                item.final = final
-                item.blob = store.blob_id_of(codec.serialise(item_id, final))
-            blob = item.blob
-            if blob != item.stored_blob:
-                own = f"{item_id}@{item.stored_blob}"
-                if pins.get(own) != f"{item_id}@{blob}":
-                    pins[own] = f"{item_id}@{blob}"
-                    moved = True
-        if not moved:
-            return
-    message = "The pins of a project's items do not settle; a pin cycle is impossible."
-    raise AssertionError(message)
-
-
-def _with_pins(
-    content: AnyItemContent, pins: Mapping[str, str], types: TypeModel
-) -> AnyItemContent:
-    """The item with what it depends on moved as `pins` maps it: its exact pins in structured
-    fields (`repinned`, which `exact_pins` reads), and a bindings artifact's library versions
-    through its schema. Prose, code, an artifact's own `content` and the lineage an item
-    records (`derived_from`, `kind_of`: the exact versions it comes from, FR-WF-7) stay as
-    they are."""
-    if isinstance(content, OntologyModuleContent | ShapesContent):
-        return content
-    if isinstance(content, ArtifactContent):
-        content = _with_library_pins(content, pins)
-    return repinned(content, pins, purpose=ReferencePurpose.RUN, types=types)
-
-
-def _with_library_pins(artifact: ArtifactContent, pins: Mapping[str, str]) -> ArtifactContent:
-    bindings = project_bindings_of(artifact)
-    if bindings is None:
-        return artifact
-    libraries = {
-        library: pins.get(version, version) for library, version in bindings.libraries.items()
-    }
-    if libraries == bindings.libraries:
-        return artifact
-    moved = bindings.model_copy(update={"libraries": libraries})
-    return artifact.model_copy(update={"content": moved.model_dump(mode="json")})
-
-
 def _moved_bindings_edit(
     item: _Item | None,
     pins: Mapping[str, str],
@@ -428,7 +373,7 @@ def _moved_bindings_edit(
     library versions, keeping everything else in the draft's bindings as it is."""
     if item is None or not isinstance(item.base, ArtifactContent):
         return None
-    moved = _with_library_pins(item.base, pins)
+    moved = with_library_pins(item.base, pins)
     if moved == item.base:
         return None
     item_id = item.location.item_id

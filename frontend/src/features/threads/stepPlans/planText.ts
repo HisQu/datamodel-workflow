@@ -9,7 +9,11 @@ export function plannedInputLabel(plan: Pick<StepPlan, "inputs"> | null | undefi
 
 /** An input of a Workflow's start by its label: an exposed input's by name, else an asked input's by destination, else the name. */
 export function workflowInputLabel(workflow: Pick<PreparedWorkflow, "inputs" | "asked">, name: string): string {
-  return workflow.inputs.find((input) => input.name === name)?.label ?? workflow.asked.find((input) => input.destination === name)?.label ?? name;
+  return (
+    workflow.inputs.find((input) => input.name === name)?.label ??
+    workflow.asked.find((input) => input.destination === name)?.label ??
+    name
+  );
 }
 
 /** A step's name by its flat key, for a plan's wording. */
@@ -19,14 +23,20 @@ export type StepNameOf = (stepKey: string) => string;
 export function sourceText(input: PlannedInput, t: TFunction, stepName: StepNameOf): string {
   const step = input.wiredFrom === null ? "" : stepName(input.wiredFrom.stepKey);
   // The project's item the step reads (Q1 option A): by its role, or the item the step names, its own default. A role
-  // reads as its label (`threads.plan.roles`, built provisionally); one without a label as its key, spaced.
+  // reads as its label (`threads.plan.roles`); one without a label as its key, spaced.
   if (input.source === "project_item") {
     const role = roleOf(input.value ?? input.default);
     if (role === null) return t("threads.plan.sources.step_default");
-    return t("threads.plan.sources.projectRole", { role: t(`threads.plan.roles.${role}`, { defaultValue: role.replaceAll("_", " ") }) });
+    return t("threads.plan.sources.projectRole", {
+      role: t(`threads.plan.roles.${role}`, { defaultValue: role.replaceAll("_", " ") }),
+    });
   }
   // Missing: a value the person can give, picked where its values are declared (#230), or something the Thread is bound to.
-  const missing = !input.takesValue ? "missingFromThread" : input.domain.choices.length > 0 ? "missingChoice" : "missing";
+  const missing = !input.takesValue
+    ? "missingFromThread"
+    : input.domain.choices.length > 0
+      ? "missingChoice"
+      : "missing";
   const key = input.source === "missing" ? missing : input.source;
   return t(`threads.plan.sources.${key}`, { step });
 }

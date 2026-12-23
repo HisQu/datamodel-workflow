@@ -26,7 +26,7 @@ provider contact brought back a second time are not asked again by themselves
 waiting review is requested as that review's talk, before any reply
 (`path_corrections`).
 
-While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
+While the Run stops before agent steps (O4), an `automatic` agent step
 waits like one on request, until a person runs it or a run to a step reaches it.
 
 An agent or tool step whose required input only a passed-over review hands on waits like
@@ -45,7 +45,7 @@ by itself (the fold, as a notebook's "run to here"). On the way, a step that sta
 runs only if the run needs it (`run_needs`); otherwise the runner records it as skipped
 (PC-4, Johannes, 28 Oct: "We want to not do unecessary work"). A step a later step requires
 is needed too: it is never skipped (Johannes, 13 Nov 20:12, "How can we guarantee inputs that
-previous steps deliver otherwise"; built provisionally, awaiting acceptance).
+previous steps deliver otherwise").
 """
 
 from __future__ import annotations

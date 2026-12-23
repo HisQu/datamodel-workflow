@@ -26,22 +26,65 @@ vi.mock("../../../api/connectorsApi", () => ({
   refreshConnectorCapabilities: vi.fn(),
 }));
 // The server's offered release (F159) is not what this test is about: it never answers.
-vi.mock("../../../api/connectorReleasesApi", () => ({ readConnectorDownloads: vi.fn(() => new Promise(() => undefined)) }));
-vi.mock("../../../session/sessionContext",() => ({ useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-owner" } } } }) }));
+vi.mock("../../../api/connectorReleasesApi", () => ({
+  readConnectorDownloads: vi.fn(() => new Promise(() => undefined)),
+}));
+vi.mock("../../../session/sessionContext", () => ({
+  useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-owner" } } } }),
+}));
 
 const AT = "2026-11-03T12:48:00.000Z";
 
 function claude(status: ReportedAgent["status"]): ReportedAgent {
-  return { agentId: "claude-code", status, unavailableBecause: status === "ready" ? null : status, title: "Claude Code", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null, accountChangeFailed: null };
+  return {
+    agentId: "claude-code",
+    status,
+    unavailableBecause: status === "ready" ? null : status,
+    title: "Claude Code",
+    models: [],
+    modelsObservedAt: null,
+    defaultModelId: null,
+    reasoningEfforts: [],
+    catalogue: null,
+    problem: null,
+    omittedFacts: 0,
+    program: null,
+    accountChangeFailed: null,
+  };
 }
 
 function pcWith(agent: ReportedAgent): ListedConnector {
   return {
-    connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: null, toolApproval: "automatic", switchedOffTools: [],
-    device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.6", keyFingerprint: "00:11" },
-    pairedAt: AT, revokedAt: null, hostedByServer: false,
-    status: { online: true, lastSeenAt: AT, reportReceivedAt: AT, runningVersion: "0.1.6", agents: [agent], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:40123/", agentsAtOnce: 5 },
+    connectorId: "fictional-pc",
+    userId: "fictional-owner",
+    state: "active",
+    name: "Fictional laptop",
+    givenName: null,
+    toolApproval: "automatic",
+    switchedOffTools: [],
+    device: {
+      label: "fictional-device",
+      platformOs: "win32",
+      platformArch: "x64",
+      connectorVersion: "0.1.6",
+      keyFingerprint: "00:11",
+    },
+    pairedAt: AT,
+    revokedAt: null,
+    hostedByServer: false,
+    status: {
+      online: true,
+      lastSeenAt: AT,
+      reportReceivedAt: AT,
+      runningVersion: "0.1.6",
+      agents: [agent],
+      apiRoutes: [],
+      permissionProfiles: [],
+      factSources: {},
+      gta: null,
+      approvalPageUrl: "http://127.0.0.1:40123/",
+      agentsAtOnce: 5,
+    },
   };
 }
 
@@ -64,29 +107,49 @@ it.each([
   ["de", "Auf Fictional laptop anmelden", "Anmeldung nötig", "Bereit"],
 ])("shows the agent's new state after its sign-in, with no reload, in %s", async (language, signIn, before, after) => {
   vi.useFakeTimers();
-  api.listConnectors.mockResolvedValueOnce([pcWith(claude("not_logged_in"))]).mockResolvedValue([pcWith(claude("ready"))]);
+  api.listConnectors
+    .mockResolvedValueOnce([pcWith(claude("not_logged_in"))])
+    .mockResolvedValue([pcWith(claude("ready"))]);
   api.startAgentSignIn.mockResolvedValue("started");
   const i18n = createInstance();
-  await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
+  await i18n.init({
+    lng: language,
+    resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } },
+    interpolation: { escapeValue: false },
+  });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))));
+      root.render(
+        createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))),
+      );
       await settle();
     });
-    const card = () => [...container.querySelectorAll("li")].find((item) => item.querySelector("h3")?.textContent.includes("Claude") === true);
+    const card = () =>
+      [...container.querySelectorAll("li")].find(
+        (item) => item.querySelector("h3")?.textContent.includes("Claude") === true,
+      );
     expect(card()?.textContent).toContain(before);
     const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === signIn);
     expect(button, signIn).toBeDefined();
-    await act(async () => { button?.click(); await settle(); });
+    await act(async () => {
+      button?.click();
+      await settle();
+    });
     expect(api.startAgentSignIn).toHaveBeenCalled();
     // The connector finishes the sign-in and reports; the page asks again by itself.
-    await act(async () => { vi.advanceTimersByTime(3_500); await settle(); });
+    await act(async () => {
+      vi.advanceTimersByTime(3_500);
+      await settle();
+    });
     expect(card()?.textContent).toContain(after);
   } finally {
-    await act(async () => { root.unmount(); await settle(); });
+    await act(async () => {
+      root.unmount();
+      await settle();
+    });
   }
 });
 
@@ -105,10 +168,19 @@ async function rendered(): Promise<{ readonly text: () => string; readonly unmou
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))));
+    root.render(
+      createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))),
+    );
     await settle();
   });
-  return { text: () => container.textContent, unmount: () => act(async () => { root.unmount(); await settle(); }) };
+  return {
+    text: () => container.textContent,
+    unmount: () =>
+      act(async () => {
+        root.unmount();
+        await settle();
+      }),
+  };
 }
 
 it("shows a PC's agents once it reports after the page opened, with no reload, while another PC reported long ago", async () => {
@@ -120,7 +192,10 @@ it("shows a PC's agents once it reports after the page opened, with no reload, w
   const page = await rendered();
   try {
     expect(page.text()).not.toContain("Codex");
-    await act(async () => { vi.advanceTimersByTime(3_500); await settle(); });
+    await act(async () => {
+      vi.advanceTimersByTime(3_500);
+      await settle();
+    });
     expect(page.text()).toContain("Codex");
   } finally {
     await page.unmount();
@@ -134,10 +209,16 @@ it("stops asking once the bound has passed, though a PC is still offline", async
   api.listConnectors.mockResolvedValue([laptop, offline]);
   const page = await rendered();
   try {
-    await act(async () => { vi.advanceTimersByTime(121_000); await settle(); });
+    await act(async () => {
+      vi.advanceTimersByTime(121_000);
+      await settle();
+    });
     const asked = api.listConnectors.mock.calls.length;
     expect(asked).toBeGreaterThan(1);
-    await act(async () => { vi.advanceTimersByTime(30_000); await settle(); });
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await settle();
+    });
     expect(api.listConnectors.mock.calls.length).toBe(asked);
   } finally {
     await page.unmount();
@@ -152,17 +233,26 @@ it.each([
 ])("says on the card that a sign-out on a PC failed, in %s", async (language, said) => {
   api.listConnectors.mockResolvedValue([pcWith({ ...claude("ready"), accountChangeFailed: "sign_out_failed" })]);
   const i18n = createInstance();
-  await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
+  await i18n.init({
+    lng: language,
+    resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } },
+    interpolation: { escapeValue: false },
+  });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))));
+      root.render(
+        createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))),
+      );
       await settle();
     });
     expect(container.textContent).toContain(said);
   } finally {
-    await act(async () => { root.unmount(); await settle(); });
+    await act(async () => {
+      root.unmount();
+      await settle();
+    });
   }
 });

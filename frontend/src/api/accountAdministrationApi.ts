@@ -1,4 +1,11 @@
-import { ACCOUNT_ROLES, ACCOUNT_STATES, ACCOUNT_WAITS, type AccountRole, type AccountState, type AccountWait } from "./accountsApi";
+import {
+  ACCOUNT_ROLES,
+  ACCOUNT_STATES,
+  ACCOUNT_WAITS,
+  type AccountRole,
+  type AccountState,
+  type AccountWait,
+} from "./accountsApi";
 import { requestJson } from "./http/httpClient";
 import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { decodeInvitationOffer, type InvitationOffer } from "./invitationsApi";
@@ -33,15 +40,16 @@ export function listPendingAccounts(signal?: AbortSignal): Promise<readonly Pend
     method: "GET",
     path: "/accounts/users/pending",
     signal,
-    decodeResponse: (body) => readArray(body, "pending accounts", (item) => {
-      const user = readObject(item, "user");
-      const invitation = user["invitation"];
-      return {
-        ...decodeAccount(user),
-        waitsFor: readOneOf(user, "waits_for", ACCOUNT_WAITS),
-        invitation: invitation === null ? null : decodeInvitationOffer(readObject(invitation, "invitation")),
-      };
-    }),
+    decodeResponse: (body) =>
+      readArray(body, "pending accounts", (item) => {
+        const user = readObject(item, "user");
+        const invitation = user["invitation"];
+        return {
+          ...decodeAccount(user),
+          waitsFor: readOneOf(user, "waits_for", ACCOUNT_WAITS),
+          invitation: invitation === null ? null : decodeInvitationOffer(readObject(invitation, "invitation")),
+        };
+      }),
   });
 }
 
@@ -57,10 +65,14 @@ export function listAccounts(signal?: AbortSignal): Promise<readonly ListedAccou
     method: "GET",
     path: "/accounts/users",
     signal,
-    decodeResponse: (body) => readArray(body, "accounts", (item) => {
-      const user = readObject(item, "user");
-      return { ...decodeAccount(user), waitsFor: user["waits_for"] === null ? null : readOneOf(user, "waits_for", ACCOUNT_WAITS) };
-    }),
+    decodeResponse: (body) =>
+      readArray(body, "accounts", (item) => {
+        const user = readObject(item, "user");
+        return {
+          ...decodeAccount(user),
+          waitsFor: user["waits_for"] === null ? null : readOneOf(user, "waits_for", ACCOUNT_WAITS),
+        };
+      }),
   });
 }
 

@@ -12,14 +12,39 @@ const api = vi.hoisted(() => ({ setToolApproval: vi.fn() }));
 vi.mock("../../../api/connectorsApi", () => api);
 
 // Spec: Johannes, 3 Nov 18:47: a PC's tool approval is an in-app setting, as in T3 Code; its
-// owner sees the current choice and changes it on the PC's line (built provisionally).
+// owner sees the current choice and changes it on the PC's line.
 it("shows a PC's tool approval and sends the other choice to the server", async () => {
   const connector: ListedConnector = {
-    connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: null, toolApproval: "automatic", switchedOffTools: [],
-    device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.7", keyFingerprint: "00:11" },
-    pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
-    status: { online: true, lastSeenAt: null, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },
+    connectorId: "fictional-pc",
+    userId: "fictional-owner",
+    state: "active",
+    name: "Fictional laptop",
+    givenName: null,
+    toolApproval: "automatic",
+    switchedOffTools: [],
+    device: {
+      label: "fictional-device",
+      platformOs: "win32",
+      platformArch: "x64",
+      connectorVersion: "0.1.7",
+      keyFingerprint: "00:11",
+    },
+    pairedAt: "2026-10-21T08:00:00.000Z",
+    revokedAt: null,
+    hostedByServer: false,
+    status: {
+      online: true,
+      lastSeenAt: null,
+      reportReceivedAt: null,
+      runningVersion: null,
+      agents: [],
+      apiRoutes: [],
+      permissionProfiles: [],
+      factSources: {},
+      gta: null,
+      approvalPageUrl: null,
+      agentsAtOnce: null,
+    },
   };
   api.setToolApproval.mockResolvedValue({ ...connector, toolApproval: "ask_in_app" });
   const changed = vi.fn();
@@ -30,19 +55,31 @@ it("shows a PC's tool approval and sends the other choice to the server", async 
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(I18nextProvider, { i18n }, createElement(PcToolApproval, { connector, onChanged: changed })));
+      root.render(
+        createElement(I18nextProvider, { i18n }, createElement(PcToolApproval, { connector, onChanged: changed })),
+      );
       await Promise.resolve();
     });
-    const button = (text: string) => [...container.querySelectorAll("button")].find((each) => each.textContent === text);
+    const button = (text: string) =>
+      [...container.querySelectorAll("button")].find((each) => each.textContent === text);
     expect(button("Automatic")?.getAttribute("aria-pressed")).toBe("true");
     expect(button("Ask in the app")?.getAttribute("aria-pressed")).toBe("false");
-    await act(async () => { button("Automatic")?.click(); await Promise.resolve(); });
+    await act(async () => {
+      button("Automatic")?.click();
+      await Promise.resolve();
+    });
     expect(api.setToolApproval).not.toHaveBeenCalled();
-    await act(async () => { button("Ask in the app")?.click(); await Promise.resolve(); });
+    await act(async () => {
+      button("Ask in the app")?.click();
+      await Promise.resolve();
+    });
     expect(api.setToolApproval).toHaveBeenCalledExactlyOnceWith("fictional-pc", "ask_in_app");
     expect(changed).toHaveBeenCalledOnce();
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     vi.unstubAllGlobals();
   }
 });

@@ -33,17 +33,26 @@ const TOLERANCE_PX = 1;
  * view and ends inside the window.
  */
 export function rowProblems(row: RowSpans, gap: number): string[] {
-  const inView = (item: Span) => item.left >= row.view.left - TOLERANCE_PX && item.right <= row.view.right + TOLERANCE_PX;
-  const outOfView = (item: Span) => item.right <= row.view.left + TOLERANCE_PX || item.left >= row.view.right - TOLERANCE_PX;
-  const problems = row.items.flatMap((item, index) => (inView(item) || outOfView(item)
-    ? [] : [`item ${String(index + 1)} is cut by its view (${spanText(item)} in ${spanText(row.view)})`]));
+  const inView = (item: Span) =>
+    item.left >= row.view.left - TOLERANCE_PX && item.right <= row.view.right + TOLERANCE_PX;
+  const outOfView = (item: Span) =>
+    item.right <= row.view.left + TOLERANCE_PX || item.left >= row.view.right - TOLERANCE_PX;
+  const problems = row.items.flatMap((item, index) =>
+    inView(item) || outOfView(item)
+      ? []
+      : [`item ${String(index + 1)} is cut by its view (${spanText(item)} in ${spanText(row.view)})`],
+  );
   const shown = row.items.filter(inView);
   const last = shown.at(-1);
   if (last === undefined) return [...problems, "no item is wholly in view"];
   if (row.next === null) return [...problems, "nothing follows the items"];
   const after = row.next.left - last.right;
-  if (after < -TOLERANCE_PX || after > gap) problems.push(`what follows starts ${after.toFixed(1)} px after the last item in view, not within ${String(gap)}`);
-  if (row.next.right > row.windowWidth + TOLERANCE_PX) problems.push(`what follows ends at ${row.next.right.toFixed(1)} px, outside the window's ${String(row.windowWidth)}`);
+  if (after < -TOLERANCE_PX || after > gap)
+    problems.push(`what follows starts ${after.toFixed(1)} px after the last item in view, not within ${String(gap)}`);
+  if (row.next.right > row.windowWidth + TOLERANCE_PX)
+    problems.push(
+      `what follows ends at ${row.next.right.toFixed(1)} px, outside the window's ${String(row.windowWidth)}`,
+    );
   return problems;
 }
 
@@ -53,7 +62,10 @@ const spanText = (span: Span) => `${span.left.toFixed(1)}–${span.right.toFixed
 export async function rowSpans(page: Page, selectors: RowSelectors): Promise<RowSpans> {
   const row = page.locator(selectors.row).filter({ visible: true }).nth(selectors.nth);
   return row.evaluate((element, { items, view, next }) => {
-    const span = (box: Element): Span => { const rect = box.getBoundingClientRect(); return { left: rect.left, right: rect.right }; };
+    const span = (box: Element): Span => {
+      const rect = box.getBoundingClientRect();
+      return { left: rect.left, right: rect.right };
+    };
     const viewBox = element.querySelector(view);
     if (viewBox === null) throw new Error(`the row holds no ${view}`);
     const nextBox = element.querySelector(next);

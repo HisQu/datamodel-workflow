@@ -2,7 +2,7 @@
 made from one merged model version and passes its gate there (reasoning, consistency, SHACL,
 competency questions) or is not made. Its artefacts follow ODK: base is the module as the
 project holds it; the main artefact is the same authored axioms without closure (ODK
-`primary_release: base`; package ontology-modules, built provisionally, awaiting acceptance);
+`primary_release: base`; package ontology-modules);
 full is base with the closure the checks reason on written in; for an ontology with modules,
 its core and each module are artefacts of their own, the module importing the core's version;
 beside them the shapes, the questions with their results, the gate's report and the

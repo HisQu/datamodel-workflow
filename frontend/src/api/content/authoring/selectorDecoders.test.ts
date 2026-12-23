@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { decodeSelector } from "./selectorDecoders";
 
-const TERMS = { kind: "ontology_terms", version: 3, term_kinds: ["class"], modules: [], filter: "all", render: "term_cards", annotation_properties: [] };
+const TERMS = {
+  kind: "ontology_terms",
+  version: 3,
+  term_kinds: ["class"],
+  modules: [],
+  filter: "all",
+  render: "term_cards",
+  annotation_properties: [],
+};
 
 describe("decodeSelector", () => {
   it("round-trips source version paths and rejects unsupported versions and invalid selections", () => {
@@ -9,7 +17,17 @@ describe("decodeSelector", () => {
     expect(decodeSelector(JSON.parse(JSON.stringify(selector)))).toEqual(selector);
     expect(decodeSelector({ kind: "source_version", version: 1 })).toEqual({ ...selector, paths: [] });
     expect(() => decodeSelector({ ...selector, version: 2 })).toThrow("Unknown source_version version.");
-    for (const paths of [[42], ["/absolute"], ["../outside"], ["a/./b"], ["a//b"], ["C:\\file"], [""], ["a".repeat(1001)], Array<string>(101).fill("a")]) {
+    for (const paths of [
+      [42],
+      ["/absolute"],
+      ["../outside"],
+      ["a/./b"],
+      ["a//b"],
+      ["C:\\file"],
+      [""],
+      ["a".repeat(1001)],
+      Array<string>(101).fill("a"),
+    ]) {
       expect(() => decodeSelector({ ...selector, paths })).toThrow();
     }
     // reads an item named by a role the project's bindings fill (PG-5).
@@ -24,9 +42,19 @@ describe("decodeSelector", () => {
       const expansion = {
         kind: "source_scope",
         version: 1,
-        scope: { union: [{ segments: { type: "head", within: unrecorded } }, { segments: { type: "subentry", within: unrecorded } }] },
+        scope: {
+          union: [
+            { segments: { type: "head", within: unrecorded } },
+            { segments: { type: "subentry", within: unrecorded } },
+          ],
+        },
       };
-      const records = { kind: "derived_records", version: 1, record_kind: "corpus-vectors/1", documents_of: "candidates" };
+      const records = {
+        kind: "derived_records",
+        version: 1,
+        record_kind: "corpus-vectors/1",
+        documents_of: "candidates",
+      };
 
       expect(decodeSelector(JSON.parse(JSON.stringify(expansion)))).toEqual(expansion);
       expect(decodeSelector(JSON.parse(JSON.stringify(records)))).toEqual(records);

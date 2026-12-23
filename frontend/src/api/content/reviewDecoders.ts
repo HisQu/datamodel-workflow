@@ -37,9 +37,30 @@ export type {
   ItemKind,
   TermChangeKind,
 } from "./conflictCheckDecoders";
-export type { CheckFinding, FindingSeverity, MergeBlocks, ResultFinding, ShapeViolation, ShapeViolations } from "./mergeBlockDecoders";
-export { CANNOT_RUN_REASONS, CHECK_STATUSES, readCheckReport, readCheckResults, readCheckRun } from "./checkResultDecoders";
-export type { CannotRunReason, CheckReport, CheckResult, CheckRun, CheckStatus, QuestionAnswer, RuleSet } from "./checkResultDecoders";
+export type {
+  CheckFinding,
+  FindingSeverity,
+  MergeBlocks,
+  ResultFinding,
+  ShapeViolation,
+  ShapeViolations,
+} from "./mergeBlockDecoders";
+export {
+  CANNOT_RUN_REASONS,
+  CHECK_STATUSES,
+  readCheckReport,
+  readCheckResults,
+  readCheckRun,
+} from "./checkResultDecoders";
+export type {
+  CannotRunReason,
+  CheckReport,
+  CheckResult,
+  CheckRun,
+  CheckStatus,
+  QuestionAnswer,
+  RuleSet,
+} from "./checkResultDecoders";
 
 /**
  * The review of a change set as the server sends it (`server/src/dmw/api/routes/content/
@@ -101,7 +122,12 @@ export type ModuleUpdate = Readonly<{
 }>;
 
 /** The licensor's permission for a use of a pinned file beyond its licence; only `allowsPublishingChanges` covers publishing a changed copy. */
-export type LicencePermission = Readonly<{ grantedBy: string; grantedOn: string; scope: string; allowsPublishingChanges: boolean }>;
+export type LicencePermission = Readonly<{
+  grantedBy: string;
+  grantedOn: string;
+  scope: string;
+  allowsPublishingChanges: boolean;
+}>;
 
 /** A pinned item a change set changes away from its upstream file. */
 export type UpstreamChange = Readonly<{
@@ -138,7 +164,6 @@ export interface ItemChange {
   readonly translatedNames?: Readonly<Record<string, string>>;
 }
 
-
 export interface OpenFindings {
   readonly checkRunMissing: boolean;
   readonly failingCheckIds: readonly string[];
@@ -151,7 +176,6 @@ export interface OpenFindings {
   readonly uncheckedQuestionIds: readonly string[];
   readonly needsAcknowledgement: boolean;
 }
-
 
 export interface Decision {
   readonly decisionId: string;
@@ -203,6 +227,9 @@ export interface Review {
   readonly historicalReview?: HistoricalReview | null;
   readonly reviewSubject: ReviewSubject | null;
   readonly changeSet: ChangeSetSummary;
+  /** The version `items` compares the head with, where what the change set removes still is: not always the one it was
+   * opened on, since an update from main moves it. */
+  readonly diffBase: string;
   readonly head: string;
   readonly items: readonly ItemChange[];
   readonly checks: CheckRun | null;
@@ -230,7 +257,13 @@ export interface OpenDecisions {
   readonly approvalItems: readonly ItemLocation[];
 }
 
-const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({ check: true, blocked: true, approvals: true, confirm: true, merge: true });
+const NEXT_STEPS = enumMembers<ApiSchema<"NextStep">>({
+  check: true,
+  blocked: true,
+  approvals: true,
+  confirm: true,
+  merge: true,
+});
 
 function readOpenDecisions(value: unknown): OpenDecisions {
   const decisions = readObject(value, "open decisions");
@@ -275,7 +308,7 @@ function readMergeFacts(value: unknown): ChangeSetSummary["merge"] {
   return { changeSetHead: readString(merge, "change_set_head"), mergeCommit: readString(merge, "merge_commit") };
 }
 
-function readModuleUpdate(value: unknown): ModuleUpdate {
+export function readModuleUpdate(value: unknown): ModuleUpdate {
   const update = readObject(value, "module update");
   return {
     module: readString(update, "module"),
@@ -342,7 +375,6 @@ function readItemChange(value: unknown): ItemChange {
   };
 }
 
-
 function readOpenFindings(value: unknown): OpenFindings {
   const findings = readObject(value, "open findings");
   return {
@@ -351,8 +383,10 @@ function readOpenFindings(value: unknown): OpenFindings {
     notRunnableCheckIds: readStringList(findings, "not_runnable_check_ids"),
     conflictCheckMissing: readBoolean(findings, "conflict_check_missing"),
     conflictFindingCount: readInteger(findings, "conflict_finding_count"),
-    openCandidateCount: findings["open_candidate_count"] === undefined ? 0 : readInteger(findings, "open_candidate_count"),
-    uncheckedQuestionIds: findings["unchecked_question_ids"] === undefined ? [] : readStringList(findings, "unchecked_question_ids"),
+    openCandidateCount:
+      findings["open_candidate_count"] === undefined ? 0 : readInteger(findings, "open_candidate_count"),
+    uncheckedQuestionIds:
+      findings["unchecked_question_ids"] === undefined ? [] : readStringList(findings, "unchecked_question_ids"),
     needsAcknowledgement: readBoolean(findings, "needs_acknowledgement"),
   };
 }
@@ -385,6 +419,7 @@ export function readReview(value: unknown): Review {
     historicalReview: readHistoricalReview(body["historical_review"]),
     reviewSubject: readReviewSubject(body["review_subject"]),
     changeSet: readChangeSetSummary(view["change_set"]),
+    diffBase: readString(view, "diff_base"),
     head: readString(view, "head"),
     items: readArray(view["items"], "item changes", readItemChange),
     checks: view["checks"] === null ? null : readCheckRun(view["checks"]),
@@ -405,8 +440,12 @@ export function readReview(value: unknown): Review {
     proposerName: body["proposer_name"] === undefined ? null : readNullableString(body, "proposer_name"),
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
     actions: readArray(body["actions"], "review actions", readReviewAction),
-    moduleUpdates: body["module_updates"] === undefined ? [] : readArray(body["module_updates"], "module updates", readModuleUpdate),
-    upstreamChanges: body["upstream_changes"] === undefined ? [] : readArray(body["upstream_changes"], "upstream changes", readUpstreamChange),
+    moduleUpdates:
+      body["module_updates"] === undefined ? [] : readArray(body["module_updates"], "module updates", readModuleUpdate),
+    upstreamChanges:
+      body["upstream_changes"] === undefined
+        ? []
+        : readArray(body["upstream_changes"], "upstream changes", readUpstreamChange),
     openDecisions: readOpenDecisions(body["open_decisions"]),
   };
 }

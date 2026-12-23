@@ -1,12 +1,26 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
-import { readArray, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../../http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  readStringRecord,
+} from "../../http/jsonDecoding";
 import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { readStepPlan, type StepPlan } from "../stepPlans";
 import { toUiError } from "../../../errors/uiError";
 import { hasNoContentYet } from "../workflowsApi";
-import { decodeProcessItemContent, decodeWorkflowInputDeclaration, type ProcessItemContent, type WorkflowInputDeclaration } from "./processContentDecoders";
+import {
+  decodeProcessItemContent,
+  decodeWorkflowInputDeclaration,
+  type ProcessItemContent,
+  type WorkflowInputDeclaration,
+} from "./processContentDecoders";
 import { decodeRecord, oneOf } from "./selectorDecoders";
 import { itemIdOf } from "../processDefinitions";
 
@@ -26,7 +40,12 @@ export interface AuthoredItem {
   readonly content: ProcessItemContent | null;
   /** Artifacts only: the change set, Thread and Workflow that made this version. */
   readonly madeBy: ItemMadeBy | null;
+  /** Label lists only: each label's texts by key, in the person's language where the list has one (P-21). */
+  readonly labelTexts: ReadonlyMap<string, LabelTexts> | null;
 }
+
+/** A label's name, description and guidelines as a person reads them. */
+export type LabelTexts = ApiSchema<"LabelTextBody">;
 
 export interface ItemMadeBy {
   readonly changeSetId: string;
@@ -90,9 +109,29 @@ export function readAuthoredItem(reference: string, signal?: AbortSignal): Promi
         name: readString(item, "name"),
         content: decodeProcessItemContent(kind, item["definition"]),
         madeBy: decodeMadeBy(item["made_by"]),
+        labelTexts: decodeLabelTexts(item["label_texts"]),
       };
     },
   });
+}
+
+function decodeLabelTexts(value: unknown): ReadonlyMap<string, LabelTexts> | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  return new Map(
+    Object.entries(readObject(value, "label texts")).map(([key, texts]) => {
+      const label = readObject(texts, "label texts");
+      return [
+        key,
+        {
+          name: readString(label, "name"),
+          description: readString(label, "description"),
+          guidelines: readString(label, "guidelines"),
+        },
+      ];
+    }),
+  );
 }
 
 /** Who or what made an artifact version (P-13); `null` if no merge from a Thread brought it. */
@@ -106,12 +145,18 @@ export function decodeMadeBy(value: unknown): ItemMadeBy | null {
     changeSetId: readString(madeBy, "change_set_id"),
     thread: optional("thread"),
     workflow: optional("workflow"),
-    originEntries: readArray(madeBy["origin_entries"] ?? [], "origin entries", (entry) => readString({ entry }, "entry")),
+    originEntries: readArray(madeBy["origin_entries"] ?? [], "origin entries", (entry) =>
+      readString({ entry }, "entry"),
+    ),
   };
 }
 
 /** Every item of the project at a commit (a change set's head), or at `main` with `null`. */
-export async function listProjectItems(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ProjectItemListing> {
+export async function listProjectItems(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<ProjectItemListing> {
   try {
     return await readProjectItemPages(projectId, commit, signal);
   } catch (caught: unknown) {
@@ -122,12 +167,20 @@ export async function listProjectItems(projectId: string, commit: string | null,
   }
 }
 
-async function readProjectItemPages(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ProjectItemListing> {
+async function readProjectItemPages(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<ProjectItemListing> {
   const items: ListedProjectItem[] = [];
   for (let offset = 0; ; offset += LISTING_PAGE_SIZE) {
     const page = await requestJson({
       method: "GET",
-      path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, { version: commit, offset, limit: LISTING_PAGE_SIZE }),
+      path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, {
+        version: commit,
+        offset,
+        limit: LISTING_PAGE_SIZE,
+      }),
       signal,
       decodeResponse: (body) => {
         const listing = readObject(body, "item listing");
@@ -171,7 +224,13 @@ export interface DefinitionValidation {
 
 /** What fills a step's input slot in its Workflow: an earlier step's output, the fork point, a Workflow input, a default, or nothing. */
 export type InputFill = ApiSchema<"InputFill">;
-const INPUT_FILLS = enumMembers<InputFill>({ step_output: true, fork_point: true, workflow_input: true, default: true, missing: true });
+const INPUT_FILLS = enumMembers<InputFill>({
+  step_output: true,
+  fork_point: true,
+  workflow_input: true,
+  default: true,
+  missing: true,
+});
 
 /**
  * Every problem saving `content` as item `itemId` (a new one with `null`) on top of `main`
@@ -187,7 +246,11 @@ export function validateDefinition(
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/definitions/validate`,
-    body: jsonBody({ content, item_id: itemId, check_shapes: checkShapes } satisfies ApiSchema<"DefinitionValidationBody">),
+    body: jsonBody({
+      content,
+      item_id: itemId,
+      check_shapes: checkShapes,
+    } satisfies ApiSchema<"DefinitionValidationBody">),
     signal,
     decodeResponse: (body) => {
       const result = readObject(body, "validation result");
@@ -198,16 +261,37 @@ export function validateDefinition(
       return {
         problems: readArray(result["problems"], "problems", (value) => {
           const problem = readObject(value, "problem");
-          const rule = problem["rule"] === undefined || problem["rule"] === null ? null : { code: readOneOf(problem, "rule", RULE_CODES), values: readStringRecord(problem, "values") };
-          return { path: readString(problem, "path"), message: readString(problem, "message"), check: readNullableString(problem, "check"), limit: readNullableInteger(problem, "limit"), rule };
+          const rule =
+            problem["rule"] === undefined || problem["rule"] === null
+              ? null
+              : { code: readOneOf(problem, "rule", RULE_CODES), values: readStringRecord(problem, "values") };
+          return {
+            path: readString(problem, "path"),
+            message: readString(problem, "message"),
+            check: readNullableString(problem, "check"),
+            limit: readNullableInteger(problem, "limit"),
+            rule,
+          };
         }),
         shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
-        plans: plans === undefined || plans === null ? null : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),
-        declaredInputs: declared === undefined || declared === null ? null : readArray(declared, "declared inputs", decodeWorkflowInputDeclaration),
+        plans:
+          plans === undefined || plans === null
+            ? null
+            : new Map(readArray(plans, "step plans", readStepPlan).map((plan) => [plan.stepKey, plan])),
+        declaredInputs:
+          declared === undefined || declared === null
+            ? null
+            : readArray(declared, "declared inputs", decodeWorkflowInputDeclaration),
         inputFills:
           fills === undefined || fills === null
             ? null
-            : new Map(Object.entries(decodeRecord(fills, "input fills", (slots) => decodeRecord(slots, "slot fills", (fill) => oneOf(fill, INPUT_FILLS, "input fill"))))),
+            : new Map(
+                Object.entries(
+                  decodeRecord(fills, "input fills", (slots) =>
+                    decodeRecord(slots, "slot fills", (fill) => oneOf(fill, INPUT_FILLS, "input fill")),
+                  ),
+                ),
+              ),
       };
     },
   });

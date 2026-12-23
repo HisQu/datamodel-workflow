@@ -22,9 +22,19 @@ vi.mock("../../shell/workspace", () => ({
   usePaneQuery: () => [paneQuery.current, vi.fn()],
 }));
 
+/** A server error, a fault of DMW's own: the kind of error a notice offers for a report (PRV-182). */
 const FAILED_REQUEST: UiError = {
   kind: "problem",
-  problem: { type: "urn:dmw:error:not_found", title: "", status: 404, detail: "", instance: "/", code: "not_found", requestId: "01fictional-request", details: {} },
+  problem: {
+    type: "urn:dmw:error:internal_error",
+    title: "",
+    status: 500,
+    detail: "",
+    instance: "/",
+    code: "internal_error",
+    requestId: "01fictional-request",
+    details: {},
+  },
 };
 
 let container: HTMLDivElement;
@@ -39,7 +49,10 @@ beforeEach(async () => {
   workspaceOpen.mockClear();
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -47,12 +60,22 @@ afterEach(async () => {
 const render = (withProvider: boolean) =>
   act(async () => {
     await Promise.resolve();
-    const page = createElement(Fragment, null, createElement(HelpMenu), createElement(ErrorNotice, { error: FAILED_REQUEST }));
+    const page = createElement(
+      Fragment,
+      null,
+      createElement(HelpMenu),
+      createElement(ErrorNotice, { error: FAILED_REQUEST }),
+    );
     const element = withProvider ? createElement(IssueReportProvider, null, page) : page;
     root.render(createElement(RouterProvider, { router: createMemoryRouter([{ path: "/", element }]) }));
   });
-const click = (element: Element | undefined) => act(async () => { await Promise.resolve(); (element as HTMLElement | undefined)?.click(); });
-const byText = (selector: string, text: string) => [...document.querySelectorAll(selector)].find((element) => element.textContent === text);
+const click = (element: Element | undefined) =>
+  act(async () => {
+    await Promise.resolve();
+    (element as HTMLElement | undefined)?.click();
+  });
+const byText = (selector: string, text: string) =>
+  [...document.querySelectorAll(selector)].find((element) => element.textContent === text);
 describe("Report a problem (F13)", () => {
   it("is offered in the help menu and opens an empty report with the content preference (Johannes, 5 Nov 17:51)", async () => {
     await render(true);
@@ -65,14 +88,20 @@ describe("Report a problem (F13)", () => {
   it("opens from an error's reference with the reference in the route", async () => {
     await render(true);
     await click(byText("button", "Report this problem"));
-    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem?reference=01fictional-request", { placement: "content" });
+    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem?reference=01fictional-request", {
+      placement: "content",
+    });
   });
 
   it("starts the description with the reference the route carries", async () => {
     paneQuery.current = new URLSearchParams({ reference: "01fictional-request" });
     await act(async () => {
       await Promise.resolve();
-      root.render(createElement(RouterProvider, { router: createMemoryRouter([{ path: "/", element: createElement(IssueReportPage) }]) }));
+      root.render(
+        createElement(RouterProvider, {
+          router: createMemoryRouter([{ path: "/", element: createElement(IssueReportPage) }]),
+        }),
+      );
     });
     expect(document.querySelector("textarea")?.value).toContain("01fictional-request");
   });

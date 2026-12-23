@@ -14,11 +14,8 @@ import contextlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.git_host.git_processes import (
-    OWN_PROCESS_GROUP,
-    git_process_environment,
-    kill_with_children,
-)
+from dmw.content.git_host.git_processes import git_process_environment
+from dmw.kernel.child_processes import OWN_PROCESS_GROUP, kill_with_children
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:

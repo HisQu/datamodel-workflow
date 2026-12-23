@@ -52,9 +52,10 @@ most; the OWL 2 RL closure takes about 3 s. In all, a stranger needs about a min
 cloning. `audit.py` prints the shape results, then each question's answer, and says for
 each path form whether it gave the same answer.
 
-Once the ontology is released, the release bundle holds the same inputs. Use its
-`process.ttl`, `process-shapes.ttl` and `queries/` folder in place of the three repository
-paths. Nothing is released yet, so the paths above are today's.
+The commands above use the ontology file of this tree, which is the development version
+after release 2.0.0. The release itself is at <https://w3id.org/hisqu/dmw/process/2.0.0>
+(as Turtle: <https://www.hisqu.de/dmw/process/2.0.0.ttl>). To run the kit against the
+release, download that file and pass it as `--ontology`.
 
 Two variants of the mapping:
 

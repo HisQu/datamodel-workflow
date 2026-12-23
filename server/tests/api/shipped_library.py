@@ -10,6 +10,7 @@ MongoDB; the shipped library and a fictional administrator."""
 
 from __future__ import annotations
 
+import json
 import shutil
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -17,7 +18,9 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.content.public.project import read_item_file
 from dmw.kernel.ids import ProjectId
+from dmw.kernel.json_forms import readable_json_bytes
 from tests.api.library_extraction import LIBRARY
 from tests.api.test_dmw_library import (
     _content_versions,
@@ -28,11 +31,13 @@ from tests.api.test_dmw_library import (
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
+from tests.seed.seed_files import item_file_codec
 from tests.stored_state import StoredState
-from tests.support import at, clear_dmw_environment, each
+from tests.support import LIBRARY_INSTALL_MARKER, at, clear_dmw_environment, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     import httpx2
     from fastapi.testclient import TestClient
@@ -48,11 +53,25 @@ tests, both starts with it, took 198 to 430 s in 62 passing lanes, and the first
 more than 600 s beside a second worker on phuoc-yu (dmw-gate-focused-779f6771-0e7ae7dd, 30
 Nov), which a 600 s bound here cut while it still loaded. So a start ends by its own state
 (installed, or failed with its reason), and this bound only stops a hang where nothing else
-does: above a gate's per-test bound (gate_runner's TEST_TIMEOUT_SECONDS, 1500 s), which ends a
-hang there first with every thread's traceback; plain pytest stops here."""
+does: below the bound a `library_install` test gets (tests/time_limits.py, 3000 s), so a start
+that hangs ends here, with its reason, before the hang guard's traceback."""
 SHIPPED_LIBRARY_GROUP: Final = "shipped_library"
 _PAGE: Final = 100
 """Items listed, and their versions labelled, per request."""
+_INSTALL_FIXTURE: Final = "shipped_library_world"
+NEXT_RELEASE_RETIRED: Final = "workflows/improve-this-process.json"
+"""A top-level Workflow nothing names, and the only one that pins `NEXT_RELEASE_CHANGED`."""
+NEXT_RELEASE_CHANGED: Final = "steps/propose-the-process-change.json"
+
+
+def mark_install_users(items: list[pytest.Item]) -> None:
+    """Marks every test that uses this install `library_install`, whatever its module marks: the
+    first of them pays the install in its setup, so each runs first and gets the install's bound
+    (tests/time_limits.py). tests/conftest.py calls this before it orders the tests."""
+    for item in items:
+        uses_install = _INSTALL_FIXTURE in getattr(item, "fixturenames", ())
+        if uses_install and item.get_closest_marker(LIBRARY_INSTALL_MARKER) is None:
+            item.add_marker(LIBRARY_INSTALL_MARKER)
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,3 +223,28 @@ def _change_sets(
     )
     assert listed.status_code == 200, listed.text
     return [str(entry["change_set_id"]) for entry in listed.json()]
+
+
+def next_release(directory: Path) -> tuple[Path, str, bytes]:
+    """The shipped library's next release, a copy in `directory`: `NEXT_RELEASE_RETIRED`
+    retired, `NEXT_RELEASE_CHANGED` changed, so a start on it moves the library to another
+    version. Its folder, the retired root's item ID and the changed part's new file."""
+    seed = directory / "next-library"
+    shutil.copytree(LIBRARY, seed)
+    root = seed / "items" / NEXT_RELEASE_RETIRED
+    root_id = str(json.loads(root.read_bytes())["item_id"])
+    root.unlink()
+    part = seed / "items" / NEXT_RELEASE_CHANGED
+    stored = read_item_file(part.read_bytes())
+    definition = stored.content.definition.model_copy(  # type: ignore[union-attr]
+        update={"description": "Propose the change, in a fictional next version."}
+    )
+    changed = item_file_codec().serialise(
+        stored.item_id, stored.content.model_copy(update={"definition": definition})
+    )
+    part.write_bytes(changed)
+    manifest = seed / "seed.json"
+    declared = json.loads(manifest.read_bytes())
+    declared["retired"] = [*declared["retired"], {"item_id": root_id, "kind": "workflow"}]
+    manifest.write_bytes(readable_json_bytes(declared))
+    return seed, root_id, changed

@@ -1,6 +1,6 @@
 import { browserApiUrl } from "../http/apiConfiguration";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readObject } from "../http/jsonDecoding";
+import { readArray, readInteger, readObject } from "../http/jsonDecoding";
 import { parseResultKey } from "../../shared/references/threadReferences";
 import {
   readDataset,
@@ -28,13 +28,18 @@ export const project = (projectId: string): `/${string}` => `/projects/${encodeU
 const extraction = (source: string, suffix = ""): `/${string}` => {
   const key = parseResultKey(source);
   if (key === null) throw new Error(`Not a result key: ${source}`);
-  const path = `/knowledge-data/extractions/${encodeURIComponent(key.entry.threadId)}/${String(key.entry.number)}${suffix}` as const;
+  const path =
+    `/knowledge-data/extractions/${encodeURIComponent(key.entry.threadId)}/${String(key.entry.number)}${suffix}` as const;
   return key.revision === 0 ? path : `${path}?revision=${String(key.revision)}`;
 };
 const dataset = (datasetId: string): `/${string}` => `/datasets/${encodeURIComponent(datasetId)}`;
-export const version = (datasetId: string, number: number): `/${string}` => `${dataset(datasetId)}/versions/${String(number)}`;
+export const version = (datasetId: string, number: number): `/${string}` =>
+  `${dataset(datasetId)}/versions/${String(number)}`;
 
-export const items = <T>(read: (item: unknown) => T) => (body: unknown) => readArray(readObject(body, "list")["items"], "items", read);
+export const items =
+  <T>(read: (item: unknown) => T) =>
+  (body: unknown) =>
+    readArray(readObject(body, "list")["items"], "items", read);
 
 export function listExtractions(
   projectId: string,
@@ -50,8 +55,17 @@ export function listExtractions(
 }
 
 /** The results these Runs recorded, oldest first: what a reading round opened from the Runs list reads. */
-export function listRunResults(projectId: string, runs: readonly string[], signal?: AbortSignal): Promise<ExtractionSummary[]> {
-  return requestJson({ method: "GET", path: withQuery(`${project(projectId)}/knowledge-data/extractions`, { runs }), signal, decodeResponse: items(readExtractionSummary) });
+export function listRunResults(
+  projectId: string,
+  runs: readonly string[],
+  signal?: AbortSignal,
+): Promise<ExtractionSummary[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`${project(projectId)}/knowledge-data/extractions`, { runs }),
+    signal,
+    decodeResponse: items(readExtractionSummary),
+  });
 }
 
 /** The results the caller may start a run deciding now, newest first: what "Accept the knowledge data" offers to pick (A8). */
@@ -65,7 +79,11 @@ export function listDecidableResults(projectId: string, signal?: AbortSignal): P
 }
 
 /** What was recorded on any version of a document, both kinds, every state, newest first (the Documents lens). */
-export function listDocumentResults(projectId: string, documentId: string, signal?: AbortSignal): Promise<DocumentResult[]> {
+export function listDocumentResults(
+  projectId: string,
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<DocumentResult[]> {
   return requestJson({
     method: "GET",
     path: `${project(projectId)}/knowledge-data/documents/${encodeURIComponent(documentId)}/extractions`,
@@ -101,8 +119,47 @@ export async function openReview(source: string): Promise<AcceptanceStep> {
   return requestJson({ method: "POST", path: extraction(source, "/review"), decodeResponse: readAcceptanceStep });
 }
 
+/** An output of a Run whose recording as knowledge data failed and is still unrecorded (K-2): the server's list. */
+export interface UnrecordedOutput {
+  /** The problem entry that says the recording failed. */
+  readonly problemEntry: number;
+  /** The entry that completes the output, the one recorded again. */
+  readonly outputEntry: number;
+}
+
+const run = (threadId: string): `/${string}` => `/threads/${encodeURIComponent(threadId)}`;
+
+export function listUnrecordedOutputs(threadId: string, signal?: AbortSignal): Promise<UnrecordedOutput[]> {
+  return requestJson({
+    method: "GET",
+    path: `${run(threadId)}/knowledge-data/unrecorded`,
+    signal,
+    decodeResponse: items((item) => {
+      const output = readObject(item, "unrecorded output");
+      return { problemEntry: readInteger(output, "problem_entry"), outputEntry: readInteger(output, "output_entry") };
+    }),
+  });
+}
+
+/**
+ * Record the output entry `outputEntry` completes as knowledge data again; the same output twice gives its first
+ * record.
+ */
+export function recordOutputAgain(threadId: string, outputEntry: number): Promise<Extraction> {
+  return requestJson({
+    method: "POST",
+    path: `${run(threadId)}/entries/${String(outputEntry)}/knowledge-data`,
+    decodeResponse: readExtraction,
+  });
+}
+
 export function listDatasets(projectId: string, signal?: AbortSignal): Promise<Dataset[]> {
-  return requestJson({ method: "GET", path: `${project(projectId)}/datasets`, signal, decodeResponse: items(readDataset) });
+  return requestJson({
+    method: "GET",
+    path: `${project(projectId)}/datasets`,
+    signal,
+    decodeResponse: items(readDataset),
+  });
 }
 
 export function getDataset(datasetId: string, signal?: AbortSignal): Promise<Dataset> {
@@ -122,4 +179,3 @@ export function nanopublicationsUrl(datasetId: string, number: number): string {
 export function packageUrl(datasetId: string, number: number, format: PackageFormat): string {
   return browserApiUrl(withQuery(`${version(datasetId, number)}/package`, { format }));
 }
-

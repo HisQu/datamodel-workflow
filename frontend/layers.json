@@ -1228,11 +1228,6 @@
         "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
       },
       {
-        "file": "features/threads/llmChoice/llmOptions.ts",
-        "imports": "features/workflows",
-        "reason": "import { resolvePresentation } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
-      },
-      {
         "file": "features/threads/page/ThreadActions.tsx",
         "imports": "features/workflowSaving",
         "reason": "import SaveAsWorkflowDialog from \"../../workflowSaving/SaveAsWorkflowDialog\"; export these bindings from features/workflowSaving/index.ts."
@@ -1553,19 +1548,9 @@
         "reason": "import ResultPicker from \"../../knowledgeData/results/ResultPicker\"; export these bindings from features/knowledgeData/index.ts."
       },
       {
-        "file": "features/threads/stepPlans/PlannedValueField.tsx",
-        "imports": "features/workflows",
-        "reason": "import { pickViewsOf } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
-      },
-      {
         "file": "features/threads/stepPlans/planText.ts",
         "imports": "features/workflows",
         "reason": "import { typesText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
-        "file": "features/threads/stepPlans/valuePicking.ts",
-        "imports": "features/workflows",
-        "reason": "import { pickViewsOf } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
       },
       {
         "file": "features/versions/contentVersions/WorkflowContentVersions.tsx",
@@ -1788,12 +1773,7 @@
         "reason": "import EditAddressRedirect from \"../../threads/prepare/author/EditAddressRedirect\"; export these bindings from features/threads/index.ts."
       },
       {
-        "file": "features/workflows/presentation/literalViews.test.ts",
-        "imports": "features/threads",
-        "reason": "import ValueEditor from \"../../threads/stepPlans/ValueEditor\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/workflows/presentation/parentViews.test.ts",
+        "file": "features/workflows/inputCards/parentViews.test.ts",
         "imports": "features/threads",
         "reason": "import ValueEditor from \"../../threads/stepPlans/ValueEditor\"; export these bindings from features/threads/index.ts."
       },

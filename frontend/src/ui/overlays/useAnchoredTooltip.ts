@@ -1,29 +1,49 @@
-import { useEffect, useId, useReducer, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useReducer,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
-function isHoverTarget(target: EventTarget | null, point: { clientX: number; clientY: number }, owner: string): boolean {
+function isHoverTarget(
+  target: EventTarget | null,
+  point: { clientX: number; clientY: number },
+  owner: string,
+): boolean {
   if (target === null) return false;
-  if (target instanceof Element && target.closest("[data-tooltip-owner]")?.getAttribute("data-tooltip-owner") === owner) return true;
+  if (target instanceof Element && target.closest("[data-tooltip-owner]")?.getAttribute("data-tooltip-owner") === owner)
+    return true;
   return inCorridor(point, owner);
 }
 
 /** Whether `point` lies between the anchor of the tooltip `owner` shows and its text. */
 function inCorridor(point: { clientX: number; clientY: number }, owner: string): boolean {
-  const tooltip = [...document.querySelectorAll(".app-anchored-tooltip")]
-    .find((element) => element.getAttribute("data-tooltip-owner") === owner);
+  const tooltip = [...document.querySelectorAll(".app-anchored-tooltip")].find(
+    (element) => element.getAttribute("data-tooltip-owner") === owner,
+  );
   const surface = tooltip?.firstElementChild;
   if (tooltip === undefined || surface === null || surface === undefined) return false;
   const bounds = tooltip.getBoundingClientRect();
   const text = surface.getBoundingClientRect();
   // This corridor, between the anchor and the text above or below it, keeps hover alive
   // without putting a hit target over the controls it covers.
-  return point.clientX >= bounds.left && point.clientX < bounds.right
-    && ((point.clientY >= bounds.top && point.clientY < text.top)
-      || (point.clientY >= text.bottom && point.clientY < bounds.bottom));
+  return (
+    point.clientX >= bounds.left &&
+    point.clientX < bounds.right &&
+    ((point.clientY >= bounds.top && point.clientY < text.top) ||
+      (point.clientY >= text.bottom && point.clientY < bounds.bottom))
+  );
 }
 
 /** Whether the pointer at `point`, between the shown tooltip's anchor and its text, is still heading for the text. */
 function headingForText(point: { clientX: number; clientY: number }, rise: number, owner: string): boolean {
-  const side = document.querySelector(`.app-anchored-tooltip[data-tooltip-owner="${CSS.escape(owner)}"]`)?.getAttribute("data-side");
+  const side = document
+    .querySelector(`.app-anchored-tooltip[data-tooltip-owner="${CSS.escape(owner)}"]`)
+    ?.getAttribute("data-side");
   return inCorridor(point, owner) && (side === "above" ? rise < 0 : rise > 0);
 }
 
@@ -35,20 +55,28 @@ const PAGE_SCROLL_SHARE = 0.9;
 function scrolledTop(key: string, surface: Element): number | null {
   const page = surface.clientHeight * PAGE_SCROLL_SHARE;
   switch (key) {
-    case "ArrowDown": return surface.scrollTop + LINE_SCROLL;
-    case "ArrowUp": return surface.scrollTop - LINE_SCROLL;
-    case "PageDown": return surface.scrollTop + page;
-    case "PageUp": return surface.scrollTop - page;
-    case "Home": return 0;
-    case "End": return surface.scrollHeight;
-    default: return null;
+    case "ArrowDown":
+      return surface.scrollTop + LINE_SCROLL;
+    case "ArrowUp":
+      return surface.scrollTop - LINE_SCROLL;
+    case "PageDown":
+      return surface.scrollTop + page;
+    case "PageUp":
+      return surface.scrollTop - page;
+    case "Home":
+      return 0;
+    case "End":
+      return surface.scrollHeight;
+    default:
+      return null;
   }
 }
 
 /** The text surface of the tooltip `owner` shows, if it is longer than its room and so scrolls. */
 function scrollingSurface(owner: string): Element | null {
-  const tooltip = [...document.querySelectorAll(".app-anchored-tooltip")]
-    .find((element) => element.getAttribute("data-tooltip-owner") === owner);
+  const tooltip = [...document.querySelectorAll(".app-anchored-tooltip")].find(
+    (element) => element.getAttribute("data-tooltip-owner") === owner,
+  );
   const surface = tooltip?.firstElementChild ?? null;
   return surface !== null && surface.scrollHeight > surface.clientHeight ? surface : null;
 }
@@ -164,7 +192,8 @@ export function useAnchoredTooltip<T = void>() {
         crossed.current = null;
         // On the way to a shown tooltip the pointer may cross another of its elements: that one takes over once the
         // pointer moves on it otherwise than towards the text.
-        if (hovered !== null && hovered.anchor !== next.anchor && headingForText(event, rise(event), owner)) crossed.current = next;
+        if (hovered !== null && hovered.anchor !== next.anchor && headingForText(event, rise(event), owner))
+          crossed.current = next;
         else setHovered(next);
       },
       onMouseMove: (event: MouseEvent) => {
@@ -180,7 +209,9 @@ export function useAnchoredTooltip<T = void>() {
     }),
     focusProps: (content: T) => ({
       "data-tooltip-owner": owner,
-      onPointerDown: (event: Pick<PointerEvent, "currentTarget">) => { pressed.current = event.currentTarget; },
+      onPointerDown: (event: Pick<PointerEvent, "currentTarget">) => {
+        pressed.current = event.currentTarget;
+      },
       onFocus: (event: Pick<FocusEvent, "currentTarget">) => {
         // The press is used up here, not on blur: pressing another control blurs this one before that one takes the focus.
         if (pressed.current === event.currentTarget) {
@@ -189,7 +220,9 @@ export function useAnchoredTooltip<T = void>() {
         }
         setFocused({ content, anchor: event.currentTarget });
       },
-      onBlur: () => { setFocused(null); },
+      onBlur: () => {
+        setFocused(null);
+      },
     }),
   };
 }

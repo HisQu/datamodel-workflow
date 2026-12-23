@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Spec: F124's provisional contract accepts a readable name, explains its saved ID live,
+// Spec: F124's contract accepts a readable name, explains its saved ID live,
 // refuses unusable names in its own words before sending, and shows existing conflict errors.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -18,28 +18,62 @@ beforeEach(() => {
   requests = [];
   conflict = false;
   added.mockClear();
-  vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
-    await Promise.resolve();
-    if (typeof init.body !== "string") throw new Error("Expected a JSON request body");
-    const body = JSON.parse(init.body) as Record<string, unknown>;
-    requests.push(body);
-    if (conflict) return Response.json({ type: "urn:dmw:error:resource_already_exists", title: "Conflict", status: 409, detail: "An active server key has this route name; revoke it first.", instance: "/api/server-keys/keys", code: "resource_already_exists", request_id: "", details: { route_id: body["route_id"] } }, { status: 409, headers: { "Content-Type": "application/problem+json" } });
-    return Response.json({ key_id: "fictional-key", route_id: body["route_id"], api: body["api"], base_url: body["base_url"], budget_calls: body["budget_calls"], budget_tokens: body["budget_tokens"], models: [], hint: "0000", state: "active", usage: { period: "2026-10", used_calls: 0, used_tokens: 0, reserved_calls: 0, unknown_calls: 0 }, added_at: "2026-10-29T08:00:00Z" });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init: RequestInit) => {
+      await Promise.resolve();
+      if (typeof init.body !== "string") throw new Error("Expected a JSON request body");
+      const body = JSON.parse(init.body) as Record<string, unknown>;
+      requests.push(body);
+      if (conflict)
+        return Response.json(
+          {
+            type: "urn:dmw:error:resource_already_exists",
+            title: "Conflict",
+            status: 409,
+            detail: "An active server key has this route name; revoke it first.",
+            instance: "/api/server-keys/keys",
+            code: "resource_already_exists",
+            request_id: "",
+            details: { route_id: body["route_id"] },
+          },
+          { status: 409, headers: { "Content-Type": "application/problem+json" } },
+        );
+      return Response.json({
+        key_id: "fictional-key",
+        route_id: body["route_id"],
+        api: body["api"],
+        base_url: body["base_url"],
+        budget_calls: body["budget_calls"],
+        budget_tokens: body["budget_tokens"],
+        models: [],
+        hint: "0000",
+        state: "active",
+        usage: { period: "2026-10", used_calls: 0, used_tokens: 0, reserved_calls: 0, unknown_calls: 0 },
+        added_at: "2026-10-29T08:00:00Z",
+      });
+    }),
+  );
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   vi.unstubAllGlobals();
 });
 
 async function render(language: string) {
   await i18n.changeLanguage(language);
-  await act(async () => { root.render(createElement(KeyForm, { onAdded: added })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(KeyForm, { onAdded: added }));
+    await Promise.resolve();
+  });
 }
 const nameInput = () => host.querySelector("input") as HTMLInputElement;
 async function type(input: HTMLInputElement, text: string) {
@@ -50,7 +84,10 @@ async function type(input: HTMLInputElement, text: string) {
   });
 }
 async function submit() {
-  await act(async () => { host.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); await Promise.resolve(); });
+  await act(async () => {
+    host.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+  });
 }
 
 it.each([
@@ -103,7 +140,9 @@ it.each([
   await submit();
   const alert = host.querySelector("[role=alert]");
   expect(alert?.textContent).toContain(message);
-  const explanation = [...(alert?.querySelectorAll("p") ?? [])].find((paragraph) => paragraph.textContent.includes("An active server key has this route name; revoke it first."));
+  const explanation = [...(alert?.querySelectorAll("p") ?? [])].find((paragraph) =>
+    paragraph.textContent.includes("An active server key has this route name; revoke it first."),
+  );
   expect(explanation).toBeDefined();
   expect(explanation?.closest("details")).toBeNull();
   expect(nameInput().value).toBe("Anthropic Server");

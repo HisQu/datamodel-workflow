@@ -75,7 +75,7 @@ class PermissionRefusal(DecisionRefusal):
 class StepRefusal(DecisionRefusal):
     """Module C's refusal, served by B's review decisions, which a Run's step answers
     (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
-    may not import C; built provisionally, awaiting acceptance."""
+    may not import C."""
 
     STEP_NOT_ANSWERABLE = "step_not_answerable"
 

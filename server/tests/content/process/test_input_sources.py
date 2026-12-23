@@ -1,5 +1,5 @@
-"""Where each step input's value comes from (ADR-0032 D4, D7; Johannes, 27 Oct, point 8;
-built provisionally, awaiting acceptance): a default fills a wired input whose step gave
+"""Where each step input's value comes from (ADR-0032 D4, D7; Johannes, 27 Oct, point 8):
+a default fills a wired input whose step gave
 nothing; an input a step that has not run will fill says so, and the step waits for it;
 the inputs that step lacks are asked at the step that waits, through the chain, and a
 cycle ends. Tool parameters take this run's values. Fictional content only."""

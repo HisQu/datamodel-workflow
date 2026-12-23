@@ -20,7 +20,12 @@ vi.mock("../../ui/controls/LanguageThemeControls", () => ({ default: () => null 
 const BRIDGE = "/api/accounts/companion/login?login_challenge=fictional-challenge";
 const ENTRY = `/login?companion_login=${encodeURIComponent(BRIDGE)}`;
 const SESSION: BrowserSession = {
-  account: { userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a", email: "erika@example.org", displayName: "Erika Beispiel", accountRole: "member" },
+  account: {
+    userId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
+    email: "erika@example.org",
+    displayName: "Erika Beispiel",
+    accountRole: "member",
+  },
   csrfToken: "fictional-csrf-token",
   sessionTag: "fictional-session-tag",
   expiresAt: "2026-12-01T10:00:00Z",
@@ -50,8 +55,13 @@ function Page({ initial }: { initial: SessionState }) {
       return Promise.resolve();
     },
     retrySessionCheck: () => undefined,
+    accountRenamed: () => undefined,
   };
-  return createElement(SessionContext.Provider, { value }, createElement(MemoryRouter, { initialEntries: [ENTRY] }, createElement(LoginForm)));
+  return createElement(
+    SessionContext.Provider,
+    { value },
+    createElement(MemoryRouter, { initialEntries: [ENTRY] }, createElement(LoginForm)),
+  );
 }
 
 async function open(initial: SessionState) {
@@ -83,7 +93,10 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   assign.mockRestore();
   signedOut.mockReset();
@@ -100,14 +113,20 @@ it("asks before it continues as the account it found", async () => {
   expect(container.textContent).toContain("erika@example.org");
   expect(assign).not.toHaveBeenCalled();
 
-  await act(async () => { button("Continue").click(); await Promise.resolve(); });
+  await act(async () => {
+    button("Continue").click();
+    await Promise.resolve();
+  });
   expect(assign).toHaveBeenCalledExactlyOnceWith(`${BRIDGE}&dmw_session=${SESSION.sessionTag}`);
 });
 
 it("signs the found account out when the person wants another, and goes on with none", async () => {
   rememberSession(SESSION);
   await open({ status: "signedIn", session: SESSION });
-  await act(async () => { button("Use another account").click(); await Promise.resolve(); });
+  await act(async () => {
+    button("Use another account").click();
+    await Promise.resolve();
+  });
   expect(signedOut).toHaveBeenCalledOnce();
   expect(container.querySelector("h1")?.textContent).toBe("Sign in");
   expect(assign).not.toHaveBeenCalled();
@@ -123,7 +142,10 @@ it("continues at once after the person signed in on this page", async () => {
     typeInto(password, "fictional-password");
     await Promise.resolve();
   });
-  await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); });
+  await act(async () => {
+    container.querySelector("form")?.requestSubmit();
+    await Promise.resolve();
+  });
   expect(assign).toHaveBeenCalledExactlyOnceWith(`${BRIDGE}&dmw_session=${SESSION.sessionTag}`);
   expect(container.textContent).not.toContain("Continue as");
 });

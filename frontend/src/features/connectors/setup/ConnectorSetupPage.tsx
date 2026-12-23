@@ -40,7 +40,9 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
   const startedAt = guideStartOf(useLocation().state);
   const startedAtOnce = startedAt !== null;
   // Whoever has not started it, or put it away, meets the welcome first, unless a button started it.
-  const [chosen, setChosen] = useState<SetupView | null>(() => (startedAt === "pair" ? "pair" : view.guide.state === "active" || startedAtOnce ? null : "welcome"));
+  const [chosen, setChosen] = useState<SetupView | null>(() =>
+    startedAt === "pair" ? "pair" : view.guide.state === "active" || startedAtOnce ? null : "welcome",
+  );
   // The end screen follows the facts: a PC revoked meanwhile takes it away again.
   const followed = chosen === "done" && !view.progress.complete ? null : chosen;
   const shown: SetupView = followed ?? currentStepOf(view.progress) ?? "done";
@@ -77,10 +79,16 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
   };
   // Going on with a put-away guide, from the welcome or by picking a step, resumes it.
   const choose = (next: SetupView | null) => {
-    if (view.guide.state === "dismissed" && next !== "welcome") apply("resume", () => { setChosen(next); onChanged(); });
+    if (view.guide.state === "dismissed" && next !== "welcome")
+      apply("resume", () => {
+        setChosen(next);
+        onChanged();
+      });
     else setChosen(next);
   };
-  const start = () => { choose(null); };
+  const start = () => {
+    choose(null);
+  };
   const busy = submission.state.status === "submitting";
 
   return (
@@ -100,8 +108,22 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
       </div>
       {shown === "welcome" ? null : (
         <div className="flex justify-end gap-2">
-          {chosen === null ? null : <AppButton variant="ghost" size="sm" onClick={() => { choose(null); }}>{t("connectors.setup.followCurrent")}</AppButton>}
-          {view.progress.complete ? null : <AppButton variant="secondary" size="sm" disabled={busy} onClick={putAway}>{t("connectors.setup.later")}</AppButton>}
+          {chosen === null ? null : (
+            <AppButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                choose(null);
+              }}
+            >
+              {t("connectors.setup.followCurrent")}
+            </AppButton>
+          )}
+          {view.progress.complete ? null : (
+            <AppButton variant="secondary" size="sm" disabled={busy} onClick={putAway}>
+              {t("connectors.setup.later")}
+            </AppButton>
+          )}
         </div>
       )}
     </div>

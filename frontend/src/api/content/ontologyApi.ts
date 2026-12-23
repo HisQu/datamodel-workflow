@@ -11,7 +11,14 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
-import { ITEM_KINDS, readLicencePermission, type ItemKind, type LicencePermission } from "./reviewDecoders";
+import {
+  ITEM_KINDS,
+  readChangeSetSummary,
+  readLicencePermission,
+  type ChangeSetSummary,
+  type ItemKind,
+  type LicencePermission,
+} from "./reviewDecoders";
 
 /**
  * The project ontology at one model version (FR-MODEL-1, `docs/components/content.md`
@@ -113,6 +120,8 @@ export interface UpstreamPin {
   /** Whether a publication may carry it changed: its licence allows derivatives, or its owners gave permission. */
   readonly shareable: boolean;
   readonly permission: LicencePermission | null;
+  /** A link to the original file at the pinned commit; `null` for a host whose file pages DMW doesn't know. */
+  readonly fileLink: string | null;
 }
 
 /** A repository the version's modules are pinned to, however the pins write it, and the branch
@@ -192,8 +201,10 @@ export interface TermDetails {
   readonly usage: readonly TermUsage[];
 }
 
-export const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks" | "upstream-version"): `/${string}` =>
-  `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
+export const ontologyPath = (
+  projectId: string,
+  read: "terms" | "search" | "term" | "checks" | "upstream-version",
+): `/${string}` => `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
 
 /** Every term of the modules the model version sees, its own and its pinned libraries' (the
  * closure's whole view, D-08); with `moduleIds`, of those modules only. */
@@ -212,6 +223,11 @@ export function listOntologyTerms(
 }
 
 /** The terms listing as module B serves it; `namespaces` is optional (b89), absent meaning none. */
+export function readDeclaredNamespace(item: unknown): DeclaredNamespace {
+  const declared = readObject(item, "declared namespace");
+  return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
+}
+
 export function readOntologyTermListing(body: unknown): OntologyTermListing {
   const listing = readObject(body, "ontology term listing");
   const namespaces = listing["namespaces"];
@@ -241,17 +257,9 @@ export function readOntologyTermListing(body: unknown): OntologyTermListing {
       };
     }),
     terms: readArray(listing["terms"], "terms", readTermCard),
-    namespaces:
-      namespaces === undefined
-        ? []
-        : readArray(namespaces, "namespaces", (item) => {
-            const declared = readObject(item, "declared namespace");
-            return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
-          }),
+    namespaces: namespaces === undefined ? [] : readArray(namespaces, "namespaces", readDeclaredNamespace),
     upstreamRepositories:
-      repositories === undefined
-        ? []
-        : readArray(repositories, "upstream repositories", readUpstreamRepository),
+      repositories === undefined ? [] : readArray(repositories, "upstream repositories", readUpstreamRepository),
   };
 }
 
@@ -265,7 +273,12 @@ function readUpstreamRepository(value: unknown): UpstreamRepository {
  * at the model version `commit` (module B's one reader): any usual address or link, completed from the pins. The line
  * goes in the body: a pasted address may hold a credential, which a request line would carry into access logs.
  */
-export function readUpstreamVersion(projectId: string, commit: string, named: string, signal?: AbortSignal): Promise<UpstreamVersion> {
+export function readUpstreamVersion(
+  projectId: string,
+  commit: string,
+  named: string,
+  signal?: AbortSignal,
+): Promise<UpstreamVersion> {
   return requestJson({
     method: "POST",
     path: withQuery(ontologyPath(projectId, "upstream-version"), { version: commit }),
@@ -273,8 +286,22 @@ export function readUpstreamVersion(projectId: string, commit: string, named: st
     signal,
     decodeResponse: (body) => {
       const read = readObject(body, "upstream version");
-      return { repository: readString(read, "repository"), ref: readString(read, "ref"), refKind: readOneOf(read, "ref_kind", REF_KINDS) };
+      return {
+        repository: readString(read, "repository"),
+        ref: readString(read, "ref"),
+        refKind: readOneOf(read, "ref_kind", REF_KINDS),
+      };
     },
+  });
+}
+
+/** The project's imports of a newer upstream version that wait for review or revision, newest first (module B's keys). */
+export function listWaitingImports(projectId: string, signal?: AbortSignal): Promise<readonly ChangeSetSummary[]> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}/content/upstream-imports`,
+    signal,
+    decodeResponse: (body) => readArray(body, "waiting imports", readChangeSetSummary),
   });
 }
 
@@ -288,7 +315,35 @@ function readUpstreamPin(value: unknown): UpstreamPin {
     modified: readBoolean(pin, "modified"),
     shareable: readBoolean(pin, "shareable"),
     permission: readLicencePermission(pin["permission"]),
+    fileLink: pin["file_link"] === undefined ? null : readNullableString(pin, "file_link"),
   };
+}
+
+/**
+ * The upstream file the item `itemId` was imported from, as the project's pins name it at the model version `commit`
+ * (the latest when `null`); `null` for an item no pin names. DMW stores the item canonically (content.md D-9).
+ */
+/** The pin that names an item, with the release its file names for itself (`owl:versionInfo`), as the module list reads it. */
+export type UpstreamFile = UpstreamPin & { readonly release: string | null };
+
+export function readUpstreamFile(
+  projectId: string,
+  itemId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<UpstreamFile | null> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/upstream-file`, {
+      item: itemId,
+      version: commit,
+    }),
+    signal,
+    decodeResponse: (body) =>
+      body === null
+        ? null
+        : { ...readUpstreamPin(body), release: readNullableString(readObject(body, "upstream file"), "release") },
+  });
 }
 
 export type MatchedField = ApiSchema<"MatchedField">;

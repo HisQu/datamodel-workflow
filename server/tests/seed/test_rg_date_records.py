@@ -18,22 +18,20 @@ from __future__ import annotations
 
 import asyncio
 import json
-import tempfile
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.content.project.check_requests import version_checks
 from dmw.content.project.item_contents import CheckedGraph
-from dmw.data import build_check_engine
 from dmw.kernel.checks import CheckKind, FindingSeverity, InferenceMode, RdfGraphSource
-from tests.content.conftest import settings_for
-from tests.seed.seed_checks import SEEDS, checked_items
+from tests.seed.seed_checks import SEEDS, checked_items, seed_check_engine
 from tests.support import clear_dmw_environment
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from dmw.kernel.checks import CheckReport, CheckRequest
 
 DATE_SHAPES: Final = "01a1a34f-f542-7176-badf-77addabc4d12"
@@ -149,16 +147,15 @@ def _instance_data_requests(graphs: dict[str, bytes]) -> dict[str, CheckRequest]
 def _reports(graphs: dict[str, bytes]) -> dict[str, CheckReport]:
     requests = _instance_data_requests(graphs)
 
-    async def run(folder: Path) -> dict[str, CheckReport]:
-        engine = build_check_engine(settings_for(folder).data.checks)
+    async def run() -> dict[str, CheckReport]:
+        engine = seed_check_engine()
         engine.start()
         try:
             return {name: await engine.run_checks(request) for name, request in requests.items()}
         finally:
             await engine.stop()
 
-    with tempfile.TemporaryDirectory() as folder:
-        return asyncio.run(run(Path(folder)))
+    return asyncio.run(run())
 
 
 # One worker checks the date records for all of them; spread, each ran them (48 s).

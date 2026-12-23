@@ -87,7 +87,11 @@ export const transitionPairing = defineStateMachine<PairingState, PairingEvent>(
   deciding: {
     approvalSucceeded: (state, event) => {
       requireDecision(state, "approve", "approvalSucceeded");
-      return { status: "approved", authorization: { ...state.authorization, state: "approved" }, connector: event.connector };
+      return {
+        status: "approved",
+        authorization: { ...state.authorization, state: "approved" },
+        connector: event.connector,
+      };
     },
     denialSucceeded: (state) => {
       requireDecision(state, "deny", "denialSucceeded");

@@ -57,7 +57,7 @@ async def _ask(accounts: AccountsModule, asker: Principal, project_id: ProjectId
 async def test_a_request_waits_thirty_days_and_then_may_be_asked_again(
     accounts: AccountsModule, clock: ControlledClock
 ) -> None:
-    """GS-8: a request waits 30 days (built provisionally); then it reads expired, nobody is
+    """GS-8: a request waits 30 days (PRV-069); then it reads expired, nobody is
     asked to decide it, and the person may ask again."""
     ada = await set_up_administrator(accounts)
     project = await create_project(accounts, ada, "Fictional register")

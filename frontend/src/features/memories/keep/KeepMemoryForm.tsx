@@ -45,21 +45,46 @@ export default function KeepMemoryForm({ sources, onKeep }: KeepMemoryFormProps)
       <p className={FORM_HELP_TEXT_CLASS}>{t("memories.keep.explanation")}</p>
       <PassageList
         className="max-h-48 space-y-2 overflow-auto"
-        passages={sources.map((source) => ({ key: `${source.entry}:${String(source.occurrence)}:${source.quote}`, quote: source.quote, entry: parseThreadEntryRef(source.entry)?.number ?? source.entry }))}
+        passages={sources.map((source) => ({
+          key: `${source.entry}:${String(source.occurrence)}:${source.quote}`,
+          quote: source.quote,
+          entry: parseThreadEntryRef(source.entry)?.number ?? source.entry,
+        }))}
       />
       <Field label={t("memories.keep.title")}>
         {(control) => (
-          <input {...control} className={FORM_CONTROL_CLASS} value={title} maxLength={MAXIMUM_TITLE} disabled={submitting} onChange={(event) => { setTitle(event.target.value); }} />
+          <input
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            value={title}
+            maxLength={MAXIMUM_TITLE}
+            disabled={submitting}
+            onChange={(event) => {
+              setTitle(event.target.value);
+            }}
+          />
         )}
       </Field>
       <Field label={t("memories.keep.note")} hint={t("memories.keep.noteHelp")}>
         {(control) => (
-          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} disabled={submitting} onChange={(event) => { setNote(event.target.value); }} />
+          <TextArea
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            rows={3}
+            value={note}
+            maxLength={MAXIMUM_NOTE}
+            disabled={submitting}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
         )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={keep} disabled={submitting || title.trim() === ""}>{t("memories.keepAction")}</AppButton>
+        <AppButton variant="primary" size="sm" onClick={keep} disabled={submitting || title.trim() === ""}>
+          {t("memories.keepAction")}
+        </AppButton>
       </div>
     </div>
   );

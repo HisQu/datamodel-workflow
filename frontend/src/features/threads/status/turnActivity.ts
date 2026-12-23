@@ -27,11 +27,17 @@ export function formatElapsed(milliseconds: number): string {
  * further (Sol r3 S2). A built-in tool the server claimed runs (`runsOnServer`).
  */
 /** `modelBytes`: what the turn's live progress says it fetched of a local model so far (V-4), `null` without a fetch. */
-export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "displayState" | "runsOnServer"> & { readonly modelBytes: number | null }): string {
+export function turnActivityKey(
+  turn: Pick<OpenTurnView, "executor" | "state" | "displayState" | "runsOnServer"> & {
+    readonly modelBytes: number | null;
+  },
+): string {
   const waiting = WAITING_WORDS[turn.displayState];
   if (waiting !== undefined) return waiting;
   if (turn.modelBytes !== null) return "threads.turnActivity.fetchingModel";
   // The server runs a built-in tool from its claim on: `dispatched` there names no DMW Connector.
   const state = turn.runsOnServer && turn.state === "dispatched" ? "running" : (turn.state ?? "queued");
-  return state === "running" && turn.executor === "tool" ? "threads.turnActivity.toolRunning" : `threads.turnStates.${state}`;
+  return state === "running" && turn.executor === "tool"
+    ? "threads.turnActivity.toolRunning"
+    : `threads.turnStates.${state}`;
 }

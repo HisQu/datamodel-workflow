@@ -40,7 +40,10 @@ export default defineConfig(({ command, mode }) => {
       port: 5173,
       strictPort: true,
       proxy: Object.fromEntries(
-        FORWARDED_PATH_PREFIXES.map((prefix) => [prefix, { target: developmentServerUrl, changeOrigin: true, ws: true }]),
+        FORWARDED_PATH_PREFIXES.map((prefix) => [
+          prefix,
+          { target: developmentServerUrl, changeOrigin: true, ws: true },
+        ]),
       ),
     },
     preview: { host: "127.0.0.1", port: 4173, strictPort: true },

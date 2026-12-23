@@ -80,6 +80,11 @@ class ProjectSettingsDocument(StoredDocument):
     (MA-C1)."""
     new_member_group: uuid.UUID | None = None
     """Absent from records made before the rule existed (17 Nov): None, the project's Readers."""
+    large_batch_pilot_above: int | None = Field(
+        default=None, exclude_if=lambda above: above is None
+    )
+    """Absent while off, and from records made before the rule existed: off. Left out when off,
+    so such a record stays readable by an older server (rollback)."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -102,6 +107,7 @@ class ProjectSettingsDocument(StoredDocument):
             new_member_group=None
             if settings.new_member_group is None
             else settings.new_member_group.value,
+            large_batch_pilot_above=settings.large_batch_pilot_above,
         )
 
     def domain(self) -> ProjectSettings:
@@ -124,6 +130,7 @@ class ProjectSettingsDocument(StoredDocument):
             new_member_group=None
             if self.new_member_group is None
             else GroupId(self.new_member_group),
+            large_batch_pilot_above=self.large_batch_pilot_above,
         )
 
 

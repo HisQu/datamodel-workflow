@@ -1,5 +1,5 @@
-"""What an import adds to the pinned items and retires from them besides moving the pins (built
-provisionally 2026-12-09): the two inputs' lines, the read, the new items and the key. Pure;
+"""What an import adds to the pinned items and retires from them besides moving the pins:
+the two inputs' lines, the read, the new items and the key. Pure;
 fictional pins and files."""
 
 from __future__ import annotations

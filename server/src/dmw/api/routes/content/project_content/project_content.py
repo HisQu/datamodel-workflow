@@ -1,5 +1,6 @@
 """A project's content: its model versions, its items at exact versions, and an item's
-usage (its versions with who or what made each, and what reads it). Reading needs
+usage (its versions with who or what made each, and what reads it) and what taking over the
+versions around it would move. Reading needs
 `read_project` in the project; opening the content needs `propose_change`, as starting a
 Thread does.
 
@@ -20,12 +21,14 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     RequestLanguage,
 )
+from dmw.api.routes.content.project_content.declaration_bodies import ShowViewBody
 from dmw.api.routes.content.project_content.document_annotation_bodies import (
     DocumentAnnotationSetBody,
     DocumentAnnotationSetListBody,
     DocumentQuestionBody,
     DocumentQuestionListBody,
 )
+from dmw.api.routes.content.project_content.item_move_bodies import ItemTakeOverBody
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
     ItemHomeBody,
@@ -36,6 +39,7 @@ from dmw.api.routes.content.project_content.project_bodies import (
     ProjectItemListingBody,
     StepPortsBody,
 )
+from dmw.content.public.presentations import item_viewer
 from dmw.content.public.process import RoleItemSelector, StepContent
 from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetRecord
@@ -166,6 +170,22 @@ async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
 
 
 @project_content_router.get(
+    "/content/items/{reference}/presentation",
+    summary="The viewer an exact item version's page shows it in",
+    description="Module B decides by the version's class and ADR-0032 D8's rule (`show`, "
+    "#287); the web app renders the viewer it is named. DMW's own rows decide for every "
+    "project. Refused and not found exactly as the item itself is.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def item_presentation(reference: str, caller: Caller) -> ShowViewBody:
+    version_reference = VersionRef.parse(reference)
+    await caller.require_readable_item(version_reference)
+    item = await caller.content.project_content.open_item(version_reference)
+    content = item.content if isinstance(item, ProcessItemVersion) else None
+    return ShowViewBody.resolved(item_viewer(item.kind, content))
+
+
+@project_content_router.get(
     "/content/items/{reference}/file",
     summary="The exact stored file of an item version, byte for byte",
     description="Its Git blob ID is the version the reference names, so pins to it resolve "
@@ -256,6 +276,26 @@ async def read_item_usage(
         for origin in report.versions
     ]
     return ItemUsageBody.of(report, made_by)
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/items/by-id/{item_id}/take-over",
+    summary="What taking over the versions around an item would move at a model version (the "
+    "latest if none is named): its own pins to older versions, and every pin to an older "
+    "version of it; a Run of the project's take-over Workflow proposes them",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_item_take_over(
+    project_id: str,
+    item_id: str,
+    caller: Caller,
+    version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
+) -> ItemTakeOverBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    taken = await caller.content.item_usage.take_over(model_version, ItemId.parse(item_id))
+    return ItemTakeOverBody.of(taken)
 
 
 @project_content_router.get(

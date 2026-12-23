@@ -26,7 +26,6 @@ DOCUMENT_FILES: Final = (
     "README.md",
     "*/README.md",
     "docs/distribution.md",
-    ".claude/skills/*/*.md",
 )
 """Instructions that name pinned versions for people to install or copy."""
 IMAGE_POINTER: Final = '# pinned in versions.toml: image "{name}"'
@@ -59,6 +58,10 @@ class PinnedVersions:
     images: dict[str, PinnedImage]
     actions: dict[str, str]
     """GitHub Action to the ref the workflows use."""
+    built_images: dict[str, str]
+    """Image DMW builds itself to the commit of its source: nrese (OWL-RS)."""
+    built_digests: dict[str, str]
+    """Built image to the sha256 of its binary, where one is recorded."""
 
     @property
     def node_major(self) -> int:
@@ -67,6 +70,7 @@ class PinnedVersions:
 
 def parse(text: str) -> PinnedVersions:
     data = tomllib.loads(text)
+    built = data.get("built_image", [])  # a sandbox's app commit may predate this table
     images = {
         entry["name"]: PinnedImage(
             name=entry["name"],
@@ -81,6 +85,8 @@ def parse(text: str) -> PinnedVersions:
         tools={entry["name"]: entry["version"] for entry in data["tool"]},
         images=images,
         actions={entry["name"]: entry["ref"] for entry in data["action"]},
+        built_images={entry["name"]: entry["commit"] for entry in built},
+        built_digests={entry["name"]: entry["sha256"] for entry in built if "sha256" in entry},
     )
 
 

@@ -32,10 +32,20 @@ const SOURCE = path.resolve(LOCALES, "..", "..");
 
 /** The web app's texts every Run shows, whatever it needs (the inbox entry, the refusals, the log's lines). */
 const ON_EVERY_RUN = [
-  "threads.inbox.hostOffer", "threads.inbox.hostRequest", "threads.inbox.badge_one", "threads.inbox.badge_other",
-  "refusals.not_host", "refusals.already_host", "refusals.host_lacks_permission", "threads.waits.hostLacks",
-  "threads.events.hostChanged", "threads.events.hostChanged_fromYou", "threads.events.hostChanged_toYou",
-  "threads.events.hostingReasons.reopened_by_host", "threads.fork.explanation", "threads.handOff.kinds.fork.description",
+  "threads.inbox.hostOffer",
+  "threads.inbox.hostRequest",
+  "threads.inbox.badge_one",
+  "threads.inbox.badge_other",
+  "refusals.not_host",
+  "refusals.already_host",
+  "refusals.host_lacks_permission",
+  "threads.waits.hostLacks",
+  "threads.events.hostChanged",
+  "threads.events.hostChanged_fromYou",
+  "threads.events.hostChanged_toYou",
+  "threads.events.hostingReasons.reopened_by_host",
+  "threads.fork.explanation",
+  "threads.handOff.kinds.fork.description",
 ];
 const RUN_NEEDS_CLAIM = /\bPCs?\b|agent|subscription|Abonnement/i;
 const ID_PLACEHOLDER = /^(?:id|iri|urn|hash|commit|key|ref)$|(?:Id|Iri|Urn|Hash|Commit|Key|Ref)$/;
@@ -46,12 +56,72 @@ const WORDS = /\p{L}{2,}/u;
  * reviewer who reads German.
  */
 const SAME_IN_GERMAN = new Set([
-  "ACP", "Adapter", "Administration", "Agent", "Anthropic", "Branch", "Cloud", "Code", "Connector", "DE", "DMW",
-  "Definition", "Details", "EN", "Editor", "Fork", "Gemini", "Graph", "Hooks", "ID", "Import", "In", "Info",
-  "Installation", "Issues", "LLM", "LLMs", "Label", "Labels", "MB", "N-Quads", "Name", "Neon", "OpenAI", "Optional",
-  "PC", "Person", "Plugins", "Problem", "Prompt", "Prompts", "Python", "Repository", "ResearchSpace", "Retro", "Review",
-  "SPARQL", "Schema", "Shapes", "Skills", "Standard", "Start", "Status", "System", "Text", "Tokens", "TriG", "Version",
-  "Zoom", "comment", "definition", "in", "offline", "online", "optional", "v",
+  "ACP",
+  "Adapter",
+  "Administration",
+  "Agent",
+  "Anthropic",
+  "Branch",
+  "Cloud",
+  "Code",
+  "Connector",
+  "DE",
+  "DMW",
+  "Definition",
+  "Details",
+  "EN",
+  "Editor",
+  "Fork",
+  "Gemini",
+  "Graph",
+  "Hooks",
+  "ID",
+  "Import",
+  "In",
+  "Info",
+  "Installation",
+  "Issues",
+  "LLM",
+  "LLMs",
+  "Label",
+  "Labels",
+  "MB",
+  "N-Quads",
+  "Name",
+  "Neon",
+  "OpenAI",
+  "Optional",
+  "PC",
+  "Person",
+  "Plugins",
+  "Problem",
+  "Prompt",
+  "Prompts",
+  "Python",
+  "Repository",
+  "ResearchSpace",
+  "Retro",
+  "Review",
+  "SPARQL",
+  "Schema",
+  "Shapes",
+  "Skills",
+  "Standard",
+  "Start",
+  "Status",
+  "System",
+  "Text",
+  "Tokens",
+  "TriG",
+  "Version",
+  "Zoom",
+  "comment",
+  "definition",
+  "in",
+  "offline",
+  "online",
+  "optional",
+  "v",
 ]);
 const SHOWN_ATTRIBUTES = new Set(["title", "aria-label", "placeholder", "alt", "label"]);
 
@@ -69,11 +139,19 @@ export function copyRuleFindings({ helpTexts }) {
   const found = new Map();
   const add = (id, text) => found.set(id, { count: (found.get(id)?.count ?? 0) + 1, text });
   const areas = (language) => new Set(fs.readdirSync(path.join(LOCALES, language)));
-  for (const [language, other] of [["en", "de"], ["de", "en"]]) {
-    for (const area of areas(language)) if (!areas(other).has(area)) problems.push(`web ${language}/${area} C-keys: no ${other}/${area}; give it both.`);
+  for (const [language, other] of [
+    ["en", "de"],
+    ["de", "en"],
+  ]) {
+    for (const area of areas(language))
+      if (!areas(other).has(area)) problems.push(`web ${language}/${area} C-keys: no ${other}/${area}; give it both.`);
   }
   for (const { name, en, de, placeholder } of readCatalogues()) {
-    const placeholders = (text) => [...text.matchAll(placeholder)].map((match) => match[1]).sort().join();
+    const placeholders = (text) =>
+      [...text.matchAll(placeholder)]
+        .map((match) => match[1])
+        .sort()
+        .join();
     for (const key of new Set([...en.keys(), ...de.keys()])) {
       const english = en.get(key);
       const german = de.get(key);
@@ -82,21 +160,39 @@ export function copyRuleFindings({ helpTexts }) {
         continue;
       }
       if (placeholders(english) !== placeholders(german)) {
-        problems.push(`${name} ${key} C-placeholders: English has {${placeholders(english)}}, German {${placeholders(german)}}.`);
+        problems.push(
+          `${name} ${key} C-placeholders: English has {${placeholders(english)}}, German {${placeholders(german)}}.`,
+        );
       }
-      const words = english.replace(placeholder, " ").replace(/<[^>]*>|\$t\([^)]*\)|https?:\/\/\S+/g, " ").match(/\p{L}[\p{L}\p{N}-]*/gu) ?? [];
-      if (german === english && !words.every((word) => SAME_IN_GERMAN.has(word))) add(`${name} ${key} "${german}" C-german`, german);
+      const words =
+        english
+          .replace(placeholder, " ")
+          .replace(/<[^>]*>|\$t\([^)]*\)|https?:\/\/\S+/g, " ")
+          .match(/\p{L}[\p{L}\p{N}-]*/gu) ?? [];
+      if (german === english && !words.every((word) => SAME_IN_GERMAN.has(word)))
+        add(`${name} ${key} "${german}" C-german`, german);
       for (const [, held] of english.matchAll(placeholder)) {
         if (ID_PLACEHOLDER.test(held)) add(`${name} ${key} C-id-placeholder`, english);
       }
-      for (const [language, text] of [["en", english], ["de", german]]) bareNumbers(`${name} ${language} ${key}`, text, problems);
+      for (const [language, text] of [
+        ["en", english],
+        ["de", german],
+      ])
+        bareNumbers(`${name} ${language} ${key}`, text, problems);
     }
     if (name === "web") {
       for (const key of ON_EVERY_RUN) {
-        for (const [language, texts] of [["en", en], ["de", de]]) {
+        for (const [language, texts] of [
+          ["en", en],
+          ["de", de],
+        ]) {
           const text = texts.get(key);
-          if (text === undefined) problems.push(`web ${language} ${key} C-every-run: no such text; keep the list current.`);
-          else if (RUN_NEEDS_CLAIM.test(text)) problems.push(`web ${language} ${key} C-every-run: every Run shows it, so it names no PC, agent or subscription.`);
+          if (text === undefined)
+            problems.push(`web ${language} ${key} C-every-run: no such text; keep the list current.`);
+          else if (RUN_NEEDS_CLAIM.test(text))
+            problems.push(
+              `web ${language} ${key} C-every-run: every Run shows it, so it names no PC, agent or subscription.`,
+            );
         }
       }
     }
@@ -111,11 +207,14 @@ export function copyRuleFindings({ helpTexts }) {
 
 /** Each "#7" or "#{{entry}}" in `text` that does not stand right after "entry" or "Eintrag", with the word before it. */
 function bareNumberMarks(text) {
-  return [...text.matchAll(/(\S*)\s*#(?=\{|\d)/gu)].filter((match) => !/(?:entry|eintrag)$/iu.test(match[1] ?? "")).map((match) => match[0]);
+  return [...text.matchAll(/(\S*)\s*#(?=\{|\d)/gu)]
+    .filter((match) => !/(?:entry|eintrag)$/iu.test(match[1] ?? ""))
+    .map((match) => match[0]);
 }
 
 function bareNumbers(id, text, problems) {
-  for (const mark of bareNumberMarks(text)) problems.push(`${id} C-entry-number: "${mark}…" names a bare #n; say what it points to.`);
+  for (const mark of bareNumberMarks(text))
+    problems.push(`${id} C-entry-number: "${mark}…" names a bare #n; say what it points to.`);
 }
 
 /** Words written into the web app's JSX, or into a shown attribute, rather than taken from a translation. */
@@ -127,32 +226,57 @@ function jsxWords() {
   /** The templates an element's `{…}` shows as text: the value itself, or a branch of `?:`, `&&`, `||` or `??`. */
   const shownTemplates = (expression) => {
     if (ts.isParenthesizedExpression(expression)) return shownTemplates(expression.expression);
-    if (ts.isConditionalExpression(expression)) return [...shownTemplates(expression.whenTrue), ...shownTemplates(expression.whenFalse)];
-    if (ts.isBinaryExpression(expression) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(expression.operatorToken.kind)) {
+    if (ts.isConditionalExpression(expression))
+      return [...shownTemplates(expression.whenTrue), ...shownTemplates(expression.whenFalse)];
+    if (
+      ts.isBinaryExpression(expression) &&
+      [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(
+        expression.operatorToken.kind,
+      )
+    ) {
       return [...shownTemplates(expression.left), ...shownTemplates(expression.right)];
     }
     return ts.isTemplateExpression(expression) ? [expression] : [];
   };
   const visit = (file, source, node) => {
-    const literal = ts.isJsxText(node) ? node.text
-      : ts.isJsxAttribute(node) && SHOWN_ATTRIBUTES.has(node.name.getText(source)) && node.initializer !== undefined && ts.isStringLiteral(node.initializer) ? node.initializer.text
-      : null;
+    const literal = ts.isJsxText(node)
+      ? node.text
+      : ts.isJsxAttribute(node) &&
+          SHOWN_ATTRIBUTES.has(node.name.getText(source)) &&
+          node.initializer !== undefined &&
+          ts.isStringLiteral(node.initializer)
+        ? node.initializer.text
+        : null;
     const text = literal?.replace(/&\w+;/g, " ").replace(/\s+/g, " ").trim();
     if (text !== undefined && WORDS.test(text)) words.push({ file, text, bareNumber: false });
     if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
       // An element's content as it reads, each `{…}` a value: `#{entry}` or `{` (#${n})`}` shows a bare number.
-      const content = node.children.map((child) => {
-        if (ts.isJsxText(child)) return child.text;
-        if (!ts.isJsxExpression(child) || child.expression === undefined) return " ";
-        const templates = shownTemplates(child.expression);
-        return templates.length === 0 ? "{value}" : templates.map((template) => [template.head.text, ...template.templateSpans.map((span) => span.literal.text)].join("{value}")).join(" ");
-      }).join("");
+      const content = node.children
+        .map((child) => {
+          if (ts.isJsxText(child)) return child.text;
+          if (!ts.isJsxExpression(child) || child.expression === undefined) return " ";
+          const templates = shownTemplates(child.expression);
+          return templates.length === 0
+            ? "{value}"
+            : templates
+                .map((template) =>
+                  [template.head.text, ...template.templateSpans.map((span) => span.literal.text)].join("{value}"),
+                )
+                .join(" ");
+        })
+        .join("");
       words.push({ file, text: content.replace(/\s+/g, " ").trim(), bareNumber: true });
     }
     ts.forEachChild(node, (child) => visit(file, source, child));
   };
   for (const file of files) {
-    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const source = ts.createSourceFile(
+      file,
+      fs.readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    );
     visit(path.relative(path.dirname(SOURCE), file).split(path.sep).join("/"), source, source);
   }
   return words;

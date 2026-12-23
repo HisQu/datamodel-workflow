@@ -24,9 +24,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogu
 from tests.seed.seed_files import (
     DIRECTORY_KINDS,
     GUIDELINE_ITEM_ID,
-    UPCOMING_DIRECTORY,
     content_defaults,
-    declared_item_id,
     definitions,
     items_of,
     seed_items,
@@ -49,11 +47,6 @@ def test_every_seed_item_parses_as_the_kind_of_its_folder() -> None:
 
 
 def test_the_slice_pins_only_items_of_the_slice() -> None:
-    upcoming_ids = {
-        declared_item_id(path.read_bytes())
-        for path in UPCOMING_DIRECTORY.rglob("*")
-        if path.is_file()
-    }
     pinned = {
         reference.split("@")[0]
         for item in seed_items()
@@ -61,10 +54,8 @@ def test_the_slice_pins_only_items_of_the_slice() -> None:
         for reference in _pins_in(item.path.read_text(encoding="utf-8"))
     }
 
-    # An empty side makes the disjointness below true for any tree.
-    assert upcoming_ids
+    # An empty set is a subset of anything: a renamed seed folder must fail, not pass.
     assert pinned
-    assert pinned & upcoming_ids == set()
     assert pinned <= {str(reference.item_id) for reference in definitions()}
 
 

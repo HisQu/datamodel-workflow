@@ -35,15 +35,22 @@ if (window.probeOnly) root.render(<Probe/>);
 `;
 const bundle = await build({
   stdin: { contents, resolveDir: frontend, loader: "tsx" },
-  bundle: true, write: false, format: "iife", jsx: "automatic",
+  bundle: true,
+  write: false,
+  format: "iife",
+  jsx: "automatic",
   define: { "process.env.NODE_ENV": '"production"' },
 });
-const utilities = await postcss([tailwindcss({
-  content: [path.join(frontend, "src/**/*.{ts,tsx}")],
-})]).process("@tailwind base; @tailwind utilities;", { from: undefined });
-const styles = await Promise.all(["tokens", "components", "buttons"].map(
-  (name) => fs.readFile(path.join(frontend, `src/theme/base/${name}.css`), "utf8"),
-));
+const utilities = await postcss([
+  tailwindcss({
+    content: [path.join(frontend, "src/**/*.{ts,tsx}")],
+  }),
+]).process("@tailwind base; @tailwind utilities;", { from: undefined });
+const styles = await Promise.all(
+  ["tokens", "components", "buttons"].map((name) =>
+    fs.readFile(path.join(frontend, `src/theme/base/${name}.css`), "utf8"),
+  ),
+);
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.CHECK_CHROMIUM ? { executablePath: process.env.CHECK_CHROMIUM } : {}),
@@ -52,11 +59,16 @@ try {
   const openPage = async (probeOnly, deviceScaleFactor = 1, anchorTop = 100) => {
     const page = await browser.newPage({ deviceScaleFactor });
     page.setDefaultTimeout(5000);
-    await page.setContent('<html><body style="margin:40px;font-family:Arial,sans-serif"><div id="root"></div></body></html>');
-    await page.evaluate(({ probeOnly, anchorTop }) => {
-      globalThis.probeOnly = probeOnly;
-      globalThis.anchorTop = anchorTop;
-    }, { probeOnly, anchorTop });
+    await page.setContent(
+      '<html><body style="margin:40px;font-family:Arial,sans-serif"><div id="root"></div></body></html>',
+    );
+    await page.evaluate(
+      ({ probeOnly, anchorTop }) => {
+        globalThis.probeOnly = probeOnly;
+        globalThis.anchorTop = anchorTop;
+      },
+      { probeOnly, anchorTop },
+    );
     await page.addStyleTag({ content: `${utilities.css}\n${styles.join("\n")}` });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     return page;
@@ -74,10 +86,24 @@ try {
   assert.ok(labelBounds, "The annotation label is visible");
   // The reviewer's witness: two pixels below the source, at the label's horizontal centre.
   const point = { x: labelBounds.x + labelBounds.width / 2, y: bounds.y + bounds.height + 2 };
-  assert.ok(point.y >= labelBounds.y && point.y < labelBounds.y + labelBounds.height, "The witness is inside the real label");
-  assert.equal(await page.evaluate(({ x, y }) => globalThis.document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"), point), "Person: Ada Curator", "The transparent gap must not intercept the annotation label");
+  assert.ok(
+    point.y >= labelBounds.y && point.y < labelBounds.y + labelBounds.height,
+    "The witness is inside the real label",
+  );
+  assert.equal(
+    await page.evaluate(
+      ({ x, y }) => globalThis.document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
+      point,
+    ),
+    "Person: Ada Curator",
+    "The transparent gap must not intercept the annotation label",
+  );
   await page.mouse.click(point.x, point.y);
-  assert.equal(await page.evaluate(() => globalThis.selected), "0", "The real label selects annotation 0 beneath the tooltip's gap");
+  assert.equal(
+    await page.evaluate(() => globalThis.selected),
+    "0",
+    "The real label selects annotation 0 beneath the tooltip's gap",
+  );
 
   await page.close();
   page = await openPage(true);

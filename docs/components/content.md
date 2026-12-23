@@ -493,7 +493,8 @@ takes that write as its own only if it is the author; records kept before 8 Dec 
 author and are taken as no one's (Johannes, 8 Dec 17:24).
 
 A unique Mongo index reserves the change-set ID and base before its Git branch is made.
-Recovery uses that reservation to finish a missing branch, initial commit or check run.
+Recovery uses that reservation to finish a missing branch, initial commit or check run; the
+check run only while the change set is open.
 Git compare-and-swap admits one initial commit even for concurrent retries. Empty initial
 proposals are marked complete too. A transient Git lock conflict may be retried with the
 same key. Permission checks still run at each HTTP or MCP call. This uses the creation
@@ -540,16 +541,23 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
 - B calls D's `CheckEngine` (the contract in [checks.md](checks.md), in the kernel so B
   never imports D) and stores the report as a **check run**: change set, commit, time,
   report. Runs are kept, newest first; the change set shows the run for its current head.
+  A check run and a conflict check are stored only while their change set is open (#329):
+  one that ends after a merge or scrap stores nothing, a request for it is refused, and a
+  write it followed still stands. The record is read right before each store, so a close
+  inside that one read still lets it through; a closed change set's other findings stay as
+  they closed.
 - Checks run when a change set is opened with changes, after every commit that changes
   something, on resubmit, and on request. A proposal's edits are validated before the
   change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
-  has no run; the change set shows "not checked" and the run can be requested.
+  has no run; the change set shows "not checked" and the run can be requested. A stop
+  between the check run and the conflict check leaves the head half checked; a keyed
+  proposal's resume, B's own or a tool turn's, checks it in full while the change set is open.
 - A logically inconsistent data model blocks a merge: a failing consistency check at the head
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
   does a shapes violation the change set brings that its base did not have
   (`merge_blocked_by_shape_violations`, Q-40 revised 29 Oct); one the base already has does
-  not. A head no check ran on blocks too (`merge_blocked_unchecked`) until its run is
-  requested. Other failing or not-runnable checks do not block; the merging curator
+  not. A head no check ran on blocks too (`merge_blocked_unchecked`) until it is checked;
+  a merge asked on it starts its checks ([reviews.md](reviews.md)). Other failing or not-runnable checks do not block; the merging curator
   acknowledges them, and the acknowledgement is recorded with the merge
   ([reviews.md R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
 - The conflict check runs on the same head right after every check run
@@ -826,8 +834,9 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   a mirror that is connected to this corpus; the first upload creates it with its
   connection (`automatic`), all or none as above, with `propose_change` when it runs an
   import Workflow of the DMW library the server installs, named in the project's bindings or
-  not, and `manage_curators` for any other Workflow (a custom import; the orchestrator,
-  14 Dec, "Frictionless by default", built provisionally); later uploads need
+  not. Any other Workflow (a custom import) a curator of the corpus binds, or anyone the
+  corpus row of the merge rules lets change it alone, as for merging their own import: by
+  default every member with `propose_change` (rule.dmw-product-defaults); later uploads need
   `propose_change`. Two first uploads at once create one source (module B
   holds the corpus's lock while it finds or creates it). Each upload is one commit on `main` whose tree is exactly
   the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
@@ -952,7 +961,7 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor, `client_key?` | `ChangeSetView` (record, head, diff, check run) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
 | `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView` | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
-| `project_change_sets.run_checks` | change set | `CheckRun` for its current head | not found | no (a new run) |
+| `project_change_sets.run_checks` | change set, start (`CheckStart`) | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
 | `process_items.list_workflows` | data model version, optional text filter | `WorkflowListing` | not found | yes |
@@ -1325,9 +1334,11 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   per repository at a time. **Departure from the plan row:** the quarantine is a Git namespace in the same
   repository, not a second intake repository; objects of a refused or lost push stay
   unreferenced until Git collects them.
-- **Push policy (provisional).** Project content and corpora: `main` refused, other
+- **Push policy.** Project content and corpora: `main` refused, other
   branches become proposals at `refs/heads/proposals/<user id>/<branch>`. Source: the
-  maintainers (project administrators and curators) push `main`, fast-forward only, and
+  maintainers push `main`, fast-forward only: project administrators and curators, and every
+  member with `propose_change` whom the corpus row of the merge rules lets change each corpus
+  the source feeds alone, by default all of them (`ReviewAuthority.maintains_source`), and
   other branches as pushed; others get proposals. Workspace: members push only
   `users/<own id>/...`; the shared state is merged by the server. `change-sets/` and
   `proposals/` are reserved. Only a member's own workspace branches can be deleted.

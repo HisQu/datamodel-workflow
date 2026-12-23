@@ -15,10 +15,12 @@ export function labelIn(labels: readonly TermLabel[], language: string): string 
 /** The changed terms' names in the reader's language, by IRI (R3-1). */
 export function conflictTermNames(check: ConflictCheck | null, language: string): Readonly<Record<string, string>> {
   if (check === null) return NO_NAMES;
-  return Object.fromEntries(Object.entries(check.termLabels).flatMap(([iri, labels]) => {
-    const name = labelIn(labels, language);
-    return name === undefined ? [] : [[iri, name]];
-  }));
+  return Object.fromEntries(
+    Object.entries(check.termLabels).flatMap(([iri, labels]) => {
+      const name = labelIn(labels, language);
+      return name === undefined ? [] : [[iri, name]];
+    }),
+  );
 }
 
 /**
@@ -27,7 +29,11 @@ export function conflictTermNames(check: ConflictCheck | null, language: string)
  * (usability round 4: a term the change set doesn't label still has its label there). A term
  * with neither has no entry; each place says so in its own words, never by the IRI's end.
  */
-export function reviewTermNames(check: ConflictCheck | null, cards: TermCards | null, language: string): Readonly<Record<string, string>> {
+export function reviewTermNames(
+  check: ConflictCheck | null,
+  cards: TermCards | null,
+  language: string,
+): Readonly<Record<string, string>> {
   const fromCards = [...(cards?.values() ?? [])].flatMap((card) => {
     const name = labelIn(card.labels, language);
     return name === undefined ? [] : [[card.iri, name] as const];
@@ -40,7 +46,8 @@ export function useReviewTermNames(review: Review | null): Readonly<Record<strin
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const head = review?.head ?? null;
-  const cards = useTermCardsByCommit(review?.changeSet.projectId ?? null, head === null ? [] : [head]).get(head ?? "") ?? null;
+  const cards =
+    useTermCardsByCommit(review?.changeSet.projectId ?? null, head === null ? [] : [head]).get(head ?? "") ?? null;
   const check = review?.conflictCheck ?? null;
   return useMemo(() => reviewTermNames(check, cards, language), [check, cards, language]);
 }

@@ -234,9 +234,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             first = FirstCommit(plan.changes, description) if plan.changes else None
             await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
-        if view.diff.head != record.base_commit and view.check_run is None:
-            await self.run_checks(record.change_set_id)
-            view = await self.change_set_view(record.change_set_id)
+        if view.diff.head != record.base_commit:
+            await self.run_checks(record.change_set_id, checks.CheckStart.RESUME)
         await complete_proposal(self._context, view.record, head=view.diff.head)
         return await self.change_set_view(record.change_set_id)
 
@@ -361,38 +360,39 @@ class ProjectChangeSetService(ProjectChangeSetReads):
 
     async def run_checks(
         self, change_set_id: ChangeSetId, start: checks.CheckStart = checks.CheckStart.AFTER_WRITE
-    ) -> CheckRun:
-        """Check the data model, then the conflicts, at the change set's head (`head_checks`)."""
+    ) -> CheckRun | None:
+        """Check the data model, then the conflicts, at the change set's head (`head_checks`);
+        `None` where a write's or a resume's check stores nothing (`check_head`)."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
-        check = partial(self._check_at, record, collection)
+
+        async def check(head: GitObjectId) -> CheckRun:
+            def read_change() -> ChangeScope:
+                store = self._context.open_store(collection.collection_id)
+                base = diff_base(store, record, head, self._context.main_branch)
+                return ChangeScope(collection.project_id, base, touched_items(store, base, head))
+
+            run = await run_checks_at(
+                self._context,
+                change_set_id=record.change_set_id,
+                collection_id=collection.collection_id,
+                commit=head,
+                change=await in_worker_thread(read_change),
+                view=start is checks.CheckStart.REVIEW_OPEN,
+            )
+            await self._run_conflict_check(record, collection, head, run)
+            return run
+
         return await checks.check_head(self._context, record, head, check, start)
 
-    async def _check_at(
-        self, record: ChangeSetRecord, collection: CollectionRecord, head: GitObjectId
-    ) -> CheckRun:
-        def read_change() -> ChangeScope:
-            store = self._context.open_store(collection.collection_id)
-            base = diff_base(store, record, head, self._context.main_branch)
-            return ChangeScope(collection.project_id, base, touched_items(store, base, head))
-
-        run = await run_checks_at(
-            self._context,
-            change_set_id=record.change_set_id,
-            collection_id=collection.collection_id,
-            commit=head,
-            change=await in_worker_thread(read_change),
-        )
-        await self._run_conflict_check(record, collection, head, run)
-        return run
-
-    async def model_version_checks(self, version: CollectionVersionRef) -> VersionChecks:
-        """The checks of a merged version outside any change set (FR-MODEL-4): the model's
-        and its process graph's."""
+    async def model_version_checks(
+        self, version: CollectionVersionRef, *, view: bool = False
+    ) -> VersionChecks:
+        """A merged version's model and process checks (FR-MODEL-4); `view`: a page's look."""
         record = await self._context.collection(
             version.collection_id, CollectionKind.PROJECT_CONTENT
         )
-        return await check_model_version(self._context, version, record.project_id)
+        return await check_model_version(self._context, version, record.project_id, view=view)
 
     async def open_keyed_change_set(
         self, project_id: ProjectId, client_key: str

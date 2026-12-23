@@ -32,7 +32,10 @@ export interface AnnotationSetEditing {
  * span is selected. `null` without a set. Memoised, so the span view can skip renders while the
  * person types elsewhere.
  */
-export function useAnnotationEditor(set: AnnotationSet | null, onChange: (next: AnnotationSet) => void): AnnotationSetEditor | null {
+export function useAnnotationEditor(
+  set: AnnotationSet | null,
+  onChange: (next: AnnotationSet) => void,
+): AnnotationSetEditor | null {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   return useMemo<AnnotationSetEditor | null>(() => {
     if (set === null) {
@@ -46,7 +49,9 @@ export function useAnnotationEditor(set: AnnotationSet | null, onChange: (next: 
         setSelectedId(String(set.annotations.length));
         onChange(withAnnotation(set, annotation));
       },
-      relabel: (id, label) => { onChange(withLabel(set, Number(id), label)); },
+      relabel: (id, label) => {
+        onChange(withLabel(set, Number(id), label));
+      },
       remove: (id) => {
         setSelectedId(null);
         onChange(withoutAnnotation(set, Number(id)));
@@ -61,14 +66,23 @@ export function useAnnotationEditor(set: AnnotationSet | null, onChange: (next: 
  * it is read once. `onEdit` runs on each change of the set. While the set differs from the
  * reviewed one, leaving asks first (`UnsavedDraftGuard`), as for every edit made in place (F96).
  */
-export function useAnnotationSetEditing(reviewed: AnnotationSet | null, onEdit: () => void): AnnotationSetEditing | null {
+export function useAnnotationSetEditing(
+  reviewed: AnnotationSet | null,
+  onEdit: () => void,
+): AnnotationSetEditing | null {
   const [edited, setEdited] = useState(reviewed);
-  const change = useCallback((next: AnnotationSet) => {
-    setEdited(next);
-    onEdit();
-  }, [onEdit]);
+  const change = useCallback(
+    (next: AnnotationSet) => {
+      setEdited(next);
+      onEdit();
+    },
+    [onEdit],
+  );
   const editor = useAnnotationEditor(edited, change);
-  const changed = useMemo(() => reviewed !== null && edited !== null && !sameAnnotations(reviewed, edited), [reviewed, edited]);
+  const changed = useMemo(
+    () => reviewed !== null && edited !== null && !sameAnnotations(reviewed, edited),
+    [reviewed, edited],
+  );
   const { markSaved } = useUnsavedDraft(changed ? edited : reviewed);
   if (edited === null || editor === null) return null;
   return {

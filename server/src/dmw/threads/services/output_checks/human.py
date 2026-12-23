@@ -108,8 +108,8 @@ async def _annotation_problems(
     content: ContentModule, sources: SelectionAnchors, result: AnnotationSet
 ) -> Sequence[JsonValue]:
     """The agent's annotation checker reports labels, spans and duplicate marks; spans that
-    only overlap pass, as in v1 (workflow-design-proposal.md 0.8 O2, built provisionally,
-    awaiting acceptance). The offsets are compared once every annotation anchored: only then
+    only overlap pass, as in v1 (workflow-design-proposal.md 0.8 O2).
+    The offsets are compared once every annotation anchored: only then
     do the anchored annotations line up with the person's by index."""
     labels = (
         await content.process_items.open_label_list(VersionRef.parse(result.label_list))

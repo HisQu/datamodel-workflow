@@ -12,13 +12,21 @@ import { severityCounts } from "../checks/checkRollup";
 export interface ReviewLead {
   /** The changed terms, in the outline's order: the list the review leads with. */
   readonly terms: readonly OutlineRow[];
+  /** The changed items that are no terms, such as a question or a prompt, in the outline's order. */
+  readonly items: readonly OutlineRow[];
   /** Those whose meaning may have changed: anything but their labels and notes (reviews.md R-5). */
   readonly meaningChanged: readonly OutlineRow[];
   /** The places with an open finding, a failing check or a possible duplicate (`findingUnits`), the overview excepted. */
   readonly attention: readonly OutlineRow[];
   /** The checks of this version, and the warnings they list, which fail none (`checkRollup`); `null` before they ran. Nothing
    * says whether this change made a warning, so the lead says only how many there are. */
-  readonly checks: { readonly total: number; readonly failed: readonly CheckResult[]; readonly warnings: number } | null;
+  readonly checks: {
+    readonly total: number;
+    readonly failed: readonly CheckResult[];
+    /** Questions with nothing to compare yet: neither passed nor failed (content.md D-10). */
+    readonly notChecked: number;
+    readonly warnings: number;
+  } | null;
   /** What the merge waits for: nothing, another person's approval, a block, or a state that takes no merge. */
   readonly merge: "alone" | "needs_another" | "blocked" | "unavailable";
 }
@@ -36,13 +44,29 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
   const refusal = servedAction(review, "merge")?.refusal;
   return {
     terms,
+    items: rows.filter((row) => row.unit.kind === "item"),
     // A term no module classed counts as changed in meaning.
     meaningChanged: terms.filter((row) => {
       const changed = row.unit.term === null ? undefined : kinds.get(row.unit.term);
       return changed === undefined || changed.some((kind) => kind !== "label_changed");
     }),
     attention: findingUnits(review, rows).filter((row) => row.unit.kind !== "conversation"),
-    checks: results === null ? null : { total: results.length, failed: results.filter((result) => FAILED_STATUSES.has(result.status)), warnings: severityCounts(results).bySeverity.warning },
-    merge: refusal === null ? "alone" : refusal === "approvals_missing" ? "needs_another" : refusal === "merge_blocked" ? "blocked" : "unavailable",
+    checks:
+      results === null
+        ? null
+        : {
+            total: results.length,
+            failed: results.filter((result) => FAILED_STATUSES.has(result.status)),
+            notChecked: results.filter((result) => result.status === "not_checked").length,
+            warnings: severityCounts(results).bySeverity.warning,
+          },
+    merge:
+      refusal === null
+        ? "alone"
+        : refusal === "approvals_missing"
+          ? "needs_another"
+          : refusal === "merge_blocked"
+            ? "blocked"
+            : "unavailable",
   };
 }

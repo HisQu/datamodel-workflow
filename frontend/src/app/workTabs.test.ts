@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCorpora, readCorpusProject } from "../api/content/corporaApi";
 import { findDocumentCorpus, findLatestDocumentVersion, readSourceDocument } from "../api/content/sourcesApi";
 import { listProjects, readProject } from "../api/projectsApi";
+import { getReview } from "../api/content/reviewsApi";
 import { readThread } from "../api/threads/threadsApi";
 import { TAB_ROUTES } from "./appRoutes";
 import { UiErrorException, type UiError } from "../errors/uiError";
@@ -189,6 +190,22 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     await open(["/p/project-b/threads/run-closed"]);
     expect(shown).toEqual([]);
     expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
+  });
+
+  // Spec: R1-1 of the window-reach reviews: a refusal is about access, which the window's belief owns; the tab keeps
+  // only where a thing lives, so a link refused before a grant opens on the person's next visit after it.
+  it("opens a thing on the next visit in the same tab once the person was granted its project", async () => {
+    vi.mocked(getReview).mockRejectedValueOnce(new UiErrorException(problem("permission_denied", 403)));
+    const { controller } = await open(["/p/project-b/reviews/cs-1"]);
+    expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
+    // Granted: the review's read now answers with its project.
+    vi.mocked(getReview).mockResolvedValueOnce({ changeSet: { projectId: "project-b" } } as never);
+    const tab = controller.getSnapshot().activeTab;
+    for (const place of ["/p/project-b/documents", "/p/project-b/reviews/cs-1"]) {
+      await act(async () => { controller.open(tab, place, "active"); await Promise.resolve(); });
+      await settle();
+    }
+    expect(shown).toContain("project-b:/reviews/cs-1");
   });
 
   it("offers a retry when the check failed, and shows the page once it succeeds", async () => {
@@ -448,4 +465,18 @@ it("keeps a draft and its page when the person keeps it, instead of moving the t
   expect(controller.getSnapshot().tabProjects[tab]).toBe("project-a");
   expect(address()).toBe("/p/project-a/documents");
   expect(mounts).toBe(1);
+});
+
+// Spec: NFR-5 and A-B10 (case 4 of P18's note): a page whose route has no boundary of its own fails into the tab's
+// frame route, which shows the app's frame error, never React Router's own.
+it("says an error that reaches the tab's frame with the app's frame error page", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  function Throws(): never { throw new Error("Fictional render failure"); }
+  const frameError = createElement("p", null, "Fictional frame error");
+  const routes: TabRoutes = { inProject: [{ path: "*", element: createElement(Throws) }], outside: [], frameError };
+  await open(["/p/project-a/documents"], routes);
+  expect(container().textContent).toContain("Fictional frame error");
+  // The app's own tabs give the frame the route error page, as a work tab's.
+  expect(TAB_ROUTES.frameError).toMatchObject({ props: { place: "tab" } });
+  logged.mockRestore();
 });

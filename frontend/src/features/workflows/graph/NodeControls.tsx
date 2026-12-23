@@ -16,11 +16,25 @@ import { nodeAddress } from "./nodeAddress";
  * A node's title, as the link to what it names. `stretched` makes the whole card the link:
  * the link's box covers the card, and the card's other controls sit above it.
  */
-export function NodeTitle({ node, title, stretched = false, className }: { node: GraphNode; title: string; stretched?: boolean; className?: string }) {
+export function NodeTitle({
+  node,
+  title,
+  stretched = false,
+  className,
+}: {
+  node: GraphNode;
+  title: string;
+  stretched?: boolean;
+  className?: string;
+}) {
   const address = nodeAddress(node);
   const titleClass = classNames("app-title font-semibold", className);
   if (address === null) {
-    return <span className={titleClass} title={title}>{title}</span>;
+    return (
+      <span className={titleClass} title={title}>
+        {title}
+      </span>
+    );
   }
   return (
     <WorkspaceLink
@@ -29,7 +43,9 @@ export function NodeTitle({ node, title, stretched = false, className }: { node:
       className={classNames(
         titleClass,
         "underline-offset-2 hover:underline",
-        stretched ? "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:[outline:2px_solid_var(--app-focus-ring)]" : "",
+        stretched
+          ? "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:[outline:2px_solid_var(--app-focus-ring)]"
+          : "",
       )}
     >
       {title}
@@ -47,8 +63,12 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
   const { t } = useTranslation();
   const { toggle, stepLinkInThread } = useGraphActions();
   const linkClass = "app-link text-xs underline";
-  const threadLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
-  const hasControls = isExpandable(node) || threadLink !== null || (node.kind === "artifact" && producerOf(node) !== null);
+  const threadLink =
+    node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null
+      ? stepLinkInThread(node.progressKey)
+      : null;
+  const hasControls =
+    isExpandable(node) || threadLink !== null || (node.kind === "artifact" && producerOf(node) !== null);
   if (!hasControls) {
     return null;
   }
@@ -68,7 +88,12 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
         </button>
       ) : null}
       {threadLink === null ? null : (
-        <WorkspaceLink route={threadLink} placement="content" className={linkClass} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
+        <WorkspaceLink
+          route={threadLink}
+          placement="content"
+          className={linkClass}
+          ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}
+        >
           {t("workflows.node.showInThread")}
         </WorkspaceLink>
       )}
@@ -77,19 +102,35 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
   );
 }
 
-function ArtifactLinks({ node, title, className }: { node: Extract<GraphNode, { kind: "artifact" }>; title: string; className: string }) {
+function ArtifactLinks({
+  node,
+  title,
+  className,
+}: {
+  node: Extract<GraphNode, { kind: "artifact" }>;
+  title: string;
+  className: string;
+}) {
   const { t } = useTranslation();
   const producer = producerOf(node);
   const thread = node.artifact.madeBy?.thread ?? null;
   return (
     <>
       {producer === null ? null : (
-        <WorkspaceLink route={appPaths.workflow(producer)} className={className} aria-label={t("workflows.node.openProducerNamed", { name: title })}>
+        <WorkspaceLink
+          route={appPaths.workflow(producer)}
+          className={className}
+          aria-label={t("workflows.node.openProducerNamed", { name: title })}
+        >
           {t("workflows.node.openProducer")}
         </WorkspaceLink>
       )}
       {thread === null ? null : (
-        <WorkspaceLink route={appPaths.thread(thread)} className={className} aria-label={t("workflows.node.openProducerThreadNamed", { name: title })}>
+        <WorkspaceLink
+          route={appPaths.thread(thread)}
+          className={className}
+          aria-label={t("workflows.node.openProducerThreadNamed", { name: title })}
+        >
           {t("workflows.node.openProducerThread")}
         </WorkspaceLink>
       )}
@@ -108,7 +149,17 @@ function producerOf(node: Extract<GraphNode, { kind: "artifact" }>): string | nu
  * `stretched` makes the whole closed card open when clicked, so viewing is the card's
  * standard action (F51); the card's other controls sit above it.
  */
-export function CardChevron({ node, title, open, stretched = false }: { node: GraphNode; title: string; open: boolean; stretched?: boolean }) {
+export function CardChevron({
+  node,
+  title,
+  open,
+  stretched = false,
+}: {
+  node: GraphNode;
+  title: string;
+  open: boolean;
+  stretched?: boolean;
+}) {
   const { t } = useTranslation();
   const { toggle, toggleCard } = useGraphActions();
   const frame = isExpandable(node);
@@ -122,7 +173,9 @@ export function CardChevron({ node, title, open, stretched = false }: { node: Gr
       type="button"
       className={classNames(
         "app-flow-chevron nodrag nopan shrink-0",
-        stretched ? "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:[outline:2px_solid_var(--app-focus-ring)]" : "relative z-10",
+        stretched
+          ? "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:[outline:2px_solid_var(--app-focus-ring)]"
+          : "relative z-10",
         expanded ? "app-flow-chevron-open" : "",
       )}
       aria-expanded={expanded}
@@ -170,7 +223,15 @@ export function OptionalChip({ text }: { text: string }) {
  * A step's state in a Run; with `link`, it opens the Run view beside the graph at that step (WD-4). Its arrow and hint
  * say it leads to the step, apart from anything that edits the process schema (#192).
  */
-export function StepStateChip({ state, link = null, title = "" }: { state: StepDisplayState; link?: string | null; title?: string }) {
+export function StepStateChip({
+  state,
+  link = null,
+  title = "",
+}: {
+  state: StepDisplayState;
+  link?: string | null;
+  title?: string;
+}) {
   const { t } = useTranslation();
   const className = classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_STATE_CHIP[state]);
   if (link === null) {
@@ -178,7 +239,16 @@ export function StepStateChip({ state, link = null, title = "" }: { state: StepD
   }
   const label = t("workflows.node.showInThreadNamed", { name: title });
   return (
-    <WorkspaceLink route={link} placement="content" className={classNames(className, "app-link-cue-away nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={label} title={label}>
+    <WorkspaceLink
+      route={link}
+      placement="content"
+      className={classNames(
+        className,
+        "app-link-cue-away nodrag nopan relative z-10 underline-offset-2 hover:underline",
+      )}
+      ariaLabel={label}
+      title={label}
+    >
       {stepStateText(state, t)}
     </WorkspaceLink>
   );

@@ -32,10 +32,17 @@ export default function ThreadRowMeta({ hostName, shown, fork, className }: Thre
       <span className="flex min-w-0 whitespace-nowrap">
         {hostName === null ? null : (
           <>
-            <span className="min-w-0 truncate" title={hostName}>{hostName}</span>,&nbsp;
+            <span className="min-w-0 truncate" title={hostName}>
+              {hostName}
+            </span>
+            ,&nbsp;
           </>
         )}
-        <time className="shrink-0" dateTime={shown.at} title={t(`threads.list.time.${shown.clock}`, { time: formatDateTime(shown.at, i18n.resolvedLanguage) })}>
+        <time
+          className="shrink-0"
+          dateTime={shown.at}
+          title={t(`threads.list.time.${shown.clock}`, { time: formatDateTime(shown.at, i18n.resolvedLanguage) })}
+        >
           {formatTimeAgo(shown.at, i18n.resolvedLanguage)}
         </time>
       </span>

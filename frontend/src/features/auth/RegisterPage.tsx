@@ -1,6 +1,6 @@
 import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { messageLocaleOf, readRegistrationStatus, register, requestEmailVerification } from "../../api/accountsApi";
+import { messageLocaleOf, readRegistrationStatus, register } from "../../api/accountsApi";
 import { registrationOpen } from "./registrationOffer";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -10,6 +10,7 @@ import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
+import EmailLinkRequest from "./EmailLinkRequest";
 import NewPasswordFields from "./NewPasswordFields";
 import Field from "../../ui/forms/Field";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -35,17 +36,23 @@ export default function RegisterPage() {
         <StatusMessage tone="info">{t(`register.closedBecause.${status.value.closedBecause}`)}</StatusMessage>
       ) : null}
       {status.status === "loaded" && registrationOpen(status.value) && submittedEmail === null ? (
-        <RegistrationForm onRegistered={setSubmittedEmail} />
+        <RegistrationForm emailDelivery={status.value.emailDelivery} onRegistered={setSubmittedEmail} />
       ) : null}
       {status.status === "loaded" && submittedEmail !== null ? (
-        <CheckYourEmail email={submittedEmail} emailDelivery={status.value.emailDelivery} />
+        <Registered email={submittedEmail} emailDelivery={status.value.emailDelivery} />
       ) : null}
       <BackToSignInLink />
     </AuthCardPage>
   );
 }
 
-function RegistrationForm({ onRegistered }: { onRegistered: (email: string) => void }) {
+function RegistrationForm({
+  emailDelivery,
+  onRegistered,
+}: {
+  emailDelivery: boolean;
+  onRegistered: (email: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [email, setEmail] = useState("");
@@ -69,7 +76,7 @@ function RegistrationForm({ onRegistered }: { onRegistered: (email: string) => v
 
   return (
     <form onSubmit={handleSubmit}>
-      <p className="app-text-muted mb-4 text-sm">{t("register.intro")}</p>
+      <p className="app-text-muted mb-4 text-sm">{emailDelivery ? t("register.intro") : t("register.introApproval")}</p>
       <fieldset disabled={state.status === "submitting"}>
         <Field id="register-email" label={t("newAccount.email")}>
           {(control) => (
@@ -107,7 +114,11 @@ function RegistrationForm({ onRegistered }: { onRegistered: (email: string) => v
           onPasswordChange={setPassword}
           onConfirmationChange={setConfirmation}
         />
-        {mismatch ? <StatusMessage tone="error" className="mb-3">{t("newAccount.passwordMismatch")}</StatusMessage> : null}
+        {mismatch ? (
+          <StatusMessage tone="error" className="mb-3">
+            {t("newAccount.passwordMismatch")}
+          </StatusMessage>
+        ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mb-3" /> : null}
         <AppButton type="submit" className="w-full" variant="primary">
           {state.status === "submitting" ? t("login.pleaseWait") : t("register.submit")}
@@ -117,31 +128,23 @@ function RegistrationForm({ onRegistered }: { onRegistered: (email: string) => v
   );
 }
 
-/** After registering: where the link went, and how to get another one. */
-function CheckYourEmail({ email, emailDelivery }: { email: string; emailDelivery: boolean }) {
+/** After registering: where the link went and how to get another one, or, where the server
+ * sends no mail, that an administrator approves the account (Q-36). */
+function Registered({ email, emailDelivery }: { email: string; emailDelivery: boolean }) {
   const { t } = useTranslation();
-  const { state, submit } = useSubmission();
-
+  if (!emailDelivery) {
+    return (
+      <StatusMessage tone="success" title={t("register.requestedTitle")}>
+        <p>{t("register.requestedMessage", { email })}</p>
+      </StatusMessage>
+    );
+  }
   return (
     <div className="space-y-3">
       <StatusMessage tone="success" title={t("register.checkEmailTitle")}>
         <p>{t("register.checkEmailMessage", { email })}</p>
       </StatusMessage>
-      {emailDelivery ? null : <StatusMessage tone="info">{t("register.noEmailDelivery")}</StatusMessage>}
-      {emailDelivery ? (
-        <AppButton
-          type="button"
-          size="sm"
-          disabled={state.status === "submitting"}
-          onClick={() => {
-            submit(() => requestEmailVerification(email));
-          }}
-        >
-          {t("register.resend")}
-        </AppButton>
-      ) : null}
-      {state.status === "succeeded" ? <StatusMessage tone="success">{t("register.resent")}</StatusMessage> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      <EmailLinkRequest purpose="verification" email={email} />
     </div>
   );
 }

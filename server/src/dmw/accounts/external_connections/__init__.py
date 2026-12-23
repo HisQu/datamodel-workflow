@@ -1,4 +1,4 @@
-"""External connections (ADR-0035, built provisionally, awaiting acceptance): a person's
+"""External connections (ADR-0035): a person's
 connections to outside services such as GitHub, behind the exchangeable `ExternalProvider`
 port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's
 vault; and the leases a mirror fetches a bound private repository with."""

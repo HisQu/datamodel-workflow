@@ -75,7 +75,8 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
             <ul className="mt-1 space-y-1">
               {check.problems.map((problem) => (
                 <li key={`${problem.path} ${problem.message}`}>
-                  {definitionProblemText(problem, t)} <span className="app-text-muted font-mono">{definitionPath(problem)}</span>
+                  {definitionProblemText(problem, t)}{" "}
+                  <span className="app-text-muted font-mono">{definitionPath(problem)}</span>
                 </li>
               ))}
             </ul>
@@ -100,20 +101,34 @@ function ShapesVerdict({ check }: { check: ShapesCheck }) {
   }
   const shapes = check.shapes;
   if (shapes === null) {
-    return <StatusMessage tone="success" className="px-2 py-1 text-sm">{t("authoring.check.passes")}</StatusMessage>;
+    return (
+      <StatusMessage tone="success" className="px-2 py-1 text-sm">
+        {t("authoring.check.passes")}
+      </StatusMessage>
+    );
   }
   const introduced = shapes.introduced.length + shapes.unlistedIntroduced;
   const preExisting = (
     <>
-      {shapes.preExisting.length > 0 ? <p className="app-help-text text-xs">{t("authoring.check.preExisting", { count: shapes.preExisting.length })}</p> : null}
-      {shapes.uncomparedCheckIds.length > 0 ? <p className="app-help-text text-xs">{t("authoring.check.uncompared", { count: shapes.uncomparedCheckIds.length })}</p> : null}
+      {shapes.preExisting.length > 0 ? (
+        <p className="app-help-text text-xs">
+          {t("authoring.check.preExisting", { count: shapes.preExisting.length })}
+        </p>
+      ) : null}
+      {shapes.uncomparedCheckIds.length > 0 ? (
+        <p className="app-help-text text-xs">
+          {t("authoring.check.uncompared", { count: shapes.uncomparedCheckIds.length })}
+        </p>
+      ) : null}
     </>
   );
   if (introduced === 0) {
     return (
       <>
         {/* Uncompared checks found nothing new only as far as they were compared: claim no more (Sol R2 S4). */}
-        <StatusMessage tone="success" className="px-2 py-1 text-sm">{t(shapes.uncomparedCheckIds.length > 0 ? "authoring.check.passes" : "authoring.check.passesShapes")}</StatusMessage>
+        <StatusMessage tone="success" className="px-2 py-1 text-sm">
+          {t(shapes.uncomparedCheckIds.length > 0 ? "authoring.check.passes" : "authoring.check.passesShapes")}
+        </StatusMessage>
         {preExisting}
       </>
     );

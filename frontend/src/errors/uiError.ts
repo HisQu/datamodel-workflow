@@ -23,10 +23,16 @@ export type UiError =
   | { readonly kind: "appOutdated" }
   /** A link in the address bar that does not name anything the app can open. */
   | { readonly kind: "invalidAddress"; readonly address: string }
+  /** The session owner started no sign-in: one runs, or the tab holds a session (`signInRefusalIn`, #339). */
+  | ({ readonly kind: "signInRefused" } & SignInRefusal)
   /** A programming error or an exception nobody expected. Always logged. */
   | { readonly kind: "unexpected"; readonly cause: unknown };
 
 export type UnexpectedResponseReason = "notProblemDetails" | "invalidJson" | "contractViolation";
+
+/** Why no sign-in started; it names only the tab's own account. */
+export type SignInRefusal =
+  { readonly reason: "signInRunning" } | { readonly reason: "alreadySignedIn"; readonly email: string };
 
 /** Carries a `UiError` through `throw` and promise rejection. */
 export class UiErrorException extends Error {
@@ -48,35 +54,41 @@ export function toUiError(caught: unknown): UiError {
 }
 
 /** Whether the server answered with problem details of this code. */
+/** The server's lock after too many failed attempts (sign-in's backoff, `rate_limited`): how many whole
+ * minutes it holds, or `null` for any other failure. */
+export function lockMinutesOf(error: UiError): number | null {
+  if (error.kind !== "problem" || error.problem.code !== "rate_limited") return null;
+  const seconds = error.problem.details["retry_after_seconds"];
+  return typeof seconds === "number" && seconds > 0 ? Math.ceil(seconds / 60) : 1;
+}
+
 export function isProblemWithCode(error: UiError, code: string): boolean {
   return error.kind === "problem" && error.problem.code === code;
 }
 
 /**
- * Log what the user cannot act on, so nothing is swallowed: unexpected exceptions, broken
- * responses and server errors (5xx). Expected states, such as a rejected request, are only
- * shown in the UI.
+ * Whether the error is a fault of DMW's own, which a person cannot act on but can report (PRV-182): an
+ * exception in the web app, an answer it cannot read, or a server error (5xx, by the status the server's
+ * registry gives the code). Anything else, a refusal or a value to correct included, says what to do instead.
+ * `reportUiError` logs exactly these, and `describeUiError` offers exactly these for a report.
+ */
+export function isFaultOfDmw(error: UiError): boolean {
+  return (
+    error.kind === "unexpected" ||
+    error.kind === "unexpectedResponse" ||
+    (error.kind === "problem" && error.problem.status >= 500)
+  );
+}
+
+/**
+ * Log what the user cannot act on, so nothing is swallowed: the faults of DMW (`isFaultOfDmw`).
+ * Expected states, such as a rejected request, are only shown in the UI.
  */
 export function reportUiError(error: UiError): void {
-  switch (error.kind) {
-    case "unexpected":
-      console.error("Unexpected error in the web app.", error.cause);
-      return;
-    case "unexpectedResponse":
-      console.error(`Unexpected server response (HTTP ${error.status}): ${error.reason}.`);
-      return;
-    case "problem":
-      if (error.problem.status >= 500) {
-        console.error(
-          `Server error ${error.problem.code} (request ${error.problem.requestId}): ${error.problem.detail}`,
-        );
-      }
-      return;
-    case "serverUnreachable":
-    case "serverTimedOut":
-    case "requestTooLarge":
-    case "appOutdated":
-    case "invalidAddress":
-      return;
-  }
+  if (!isFaultOfDmw(error)) return;
+  if (error.kind === "unexpected") console.error("Unexpected error in the web app.", error.cause);
+  else if (error.kind === "unexpectedResponse")
+    console.error(`Unexpected server response (HTTP ${error.status}): ${error.reason}.`);
+  else if (error.kind === "problem")
+    console.error(`Server error ${error.problem.code} (request ${error.problem.requestId}): ${error.problem.detail}`);
 }

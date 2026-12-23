@@ -10,7 +10,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.extractions import Extractions
-    from dmw.data.knowledge.store.ports import SolutionTable
+    from dmw.data.rdf_answers import SolutionTable
     from dmw.kernel.ids import ProjectId
 
 

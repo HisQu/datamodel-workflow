@@ -44,7 +44,10 @@ describe("exact references", () => {
     expect(parseDocumentVersionRef(`${DOCUMENT_ID}@${BLOB_ID}`)).toEqual({ documentId: DOCUMENT_ID, version: BLOB_ID });
     expect(parseDocumentVersionRef(DOCUMENT_ID)).toBeNull();
     // reads a corpus version reference.
-    expect(parseCollectionVersionRef(`${CORPUS_ID}@${COMMIT_ID}`)).toEqual({ collectionId: CORPUS_ID, commit: COMMIT_ID });
+    expect(parseCollectionVersionRef(`${CORPUS_ID}@${COMMIT_ID}`)).toEqual({
+      collectionId: CORPUS_ID,
+      commit: COMMIT_ID,
+    });
     expect(parseCollectionVersionRef(CORPUS_ID)).toBeNull();
   });
 

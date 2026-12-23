@@ -17,7 +17,11 @@ export function branchPointsOf(entries: readonly ThreadEntry[]): readonly Branch
   const newest = new Map<string, number>();
   for (const entry of entries) {
     const payload = entry.payload;
-    if (payload.kind === "turn_requested" || payload.kind === "tool_turn_requested" || payload.kind === "human_step_requested") {
+    if (
+      payload.kind === "turn_requested" ||
+      payload.kind === "tool_turn_requested" ||
+      payload.kind === "human_step_requested"
+    ) {
       if (payload.step_key !== null) newest.set(payload.step_key, entry.number);
     }
   }

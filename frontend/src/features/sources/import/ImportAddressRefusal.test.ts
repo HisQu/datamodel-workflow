@@ -17,16 +17,27 @@ vi.mock("./useImportPreparation", () => ({ useImportPreparation: () => null }));
 
 async function shown(): Promise<string> {
   const host = document.createElement("div");
-  await act(async () => { createRoot(host).render(createElement(MemoryRouter, null, createElement(ImportAddressRefusal))); await Promise.resolve(); });
+  await act(async () => {
+    createRoot(host).render(createElement(MemoryRouter, null, createElement(ImportAddressRefusal)));
+    await Promise.resolve();
+  });
   return host.textContent;
 }
 
 // Spec: audit E4, contract 4: the import address where no import can start says why, as the server does.
 describe("the import address where no import can start", () => {
-  beforeEach(async () => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); await i18n.changeLanguage("en"); });
+  beforeEach(async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    await i18n.changeLanguage("en");
+  });
 
   it("tells a reader that importing needs Propose changes", async () => {
-    fixture.propose = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: "project" };
+    fixture.propose = {
+      refusal: "missing_permission",
+      concern: "viewer",
+      remedy: { needs: "propose", holders: [], deciders: [], canRequest: false },
+      projectId: "project",
+    };
     expect(await shown()).toContain(i18n.t("refusals.blocked.need", { permission: needText(i18n.t, "propose") }));
   });
 

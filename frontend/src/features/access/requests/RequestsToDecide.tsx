@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   declineRequest,
@@ -17,6 +17,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import { needText } from "../../../ui/feedback/refusalWords";
 import type { GroupNamer } from "../model/groupNames";
+import { rereadRequestsWaiting, useRequestsWaitingIn } from "./requestsWaiting";
 
 interface RequestsToDecideProps {
   /** The project, or `null` for installation permissions (Administration › Accounts). */
@@ -37,13 +38,30 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listRequestsToDecide(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  if (state.status === "failed") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
+  // The top bar's read says how many wait here. Whenever that differs from the rows listed (a request came while this
+  // page was open, so the card's link focused a stale list; one was decided here or elsewhere), the list is read
+  // again, once (PRV-180). A decision here only reads the count again, which then reads the list.
+  const waitingHere = useRequestsWaitingIn(projectId);
+  const listed = state.status === "loaded" ? state.value.length : null;
+  useEffect(() => {
+    if (waitingHere !== null && listed !== null && waitingHere !== listed) refresh();
+  }, [waitingHere, listed, refresh]);
+  if (state.status === "failed")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
   if (state.status !== "loaded" || state.value.length === 0) return null;
   return (
     <ul aria-label={t("access.requests.title")} className="space-y-2">
       {state.value.map((decidable) => (
-        <RequestRow key={decidable.request.requestId} decidable={decidable} projectId={projectId} namer={namer}
-          onDecided={(granted) => { refresh(); if (granted) onGranted(); }} />
+        <RequestRow
+          key={decidable.request.requestId}
+          decidable={decidable}
+          projectId={projectId}
+          namer={namer}
+          onDecided={(granted) => {
+            rereadRequestsWaiting();
+            if (granted) onGranted();
+          }}
+        />
       ))}
     </ul>
   );
@@ -63,10 +81,12 @@ function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps)
   const { request, requesterName, offers } = decidable;
   const [least, ...broader] = offers;
   // What joining a group gives here, beyond the request: "adds Propose changes and Releases".
-  const adds = (offer: RequestOffer) => t("access.requests.adds", {
-    grants: new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(
-      offer.adds.filter((added) => added.projectId === projectId).map((added) => needText(t, added.needs))),
-  });
+  const adds = (offer: RequestOffer) =>
+    t("access.requests.adds", {
+      grants: new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(
+        offer.adds.filter((added) => added.projectId === projectId).map((added) => needText(t, added.needs)),
+      ),
+    });
   const grant = (offer: RequestOffer) => {
     submit(async () => {
       try {
@@ -88,36 +108,66 @@ function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps)
       <p className="min-w-0">
         <span className="font-semibold">{requesterName}</span>
         {` ${t("access.requests.asks", { permission: needText(t, request.needs) })}`}
-        {request.reason === "" ? null : <span className="app-text-muted">{` · ${t("access.requests.reason", { reason: request.reason })}`}</span>}
+        {request.reason === "" ? null : (
+          <span className="app-text-muted">{` · ${t("access.requests.reason", { reason: request.reason })}`}</span>
+        )}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-      {least === undefined ? null : (
-        <>
-          <span className="app-text-muted text-xs">{adds(least)}</span>
-          <AppButton variant="primary" size="sm" disabled={pending} onClick={() => { grant(least); }}>{t("access.addTo", { group: groupName(least) })}</AppButton>
-        </>
-      )}
-      {broader.length === 0 ? null : (
-        <MenuButton
-          align="right"
-          width="lg"
-          sections={[{ id: "broader", items: broader.map((offer) => ({
-            id: offer.groupId,
-            label: `${t("access.addTo", { group: groupName(offer) })} · ${adds(offer)}`,
-            action: { kind: "select", onSelect: () => { grant(offer); } },
-          })) }]}
-          renderTrigger={(trigger, open) => (
-            <AppButton {...trigger} variant="secondary" size="sm" disabled={pending}>
-              {t("access.requests.otherGroups")}
-              <DropdownChevron open={open} />
+        {least === undefined ? null : (
+          <>
+            <span className="app-text-muted text-xs">{adds(least)}</span>
+            <AppButton
+              variant="primary"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                grant(least);
+              }}
+            >
+              {t("access.addTo", { group: groupName(least) })}
             </AppButton>
-          )}
-        />
-      )}
-      <AppButton variant="secondary" size="sm" disabled={pending}
-        onClick={() => { submit(async () => { await declineRequest(request.requestId); onDecided(false); }); }}>
-        {t("access.requests.decline")}
-      </AppButton>
+          </>
+        )}
+        {broader.length === 0 ? null : (
+          <MenuButton
+            align="right"
+            width="lg"
+            sections={[
+              {
+                id: "broader",
+                items: broader.map((offer) => ({
+                  id: offer.groupId,
+                  label: `${t("access.addTo", { group: groupName(offer) })} · ${adds(offer)}`,
+                  action: {
+                    kind: "select",
+                    onSelect: () => {
+                      grant(offer);
+                    },
+                  },
+                })),
+              },
+            ]}
+            renderTrigger={(trigger, open) => (
+              <AppButton {...trigger} variant="secondary" size="sm" disabled={pending}>
+                {t("access.requests.otherGroups")}
+                <DropdownChevron open={open} />
+              </AppButton>
+            )}
+          />
+        )}
+        <AppButton
+          variant="secondary"
+          size="sm"
+          disabled={pending}
+          onClick={() => {
+            submit(async () => {
+              await declineRequest(request.requestId);
+              onDecided(false);
+            });
+          }}
+        >
+          {t("access.requests.decline")}
+        </AppButton>
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
     </li>

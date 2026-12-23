@@ -1,5 +1,5 @@
-"""A Thread's path as a run, folded into module D's `RunFacts` (K-3, extended; built
-provisionally, awaiting acceptance). Pure: entries in, facts out; no model text enters.
+"""A Thread's path as a run, folded into module D's `RunFacts` (K-3, extended).
+Pure: entries in, facts out; no model text enters.
 
 Each step run is one request on the path that names a step: an agent turn, a tool turn, or
 a request to a person, with the entry that ended it. A run without a step (a chat turn, an

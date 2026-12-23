@@ -10,3 +10,6 @@ export { orderedLabels } from "./viewer/ontologyModel";
 export { buildOntologyViewerModel, narrowedTree } from "./viewer/ontologyModel";
 export { default as OntologyHierarchyTree } from "./viewer/OntologyHierarchyTree";
 export { ONTOLOGY_ENTITY_TYPES, compactIri } from "./viewer/types";
+/** An ontology module's or shapes graph's own terms at one exact version: the item page's `data_model` viewer
+ * (#287). */
+export { default as ItemDataModel } from "./browse/ItemDataModel";

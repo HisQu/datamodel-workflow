@@ -9,20 +9,26 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetEvent
 from dmw.content.reviews.shape_violations import NO_SHAPE_VIOLATIONS
+from dmw.content.term_alignment.upstream_changes import RETIRED_KINDS
 from dmw.kernel.ids import TypedIdentifier
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from datetime import datetime
 
-    from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun, ConflictLevel
+    from dmw.content.conflicts.model import (
+        ConflictCheckId,
+        ConflictCheckRun,
+        ConflictLevel,
+        FindingItem,
+    )
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.reviews.subjects import ReviewSubject
     from dmw.content.versions.semantic_versions import VersionBump
-    from dmw.kernel.checks import CheckStatus
+    from dmw.kernel.checks import CheckFinding, CheckStatus
     from dmw.kernel.ids import ChangeSetId, ItemId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
@@ -91,6 +97,24 @@ class OpenFindings:
 
 
 @dataclass(frozen=True, slots=True)
+class ContradictingItem:
+    """An item the change set leaves as it is that states what a failing consistency check is
+    about: an individual in contradiction with the head's data model (R-3)."""
+
+    item: FindingItem
+    findings: tuple[CheckFinding, ...]
+    """The failing consistency findings about what it states: what in it contradicts."""
+    pinned: bool
+    """An upstream pin names it, so only the import that moves the pin removes it."""
+
+    @property
+    def retirable(self) -> bool:
+        """The change set may remove it as it stands: a kind an import may retire
+        (`upstream_changes`), which no pin names."""
+        return self.item.kind in RETIRED_KINDS and not self.pinned
+
+
+@dataclass(frozen=True, slots=True)
 class MergeBlocks:
     """What no acknowledgement merges at a head (R-3): a logically inconsistent model (Q-40,
     2026-10-20) and shapes violations the change introduces (Q-40 revised, 2026-10-29)."""
@@ -99,6 +123,10 @@ class MergeBlocks:
     shape_violations: ShapeViolations
     unchecked: bool = False
     """No check run covers the head, so it cannot show it is consistent."""
+    contradicting_items: tuple[ContradictingItem, ...] = ()
+    """With a failing consistency check, the items the change set leaves as they are that
+    state what it is about, most contradictions first: what to revise or retire. Only the
+    review page reads them (`head_findings`)."""
 
     @property
     def any(self) -> bool:
@@ -125,8 +153,8 @@ _NO_ITEM_BUMPS: Final[Mapping[ItemId, VersionBump]] = MappingProxyType({})
 
 @dataclass(frozen=True, slots=True)
 class ReleaseNote:
-    """What the person merging confirms for the version labels (ADR-0033 D3, built
-    provisionally, awaiting acceptance): the change line, how big the change is for the
+    """What the person merging confirms for the version labels (ADR-0033 D3):
+    the change line, how big the change is for the
     project content as a whole, and for each modified item. Optional; the merge reason stays
     the record. A subject without a confirmed bump gets DMW's proposal."""
 

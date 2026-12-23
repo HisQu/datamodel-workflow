@@ -5,6 +5,8 @@ test_worktrees_finish.py."""
 
 from __future__ import annotations
 
+import importlib
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,6 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
+
+GUARDS = importlib.import_module("worktree_guards")
 
 
 # Spec: BV-11: `new` makes the tree on wt/<package> from origin/v2 with its owner file and
@@ -32,6 +36,34 @@ def test_new_makes_the_tree_from_origin_v2_with_its_owner_file(
     assert not (tree / "node_modules").exists()
     with pytest.raises(worktrees.Refused, match="exists already"):
         made(worktrees, shared)
+
+
+# Spec: gate-tool-1219 item 7: a lead may make the package's notes and logs folders before its
+# tree (19 Dec 2026: one had to make a worktree by hand); `new` keeps them and what they hold. A
+# file or a link where one of them would go, or the owner file, still refuses.
+def test_new_keeps_the_notes_and_logs_folders_made_before_it(
+    worktrees: ModuleType, shared: Path, tmp_path: Path
+) -> None:
+    root = shared.parent / ".local" / "wt"
+    (root / "pkg.logs").mkdir(parents=True)
+    (root / "pkg.logs" / "gate-1.log").write_text("fictional\n", encoding="utf-8")
+    (root / "pkg.scratch").mkdir()
+
+    made(worktrees, shared)
+
+    assert (root / "pkg.logs" / "gate-1.log").read_text(encoding="utf-8") == "fictional\n"
+    (tmp_path / "elsewhere").mkdir()
+    link(tmp_path / "elsewhere", root / "linked.scratch")
+    (root / "filed.logs").write_text("a file, not a folder\n", encoding="utf-8")
+    (root / "owned.owner.toml").write_text('owner = "another"\n', encoding="utf-8")
+    for package, beside in (
+        ("linked", "linked.scratch"),
+        ("filed", "filed.logs"),
+        ("owned", "owned.owner.toml"),
+    ):
+        with pytest.raises(worktrees.Refused, match=f"{beside} exists already"):
+            made(worktrees, shared, package)
+        assert not (root / package).exists()
 
 
 def unmerged(tree: Path, _shared: Path) -> None:
@@ -162,6 +194,42 @@ def test_retire_refuses_whatever_could_be_lost_and_removes_nothing(
     assert (tree / "notes.txt").is_file()
     assert (tree.parent / "pkg.owner.toml").is_file()
     assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
+
+
+# Spec: review r3 F1 (wt-retire, 20 Dec 2026): Windows reads a name ending in a dot or a space as
+# its trimmed twin, and a device's name (`aux`, which Git Bash makes a folder of) as the device
+# (its fix check A), so neither git nor the scan saw what it holds, while a purge's delete removed
+# it. A retire refuses such a name, as a purge does in a tree that gained one after its retire;
+# what it holds stays. Elsewhere git sees it as untracked.
+@pytest.mark.parametrize("name", ["node_modules.", "node_modules ", "aux", "con"])
+@pytest.mark.parametrize("after_retire", [False, True])
+def test_a_name_windows_reads_as_another_keeps_the_tree_from_retire_and_purge(
+    worktrees: ModuleType,
+    shared: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    after_retire: bool,  # noqa: FBT001 - a parameter
+) -> None:
+    tree = made(worktrees, shared)
+    if after_retire:
+        worktrees.retire(shared, "pkg", act=True)
+        tree = shared.parent / ".local" / "wt-retired" / "pkg"
+    (tree / "node_modules").mkdir()
+    twin = GUARDS.long_path(tree / name)
+    twin.mkdir()
+    (twin / "notes.txt").write_text("a person's notes\n", encoding="utf-8")
+    reason = "a name Windows reads as another" if sys.platform == "win32" else "untracked"
+
+    try:
+        if after_retire:
+            worktrees.purge(shared, 0, act=True)
+            assert reason in capsys.readouterr().out.split("pkg: kept:", 1)[1]
+        else:
+            with pytest.raises(worktrees.Refused, match=reason):
+                worktrees.retire(shared, "pkg", act=True)
+        assert (twin / "notes.txt").is_file()
+    finally:
+        worktrees.remove(tree / name)  # tmp_path's own cleanup trips on the name
 
 
 # Spec: PI-11 r1 S1: DMW's own check caches in a tree's `.local` (the record of passed checks,

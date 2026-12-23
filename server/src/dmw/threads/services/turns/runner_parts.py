@@ -52,6 +52,10 @@ class ServerToolRunner(Protocol):
         """Run the Thread's queued built-in tool turn, if any; whether one ran."""
         ...
 
+    async def queued(self, thread_id: ThreadId) -> bool:
+        """Whether the Thread has a built-in tool turn waiting to run."""
+        ...
+
     async def expired(self) -> list[TurnRecord]:
         """Built-in turns whose lease ran out."""
         ...

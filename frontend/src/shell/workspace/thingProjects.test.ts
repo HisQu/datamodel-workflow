@@ -9,8 +9,14 @@ const held = (...projects: string[]) => ({ kind: "held", projects }) as const;
 // that can't be read says so, never "no project".
 describe("where a place opens (Q-37)", () => {
   it("opens a thing in its own project, whichever project the tab or the person was in", () => {
-    expect(projectForPlace(held("project-b"), "project-a", null, READABLE)).toEqual({ kind: "open", projectId: "project-b" });
-    expect(projectForPlace(held("project-a"), null, "project-a", READABLE)).toEqual({ kind: "open", projectId: "project-a" });
+    expect(projectForPlace(held("project-b"), "project-a", null, READABLE)).toEqual({
+      kind: "open",
+      projectId: "project-b",
+    });
+    expect(projectForPlace(held("project-a"), null, "project-a", READABLE)).toEqual({
+      kind: "open",
+      projectId: "project-a",
+    });
   });
 
   it("opens a section in the project last worked in, else the only one, else lets the person choose", () => {
@@ -23,7 +29,10 @@ describe("where a place opens (Q-37)", () => {
 
   it("never guesses between two projects that hold a thing, and keeps the preferred one among them", () => {
     expect(projectForPlace(held(...READABLE), null, null, READABLE)).toEqual({ kind: "choose", choices: READABLE });
-    expect(projectForPlace(held(...READABLE), null, "project-b", READABLE)).toEqual({ kind: "open", projectId: "project-b" });
+    expect(projectForPlace(held(...READABLE), null, "project-b", READABLE)).toEqual({
+      kind: "open",
+      projectId: "project-b",
+    });
   });
 
   it("says a thing is in a project the person can't open, and never opens it in the project last worked in", () => {
@@ -36,6 +45,9 @@ describe("where a place opens (Q-37)", () => {
 it("opens a section in DMW's own project only when it is the one project the person can open", () => {
   const core = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
   const workshop = { projectId: "project-a", name: "Fictional workshop", installationOwned: false, basis: null };
-  expect(projectForPlace(null, null, "dmw", sectionProjects([core, workshop]))).toEqual({ kind: "open", projectId: "project-a" });
+  expect(projectForPlace(null, null, "dmw", sectionProjects([core, workshop]))).toEqual({
+    kind: "open",
+    projectId: "project-a",
+  });
   expect(projectForPlace(null, null, null, sectionProjects([core]))).toEqual({ kind: "open", projectId: "dmw" });
 });

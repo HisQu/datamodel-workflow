@@ -1,6 +1,9 @@
 import { useMemo, type ReactNode } from "react";
 import { createPath, Router, type Navigator, type To } from "react-router";
-import { DraftGuardContext, type DraftGuardContextValue } from "../../features/processAuthoring/draft/draftGuardContext";
+import {
+  DraftGuardContext,
+  type DraftGuardContextValue,
+} from "../../features/processAuthoring/draft/draftGuardContext";
 import { modifiedLinkClick } from "./tabs/modifiedLinkClick";
 import type { WorkspaceOwner } from "./useWorkspaceOwner";
 
@@ -17,21 +20,40 @@ export default function ChromeRouter({ owner, children }: { owner: WorkspaceOwne
   const navigator = useMemo<Navigator>(
     () => ({
       createHref: pathOf,
-      push: (to, state: unknown) => { controller.navigateActive(pathOf(to), false, state); },
-      replace: (to, state: unknown) => { controller.navigateActive(pathOf(to), true, state); },
-      go: (delta) => { window.history.go(delta); },
+      push: (to, state: unknown) => {
+        controller.navigateActive(pathOf(to), false, state);
+      },
+      replace: (to, state: unknown) => {
+        controller.navigateActive(pathOf(to), true, state);
+      },
+      go: (delta) => {
+        window.history.go(delta);
+      },
     }),
     [controller],
   );
   const guard = useMemo<DraftGuardContextValue>(
-    () => ({ register: () => () => undefined, requestClose: (close) => { controller.requestCloseAll(close); } }),
+    () => ({
+      register: () => () => undefined,
+      requestClose: (close) => {
+        controller.requestCloseAll(close);
+      },
+    }),
     [controller],
   );
-  const openModified = useMemo(() => modifiedLinkClick((route, placement) => { owner.chrome.open(route, { placement }); }), [owner.chrome]);
+  const openModified = useMemo(
+    () =>
+      modifiedLinkClick((route, placement) => {
+        owner.chrome.open(route, { placement });
+      }),
+    [owner.chrome],
+  );
   return (
     <Router location={snapshot.activeLocation} navigator={navigator}>
       <DraftGuardContext.Provider value={guard}>
-        <div className="contents" onClickCapture={openModified} onAuxClickCapture={openModified}>{children}</div>
+        <div className="contents" onClickCapture={openModified} onAuxClickCapture={openModified}>
+          {children}
+        </div>
       </DraftGuardContext.Provider>
     </Router>
   );

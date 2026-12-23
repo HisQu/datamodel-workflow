@@ -186,6 +186,13 @@
       "send_back_you": "You sent the change set back."
     },
     "problem": "Problem",
+    "recordAgain": {
+      "action": "Record as knowledge data again",
+      "listFailed": "Which outputs can be recorded again could not be read.",
+      "openResult": "Open the result",
+      "recorded": "Recorded as knowledge data.",
+      "recording": "Recording…"
+    },
     "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
     "settingsChanged_you": "You changed the settings: runs with {{route}}.",
     "started": "Started “{{title}}”",
@@ -478,6 +485,7 @@
       "settleEndsTitle": "Ends it, deciding nothing, and takes it out of your list; reopen it to answer.",
       "settleFailed": "Not settled: {{title}}",
       "settleNoLongerWaiting": "Not settled, it no longer waits for input: {{title}}",
+      "settleNotEnded": "Settled, but not ended; it still waits: {{title}}",
       "settleTitle": "Settle: out of the list until you un-settle it",
       "settleWaitingTitle": "Out of your list; it still waits for an answer.",
       "settled": "Settled ({{count}})",
@@ -683,9 +691,8 @@
     "documents": {
       "chosen_one": "{{count}} document",
       "chosen_other": "{{count}} documents",
-      "limit_one": "Work can cover at most {{count}} document.",
-      "limit_other": "Work can cover at most {{count}} documents.",
-      "overlap": "This document is already chosen, or it contains or lies inside a chosen segment.",
+      "limit_one": "A Run reads at most {{count}} document or part. The part a card names after “with” counts too.",
+      "limit_other": "A Run reads at most {{count}} documents and parts. The part a card names after “with” counts too.",
       "part": "Part",
       "remove": "Remove {{document}}",
       "subject": "subject",

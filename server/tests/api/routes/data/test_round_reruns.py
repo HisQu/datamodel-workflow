@@ -6,7 +6,8 @@ action: a fork of the Run that made the result, at its review, hosted on the lea
 its agent sent the reader's items. Without a connector of the lead's online nothing is forked.
 The result the agent records comes back to that reader alone, through the round, and the
 reader's next items continue the same line. MongoDB; the fake connector answers `draft.read`.
-Fictional people and text only."""
+Readers need nothing beyond View (the owner, 15 Dec: "peopel with just reader roles in the
+project be able to do the workshop workflow"). Fictional people and text only."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ import pytest
 from dmw.accounts import SystemGroup
 from dmw.data import KNOWLEDGE_DATA_CURATION_KIND
 from tests.api.draft_support import draft_text, draft_tool
-from tests.api.project_groups import curate_kind
+from tests.api.project_groups import curate_kind, project_group_id
 from tests.api.routes.data.knowledge_world import member, ok
 from tests.api.routes.data.test_instance_data_drafts import _statement, written_entry
 from tests.api.routes.data.test_instance_data_fork_talks import _results_of
@@ -61,6 +62,16 @@ def _waiting_result(world: ApiWorld) -> str:
         written_entry(world, "human_step_requested")
     (source,) = _results_of(world, world.thread_id)
     return source
+
+
+def _readers_view_only(world: ApiWorld) -> None:
+    """The world project's Readers group narrowed to the View grant alone."""
+    readers = project_group_id(world.client, world.headers, world.project_id, SystemGroup.READERS)
+    view_only = {"grants": [{"permission": "view"}], "reason": None}
+    narrowed = world.client.put(
+        f"/api/accounts/groups/{readers}/grants", headers=world.headers, json=view_only
+    )
+    assert narrowed.status_code == 204, narrowed.text
 
 
 def _opened_round(world: ApiWorld, source: str, *annotators: str) -> str:
@@ -117,10 +128,16 @@ def test_a_readers_sent_items_are_rerun_by_the_lead_and_come_back_to_that_reader
     source = _waiting_result(world)
     rita, rita_id = member(world, "rita.lesefeld@example.invalid", SystemGroup.READERS)
     theo, theo_id = member(world, "theo.textfeld@example.invalid", SystemGroup.READERS)
+    _readers_view_only(world)  # judging, commenting and sending need no more than View
     path = _opened_round(world, source, rita_id, theo_id)
     sent = f"{path}/documents/1/sent"
 
     assert client.put(sent, headers=rita).status_code == 422, "nothing written, nothing to send"
+    ok(
+        client.put(
+            f"{path}/documents/1/verdicts", headers=rita, json={"number": 1, "verdict": "accept"}
+        )
+    )
     # A comment on marked words keeps where they lie, so her page draws it there again.
     comment = {
         "description": "The cleric's office is missing.",

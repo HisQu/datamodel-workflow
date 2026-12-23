@@ -28,8 +28,8 @@ if TYPE_CHECKING:
 class Pusher:
     """Who pushes, as module A decided it. Never taken from commit author text (SC-27).
 
-    `is_source_maintainer` is built provisionally, awaiting acceptance: a project
-    administrator or a curator of the project may move a source's `main`."""
+    `is_source_maintainer`: who may move a source's `main`, as module A's merge rules
+    answer it (`ReviewAuthority.maintains_source`)."""
 
     user_id: UserId
     is_source_maintainer: bool

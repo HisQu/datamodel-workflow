@@ -76,8 +76,10 @@ class KnowledgeData:
     """Attach module B's `ReleaseSources` so releases carry model and source graphs."""
 
     async def recover(self) -> None:
-        """Create the indexes, and fail the exports a stopped server left open."""
+        """Create the indexes, upgrade stored reading rounds, and fail the exports a stopped
+        server left open."""
         await self.records.ensure_ready()
+        await self.records.reading_rounds.upgrade_stored()
         await self.connected_apps.recover()
         await self.exports.recover()
         await self.researchspace.recover()

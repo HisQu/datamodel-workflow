@@ -1,5 +1,5 @@
-"""A free agent slot, or an honest wait (X-2, connector.md CN-14; built provisionally,
-awaiting acceptance). A turn the host's connector has no free slot for waits in the queue,
+"""A free agent slot, or an honest wait (X-2, connector.md CN-14).
+A turn the host's connector has no free slot for waits in the queue,
 and its record, overview and list line say since when, until the connector accepts it. A
 session the connector gave up for another Thread (`evicted`) is closed on the server, so its
 Thread's next turn starts `fresh` with its preamble from the log (T-5); no paid turn runs

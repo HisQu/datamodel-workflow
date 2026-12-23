@@ -24,18 +24,33 @@ interface MergeVersionFieldsProps {
 }
 
 /**
- * The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3, built
- * provisionally, awaiting acceptance): one row per subject, the project content first, and
+ * The person merging confirms or changes DMW's proposed version labels (ADR-0033 D3):
+ * one row per subject, the project content first, and
  * one change line for all of them.
  */
-export default function MergeVersionFields({ plan, nameOf, choices, onChoicesChange, changeLine, onChangeLineChange, legendHidden = false }: MergeVersionFieldsProps) {
+export default function MergeVersionFields({
+  plan,
+  nameOf,
+  choices,
+  onChoicesChange,
+  changeLine,
+  onChangeLineChange,
+  legendHidden = false,
+}: MergeVersionFieldsProps) {
   const { t, i18n } = useTranslation();
   return (
     <FieldGroup legend={t("versions.merge.title")} legendHidden={legendHidden} className="space-y-2">
       {plan.state.status === "loaded" ? null : (
         <>
-          <LoadStatus state={plan.state} loadingLabel={t("versions.merge.loading")} onRetry={plan.reload} compact={true} />
-          {plan.state.status === "failed" ? <p className={FORM_HELP_TEXT_CLASS}>{t("versions.merge.planFailed")}</p> : null}
+          <LoadStatus
+            state={plan.state}
+            loadingLabel={t("versions.merge.loading")}
+            onRetry={plan.reload}
+            compact={true}
+          />
+          {plan.state.status === "failed" ? (
+            <p className={FORM_HELP_TEXT_CLASS}>{t("versions.merge.planFailed")}</p>
+          ) : null}
         </>
       )}
       {plan.state.status === "loaded" && plan.state.value !== null ? (
@@ -58,7 +73,10 @@ export default function MergeVersionFields({ plan, nameOf, choices, onChoicesCha
                     }}
                   >
                     {VERSION_BUMPS.map((value) => {
-                      const text = value === row.proposal ? t("versions.merge.proposedBump", { bump: bumpText(t, value) }) : bumpText(t, value);
+                      const text =
+                        value === row.proposal
+                          ? t("versions.merge.proposedBump", { bump: bumpText(t, value) })
+                          : bumpText(t, value);
                       const gives = row.versionsByBump[value];
                       return (
                         <option key={value} value={value}>
@@ -68,7 +86,9 @@ export default function MergeVersionFields({ plan, nameOf, choices, onChoicesCha
                     })}
                   </select>
                 )}
-                {row.status === "bump" && row.mayChangeMethod ? <span className={`${FORM_HELP_TEXT_CLASS} basis-full`}>{t("versions.merge.mayChangeMethod")}</span> : null}
+                {row.status === "bump" && row.mayChangeMethod ? (
+                  <span className={`${FORM_HELP_TEXT_CLASS} basis-full`}>{t("versions.merge.mayChangeMethod")}</span>
+                ) : null}
               </li>
             );
           })}

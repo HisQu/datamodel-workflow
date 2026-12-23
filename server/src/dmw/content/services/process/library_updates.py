@@ -1,5 +1,5 @@
 """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D2 and D3
-as amended on 2 Nov; F142, F144). Built provisionally, awaiting acceptance.
+as amended on 2 Nov; F142, F144).
 
 Johannes, 2 Nov: "OK tht should have been done with the redeployment automatically", and
 "updates stay review if the human did them in the app man that should be obvious". At every
@@ -201,9 +201,11 @@ class LibraryUpdates:
                     and (record.client_key or "").startswith(_KEY_PREFIX)
                     and record.change_set_id != keeping
                 ):
-                    await self._system_changes.withdraw(
+                    withdrawn = await self._system_changes.withdraw(
                         record.change_set_id, actor=actor, reason=reason
                     )
+                    if not withdrawn:  # a person committed to it: theirs to decide
+                        continue
                     _logger.info(
                         "A DMW library offer was withdrawn as superseded",
                         extra=log_fields(

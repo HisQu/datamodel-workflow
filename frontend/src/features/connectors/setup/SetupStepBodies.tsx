@@ -23,8 +23,12 @@ export function WelcomeStep({ busy, onStart, onNotNow }: { busy: boolean; onStar
     <div className="space-y-4">
       <p className="app-text text-sm">{t("connectors.setup.welcome.body")}</p>
       <div className="flex flex-wrap gap-2">
-        <AppButton variant="primary" size="sm" disabled={busy} onClick={onStart}>{t("connectors.setup.welcome.start")}</AppButton>
-        <AppButton variant="secondary" size="sm" disabled={busy} onClick={onNotNow}>{t("connectors.setup.welcome.notNow")}</AppButton>
+        <AppButton variant="primary" size="sm" disabled={busy} onClick={onStart}>
+          {t("connectors.setup.welcome.start")}
+        </AppButton>
+        <AppButton variant="secondary" size="sm" disabled={busy} onClick={onNotNow}>
+          {t("connectors.setup.welcome.notNow")}
+        </AppButton>
       </div>
     </div>
   );
@@ -45,7 +49,11 @@ export function PairStep({ waiting }: { waiting: boolean }) {
   return (
     <div className="space-y-4">
       <ConnectSteps />
-      {waiting ? <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p> : null}
+      {waiting ? (
+        <p className="app-text-muted text-sm" role="status">
+          {t("connectors.setup.pair.waiting")}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -59,7 +67,9 @@ export function PairStep({ waiting }: { waiting: boolean }) {
 export function StartStep({ connectors }: { connectors: readonly ListedConnector[] }) {
   const { t, i18n } = useTranslation();
   const pcConnectors = pcConnectorsOf(connectors);
-  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectors.map((connector) => connector.name));
+  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(
+    pcConnectors.map((connector) => connector.name),
+  );
   return (
     <div className="space-y-2">
       <p className="app-text text-sm">{t("connectors.setup.start.body", { pcs })}</p>
@@ -71,26 +81,40 @@ export function StartStep({ connectors }: { connectors: readonly ListedConnector
           </li>
         ))}
       </ul>
-      <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
-      <CommandFold><ConnectorCommandLine command={{ args: "run", aboutServer: true }} /></CommandFold>
+      <p className="app-text-muted text-sm" role="status">
+        {t("connectors.setup.pair.waiting")}
+      </p>
+      <CommandFold>
+        <ConnectorCommandLine command={{ args: "run", aboutServer: true }} />
+      </CommandFold>
     </div>
   );
 }
 
 /** Step 5, with the optional API keys (step 6): one usable route is enough; the cards connect them (F49). */
-export function AgentsStep({ connectors, onChecked }: { connectors: readonly ListedConnector[]; onChecked: () => void }) {
+export function AgentsStep({
+  connectors,
+  onChecked,
+}: {
+  connectors: readonly ListedConnector[];
+  onChecked: () => void;
+}) {
   const { t } = useTranslation();
   const pcs = reportedPcsOf(connectors);
   const online = pcs.filter((connector) => connector.status.online);
   const checkAgain = () => {
     // A free re-read on each connected PC (D17); its next report arrives with the next poll.
-    void Promise.allSettled(online.map((connector) => refreshConnectorCapabilities(connector.connectorId, null))).then(onChecked);
+    void Promise.allSettled(online.map((connector) => refreshConnectorCapabilities(connector.connectorId, null))).then(
+      onChecked,
+    );
   };
   return (
     <div className="space-y-3">
       <p className="app-text text-sm">{t("connectors.setup.agents.needOne")}</p>
       <ProviderCards connectors={pcs} />
-      <AppButton variant="secondary" size="xs" disabled={online.length === 0} onClick={checkAgain}>{t("connectors.setup.check")}</AppButton>
+      <AppButton variant="secondary" size="xs" disabled={online.length === 0} onClick={checkAgain}>
+        {t("connectors.setup.check")}
+      </AppButton>
     </div>
   );
 }
@@ -103,7 +127,9 @@ export function DoneStep() {
         <p>{t("connectors.setup.done.body")}</p>
       </StatusMessage>
       <div className="flex flex-wrap gap-2">
-        <ButtonLink to={appPaths.sources()} variant="primary">{t("connectors.setup.done.startThread")}</ButtonLink>
+        <ButtonLink to={appPaths.sources()} variant="primary">
+          {t("connectors.setup.done.startThread")}
+        </ButtonLink>
         <ButtonLink to={appPaths.profileConnectors()}>{t("connectors.setup.done.connectors")}</ButtonLink>
       </div>
     </div>

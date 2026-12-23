@@ -24,19 +24,48 @@ it.each([
     step: "fictional-check@1",
     instructions: "Check what the check found.",
     translations: { de: { input_labels: { annotation_check: "Prüfung der Annotationen" } } },
-    inputs: [{ slot: "annotation_check", from_entry: null, part: null, text: "Two fictional marks hold.", value: null, label: "Check of the annotations" }],
+    inputs: [
+      {
+        slot: "annotation_check",
+        from_entry: null,
+        part: null,
+        text: "Two fictional marks hold.",
+        value: null,
+        label: "Check of the annotations",
+      },
+    ],
     response: { kind: "text" },
   } as unknown as HumanStepRequestedPayload;
-  const context = { threadId: "fictional-thread", overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
+  const context = {
+    threadId: "fictional-thread",
+    overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} },
+    nameOf: () => "Hanna",
+  } as unknown as ThreadContextValue;
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await i18n.changeLanguage(language);
-    await act(async () => { root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepInputs, { payload }))))); await Promise.resolve(); });
+    await act(async () => {
+      root.render(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            SourceDocumentContext.Provider,
+            { value: READ_THROUGH },
+            createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepInputs, { payload })),
+          ),
+        ),
+      );
+      await Promise.resolve();
+    });
     expect(container.querySelector("summary")?.textContent).toBe(label);
     expect(container.querySelector("pre")?.getAttribute("aria-label")).toBe(label);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
+    });
     await i18n.changeLanguage("en");
   }
 });

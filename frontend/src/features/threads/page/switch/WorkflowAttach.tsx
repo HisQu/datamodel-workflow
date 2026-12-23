@@ -30,7 +30,14 @@ export default function WorkflowAttach({ listing, lastEntryNumber }: WorkflowAtt
   if (!open) {
     return (
       <div className="flex justify-end">
-        <AppButton variant="secondary" size="xs" unavailable={offer.refusal === null ? undefined : refusalText(t, offer.refusal)} onClick={() => { setOpen(true); }}>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          unavailable={offer.refusal === null ? undefined : refusalText(t, offer.refusal)}
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
           {t("threads.switch.attach")}
         </AppButton>
       </div>
@@ -39,9 +46,20 @@ export default function WorkflowAttach({ listing, lastEntryNumber }: WorkflowAtt
   return (
     <section aria-label={t("threads.switch.attach")} className="app-card space-y-2 p-3">
       {options.options === null ? (
-        options.error === null ? <p className="app-text-muted text-xs">{t("threads.prepare.run.loadingWorkflows")}</p> : <ErrorNotice error={options.error} compact={true} />
+        options.error === null ? (
+          <p className="app-text-muted text-xs">{t("threads.prepare.run.loadingWorkflows")}</p>
+        ) : (
+          <ErrorNotice error={options.error} compact={true} />
+        )
       ) : (
-        <WorkflowSwitch options={options.options} listing={listing} lastEntryNumber={lastEntryNumber} onClose={() => { setOpen(false); }} />
+        <WorkflowSwitch
+          options={options.options}
+          listing={listing}
+          lastEntryNumber={lastEntryNumber}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
       )}
     </section>
   );

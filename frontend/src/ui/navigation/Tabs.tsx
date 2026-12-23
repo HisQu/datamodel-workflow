@@ -37,7 +37,17 @@ const MOVES: Readonly<Record<string, (index: number, count: number) => number>> 
  * panel: to its first control, or to the panel itself when it has none (text only).
  * For choosing a value or filtering a list use SegmentedControl.
  */
-export default function Tabs<K extends string>({ label, options, selected, onSelect, size = "small", header, toolbar, className, children }: TabsProps<K>) {
+export default function Tabs<K extends string>({
+  label,
+  options,
+  selected,
+  onSelect,
+  size = "small",
+  header,
+  toolbar,
+  className,
+  children,
+}: TabsProps<K>) {
   const baseId = useId();
   const tabs = useRef(new Map<K, HTMLButtonElement>());
   const tabId = (key: K) => `${baseId}-tab-${key}`;
@@ -88,7 +98,14 @@ export default function Tabs<K extends string>({ label, options, selected, onSel
         </div>
         {toolbar}
       </div>
-      <div ref={panel} role="tabpanel" id={panelId} aria-labelledby={tabId(selected)} tabIndex={panelTakesFocus ? 0 : undefined} className="mt-2">
+      <div
+        ref={panel}
+        role="tabpanel"
+        id={panelId}
+        aria-labelledby={tabId(selected)}
+        tabIndex={panelTakesFocus ? 0 : undefined}
+        className="mt-2"
+      >
         {children}
       </div>
     </div>
@@ -101,11 +118,20 @@ function useHasNothingToFocus(element: RefObject<HTMLElement | null>): boolean {
   useLayoutEffect(() => {
     const current = element.current;
     if (current === null) return;
-    const check = () => { setNothing(current.querySelector(FOCUSABLE_SELECTOR) === null); };
+    const check = () => {
+      setNothing(current.querySelector(FOCUSABLE_SELECTOR) === null);
+    };
     check();
     const observer = new MutationObserver(check);
-    observer.observe(current, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "href", "tabindex", "contenteditable"] });
-    return () => { observer.disconnect(); };
+    observer.observe(current, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled", "href", "tabindex", "contenteditable"],
+    });
+    return () => {
+      observer.disconnect();
+    };
   }, [element]);
   return nothing;
 }

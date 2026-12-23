@@ -1,13 +1,18 @@
 import type { TFunction } from "i18next";
 import type { LlmRequirements } from "../../../api/content/stepPlans";
-import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort, RouteUnavailability } from "../../../api/connectorStatus";
 import type { OfferedPermissionMode, RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
 import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
-import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
 import { gapsText } from "../hosting/routeFitText";
-import { optionOf, routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
+import {
+  optionOf,
+  routeChoicesOf,
+  routeFitOf,
+  type RouteChoice,
+  type RouteFit,
+  type TurnRoute,
+} from "../hosting/routeChoices";
 
 /**
  * What the LLM picker offers (F106, Design C; T3 Code's model picker): every LLM a PC's
@@ -48,8 +53,14 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption
   return connectors.flatMap(({ connector, listing }) =>
     routeChoicesOf(connector).flatMap((choice) => {
       const group = `${connector.name} › ${choice.title}`;
-      const agent = choice.kind === "agent" ? connector.status.agents.find((candidate) => candidate.agentId === choice.id) : undefined;
-      const provider = choice.kind === "api_key" ? connector.status.apiRoutes.find((candidate) => candidate.routeId === choice.id)?.baseUrlHost : undefined;
+      const agent =
+        choice.kind === "agent"
+          ? connector.status.agents.find((candidate) => candidate.agentId === choice.id)
+          : undefined;
+      const provider =
+        choice.kind === "api_key"
+          ? connector.status.apiRoutes.find((candidate) => candidate.routeId === choice.id)?.baseUrlHost
+          : undefined;
       const efforts = agent?.reasoningEfforts ?? [];
       const option = (route: TurnRoute, modelName: string | null, modelId: string | null): LlmOption => ({
         key: `${connector.connectorId}|${choice.key}|${modelId ?? ""}`,
@@ -58,17 +69,30 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption
         route,
         modelName,
         defaultModelName: modelId === null ? modelNameOf(choice, agent?.defaultModelId ?? null) : null,
-        star: modelId === null ? null : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
+        star:
+          modelId === null
+            ? null
+            : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
         // Only what the server confirmed runs is chosen (#234): an LLM its options don't list, or list as not running, isn't.
         unavailableBecause: choice.unavailableBecause ?? unavailabilityOn(route, { connector, listing }),
         fit: routeFitOf(listing.options, route),
         efforts,
-        standardEffort: efforts.find((effort) => effort.effortId === optionOf(listing.options, route)?.standardReasoningEffort) ?? null,
+        standardEffort:
+          efforts.find((effort) => effort.effortId === optionOf(listing.options, route)?.standardReasoningEffort) ??
+          null,
       });
       const models = choice.models.map((model) =>
-        option(choice.kind === "agent" ? { kind: "agent", agent_id: choice.id, model_id: model.modelId } : { kind: "api_key", route_id: choice.id, model_id: model.modelId }, model.displayName, model.modelId),
+        option(
+          choice.kind === "agent"
+            ? { kind: "agent", agent_id: choice.id, model_id: model.modelId }
+            : { kind: "api_key", route_id: choice.id, model_id: model.modelId },
+          model.displayName,
+          model.modelId,
+        ),
       );
-      return choice.kind === "agent" ? [option({ kind: "agent", agent_id: choice.id, model_id: null }, null, null), ...models] : models;
+      return choice.kind === "agent"
+        ? [option({ kind: "agent", agent_id: choice.id, model_id: null }, null, null), ...models]
+        : models;
     }),
   );
 }
@@ -97,24 +121,49 @@ export function withEffort(route: TurnRoute, effortId: string | null): TurnRoute
 
 /** Whether `option` is the route `chosen` names, whatever its reasoning effort. */
 export function choosesRoute(option: LlmOption, chosen: TurnRoute | null, connectorId: string | null): boolean {
-  return chosen !== null && option.connectorId === connectorId && JSON.stringify(option.route) === JSON.stringify(withoutEffort(chosen));
+  return (
+    chosen !== null &&
+    option.connectorId === connectorId &&
+    JSON.stringify(option.route) === JSON.stringify(withoutEffort(chosen))
+  );
 }
 
 /** What the person typed matches the model, its route or its PC. */
 export function matchesSearch(option: LlmOption, search: string): boolean {
-  const words = search.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 0);
-  const text = [option.group, option.modelName ?? "", option.defaultModelName ?? "", option.route.model_id ?? ""].join(" ").toLowerCase();
+  const words = search
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+  const text = [option.group, option.modelName ?? "", option.defaultModelName ?? "", option.route.model_id ?? ""]
+    .join(" ")
+    .toLowerCase();
   return words.every((word) => text.includes(word));
 }
 
 /** "Codex · gpt-6.1-sol · High": the route by the names its PC reported. */
 export function llmLabel(route: TurnRoute, connector: ListedConnector | undefined, t: TFunction): string {
-  const agent = route.kind === "agent" ? connector?.status.agents.find((candidate) => candidate.agentId === route.agent_id) : undefined;
-  const models = route.kind === "agent" ? (agent?.models ?? []) : (connector?.status.apiRoutes.find((candidate) => candidate.routeId === route.route_id)?.models ?? []);
+  const agent =
+    route.kind === "agent"
+      ? connector?.status.agents.find((candidate) => candidate.agentId === route.agent_id)
+      : undefined;
+  const models =
+    route.kind === "agent"
+      ? (agent?.models ?? [])
+      : (connector?.status.apiRoutes.find((candidate) => candidate.routeId === route.route_id)?.models ?? []);
   const nameOf = (modelId: string) => models.find((model) => model.modelId === modelId)?.displayName ?? modelId;
   const owner = route.kind === "agent" ? (agent?.title ?? route.agent_id) : route.route_id;
-  const model = route.model_id !== null ? nameOf(route.model_id) : agent?.defaultModelId != null ? t("threads.llm.defaultNamed", { model: nameOf(agent.defaultModelId) }) : t("threads.llm.default");
-  const effort = route.kind === "agent" && route.reasoning_effort !== undefined ? (agent?.reasoningEfforts.find((candidate) => candidate.effortId === route.reasoning_effort)?.displayName ?? route.reasoning_effort) : null;
+  const model =
+    route.model_id !== null
+      ? nameOf(route.model_id)
+      : agent?.defaultModelId != null
+        ? t("threads.llm.defaultNamed", { model: nameOf(agent.defaultModelId) })
+        : t("threads.llm.default");
+  const effort =
+    route.kind === "agent" && route.reasoning_effort !== undefined
+      ? (agent?.reasoningEfforts.find((candidate) => candidate.effortId === route.reasoning_effort)?.displayName ??
+        route.reasoning_effort)
+      : null;
   return [owner, model, effort].filter((part) => part !== null).join(" · ");
 }
 
@@ -139,7 +188,11 @@ export function unavailabilityOn(route: TurnRoute, options: ConnectorOptions | u
  * PC's name; `null` while it runs, and where no PC answered: with none online there is nothing
  * to judge it against, which the hosting line says (#234).
  */
-export function routeUnavailability(route: TurnRoute | null, choices: readonly ConnectorOptions[], connectorId: string | null): { readonly pc: string | null; readonly reason: RouteUnavailability } | null {
+export function routeUnavailability(
+  route: TurnRoute | null,
+  choices: readonly ConnectorOptions[],
+  connectorId: string | null,
+): { readonly pc: string | null; readonly reason: RouteUnavailability } | null {
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   if (route === null || shown === undefined) return null;
   const reason = unavailabilityOn(route, shown);
@@ -155,7 +208,9 @@ export function stepRouteBlocked(route: TurnRoute, options: ConnectorOptions, t:
   const notRun = notRunText(route, options, t);
   if (notRun !== null) return notRun;
   const fit = routeFitOf(options.listing.options, withoutEffort(route));
-  return fit.kind === "lacks" ? t("threads.llm.notOffered", { pc: options.connector.name, reason: gapsText(t, fit.gaps) }) : null;
+  return fit.kind === "lacks"
+    ? t("threads.llm.notOffered", { pc: options.connector.name, reason: gapsText(t, fit.gaps) })
+    : null;
 }
 
 /** Why the PC doesn't run `route` now, with its name (`notOfferedText`); `null` while it does. */
@@ -169,13 +224,16 @@ export function notOfferedText(pc: string, reason: RouteUnavailability, t: TFunc
   return t("threads.llm.notOffered", { pc, reason: t(`threads.hosting.unavailable.${reason}`) });
 }
 
-/** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */
+/** Whether module B shows what a step runs with in the LLM picker (ADR-0032 D8). */
 export function picksLlm(llmRequirements: LlmRequirements): boolean {
-  return resolvePresentation(lineageOf({ type: llmRequirements.routeType, many: false, segmentType: null, holds: [] }, []), "pick")?.presentation.view === "llmRoute";
+  return llmRequirements.routePick?.view === "llm_route";
 }
 
 /** The agent route the Run's one permission mode is shown for: its default, else the first step's own (Sol R1 F6). */
-export function permissionModeRoute(route: TurnRoute | null, stepRoutes: Readonly<Record<string, TurnRoute>>): TurnRoute | null {
+export function permissionModeRoute(
+  route: TurnRoute | null,
+  stepRoutes: Readonly<Record<string, TurnRoute>>,
+): TurnRoute | null {
   return [route, ...Object.values(stepRoutes)].find((candidate) => candidate?.kind === "agent") ?? null;
 }
 

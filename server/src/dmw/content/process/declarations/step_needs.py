@@ -1,7 +1,7 @@
 """Which later inputs only a step's output fills: what a run may not skip (the draft record
 "A step can be skipped only when no later step needs what it delivers", D1; Johannes,
-13 Nov 20:12: "How can we guarantee inputs that previous steps deliver otherwise"; built
-provisionally, awaiting acceptance). Module B's step plans decide it (`input_sources.py`);
+13 Nov 20:12: "How can we guarantee inputs that previous steps deliver otherwise").
+Module B's step plans decide it (`input_sources.py`);
 a Thread asks it with what has run, the process graph with nothing run. Pure.
 
 A later input needs the step when it is required and, with every step settled on what it

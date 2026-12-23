@@ -17,12 +17,17 @@ export interface DetourHandle {
 }
 
 /** A route `handle` that also marks its pages as a detour. */
-export function asDetour<THandle extends object>(handle: THandle, returnTo?: DetourHandle["returnTo"]): THandle & DetourHandle {
+export function asDetour<THandle extends object>(
+  handle: THandle,
+  returnTo?: DetourHandle["returnTo"],
+): THandle & DetourHandle {
   return returnTo === undefined ? { ...handle, detour: true } : { ...handle, detour: true, returnTo };
 }
 
 /** Where Back goes on the matched detour when no work place is known, with the deepest route's params; `null` when it names none. */
-export function detourReturnOfMatches(matches: readonly { readonly handle: unknown; readonly params?: Readonly<Params> }[]): string | null {
+export function detourReturnOfMatches(
+  matches: readonly { readonly handle: unknown; readonly params?: Readonly<Params> }[],
+): string | null {
   const returnTo = detourOfMatches(matches)?.returnTo;
   if (returnTo === undefined) return null;
   return typeof returnTo === "string" ? returnTo : returnTo(matches.at(-1)?.params ?? {});
@@ -31,7 +36,8 @@ export function detourReturnOfMatches(matches: readonly { readonly handle: unkno
 /** The deepest matched route's detour, or `null` on a page of the work. */
 export function detourOfMatches(matches: readonly { readonly handle: unknown }[]): DetourHandle | null {
   for (const { handle } of [...matches].reverse()) {
-    if (typeof handle === "object" && handle !== null && "detour" in handle && handle.detour === true) return handle as DetourHandle;
+    if (typeof handle === "object" && handle !== null && "detour" in handle && handle.detour === true)
+      return handle as DetourHandle;
   }
   return null;
 }

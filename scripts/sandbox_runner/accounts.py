@@ -20,7 +20,14 @@ from . import SandboxError
 if TYPE_CHECKING:
     from types import ModuleType
 
-REQUEST_SECONDS: Final = 60
+# PRV-157 (orchestrator, 19 Dec 2026), was 60. A change set's proposal and merge each check
+# the whole version, the pinned library's content too, so on a stack whose library holds its full
+# history a call took 58.6 s and a merge ran past 60 s (deploy rehearsal dmw-rehearse-4145d180-ca9b
+# on khaleesi-wsl, its end-server.log; on live, idle, one merge took 14.7 s). About twice the
+# slowest call that ended, since the one that failed has no measured end; inside the rehearsal's
+# 75 min set-up deadline. Exit: back to 60 s when package proposal-cost lands (its done-criterion:
+# the rehearsal passes with this at 60 s).
+REQUEST_SECONDS: Final = 120
 
 
 def _cast() -> ModuleType:

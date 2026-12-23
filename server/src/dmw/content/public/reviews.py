@@ -53,7 +53,12 @@ from dmw.content.impact.model import (
     ImpactDecisionKind,
     ImpactDecisionRequest,
 )
-from dmw.content.reviews.actions import ReviewAction, ReviewRefusal, review_actions
+from dmw.content.reviews.actions import (
+    ReviewAction,
+    ReviewActionName,
+    ReviewRefusal,
+    review_actions,
+)
 from dmw.content.reviews.bulk import BulkRefusal
 from dmw.content.reviews.history import (
     ActorMapping,
@@ -68,6 +73,7 @@ from dmw.content.reviews.marks import MarkVerdict, MarkView, ReviewMark
 from dmw.content.reviews.model import (
     REVIEW_OUTCOMES,
     AcknowledgementRequest,
+    ContradictingItem,
     ItemCoverage,
     MergeAcknowledgement,
     MergeBlocks,
@@ -87,7 +93,9 @@ from dmw.content.reviews.model import (
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.rules import (
+    BlockGroup,
     SecondReviewerRequired,
+    block_remedies,
     merge_approvals,
     no_author,
     open_decisions,
@@ -107,7 +115,11 @@ from dmw.content.term_alignment.upstream_changes import (
     PinChanges,
     pin_changes,
 )
-from dmw.content.term_alignment.upstream_imports import RequestedVersion, pinned_repositories
+from dmw.content.term_alignment.upstream_imports import (
+    FOLLOW_KEY_PREFIX,
+    RequestedVersion,
+    pinned_repositories,
+)
 from dmw.content.term_alignment.upstream_licences import ChangedUpstreamItem, may_share_changed
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
@@ -126,6 +138,7 @@ from dmw.content.versions.semantic_versions import VersionBump
 
 __all__ = [
     "ADDED_INPUT",
+    "FOLLOW_KEY_PREFIX",
     "MAXIMUM_IMAGES_PER_ISSUE",
     "PRESENCE_LIFETIME",
     "RETIRED_INPUT",
@@ -134,6 +147,7 @@ __all__ = [
     "UPSTREAM_MODULES_SCHEMA",
     "AcknowledgementRequest",
     "ActorMapping",
+    "BlockGroup",
     "BulkRefusal",
     "CandidateId",
     "CandidateScores",
@@ -147,6 +161,7 @@ __all__ = [
     "ConflictCheckRun",
     "ConflictFinding",
     "ConflictLevel",
+    "ContradictingItem",
     "DependentFinding",
     "Discussion",
     "DiscussionImage",
@@ -199,6 +214,7 @@ __all__ = [
     "ResolutionReport",
     "ResolutionRequest",
     "ReviewAction",
+    "ReviewActionName",
     "ReviewDecision",
     "ReviewDecisionId",
     "ReviewDecisionKind",
@@ -233,6 +249,7 @@ __all__ = [
     "UpstreamModules",
     "VersionBump",
     "asked_by_open_runs",
+    "block_remedies",
     "findings_beside",
     "is_commit",
     "may_share_changed",

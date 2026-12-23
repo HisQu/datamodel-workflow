@@ -18,10 +18,19 @@ export default function ConnectedQuestions({ questions }: { questions: readonly 
         const part = parsed?.segmentPath ?? null;
         return (
           <li key={item.reference}>
-            <WorkspaceLink route={appPaths.item(item.reference)} placement="content" className="app-link">{item.question}</WorkspaceLink>
+            <WorkspaceLink route={appPaths.item(item.reference)} placement="content" className="app-link">
+              {item.question}
+            </WorkspaceLink>
             {address === null ? null : (
-              <WorkspaceLink route={appPaths.sourceDocument(address, part)} placement="active" className="app-link ml-2 text-xs" title={item.source}>
-                {part === null ? t("sources.document.added.questionFromText") : t("sources.document.added.questionFromPart", { part })}
+              <WorkspaceLink
+                route={appPaths.sourceDocument(address, part)}
+                placement="active"
+                className="app-link ml-2 text-xs"
+                title={item.source}
+              >
+                {part === null
+                  ? t("sources.document.added.questionFromText")
+                  : t("sources.document.added.questionFromPart", { part })}
               </WorkspaceLink>
             )}
           </li>

@@ -23,6 +23,10 @@ writes nothing itself, so it is run again after a stop.
 version and proposes the changed modules and pins as a change set under its step's key
 (`upstream_import_tool.py`), so a run after a stop finds the same one.
 
+`builtin:take_over_versions@1` stages the moves module B plans around one item as a new
+change set, which `ToolProposals.revise` opens under the Run's key (`take_over_tool.py`); it
+reads only, so it is run again after a stop.
+
 `builtin:import_document_records@1` reads the uploaded document records file of the bound
 source version and hands it on as the step's corpus import, which the step proposes
 (`document_records_tool.py`); it writes nothing itself, so it is run again after a stop.
@@ -48,7 +52,7 @@ holder kept on the turn's record is delivered by `TurnResults.recover`, never ru
 Otherwise it is run again only where the effect's owner says whether it happened: the
 checks write only their run, module B's recorded merge decision is its durable intent,
 fenced by the claim's token, and module D's release and publication are idempotent by their
-own keys; and only if no one cancelled it (Q-5, built provisionally, awaiting acceptance).
+own keys; and only if no one cancelled it.
 Any other built-in turn is recorded as interrupted; a person decides whether to run it again
 (ADR-0026-D5).
 
@@ -91,6 +95,7 @@ from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
 )
 from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import SELECT_ONTOLOGY_SLICE
 from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOOLS
+from dmw.threads.preparation.step_catalogue.take_over_catalogue import TAKE_OVER_VERSIONS
 from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
     IMPORT_UPSTREAM_MODULES,
 )
@@ -116,6 +121,7 @@ from dmw.threads.services.tool_turns.ontology_release_effects import OntologyRel
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
 from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
 from dmw.threads.services.tool_turns.save_annotations_tool import save_annotations_outputs
+from dmw.threads.services.tool_turns.take_over_tool import take_over_outputs
 from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
     tool_turn_request,
@@ -153,6 +159,7 @@ _RECONCILED_BY_OWNER: Final = frozenset(
         CHECK_ANNOTATIONS,
         SAVE_ANNOTATIONS,
         IMPORT_UPSTREAM_MODULES,
+        TAKE_OVER_VERSIONS,
         IMPORT_DOCUMENT_RECORDS,
         MERGE_CHANGE_SET,
         MERGE_CORPUS_IMPORT,
@@ -250,6 +257,10 @@ class BuiltinToolRunner:
     def connect_memory_cleanup(self, tools: MemoryCleanupTools) -> None:
         """Connected after the memories are built: they read Thread entries."""
         self._memory_cleanup = tools
+
+    async def queued(self, thread_id: ThreadId) -> bool:
+        turns = await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED])
+        return any(turn.runs_on_server for turn in turns)
 
     async def run_queued(self, thread_id: ThreadId) -> bool:
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
@@ -446,6 +457,7 @@ _CONTENT_TOOLS: Final[Mapping[BuiltinToolRef, _ContentTool]] = MappingProxyType(
         PUBLISH_DERIVED_RECORDS: publish_derived_records_outputs,
         SAVE_ANNOTATIONS: _save_annotations,
         IMPORT_UPSTREAM_MODULES: upstream_import_outputs,
+        TAKE_OVER_VERSIONS: take_over_outputs,
     }
 )
 """The built-ins that only read or stage through the content module: by tool, each run with

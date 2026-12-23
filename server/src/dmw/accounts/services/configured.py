@@ -19,6 +19,7 @@ if TYPE_CHECKING:
         EmailSettings,
         LoginThrottlingSettings,
         MemberSuggestionSettings,
+        RequestThrottlingSettings,
     )
 
 
@@ -35,6 +36,15 @@ def login_throttle(settings: LoginThrottlingSettings, clock: Clock) -> LoginThro
         window=timedelta(minutes=settings.window_minutes),
         per_email=backoff(settings.free_failures_per_email),
         per_address=backoff(settings.free_failures_per_client_address),
+    )
+
+
+def request_throttle(settings: RequestThrottlingSettings, clock: Clock) -> RequestThrottle:
+    return RequestThrottle(
+        clock=clock,
+        window=timedelta(minutes=settings.window_minutes),
+        per_subject=settings.requests_per_email,
+        per_address=settings.requests_per_client_address,
     )
 
 

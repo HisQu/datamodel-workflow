@@ -5,7 +5,11 @@ Fictional people only; a disposable database."""
 
 from __future__ import annotations
 
+import os
+import statistics
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -14,6 +18,8 @@ from fastapi.testclient import TestClient
 from dmw.accounts import SystemGroup
 from dmw.api import application
 from dmw.api.resources import ApplicationResources
+from dmw.kernel.ids import ProjectId
+from dmw.kernel.json_forms import readable_json_text
 from tests.api.account_signup import signed_in_invitee
 from tests.api.project_groups import project_group_id
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -26,13 +32,13 @@ from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
     import httpx2 as httpx
 
 pytestmark = pytest.mark.mongo_integration
 
 REQUESTS = "/api/accounts/access-requests"
+TIMED_READS = 20
 
 
 @pytest.fixture
@@ -310,9 +316,103 @@ def test_switched_off_nobody_may_ask_and_waiting_requests_are_still_decided(
 
     assert switched.status_code == 200, switched.text
     assert at(_refused(refused), "reason") == "access_requests_off"
+    outsider = _refused(client.get(f"/api/projects/{world.project_id}", headers=world.olaf))
+    assert at(outsider, "remedy", "can_request") is False, "the refused project offers no Ask"
     assert (declined.status_code, at(declined.json(), "state")) == (200, "declined")
     without = {key: value for key, value in current.items() if key != "access_requests"}
     missing = client.put(
         path, headers=world.admin, json={"settings": without, "reason": "Fictional: no field."}
     )
     assert missing.status_code == 422, "the settings body names the switch"
+
+
+def test_an_outsider_asks_to_join_where_the_project_refuses_them_and_opens_it_once_granted(
+    client: TestClient,
+) -> None:
+    """FR-ACCESS-5 with GS-8, as the refused project's page uses them: someone in no group of the
+    project, refused its read for lacking View, asks for View there; one of its managers grants
+    it through Readers; the project then opens and is listed. An address that names no project
+    is refused alike, names nobody and offers no Ask, and asking there finds no project."""
+    world = _world(client)
+    project = world.project_id
+    refusal = _refused(client.get(f"/api/projects/{project}", headers=world.olaf))
+    asked = _ask(client, world.olaf, project, str(at(refusal, "remedy", "needs")))
+    assert asked.status_code == 201, asked.text
+    (waiting,) = each(
+        client.get(
+            f"{REQUESTS}/to-decide", headers=world.lea, params={"project_id": project}
+        ).json()
+    )
+    readers = at(each(waiting, "offers")[0], "group_id")
+    granted = client.post(
+        f"{REQUESTS}/{at(asked.json(), 'id')}/grant", headers=world.lea, json={"group_id": readers}
+    )
+    opened = client.get(f"/api/projects/{project}", headers=world.olaf)
+    listed = client.get("/api/projects", headers=world.olaf).json()
+
+    assert at(waiting, "requester_name") == "Olaf Outside"
+    assert readers == project_group_id(client, world.admin, project, SystemGroup.READERS)
+    assert granted.status_code == 200, granted.text
+    assert opened.status_code == 200, opened.text
+    assert project in [at(item, "id") for item in each(listed)]
+
+    nowhere = str(ProjectId.generate())
+    unknown = _refused(client.get(f"/api/projects/{nowhere}", headers=world.olaf))
+    assert at(unknown, "remedy") == {
+        "needs": "view",
+        "holders": [],
+        "holder_groups": [],
+        "deciders": [],
+        "can_request": False,
+    }
+    asked_nowhere = _ask(client, world.olaf, nowhere, "view")
+    assert (asked_nowhere.status_code, at(asked_nowhere.json(), "code")) == (
+        404,
+        "resource_not_found",
+    )
+
+
+def _read_milliseconds(client: TestClient, headers: dict[str, str]) -> float:
+    """The median time of `/waiting` over a few reads, in milliseconds."""
+    took = []
+    for _ in range(TIMED_READS):
+        started = time.perf_counter()
+        assert client.get(f"{REQUESTS}/waiting", headers=headers).status_code == 200
+        took.append((time.perf_counter() - started) * 1000)
+    return round(statistics.median(took), 1)
+
+
+def test_where_requests_wait_is_served_for_whoever_may_grant_them(client: TestClient) -> None:
+    """PRV-180: `/waiting` serves the scopes `waiting_scopes` finds, with the project's name and
+    as many requests as `/to-decide` lists there; the asker is told of none. Every signed-in
+    window reads it every two minutes, deciders or not, so the gate's lane keeps what one read
+    takes with none waiting and with one (`$FLEET_OUT`, the orchestrator's measure of 22 Dec)."""
+    world = _world(client)
+    project = world.project_id
+    none_waits = {
+        "lead": _read_milliseconds(client, world.lea),
+        "reader": _read_milliseconds(client, world.bo),
+    }
+    _ask(client, world.olaf, project, "view")
+    one_waits = {
+        "lead": _read_milliseconds(client, world.lea),
+        "reader": _read_milliseconds(client, world.bo),
+    }
+    if out := os.environ.get("FLEET_OUT"):
+        timings = {"none_waits_ms": none_waits, "one_waits_ms": one_waits, "reads": TIMED_READS}
+        (Path(out) / "waiting-read-milliseconds.json").write_text(
+            readable_json_text(timings), encoding="utf-8"
+        )
+    listed = client.get("/api/projects", headers=world.lea).json()
+    (name,) = (at(item, "name") for item in each(listed) if at(item, "id") == project)
+
+    waiting = client.get(f"{REQUESTS}/waiting", headers=world.lea)
+    to_decide = client.get(
+        f"{REQUESTS}/to-decide", headers=world.lea, params={"project_id": project}
+    ).json()
+
+    assert waiting.status_code == 200, waiting.text
+    assert waiting.json() == [
+        {"project_id": project, "project_name": name, "waiting": len(each(to_decide))}
+    ]
+    assert client.get(f"{REQUESTS}/waiting", headers=world.olaf).json() == []

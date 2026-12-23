@@ -4,10 +4,10 @@ A question passes only when its query gives the expected answer (H-01). One with
 is `not_checked` and runs nothing; one without an expected answer runs, so a query that
 does not parse still shows, and is `not_checked` with its count.
 
-Queries run read-only (`query`, never `update`) on the run's in-memory Oxigraph store.
-Oxigraph would follow `SERVICE` to other servers over HTTP, so a query that names
-`SERVICE`, or hides keywords in `\\u` escapes, is refused before it runs: a check must
-never make the server call out. Solutions are read one by one, up to the limit.
+Queries run read-only on the run dataset (`CheckGraphs.query`), up to the limit. A SPARQL
+engine may follow `SERVICE` to other servers over HTTP, so a query that names `SERVICE`, or
+hides keywords in `\\u` escapes, is refused before it runs: a check must never make the
+server call out.
 """
 
 from __future__ import annotations
@@ -16,8 +16,7 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
-import pyoxigraph
-
+from dmw.data.checks.dataset.ports import AskAnswer, TripleCount
 from dmw.data.checks.outcomes import (
     CheckCannotRun,
     finished_result,
@@ -36,64 +35,39 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
-
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.kernel.checks import CheckResult, CompetencyQuestionCheck, ExpectedAnswer
 
 type _Row = tuple[str | None, ...]
 
-_PROBE_SUBJECT: Final = "<urn:dmw:check-run:probe>"
 _NO_EXPECTED_ANSWER: Final = "no expected answer, so nothing is checked."
 
 
 def run_competency_question_check(
-    check: CompetencyQuestionCheck, graphs: CheckGraphs, limits: CheckLimits
+    check: CompetencyQuestionCheck, dataset: CheckGraphs, limits: CheckLimits
 ) -> CheckResult:
     if check.query is None:
         return not_checked_result(check.check_id, "No query yet, so nothing is checked.")
     _refuse_federated_query(check.query)
-    default_graph = graphs.sparql_graphs(check.inference)
-    try:
-        answer = graphs.sparql_store().query(
-            check.query, default_graph=default_graph, named_graphs=graphs.context_graph_nodes()
-        )
-    except SyntaxError as error:
+    answer = dataset.query(check.query, check.inference, limits.maximum_query_solutions)
+    if isinstance(answer, AskAnswer):
+        return _boolean_result(check, value=answer.value, limits=limits)
+    if answer.truncated:
         raise CheckCannotRun(
-            CannotRunReason.INVALID_QUERY, f"The query does not parse: {error}"
-        ) from error
-    if isinstance(answer, pyoxigraph.QueryBoolean):
-        return _boolean_result(check, value=bool(answer), limits=limits)
-    if isinstance(answer, pyoxigraph.QuerySolutions):
-        variables = tuple(variable.value for variable in answer.variables)
-        rows = _bounded(
-            (tuple(_text(solution[variable]) for variable in variables) for solution in answer),
-            limits,
+            CannotRunReason.RESULT_TOO_LARGE,
+            f"The query gives more than {limits.maximum_query_solutions} results "
+            "(data.checks.maximum_query_solutions).",
         )
-        return _solutions_result(check, variables, rows, limits)
-    count = len(_bounded((str(triple) for triple in answer), limits))
-    return _counted_result(check, count, limits)
+    if isinstance(answer, TripleCount):
+        return _counted_result(check, answer.count, limits)
+    return _solutions_result(check, answer.variables, list(answer.rows), limits, dataset)
 
 
 def _refuse_federated_query(query: str) -> None:
     problem = federation_problem(query, "The query")
     if problem is not None:
         raise CheckCannotRun(CannotRunReason.INVALID_QUERY, problem)
-
-
-def _bounded[ValueT](values: Iterable[ValueT], limits: CheckLimits) -> list[ValueT]:
-    collected: list[ValueT] = []
-    iterator: Iterator[ValueT] = iter(values)
-    for value in iterator:
-        if len(collected) >= limits.maximum_query_solutions:
-            raise CheckCannotRun(
-                CannotRunReason.RESULT_TOO_LARGE,
-                f"The query gives more than {limits.maximum_query_solutions} results "
-                "(data.checks.maximum_query_solutions).",
-            )
-        collected.append(value)
-    return collected
 
 
 def _boolean_result(
@@ -128,6 +102,7 @@ def _solutions_result(
     variables: tuple[str, ...],
     rows: list[_Row],
     limits: CheckLimits,
+    dataset: CheckGraphs,
 ) -> CheckResult:
     expected = check.expected
     if expected is None:  # a row that binds nothing answers nothing
@@ -142,7 +117,7 @@ def _solutions_result(
         return _done(check, message, [_violation(message)], limits, len(rows))
     positions = [variables.index(variable) for variable in expected.variables]
     actual = Counter(tuple(row[position] for position in positions) for row in rows)
-    wanted = Counter(_normalised_row(row) for row in expected.rows)
+    wanted = Counter(_normalised_row(row, dataset) for row in expected.rows)
     findings = [
         _violation(f"Missing solution {_row_text(expected.variables, row)}.")
         for row in sorted((wanted - actual).elements(), key=str)
@@ -208,33 +183,10 @@ def _mismatched(expected: ExpectedAnswer, query_kind: str) -> CheckCannotRun:
     )
 
 
-def _normalised_row(row: _Row) -> _Row:
-    return tuple(None if term is None else _normalised_term(term) for term in row)
-
-
-def _normalised_term(text: str) -> str:
-    """An expected term in the one N-Triples form Oxigraph prints, so equal terms compare
-    equal however they were written."""
-    try:
-        (quad,) = pyoxigraph.parse(
-            f"{_PROBE_SUBJECT} {_PROBE_SUBJECT} {text} .", pyoxigraph.RdfFormat.N_TRIPLES
-        )
-    except (SyntaxError, ValueError) as error:
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_EXPECTED_RESULT,
-            f"The expected term {text!r} is not an N-Triples IRI or literal: write an IRI in "
-            "angle brackets (<https://…>), a literal in quotes.",
-        ) from error
-    if isinstance(quad.object, pyoxigraph.BlankNode):
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_EXPECTED_RESULT,
-            "An expected result cannot name blank nodes; they have no stable name.",
-        )
-    return str(quad.object)
-
-
-def _text(term: object) -> str | None:
-    return None if term is None else str(term)
+def _normalised_row(row: _Row, dataset: CheckGraphs) -> _Row:
+    """An expected row in the form the dataset prints, so equal terms compare equal however
+    they were written."""
+    return tuple(None if term is None else dataset.canonical_term(term) for term in row)
 
 
 def _row_text(variables: tuple[str, ...], row: _Row) -> str:

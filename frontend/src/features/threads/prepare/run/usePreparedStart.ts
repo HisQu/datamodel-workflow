@@ -19,7 +19,9 @@ interface PreparedStartInput {
   readonly values: Readonly<Record<string, unknown>>;
 }
 
-type Answer = { readonly status: "loaded"; readonly value: PreparedWorkflow } | { readonly status: "failed"; readonly error: UiError };
+type Answer =
+  | { readonly status: "loaded"; readonly value: PreparedWorkflow }
+  | { readonly status: "failed"; readonly error: UiError };
 
 /**
  * The server's preparation of this start (ADR-0032 D7; Johannes, 27 Oct, point 8): each step's
@@ -27,7 +29,8 @@ type Answer = { readonly status: "loaded"; readonly value: PreparedWorkflow } | 
  * view while the next is read.
  */
 export function usePreparedStart({ projectId, workflow, bindings, values }: PreparedStartInput): PreparedStartState {
-  const request = workflow === null || bindings === null ? null : JSON.stringify([projectId, workflow, bindings, values]);
+  const request =
+    workflow === null || bindings === null ? null : JSON.stringify([projectId, workflow, bindings, values]);
   const [answer, setAnswer] = useState<{ readonly request: string; readonly answer: Answer } | null>(null);
   const [lastLoaded, setLastLoaded] = useState<PreparedWorkflow | null>(null);
   useEffect(() => {
@@ -41,5 +44,7 @@ export function usePreparedStart({ projectId, workflow, bindings, values }: Prep
     );
   }, [request, projectId, workflow, bindings, values]);
   if (request === null) return { status: "idle" };
-  return answer?.request === request ? answer.answer : { status: "loading", previous: lastLoaded?.reference === workflow ? lastLoaded : null };
+  return answer?.request === request
+    ? answer.answer
+    : { status: "loading", previous: lastLoaded?.reference === workflow ? lastLoaded : null };
 }

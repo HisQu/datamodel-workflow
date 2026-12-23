@@ -1,7 +1,12 @@
 import type { ApiSchema } from "../../../api/apiSchema";
 import type { ToolInterface, ToolParameter } from "../../../api/content/authoring/processContentDecoders";
 import type { InputSlot, PlaceholderSource } from "../../../api/content/authoring/selectorDecoders";
-import type { AgentStepDefinition, HumanStepDefinition, StepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import type {
+  AgentStepDefinition,
+  HumanStepDefinition,
+  StepDefinition,
+  ToolStepDefinition,
+} from "../../../api/content/authoring/stepDecoders";
 import { namesOnly, storedTranslations, withChoiceKey } from "../draft/bilingualTexts";
 
 /**
@@ -55,7 +60,18 @@ export function placeholderNames(text: string): readonly string[] {
 export function newStepDefinition(kind: StepKind, name = "", description = ""): StepDefinition {
   switch (kind) {
     case "tool":
-      return { kind, name, description, tool: "", inputs: {}, input_slots: {}, parameters: {}, propose: null, requirements: [], limits: null };
+      return {
+        kind,
+        name,
+        description,
+        tool: "",
+        inputs: {},
+        input_slots: {},
+        parameters: {},
+        propose: null,
+        requirements: [],
+        limits: null,
+      };
     case "human":
       return { kind, name, description, instructions: "", inputs: {}, response: { kind: "text" } };
     case "agent":
@@ -92,7 +108,11 @@ export function withKind(step: StepDefinition, kind: StepKind): StepDefinition {
 /** Whether a person step's choice at `index` may take `key`: a valid key no other choice has. */
 export function choiceKeyFree(step: HumanStepDefinition, index: number, key: string): boolean {
   const response = step.response;
-  return KEY_NAME_PATTERN.test(key) && response.kind === "choice" && response.options.every((option, position) => position === index || option.key !== key);
+  return (
+    KEY_NAME_PATTERN.test(key) &&
+    response.kind === "choice" &&
+    response.options.every((option, position) => position === index || option.key !== key)
+  );
 }
 
 /** The step with its choice at `index` under `key`, its labels in every language moving with it; the caller checks `choiceKeyFree` first. */
@@ -101,7 +121,11 @@ export function withChoiceRenamed(step: HumanStepDefinition, index: number, key:
   const option = response.kind === "choice" ? response.options[index] : undefined;
   if (response.kind !== "choice" || option === undefined) return step;
   const options = response.options.map((other, position) => (position === index ? { ...other, key } : other));
-  return { ...step, response: { ...response, options }, translations: storedTranslations(step.translations, withChoiceKey(step.translations, option.key, key)) };
+  return {
+    ...step,
+    response: { ...response, options },
+    translations: storedTranslations(step.translations, withChoiceKey(step.translations, option.key, key)),
+  };
 }
 
 /** The item content a step is saved and checked as. */
@@ -118,7 +142,13 @@ export function stepContentOf(step: StepDefinition): ApiSchema<"StepContent"> {
  * declare are dropped, so the tool's defaults apply.
  */
 export function withTool(step: ToolStepDefinition, tool: string, declared: ToolInterface): ToolStepDefinition {
-  let next: ToolStepDefinition = { ...step, tool, inputs: {}, input_slots: {}, parameters: pick(step.parameters, Object.keys(declared.parameters)) };
+  let next: ToolStepDefinition = {
+    ...step,
+    tool,
+    inputs: {},
+    input_slots: {},
+    parameters: pick(step.parameters, Object.keys(declared.parameters)),
+  };
   for (const [name, input] of Object.entries(declared.inputs)) {
     const kept = step.inputs[name];
     if (kept !== undefined) {
@@ -146,7 +176,8 @@ export function withToolInputSource(
   const slots: Record<string, InputSlot> = {};
   for (const wired of Object.values(inputs)) {
     if (wired.source === "input") {
-      slots[wired.input] = knownSlots[wired.input] ?? step.input_slots[wired.input] ?? { accepts: [...accepts], required };
+      slots[wired.input] = knownSlots[wired.input] ??
+        step.input_slots[wired.input] ?? { accepts: [...accepts], required };
     }
   }
   return { ...step, inputs, input_slots: slots };
@@ -154,13 +185,25 @@ export function withToolInputSource(
 
 /** Set a parameter, or remove it with `undefined` so the tool's default applies. */
 export function withParameter(step: ToolStepDefinition, name: string, value: unknown): ToolStepDefinition {
-  return { ...step, parameters: value === undefined ? without(step.parameters, name) : { ...step.parameters, [name]: value } };
+  return {
+    ...step,
+    parameters: value === undefined ? without(step.parameters, name) : { ...step.parameters, [name]: value },
+  };
 }
 
-export type ParameterProblem = "notBoolean" | "notInteger" | "notNumber" | "belowMinimum" | "aboveMaximum" | "patternMismatch" | "notAllowed";
+export type ParameterProblem =
+  "notBoolean" | "notInteger" | "notNumber" | "belowMinimum" | "aboveMaximum" | "patternMismatch" | "notAllowed";
 
 /** Every parameter problem, for their texts. */
-export const PARAMETER_PROBLEMS: readonly ParameterProblem[] = ["notBoolean", "notInteger", "notNumber", "belowMinimum", "aboveMaximum", "patternMismatch", "notAllowed"];
+export const PARAMETER_PROBLEMS: readonly ParameterProblem[] = [
+  "notBoolean",
+  "notInteger",
+  "notNumber",
+  "belowMinimum",
+  "aboveMaximum",
+  "patternMismatch",
+  "notAllowed",
+];
 
 /** Whether a value fits a declared parameter: the form's hint before the server checks. */
 export function parameterProblem(parameter: ToolParameter, value: unknown): ParameterProblem | null {
@@ -187,7 +230,11 @@ export function parameterProblem(parameter: ToolParameter, value: unknown): Para
       if (typeof value !== "string") {
         return "patternMismatch";
       }
-      return parameter.pattern === null || parameter.pattern === undefined || new RegExp(parameter.pattern, "u").test(value) ? null : "patternMismatch";
+      return parameter.pattern === null ||
+        parameter.pattern === undefined ||
+        new RegExp(parameter.pattern, "u").test(value)
+        ? null
+        : "patternMismatch";
     case "enum":
       return typeof value === "string" && parameter.values.includes(value) ? null : "notAllowed";
   }
@@ -222,12 +269,18 @@ export function withPlaceholdersOf(step: AgentStepDefinition, text: string): Age
 }
 
 /** Wire one placeholder to a source; an input slot is declared as `slot`, or kept. */
-export function withPlaceholderSource(step: AgentStepDefinition, name: string, source: PlaceholderSource, slot?: InputSlot): AgentStepDefinition {
+export function withPlaceholderSource(
+  step: AgentStepDefinition,
+  name: string,
+  source: PlaceholderSource,
+  slot?: InputSlot,
+): AgentStepDefinition {
   const placeholders = { ...step.placeholders, [name]: source };
   const inputs: Record<string, InputSlot> = {};
   for (const wired of Object.values(placeholders)) {
     if (wired.source === "input") {
-      inputs[wired.input] = (wired === source ? slot : undefined) ?? step.inputs[wired.input] ?? { accepts: ["text"], required: true };
+      inputs[wired.input] = (wired === source ? slot : undefined) ??
+        step.inputs[wired.input] ?? { accepts: ["text"], required: true };
     }
   }
   return { ...step, placeholders, inputs };
@@ -250,7 +303,10 @@ export function withDmwTool(step: AgentStepDefinition, tool: string, allowed: bo
 export function withHumanInput(step: HumanStepDefinition, name: string, slot: InputSlot | null): HumanStepDefinition {
   const inputs = slot === null ? without(step.inputs, name) : { ...step.inputs, [name]: slot };
   // A review of an input that is gone falls back to a free-text answer.
-  const response = step.response.kind === "review_output" && !(step.response.input in inputs) ? { kind: "text" as const } : step.response;
+  const response =
+    step.response.kind === "review_output" && !(step.response.input in inputs)
+      ? { kind: "text" as const }
+      : step.response;
   return { ...step, inputs, response };
 }
 

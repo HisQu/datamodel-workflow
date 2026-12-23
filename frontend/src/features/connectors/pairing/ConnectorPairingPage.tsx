@@ -31,7 +31,9 @@ export default function ConnectorPairingPage() {
   // The connector opened this page in its own PC's browser (W-06): approving its code here marks
   // this browser as being on the new PC. Any other code typed afterwards, as for a remote PC,
   // marks nothing (Sol N2): the flag belongs to the code the connector opened the page with.
-  const [onThisPc, setOnThisPc] = useState(() => searchParams.get(ON_THIS_PC_PARAMETER) === "1" && codeInAddress !== null);
+  const [onThisPc, setOnThisPc] = useState(
+    () => searchParams.get(ON_THIS_PC_PARAMETER) === "1" && codeInAddress !== null,
+  );
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const approvedConnectorId = flow.state.status === "approved" ? flow.state.connector.connectorId : null;
   useEffect(() => {

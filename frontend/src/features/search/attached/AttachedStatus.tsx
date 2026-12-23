@@ -27,7 +27,9 @@ export default function AttachedStatus({ forms }: { forms: readonly AttachedForm
       className="shrink-0"
       title={forms.map((form) => `${name(form.kind)}: ${name(form.state)}`).join("\n")}
     >
-      {accepted ? name(mostDeveloped.kind) : t("search.attached.inState", { kind: name(mostDeveloped.kind), state: name(mostDeveloped.state) })}
+      {accepted
+        ? name(mostDeveloped.kind)
+        : t("search.attached.inState", { kind: name(mostDeveloped.kind), state: name(mostDeveloped.state) })}
     </Chip>
   );
 }

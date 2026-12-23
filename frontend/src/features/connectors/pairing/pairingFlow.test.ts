@@ -35,7 +35,8 @@ const CONNECTOR: Connector = {
   state: "active",
   name: PENDING.device.label,
   givenName: null,
-  toolApproval: "automatic", switchedOffTools: [],
+  toolApproval: "automatic",
+  switchedOffTools: [],
   device: PENDING.device,
   pairedAt: "2026-10-19T10:01:00Z",
   revokedAt: null,
@@ -52,7 +53,10 @@ function run(state: PairingState, ...events: PairingEvent[]): PairingState {
   return events.reduce(transitionPairing, state);
 }
 
-const awaitingDecision = run({ status: "lookingUp", userCode: CODE }, { type: "lookupSucceeded", authorization: PENDING });
+const awaitingDecision = run(
+  { status: "lookingUp", userCode: CODE },
+  { type: "lookupSucceeded", authorization: PENDING },
+);
 
 describe("pairing flow", () => {
   it("looks up a well-formed code from the address at once, and asks for one otherwise", () => {
@@ -106,7 +110,11 @@ describe("pairing flow", () => {
         error: problem("illegal_state_transition", { state_machine: "device_authorization", state: "expired" }),
       },
     );
-    expect(refused).toMatchObject({ status: "alreadyClosed", closedState: "expired", authorization: { state: "expired" } });
+    expect(refused).toMatchObject({
+      status: "alreadyClosed",
+      closedState: "expired",
+      authorization: { state: "expired" },
+    });
   });
 
   it("keeps other failed decisions open for another try", () => {

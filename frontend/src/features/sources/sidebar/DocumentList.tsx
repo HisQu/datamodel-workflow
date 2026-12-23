@@ -55,21 +55,30 @@ export default function DocumentList({
         {documents.map((document) => (
           <li key={document.ref.documentId}>
             {pick === undefined ? (
-            <WorkspaceLink
-              route={appPaths.sourceDocument(document.ref)}
-              className={classNames(
-                "app-nav-item flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-3 py-2 text-sm font-semibold",
-                document.ref.documentId === selectedDocumentId && "app-nav-item-active",
-              )}
-              aria-current={document.ref.documentId === selectedDocumentId ? "page" : undefined}
-            >
-              <span className="min-w-0 [overflow-wrap:anywhere]">{shownKey(document, keyForm)}</span>
-              <AttachedStatus forms={document.attached} />
-            </WorkspaceLink>
+              <WorkspaceLink
+                route={appPaths.sourceDocument(document.ref)}
+                className={classNames(
+                  "app-nav-item flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-3 py-2 text-sm font-semibold",
+                  document.ref.documentId === selectedDocumentId && "app-nav-item-active",
+                )}
+                aria-current={document.ref.documentId === selectedDocumentId ? "page" : undefined}
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere]">{shownKey(document, keyForm)}</span>
+                <AttachedStatus forms={document.attached} />
+              </WorkspaceLink>
             ) : (
               <OptionLabel align="start" className="px-3 py-1 text-sm">
-                <input type="checkbox" checked={pick.picked(document.ref.documentId)} onChange={(event) => { pick.onToggle(document, event.target.checked); }} />
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 [overflow-wrap:anywhere]">{shownKey(document, keyForm)}<AttachedStatus forms={document.attached} /></span>
+                <input
+                  type="checkbox"
+                  checked={pick.picked(document.ref.documentId)}
+                  onChange={(event) => {
+                    pick.onToggle(document, event.target.checked);
+                  }}
+                />
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 [overflow-wrap:anywhere]">
+                  {shownKey(document, keyForm)}
+                  <AttachedStatus forms={document.attached} />
+                </span>
               </OptionLabel>
             )}
           </li>

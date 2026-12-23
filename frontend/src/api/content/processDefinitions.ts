@@ -103,17 +103,46 @@ const NO_BOUND_DEFINITIONS: BoundDefinitions = {};
 /** A placement as the view reads it, from the file's content (one mapping for the read item and the editor's draft). */
 export function workflowStepView(step: ApiSchema<"WorkflowStep">): WorkflowDefinitionStep {
   if ("step" in step) {
-    return { kind: "step", key: step.key, role: step.role, step: step.step, start: step.start, inputBindings: wiresView(step.input_bindings) };
+    return {
+      kind: "step",
+      key: step.key,
+      role: step.role,
+      step: step.step,
+      start: step.start,
+      inputBindings: wiresView(step.input_bindings),
+    };
   }
   if ("workflow" in step) {
-    const definitions = Object.entries(step.definitions ?? {}).map(([key, bound]) => [key, { definition: bound.definition, inputBindings: wiresView(bound.input_bindings) }] as const);
-    return { kind: "workflow", key: step.key, role: step.role, workflow: step.workflow, inputBindings: wiresView(step.input_bindings), definitions: Object.fromEntries(definitions) };
+    const definitions = Object.entries(step.definitions ?? {}).map(
+      ([key, bound]) =>
+        [key, { definition: bound.definition, inputBindings: wiresView(bound.input_bindings) }] as const,
+    );
+    return {
+      kind: "workflow",
+      key: step.key,
+      role: step.role,
+      workflow: step.workflow,
+      inputBindings: wiresView(step.input_bindings),
+      definitions: Object.fromEntries(definitions),
+    };
   }
-  return { kind: "abstract", key: step.key, role: step.role, start: step.start, accepts: step.accepts, required: step.required, label: step.label, description: step.description, inputBindings: wiresView(step.input_bindings) };
+  return {
+    kind: "abstract",
+    key: step.key,
+    role: step.role,
+    start: step.start,
+    accepts: step.accepts,
+    required: step.required,
+    label: step.label,
+    description: step.description,
+    inputBindings: wiresView(step.input_bindings),
+  };
 }
 
 function wiresView(wires: Readonly<Record<string, ApiSchema<"InputBinding">>> | null | undefined): Wires {
-  return Object.fromEntries(Object.entries(wires ?? {}).map(([slot, wire]) => [slot, { fromStep: wire.from_step, part: wire.part }]));
+  return Object.fromEntries(
+    Object.entries(wires ?? {}).map(([slot, wire]) => [slot, { fromStep: wire.from_step, part: wire.part }]),
+  );
 }
 
 /**
@@ -124,7 +153,11 @@ function wiresView(wires: Readonly<Record<string, ApiSchema<"InputBinding">>> | 
  * unbound abstract step included, stays as it is. `isWorkflow` tells a bound Workflow version
  * from a step's.
  */
-export function boundPlacement(step: WorkflowDefinitionStep, bound: BoundDefinitions, isWorkflow: (reference: string) => boolean): WorkflowDefinitionStep {
+export function boundPlacement(
+  step: WorkflowDefinitionStep,
+  bound: BoundDefinitions,
+  isWorkflow: (reference: string) => boolean,
+): WorkflowDefinitionStep {
   const binding = step.kind === "abstract" ? bound[step.key] : undefined;
   if (step.kind !== "abstract" || binding === undefined) {
     return step;
@@ -140,15 +173,24 @@ export function boundPlacement(step: WorkflowDefinitionStep, bound: BoundDefinit
  * the use binds is the bound step or Workflow, and an optional one it leaves unbound is absent.
  * `null` where nothing nests the Workflow: its abstract steps stay, drawn by their labels.
  */
-export function placementsAt(workflow: WorkflowDefinition, bound: BoundDefinitions | null, catalogue: Pick<ProcessCatalogue, "workflows">): readonly WorkflowDefinitionStep[] {
+export function placementsAt(
+  workflow: WorkflowDefinition,
+  bound: BoundDefinitions | null,
+  catalogue: Pick<ProcessCatalogue, "workflows">,
+): readonly WorkflowDefinitionStep[] {
   return workflow.steps.flatMap((step) => {
-    const placed = boundPlacement(step, bound ?? NO_BOUND_DEFINITIONS, (reference) => catalogue.workflows.has(reference));
+    const placed = boundPlacement(step, bound ?? NO_BOUND_DEFINITIONS, (reference) =>
+      catalogue.workflows.has(reference),
+    );
     return placed.kind === "abstract" && !placed.required && bound !== null ? [] : [placed];
   });
 }
 
 /** A placement's name: its version's, an abstract step's label, or `undefined` while its version is not read. */
-export function placementName(step: WorkflowDefinitionStep, catalogue: Pick<ProcessCatalogue, "steps" | "workflows">): string | undefined {
+export function placementName(
+  step: WorkflowDefinitionStep,
+  catalogue: Pick<ProcessCatalogue, "steps" | "workflows">,
+): string | undefined {
   switch (step.kind) {
     case "step":
       return catalogue.steps.get(step.step)?.name;

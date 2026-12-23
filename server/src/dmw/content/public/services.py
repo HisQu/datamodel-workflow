@@ -6,6 +6,13 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
+from dmw.content.services.change_sets.dependent_moves import (
+    DependentMove,
+    DependentMoves,
+    TakenOver,
+)
+from dmw.content.services.change_sets.document_view_admission import ViewBlock
+from dmw.content.services.change_sets.document_view_updates import ViewUpdate
 from dmw.content.services.change_sets.edit_planning import (
     NO_LIBRARY_PINS,
     KindAdmission,
@@ -103,6 +110,7 @@ from dmw.content.services.project.item_usage import (
 )
 from dmw.content.services.project.item_usage_reads import ItemRead, ItemReader, ItemReadKind
 from dmw.content.services.project.ontology import OntologyService
+from dmw.content.services.project.ontology_item_terms import ItemTerms
 from dmw.content.services.project.ontology_results import (
     ModuleOrigin,
     OntologyModuleSummary,
@@ -126,6 +134,7 @@ from dmw.content.services.project.reference_vocabularies import (
     ReferenceVocabularyService,
 )
 from dmw.content.services.project.term_alignments import ChangeSetAlignments, TermAlignmentService
+from dmw.content.services.project.upstream_previews import BrokenItem, UpstreamPreview
 from dmw.content.services.reviews.candidates import (
     CandidateListing,
     CandidateService,
@@ -155,6 +164,7 @@ __all__ = [
     "AnnotationSetState",
     "BoundVocabularies",
     "BoundVocabularySummary",
+    "BrokenItem",
     "CandidateListing",
     "CandidateService",
     "CandidateView",
@@ -176,6 +186,8 @@ __all__ = [
     "CoverageOf",
     "DataModelReadiness",
     "Dependent",
+    "DependentMove",
+    "DependentMoves",
     "DependentSource",
     "DiscussionService",
     "DocumentAnnotationSet",
@@ -196,6 +208,7 @@ __all__ = [
     "ItemReadKind",
     "ItemReader",
     "ItemReview",
+    "ItemTerms",
     "ItemUsageReport",
     "ItemUsageService",
     "ItemVersionOrigin",
@@ -247,6 +260,7 @@ __all__ = [
     "StepListingEntry",
     "StoredCapabilityOverrides",
     "SystemMergeStanding",
+    "TakenOver",
     "TermAlignmentService",
     "TermCardReads",
     "TermDependentSource",
@@ -256,7 +270,10 @@ __all__ = [
     "TypeStatus",
     "TypeUse",
     "UnitsAndMarks",
+    "UpstreamPreview",
     "VersionChecks",
+    "ViewBlock",
+    "ViewUpdate",
     "WorkflowListing",
     "WorkflowListingEntry",
     "build_project_content_counter",

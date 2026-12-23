@@ -14,7 +14,15 @@ const RDF_KINDS = new Set(["ontology_module", "shapes"]);
 
 /** Download the proposal (v1's download menu): its explanation and changes as Markdown,
  * and each changed ontology module or shapes graph as Turtle at the head shown. */
-export default function DownloadMenu({ review, units, candidates }: { review: Review; units: readonly ReviewUnit[]; candidates: CandidateListing | null }) {
+export default function DownloadMenu({
+  review,
+  units,
+  candidates,
+}: {
+  review: Review;
+  units: readonly ReviewUnit[];
+  candidates: CandidateListing | null;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const submission = useSubmission();
@@ -40,7 +48,11 @@ export default function DownloadMenu({ review, units, candidates }: { review: Re
             variant="ghost"
             fullWidth={true}
             onClick={() => {
-              downloadText(proposalFileName(review.changeSet.title, "md"), proposalMarkdown(review, units, candidates, people.nameOf), "text/markdown");
+              downloadText(
+                proposalFileName(review.changeSet.title, "md"),
+                proposalMarkdown(review, units, candidates, people.nameOf),
+                "text/markdown",
+              );
               setOpen(false);
             }}
           >

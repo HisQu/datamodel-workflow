@@ -115,3 +115,12 @@ class ScopedTokenService:
         return await self._storage.scoped_tokens.revoke_matching(
             scope_filter, now=self._clock.now()
         )
+
+    async def revoke_one(self, token_id: ScopedTokenId) -> bool:
+        """Revoke one token, as when the session it was issued in ended meanwhile."""
+        return await self._storage.scoped_tokens.revoke(token_id, now=self._clock.now())
+
+    async def revoke_all_of(self, user_id: UserId) -> int:
+        """Revoke every active token of the user, whatever its scope: Git, agent session or
+        upload (`CredentialEnds`); return how many."""
+        return await self._storage.scoped_tokens.revoke_all_of_user(user_id, now=self._clock.now())

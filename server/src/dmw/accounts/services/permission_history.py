@@ -31,7 +31,7 @@ from dmw.accounts.domain.permission_history import (
     ProjectPermissions,
     permissions_at,
 )
-from dmw.accounts.domain.permission_sets import SystemGroup
+from dmw.accounts.domain.permission_sets import PROJECT_GROUP_GRANTS_MARK, SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
 from dmw.accounts.domain.project_settings import new_members_join
@@ -118,7 +118,14 @@ class PermissionHistoryService:
             ),
             None,
         )
-        return group_permissions_at(project_id, [*events, *installation], at, everyone=everyone)
+        view_from = await storage.permission_migrations.applied_at(PROJECT_GROUP_GRANTS_MARK)
+        return group_permissions_at(
+            project_id,
+            [*events, *installation],
+            at,
+            everyone=everyone,
+            project_groups_view=view_from is not None and at >= view_from,
+        )
 
     async def _require_may_read(self, principal: Principal, project_id: ProjectId) -> None:
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))

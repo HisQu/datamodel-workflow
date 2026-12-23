@@ -133,6 +133,17 @@ orchestrator's brief, not his words.
   `fail`) at `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409)
   and the failing check IDs in `details`. No acknowledgement overrides it; the change set is
   fixed first.
+  The review says why before it offers anything (built provisionally 16 Dec, awaiting
+  acceptance; Johannes, 16 Dec 19:27 and 19:28: "THen this needs to be guided on the correct
+  page after the checker ran i guess?", "We need to inform the user first why it works",
+  "Can't let him randomly find IDs"): under the failing check, each item the change set leaves
+  as it is whose graph states a node a failing finding is about, by name, with those findings
+  (`merge_blocks.contradicting_items`, from `stating_items` in `conflicts/item_usage.py`), and
+  then, for each by name, what can be done: one that may be removed as it stands (a kind an
+  import may retire, `upstream_changes.RETIRED_KINDS`, that no upstream pin names) is retired
+  in this change set through its own commit route, as any edit of it is; its new head is
+  checked again. Any other is revised. No item ID is shown or asked for. The change set keeps
+  its key and its review: an import's change set is resumed with the retirement, not scrapped.
 - **An unchecked head blocks until it is checked:** a head no check run covers cannot
   show it is consistent, so it refuses the merge with `merge_blocked_unchecked` (409), and
   no acknowledgement overrides it. Every write checks its head (D-13); where those checks
@@ -140,9 +151,13 @@ orchestrator's brief, not his words.
   step `check`, and "Check this version" beside the block (built provisionally, awaiting acceptance; the conflicts card then shows no second one) runs them on request (`POST
   /content/change-sets/{id}/checks`, the checks with the conflict check). Who may propose
   changes in the project, or curates an item the change set touches, may ask for it, so
-  every curator who may merge can. The rules here then judge what they find. Neither the
-  merge nor a Thread's merge admission runs the head's checks (the base's check that the
-  shapes ratchet compares with is still made and kept on first need, as before). A merge
+  every curator who may merge can. The rules here then judge what they find. A merge or a
+  Thread's merge admission asked on such a head starts its checks itself, as a request, and
+  waits for none: it refuses with `details.reason` `checks_running`, or `checks_failed` with
+  `check_failure`, the code of why the head's last check could not run, which runs again. The
+  person merges once the checks have run (rule.dmw-product-defaults: never stuck on a bare
+  refusal). The review page never sends that merge: its Merge waits on the block while its own
+  start on opening runs the checks. A merge
   decision recorded before Git published it is held to these rules when it is retried
   (an earlier release recorded merges of unchecked heads); one Git already merged
   completes as recorded. This differs from a check that ran and could not decide
@@ -748,3 +763,58 @@ reverse; the transport is option B of the same day.
   crop uses too), refuses in place one it cannot read or one past 5, and sends them after the
   report; sending again sends only those that did not arrive. An issue shows its pictures as
   small previews that open at full size (`ui/content/ImageStrip.tsx`, in the dialog frame).
+
+## As built: moving dependents' pins (#282, 2026-12-18)
+
+When a change set gives an item a new version, items that pin an older version of it keep that
+pin: on 18 Dec RG's extract step still ran the extraction skill's old version after the skill
+changed. The review now lists them under "What depends on it", by name, for every open change
+set, and whoever may edit the change set moves them with one click ("Move them to the new
+versions"). Each gets its next version in the same change set, and each Workflow that runs one
+of them moves with it, until nothing changes.
+
+- **One owner for pin moves.** `content/project/pin_moves.py` holds the cascade
+  (`repin_to_fixpoint`); the DMW process ontology's upgrade preflight uses it too, and its own
+  copy went. What moves is what a run executes (`ReferencePurpose.RUN`) and a bindings
+  artifact's library versions; lineage (`derived_from`, `kind_of`) stays.
+- **Every older pin moves**, two versions behind as one behind. A skill's exact pin of its
+  reference file is a run pin, so a new reference version moves the skill, its steps and their
+  Workflows.
+- **Routes.** `GET /api/content/change-sets/{id}/dependents` lists the moves on the head the
+  change set shows, with the edits that make them (`read_project`); the web app commits those
+  edits through the change set's ordinary `POST …/commits` with `expected_head`, refused with
+  `content_version_conflict` if the head moved.
+- **Built provisionally, awaiting acceptance** (#282's open questions): the move is offered,
+  never applied by default, and no pin can be marked to keep.
+
+## As built: taking over new versions from an item's page (2026-12-19)
+
+Johannes, 19 Dec 12:20: "yes we need to be able to have runs also started on the items we want
+to take over". An item's page offers "Take over new versions" wherever the planner finds pins to
+move at the newest model version: the item's own pins to older versions of items the project
+holds, or another item's pin to an older version of it. It prepares a Run of the project's
+take-over process schema with the item filled in; nothing changes until the Run's review step
+merges.
+
+- **One planner.** `pin_moves.taken_over` plans it with the same cascade as moving dependents.
+  The item's own pins move in that item only: another item that pins the same older version
+  keeps it. The page reads `GET /api/projects/{p}/content/items/by-id/{item}/take-over`
+  (`read_project`); a Run reads the same plan through `ItemUsageService.take_over`.
+- **A Run, as making an item is** (F37). The library Workflow "Take over new versions"
+  (purpose `take_over_versions`, class `dmwp:TakeOverVersionsWorkflow`) runs the built-in tool
+  `take_over_versions@1`, then the review and merge steps "Edit an item" runs. The tool stages
+  the moves as a new change set, which `ToolProposals.revise` opens under the Run's key, so a run
+  after a stop finds the same change set.
+- **Offered only where it applies.** With nothing to move, or in a project whose library predates
+  the Workflow, the page shows nothing. Starting the Run follows the tab's decision on starting
+  one (`propose_change`). The read is kept per model version and item, so a page visited again
+  reads nothing.
+- **The import, where the upstream pins follow the item's file.** The same read names that
+  repository, and the page offers "Check for a new version": the project's import Run, as the
+  Data model page starts it. The Run imports every file the pins follow from that repository.
+- **Not offered: items held only in a pinned library.** The planner counts the project's own
+  items as current, so a project item's pin to an older library version stays; a library's
+  new versions come in through the library update.
+- **A pin cycle is refused.** Where items pin each other's versions in a cycle, the cascade
+  cannot settle; the read refuses with that reason, and the page shows it.
+- **Built provisionally, awaiting acceptance.**

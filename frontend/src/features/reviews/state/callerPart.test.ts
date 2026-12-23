@@ -6,7 +6,11 @@ import { fictionalReview } from "./reviewFixtures";
 const tool: ItemLocation = { kind: "tool", itemId: "tool-1" };
 const model: ItemLocation = { kind: "ontology_module", itemId: "core" };
 const summary = (part: { callerCurates?: ItemLocation[]; callerOwnWork?: ItemLocation[] }) => ({
-  coverage: [], uncovered: [], callerCovered: [], callerCurates: part.callerCurates ?? [], callerOwnWork: part.callerOwnWork ?? [],
+  coverage: [],
+  uncovered: [],
+  callerCovered: [],
+  callerCurates: part.callerCurates ?? [],
+  callerOwnWork: part.callerOwnWork ?? [],
 });
 
 // Spec: the follow-up of 14 Dec to the owner's decision ("we do not want the extra approve step"): who decides an item

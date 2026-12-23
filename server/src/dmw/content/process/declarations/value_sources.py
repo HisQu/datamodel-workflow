@@ -97,7 +97,7 @@ def handed_on(
     reviewed: Mapping[str, Wire], passed_over: Collection[str], produced: Collection[Wire]
 ) -> Mapping[Wire, Wire]:
     """What a review passed over delivers (ADR-0047 D3; #100 cut 1b, the orchestrator's
-    decision of 19 Nov 18:19; built provisionally, awaiting acceptance): a review step in
+    decision of 19 Nov 18:19): a review step in
     `passed_over` with no result of its own hands on, as its `result`, the part it reviewed;
     along a chain of such reviews, the first part not handed on. Each passed-over review's
     result wire → that part's wire. `reviewed`: each review step's reviewed wire, by key.

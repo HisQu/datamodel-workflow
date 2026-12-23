@@ -64,25 +64,35 @@ export default function LoginForm() {
     // The first sign-in opens the connector setup guide once (OB-5); a failed read never holds the sign-in up.
     const controller = new AbortController();
     loadConnectorSetup(isAdministrator, controller.signal).then(
-      (setup) => { if (!controller.signal.aborted) void navigate(signInDestination(returnPath, setup), { replace: true }); },
-      () => { if (!controller.signal.aborted) void navigate(returnPath, { replace: true }); },
+      (setup) => {
+        if (!controller.signal.aborted) void navigate(signInDestination(returnPath, setup), { replace: true });
+      },
+      () => {
+        if (!controller.signal.aborted) void navigate(returnPath, { replace: true });
+      },
     );
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [continuation, isAdministrator, navigate, returnPath, session, signedInHere]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     submit(async () => {
       setSignedInHere(true);
-      try { await signIn({ email, password }); }
-      catch (caught) {
+      try {
+        await signIn({ email, password });
+      } catch (caught) {
         setSignedInHere(false);
         const error = toUiError(caught);
         if (error.kind === "problem" && isProblemWithCode(error, "account_pending")) {
           setPassword("");
-          // The page says what the account waits for, as the server said (F133); its way back to
-          // sign-in keeps where sign-in returns to (a join link's).
-          await navigate(appPaths.waitingApproval(), { state: carryingReturnAfterSignIn({ waitsFor: error.problem.details["waits_for"] }, location.state) });
+          // The page says what the account waits for, as the server said (F133), and sends a new
+          // link to the address typed here (#335); its way back to sign-in keeps where sign-in
+          // returns to (a join link's).
+          await navigate(appPaths.waitingApproval(), {
+            state: carryingReturnAfterSignIn({ waitsFor: error.problem.details["waits_for"], email }, location.state),
+          });
           return;
         }
         throw caught;
@@ -96,13 +106,29 @@ export default function LoginForm() {
       <div className="app-surface-muted app-auth-shell">
         <div className="app-auth-panel-wrap app-auth-panel-width">
           <div className="app-card w-full p-6 shadow-sm">
-            <h1 className="app-title mb-2 text-xl font-semibold">{t("login.continueAs", { name: account.displayName })}</h1>
+            <h1 className="app-title mb-2 text-xl font-semibold">
+              {t("login.continueAs", { name: account.displayName })}
+            </h1>
             <p className="mb-4 text-sm">{t("login.continueAsAccount", { email: account.email })}</p>
             {submission.status === "failed" ? <ErrorNotice error={submission.error} className="mb-3" /> : null}
-            <AppButton className="w-full" variant="primary" disabled={submitting} onClick={() => { window.location.assign(continuation); }}>
+            <AppButton
+              className="w-full"
+              variant="primary"
+              disabled={submitting}
+              onClick={() => {
+                window.location.assign(continuation);
+              }}
+            >
               {t("login.continue")}
             </AppButton>
-            <AppButton className="mt-2 w-full" variant="secondary" disabled={submitting} onClick={() => { submit(signOut); }}>
+            <AppButton
+              className="mt-2 w-full"
+              variant="secondary"
+              disabled={submitting}
+              onClick={() => {
+                submit(signOut);
+              }}
+            >
               {t("login.otherAccount")}
             </AppButton>
           </div>
@@ -115,14 +141,23 @@ export default function LoginForm() {
     <div className="app-surface-muted app-auth-shell">
       <div className="app-auth-toolbar app-auth-panel-width">
         <AuthPageSwitcher to="/" direction="left" label={t("app.toLanding")} className="shrink-0" compact={true} />
-        <LanguageThemeControls compact={true} showLabels={false} showSymbols={true} slim={true} subtle={true} layout="inline" />
+        <LanguageThemeControls
+          compact={true}
+          showLabels={false}
+          showSymbols={true}
+          slim={true}
+          subtle={true}
+          layout="inline"
+        />
       </div>
       <div className="app-auth-panel-wrap app-auth-panel-width">
         <form onSubmit={handleSubmit} className="app-card w-full p-6 shadow-sm">
           <h1 className="app-title mb-4 text-xl font-semibold">{t("login.title")}</h1>
 
           {session.status === "expired" ? (
-            <StatusMessage tone="info" className="mb-4">{t("login.sessionEnded")}</StatusMessage>
+            <StatusMessage tone="info" className="mb-4">
+              {t("login.sessionEnded")}
+            </StatusMessage>
           ) : null}
           {setupOpen.status === "loaded" && setupOpen.value ? (
             <StatusMessage tone="info" title={t("login.setupOpenTitle")} className="mb-4">
@@ -177,11 +212,17 @@ export default function LoginForm() {
               {submitting ? t("login.pleaseWait") : t("login.submit")}
             </AppButton>
 
-            {registration.status === "loaded" ? <RegistrationClosedNote status={registration.value} className="mt-4 text-sm app-text-muted" /> : null}
+            {registration.status === "loaded" ? (
+              <RegistrationClosedNote status={registration.value} className="mt-4 text-sm app-text-muted" />
+            ) : null}
             {registration.status === "loaded" && registrationOpen(registration.value) ? (
               <div className="mt-4 text-sm">
                 {t("login.noAccount")}{" "}
-                <Link to={appPaths.register()} state={returnAfterSignInOf(location.state)} className="app-link underline">
+                <Link
+                  to={appPaths.register()}
+                  state={returnAfterSignInOf(location.state)}
+                  className="app-link underline"
+                >
                   {t("login.register")}
                 </Link>
               </div>

@@ -3,7 +3,10 @@ import { readObject, readOneOf, readString, readStringRecord, type JsonObject } 
 
 /** ADR-0032 D8: keep unedited members, including explicit nulls, after checking their shape. */
 // Infer the kept members from their readers, rather than the enclosing content's return type.
-export function keptMembers<T>(content: JsonObject, readers: { [K in keyof T]: (value: unknown) => T[K] }): NoInfer<{ [K in keyof T]?: T[K] | null }> {
+export function keptMembers<T>(
+  content: JsonObject,
+  readers: { [K in keyof T]: (value: unknown) => T[K] },
+): NoInfer<{ [K in keyof T]?: T[K] | null }> {
   const kept: { [K in keyof T]?: T[K] | null } = {};
   for (const member in readers) {
     const value = content[member];
@@ -25,21 +28,41 @@ const TRANSLATION_KEPT_READERS = {
   choice_labels: (choice_labels: unknown) => readStringRecord({ choice_labels }, "choice_labels"),
   input_labels: (input_labels: unknown) => readStringRecord({ input_labels }, "input_labels"),
   // A Workflow's abstract steps' label and description (ADR-0043 D1).
-  abstract_steps: (steps: unknown) => Object.fromEntries(Object.entries(readObject(steps, "abstract steps")).map(([key, text]) => {
-    const words = readObject(text, "abstract step text");
-    return [key, { label: readString(words, "label"), description: readString(words, "description") }];
-  })),
-} satisfies { readonly [K in Exclude<keyof Translation, "name" | "description">]-?: (value: unknown) => NonNullable<Translation[K]> };
+  abstract_steps: (steps: unknown) =>
+    Object.fromEntries(
+      Object.entries(readObject(steps, "abstract steps")).map(([key, text]) => {
+        const words = readObject(text, "abstract step text");
+        return [key, { label: readString(words, "label"), description: readString(words, "description") }];
+      }),
+    ),
+} satisfies {
+  readonly [K in Exclude<keyof Translation, "name" | "description">]-?: (value: unknown) => NonNullable<Translation[K]>;
+};
 
 /** P-21: the same optional, lossless translation shape on Workflows and steps. */
 export function decodeTranslations(value: unknown): Record<string, Translation> {
-  return Object.fromEntries(Object.entries(readObject(value, "translations")).map(([language, translated]) => {
-    const translation = readObject(translated, "translation");
-    return [language, { name: readString(translation, "name"), description: readString(translation, "description"), ...keptMembers(translation, TRANSLATION_KEPT_READERS) }];
-  }));
+  return Object.fromEntries(
+    Object.entries(readObject(value, "translations")).map(([language, translated]) => {
+      const translation = readObject(translated, "translation");
+      return [
+        language,
+        {
+          name: readString(translation, "name"),
+          description: readString(translation, "description"),
+          ...keptMembers(translation, TRANSLATION_KEPT_READERS),
+        },
+      ];
+    }),
+  );
 }
 
-const LIFECYCLE_STATES = enumMembers<ApiSchema<"LifecycleState">>({ draft: true, active: true, deprecated: true, retired: true, withdrawn: true });
+const LIFECYCLE_STATES = enumMembers<ApiSchema<"LifecycleState">>({
+  draft: true,
+  active: true,
+  deprecated: true,
+  retired: true,
+  withdrawn: true,
+});
 
 function decodeLifecycle(value: unknown): ApiSchema<"ItemLifecycle"> {
   const lifecycle = readObject(value, "lifecycle");
@@ -52,3 +75,29 @@ function decodeLifecycle(value: unknown): ApiSchema<"ItemLifecycle"> {
   };
 }
 
+type LabelListTranslation = ApiSchema<"LabelListTranslation">;
+
+/** P-21 on a label list: its name and description and its labels' texts by key, read whole so that saving keeps them (ADR-0032 D8). */
+export function decodeLabelListTranslations(value: unknown): Record<string, LabelListTranslation> {
+  return Object.fromEntries(
+    Object.entries(readObject(value, "translations")).map(([language, translated]) => {
+      const translation = readObject(translated, "translation");
+      return [
+        language,
+        {
+          name: readString(translation, "name"),
+          description: readString(translation, "description"),
+          ...keptMembers(translation, {
+            label_names: (names: unknown) => readStringRecord({ names }, "names"),
+            label_descriptions: (descriptions: unknown) => readStringRecord({ descriptions }, "descriptions"),
+            label_guidelines: (guidelines: unknown) => readStringRecord({ guidelines }, "guidelines"),
+          } satisfies {
+            readonly [K in Exclude<keyof LabelListTranslation, "name" | "description">]-?: (
+              value: unknown,
+            ) => NonNullable<LabelListTranslation[K]>;
+          }),
+        },
+      ];
+    }),
+  );
+}

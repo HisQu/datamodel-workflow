@@ -1,0 +1,140 @@
+{
+  "seed": "staged:tests.e2e.reading_round_leads_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@documents",
+          "shot": "en-01-holder-list",
+          "wait": 6000
+        },
+        {"click": "1 closed round", "exact": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "en-02-holder-list-closed-open", "wait": 400},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring",
+          "shot": "en-03-holder-not-lead-round",
+          "wait": 6000
+        }
+      ],
+      "as": "konrad",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@documents",
+          "shot": "de-01-holder-list",
+          "wait": 6000
+        },
+        {"click": "1 abgeschlossene Runde", "exact": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "de-02-holder-list-closed-open", "wait": 400},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring",
+          "shot": "de-03-holder-not-lead-round",
+          "wait": 6000
+        }
+      ],
+      "as": "konrad",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@documents",
+          "shot": "en-04-holder-list-360",
+          "wait": 6000
+        },
+        {"click": "1 closed round", "exact": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "en-05-holder-list-closed-open-360", "wait": 400},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring",
+          "shot": "en-06-holder-not-lead-round-360",
+          "wait": 6000
+        }
+      ],
+      "as": "konrad",
+      "height": 900,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@documents",
+          "shot": "de-04-reader-list-360",
+          "wait": 6000
+        },
+        {"click": "1 abgeschlossene Runde", "exact": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "de-05-reader-list-closed-open-360", "wait": 400}
+      ],
+      "as": "clara",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring",
+          "shot": "en-07-named-lead-round",
+          "wait": 6000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring-1",
+          "shot": "en-08-named-lead-document",
+          "wait": 6000
+        }
+      ],
+      "as": "rita",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@spring", "shot": "en-09-reader-round", "wait": 6000},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring-1",
+          "shot": "en-10-reader-document",
+          "wait": 6000
+        }
+      ],
+      "as": "clara",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@spring", "wait": 6000},
+        {"click": "Lead it yourself", "exact": true, "role": "button", "wait": 2500},
+        {"full": true, "shot": "en-11-holder-now-leads", "wait": 400},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@spring-1",
+          "shot": "en-12-holder-now-leads-document",
+          "wait": 6000
+        }
+      ],
+      "as": "konrad",
+      "locale": "en-GB"
+    }
+  ]
+}

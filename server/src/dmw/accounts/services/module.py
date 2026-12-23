@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
 from dmw.accounts.adapters.hydra_engine import HydraEngine
-from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
@@ -21,17 +20,19 @@ from dmw.accounts.services.access_requests.remedies import AccessRemedies
 from dmw.accounts.services.access_requests.requests import AccessRequestService
 from dmw.accounts.services.account_capacity import AccountCapacity
 from dmw.accounts.services.avatars import AvatarService
-from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
+from dmw.accounts.services.companion_identity import CompanionIdentityService, companion_apps
 from dmw.accounts.services.companion_login import CompanionLoginService
 from dmw.accounts.services.configured import (
     configured_connector_policy,
     configured_sender,
     login_throttle,
+    request_throttle,
     suggestion_throttle,
 )
 from dmw.accounts.services.connector_authentication import ConnectorAuthenticationService
 from dmw.accounts.services.connector_pairing import ConnectorPairingService
 from dmw.accounts.services.connector_setup_guide import ConnectorSetupGuideService
+from dmw.accounts.services.credential_ends import CredentialEnds
 from dmw.accounts.services.curators import CuratorService
 from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.services.first_administrator import FirstAdministratorService
@@ -43,6 +44,7 @@ from dmw.accounts.services.installation_settings import (
 from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.join_links import JoinLinkService
 from dmw.accounts.services.onboarding import AccountOnboarding
+from dmw.accounts.services.own_account import OwnAccountService
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_defaults_update import PermissionDefaultsUpdate
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
@@ -58,7 +60,6 @@ from dmw.accounts.services.project_lifecycle import ProjectLifecycle
 from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
 from dmw.accounts.services.registration import RegistrationService
-from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.accounts.services.rules_in_force import RulesInForce
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
 from dmw.accounts.services.seed_accounts import SeedAccountService
@@ -105,6 +106,8 @@ class AccountsModule:
     join_links: JoinLinkService
     """Shareable links into a project's group, which a signed-in account joins (#192.2)."""
     users: UserAdministrationService
+    own_account: OwnAccountService
+    """What a signed-in person changes in their own account: name and password (F82)."""
     seed_accounts: SeedAccountService
     v1_accounts: V1AccountsImport
     """Brings DMW v1's user accounts in, once (dmw.import_v1_accounts)."""
@@ -116,7 +119,7 @@ class AccountsModule:
     """People's pictures (F14)."""
     projects: ProjectService
     project_lifecycle: ProjectLifecycle
-    """Deleting, restoring and purging projects (F121, built provisionally)."""
+    """Deleting, restoring and purging projects (F121)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     curators: CuratorService
@@ -135,7 +138,7 @@ class AccountsModule:
     installation_settings: InstallationSettingsService
     """The installation's settings, with history and a reason per change (ST-1)."""
     server_key_users: ServerKeyUsers
-    """Who may run agent turns on the server's paid API keys (MA-C4, built provisionally)."""
+    """Who may run agent turns on the server's paid API keys (MA-C4)."""
     registration: RegistrationService
     onboarding: AccountOnboarding
     """A new account's way to `active`: what it waits for, and its groups once there (F133)."""
@@ -155,7 +158,7 @@ class AccountsModule:
     companion_login: CompanionLoginService | None
     """The sign-in bridge's login and consent; None while no engine is configured."""
     external_connections: ExternalConnections
-    """People's connections to outside services such as GitHub (ADR-0035, provisional)."""
+    """People's connections to outside services such as GitHub (ADR-0035)."""
 
 
 def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
@@ -230,13 +233,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         lifetime=timedelta(minutes=settings.email_token_lifetime_minutes),
         links=links,
     )
-    throttling = settings.request_throttling
-    throttle = RequestThrottle(
-        clock=clock,
-        window=timedelta(minutes=throttling.window_minutes),
-        per_subject=throttling.requests_per_email,
-        per_address=throttling.requests_per_client_address,
-    )
+    throttle = request_throttle(settings.request_throttling, clock)
     onboarding = AccountOnboarding(
         storage=storage,
         installed=installed,
@@ -273,16 +270,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         access=access,
         clock=clock,
         issuer=settings.companion_identity.issuer,
-        apps=tuple(
-            CompanionApp(
-                app_id=CompanionAppId(app.app_id),
-                client_id=app.client_id,
-                scopes=app.scopes,
-                roles=app.roles,
-                service_token_sha256=app.service_token_sha256,
-            )
-            for app in settings.companion_identity.apps
-        ),
+        apps=companion_apps(settings.companion_identity),
     )
     engine = oidc_engine or (
         HydraEngine(settings.companion_identity.engine_admin_url)
@@ -336,6 +324,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         policy=connector_policy,
         events=events,
     )
+    scoped_tokens = ScopedTokenService(storage=storage, clock=clock)
+    ends = CredentialEnds(
+        sessions=sessions,
+        tokens=scoped_tokens,
+        connectors=connector_pairing,
+        companion=companion_login,
+    )
     group_members = GroupMemberService(
         storage=storage,
         reader=reader,
@@ -386,10 +381,18 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             starter=starter,
             capacity=capacity,
         ),
+        own_account=OwnAccountService(
+            users=storage.users,
+            own_accounts=storage.own_accounts,
+            sessions=sessions,
+            hasher=hasher,
+            policy=policy,
+            ends=ends,
+        ),
         users=UserAdministrationService(
             onboarding=onboarding,
             users=storage.users,
-            sessions=sessions,
+            ends=ends,
             access=access,
             outbox=outbox,
             links=links,
@@ -405,7 +408,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
                 events=events,
                 history=history,
             ),
-            companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         preferences=UserPreferencesService(users=storage.users, installed=installed),
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
@@ -469,9 +471,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             policy=policy,
             issuer=issuer,
             throttle=throttle,
-            sessions=sessions,
             registration=registration,
-            connectors=connector_pairing,
+            ends=ends,
         ),
         email_sender=sender,
         email_outbox=outbox,
@@ -480,7 +481,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         connector_authentication=ConnectorAuthenticationService(
             storage=storage, signatures=signatures, clock=clock, policy=connector_policy
         ),
-        scoped_tokens=ScopedTokenService(storage=storage, clock=clock),
+        scoped_tokens=scoped_tokens,
         connector_policy=connector_policy,
         companion_identity=companion_identity,
         companion_login=companion_login,

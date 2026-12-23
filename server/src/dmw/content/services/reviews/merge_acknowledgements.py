@@ -5,19 +5,27 @@ merges: an inconsistent model, and shapes violations the change introduces.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.conflicts.item_usage import stating_items
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import NO_MERGE_BLOCKS, MergeAcknowledgement
-from dmw.content.reviews.rules import merge_blocks, open_findings
+from dmw.content.reviews.rules import (
+    contradicted_nodes,
+    contradicting_items,
+    merge_blocks,
+    open_findings,
+)
 from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import compared_base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.services.project.term_alignments import pin_brought_terms
+from dmw.content.services.project.upstream_pins import bound_upstream_modules
 from dmw.content.versioning.branch_operations import find_completed_merge
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -26,16 +34,21 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from pydantic import JsonValue
+
+    from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRun
     from dmw.content.reviews.model import (
         AcknowledgementRequest,
+        ContradictingItem,
         MergeBlocks,
         OpenFindings,
         ReviewDecision,
     )
     from dmw.content.services.change_sets.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.head_checks import HeadCheckFailure
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.refs import GitObjectId
@@ -73,7 +86,34 @@ async def head_findings(
     )
     if not with_merge_blocks:
         return findings, None
-    return findings, await merge_blocks_at(context, view.record, view.check_run)
+    blocks = await merge_blocks_at(context, view.record, view.check_run)
+    if not blocks.inconsistency_check_ids or view.check_run is None:
+        return findings, blocks
+    return findings, replace(
+        blocks, contradicting_items=await _contradicting_items(context, view, view.check_run)
+    )
+
+
+async def _contradicting_items(
+    context: ContentContext, view: ChangeSetView, check_run: CheckRun
+) -> tuple[ContradictingItem, ...]:
+    """The items the change set leaves as they are that state what the head's failing
+    consistency checks are about (R-3): what the review names as the block's cause."""
+    nodes = contradicted_nodes(check_run)
+    if not nodes:
+        return ()
+    store = context.open_store(view.record.collection_id)
+
+    def read() -> tuple[list[ItemUsage], frozenset[str]]:
+        bound = bound_upstream_modules(context, check_run.version)
+        pins = frozenset() if bound is None else frozenset(pin.module for pin in bound[2].modules)
+        subjects = frozenset(nodes)
+        commit = check_run.version.commit
+        return stating_items(store, commit, codec=context.item_files, subjects=subjects), pins
+
+    stating, pinned = await in_worker_thread(read)
+    touched = {item.item_id for item in view.diff.items}
+    return contradicting_items(stating, nodes, touched=touched, pinned=pinned)
 
 
 async def merge_blocks_at(
@@ -119,7 +159,8 @@ async def require_mergeable(
 ) -> None:
     """Refuse what blocks the merge. A replay of a recorded merge is held to the
     inconsistency rule only (`AcknowledgementRequest.replays_recorded_history`), so its base
-    is never checked; a head no check run covers is refused for it too."""
+    is never checked; a head no check run covers is refused for it too. Such a head's check
+    starts with the refusal, so the person is told it runs and merges once it ended (R-3)."""
     check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
     replay = acknowledgement is not None and acknowledgement.replays_recorded_history
     blocks = (
@@ -128,12 +169,8 @@ async def require_mergeable(
         else await merge_blocks_at(context, record, check_run)
     )
     if blocks.unchecked:
-        raise DmwError(
-            ErrorCode.MERGE_BLOCKED_UNCHECKED,
-            "No check run covers this head, so it cannot show it is consistent; an "
-            "acknowledgement cannot merge it. Run its checks, then decide on what they find.",
-            details={"change_set_id": str(record.change_set_id)},
-        )
+        failure = context.head_checks.start_unawaited(record.change_set_id, head)
+        raise _unchecked(record, failure)
     if blocks.inconsistency_check_ids:
         raise DmwError(
             ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
@@ -164,6 +201,28 @@ async def require_mergeable(
         )
 
 
+def _unchecked(record: ChangeSetRecord, failure: HeadCheckFailure | None) -> DmwError:
+    """The refusal of a merge of a head no check ran on, whose check has just started:
+    `checks_running`, or `checks_failed` with why the last one could not run."""
+    details: dict[str, JsonValue] = {"change_set_id": str(record.change_set_id)}
+    if failure is None:
+        return DmwError(
+            ErrorCode.MERGE_BLOCKED_UNCHECKED,
+            "No check had run on this head, so it cannot show it is consistent. Its checks are "
+            "running now; merge again once they finish.",
+            details={**details, "reason": "checks_running"},
+        )
+    reason = failure.message.rstrip()
+    reason += "" if reason.endswith((".", "!", "?")) else "."
+    return DmwError(
+        ErrorCode.MERGE_BLOCKED_UNCHECKED,
+        f"The last check of this head could not run: {reason} It is running again now; merge "
+        "again once it finishes. If it keeps failing, the check service may be down: tell your "
+        "installation's administrator.",
+        details={**details, "reason": "checks_failed", "check_failure": failure.code},
+    )
+
+
 async def checked_merge_intent(
     context: ContentContext,
     change_sets: ChangeSetService,
@@ -178,16 +237,21 @@ async def checked_merge_intent(
     intent = await change_sets.merge_intent(record, head)
     if intent is None:
         return None
-    completed = await in_worker_thread(
-        lambda: find_completed_merge(
-            context.open_store(record.collection_id),
-            change_set_id=record.change_set_id,
-            target_branch=branch_reference(record.target_branch_name),
-        )
-    )
-    if completed is None:
+    if not await merged_in_git(context, record):
         await require_mergeable(context, record, head, acknowledgement)
     return intent
+
+
+async def merged_in_git(context: ContentContext, record: ChangeSetRecord) -> bool:
+    """Whether Git holds the change set's merge, though its record may not say so yet."""
+    store = context.open_store(record.collection_id)
+    target = branch_reference(record.target_branch_name)
+    return await in_worker_thread(
+        lambda: (
+            find_completed_merge(store, change_set_id=record.change_set_id, target_branch=target)
+            is not None
+        )
+    )
 
 
 async def checked_acknowledgement(

@@ -1,5 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, RUNS_ORDERS, SETTLE_WAITING_CHOICES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
+import {
+  AUTO_SETTLE_CHOICES,
+  PERSONAL_MEMORY_POLICIES,
+  READING_WIDTHS,
+  RUNS_ORDERS,
+  SETTLE_WAITING_CHOICES,
+  WORKFLOW_GRAPH_DENSITIES,
+  WORKFLOW_GRAPH_LAYOUTS,
+} from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useIsAdministrator } from "../../../session/useIsAdministrator";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
@@ -37,15 +45,32 @@ export default function PersonalPreferences() {
         <OptionCard
           label={t("profile.threadView.autoSettle")}
           value={preferences.autoSettleAfter}
-          options={AUTO_SETTLE_CHOICES.map((choice) => ({ value: choice, label: t(`profile.threadView.autoSettleChoices.${choice}`) }))}
+          options={AUTO_SETTLE_CHOICES.map((choice) => ({
+            value: choice,
+            label: t(`profile.threadView.autoSettleChoices.${choice}`),
+          }))}
           onChange={(choice) => void changePreferences({ autoSettleAfter: choice })}
           disabled={busy}
         />
         <OptionCard
           label={t("profile.threadView.settleWaiting")}
           value={preferences.settleWaiting}
-          options={SETTLE_WAITING_CHOICES.map((choice) => ({ value: choice, label: t(`profile.threadView.settleWaitingChoices.${choice}`) }))}
+          options={SETTLE_WAITING_CHOICES.map((choice) => ({
+            value: choice,
+            label: t(`profile.threadView.settleWaitingChoices.${choice}`),
+          }))}
           onChange={(choice) => void changePreferences({ settleWaiting: choice })}
+          disabled={busy}
+        />
+        <OptionCard
+          label={t("profile.threadView.readingWidth")}
+          title={t("profile.threadView.readingWidthHint")}
+          value={preferences.readingWidth}
+          options={READING_WIDTHS.map((width) => ({
+            value: width,
+            label: t(`profile.threadView.readingWidthChoices.${width}`),
+          }))}
+          onChange={(width) => void changePreferences({ readingWidth: width })}
           disabled={busy}
         />
         <OptionCard
@@ -59,21 +84,30 @@ export default function PersonalPreferences() {
           label={t("profile.workflowView.density")}
           title={t("profile.workflowView.densityHint")}
           value={preferences.workflowGraphDensity}
-          options={WORKFLOW_GRAPH_DENSITIES.map((density) => ({ value: density, label: t(`workflows.density.options.${density}`) }))}
+          options={WORKFLOW_GRAPH_DENSITIES.map((density) => ({
+            value: density,
+            label: t(`workflows.density.options.${density}`),
+          }))}
           onChange={(density) => void changePreferences({ workflowGraphDensity: density })}
           disabled={busy}
         />
         <OptionCard
           label={t("profile.workflowView.layout")}
           value={preferences.workflowGraphLayout}
-          options={WORKFLOW_GRAPH_LAYOUTS.map((layout) => ({ value: layout, label: t(`workflows.layout.options.${layout}`) }))}
+          options={WORKFLOW_GRAPH_LAYOUTS.map((layout) => ({
+            value: layout,
+            label: t(`workflows.layout.options.${layout}`),
+          }))}
           onChange={(layout) => void changePreferences({ workflowGraphLayout: layout })}
           disabled={busy}
         />
         <OptionCard
           label={t("profile.memories.personalPolicy")}
           value={preferences.personalMemoryPolicy}
-          options={PERSONAL_MEMORY_POLICIES.map((policy) => ({ value: policy, label: t(`profile.memories.policies.${policy}`) }))}
+          options={PERSONAL_MEMORY_POLICIES.map((policy) => ({
+            value: policy,
+            label: t(`profile.memories.policies.${policy}`),
+          }))}
           onChange={(policy) => void changePreferences({ personalMemoryPolicy: policy })}
           disabled={busy}
         />

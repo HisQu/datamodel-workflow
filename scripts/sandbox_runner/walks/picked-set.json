@@ -1,0 +1,179 @@
+{
+  "seed": "staged:tests.e2e.picked_set_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"full": true, "shot": "hits-en", "wait": 300},
+        {"click": true, "nth": 0, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 1, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 2, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"dump": true, "full": true, "shot": "ticked-en", "wait": 300},
+        {"click": "Start one Run for each (batch)", "wait": 2000},
+        {"full": true, "shot": "batch-notice-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"full": true, "shot": "hits-en-360", "wait": 300},
+        {"click": true, "nth": 0, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 1, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 2, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"dump": true, "full": true, "shot": "ticked-en-360", "wait": 300},
+        {"click": "Start one Run for each (batch)", "wait": 2000},
+        {"full": true, "shot": "batch-notice-en-360", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"full": true, "shot": "hits-de", "wait": 300},
+        {"click": true, "nth": 0, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 1, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 2, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"dump": true, "full": true, "shot": "ticked-de", "wait": 300},
+        {"click": "Für jedes einen eigenen Durchlauf starten (Stapel)", "wait": 2000},
+        {"full": true, "shot": "batch-notice-de", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"full": true, "shot": "hits-de-360", "wait": 300},
+        {"click": true, "nth": 0, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 1, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"click": true, "nth": 2, "selector": "li input[type=checkbox]", "wait": 2500},
+        {"dump": true, "full": true, "shot": "ticked-de-360", "wait": 300},
+        {"click": "Für jedes einen eigenen Durchlauf starten (Stapel)", "wait": 2000},
+        {"full": true, "shot": "batch-notice-de-360", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 4000},
+        {"click": "Start a Run with this document", "role": "button", "wait": 3000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "nth": 1, "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"dump": true, "full": true, "shot": "from-document-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "height": 1100,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 4000},
+        {"click": "Durchlauf mit diesem Dokument starten", "role": "button", "wait": 3000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "nth": 1, "wait": 300},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"dump": true, "full": true, "shot": "from-document-de", "wait": 300}
+      ],
+      "as": "administrator",
+      "height": 1100,
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"click": "/V12\\/0101/", "nth": 1, "role": "checkbox", "wait": 2500},
+        {"full": true, "shot": "reverse-two-parts-en", "wait": 300},
+        {"select": "Whole documents", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"dump": true, "full": true, "shot": "reverse-whole-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Text oder Schlüssel suchen", "wait": 300},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"click": "/V12\\/0101/", "nth": 1, "role": "checkbox", "wait": 2500},
+        {"full": true, "shot": "reverse-two-parts-de", "wait": 300},
+        {"select": "Ganze Dokumente", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"click": "/V12\\/0101/", "nth": 0, "role": "checkbox", "wait": 2500},
+        {"dump": true, "full": true, "shot": "reverse-whole-de", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@start", "wait": 4000},
+        {"click": "Extraction mode: extract knowledge", "wait": 2500},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 300},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 800},
+        {"select": "Petition", "selector": "select[data-filter=unit]", "wait": 3000},
+        {"exact": true, "place": "Start", "role": "button"},
+        {"click": true, "nth": 0, "selector": "li input[type=checkbox]", "wait": 300},
+        {"exact": true, "place": "Start", "role": "button"},
+        {"wait": 3000},
+        {"exact": true, "place": "Start", "role": "button", "shot": "first-tick-600-en"}
+      ],
+      "as": "administrator",
+      "height": 600,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@document", "wait": 4000},
+        {"fill": "Fabelmann", "label": "Search text or key", "wait": 3000},
+        {"full": true, "shot": "sidebar-first-query-en", "wait": 300},
+        {"fill": "Gerlach", "label": "Search text or key", "wait": 3000},
+        {"dump": true, "full": true, "shot": "sidebar-second-query-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

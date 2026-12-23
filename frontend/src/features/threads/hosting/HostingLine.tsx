@@ -40,11 +40,15 @@ export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: numb
   // else may ask to host it; the host answers a request for the role even without Propose changes, which only running it
   // on a PC needs (Sol on 09cfe156d, P2 2).
   if (!viewerIsHost) {
-    return actionOffer(overview.viewer, "request_hosting") === null ? null : <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} placed={placed} />;
+    return actionOffer(overview.viewer, "request_hosting") === null ? null : (
+      <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} placed={placed} />
+    );
   }
   return (
     <>
-      {placed && allows(overview.viewer, "attach") ? <OwnHosting overview={overview} currentUserId={currentUserId} /> : null}
+      {placed && allows(overview.viewer, "attach") ? (
+        <OwnHosting overview={overview} currentUserId={currentUserId} />
+      ) : null}
       <RequestsForYourRole threadId={overview.threadId} lastEntryNumber={lastEntryNumber} />
     </>
   );
@@ -57,7 +61,10 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
   const { t } = useTranslation();
   const threadId = overview.threadId;
   // The PCs by name, and where the server would run the Thread without asking (F55, BA12-02).
-  const load = useCallback((signal: AbortSignal) => Promise.all([listConnectors(signal), readAutomaticHost(threadId, signal)]), [threadId]);
+  const load = useCallback(
+    (signal: AbortSignal) => Promise.all([listConnectors(signal), readAutomaticHost(threadId, signal)]),
+    [threadId],
+  );
   const { state: loaded, refresh } = useLoad(load);
   // Read again when the Thread goes live or saved, or its LLM changes (Sol R1 S4), so the line
   // names the PC it runs on now and offers where it would run.
@@ -75,16 +82,38 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
   const { state: running, submit } = useSubmission();
   if (loaded.status !== "loaded") return null;
   const [connectors, host] = loaded.value;
-  const pcOf = (connectorId: string | null) => connectors.find((connector) => connector.connectorId === connectorId)?.name ?? t("threads.header.yourPc");
-  const dialog = changing ? <AttachConnectorDialog onClose={() => { setChanging(false); }} /> : null;
+  const pcOf = (connectorId: string | null) =>
+    connectors.find((connector) => connector.connectorId === connectorId)?.name ?? t("threads.header.yourPc");
+  const dialog = changing ? (
+    <AttachConnectorDialog
+      onClose={() => {
+        setChanging(false);
+      }}
+    />
+  ) : null;
 
   if (overview.state === "live") {
     // Plainly when it is another PC than this browser's, as far as the person said which (TA-6).
-    const elsewhere = currentUserId !== null && overview.attachedConnector !== null && isAnotherPc(connectors, readThisPcMark(currentUserId), overview.attachedConnector);
+    const elsewhere =
+      currentUserId !== null &&
+      overview.attachedConnector !== null &&
+      isAnotherPc(connectors, readThisPcMark(currentUserId), overview.attachedConnector);
     return (
       <HostingRow>
-        <span>{t(elsewhere ? "threads.header.runsOnAnotherPc" : "threads.header.runsOn", { place: pcOf(overview.attachedConnector) })}</span>
-        <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t("threads.header.change")}</AppButton>
+        <span>
+          {t(elsewhere ? "threads.header.runsOnAnotherPc" : "threads.header.runsOn", {
+            place: pcOf(overview.attachedConnector),
+          })}
+        </span>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          onClick={() => {
+            setChanging(true);
+          }}
+        >
+          {t("threads.header.change")}
+        </AppButton>
         {dialog}
       </HostingRow>
     );
@@ -115,8 +144,18 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
           {t("threads.header.runOn", { place: pcOf(host.connectorId) })}
         </AppButton>
       )}
-      <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t(host === null ? "threads.header.chooseWhere" : "threads.header.change")}</AppButton>
-      {running.status === "failed" ? <ErrorNotice error={running.error} compact={true} className="w-full text-xs" /> : null}
+      <AppButton
+        variant="secondary"
+        size="xs"
+        onClick={() => {
+          setChanging(true);
+        }}
+      >
+        {t(host === null ? "threads.header.chooseWhere" : "threads.header.change")}
+      </AppButton>
+      {running.status === "failed" ? (
+        <ErrorNotice error={running.error} compact={true} className="w-full text-xs" />
+      ) : null}
       {dialog}
     </HostingRow>
   );
@@ -129,7 +168,9 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
 function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; lastEntryNumber: number }) {
   const { t, i18n } = useTranslation();
   const { overview } = useThreadContext();
-  const requests = openHostOffers(useHostOfferInbox()).filter((offer) => offer.threadId === threadId && offer.state === "requested");
+  const requests = openHostOffers(useHostOfferInbox()).filter(
+    (offer) => offer.threadId === threadId && offer.state === "requested",
+  );
   // Module C's decision (W-22 slice 4): the role changes hands only with no turn open, and says so.
   const approving = actionDecision(overview.viewer, "approve_hosting");
   const { state, submit } = useSubmission();
@@ -142,9 +183,12 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
     });
   };
   // Module A's admission of each person asking, served with the request (Sol on 09cfe156d, P2 3): the hand-over would refuse them.
-  const handOverRefusal = (request: (typeof requests)[number]) => approving.refusal !== null
-    ? refusalText(t, approving.refusal)
-    : request.takerRefusal === null ? undefined : personDecisionReason(t, i18n.resolvedLanguage, request.toDisplayName, request.takerRefusal);
+  const handOverRefusal = (request: (typeof requests)[number]) =>
+    approving.refusal !== null
+      ? refusalText(t, approving.refusal)
+      : request.takerRefusal === null
+        ? undefined
+        : personDecisionReason(t, i18n.resolvedLanguage, request.toDisplayName, request.takerRefusal);
   return requests.map((request) => (
     <HostingRow key={request.offerId}>
       <span className="app-text">{t(hostRoleText(overview, "requestFrom"), { name: request.toDisplayName })}</span>
@@ -153,11 +197,20 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
         size="xs"
         disabled={busy}
         unavailable={handOverRefusal(request)}
-        onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}
+        onClick={() => {
+          decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber));
+        }}
       >
         {t("threads.header.handOver")}
       </AppButton>
-      <AppButton variant="secondary" size="xs" disabled={busy} onClick={() => { decide(request.offerId, () => declineHostOffer(request.offerId)); }}>
+      <AppButton
+        variant="secondary"
+        size="xs"
+        disabled={busy}
+        onClick={() => {
+          decide(request.offerId, () => declineHostOffer(request.offerId));
+        }}
+      >
         {t("threads.header.decline")}
       </AppButton>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}

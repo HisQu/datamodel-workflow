@@ -3,7 +3,12 @@ import type { ConflictFinding, DependentFinding } from "../../../api/content/rev
 import { EX } from "../state/reviewFixtures";
 import { conflictRows, specificChangeKinds } from "./conflictRows";
 
-function uses(itemId: string, term: string, kinds: ConflictFinding["termChangeKinds"], overrides: Partial<ConflictFinding> = {}): ConflictFinding {
+function uses(
+  itemId: string,
+  term: string,
+  kinds: ConflictFinding["termChangeKinds"],
+  overrides: Partial<ConflictFinding> = {},
+): ConflictFinding {
   return {
     level: "conflict",
     kind: "term_used",
@@ -28,8 +33,15 @@ describe("conflictRows", () => {
     ]);
     expect(rows).toHaveLength(2);
     const [first, second] = rows;
-    expect(first?.kind === "item_relies_on" ? first.terms.map((term) => term.iri) : null).toEqual([`${EX}Office`, `${EX}Place`, `${EX}State`]);
-    expect(first?.kind === "item_relies_on" ? first.changeKinds : null).toEqual(["signature_changed", "hierarchy_changed"]);
+    expect(first?.kind === "item_relies_on" ? first.terms.map((term) => term.iri) : null).toEqual([
+      `${EX}Office`,
+      `${EX}Place`,
+      `${EX}State`,
+    ]);
+    expect(first?.kind === "item_relies_on" ? first.changeKinds : null).toEqual([
+      "signature_changed",
+      "hierarchy_changed",
+    ]);
     expect(second?.kind === "item_relies_on" ? second.item.itemId : null).toBe("b");
   });
 
@@ -48,17 +60,44 @@ describe("conflictRows", () => {
       uses("a", "Monk", ["renamed"], { renamedTo: `${EX}Friar`, via: "w@1" }),
       uses("a", "Abbey", ["removed"], { via: "w@1" }),
     ]);
-    expect(rows[0]?.kind === "item_relies_on" ? rows[0].terms[0] : null).toEqual({ iri: `${EX}Monk`, renamedTo: `${EX}Friar` });
+    expect(rows[0]?.kind === "item_relies_on" ? rows[0].terms[0] : null).toEqual({
+      iri: `${EX}Monk`,
+      renamedTo: `${EX}Friar`,
+    });
     expect(rows[0]?.kind === "item_relies_on" ? rows[0].via : null).toEqual(["w@1"]);
   });
 
   it("leaves findings that are not about an item using a term as they are", () => {
-    const duplicate: ConflictFinding = { ...uses("a", "Monk", []), kind: "possible_duplicate", message: "Looks like b" };
-    const unused: ConflictFinding = { ...uses("a", "Monk", ["removed"]), kind: "unused_term_changed", item: null, level: "info" };
-    const regressed: ConflictFinding = { ...uses("a", "Monk", []), kind: "check_regressed", term: null, checkId: "cq-1" };
+    const duplicate: ConflictFinding = {
+      ...uses("a", "Monk", []),
+      kind: "possible_duplicate",
+      message: "Looks like b",
+    };
+    const unused: ConflictFinding = {
+      ...uses("a", "Monk", ["removed"]),
+      kind: "unused_term_changed",
+      item: null,
+      level: "info",
+    };
+    const regressed: ConflictFinding = {
+      ...uses("a", "Monk", []),
+      kind: "check_regressed",
+      term: null,
+      checkId: "cq-1",
+    };
     // ADR-0044: an artifact nobody keeps up to date, built from what the change changes.
-    const derived: ConflictFinding = { ...uses("a", "Monk", []), kind: "derived_source_changed", term: null, level: "check" };
-    expect(conflictRows([duplicate, unused, regressed, derived]).map((row) => row.kind)).toEqual(["single", "single", "single", "single"]);
+    const derived: ConflictFinding = {
+      ...uses("a", "Monk", []),
+      kind: "derived_source_changed",
+      term: null,
+      level: "check",
+    };
+    expect(conflictRows([duplicate, unused, regressed, derived]).map((row) => row.kind)).toEqual([
+      "single",
+      "single",
+      "single",
+      "single",
+    ]);
   });
 
   it("lists an accepted result after the items, one row naming every changed term it uses (#247)", () => {
@@ -75,11 +114,11 @@ describe("conflictRows", () => {
     const rows = conflictRows([uses("a", "Monk", ["removed"])], [result("Monk"), result("livesIn")]);
     expect(rows.map((row) => row.kind)).toEqual(["item_relies_on", "dependent_relies_on"]);
     const resultRow = rows[1];
-    expect(resultRow?.kind === "dependent_relies_on" ? [resultRow.identifier, resultRow.terms.map((term) => term.iri), resultRow.changeKinds] : null).toEqual([
-      "thread#7",
-      [`${EX}Monk`, `${EX}livesIn`],
-      ["renamed"],
-    ]);
+    expect(
+      resultRow?.kind === "dependent_relies_on"
+        ? [resultRow.identifier, resultRow.terms.map((term) => term.iri), resultRow.changeKinds]
+        : null,
+    ).toEqual(["thread#7", [`${EX}Monk`, `${EX}livesIn`], ["renamed"]]);
   });
 });
 

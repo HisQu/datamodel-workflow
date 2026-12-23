@@ -47,7 +47,15 @@ interface DiscussionPanelProps {
  * Hidden, with the host's frame, from someone who can't comment while there is nothing to
  * read (P-B, W-09d); loading and errors still show.
  */
-export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged, frame = (panel) => panel, opensIssues = true }: DiscussionPanelProps) {
+export default function DiscussionPanel({
+  projectId,
+  subject,
+  changeSetId = null,
+  preloaded = null,
+  onChanged,
+  frame = (panel) => panel,
+  opensIssues = true,
+}: DiscussionPanelProps) {
   const { t } = useTranslation();
   const projects = useProjects();
   const { kind, value } = subject;
@@ -64,7 +72,13 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
   };
 
   const shown = state.status === "loaded" ? filtered(state.value, subject) : null;
-  if (shown !== null && shown.comments.length === 0 && shown.issues.length === 0 && !isAllowed(chosenProjectDecision(projects, "comment"))) return null;
+  if (
+    shown !== null &&
+    shown.comments.length === 0 &&
+    shown.issues.length === 0 &&
+    !isAllowed(chosenProjectDecision(projects, "comment"))
+  )
+    return null;
   return frame(
     <section className="space-y-2" aria-label={t("discussion.title")}>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact />
@@ -77,7 +91,13 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
           onChanged={changed}
         />
       )}
-      <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} onChanged={changed} opensIssues={opensIssues} />
+      <CommentForm
+        projectId={projectId}
+        subject={subject}
+        changeSetId={changeSetId}
+        onChanged={changed}
+        opensIssues={opensIssues}
+      />
     </section>,
   );
 }
@@ -185,9 +205,17 @@ function IssueBlock({
           <MarkdownRenderer content={comment.body} />
         </div>
       ))}
-      <ImageStrip images={issue.images.map((imageId) => ({ key: imageId, src: issueImageUrl(issue.issueId, imageId) }))} />
+      <ImageStrip
+        images={issue.images.map((imageId) => ({ key: imageId, src: issueImageUrl(issue.issueId, imageId) }))}
+      />
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
-      <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} issueId={issue.issueId} onChanged={onChanged} />
+      <CommentForm
+        projectId={projectId}
+        subject={subject}
+        changeSetId={changeSetId}
+        issueId={issue.issueId}
+        onChanged={onChanged}
+      />
     </div>
   );
 }
@@ -259,7 +287,12 @@ function CommentForm({
           </OptionLabel>
         ) : null}
         <span className="flex-1" />
-        <AppButton size="xs" variant="primary" disabled={text.trim() === "" || submission.state.status === "submitting"} onClick={send}>
+        <AppButton
+          size="xs"
+          variant="primary"
+          disabled={text.trim() === "" || submission.state.status === "submitting"}
+          onClick={send}
+        >
           {t(asIssue ? "discussion.openIssue" : "discussion.send")}
         </AppButton>
       </div>
@@ -275,6 +308,7 @@ function CommentForm({
  */
 function useDiscussionNames(projectId: string, discussion: Discussion): Pick<MemberNames, "nameOf" | "currentUserId"> {
   const people = useMemberNames(projectId);
-  const nameOf = (userId: string) => (userId === people.currentUserId ? people.nameOf(userId) : (discussion.names.get(userId) ?? people.nameOf(userId)));
+  const nameOf = (userId: string) =>
+    userId === people.currentUserId ? people.nameOf(userId) : (discussion.names.get(userId) ?? people.nameOf(userId));
   return { nameOf, currentUserId: people.currentUserId };
 }

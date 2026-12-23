@@ -8,6 +8,13 @@
     "failed": "Kopieren fehlgeschlagen",
     "label": "Referenz kopieren"
   },
+  "find": {
+    "label": "In diesem Text suchen",
+    "next": "Nächster Treffer",
+    "none": "Kein Treffer",
+    "position": "{{current}} von {{total}}",
+    "previous": "Vorheriger Treffer"
+  },
   "loading": "Wird geladen …",
   "pictures": {"name": "Bild {{number}}", "remove": "{{name}} entfernen"},
   "settings": {

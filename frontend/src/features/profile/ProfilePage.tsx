@@ -11,6 +11,8 @@ import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
+import DisplayNameEdit from "./DisplayNameEdit";
+import PasswordChange from "./PasswordChange";
 import ExternalConnections from "./connections/ExternalConnections";
 
 /** `/profile`: the account and its outside connections. Personal preferences are a profile page of their own (F79). */
@@ -61,18 +63,23 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
 
       <p className="app-text-muted mb-4 text-sm">
         {t("profile.personalPermissions")}{" "}
-        <Link to={appPaths.profileConnectors()} className="app-link underline">{t("profile.pages.connectors")}</Link>
+        <Link to={appPaths.profileConnectors()} className="app-link underline">
+          {t("profile.pages.connectors")}
+        </Link>
       </p>
       <dl className="app-divide-y">
         <DefinitionListItem term={t("profile.avatar.title")}>
           <AvatarSettings account={account} />
         </DefinitionListItem>
-        <DefinitionListItem term={t("profile.displayName")}>{account.displayName}</DefinitionListItem>
+        <DefinitionListItem term={t("profile.displayName")}>
+          <DisplayNameEdit account={account} />
+        </DefinitionListItem>
         <DefinitionListItem term={t("profile.email")}>{account.email}</DefinitionListItem>
+        <DefinitionListItem term={t("newAccount.password")}>
+          <PasswordChange />
+        </DefinitionListItem>
         <DefinitionListItem term={t("profile.accountRole")}>
-          <Chip className="font-medium">
-            {t(`profile.accountRoles.${account.accountRole}`)}
-          </Chip>
+          <Chip className="font-medium">{t(`profile.accountRoles.${account.accountRole}`)}</Chip>
         </DefinitionListItem>
       </dl>
     </>

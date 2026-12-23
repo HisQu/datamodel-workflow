@@ -20,8 +20,8 @@ interface StartPlanProps {
 }
 
 /**
- * What the start asks of the picked Workflow, as the server prepares it (ADR-0032 D7; built
- * provisionally): the values it takes, then its steps folded into one line (TR-A2-05; F99,
+ * What the start asks of the picked Workflow, as the server prepares it (ADR-0032 D7):
+ * the values it takes, then its steps folded into one line (TR-A2-05; F99,
  * F100). A Thread binding, such as the entry, is asked by its own field above; the steps'
  * prompts and wiring belong to the Thread, where each step runs. The server decides all of
  * it; this view renders it.
@@ -53,12 +53,16 @@ export default function StartPlan({ projectId, bindings, state, values, onValues
         />
       )}
       <details>
-        <summary className={`${FORM_HELP_TEXT_CLASS} cursor-pointer`}>{t("threads.plan.stepCount", { count: prepared.steps.length })}</summary>
+        <summary className={`${FORM_HELP_TEXT_CLASS} cursor-pointer`}>
+          {t("threads.plan.stepCount", { count: prepared.steps.length })}
+        </summary>
         <ol className="mt-1.5 space-y-1">
           {prepared.steps.map((plan, index) => (
             <li key={plan.stepKey} className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span>{index + 1}. {plan.name}</span>
+                <span>
+                  {index + 1}. {plan.name}
+                </span>
                 <StepKindMark kind={plan.stepKind} needsPerson={plan.needsPerson} />
               </div>
               <StartStepRoute plan={plan} />

@@ -82,7 +82,12 @@ def _model(tbox: str = TBOX) -> ModelGraph:
     return model_graph([ModuleGraph(MODULE, "Fictional terms", {}, _graph(tbox))])
 
 
-def project(text: str = ABOX, language: str = "en", notes: tuple[str, ...] = ()) -> RegestView:
+def project(
+    text: str = ABOX,
+    language: str = "en",
+    notes: tuple[str, ...] = (),
+    kinds: frozenset[str] = frozenset(),
+) -> RegestView:
     return project_regest_turtle(
         EXAMPLE,
         MODEL,
@@ -90,6 +95,7 @@ def project(text: str = ABOX, language: str = "en", notes: tuple[str, ...] = ())
         _model(),
         language,
         name_notes=notes,
+        kind_properties=kinds,
         maximum_triples=1000,
     )
 
@@ -133,6 +139,29 @@ def test_a_statement_reads_as_rows_by_individual_with_its_evidence() -> None:
     )
     assert [(m.start, m.end) for m in person.mentions] == [(8, 12)]
     assert (abbey.name, abbey.classes) == (None, (E + "Abbey",))
+
+
+def test_a_kind_stated_by_a_property_the_view_names_is_a_class_not_a_row() -> None:
+    # Spec: the view-claims-on-mentions brief (16 Dec), as Daniel's viewer names an entity's kind
+    # (`entity_kind`: its claimed kind, "entity proxy" only without one): where the data model
+    # states an entity's kind by a property, the view's `kind_properties` make the stated kind
+    # the class every class rule of the view reads, in place of its record class, and no row; its
+    # parents come with it.
+    view = project(kinds=frozenset({E + "kind"}))
+    ((statement,),) = [result.statements for result in view.results]
+    assert [(row.predicate, row.value) for row in statement.rows] == [
+        (E + "livesIn", IndividualValue(E + "abbey"))
+    ]
+    person = next(found for found in view.individuals if found.key == E + "person")
+    assert person.classes == (E + "Grant",)
+    assert E + "Grant" in {term.iri for term in view.terms}
+
+
+def test_data_that_states_no_kind_by_a_property_reads_the_same_with_the_setting() -> None:
+    # Spec: the brief (16 Dec): results of an older content version, whose entities are typed
+    # with their class, read exactly as before; the setting changes nothing for them.
+    older = "\n".join(line for line in ABOX.splitlines() if not line.startswith("e:m5 "))
+    assert project(older, kinds=frozenset({E + "kind"})) == project(older)
 
 
 def test_terms_carry_the_whole_parent_chain_of_the_data_model() -> None:

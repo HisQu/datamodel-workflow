@@ -1177,7 +1177,7 @@ export const serverToConnectorSchema: object = {
       "type": "string"
     },
     "ToolApproval": {
-      "description": "Whether a new tool or SDK version runs on this PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47; built provisionally, awaiting acceptance). The PC\nfollows the server's word: it prompts nothing itself.",
+      "description": "Whether a new tool or SDK version runs on this PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47). The PC\nfollows the server's word: it prompts nothing itself.",
       "enum": ["automatic", "ask_in_app"],
       "title": "ToolApproval",
       "type": "string"

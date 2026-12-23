@@ -1,5 +1,5 @@
 """How one Workflow is prepared for a start, or for a Thread's switch to it (ADR-0032 D4, D7;
-F28, F126; built provisionally, awaiting acceptance): what `ProcessContractService.prepare`
+F28, F126): what `ProcessContractService.prepare`
 returns for each Workflow, split out of the service.
 
 - Its exposed inputs, their values and value sources, its readiness, the reasons Run is

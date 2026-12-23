@@ -31,7 +31,13 @@ export default function QuestionFold({ item, review, onChanged }: QuestionFoldPr
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const curated = review.summary.callerCurates.some((location) => location.itemId === item.itemId);
-  if (item.kind !== "competency_question" || item.change === "removed" || waitingReviewStep(review) === null || !curated) return null;
+  if (
+    item.kind !== "competency_question" ||
+    item.change === "removed" ||
+    waitingReviewStep(review) === null ||
+    !curated
+  )
+    return null;
   if (!open) {
     return (
       <AppButton
@@ -59,16 +65,30 @@ export default function QuestionFold({ item, review, onChanged }: QuestionFoldPr
   );
 }
 
-function FoldForm({ item, review, onFolded, onCancel }: { item: ItemChange; review: Review; onFolded: () => void; onCancel: () => void }) {
+function FoldForm({
+  item,
+  review,
+  onFolded,
+  onCancel,
+}: {
+  item: ItemChange;
+  review: Review;
+  onFolded: () => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const { projectId, changeSetId } = review.changeSet;
-  const load = useCallback((signal: AbortSignal) => questionsAt(projectId, review.head, signal), [projectId, review.head]);
+  const load = useCallback(
+    (signal: AbortSignal) => questionsAt(projectId, review.head, signal),
+    [projectId, review.head],
+  );
   const questions = useLoad(load);
   const [kept, setKept] = useState(item.itemId);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [words, setWords] = useState<string | null>(null);
   const folding = useSubmission();
-  if (questions.state.status !== "loaded") return <LoadStatus state={questions.state} loadingLabel={t("common.loading")} onRetry={questions.reload} compact />;
+  if (questions.state.status !== "loaded")
+    return <LoadStatus state={questions.state} loadingLabel={t("common.loading")} onRetry={questions.reload} compact />;
   const listed = questions.state.value;
   const keptWords = listed.find((question) => question.itemId === kept)?.question ?? "";
   const shownWords = words ?? keptWords;
@@ -82,7 +102,13 @@ function FoldForm({ item, review, onFolded, onCancel }: { item: ItemChange; revi
   };
   const submit = () => {
     folding.submit(async () => {
-      await foldQuestions(changeSetId, { reviewedHead: review.head, keep: kept, fold, question: newWords === keptWords ? null : newWords, clientKey: newClientKey() });
+      await foldQuestions(changeSetId, {
+        reviewedHead: review.head,
+        keep: kept,
+        fold,
+        question: newWords === keptWords ? null : newWords,
+        clientKey: newClientKey(),
+      });
       onFolded();
     });
   };
@@ -140,7 +166,12 @@ function FoldForm({ item, review, onFolded, onCancel }: { item: ItemChange; revi
       </Field>
       {folding.state.status === "failed" ? <ErrorNotice error={folding.state.error} compact /> : null}
       <div className="flex flex-wrap gap-2">
-        <AppButton size="xs" variant="primary" disabled={fold.length === 0 || newWords === "" || folding.state.status === "submitting"} onClick={submit}>
+        <AppButton
+          size="xs"
+          variant="primary"
+          disabled={fold.length === 0 || newWords === "" || folding.state.status === "submitting"}
+          onClick={submit}
+        >
           {t("reviews.fold.submit")}
         </AppButton>
         <AppButton size="xs" onClick={onCancel}>

@@ -1,5 +1,5 @@
 """What fits: which steps and Workflows the types at hand can feed, and whether a Workflow's
-inputs have their values (ADR-0032 D3, D4, D7; built provisionally, awaiting acceptance).
+inputs have their values (ADR-0032 D3, D4, D7).
 The one place these rules are written; the process service applies them (`prepare`).
 Each step input's own source, wiring included, is `input_sources.py`'s. Pure.
 
@@ -50,7 +50,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
+    from dmw.content.process.datatypes.presentations import TypePresentation
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.declarations.model import (
         InputDeclaration,
         OutputDeclaration,
@@ -102,8 +103,9 @@ class PreparedInput:
     """The value it takes from its source; `None` from the context or when missing."""
     default: JsonValue
     """The default that applies without a run value: the Workflow's, else the step's."""
-    lineages: tuple[TypeLineage, ...] = ()
-    """Each accepted type's lineage (`input_types.lineages_of`)."""
+    presentations: tuple[TypePresentation, ...] = ()
+    """How each accepted type's value is entered, chosen and shown
+    (`input_types.presentations_of`)."""
     takes_annotation_set: bool = False
     """A picked annotation set fills it (#230, `item_references.takes_annotation_set`)."""
     binding: ThreadBinding | None = None

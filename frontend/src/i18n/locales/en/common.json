@@ -4,6 +4,13 @@
   "changes": {"added": "Added:", "changed": "Changed:", "removed": "Removed:"},
   "close": "Close",
   "copyReference": {"copied": "Copied", "failed": "Couldn't copy", "label": "Copy reference"},
+  "find": {
+    "label": "Find in this text",
+    "next": "Next match",
+    "none": "No match",
+    "position": "{{current}} of {{total}}",
+    "previous": "Previous match"
+  },
   "loading": "Loading…",
   "pictures": {"name": "Picture {{number}}", "remove": "Remove {{name}}"},
   "settings": {

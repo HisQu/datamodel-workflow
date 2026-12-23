@@ -220,6 +220,8 @@ export function host(): RegestHost {
 export const classNames = (...classes: Array<string | false | null | undefined>) => host().classNames(...classes);
 export const chipClassName = (tone?: ChipTone, size?: ChipSize) => host().chipClassName(tone, size);
 export const sentenceCase = (words: string) => host().sentenceCase(words);
+/** A kind, the class a card or chip names something by, in sentence case whatever case its label has (`KindLink`). */
+export const kindName = (iri: string, cards: TermCards | null, language: string) => sentenceCase(termName(iri, cards, language));
 export const orderedLabels = (labels: readonly TermLabel[], language: string) => host().orderedLabels(labels, language);
 export const termName = (iri: string, cards: TermCards | null, language: string) => host().termName(iri, cards, language);
 export const segmentDisplayName = (segmentPath: string) => host().segmentDisplayName(segmentPath);

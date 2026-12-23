@@ -12,8 +12,8 @@ import {
 } from "../../api/http/jsonDecoding";
 
 /**
- * Server keys, their budgets and use, and who has a "DMW server" (ADR-0023, MA-C4; built
- * provisionally, awaiting acceptance): account administrators only. A key goes in once and
+ * Server keys, their budgets and use, and who has a "DMW server" (ADR-0023, MA-C4):
+ * account administrators only. A key goes in once and
  * never comes back; only its last four characters are shown. Who may use the keys is each
  * project's rule, set in its settings. Routes: `server/src/dmw/api/routes/server_keys/__init__.py`.
  */
@@ -103,7 +103,12 @@ export function readServerKeys(signal?: AbortSignal): Promise<ServerKeysOverview
 }
 
 export function readProviderSpend(signal?: AbortSignal): Promise<ProviderSpendOverview> {
-  return requestJson({ method: "GET", path: "/server-keys/provider-spend", signal, decodeResponse: decodeProviderSpend });
+  return requestJson({
+    method: "GET",
+    path: "/server-keys/provider-spend",
+    signal,
+    decodeResponse: decodeProviderSpend,
+  });
 }
 
 export function addServerKey(key: NewServerKey): Promise<ServerKey> {
@@ -161,7 +166,9 @@ export function decodeOverview(body: unknown): ServerKeysOverview {
 export function decodeProviderSpend(body: unknown): ProviderSpendOverview {
   const overview = readObject(body, "provider spend");
   return {
-    configured: readArray(overview["configured"], "configured", (provider) => readOneOf({ provider }, "provider", SPEND_PROVIDERS)),
+    configured: readArray(overview["configured"], "configured", (provider) =>
+      readOneOf({ provider }, "provider", SPEND_PROVIDERS),
+    ),
     providers: readArray(overview["providers"], "providers", (item) => {
       const spend = readObject(item, "provider spend");
       return {

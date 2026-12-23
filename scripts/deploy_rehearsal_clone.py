@@ -4,10 +4,11 @@
 In a folder beside the job's checkout, the commit's files as a clone holds them, then README's
 commands as they are, each timed: `just configure-local docker`, `just up`, the first
 administrator with `just setup-token`'s token (what the app's setup page sends), and
-`just seed-mvp1 <email> demo --password-stdin`. Then the server's readiness, the web app's page, and
-what the seeded project holds (results/seen/). The commands get the job's own compose project,
-the rehearsal's labels and caps (COMPOSE_FILE) and a free loopback port through the environment
-alone. The stack goes on every way out (RehearsalStack.finish); no secret reaches a log.
+`just seed-example-register <email> demo --password-stdin`. Then the server's readiness, the
+web app's page, and what the seeded project holds (results/seen/). The commands get the job's
+own compose project, the rehearsal's labels and caps (COMPOSE_FILE) and a free loopback port
+through the environment alone. The stack goes on every way out (RehearsalStack.finish); no
+secret reaches a log.
 """
 
 from __future__ import annotations
@@ -24,9 +25,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import deploy_installation
-from deploy_rehearsal_stack import FLEET_JOB_LABEL, RehearsalStack, overrides, tree
+from deploy_rehearsal_stack import FLEET_JOB_LABEL, RehearsalStack, overrides
 from docker_command import run_docker
 from gate_runner.common import tool
+from gate_runner.snapshot import commit_files
 from sandbox_runner import SandboxError, accounts
 from sandbox_runner.stack import free_port, own_environment
 
@@ -35,7 +37,7 @@ if TYPE_CHECKING:
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 ADMINISTRATOR: Final = ("ada.curator@example.invalid", "Ada Curator")
-MVP1_PROJECT: Final = "demo"
+EXAMPLE_PROJECT: Final = "demo"
 # What a person finds in the seeded project, read as its administrator (README step 4's answer).
 SEEN: Final[Mapping[str, str]] = {
     "workflows": "/projects/{id}/content/workflows",
@@ -50,7 +52,7 @@ SEEN: Final[Mapping[str, str]] = {
 def try_it(commit: str, folder: Path, results: Path, summary: dict[str, object]) -> str:
     """README's Path B on `commit`'s files in `folder`; the stack gone on every way out."""
     logs = results / "logs"
-    checkout = tree(commit, folder / "dmw-v2")
+    checkout = commit_files(REPOSITORY_ROOT, commit, folder / "dmw-v2")
     stack = RehearsalStack(deploy_installation.Installation(folder / "install"), logs, (0, 0))
     port = free_port()
     project = re.sub(r"[^a-z0-9-]", "-", f"dmw-clone-{os.environ['FLEET_JOB']}".lower())
@@ -84,7 +86,7 @@ def try_it(commit: str, folder: Path, results: Path, summary: dict[str, object])
         origin = f"http://127.0.0.1:{port}"
         administrator = _first_administrator(origin, checkout, environment, seconds)
         password = f"{administrator.password}\n"
-        seed = ("seed-mvp1", administrator.email, MVP1_PROJECT, "--password-stdin")
+        seed = ("seed-example-register", administrator.email, EXAMPLE_PROJECT, "--password-stdin")
         just("seed", *seed, stdin=password)
         summary["seen"] = _seen(origin, administrator, results / "seen")
     finally:
@@ -146,9 +148,12 @@ def _seen(origin: str, administrator: accounts.Account, folder: Path) -> dict[st
     projects = accounts.api(origin, "GET", "/projects", token=token)
     folder.mkdir(parents=True)
     (folder / "projects.json").write_text(json.dumps(projects, indent=2), encoding="utf-8")  # noqa: TID251
-    ids = [project["id"] for project in _items(projects) if project.get("name") == MVP1_PROJECT]
+    ids = [project["id"] for project in _items(projects) if project.get("name") == EXAMPLE_PROJECT]
     if not ids:
-        message = f"no project {MVP1_PROJECT!r} after `just seed-mvp1`; see seen/projects.json"
+        message = (
+            f"no project {EXAMPLE_PROJECT!r} after `just seed-example-register`; "
+            "see seen/projects.json"
+        )
         raise SandboxError(message)
     counts: dict[str, object] = {}
     for name, path in SEEN.items():

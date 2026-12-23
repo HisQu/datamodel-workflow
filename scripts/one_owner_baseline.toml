@@ -155,18 +155,6 @@ reason = "compose run (check --in-container) and compose up on the deploy host's
 
 [[sites]]
 rule = "docker-labels"
-path = "scripts/demo/probe_reset.py"
-count = 2
-reason = "Demo tooling under demo.ps1's lock: a one-shot docker run labelled dmw.owner=demo by hand, and compose up of the demo's ResearchSpace. Never run by a gate."
-
-[[sites]]
-rule = "docker-labels"
-path = "scripts/demo/snapshot.py"
-count = 1
-reason = "Demo tooling under demo.ps1's lock: a one-shot docker run labelled dmw.owner=demo by hand. Never run by a gate."
-
-[[sites]]
-rule = "docker-labels"
 path = "scripts/gate_runner/containers.py"
 count = 1
 reason = "compose up of the gate's exchange stack: exchange_override puts the run's labels (GateRun.labels, the source docker_labels exports) on every service, volume and network."
@@ -288,9 +276,9 @@ reason = "POST prepare is a read-only readiness query with a structured body; it
 
 [[sites]]
 rule = "write-route"
-path = "server/src/dmw/api/routes/content/project_content/ontology.py"
+path = "server/src/dmw/api/routes/content/reviews/upstream_imports.py"
 count = 1
-reason = "POST upstream-version is a read: what a pasted repository line names. The line goes in the body because a pasted address may hold a credential, which a request line carries into access logs (Sol review, 3 Dec, P1); it writes nothing, so it has no step command. Provisional, the orchestrator to confirm."
+reason = "POST upstream-version is a read: what a pasted repository line names. The line goes in the body because a pasted address may hold a credential, which a request line carries into access logs (Sol review, 3 Dec, P1); it writes nothing, so it has no step command."
 
 [[sites]]
 rule = "write-route"
@@ -357,7 +345,7 @@ reason = "C-07/X-09: ESTIMATED_CHARACTERS_PER_TOKEN repeats threads.preparation.
 rule = "check-admission"
 path = "server/src/dmw/content/services/change_sets/check_runs.py"
 count = 1
-reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5). This reads CannotRunReason.is_transient for cache freshness, not Thread output admission; distinct job, stays."
+reason = "B's _stopped_by_engine: base_check_run refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5), and VersionChecks.may_run_again tells the Data model page a fresh run may get further (checks.md, reuse of a report). It reads CannotRunReason.is_transient for B's own check reports, not Thread output admission; distinct job, stays."
 
 # value-kind-fit (ADR-0043, its Consequences): counted at 1cedc9a3f on 3 Nov 2026. The Workflow
 # wiring's kind-overlap check this rule was written against is gone (ADR-0043 E6).
@@ -412,18 +400,6 @@ rule = "example-ranking"
 path = "server/seed/library/items/tools/vector-query.py"
 count = 1
 reason = "Today's ranker, over the pinned embedding package's CLI. The old Select similar examples pins it and keeps running unchanged beside the new roots (design §0.2), which rank with rank_examples (the orchestrator, 2 Nov). Goes when CS-10 retires the old roots."
-
-[[sites]]
-rule = "example-ranking"
-path = "server/seed/processes/upcoming/tools/embed_units.py"
-count = 3
-reason = "CO-3's local re-implementation: sentence-transformers and FAISS called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's embed_units already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3: \"The seed tools are not yet switched to it\")."
-
-[[sites]]
-rule = "example-ranking"
-path = "server/seed/processes/upcoming/tools/vector_query.py"
-count = 2
-reason = "CO-3's local re-implementation: cosine ranking with FAISS and NumPy called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's vector_query already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3)."
 
 # outward-http: only dmw.kernel.provider_http sends HTTP from the server (consolidation X-H1,
 # 2 Dec). Hydra, Resend, the graph store and the ResearchSpace ready probe moved onto it.

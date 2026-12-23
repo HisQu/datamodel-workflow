@@ -149,9 +149,9 @@ creator_curates = true
 # "only_without_other_curator", "only_when_alone" (while the project has one member) or
 # "never". Every row applies, per item by its class of change (reviews.md R-2); the editorial
 # and process rows never restrict a curator's own coverage, and the process row applies to an author's own routine work on Workflows, steps and artifacts, which their
-# merge then covers without curating unless someone else curates that item by an item-specific
-# assignment (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; built provisionally,
-# awaiting acceptance). Since 14 Dec every row a merge reads is "allowed" by default, and each
+# merge then covers without curating (F-A, 25 Nov), unless someone else curates that item by
+# an item-specific assignment.
+# Since 14 Dec every row a merge reads is "allowed" by default, and each
 # row decides an author's own work on items of its class, curator or not (ADR-0028 amendment of
 # 14 Dec; Johannes, 14 Dec 13:18: "curation is a necessary exactra setting for projects that
 # don#T trust their memebers, we don't want these blockers!"). A project that wants review sets
@@ -162,7 +162,7 @@ new_member_role = "contributor"
 personal_skills_in_shared_threads = true
 # F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
 publish_to_researchspace = false
-# F17: the project roles that may make releases (built provisionally, awaiting acceptance).
+# F17: the project roles that may make releases.
 release_roles = ["project_administrator"]
 # MA-C1: the installation merges the system change it proposes in a project (such as a move
 # to a new DMW process ontology release); off, the change waits for the project's curators.
@@ -295,7 +295,7 @@ term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
 
-# DMW's own Git host (ADR-0022, built provisionally, awaiting acceptance): clones, fetches and
+# DMW's own Git host (ADR-0022): clones, fetches and
 # pushes over smart HTTP at /git/<collection id>.git, run by Git's own `git http-backend`.
 [content.hosting]
 git_executable = "git"
@@ -666,6 +666,12 @@ maximum_findings_per_check = 100
 maximum_checks_per_run = 1000
 # Check runs at the same time; others wait their turn. Bounds memory.
 maximum_concurrent_runs = 1
+# Run checks in worker processes the server starts (one per concurrent run), so a run never
+# stalls the API's answers; false runs them on threads of the server's own process.
+worker_processes = true
+# A check worker no run used for this long stops and frees its memory (about 90 MB); the
+# next run starts it again, which takes a few seconds.
+worker_idle_stop_seconds = 600
 
 # Extraction results, datasets and their export. See docs/components/knowledge-data.md.
 [data.knowledge]

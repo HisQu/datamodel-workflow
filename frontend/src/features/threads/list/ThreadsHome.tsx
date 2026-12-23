@@ -6,7 +6,7 @@ import { useNewThread } from "../prepare";
 import NewThreadBlocked from "./NewThreadBlocked";
 
 /**
- * `/threads` with no Thread open (F108, built provisionally: Johannes, 29 Oct, "The sidebar IS
+ * `/threads` with no Thread open (F108: Johannes, 29 Oct, "The sidebar IS
  * the Inbox", and "just do what t3 code does in the absence of better direction for threads").
  * As T3 Code opens a new-thread draft, it becomes the Thread view of a new Thread in
  * preparation, through the entry New Thread uses (F110); where nothing can start, it says why
@@ -21,7 +21,12 @@ export default function ThreadsHome() {
     if (status === "may") startInPlace();
   }, [status, startInPlace]);
 
-  if (projectId === null) return <div className="mx-auto max-w-3xl p-4"><ProjectNeeded /></div>;
+  if (projectId === null)
+    return (
+      <div className="mx-auto max-w-3xl p-4">
+        <ProjectNeeded />
+      </div>
+    );
   if (status === "may" || status === "checking") return null;
   return (
     <div className="mx-auto max-w-3xl space-y-2 p-4">

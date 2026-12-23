@@ -1,5 +1,5 @@
-"""What an import and a publication do with a pinned file's licence (built provisionally
-2026-12-09, awaiting acceptance; the orchestrator's contract and its readings of the CC ND 4.0
+"""What an import and a publication do with a pinned file's licence
+(the orchestrator's contract and its readings of the CC ND 4.0
 legal code that day):
 
 - an import records the licence its file declares, shows a changed licence in its review and
@@ -115,7 +115,8 @@ async def test_an_import_records_the_files_licence_shows_its_change_and_renames_
     version = await content.project_content.latest_version(project)
     pins = await content.term_alignments.upstream_pins(version)
 
-    assert renamed == ["Fictional core 0.2.0"], "offered in the change set, not stored silently"
+    # Johannes, 16 Dec: the version is the file's, not the name's.
+    assert renamed == ["Fictional core"], "offered in the change set, not stored silently"
     assert (update.old_licence, update.licence) == (None, "CC BY-NC-ND 4.0"), (
         "the review shows the licence the new file declares before the merge"
     )

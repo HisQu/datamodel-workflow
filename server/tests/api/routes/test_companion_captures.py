@@ -1,6 +1,6 @@
 """CP-1 to CP-5/CP-10: witnessed saves through HTTP, real Threads and knowledge handoff.
 
-Submission permission is built provisionally, awaiting acceptance. All data is fictional.
+Who may submit is ADR-0024's and ADR-0025's. All data is fictional.
 """
 
 from __future__ import annotations

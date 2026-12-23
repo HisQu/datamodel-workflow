@@ -10,7 +10,13 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
  * checks downloads labelled as unchecked (D4). Kept beside ResearchSpace as proposed; whether
  * it stays is open with Johannes (F2).
  */
-export default function ReleaseDownloads({ datasetId, version }: { datasetId: string; version: DatasetVersionSummary }) {
+export default function ReleaseDownloads({
+  datasetId,
+  version,
+}: {
+  datasetId: string;
+  version: DatasetVersionSummary;
+}) {
   const { t } = useTranslation();
   const checked = version.checksStatus === "pass";
   return (

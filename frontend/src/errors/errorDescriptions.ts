@@ -2,7 +2,7 @@ import type { ApiSchema } from "../api/apiSchema";
 import { RETRY_HELPS_CODES } from "../api/generated/problemCodes";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import { causeOf } from "./problemCauses";
-import type { UiError } from "./uiError";
+import { isFaultOfDmw, type SignInRefusal, type UiError } from "./uiError";
 
 /**
  * Problem codes of the DMW server (`server/src/dmw/kernel/error_codes.py`, `ErrorCode`) that the
@@ -158,14 +158,25 @@ export const UNDESCRIBED_PROBLEM_CODES = [
 /** The compiler's check that both lists together cover every server code, and don't overlap. */
 type Unlisted = Exclude<ServerProblemCode, DescribedProblemCode | (typeof UNDESCRIBED_PROBLEM_CODES)[number]>;
 type ListedTwice = Extract<DescribedProblemCode, (typeof UNDESCRIBED_PROBLEM_CODES)[number]>;
-export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, never] ? true : { unlisted: Unlisted; listedTwice: ListedTwice } = true;
+export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, never]
+  ? true
+  : { unlisted: Unlisted; listedTwice: ListedTwice } = true;
 
 /**
  * Kinds of record (`details.resource_kind` of `resource_not_found`) whose absence has its
  * own message, `errors.problem.resource_not_found.resourceKinds.<kind>`, because the
  * general one ("check the link") does not say what to do.
  */
-export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term", "role"] as const;
+export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = [
+  "device_authorization",
+  "connector",
+  "thread",
+  "entry",
+  "turn",
+  "host_offer",
+  "ontology_term",
+  "role",
+] as const;
 
 /**
  * Refusals whose reason changes what to do: each has its own title and text,
@@ -175,7 +186,10 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "
  */
 export const REASONS_WITH_OWN_TEXT = {
   // A library's item, which the project derives instead of replacing (ADR-0037 D7, J2-09).
-  resource_not_found: ["held_by_library"],
+  // A document of a reading round one gave something on and was taken off (C-B3): not a broken link.
+  resource_not_found: ["held_by_library", "reading_document_no_longer_yours"],
+  // A document added to a reading round that has it with the same result, also while nobody reads it (C-B3).
+  resource_already_exists: ["reading_document_in_round"],
   // A connector older than the tool needs: the one remedy is an update on that PC (PK2-T1).
   tool_runtime_unavailable: ["connector_outdated"],
   // A tool's setup names its cause (#206, #214): only the network is told to check the internet;
@@ -195,15 +209,20 @@ export const REASONS_WITH_OWN_TEXT = {
   // a new Workflow or copy under a name the project or the chosen change set holds (E3, 25 Nov): another name, or edit that one.
   definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],
   // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6);
-  // a reading round's refusal naming an error type not attached to that kind of statement.
-  invalid_value: ["thread_settings_route", "scope", "error_type_not_applicable"],
+  // a reading round's refusal naming an error type not attached to that kind of statement;
+  // a round's lead or reader without the project right that part asks (#288).
+  invalid_value: ["thread_settings_route", "scope", "error_type_not_applicable", "round_person_not_allowed"],
   // A service that did not answer in time, such as GitHub in a Cloud import's check (live, 30 Nov):
   // it took too long, so waiting a minute helps; the server's sentence names the service.
   dependency_unavailable: ["timeout"],
   // A maintained rebuild whose Run was closed: not a PC offline, which is the code's own text (Sol round 1 of #15, P2-6).
   thread_not_live: ["run_closed"],
   // A verdict saved after its reading round's lead closed it: the round, not a stale page (workshop rehearsal, 14 Dec).
-  illegal_state_transition: ["reading_round_closed"],
+  // A round deleted after someone judged or commented in it meanwhile: it is closed instead (#292).
+  illegal_state_transition: ["reading_round_closed", "reading_round_judged"],
+  // A merge asked on a version no check ran on starts its checks (R-3): they run now, or the last one could not run and
+  // runs again; either way the person merges once they finish, never stuck on a bare refusal.
+  merge_blocked_unchecked: ["checks_running", "checks_failed"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
@@ -212,7 +231,9 @@ type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
  * Own reasons whose text names the item from the problem's `details.name` in the reader's
  * language: the server's English sentence only repeats it, so it waits behind Details.
  */
-const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set(["errors.problem.definition_invalid.reasons.workflow_name_held"]);
+const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set([
+  "errors.problem.definition_invalid.reasons.workflow_name_held",
+]);
 
 /**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
@@ -259,6 +280,8 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
+  // Why the last check of an unchecked head could not run, as the server's check start said (R-3).
+  "merge_blocked_unchecked",
 ]);
 
 /** Codes whose server explanation is technical: shown folded behind Details, not in the main text. */
@@ -270,6 +293,7 @@ const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<Describ
   "tool_output_too_large",
   "tool_output_upload_failed",
   "tool_runtime_unavailable",
+  "merge_blocked_unchecked",
 ]);
 
 export interface UiErrorDescription {
@@ -281,6 +305,8 @@ export interface UiErrorDescription {
   readonly retryable: boolean;
   /** The text words the problem's own reason (`REASONS_WITH_OWN_TEXT`): it says more than the server's sentence. */
   readonly ownReason: boolean;
+  /** A fault of DMW's own (`isFaultOfDmw`, PRV-182): the notice offers to report it, with its reference. */
+  readonly reportable: boolean;
   /** Quote this when reporting the problem; it is in every server log line. */
   readonly requestId: string | null;
   /** The server's own explanation, in English, where it helps the user fix the input. */
@@ -297,6 +323,10 @@ export interface UiErrorDescription {
 
 /** What the user is told about an error, as i18n keys. */
 export function describeUiError(error: UiError): UiErrorDescription {
+  return { ...describeByKind(error), reportable: isFaultOfDmw(error) };
+}
+
+function describeByKind(error: UiError): Omit<UiErrorDescription, "reportable"> {
   switch (error.kind) {
     case "problem": {
       const { code, requestId, status, detail, details } = error.problem;
@@ -307,15 +337,35 @@ export function describeUiError(error: UiError): UiErrorDescription {
       const agentMessage = causeOf(error.problem, "agent_failed")?.agent_message;
       const unread = causeOf(error.problem, "repository_reference_unreadable")?.unread;
       return {
-        titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
-        messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
-        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}), ...limitValues(details), ...(unread === undefined ? {} : { unread }) },
+        titleKey:
+          reason !== null
+            ? `${reason}.title`
+            : described
+              ? `errors.problem.${code}.title`
+              : "errors.problem.unknown.title",
+        messageKey:
+          reason !== null
+            ? `${reason}.message`
+            : described
+              ? problemMessageKey(error.problem)
+              : "errors.problem.unknown.message",
+        messageValues: {
+          code,
+          status,
+          ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}),
+          ...limitValues(details),
+          ...(unread === undefined ? {} : { unread }),
+        },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRY_HELPS_CODES.has(code),
         ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
-        technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? withNamedItems(detail, details["items"]) : null,
-        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
+        technicalDetail:
+          PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== ""
+            ? withNamedItems(detail, details["items"])
+            : null,
+        technicalDetailFolded:
+          PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
         ...(agentMessage == null ? {} : { agentMessage }),
@@ -341,19 +391,25 @@ export function describeUiError(error: UiError): UiErrorDescription {
         ...simpleDescription("invalidAddress", "warning", false),
         messageValues: { address: error.address },
       };
+    case "signInRefused":
+      // Signing in again cannot help: one runs, or the tab holds a session; the text says which (#339).
+      return {
+        ...simpleDescription(`signInRefused.${error.reason}`, "warning", false),
+        messageValues: error.reason === "alreadySignedIn" ? { email: error.email } : {},
+      };
     case "unexpected":
       return simpleDescription("unexpected", "error", true);
   }
 }
 
 function simpleDescription(
-  kind: Exclude<UiError["kind"], "problem">,
+  key: Exclude<UiError["kind"], "problem" | "signInRefused"> | `signInRefused.${SignInRefusal["reason"]}`,
   tone: UiErrorDescription["tone"],
   retryable: boolean,
-): UiErrorDescription {
+): Omit<UiErrorDescription, "reportable"> {
   return {
-    titleKey: `errors.${kind}.title`,
-    messageKey: `errors.${kind}.message`,
+    titleKey: `errors.${key}.title`,
+    messageKey: `errors.${key}.message`,
     messageValues: {},
     tone,
     retryable,
@@ -366,11 +422,14 @@ function simpleDescription(
 function problemMessageKey(problem: ProblemDetails): string {
   const resourceKind = problem.details["resource_kind"];
   const ownText = RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.find((kind) => kind === resourceKind);
-  if (problem.code === "resource_not_found" && ownText !== undefined) return `errors.problem.resource_not_found.resourceKinds.${ownText}`;
+  if (problem.code === "resource_not_found" && ownText !== undefined)
+    return `errors.problem.resource_not_found.resourceKinds.${ownText}`;
   // A turn stopped at its time limit names it, where its record does (CN-11); older records keep the general text. A
   // step that writes a draft says that none was handed in (threads.md T-3b).
   if (problem.code === "turn_timed_out" && "seconds" in limitValues(problem.details)) {
-    return problem.details["draft_handed_in"] === false ? "errors.problem.turn_timed_out.messageWithoutDraft" : "errors.problem.turn_timed_out.messageWithLimit";
+    return problem.details["draft_handed_in"] === false
+      ? "errors.problem.turn_timed_out.messageWithoutDraft"
+      : "errors.problem.turn_timed_out.messageWithLimit";
   }
   return `errors.problem.${problem.code}.message`;
 }

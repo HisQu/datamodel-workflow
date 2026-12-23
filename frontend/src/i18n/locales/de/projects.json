@@ -15,8 +15,8 @@
     "title": "Neues Projekt"
   },
   "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie das erste mit „Neues Projekt …“ an.",
-  "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
-  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie eines mit „Neues Projekt …“ an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "emptyForMember": "Sie sind noch in keinem Projekt. Öffnen Sie die Adresse eines Projekts, die man Ihnen geschickt hat, und fragen Sie dort an, oder nutzen Sie einen Beitrittslink.",
+  "emptyForProjectCreator": "Sie sind noch in keinem Projekt. Legen Sie eines mit „Neues Projekt …“ an, oder öffnen Sie die Adresse eines Projekts, die man Ihnen geschickt hat, und fragen Sie dort an.",
   "invitation": {
     "copyLink": "Einladungslink kopieren",
     "groups": "Gruppen",
@@ -49,6 +49,8 @@
   "needed": {"action": "Zu den Projekten", "title": "Wählen Sie zuerst ein Projekt"},
   "outOfReach": {
     "action": "Alle Projekte",
+    "cannotAsk": "Sie sind nicht in diesem Projekt, und hier können Sie keinen Zugang anfragen. Bitten Sie eine Person, die es verwaltet, Sie aufzunehmen.",
+    "notMember": "Sie sind nicht in diesem Projekt. Bitten Sie die Personen, die es verwalten, Sie aufzunehmen.",
     "text": "Vielleicht wurde es gelöscht, oder Ihr Zugang ist beendet. Bitten Sie eine Person, die das Projekt verwaltet, Sie wieder aufzunehmen.",
     "title": "Dieses Projekt können Sie nicht öffnen"
   },
@@ -106,6 +108,8 @@
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",
       "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, übernimmt DMW diese Änderung selbst. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Durchlauf, bis sie sie übernommen haben.",
+      "largeBatchPilotAboveHint_one": "Eine Stapelverarbeitung mit mehr als {{count}} Dokument startet dann nur bei einer Inhaltsversion, deren Veröffentlichungsprüfungen bestanden sind, und erst, nachdem eine kleinere Stapelverarbeitung mit derselben Version des Prozessschemas mit einem Ergebnis abgeschlossen ist, das Kuratierende angenommen haben. Aus: Jedes Mitglied startet Stapelverarbeitungen jeder Größe.",
+      "largeBatchPilotAboveHint_other": "Eine Stapelverarbeitung mit mehr als {{count}} Dokumenten startet dann nur bei einer Inhaltsversion, deren Veröffentlichungsprüfungen bestanden sind, und erst, nachdem eine kleinere Stapelverarbeitung mit derselben Version des Prozessschemas mit einem Ergebnis abgeschlossen ist, das Kuratierende angenommen haben. Aus: Jedes Mitglied startet Stapelverarbeitungen jeder Größe.",
       "lastChange": "{{change}} · geändert von {{name}}, {{at}}: „{{reason}}“",
       "lastRemoval": "{{change}} · die Gruppe {{group}} wurde von {{name}} entfernt, {{at}}",
       "mergeRowHints": {
@@ -123,6 +127,7 @@
       "mergeRowsIntro": "Jede Zeile gilt für eine Art von Änderung. Sie legt fest, ob ein Mitglied seine eigene Änderung allein übernimmt oder ob eine weitere kuratierende Person sie zuerst freigibt.",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
+        "large_batch_pilot_above": "Große Stapelverarbeitungen brauchen zuerst einen Probelauf",
         "merge_rules": "Eigene Änderungen übernehmen",
         "new_member_group": "Gruppe für neue Mitglieder",
         "pinning_projects": "Projekte, die diese Bibliothek festlegen dürfen",

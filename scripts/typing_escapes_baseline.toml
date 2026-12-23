@@ -42,7 +42,7 @@ reason = "The core-module cache stores object while its caller supplies the read
 
 [[entries]]
 language = "python"
-path = "server/src/dmw/data/checks/check_graphs.py"
+path = "server/src/dmw/data/checks/dataset/embedded/shapes_data.py"
 symbol = "_ContextDataset.default_context"
 kind = "type-ignore"
 count = 1
@@ -50,7 +50,7 @@ reason = "inherent: rdflib default_context is overridden as a property to avoid 
 
 [[entries]]
 language = "python"
-path = "server/src/dmw/data/checks/check_graphs.py"
+path = "server/src/dmw/data/checks/dataset/embedded/shapes_data.py"
 symbol = "_ContextDataset.default_union"
 kind = "type-ignore"
 count = 1
@@ -58,7 +58,7 @@ reason = "inherent: the rdflib dataset override keeps context graphs outside SHA
 
 [[entries]]
 language = "python"
-path = "server/src/dmw/data/checks/shacl/oxigraph_dataset.py"
+path = "server/src/dmw/data/checks/dataset/embedded/shacl/oxigraph_dataset.py"
 symbol = "CheckedDefaultGraph.default_union"
 kind = "type-ignore"
 count = 1

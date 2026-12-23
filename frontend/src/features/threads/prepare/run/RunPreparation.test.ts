@@ -94,7 +94,7 @@ vi.mock("../../../profile/preferences/userPreferences", async () => {
   return { useUserPreferences: () => ({ ...stars, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: starred } }), changePreferences: vi.fn() };
 });
 
-const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, destination: "expand.subject" };
+const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, takesAnnotationSet: false, presentations: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, destination: "expand.subject" };
 /** The prepared annotation Workflow: it reads the entry; without one the server names it missing. */
 function annotation(subject: string | null): PreparedWorkflow {
   return {
@@ -104,7 +104,7 @@ function annotation(subject: string | null): PreparedWorkflow {
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
     steps: [
       { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: false },
-      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null, needsPerson: false, usesLlm: true },
+      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { requirements: [], routePick: { view: "llm_route", target: "https://w3id.org/hisqu/dmw/process#LlmRoute", via: "own", tied: [] } } : null, needsPerson: false, usesLlm: true },
     ],
     asked: [],
   };
@@ -215,16 +215,16 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   });
   // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
-  act(() => {
-    [...container.querySelectorAll("li button")].find((row) => row.textContent.includes("Charter 7"))?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  });
+  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+  const mounted = (selector: string) => container.querySelector<HTMLInputElement>(selector);
+  act(() => { mounted('li input[type="checkbox"]')?.click(); });
   // Commit the selected bindings (and start their pause) before advancing the wait.
   await act(async () => { await settle(); });
   expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
   expect(startButton().disabled).toBe(false);
-  // TR-A2-07: the results close; the chosen entry keeps the passage it was found by.
-  expect(container.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe("");
-  expect([...container.querySelectorAll("li button")].some((row) => row.textContent.includes("Charter 7"))).toBe(false);
+  // TR-A2-07, PRV-176: one tick; query and tick stay, the chosen card keeps its passage, Start comes into view.
+  expect([mounted('input[type="search"]')?.value, mounted("li input")?.checked]).toEqual(["harbour", true]);
+  expect(scrolled.mock.contexts).toContain(startButton().parentElement);
   const chosen = container.querySelector('ul[aria-label="threads.prepare.documents.chosen"]');
   expect(chosen?.textContent).toContain("Charter 7");
   expect(chosen?.querySelector("mark")?.textContent).toBe("harbour");

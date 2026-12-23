@@ -10,8 +10,14 @@ import { appendEntries, emptyThreadLog } from "./threadLog";
 // client tries again and again. The log shows entries once they come, says it is loading while the socket opens
 // or is open, and once a try has failed says that no live connection reaches the server (threads.md T-15).
 
-const waiting = (delivery: LiveThreadEntries["delivery"] = "subscribing", numbers: readonly number[] = []): LiveThreadEntries => ({
-  log: appendEntries(emptyThreadLog("run-1", 0), numbers.map((number) => ({ number }) as ThreadEntry)).log,
+const waiting = (
+  delivery: LiveThreadEntries["delivery"] = "subscribing",
+  numbers: readonly number[] = [],
+): LiveThreadEntries => ({
+  log: appendEntries(
+    emptyThreadLog("run-1", 0),
+    numbers.map((number) => ({ number }) as ThreadEntry),
+  ).log,
   delivery,
   error: null,
   loadingEarlier: false,
@@ -27,7 +33,6 @@ const failedTries: readonly LiveConnectionState[] = [
 ];
 
 describe("what a Run's log shows before its first entries", () => {
-
   it("says no live connection reaches the server once a try failed, instead of loading for good", () => {
     for (const connection of failedTries) {
       expect(logStartOf(waiting(), connection)).toBe("noConnection");

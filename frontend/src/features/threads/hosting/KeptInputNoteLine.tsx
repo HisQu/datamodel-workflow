@@ -11,7 +11,8 @@ export default function KeptInputNoteLine({ note, className }: { note: KeptInput
   const { t } = useTranslation();
   return (
     <span className={className} title={`${note.read} → ${note.now}`}>
-      {t("threads.fork.preview.olderVersion")} <ItemReferenceName reference={note.read} link={false} showVersion={false} fallback={note.input} />
+      {t("threads.fork.preview.olderVersion")}{" "}
+      <ItemReferenceName reference={note.read} link={false} showVersion={false} fallback={note.input} />
     </span>
   );
 }

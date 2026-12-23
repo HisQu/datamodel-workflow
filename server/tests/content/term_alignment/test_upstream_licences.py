@@ -1,5 +1,5 @@
-"""The licence of a pinned upstream file and what it allows (built provisionally 2026-12-09,
-awaiting acceptance): an import takes each pin's licence from the files' own headers and
+"""The licence of a pinned upstream file and what it allows:
+an import takes each pin's licence from the files' own headers and
 renames a module to its file's new release; a pinned item changed in DMW is never made public
 under a licence that forbids sharing derivatives, unless the licensor's recorded permission
 covers publishing changes (the orchestrator, 9 Dec: a permission has a scope). Pure;
@@ -15,7 +15,7 @@ import pytest
 
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.upstream_imports import RequestedVersion, planned_import
-from dmw.content.term_alignment.upstream_items import refreshed_name
+from dmw.content.term_alignment.upstream_items import unversioned
 from dmw.content.term_alignment.upstream_licences import (
     declared_licence,
     forbids_derivatives,
@@ -151,21 +151,42 @@ def test_files_that_declare_no_one_licence_leave_the_pins_as_they_are() -> None:
     assert geo.licence == "CC BY 4.0"
 
 
+# Johannes, 16 Dec: "the version is not in the filename but in the file itself": a module's name
+# says no version; its file declares it, and the page shows it beside the name.
 @pytest.mark.parametrize(
-    ("name", "old", "new", "expected"),
+    ("name", "expected"),
     [
-        ("Fictional 0.8.1", "0.8.1", "0.12.1", "Fictional 0.12.1"),
-        ("Fictional 0.11.0: core", "0.11.0", "0.17.1", "Fictional 0.17.1: core"),
-        ("Fictional core", "0.11.0", "0.17.1", "Fictional core"),  # the name says no release
-        ("Fictional 10.8.1", "0.8.1", "0.9.0", "Fictional 10.8.1"),  # only as a whole word
-        ("Fictional 0.8.1", "0.8.1", None, "Fictional 0.8.1"),  # the new file names none
-        ("Fictional 0.8.1", None, "0.9.0", "Fictional 0.8.1"),  # the old file named none
+        ("Fictional 0.8.1", "Fictional"),
+        ("Fictional 0.11.0: core", "Fictional: core"),
+        ("Fictional v0.8: core", "Fictional: core"),
+        ("Fictional core (1.2.0)", "Fictional core"),
+        ("Fictional process 2.2.0-dev", "Fictional process"),  # a pre-release goes with it
+        ("Fictional 1.0.0-rc.1", "Fictional"),
+        ("Fictional 2.1.0+179d14eb", "Fictional"),  # build metadata goes with it too
+        ("Fictional (v2.1.0+build.5)", "Fictional"),
+        ("Fictional 1.0 - extended", "Fictional - extended"),
+        # A number glued to a word is part of that word, not a release
+        ("Fictional 2.0-compatible profile", "Fictional 2.0-compatible profile"),
+        ("Fictional 0.11.0-core", "Fictional 0.11.0-core"),
+        ("fictional-0.5.0-py3-none-any.whl", "fictional-0.5.0-py3-none-any.whl"),
+        ("Fictional core", "Fictional core"),
+        ("Fictional vocabulary:", "Fictional vocabulary:"),  # no number: nothing stripped
+        ("OWL-Time (W3C)", "OWL-Time (W3C)"),
+        ("Fictional10.8.1", "Fictional10.8.1"),  # only a number of its own
+        ("0.8.1", "0.8.1"),  # never an empty name
+        # The pins' description says no release either; a link keeps its path.
+        (
+            "Fictional stack: FCO 0.8.1 and RGO 0.11.0, at the RGO 0.11.0 release commit; "
+            "see https://example.invalid/ns/1.0/core",
+            "Fictional stack: FCO and RGO, at the RGO release commit; "
+            "see https://example.invalid/ns/1.0/core",
+        ),
     ],
 )
-def test_an_imported_modules_name_follows_its_files_release(
-    name: str, old: str | None, new: str | None, expected: str
+def test_an_imported_modules_name_and_the_pins_description_say_no_version(
+    name: str, expected: str
 ) -> None:
-    assert refreshed_name(name, old, new) == expected
+    assert unversioned(name) == expected
 
 
 @pytest.mark.parametrize(

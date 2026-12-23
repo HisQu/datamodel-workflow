@@ -1,7 +1,7 @@
 import type { ChangeReason, SubjectPlan, VersionBump, VersionPlan } from "../../../api/content/versionDecoders";
 
 /**
- * What the person merging confirms (ADR-0033 D3, built provisionally, awaiting acceptance):
+ * What the person merging confirms (ADR-0033 D3):
  * DMW proposes a bump for the project content and for each item the change set modifies;
  * the person keeps or changes each, and writes one change line. Pure.
  */
@@ -75,7 +75,9 @@ export function chosenBump(row: PlanRow, choices: BumpChoices): VersionBump | nu
 }
 
 export function withChoice(choices: BumpChoices, row: PlanRow, bump: VersionBump): BumpChoices {
-  return row.itemId === null ? { ...choices, whole: bump } : { ...choices, items: { ...choices.items, [row.itemId]: bump } };
+  return row.itemId === null
+    ? { ...choices, whole: bump }
+    : { ...choices, items: { ...choices.items, [row.itemId]: bump } };
 }
 
 /**

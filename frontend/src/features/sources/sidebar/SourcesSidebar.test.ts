@@ -191,6 +191,31 @@ describe("Documents sidebar with several corpora", () => {
     expect(shownPath).toBe("/documents");
   });
 
+  // Spec: IM-DOCUMENTS, 16 Nov ("the navigation keeps its proportions while a search runs"), with the contract of
+  // 21 Dec ("nothing stale can be acted on"): a second query over shown results keeps their rows in place, out of
+  // reach until its own answer is in; that answer's rows open.
+  it("keeps its search rows in place but out of reach while a second query loads", async () => {
+    const engine = { engine: "sqlite_fts5", features: [] };
+    const answer = { corpusVersions: [], engine, cleared: false, total: 1, nextOffset: null, index: "ready" as const };
+    let second: (found: typeof answer & { hits: (typeof LETTER_HIT)[] }) => void = () => undefined;
+    vi.mocked(searchApi.searchCorpora).mockResolvedValueOnce({ ...answer, hits: [LETTER_HIT] })
+      .mockReturnValueOnce(new Promise((resolve) => { second = resolve; }));
+    await render();
+    await search("charter");
+    await search("charters");
+    const links = () => [...host.querySelectorAll<HTMLAnchorElement>("li a")];
+    const row = () => links().find((link) => link.textContent.includes("charter"));
+    // The old link itself, still there and out of reach: a vanished row would not do.
+    const first = row();
+    const kept = [first?.getAttribute("href")?.includes("letters-1@d1"), first?.closest("[inert]") != null];
+    expect(kept).toEqual([true, true]);
+    const later = { ...LETTER_HIT, document: { documentId: "letters-2", version: "d2" } };
+    await act(async () => { second({ ...answer, hits: [later] }); await Promise.resolve(); });
+    expect(row()?.closest("[inert]")).toBeNull();
+    await act(async () => { row()?.click(); await Promise.resolve(); });
+    expect(workspaceOpen.mock.lastCall).toEqual(["/documents/letters-2@d2", { placement: "content" }]);
+  });
+
   // Spec: Johannes, 2 Nov ("we can do better for user focus") with the shot critique (C1): while the
   // field holds a query, the corpora's lists step aside, so nothing but the results is there to pick;
   // cleared, the lists are back as they were. Previous, random and next stay at the top.

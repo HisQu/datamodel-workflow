@@ -21,14 +21,25 @@ interface ReferenceDisplayProps {
  * An exact reference shown short: readers see a few characters, the tooltip and link carry
  * the whole value, and the copy button copies it exactly.
  */
-export default function ReferenceDisplay({ kind, value, prefix = "", href, copy = true, className }: ReferenceDisplayProps) {
+export default function ReferenceDisplay({
+  kind,
+  value,
+  prefix = "",
+  href,
+  copy = true,
+  className,
+}: ReferenceDisplayProps) {
   const text = `${prefix}${shortReference(kind, value)}`;
   return (
     <span className={classNames("inline-flex items-center gap-1 align-middle", className)}>
       {href === undefined ? (
-        <span className="font-mono" title={value}>{text}</span>
+        <span className="font-mono" title={value}>
+          {text}
+        </span>
       ) : (
-        <Link className="app-action-link font-mono" to={href} title={value}>{text}</Link>
+        <Link className="app-action-link font-mono" to={href} title={value}>
+          {text}
+        </Link>
       )}
       {copy === false ? null : <CopyReference value={value} label={typeof copy === "string" ? copy : undefined} />}
     </span>

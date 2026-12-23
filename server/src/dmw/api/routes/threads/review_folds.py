@@ -1,5 +1,5 @@
 """Folding competency questions in a change set's review (D6 fold; Johannes, 2026-11-03:
-"Consolidate in DMWs review for now"). Built provisionally, awaiting acceptance: folded
+"Consolidate in DMWs review for now"). Folded
 questions are remembered on the question kept, so a CQ Manager re-import doesn't bring them
 back.
 
@@ -85,8 +85,7 @@ review_folds_router = APIRouter(tags=["reviews"])
         "While the change set's review step waits, by a curator of every question named. "
         "The kept question takes the new words, if any, and records the folded ones with "
         "their import provenance, so a CQ Manager re-import doesn't bring them back; they "
-        "are removed in one commit at a new head, which is checked again. Built "
-        "provisionally, awaiting acceptance."
+        "are removed in one commit at a new head, which is checked again."
     ),
     responses=QUESTION_FOLD_RESPONSES,
 )

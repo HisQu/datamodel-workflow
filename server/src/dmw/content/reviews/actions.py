@@ -67,7 +67,7 @@ class ReviewRefusal(DecisionRefusal):
     MERGE_BLOCKED = "merge_blocked"
     """The head is inconsistent, adds shapes violations or was not checked, and no
     acknowledgement merges it (R-3). Also while what blocks it was not read: conservative,
-    not the command's own refusal, a contract choice built provisionally."""
+    not the command's own refusal, a contract choice."""
 
     @property
     @override
@@ -89,13 +89,19 @@ class ReviewAction(
 
 
 def review_actions(
-    view: ReviewView, *, may_propose: bool, may_comment: bool, answering: StepRefusal | None
+    view: ReviewView,
+    *,
+    may_propose: bool,
+    may_comment: bool,
+    answering: StepRefusal | None,
+    blocked_beside: bool = False,
 ) -> list[ReviewAction]:
     """`may_propose`: module A's PROPOSE_CHANGE in the change set's project, which editing,
     a resubmission and a conflict check's rerun need, and the scrapping of a change set that
     changes nothing (R-1). `may_comment`: A's COMMENT there, which asking for a review and
     proposing a possible duplicate need. `answering`: module C's refusal of the Run's review
-    step the decisions answer through."""
+    step the decisions answer through. `blocked_beside`: a block the review's own rules don't
+    read (maintained items, the document view) refuses the merge as theirs do."""
     state = view.change_set.record.state
     touched = bool(view.change_set.diff.items)
     curating = None if view.summary.caller_curates else ReviewRefusal.CURATES_NONE
@@ -103,7 +109,9 @@ def review_actions(
     blocks = view.merge_blocks
     merging = (
         None if view.summary.caller_can_merge else ReviewRefusal.APPROVALS_MISSING,
-        None if blocks is not None and not blocks.any else ReviewRefusal.MERGE_BLOCKED,
+        None
+        if blocks is not None and not blocks.any and not blocked_beside
+        else ReviewRefusal.MERGE_BLOCKED,
     )
     # A merge also covers the caller's own routine work (F-A); approving and marking do not.
     merge_coverage = (

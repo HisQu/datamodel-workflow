@@ -14,7 +14,7 @@
     artifacts/<shard>/<item id>.md or .json           dmw-artifact/1 (P-7)
     capability-overrides/<shard>/<item id>.json       dmw-capability-overrides/1 (CAP-4)
     derivation-rules/<shard>/<item id>.rq             dmw-derivation-rule/1 (checks.md DR-1;
-                                                      built provisionally, ADR-0048 Proposed)
+                                                      ADR-0048)
 
 Kind names are also what module A stores in curator assignments.
 """

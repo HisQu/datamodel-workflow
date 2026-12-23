@@ -126,8 +126,15 @@ class AccessRequestRepository:
         scopes = [
             project_id.value if project_id is not None else None for project_id in project_ids
         ]
+        return await self._stored_pending({"project_id": {"$in": scopes}})
+
+    async def list_every_stored_pending(self) -> list[AccessRequest]:
+        """The stored-pending requests in every scope, oldest first."""
+        return await self._stored_pending({})
+
+    async def _stored_pending(self, scopes: Document) -> list[AccessRequest]:
         documents = await self._collection.find_many(
-            {"stored_state": AccessRequestState.PENDING.value, "project_id": {"$in": scopes}},
+            {"stored_state": AccessRequestState.PENDING.value, **scopes},
             sort=(("requested_at", SortDirection.ASCENDING),),
             limit=None,
         )

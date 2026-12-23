@@ -10,7 +10,11 @@ const REFERENCE = "0192f0e2-aaaa-7000-8000-000000000001@1111111111";
 function render(props: { showVersion?: boolean; fallback?: string }): string {
   const cache = new ItemNameCache("session", "project", () => Promise.resolve("Fictional labels"));
   return renderToStaticMarkup(
-    createElement(ItemNameContext.Provider, { value: cache }, createElement(ItemReferenceName, { reference: REFERENCE, link: false, ...props })),
+    createElement(
+      ItemNameContext.Provider,
+      { value: cache },
+      createElement(ItemReferenceName, { reference: REFERENCE, link: false, ...props }),
+    ),
   );
 }
 

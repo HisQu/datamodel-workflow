@@ -46,8 +46,12 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   }
   const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
   const holdingCorpusId = document.status === "loaded" ? document.value.corpusId : null;
-  const contextPath = document.status === "loaded" && segmentPath !== null ? (document.value.unitContexts.get(segmentPath) ?? null) : null;
-  const holdingCorpus = corpora?.status === "loaded" ? (corpora.value.find((corpus) => corpus.corpusId === holdingCorpusId) ?? null) : null;
+  const contextPath =
+    document.status === "loaded" && segmentPath !== null
+      ? (document.value.unitContexts.get(segmentPath) ?? null)
+      : null;
+  const holdingCorpus =
+    corpora?.status === "loaded" ? (corpora.value.find((corpus) => corpus.corpusId === holdingCorpusId) ?? null) : null;
   return (
     <div className="space-y-4">
       <DocumentHeader
@@ -56,17 +60,30 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
         corpusVersion={holdingCorpus?.latestVersion ?? null}
         segmentFocused={segmentPath !== null}
         starting={chosenProjectDecision(projects, "propose_change")}
-        onStartThread={projectId === null || holdingCorpus === null ? null : () => {
-          preparation.prepare({
-            kind: "run",
-            projectId,
-            returnTo: appPaths.sourceDocument(reference, segmentPath),
-            workflow: null,
-            // A regest starts with its head and without the other regests (#104).
-            entries: [withContext({ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }, contextPath)],
-            corpusVersion: formatCollectionVersionRef(holdingCorpus.latestVersion),
-          });
-        }}
+        onStartThread={
+          projectId === null || holdingCorpus === null
+            ? null
+            : () => {
+                preparation.prepare({
+                  kind: "run",
+                  projectId,
+                  returnTo: appPaths.sourceDocument(reference, segmentPath),
+                  workflow: null,
+                  // A regest starts with its head and without the other regests (#104).
+                  entries: [
+                    withContext(
+                      {
+                        document: reference,
+                        label: documentKey ?? documentId,
+                        ...(segmentPath === null ? {} : { segmentPath }),
+                      },
+                      contextPath,
+                    ),
+                  ],
+                  corpusVersion: formatCollectionVersionRef(holdingCorpus.latestVersion),
+                });
+              }
+        }
       />
       {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} />}
       {documentContent}

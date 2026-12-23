@@ -1,4 +1,11 @@
-import { ACCESS_REFUSALS, REFUSAL_CONCERNS, readDecision, readRemedy, type AccessRefusal, type Decision } from "../access/decisions";
+import {
+  ACCESS_REFUSALS,
+  REFUSAL_CONCERNS,
+  readDecision,
+  readRemedy,
+  type AccessRefusal,
+  type Decision,
+} from "../access/decisions";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import type { RouteUnavailability } from "../connectorStatus";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
@@ -77,7 +84,10 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   remove: true,
 });
 /** Whose need a permission the viewer lacks is: the action's own right, or what the Run's process schema needs. */
-export const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permission_source"]>>({ action: true, process_schema: true });
+export const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permission_source"]>>({
+  action: true,
+  process_schema: true,
+});
 /** Module C's refusals of a Run action, and module A's for a permission the viewer lacks. */
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
 const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
@@ -168,7 +178,10 @@ export function stepDisplayStatesOf(detail: ThreadDetail): Readonly<Record<strin
 }
 
 /** What never changes about a Thread: the overview without its facts. */
-export type ThreadIdentity = Pick<ThreadOverview, "threadId" | "projectId" | "parent" | "firstOwnNumber" | "importedExample">;
+export type ThreadIdentity = Pick<
+  ThreadOverview,
+  "threadId" | "projectId" | "parent" | "firstOwnNumber" | "importedExample"
+>;
 
 /** A kept step read an item that has a newer version now: a quiet note, never a reason to rerun it. */
 export interface KeptInputNote {
@@ -182,7 +195,12 @@ export interface KeptInputNote {
 export function readKeptInputNotes(value: unknown): readonly KeptInputNote[] {
   return readArray(value, "kept input changes", (item) => {
     const note = readObject(item, "kept input change");
-    return { stepKey: readString(note, "step_key"), input: readString(note, "input"), read: readString(note, "read"), now: readString(note, "now") };
+    return {
+      stepKey: readString(note, "step_key"),
+      input: readString(note, "input"),
+      read: readString(note, "read"),
+      now: readString(note, "now"),
+    };
   });
 }
 
@@ -295,14 +313,18 @@ export function readThreadViewer(value: unknown): ThreadViewer {
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
         refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", VIEWER_REFUSALS),
         concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
-        permission_source: action["permission_source"] == null ? null : readOneOf(action, "permission_source", PERMISSION_SOURCES),
-        remedy: remedy === null ? null : {
-          needs: remedy.needs,
-          holders: remedy.holders.map((group) => group.name),
-          holder_groups: remedy.holders.map((group) => ({ ...group })),
-          deciders: [...remedy.deciders],
-          can_request: remedy.canRequest,
-        },
+        permission_source:
+          action["permission_source"] == null ? null : readOneOf(action, "permission_source", PERMISSION_SOURCES),
+        remedy:
+          remedy === null
+            ? null
+            : {
+                needs: remedy.needs,
+                holders: remedy.holders.map((group) => group.name),
+                holder_groups: remedy.holders.map((group) => ({ ...group })),
+                deciders: [...remedy.deciders],
+                can_request: remedy.canRequest,
+              },
       };
     }),
   };
@@ -322,14 +344,22 @@ export function withFacts(identity: ThreadIdentity, facts: ThreadFacts, viewer: 
     attachedConnector: facts.attached_connector,
     connectorOnline: facts.connector_online,
     routeUnavailableBecause: facts.route_unavailable_because,
-    workflow:facts.projection.workflow?.reference ?? null,
-    departures: (facts.departures ?? []).map((departure) => ({ workflow: departure.workflow, afterStep: departure.after_step })),
+    workflow: facts.projection.workflow?.reference ?? null,
+    departures: (facts.departures ?? []).map((departure) => ({
+      workflow: departure.workflow,
+      afterStep: departure.after_step,
+    })),
     settings: facts.settings,
     bindings: facts.bindings,
     servesParticipants: facts.serves_participants,
     needs: facts.needs,
     waitingForSender: facts.waiting_for_sender ?? [],
-    keptInputNotes: (facts.kept_input_changes ?? []).map((note) => ({ stepKey: note.step_key, input: note.input, read: note.read, now: note.now })),
+    keptInputNotes: (facts.kept_input_changes ?? []).map((note) => ({
+      stepKey: note.step_key,
+      input: note.input,
+      read: note.read,
+      now: note.now,
+    })),
     lastEntryNumber: facts.projection.through_entry,
     projection: facts.projection,
     detail: facts.detail,
@@ -409,7 +439,14 @@ export function decodeIncomingHostOffers(body: unknown): readonly IncomingHostOf
       threadTitle: readString(offer, "thread_title"),
       fromDisplayName: readString(offer, "from_display_name"),
       toDisplayName: readString(offer, "to_display_name"),
-      takerRefusal: offer["taker_refusal"] == null ? null : readDecision(readObject(offer["taker_refusal"], "taker refusal"), ACCESS_REFUSALS, readString(offer, "project_id")),
+      takerRefusal:
+        offer["taker_refusal"] == null
+          ? null
+          : readDecision(
+              readObject(offer["taker_refusal"], "taker refusal"),
+              ACCESS_REFUSALS,
+              readString(offer, "project_id"),
+            ),
     };
   });
 }
@@ -431,4 +468,3 @@ export function decodeSearchHits(body: unknown): readonly ThreadSearchHit[] {
     };
   });
 }
-

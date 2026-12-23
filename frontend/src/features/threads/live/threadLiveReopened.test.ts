@@ -20,7 +20,9 @@ function sockets() {
       addEventListener: ((type: string, listener: (event: unknown) => void) => {
         listeners.set(type, [...(listeners.get(type) ?? []), listener]);
       }) as WebSocket["addEventListener"],
-      close: () => { socket.readyState = 3; },
+      close: () => {
+        socket.readyState = 3;
+      },
       send: () => undefined,
       fire: (type, init) => {
         if (type !== "message") socket.readyState = type === "open" ? 1 : 3;
@@ -34,7 +36,11 @@ function sockets() {
   return { made, createSocket };
 }
 
-function client(createSocket: (url: string) => WebSocket, onReopened: () => void, onUnreadableMessage?: () => void): ThreadLiveClient {
+function client(
+  createSocket: (url: string) => WebSocket,
+  onReopened: () => void,
+  onUnreadableMessage?: () => void,
+): ThreadLiveClient {
   return new ThreadLiveClient({
     socketUrl: () => "ws://dmw.example.invalid/live",
     readEntries: () => Promise.resolve({ entries: [], lastEntryNumber: 0 }),
@@ -45,8 +51,12 @@ function client(createSocket: (url: string) => WebSocket, onReopened: () => void
   });
 }
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 it("reports once when the socket opens again after the open one dropped, as after a server restart", () => {
   const { made, createSocket } = sockets();
@@ -88,7 +98,9 @@ it("looks for a newer build when a live message breaks this build's schema", () 
   const live = client(createSocket, () => undefined, onUnreadableMessage);
   live.watch("run-1", 0);
   made[0]?.fire("open");
-  made[0]?.fire("message", { data: JSON.stringify({ type: "thread_state", thread_id: "run-1", field_of_a_newer_build: true }) });
+  made[0]?.fire("message", {
+    data: JSON.stringify({ type: "thread_state", thread_id: "run-1", field_of_a_newer_build: true }),
+  });
   expect(onUnreadableMessage).toHaveBeenCalledTimes(1);
   live.dispose();
   quiet.mockRestore();

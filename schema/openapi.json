@@ -669,6 +669,21 @@
         "title": "AdapterInfo",
         "type": "object"
       },
+      "AddDocumentsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "items": {"$ref": "#/components/schemas/RoundDocumentBody"},
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": ["documents"],
+        "title": "AddDocumentsBody",
+        "type": "object"
+      },
       "AgentAuthor": {
         "additionalProperties": false,
         "properties": {
@@ -1777,13 +1792,13 @@
             "type": "array"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "step_key": {
             "description": "The step the value goes to.",
@@ -2512,6 +2527,18 @@
         "title": "Block",
         "type": "string"
       },
+      "BlockGroup": {
+        "description": "What blocks a merge, grouped by the way it is moved on (R-3, ADR-0044, DV-3).",
+        "enum": [
+          "unchecked",
+          "inconsistency",
+          "shape_violations",
+          "maintained_items",
+          "document_view"
+        ],
+        "title": "BlockGroup",
+        "type": "string"
+      },
       "BoardCardBody": {
         "additionalProperties": false,
         "properties": {
@@ -2633,6 +2660,33 @@
         "title": "BoundVocabularyBody",
         "type": "object"
       },
+      "BrokenItemBody": {
+        "additionalProperties": false,
+        "description": "An item the import leaves as it is that names terms the import removes or renames.",
+        "properties": {
+          "item": {"$ref": "#/components/schemas/FindingItemBody"},
+          "renamed_to": {
+            "description": "Per term, its new IRI where the import renames it; null where it is gone.",
+            "items": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ]
+            },
+            "title": "Renamed To",
+            "type": "array"
+          },
+          "terms": {
+            "description": "The removed terms it names, by IRI.",
+            "items": {"type": "string"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["item", "terms", "renamed_to"],
+        "title": "BrokenItemBody",
+        "type": "object"
+      },
       "BuiltRecord": {
         "additionalProperties": false,
         "description": "What built a maintained item (ADR-0044): the declared step version, and the digest of\nthe declaration and every item version it read (`maintained_items.build_digest`).",
@@ -2700,7 +2754,7 @@
       },
       "BulkMark": {
         "additionalProperties": false,
-        "description": "One decision a curator gave several results together (#100): each result's own\ndecision carries it, so the group is told apart from single decisions, also after a\nretry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built\nprovisionally, awaiting acceptance. Read since the skip record's first cut, before any\nserver writes it, so a rollback to that cut still reads it.",
+        "description": "One decision a curator gave several results together (#100): each result's own\ndecision carries it, so the group is told apart from single decisions, also after a\nretry. Decided by the orchestrator on Johannes's delegation of 19 Nov.\nRead since the skip record's first cut, before any\nserver writes it, so a rollback to that cut still reads it.",
         "properties": {
           "bulk_id": {
             "description": "The key of the one request that gave the decision, as its client sent it; a retry\nsends it again. Its format is the request's, checked where the request arrives.",
@@ -2730,6 +2784,12 @@
             "minItems": 1,
             "title": "Unit Keys",
             "type": "array"
+          },
+          "with_findings": {
+            "default": false,
+            "description": "The reviewer confirmed what is open about the chosen units: findings, open proposals and failing checks, which a mark settles none of (CU-9).",
+            "title": "With Findings",
+            "type": "boolean"
           }
         },
         "required": ["head", "unit_keys"],
@@ -2888,7 +2948,8 @@
           "engine_failed",
           "too_many_checks",
           "report_too_large",
-          "profile_unavailable"
+          "profile_unavailable",
+          "undecided"
         ],
         "title": "CannotRunReason",
         "type": "string"
@@ -3302,7 +3363,7 @@
       },
       "CarriedOutput": {
         "additionalProperties": false,
-        "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting\nacceptance).",
+        "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040).",
         "properties": {
           "destination": {
             "description": "`<flat step key>.<input>` of the Workflow started.",
@@ -3336,7 +3397,7 @@
       },
       "CarryCopiesBody": {
         "additionalProperties": false,
-        "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
+        "description": "A Workflow's edit with the copies made while editing it: each takes every placement of\nits source inside the Workflow's tree, and each Workflow on the way is replaced or copied\n(WD-1+3 D-8b). The Workflow editor sends it;\nagents derive within a Workflow instead, so their tool doesn't offer it.",
         "properties": {
           "copies": {
             "items": {"$ref": "#/components/schemas/CarriedCopyBody"},
@@ -3880,6 +3941,13 @@
             ]
           },
           "check_id": {"title": "Check Id", "type": "string"},
+          "classified": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ClassifiedOntology"},
+              {"type": "null"}
+            ],
+            "description": "For an OWL 2 DL check: the ontology its answer holds for."
+          },
           "finding_count": {"title": "Finding Count", "type": "integer"},
           "findings": {
             "description": "At most the engine's listing limit; `finding_count` counts them all.",
@@ -4291,6 +4359,28 @@
           "operands"
         ],
         "title": "ClassExpressionBody",
+        "type": "object"
+      },
+      "ClassifiedOntology": {
+        "additionalProperties": false,
+        "description": "What an OWL 2 DL answer is decided for: the ontology as read, never more (ADR-0049\ndecision 7). Instance data, shapes, test data and context graphs are never classified.",
+        "properties": {
+          "left_out": {
+            "default": [],
+            "description": "What the OWL 2 DL engines left out, in the engine's words; where the answer still\nclaims completeness, another procedure answered past it (NRESE's `outside_profile`).",
+            "items": {"type": "string"},
+            "title": "Left Out",
+            "type": "array"
+          },
+          "sources": {
+            "description": "The model and held sources classified, by `RdfGraphSource.name`.",
+            "items": {"type": "string"},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["sources"],
+        "title": "ClassifiedOntology",
         "type": "object"
       },
       "CleanupReportBody": {
@@ -5367,10 +5457,31 @@
               {"$ref": "#/components/schemas/ToolApprovalMode"},
               {"type": "null"}
             ],
-            "description": "Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged."
+            "description": "Its tool approval setting. Left out: unchanged."
           }
         },
         "title": "ConnectorUpdateRequestBody",
+        "type": "object"
+      },
+      "ContradictingItemBody": {
+        "additionalProperties": false,
+        "description": "An item the change set leaves as it is that states what a failing consistency check\nis about: an individual in contradiction with the head's data model.",
+        "properties": {
+          "findings": {
+            "description": "The failing consistency findings about what it states: what in it contradicts the head's data model.",
+            "items": {"$ref": "#/components/schemas/CheckFindingBody"},
+            "title": "Findings",
+            "type": "array"
+          },
+          "item": {"$ref": "#/components/schemas/FindingItemBody"},
+          "retirable": {
+            "description": "The change set may remove it as it stands: a few-shot example, module, shapes graph or derivation rule that no upstream pin names.",
+            "title": "Retirable",
+            "type": "boolean"
+          }
+        },
+        "required": ["item", "findings", "retirable"],
+        "title": "ContradictingItemBody",
         "type": "object"
       },
       "CoreOntology": {
@@ -6950,6 +7061,52 @@
         "title": "DependentFindingBody",
         "type": "object"
       },
+      "DependentMoveBody": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
+          "moved_from": {
+            "description": "The version the head or model version holds.",
+            "title": "Moved From",
+            "type": "string"
+          },
+          "moved_to": {
+            "description": "The version the move gives it.",
+            "title": "Moved To",
+            "type": "string"
+          },
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["item_id", "kind", "name", "moved_from", "moved_to"],
+        "title": "DependentMoveBody",
+        "type": "object"
+      },
+      "DependentMovesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "edits": {
+            "description": "The edits that make the moves, for `POST …/commits` on `head`.",
+            "items": {"$ref": "#/components/schemas/ReplaceItemBody"},
+            "title": "Edits",
+            "type": "array"
+          },
+          "head": {
+            "description": "The head the moves were read on; commit the edits on it.",
+            "title": "Head",
+            "type": "string"
+          },
+          "moves": {
+            "description": "Each item that gets a new version, by item ID; empty if nothing pins an older version of what the change set changes.",
+            "items": {"$ref": "#/components/schemas/DependentMoveBody"},
+            "title": "Moves",
+            "type": "array"
+          }
+        },
+        "required": ["head", "moves", "edits"],
+        "title": "DependentMovesBody",
+        "type": "object"
+      },
       "DerivationRuleContent": {
         "additionalProperties": false,
         "description": "A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check\n(checks.md DR-1): the derived graph is rebuilt from it, never stored.",
@@ -7269,6 +7426,15 @@
         "title": "DismissCandidateBody",
         "type": "object"
       },
+      "DisplayNameChange": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {"title": "Display Name", "type": "string"}
+        },
+        "required": ["display_name"],
+        "title": "DisplayNameChange",
+        "type": "object"
+      },
       "DmwLayerRecord": {
         "properties": {
           "instructions_sha256": {
@@ -7479,6 +7645,30 @@
         "title": "DocumentListingEntryBody",
         "type": "object"
       },
+      "DocumentProgressBody": {
+        "additionalProperties": false,
+        "properties": {
+          "erased": {"title": "Erased", "type": "boolean"},
+          "judged": {
+            "additionalProperties": {
+              "additionalProperties": {"type": "integer"},
+              "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+              "type": "object"
+            },
+            "title": "Judged",
+            "type": "object"
+          },
+          "units": {
+            "additionalProperties": {"type": "integer"},
+            "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
+            "title": "Units",
+            "type": "object"
+          }
+        },
+        "required": ["erased", "units", "judged"],
+        "title": "DocumentProgressBody",
+        "type": "object"
+      },
       "DocumentQuestionBody": {
         "additionalProperties": false,
         "properties": {
@@ -7622,6 +7812,63 @@
         "title": "DocumentResultListBody",
         "type": "object"
       },
+      "DocumentViewBlockBody": {
+        "additionalProperties": false,
+        "description": "A term the project's bound document view names that the merged data model would lack in\nthe role the view uses it (document-view.md DV-3): the merge refuses it until the change\nfixes the view or keeps the term.",
+        "properties": {
+          "field": {
+            "description": "The view's field that names the term.",
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "description": "The merge's refusal of it, in English.",
+            "title": "Message",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": ["class", "property"],
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "description": "What the view uses the term as; null with `term`.",
+            "title": "Role"
+          },
+          "term": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The term's IRI; null where the bound item is no document view at all.",
+            "title": "Term"
+          }
+        },
+        "required": ["field", "term", "role", "message"],
+        "title": "DocumentViewBlockBody",
+        "type": "object"
+      },
+      "DocumentViewUpdateBody": {
+        "additionalProperties": false,
+        "description": "The update of the bound document view that clears its blocks in the same change set\n(#283): renamed terms under their new names, removed terms left out of their lists. The\nweb app commits it as a `replace` edit of `item_id` based on `based_on`.",
+        "properties": {
+          "based_on": {
+            "description": "The view's version at the head: the edit's `based_on`.",
+            "title": "Based On",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The view's new definition, as an edit carries it."
+          },
+          "item_id": {"title": "Item Id", "type": "string"}
+        },
+        "required": ["item_id", "based_on", "content"],
+        "title": "DocumentViewUpdateBody",
+        "type": "object"
+      },
       "DocumentsScope": {
         "additionalProperties": false,
         "properties": {
@@ -7687,6 +7934,38 @@
         },
         "required": ["title"],
         "title": "EditMemoryBody",
+        "type": "object"
+      },
+      "EditView": {
+        "enum": ["checkbox", "integer", "number", "text"],
+        "title": "EditView",
+        "type": "string"
+      },
+      "EditViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/EditView",
+            "description": "The field a value is entered in."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "EditViewBody",
         "type": "object"
       },
       "EmailLinkConfirmationBody": {
@@ -8823,7 +9102,7 @@
       },
       "FoldedQuestion": {
         "additionalProperties": false,
-        "description": "A question a curator folded into the one that records it (D6 fold, built\nprovisionally, awaiting acceptance): its words and where it was imported from, so a CQ\nManager re-import doesn't bring it back. Its versions stay in the content history.",
+        "description": "A question a curator folded into the one that records it (D6 fold):\nits words and where it was imported from, so a CQ\nManager re-import doesn't bring it back. Its versions stay in the content history.",
         "properties": {
           "item_id": {"title": "Item Id", "type": "string"},
           "provenance": {
@@ -9995,7 +10274,7 @@
           },
           "ends_workflow": {
             "default": false,
-            "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, built provisionally).",
+            "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5).",
             "title": "Ends Workflow",
             "type": "boolean"
           },
@@ -10598,6 +10877,12 @@
             "title": "Recently Merged",
             "type": "array"
           },
+          "runs_waiting_for_you": {
+            "description": "The Runs that wait for the caller, by module C's rule: each shows them its `waited_on_status`.",
+            "items": {"type": "string"},
+            "title": "Runs Waiting For You",
+            "type": "array"
+          },
           "sent_back_to_me": {
             "items": {"$ref": "#/components/schemas/InboxEntryBody"},
             "title": "Sent Back To Me",
@@ -10628,11 +10913,25 @@
             "type": "array"
           },
           "review": {"$ref": "#/components/schemas/ReviewListEntryBody"},
+          "run": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The one Run it waits in, whose row it is (module C's `waiting_run`): the one whose step decides it, else the one it was made in; none: a row of its own.",
+            "title": "Run"
+          },
           "sent_back": {
             "anyOf": [
               {"$ref": "#/components/schemas/SentBackBody"},
               {"type": "null"}
             ]
+          },
+          "set_aside": {
+            "default": false,
+            "description": "The caller settled the Run it waits in: it doesn't count as waiting for them until that Run asks them again (module C's rule).",
+            "title": "Set Aside",
+            "type": "boolean"
           },
           "to_approve": {
             "description": "The caller curates a touched item and has not approved the shown head.",
@@ -10847,6 +11146,38 @@
         "title": "InputSource",
         "type": "object"
       },
+      "InspectView": {
+        "enum": ["thread_binding", "item"],
+        "title": "InspectView",
+        "type": "string"
+      },
+      "InspectViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/InspectView",
+            "description": "How a card shows what fills the input."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "InspectViewBody",
+        "type": "object"
+      },
       "InstallationCapacityBody": {
         "additionalProperties": false,
         "description": "The two fail-safes before new accounts, projects and uploads, as they stand now.",
@@ -10957,7 +11288,7 @@
           },
           "creator_curates": {"title": "Creator Curates", "type": "boolean"},
           "deleted_project_restore_days": {
-            "description": "How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).",
+            "description": "How many days an administrator can restore a deleted project before it may be purged (F121).",
             "maximum": 365,
             "minimum": 1,
             "title": "Deleted Project Restore Days",
@@ -10972,7 +11303,7 @@
             "title": "Member Project Limit"
           },
           "new_account_groups": {
-            "description": "The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).",
+            "description": "The IDs of the installation groups every new account joins when it first becomes active (F133).",
             "items": {"type": "string"},
             "title": "New Account Groups",
             "type": "array"
@@ -11904,6 +12235,59 @@
           {"$ref": "#/components/schemas/RoleItemSelector"}
         ]
       },
+      "ItemTakeOverBody": {
+        "additionalProperties": false,
+        "properties": {
+          "moves": {
+            "description": "Each item that taking over would give a new version, the item itself included; empty if it and what pins it already use the versions the project holds.",
+            "items": {"$ref": "#/components/schemas/DependentMoveBody"},
+            "title": "Moves",
+            "type": "array"
+          },
+          "name": {"description": "The item's name.", "title": "Name", "type": "string"},
+          "upstream": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The repository the project's upstream pins follow for the item's file, whose import Workflow takes its newer versions over; null if they name none.",
+            "title": "Upstream"
+          },
+          "version": {
+            "description": "Commit ID of the model version the moves were read at.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["version", "name", "moves", "upstream"],
+        "title": "ItemTakeOverBody",
+        "type": "object"
+      },
+      "ItemTermsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "namespaces": {
+            "description": "The graph's own namespaces, by prefix.",
+            "items": {"$ref": "#/components/schemas/NamespaceBody"},
+            "title": "Namespaces",
+            "type": "array"
+          },
+          "reference": {
+            "description": "The exact item version read.",
+            "title": "Reference",
+            "type": "string"
+          },
+          "terms": {
+            "description": "The terms that one graph declares.",
+            "items": {"$ref": "#/components/schemas/TermCardBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["reference", "terms", "namespaces"],
+        "title": "ItemTermsBody",
+        "type": "object"
+      },
       "ItemToolsWorkspace": {
         "description": "Whether reviewed item tools may use a profile's workspace (Q-81).",
         "enum": ["none", "read", "read_write"],
@@ -11993,7 +12377,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.",
+            "description": "A Workflow's, step's, tool's or label list's description, in the person's language where it has one (P-21); null for other items.",
             "title": "Description"
           },
           "environment": {
@@ -12026,6 +12410,17 @@
             "title": "Instructions"
           },
           "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
+          "label_texts": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/LabelTextBody"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "Label lists only: each label's name, description and guidelines by key, in the person's language where the list has one (`Accept-Language`, P-21); `definition` keeps its own words.",
+            "title": "Label Texts"
+          },
           "made_by": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemMadeByBody"},
@@ -12034,7 +12429,7 @@
             "description": "Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread."
           },
           "name": {
-            "description": "Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
+            "description": "Its name, a Workflow's, step's, tool's or label list's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
             "title": "Name",
             "type": "string"
           },
@@ -12085,6 +12480,18 @@
         "required": ["reference", "introduced_in", "made_by"],
         "title": "ItemVersionOriginBody",
         "type": "object"
+      },
+      "ItemViewer": {
+        "enum": [
+          "stored_text",
+          "markdown",
+          "tool_script",
+          "artifact_content",
+          "data_model",
+          "question"
+        ],
+        "title": "ItemViewer",
+        "type": "string"
       },
       "ItemsOf": {
         "additionalProperties": false,
@@ -12282,7 +12689,7 @@
       },
       "KeepMemoryResponse": {
         "additionalProperties": false,
-        "description": "The participant keeps the passages the step's inputs name as a memory of their own,\nwith a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its\nmemories service; the part `result` names the memory. It is active at once, so it ends\nthe Workflow.",
+        "description": "The participant keeps the passages the step's inputs name as a memory of their own,\nwith a title and an optional note, in the step's view (ADR-0031 D5;\nmemories are personal, J-01 (a)). Module C creates it through its\nmemories service; the part `result` names the memory. It is active at once, so it ends\nthe Workflow.",
         "properties": {
           "kind": {"const": "keep_memory", "title": "Kind", "type": "string"},
           "origin": {
@@ -12464,6 +12871,20 @@
           "iri": {"title": "Iri", "type": "string"},
           "newer_pending_count": {"title": "Newer Pending Count", "type": "integer"},
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "run": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Run it waits in, the one that made it and whose step decides it.",
+            "title": "Run"
+          },
+          "set_aside": {
+            "default": false,
+            "description": "The caller settled the Run that made it: it doesn't count as waiting for them until that Run asks them again (module C's rule).",
+            "title": "Set Aside",
+            "type": "boolean"
+          },
           "source": {"title": "Source", "type": "string"},
           "statements": {"title": "Statements", "type": "integer"}
         },
@@ -12562,7 +12983,22 @@
               {"type": "null"}
             ]
           },
-          "name": {"$ref": "#/components/schemas/ItemName"}
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {
+                    "$ref": "#/components/schemas/LabelListTranslation"
+                  }
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          }
         },
         "required": ["kind", "name", "description", "labels"],
         "title": "LabelListContent",
@@ -12579,6 +13015,64 @@
         },
         "required": ["kind", "version", "label_list", "include_guidelines", "include_examples"],
         "title": "LabelListSelector",
+        "type": "object"
+      },
+      "LabelListTranslation": {
+        "additionalProperties": false,
+        "description": "A label list's texts in one more language: the list's name and description, and each\nlabel's name, description and guidelines, by label key, so a reader reads the labels in\ntheir language. A label's key, examples and ontology terms have no language.",
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "label_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Label Descriptions"
+          },
+          "label_guidelines": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Label Guidelines"
+          },
+          "label_names": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Label Names"
+          },
+          "name": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["name", "description"],
+        "title": "LabelListTranslation",
+        "type": "object"
+      },
+      "LabelTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"title": "Description", "type": "string"},
+          "guidelines": {"title": "Guidelines", "type": "string"},
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["name", "description", "guidelines"],
+        "title": "LabelTextBody",
         "type": "object"
       },
       "LabelledReferenceBody": {
@@ -12724,21 +13218,6 @@
           }
         },
         "title": "LineageBody",
-        "type": "object"
-      },
-      "LineageClassBody": {
-        "additionalProperties": false,
-        "properties": {
-          "extends": {
-            "description": "Every class it extends, itself left out.",
-            "items": {"type": "string"},
-            "title": "Extends",
-            "type": "array"
-          },
-          "iri": {"title": "Iri", "type": "string"}
-        },
-        "required": ["iri", "extends"],
-        "title": "LineageClassBody",
         "type": "object"
       },
       "ListedGroupBody": {
@@ -12907,13 +13386,20 @@
             "title": "Requirements",
             "type": "array"
           },
+          "route_pick": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PickViewBody"},
+              {"type": "null"}
+            ],
+            "description": "How the route is chosen (ADR-0032 D8); `null` where no picker shows it."
+          },
           "route_type": {
             "description": "What it runs with: the range of `dmwp:runsWith`.",
             "title": "Route Type",
             "type": "string"
           }
         },
-        "required": ["route_type", "requirements"],
+        "required": ["route_type", "requirements", "route_pick"],
         "title": "LlmRequirementsBody",
         "type": "object"
       },
@@ -13450,6 +13936,25 @@
         "description": "What no acknowledgement merges (R-3): send the change set back to be revised, or, for\nitems it keeps up to date, wait for their rebuild or update it from `main`.",
         "properties": {
           "blocked": {"title": "Blocked", "type": "boolean"},
+          "contradicting_items": {
+            "description": "With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.",
+            "items": {"$ref": "#/components/schemas/ContradictingItemBody"},
+            "title": "Contradicting Items",
+            "type": "array"
+          },
+          "document_view": {
+            "description": "Terms the bound document view names that the merge would leave the data model without (DV-3).",
+            "items": {"$ref": "#/components/schemas/DocumentViewBlockBody"},
+            "title": "Document View",
+            "type": "array"
+          },
+          "document_view_update": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/DocumentViewUpdateBody"},
+              {"type": "null"}
+            ],
+            "description": "The update of the document view that clears `document_view` in this change set; null where a person must revise the view."
+          },
           "inconsistency_check_ids": {
             "description": "Failing consistency checks of the model at the head.",
             "items": {"type": "string"},
@@ -13474,6 +13979,16 @@
               {"type": "null"}
             ],
             "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
+          },
+          "remedies": {
+            "additionalProperties": {
+              "items": {"$ref": "#/components/schemas/ReviewActionName"},
+              "type": "array"
+            },
+            "description": "For each group that blocks, the review actions that move it on; whether the caller may take one is its refusal in the review's `actions`. None merges past it.",
+            "propertyNames": {"$ref": "#/components/schemas/BlockGroup"},
+            "title": "Remedies",
+            "type": "object"
           },
           "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"},
           "unchecked": {
@@ -13508,7 +14023,7 @@
           },
           "item_bumps": {
             "additionalProperties": {"$ref": "#/components/schemas/VersionBump"},
-            "description": "By item ID, the bump confirmed for each modified item (ADR-0033 D3, built provisionally). An item left out gets DMW's proposal; only modified items may be named.",
+            "description": "By item ID, the bump confirmed for each modified item (ADR-0033 D3). An item left out gets DMW's proposal; only modified items may be named.",
             "title": "Item Bumps",
             "type": "object"
           },
@@ -14419,10 +14934,10 @@
         "additionalProperties": false,
         "properties": {
           "annotators": {
-            "description": "Account IDs.",
+            "default": [],
+            "description": "Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.",
             "items": {"type": "string"},
             "maxItems": 100,
-            "minItems": 1,
             "title": "Annotators",
             "type": "array"
           },
@@ -14458,7 +14973,7 @@
           },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },
-        "required": ["title", "annotators", "documents", "error_types", "slot_types"],
+        "required": ["title", "documents", "error_types", "slot_types"],
         "title": "OpenRoundBody",
         "type": "object"
       },
@@ -14763,6 +15278,26 @@
         },
         "required": ["reference", "name"],
         "title": "ParentWorkflowBody",
+        "type": "object"
+      },
+      "PasswordChange": {
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "format": "password",
+            "title": "Current Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "new_password": {
+            "format": "password",
+            "title": "New Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": ["current_password", "new_password"],
+        "title": "PasswordChange",
         "type": "object"
       },
       "PasswordResetConfirmationBody": {
@@ -15321,6 +15856,38 @@
         "title": "PersonalSkill",
         "type": "object"
       },
+      "PickView": {
+        "enum": ["library", "llm_route", "result"],
+        "title": "PickView",
+        "type": "string"
+      },
+      "PickViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/PickView",
+            "description": "The control a value is chosen with."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "PickViewBody",
+        "type": "object"
+      },
       "PictureMediaType": {
         "enum": ["image/png", "image/jpeg", "image/webp"],
         "title": "PictureMediaType",
@@ -15587,13 +16154,13 @@
             "type": "array"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_annotation_set": {
             "default": false,
@@ -15786,13 +16353,13 @@
             "type": "string"
           },
           "label": {"title": "Label", "type": "string"},
-          "lineages": {
-            "description": "Each accepted type's lineage, in the order of `accepts`.",
-            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
-            "title": "Lineages",
+          "name": {"title": "Name", "type": "string"},
+          "presentations": {
+            "description": "How each accepted type's value is entered, chosen and shown, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypePresentationBody"},
+            "title": "Presentations",
             "type": "array"
           },
-          "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_annotation_set": {
             "default": false,
@@ -15918,6 +16485,11 @@
         "required": ["user_id", "unit_key", "since"],
         "title": "PresentPersonBody",
         "type": "object"
+      },
+      "PresentationVia": {
+        "enum": ["own", "ancestor", "base"],
+        "title": "PresentationVia",
+        "type": "string"
       },
       "PreviewedInvitationBody": {
         "additionalProperties": false,
@@ -16662,7 +17234,8 @@
           "release_roles",
           "server_key_groups",
           "installation_merges_system_changes",
-          "new_member_group"
+          "new_member_group",
+          "large_batch_pilot_above"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -16672,9 +17245,17 @@
         "description": "A project's rules, or the rules a new project starts with.",
         "properties": {
           "installation_merges_system_changes": {
-            "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).",
+            "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1).",
             "title": "Installation Merges System Changes",
             "type": "boolean"
+          },
+          "large_batch_pilot_above": {
+            "anyOf": [
+              {"exclusiveMinimum": 0, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Above this many plannable documents, a batch plan runs only at a released content version and after a pilot: a smaller completed batch of the same unit Workflow version with a result a curator accepted (R10). None, the default: off.",
+            "title": "Large Batch Pilot Above"
           },
           "merge_rules": {
             "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
@@ -16730,6 +17311,12 @@
           "installation": {
             "$ref": "#/components/schemas/InstallationSettingsValuesBody",
             "description": "What the installation sets for every project, read-only here."
+          },
+          "large_batch_pilot_above_when_on": {
+            "default": 5,
+            "description": "The value `large_batch_pilot_above` takes when the project switches it on.",
+            "title": "Large Batch Pilot Above When On",
+            "type": "integer"
           },
           "last_changes": {
             "additionalProperties": {"$ref": "#/components/schemas/RuleChangeBody"},
@@ -16794,7 +17381,7 @@
       },
       "ProjectedHumanStep": {
         "additionalProperties": false,
-        "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).",
+        "description": "The person step waiting for its answer. It stays open when the Thread leaves its\nWorkflow (W22-D2); a rerun or a switch withdraws it (`superseded_requests`).",
         "properties": {
           "audience": {
             "$ref": "#/components/schemas/RequestAudience",
@@ -17194,7 +17781,7 @@
       },
       "ProposeChangeResponse": {
         "additionalProperties": false,
-        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The\npart `result` is that change set; the review step after it decides it.",
+        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2). The\npart `result` is that change set; the review step after it decides it.",
         "properties": {
           "kind": {"const": "propose_change", "title": "Kind", "type": "string"}
         },
@@ -17702,16 +18289,21 @@
             "items": {"$ref": "#/components/schemas/MissingItemBody"},
             "title": "Missing",
             "type": "array"
-          },
-          "seconds": {"title": "Seconds", "type": "integer"}
+          }
         },
-        "required": ["annotator", "missing", "seconds", "at"],
+        "required": ["annotator", "missing", "at"],
         "title": "ReadingBody",
         "type": "object"
       },
       "ReadingUnit": {
         "enum": ["entity", "mention", "claim"],
         "title": "ReadingUnit",
+        "type": "string"
+      },
+      "ReadingWidth": {
+        "description": "How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: \"the\nviewports width default is still a personal preference to be chosen\"). Fixed choices; the\nweb app maps each to a width.",
+        "enum": ["standard", "wide", "full"],
+        "title": "ReadingWidth",
         "type": "string"
       },
       "ReasoningLevelBody": {
@@ -19709,7 +20301,7 @@
       },
       "ReviewMemoryResponse": {
         "additionalProperties": false,
-        "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
+        "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
         "properties": {
           "comment": {
             "anyOf": [
@@ -20044,6 +20636,7 @@
       },
       "RoundBody": {
         "additionalProperties": false,
+        "description": "A round as the caller is told of it (module D's `RoundView`).",
         "properties": {
           "annotators": {
             "items": {"type": "string"},
@@ -20064,56 +20657,31 @@
             "type": "array"
           },
           "documents": {
-            "items": {"$ref": "#/components/schemas/RoundDocumentBody"},
+            "items": {"$ref": "#/components/schemas/RoundItemBody"},
             "title": "Documents",
             "type": "array"
           },
-          "erased": {
-            "items": {"type": "boolean"},
-            "title": "Erased",
-            "type": "array"
-          },
           "error_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
-          "judged": {
-            "items": {
-              "additionalProperties": {
-                "additionalProperties": {"type": "integer"},
-                "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
-                "type": "object"
-              },
-              "type": "object"
-            },
-            "title": "Judged",
-            "type": "array"
-          },
-          "lead": {"title": "Lead", "type": "string"},
-          "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
-          "parts": {
+          "holds_right": {"title": "Holds Right", "type": "boolean"},
+          "leads": {
             "items": {"type": "string"},
-            "title": "Parts",
+            "title": "Leads",
             "type": "array"
           },
+          "may_delete": {"title": "May Delete", "type": "boolean"},
+          "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "round_id": {"title": "Round Id", "type": "string"},
           "sees": {"$ref": "#/components/schemas/Visibility"},
           "slot_types": {"$ref": "#/components/schemas/LabelChoiceBody"},
           "state": {"$ref": "#/components/schemas/RoundState"},
-          "title": {"title": "Title", "type": "string"},
-          "units": {
-            "items": {
-              "additionalProperties": {"type": "integer"},
-              "propertyNames": {"$ref": "#/components/schemas/ReadingUnit"},
-              "type": "object"
-            },
-            "title": "Units",
-            "type": "array"
-          }
+          "title": {"title": "Title", "type": "string"}
         },
         "required": [
           "round_id",
           "project_id",
           "title",
-          "lead",
+          "leads",
           "annotators",
           "documents",
           "error_types",
@@ -20124,10 +20692,8 @@
           "opened_at",
           "closed_at",
           "sees",
-          "judged",
-          "units",
-          "parts",
-          "erased"
+          "may_delete",
+          "holds_right"
         ],
         "title": "RoundBody",
         "type": "object"
@@ -20148,6 +20714,18 @@
             ],
             "description": "The document read; a single result's own if left out.",
             "title": "Document"
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 100,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Who reads it, by account ID; if left out, the `annotators` named on opening, or everyone who reads in the round a document is added to.",
+            "title": "Readers"
           },
           "sources": {
             "description": "Result keys.",
@@ -20173,6 +20751,11 @@
             "title": "Applying",
             "type": "object"
           },
+          "instructions": {
+            "items": {"type": "string"},
+            "title": "Instructions",
+            "type": "array"
+          },
           "parts": {
             "additionalProperties": {
               "additionalProperties": {
@@ -20182,6 +20765,11 @@
               "type": "object"
             },
             "title": "Parts",
+            "type": "object"
+          },
+          "reader_numbers": {
+            "additionalProperties": {"type": "integer"},
+            "title": "Reader Numbers",
             "type": "object"
           },
           "readings": {
@@ -20210,8 +20798,46 @@
             "type": "array"
           }
         },
-        "required": ["verdicts", "readings", "applying", "sent", "reruns", "parts", "units"],
+        "required": [
+          "verdicts",
+          "readings",
+          "reader_numbers",
+          "applying",
+          "sent",
+          "reruns",
+          "parts",
+          "units",
+          "instructions"
+        ],
         "title": "RoundDocumentReadingBody",
+        "type": "object"
+      },
+      "RoundItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "assembled": {"title": "Assembled", "type": "boolean"},
+          "document": {"title": "Document", "type": "string"},
+          "number": {"title": "Number", "type": "integer"},
+          "part": {"title": "Part", "type": "string"},
+          "progress": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/DocumentProgressBody"},
+              {"type": "null"}
+            ]
+          },
+          "readers": {
+            "items": {"type": "string"},
+            "title": "Readers",
+            "type": "array"
+          },
+          "sources": {
+            "items": {"type": "string"},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["number", "document", "sources", "assembled", "readers", "part", "progress"],
+        "title": "RoundItemBody",
         "type": "object"
       },
       "RoundListBody": {
@@ -20237,8 +20863,34 @@
         "title": "RoundListBody",
         "type": "object"
       },
+      "RoundPeopleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "leads": {
+            "description": "Account IDs; a lead may also read, and none is fine.",
+            "items": {"type": "string"},
+            "maxItems": 20,
+            "title": "Leads",
+            "type": "array"
+          },
+          "readers": {
+            "description": "By document, in order: who reads it, by account ID. A reader taken off keeps their verdicts in the round's record.",
+            "items": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Readers",
+            "type": "array"
+          }
+        },
+        "required": ["leads", "readers"],
+        "title": "RoundPeopleBody",
+        "type": "object"
+      },
       "RoundState": {
-        "enum": ["open", "closed"],
+        "enum": ["open", "closed", "deleted"],
         "title": "RoundState",
         "type": "string"
       },
@@ -21637,11 +22289,49 @@
         "title": "SettingsChangedPayload",
         "type": "object"
       },
+      "SettleOutcome": {
+        "description": "What one Settle did: it settles, and also ends the Run where the person's preference\nsays so and the Run waits for their input (`RunSettling`); or it was refused.",
+        "enum": ["settled", "ended", "end_refused", "refused"],
+        "title": "SettleOutcome",
+        "type": "string"
+      },
+      "SettleRunsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "may_end": {"default": true, "title": "May End", "type": "boolean"},
+          "thread_ids": {
+            "items": {"type": "string"},
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Thread Ids",
+            "type": "array"
+          }
+        },
+        "required": ["thread_ids"],
+        "title": "SettleRunsBody",
+        "type": "object"
+      },
       "SettleWaiting": {
-        "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional).",
+        "description": "What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: \"settle\ninput threads and autoamtically have it just settled by rejecting without giving areason\";\n15 Dec: \"can't i have some setting to autodecline them?\"). Ending closes the Run, which\ndecides nothing about its content and Reopen undoes (the orchestrator, 15 Dec).",
         "enum": ["end", "keep_waiting"],
         "title": "SettleWaiting",
         "type": "string"
+      },
+      "SettledRunBody": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {"$ref": "#/components/schemas/SettleOutcome"},
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProblemDetails"},
+              {"type": "null"}
+            ]
+          },
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "outcome", "problem"],
+        "title": "SettledRunBody",
+        "type": "object"
       },
       "ShapeViolationBody": {
         "additionalProperties": false,
@@ -21755,6 +22445,33 @@
         "enum": ["pass", "fail", "cannot_run", "not_determined"],
         "title": "ShapesOutcome",
         "type": "string"
+      },
+      "ShowViewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "description": "The class the view was built for.",
+            "title": "Target",
+            "type": "string"
+          },
+          "tied": {
+            "description": "The ancestors with a view that tied, when the base's view or a preference settled it.",
+            "items": {"type": "string"},
+            "title": "Tied",
+            "type": "array"
+          },
+          "via": {
+            "$ref": "#/components/schemas/PresentationVia",
+            "description": "`own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts."
+          },
+          "view": {
+            "$ref": "#/components/schemas/ItemViewer",
+            "description": "The viewer an item version's page shows it in."
+          }
+        },
+        "required": ["target", "via", "tied", "view"],
+        "title": "ShowViewBody",
+        "type": "object"
       },
       "SignUpNotificationPreference": {
         "additionalProperties": false,
@@ -22923,7 +23640,7 @@
         "type": "string"
       },
       "StepRefusal": {
-        "description": "Module C's refusal, served by B's review decisions, which a Run's step answers\n(ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B\nmay not import C; built provisionally, awaiting acceptance.",
+        "description": "Module C's refusal, served by B's review decisions, which a Run's step answers\n(ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B\nmay not import C.",
         "enum": ["step_not_answerable"],
         "title": "StepRefusal",
         "type": "string"
@@ -24590,6 +25307,12 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
+          "end_problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProblemDetails"},
+              {"type": "null"}
+            ]
+          },
           "pin_rank": {
             "anyOf": [
               {"type": "integer"},
@@ -24610,6 +25333,12 @@
               {"type": "null"}
             ],
             "title": "Returned At"
+          },
+          "settle_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SettleOutcome"},
+              {"type": "null"}
+            ]
           },
           "settled_at": {
             "anyOf": [
@@ -24684,6 +25413,10 @@
             "title": "Through Entry",
             "type": "integer"
           },
+          "waited_on_status": {
+            "$ref": "#/components/schemas/ThreadDisplayStatus",
+            "description": "What it shows to a person whose review or result it waits on (`waited_on_status`); which\nRuns wait on the reader comes with their review inbox (`viewer_waits`)."
+          },
           "waits": {
             "items": {"$ref": "#/components/schemas/ProjectedWait"},
             "title": "Waits",
@@ -24696,7 +25429,7 @@
             ]
           }
         },
-        "required": ["revision", "through_entry", "display_status"],
+        "required": ["revision", "through_entry", "display_status", "waited_on_status"],
         "title": "ThreadProjection",
         "type": "object"
       },
@@ -24807,7 +25540,7 @@
           },
           "stop_before_agent_steps": {
             "default": false,
-            "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
+            "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
             "title": "Stop Before Agent Steps",
             "type": "boolean"
           }
@@ -24832,7 +25565,7 @@
           "host": {"title": "Host", "type": "string"},
           "input_values": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+            "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
             "maxProperties": 60,
             "title": "Input Values",
             "type": "object"
@@ -25114,7 +25847,7 @@
         "type": "object"
       },
       "ToolApprovalMode": {
-        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.",
+        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47).",
         "enum": ["automatic", "ask_in_app"],
         "title": "ToolApprovalMode",
         "type": "string"
@@ -26450,6 +27183,7 @@
       },
       "Translation": {
         "additionalProperties": false,
+        "description": "A Workflow's or step's texts in one more language.",
         "properties": {
           "abstract_steps": {
             "anyOf": [
@@ -27039,27 +27773,32 @@
         "title": "TurnUsage",
         "type": "object"
       },
-      "TypeLineageBody": {
+      "TypePresentationBody": {
         "additionalProperties": false,
+        "description": "How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B\ndecides by the type's lineage in the pinned closure; `null` where no view applies.",
         "properties": {
-          "base": {
+          "edit": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/EditViewBody"},
               {"type": "null"}
-            ],
-            "description": "Its most specific base type; `null` when it has none or two.",
-            "title": "Base"
+            ]
           },
-          "classes": {
-            "description": "The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.",
-            "items": {"$ref": "#/components/schemas/LineageClassBody"},
-            "title": "Classes",
-            "type": "array"
+          "inspect": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InspectViewBody"},
+              {"type": "null"}
+            ]
+          },
+          "pick": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PickViewBody"},
+              {"type": "null"}
+            ]
           },
           "type": {"title": "Type", "type": "string"}
         },
-        "required": ["type", "base", "classes"],
-        "title": "TypeLineageBody",
+        "required": ["type", "edit", "pick", "inspect"],
+        "title": "TypePresentationBody",
         "type": "object"
       },
       "TypeRef": {
@@ -27166,6 +27905,29 @@
         },
         "required": ["head", "units", "marks", "definitions"],
         "title": "UnitsBody",
+        "type": "object"
+      },
+      "UnrecordedOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "output_entry": {"title": "Output Entry", "type": "integer"},
+          "problem_entry": {"title": "Problem Entry", "type": "integer"}
+        },
+        "required": ["problem_entry", "output_entry"],
+        "title": "UnrecordedOutputBody",
+        "type": "object"
+      },
+      "UnrecordedOutputListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {"$ref": "#/components/schemas/UnrecordedOutputBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "UnrecordedOutputListBody",
         "type": "object"
       },
       "UpdateFailure": {
@@ -27290,10 +28052,77 @@
         "title": "UpstreamChangeBody",
         "type": "object"
       },
+      "UpstreamFileBody": {
+        "additionalProperties": false,
+        "description": "The pin that names an item, and the release its file states (`owl:versionInfo`): a\nmodule's name says none, so its page says it beside the name, as the module list does.",
+        "properties": {
+          "commit": {"title": "Commit", "type": "string"},
+          "file_link": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.",
+            "title": "File Link"
+          },
+          "licence": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Licence"
+          },
+          "modified": {
+            "description": "Whether the item was changed in DMW since its import from the file.",
+            "title": "Modified",
+            "type": "boolean"
+          },
+          "path": {"title": "Path", "type": "string"},
+          "permission": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/LicencePermissionBody"},
+              {"type": "null"}
+            ]
+          },
+          "release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The release the item's file names for itself; null for none.",
+            "title": "Release"
+          },
+          "repository": {"title": "Repository", "type": "string"},
+          "shareable": {
+            "description": "Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission.",
+            "title": "Shareable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "repository",
+          "commit",
+          "path",
+          "licence",
+          "modified",
+          "shareable",
+          "permission"
+        ],
+        "title": "UpstreamFileBody",
+        "type": "object"
+      },
       "UpstreamPinBody": {
         "additionalProperties": false,
         "properties": {
           "commit": {"title": "Commit", "type": "string"},
+          "file_link": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.",
+            "title": "File Link"
+          },
           "licence": {
             "anyOf": [
               {"type": "string"},
@@ -27332,6 +28161,52 @@
         "title": "UpstreamPinBody",
         "type": "object"
       },
+      "UpstreamPreviewBody": {
+        "additionalProperties": false,
+        "description": "What importing a version would do, read as its review would read it; nothing is\nproposed or stored. `current` when the pins name that version already.",
+        "properties": {
+          "broken": {
+            "description": "Items the import leaves as they are that name a term it removes.",
+            "items": {"$ref": "#/components/schemas/BrokenItemBody"},
+            "title": "Broken",
+            "type": "array"
+          },
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The upstream commit read; null with `current`.",
+            "title": "Commit"
+          },
+          "current": {"title": "Current", "type": "boolean"},
+          "document_view": {
+            "description": "What its merge would refuse in the document view the project binds.",
+            "items": {"$ref": "#/components/schemas/DocumentViewBlockBody"},
+            "title": "Document View",
+            "type": "array"
+          },
+          "module_updates": {
+            "items": {"$ref": "#/components/schemas/ModuleUpdateBody"},
+            "title": "Module Updates",
+            "type": "array"
+          },
+          "other_uses": {
+            "default": 0,
+            "description": "Items the import leaves as they are that use a term whose meaning it changes otherwise; its review lists them.",
+            "title": "Other Uses",
+            "type": "integer"
+          },
+          "term_changes": {
+            "items": {"$ref": "#/components/schemas/TermChangeBody"},
+            "title": "Term Changes",
+            "type": "array"
+          }
+        },
+        "required": ["current", "commit"],
+        "title": "UpstreamPreviewBody",
+        "type": "object"
+      },
       "UpstreamRepositoryBody": {
         "additionalProperties": false,
         "properties": {
@@ -27349,10 +28224,26 @@
         "title": "UpstreamRepositoryBody",
         "type": "object"
       },
-      "UpstreamVersionBody": {
+      "UpstreamVersionLineBody": {
         "additionalProperties": false,
-        "description": "What a line names, as the import reads it.",
+        "description": "A person's line naming the version to import, in the body: a pasted address may hold a\ncredential, which a request line would carry into access logs.",
         "properties": {
+          "named": {"default": "", "maxLength": 2000, "title": "Named", "type": "string"}
+        },
+        "title": "UpstreamVersionLineBody",
+        "type": "object"
+      },
+      "UpstreamVersionReadBody": {
+        "additionalProperties": false,
+        "description": "What a line names, as the import reads it, and, when asked, what importing it would do.",
+        "properties": {
+          "preview": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpstreamPreviewBody"},
+              {"type": "null"}
+            ],
+            "description": "What importing it would do; null unless asked (`preview`)."
+          },
           "ref": {"title": "Ref", "type": "string"},
           "ref_kind": {
             "description": "`commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.",
@@ -27363,16 +28254,7 @@
           "repository": {"title": "Repository", "type": "string"}
         },
         "required": ["repository", "ref", "ref_kind"],
-        "title": "UpstreamVersionBody",
-        "type": "object"
-      },
-      "UpstreamVersionLineBody": {
-        "additionalProperties": false,
-        "description": "A person's line naming the version to import, in the body: a pasted address may hold a\ncredential, which a request line would carry into access logs.",
-        "properties": {
-          "named": {"default": "", "maxLength": 2000, "title": "Named", "type": "string"}
-        },
-        "title": "UpstreamVersionLineBody",
+        "title": "UpstreamVersionReadBody",
         "type": "object"
       },
       "UsageBody": {
@@ -27648,6 +28530,10 @@
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
           },
+          "reading_width": {
+            "$ref": "#/components/schemas/ReadingWidth",
+            "description": "How wide the Run page and a reading round's document read."
+          },
           "reasoning_levels": {
             "description": "Your reasoning level per agent, for Runs left at Standard; one per agent.",
             "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
@@ -27680,6 +28566,7 @@
           "runs_order",
           "auto_settle_after",
           "settle_waiting",
+          "reading_width",
           "favourite_workflows",
           "starred_llms",
           "reasoning_levels",
@@ -27722,6 +28609,12 @@
           "personal_memory_policy": {
             "anyOf": [
               {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
+              {"type": "null"}
+            ]
+          },
+          "reading_width": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReadingWidth"},
               {"type": "null"}
             ]
           },
@@ -27888,6 +28781,11 @@
             ],
             "title": "Inferred Triple Count"
           },
+          "may_run_again": {
+            "description": "Whether the engine stopped a check of the model or the process graph, so running them again (`again=true`) may get further (checks.md, reuse of a report).",
+            "title": "May Run Again",
+            "type": "boolean"
+          },
           "process": {
             "$ref": "#/components/schemas/ProcessCheckReportBody",
             "description": "The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions."
@@ -27917,7 +28815,8 @@
           "inferred_triple_count",
           "results",
           "process",
-          "readiness"
+          "readiness",
+          "may_run_again"
         ],
         "title": "VersionChecksBody",
         "type": "object"
@@ -28255,6 +29154,35 @@
           "bulk_refusal"
         ],
         "title": "WaitingAcceptanceBody",
+        "type": "object"
+      },
+      "WaitingScopeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project; null for the installation.",
+            "title": "Project Id"
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its name; null for the installation.",
+            "title": "Project Name"
+          },
+          "waiting": {
+            "description": "How many requests there this person may grant.",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": ["project_id", "project_name", "waiting"],
+        "title": "WaitingScopeBody",
         "type": "object"
       },
       "WaitingTool": {
@@ -28771,7 +29699,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results`, `present_documents` or `import_upstream` (ADR-0031 D3, built provisionally); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "An upload can start it: a step reads the Thread's bound source version, and it declares no required input.",
@@ -28868,7 +29796,7 @@
         "type": "object"
       },
       "WorkflowPurpose": {
-        "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
+        "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly).",
         "enum": [
           "edit_item",
           "change_process",
@@ -28878,7 +29806,8 @@
           "accept_results",
           "import_document_records",
           "present_documents",
-          "import_upstream"
+          "import_upstream",
+          "take_over_versions"
         ],
         "title": "WorkflowPurpose",
         "type": "string"
@@ -29300,6 +30229,81 @@
           }
         },
         "summary": "The waiting requests in a project, or at the installation, that one may grant",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/access-requests/waiting": {
+      "get": {
+        "operationId": "list_waiting_scopes_api_accounts_access_requests_waiting_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/WaitingScopeBody"},
+                  "title": "Response List Waiting Scopes Api Accounts Access Requests Waiting Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: request or project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Where requests one may grant wait: each project one can open, and the installation, with how many; the scope with the oldest request first",
         "tags": ["accounts"]
       }
     },
@@ -32381,6 +33385,67 @@
         "tags": ["accounts"]
       }
     },
+    "/api/accounts/users/me/display-name": {
+      "put": {
+        "operationId": "change_display_name_api_accounts_users_me_display_name_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/DisplayNameChange"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UserBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the name is empty or too long, as at sign-up."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename your own account",
+        "tags": ["accounts"]
+      }
+    },
     "/api/accounts/users/me/external-connections": {
       "get": {
         "operationId": "list_external_connections_api_accounts_users_me_external_connections_get",
@@ -32683,6 +33748,69 @@
         },
         "summary": "Finish connecting with what the provider sent back",
         "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/password": {
+      "put": {
+        "operationId": "change_password_api_accounts_users_me_password_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PasswordChange"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`authentication_required`: no valid session; `invalid_credentials`: the current password is wrong, counted as a failed login."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the new password is too short or too long, as at sign-up."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: logins back off; wait and retry."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Change your own password; ends every other session and revokes your connectors",
+        "tags": ["accounts"]
       }
     },
     "/api/accounts/users/me/preferences": {
@@ -35546,6 +36674,18 @@
               ],
               "title": "Staged"
             }
+          },
+          {
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Platform"
+            }
           }
         ],
         "responses": {
@@ -35576,6 +36716,52 @@
           }
         },
         "summary": "The offered connector release's update manifest; 204 when nothing is newer",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/packages/{platform}": {
+      "get": {
+        "operationId": "package_api_connectors_releases_packages__platform__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {"title": "Platform", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {"type": "string"},
+                  "title": "Response Package Api Connectors Releases Packages  Platform  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The newest offered release with the package the install script installs here",
         "tags": ["connectors"]
       }
     },
@@ -37367,6 +38553,84 @@
         "tags": ["reviews"]
       }
     },
+    "/api/content/change-sets/{change_set_id}/dependents": {
+      "get": {
+        "operationId": "read_dependents_api_content_change_sets__change_set_id__dependents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DependentMovesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The items that still pin an older version of what the change set changes, and the edits that move them, with the Workflows that run them, for `…/commits` (#282)",
+        "tags": ["change sets"]
+      }
+    },
     "/api/content/change-sets/{change_set_id}/discussion": {
       "get": {
         "operationId": "read_review_discussion_api_content_change_sets__change_set_id__discussion_get",
@@ -37447,7 +38711,7 @@
     },
     "/api/content/change-sets/{change_set_id}/folds": {
       "post": {
-        "description": "While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. Built provisionally, awaiting acceptance.",
+        "description": "While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again.",
         "operationId": "fold_questions_api_content_change_sets__change_set_id__folds_post",
         "parameters": [
           {
@@ -37739,7 +39003,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Mark several units OK at once: only units with nothing open about them",
+        "summary": "Mark several units OK at once: units with something open about them once confirmed",
         "tags": ["reviews"]
       }
     },
@@ -38345,7 +39609,7 @@
         "tags": ["reviews"]
       },
       "post": {
-        "description": "Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.",
+        "description": "Creates no local approval (ADR-0027).",
         "operationId": "restore_review_history_api_content_change_sets__change_set_id__review_history_post",
         "parameters": [
           {
@@ -39340,7 +40604,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/impact/carry-forward": {
       "post": {
-        "description": "The one bulk curator decision; built provisionally, awaiting acceptance.",
+        "description": "The one bulk curator decision.",
         "operationId": "carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post",
         "parameters": [
           {
@@ -39442,7 +40706,7 @@
     },
     "/api/content/corpus-change-sets/{change_set_id}/impact/decisions": {
       "post": {
-        "description": "Curators decide; built provisionally, awaiting acceptance.",
+        "description": "Curators decide.",
         "operationId": "decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post",
         "parameters": [
           {
@@ -40170,6 +41434,85 @@
         "tags": ["project content"]
       }
     },
+    "/api/content/items/{reference}/presentation": {
+      "get": {
+        "description": "Module B decides by the version's class and ADR-0032 D8's rule (`show`, #287); the web app renders the viewer it is named. DMW's own rows decide for every project. Refused and not found exactly as the item itself is.",
+        "operationId": "item_presentation_api_content_items__reference__presentation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ShowViewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The viewer an exact item version's page shows it in",
+        "tags": ["project content"]
+      }
+    },
     "/api/content/items/{reference}/projects": {
       "get": {
         "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.",
@@ -40247,6 +41590,85 @@
         },
         "summary": "The projects in which the caller may see an exact item version",
         "tags": ["project content"]
+      }
+    },
+    "/api/content/items/{reference}/terms": {
+      "get": {
+        "description": "What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, read without a project. Refused and not found exactly as the item itself is; an item of another kind has no terms: not found.",
+        "operationId": "list_item_terms_api_content_items__reference__terms_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemTermsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The terms an exact ontology module or shapes graph declares, read on its own",
+        "tags": ["ontology"]
       }
     },
     "/api/content/process-terms": {
@@ -40993,7 +42415,7 @@
     },
     "/api/corpora/{corpus_id}/seed-source": {
       "post": {
-        "description": "Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.",
+        "description": "No derivation is presumed (ADR-0027).",
         "operationId": "record_seed_source_api_corpora__corpus_id__seed_source_post",
         "parameters": [
           {
@@ -43481,6 +44903,94 @@
       }
     },
     "/api/knowledge-data/reading-rounds/{round_id}": {
+      "delete": {
+        "operationId": "delete_round_api_knowledge_data_reading_rounds__round_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead",
+        "tags": ["knowledge data"]
+      },
       "get": {
         "operationId": "read_round_api_knowledge_data_reading_rounds__round_id__get",
         "parameters": [
@@ -43652,6 +45162,104 @@
           }
         },
         "summary": "Close the round (its lead): every annotator then sees every verdict",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/documents": {
+      "post": {
+        "operationId": "add_round_documents_api_knowledge_data_reading_rounds__round_id__documents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AddDocumentsBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Add documents to an open round, after the ones it has (who holds the right to run reading rounds); without `readers`, everyone who reads in the round now reads them. The same results a second time are refused",
         "tags": ["knowledge data"]
       }
     },
@@ -44355,6 +45963,104 @@
           }
         },
         "summary": "One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/reading-rounds/{round_id}/people": {
+      "put": {
+        "operationId": "put_round_people_api_knowledge_data_reading_rounds__round_id__people_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {"title": "Round Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RoundPeopleBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it",
         "tags": ["knowledge data"]
       }
     },
@@ -47081,6 +48787,104 @@
         "tags": ["project content"]
       }
     },
+    "/api/projects/{project_id}/content/items/by-id/{item_id}/take-over": {
+      "get": {
+        "operationId": "read_item_take_over_api_projects__project_id__content_items_by_id__item_id__take_over_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {"title": "Item Id", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemTakeOverBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What taking over the versions around an item would move at a model version (the latest if none is named): its own pins to older versions, and every pin to an older version of it; a Run of the project's take-over Workflow proposes them",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/items/by-id/{item_id}/usage": {
       "get": {
         "operationId": "read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get",
@@ -47335,6 +49139,18 @@
               ],
               "description": "Commit ID of the model version; the latest if none.",
               "title": "Version"
+            }
+          },
+          {
+            "description": "Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report).",
+            "in": "query",
+            "name": "again",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report).",
+              "title": "Again",
+              "type": "boolean"
             }
           }
         ],
@@ -47718,7 +49534,7 @@
     },
     "/api/projects/{project_id}/content/ontology/upstream-version": {
       "post": {
-        "description": "Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.",
+        "description": "Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential. With `preview`, also what importing it would do, a dry run (#289): the version is read as the import Run would, through the caller's own grants, and the change set it would propose is read as its review would read it, without proposing or storing anything; that needs `propose_change`, as starting the import does, and is refused as the import would be.",
         "operationId": "read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post",
         "parameters": [
           {
@@ -47740,6 +49556,18 @@
               "description": "Commit ID of the model version; the latest if none.",
               "title": "Version"
             }
+          },
+          {
+            "description": "Also say what importing it would do (a dry run).",
+            "in": "query",
+            "name": "preview",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also say what importing it would do (a dry run).",
+              "title": "Preview",
+              "type": "boolean"
+            }
           }
         ],
         "requestBody": {
@@ -47754,7 +49582,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/UpstreamVersionBody"}
+                "schema": {"$ref": "#/components/schemas/UpstreamVersionReadBody"}
               }
             },
             "description": "Successful Response"
@@ -48711,6 +50539,195 @@
         },
         "summary": "The file a new tool written by hand starts from",
         "tags": ["process authoring"]
+      }
+    },
+    "/api/projects/{project_id}/content/upstream-file": {
+      "get": {
+        "description": "The pin that names the item: repository, path, commit and a link to the original file, and the release the file names for itself, as the module list reads it (a module's name says none). null for an item no pin names. The item is stored in DMW's canonical form (content.md D-9), so the page says where its original is.",
+        "operationId": "read_upstream_file_api_projects__project_id__content_upstream_file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "The item's ID.",
+            "in": "query",
+            "name": "item",
+            "required": true,
+            "schema": {"description": "The item's ID.", "title": "Item", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version; the latest if none.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/UpstreamFileBody"},
+                    {"type": "null"}
+                  ],
+                  "title": "Response Read Upstream File Api Projects  Project Id  Content Upstream File Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The upstream file a pinned item was imported from, at a model version",
+        "tags": ["ontology"]
+      }
+    },
+    "/api/projects/{project_id}/content/upstream-imports": {
+      "get": {
+        "description": "The open or sent-back change sets proposed under an import's key, so the data model page leads to them.",
+        "operationId": "list_waiting_upstream_imports_api_projects__project_id__content_upstream_imports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ChangeSetBody"},
+                  "title": "Response List Waiting Upstream Imports Api Projects  Project Id  Content Upstream Imports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The imports of a newer upstream version that wait for review or revision, newest first",
+        "tags": ["change sets"]
       }
     },
     "/api/projects/{project_id}/content/versions": {
@@ -51091,7 +53108,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The project's reading rounds the caller leads or reads in, newest first",
+        "summary": "The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them",
         "tags": ["knowledge data"]
       },
       "post": {
@@ -54793,6 +56810,106 @@
         "tags": ["threads"]
       }
     },
+    "/api/projects/{project_id}/threads/settle": {
+      "post": {
+        "operationId": "settle_runs_api_projects__project_id__threads_settle_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SettleRunsBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/SettledRunBody"},
+                  "title": "Response Settle Runs Api Projects  Project Id  Threads Settle Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Settle your Runs, ending each that waits for your input where you chose so",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/threads/start-decision": {
       "post": {
         "operationId": "start_decision_api_projects__project_id__threads_start_decision_post",
@@ -58344,6 +60461,84 @@
         "tags": ["threads"]
       }
     },
+    "/api/threads/{thread_id}/knowledge-data/unrecorded": {
+      "get": {
+        "operationId": "list_unrecorded_outputs_api_threads__thread_id__knowledge_data_unrecorded_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UnrecordedOutputListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Run's outputs whose recording as knowledge data failed and that are still unrecorded",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/threads/{thread_id}/messages": {
       "post": {
         "operationId": "post_message_api_threads__thread_id__messages_post",
@@ -58442,6 +60637,7 @@
     },
     "/api/threads/{thread_id}/placement": {
       "post": {
+        "description": "Settle here is the one Settle (`settle_runs`); its answer says what it did, and a\nrefused Settle is the error.",
         "operationId": "place_thread_api_threads__thread_id__placement_post",
         "parameters": [
           {

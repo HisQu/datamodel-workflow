@@ -12,9 +12,11 @@ import urllib.request
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+import deployed_release
 import mongo_search
 from docker_command import START_SECONDS
 from mongo_search import SearchStackError
+from nrese_artefact import copied_binary
 
 from .common import (
     CPU_LIMIT,
@@ -31,7 +33,7 @@ from .runs import docker_lines, remove_run
 from .watch import ContainerWatch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from .phases import PhaseLog
@@ -156,6 +158,9 @@ def test_against_databases(
         # The snapshot is no Git work tree: a test that reads an earlier commit (the previous
         # release, server/tests/api/previous_release.py) reads it from the gate's checkout.
         "DMW_TEST_REPOSITORY": str(ROOT),
+        # Which commit that is: a fleet lane's job names it (fleet_set.gate_set); on this PC the
+        # checkout's tags do (deployed_release.py).
+        **({} if deployed_release.VARIABLE in os.environ else previous_release(snapshot)),
         # Progress as each test ends, not when a pipe buffer fills.
         "PYTHONUNBUFFERED": "1",
     }
@@ -249,6 +254,17 @@ def rerun_failures(
     return rerun_verdict(failed, listed_outcomes(folder))
 
 
+def nrese_binary(
+    docker: str, image: str, gate_run: GateRun, snapshot: Path, environment: Mapping[str, str]
+) -> Path:
+    """NRESE's binary copied out of the image the stack runs, for the test that runs it as the
+    server's child (tests/data/nrese/test_nrese_child_binary.py), by the one copy step
+    (nrese_artefact.copied_binary) with the run's labels, so a run's cleanup finds what a cut
+    copy left. Docker runs with the stack's own `environment`."""
+    target = snapshot / ".local" / "nrese-server"
+    return copied_binary(docker, image, target, labels=gate_run.labels, environment=environment)
+
+
 def start_databases(
     docker: str,
     snapshot: Path,
@@ -297,6 +313,10 @@ def start_databases(
             "DMW_TEST_QLEVER_URL": qlever_url,
             "DMW_TEST_QLEVER_TOKEN": exchange.token,
             "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
+            "DMW_TEST_NRESE_ROOT": nrese_url,
+            "DMW_TEST_NRESE_BINARY": str(
+                nrese_binary(docker, nrese_image, gate_run, snapshot, compose_environment)
+            ),
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }
     stack = gate_run.search_stack
@@ -309,3 +329,12 @@ def start_databases(
         raise GateError(str(error)) from error
     for label, ready in readiness:
         wait_until(label, ready)
+
+
+def previous_release(snapshot: Path) -> dict[str, str]:
+    """The previous release of the snapshot's commit, from the deploy record in the gate's
+    checkout (deployed_release.environment); none for a snapshot that names no commit."""
+    named = snapshot / ".gate-head"
+    if not named.is_file():
+        return {}
+    return deployed_release.environment(ROOT, named.read_text(encoding="utf-8").strip())

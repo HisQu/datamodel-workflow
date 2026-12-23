@@ -17,7 +17,10 @@ export function useClosedWorkspace(asked: boolean): string | null {
   const { overview } = useThreadContext();
   const connectorId = overview.attachedConnector;
   const mayChange = asked && connectorId !== null && allows(overview.viewer, "attach");
-  const load = useCallback((signal: AbortSignal) => (mayChange ? listConnectors(signal) : Promise.resolve(NO_PCS)), [mayChange]);
+  const load = useCallback(
+    (signal: AbortSignal) => (mayChange ? listConnectors(signal) : Promise.resolve(NO_PCS)),
+    [mayChange],
+  );
   const { state } = useLoad(load);
   if (state.status !== "loaded") return null;
   const pc = state.value.find((listed) => listed.connectorId === connectorId);

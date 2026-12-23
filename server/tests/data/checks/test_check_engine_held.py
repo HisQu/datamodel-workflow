@@ -1,5 +1,5 @@
-"""Held vocabularies in the check contract (`CheckRequest.held`; package held-imports, built
-provisionally, awaiting acceptance): a vocabulary the data model holds because one of its
+"""Held vocabularies in the check contract (`CheckRequest.held`; package held-imports):
+a vocabulary the data model holds because one of its
 modules imports it is an input to reasoning and never a subject of the checks. Its axioms are
 in every closure of the run and the consistency checks read them; no shape targets its nodes
 and no question reads what it holds or entails alone, except by name in `HELD_GRAPH_IRI`. Its
@@ -8,13 +8,15 @@ closure is kept by the digest of its bytes. Fictional vocabularies only."""
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from typing import Final
 
 import pytest
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
-from dmw.data.checks.held_graphs import HeldVocabularyCache
-from dmw.data.checks.outcomes import RunBudget
+from dmw.data.checks.dataset.embedded.engine import EmbeddedEngine
+from dmw.data.checks.dataset.held_graphs import HeldVocabularyCache
+from dmw.data.checks.outcomes import CheckCannotRun, RunBudget
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
     HELD_GRAPH_IRI,
@@ -210,6 +212,7 @@ async def test_a_context_graph_may_not_take_the_held_graphs_name() -> None:
     (result,) = report.results
     assert result.status is CheckStatus.CANNOT_RUN
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
+    assert "the held vocabularies'" in result.summary
 
 
 async def test_the_closure_reasons_on_the_held_axioms_and_checks_only_the_model() -> None:
@@ -253,20 +256,40 @@ async def test_the_consistency_checks_read_the_held_axioms() -> None:
 
 async def test_a_held_vocabulary_is_reasoned_on_once_for_the_same_bytes() -> None:
     cache = HeldVocabularyCache()
+    engine = EmbeddedEngine(ENGINE_UNDER_TEST.engine)
     budget = RunBudget(deadline=time.monotonic() + 60, clock=time.monotonic, maximum_run_seconds=60)
 
-    first = cache.of((HELD,), (), LIMITS, budget)
-    again = cache.of((RdfGraphSource(name="renamed", turtle=HELD.turtle),), (), LIMITS, budget)
+    first = cache.of(engine, (HELD,), (), LIMITS, budget)
+    again = cache.of(
+        engine, (RdfGraphSource(name="renamed", turtle=HELD.turtle),), (), LIMITS, budget
+    )
     changed = cache.of(
+        engine,
         (RdfGraphSource(name="held", turtle=HELD.turtle + b"ref:Idle a owl:Class .\n"),),
         (),
         LIMITS,
         budget,
     )
-    with_rules = cache.of((HELD,), (TAG_WORK,), LIMITS, budget)
+    with_rules = cache.of(engine, (HELD,), (TAG_WORK,), LIMITS, budget)
 
     assert first is not None
     assert again is first
     assert changed is not first
     assert with_rules is not first
-    assert cache.of((), (), LIMITS, budget) is None
+    assert cache.of(engine, (), (), LIMITS, budget) is None
+
+
+async def test_a_kept_held_vocabulary_is_checked_against_the_asking_runs_limits() -> None:
+    """Spec: `HeldVocabularyCache.of` raises `CheckCannotRun` "as a run would for ... a closure
+    beyond the limits": a set kept under generous limits still passes no run whose limits it
+    breaks."""
+    cache = HeldVocabularyCache()
+    engine = EmbeddedEngine(ENGINE_UNDER_TEST.engine)
+    budget = RunBudget(deadline=time.monotonic() + 60, clock=time.monotonic, maximum_run_seconds=60)
+    tight = replace(LIMITS, maximum_inferred_triples=1)
+
+    assert cache.of(engine, (HELD,), (), LIMITS, budget) is not None
+    with pytest.raises(CheckCannotRun) as refused:
+        cache.of(engine, (HELD,), (), tight, budget)
+
+    assert refused.value.reason is CannotRunReason.INFERENCE_TOO_LARGE

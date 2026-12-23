@@ -23,7 +23,7 @@ import ReviewSummary from "../focus/ReviewSummary";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
-import { allows, type DecisionAction } from "../state/decisionRules";
+import { allows } from "../state/decisionRules";
 import { findingUnits } from "../state/findingUnits";
 import { withReaderNames } from "../state/readerNames";
 import { reviewKeyAction } from "../state/keyboard";
@@ -31,6 +31,7 @@ import KeyHelp from "./KeyHelp";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
+import { useDecisionOpeners } from "./useDecisionOpeners";
 import { showUnit } from "./showUnit";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 import ReviewPanes from "./ReviewPanes";
@@ -87,8 +88,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const [editing, setEditing] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteRequests, setNoteRequests] = useState(0);
-  const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
-  // The overview lists every changed term: the outline starts closed (14 Dec 14:21), under a new key, as the old stored the old default.
+  const { requested, openDecision } = useDecisionOpeners();
+  // The overview lists every changed term and item: the outline starts closed (14 Dec 14:21), under a new key, as the old stored the old default.
   const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline-opened", false);
   const [storedContextOpen, setStoredContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
   // In a Run, the outline and the context go to its page's margins where it has them; the review's own page keeps them.
@@ -200,10 +201,10 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     [loaded, row, inputs, marking, changeSetId, units, discussion, select, showFocus],
   );
 
-  // Marks from the overview's list stay on the overview: the list is where the person works. Several are all "OK".
+  // Marks from the overview's list stay on the overview, where the person works. Several are "OK", what is open confirmed.
   const markFromOverview = useCallback((keys: readonly string[], verdict: MarkVerdict | "cleared") => {
     if (loaded !== null) marking.submit(async () => {
-      await (keys.length === 1 && keys[0] !== undefined ? markUnit(changeSetId, { head: loaded.head, unitKey: keys[0], verdict, note: "" }) : markUnitsOk(changeSetId, loaded.head, keys));
+      await (keys.length === 1 && keys[0] !== undefined ? markUnit(changeSetId, { head: loaded.head, unitKey: keys[0], verdict, note: "" }) : markUnitsOk(changeSetId, loaded.head, keys, true));
       units.refresh();
     });
   }, [loaded, marking, changeSetId, units]);
@@ -280,15 +281,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         toggleContext: () => {
           setContextOpen(!contextOpen);
         },
-        approve: () => {
-          setRequested((last) => ({ action: "approve", count: (last?.count ?? 0) + 1 }));
-        },
-        requestChanges: () => {
-          setRequested((last) => ({ action: "request_changes", count: (last?.count ?? 0) + 1 }));
-        },
-        merge: () => {
-          setRequested((last) => ({ action: "merge", count: (last?.count ?? 0) + 1 }));
-        },
+        approve: () => { openDecision("approve"); },
+        requestChanges: () => { openDecision("request_changes"); },
+        merge: () => { openDecision("merge"); },
         help: () => {
           setHelpOpen((open) => !open);
         },
@@ -304,7 +299,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [isActive, row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing]);
+  }, [isActive, row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing, openDecision]);
 
   const subject = loaded?.reviewSubject ?? null;
   const waitingStep = loaded === null ? null : waitingReviewStep(loaded);
@@ -385,8 +380,9 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         onChanged={reloadAll}
         onOpenUnit={(key) => { select(key); showFocus(); }}
       />
-      <ReviewFirstLines review={value} />
-      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
+      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll}
+        onOpenDecision={openDecision} />
+      <ReviewFirstLines review={value} onChanged={reloadAll} />
       {evidence ?? null}
       {presence.newHead ? (
         <div role="status">

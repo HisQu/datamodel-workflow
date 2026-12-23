@@ -1,5 +1,5 @@
-"""The built-in tool `propose_upstream_change@1` (M6, the ontology loop; built provisionally
-2026-12-03): its interface, permission and call-line status. It runs in
+"""The built-in tool `propose_upstream_change@1` (M6, the ontology loop):
+its interface, permission and call-line status. It runs in
 `upstream_proposal_effects.py`."""
 
 from __future__ import annotations

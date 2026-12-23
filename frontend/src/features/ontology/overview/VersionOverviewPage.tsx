@@ -29,7 +29,10 @@ interface VersionRecords {
 }
 
 async function readVersion(projectId: string, commit: string, signal: AbortSignal): Promise<VersionRecords> {
-  const [items, listing] = await Promise.all([listProjectItems(projectId, commit, signal), listOntologyTerms(projectId, commit, null, signal)]);
+  const [items, listing] = await Promise.all([
+    listProjectItems(projectId, commit, signal),
+    listOntologyTerms(projectId, commit, null, signal),
+  ]);
   return { items: items.items, modules: listing.modules };
 }
 
@@ -46,14 +49,22 @@ export default function VersionOverviewPage() {
   const { ontologyVersion = "" } = useParams();
   const { projectId, versions, reloadVersions, versionName } = useDataModel();
   if (versions.status !== "loaded") {
-    return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reloadVersions} />;
+    return (
+      <LoadStatus
+        state={versions}
+        loadingLabel={t("ontologyViewer.loadingVersions")}
+        loadingClassName="py-10"
+        onRetry={reloadVersions}
+      />
+    );
   }
   const index = versions.value.findIndex((version) => version.commit === ontologyVersion);
   // A version older than the listed page has no listed predecessor to compare with.
   const previous = index < 0 ? null : (versions.value[index + 1] ?? null);
   // A tab left open on an older version says which is newer (3 Dec, IM-DATA-MODEL: "why does my version not update").
   // Also one older than the listed page, as the version picker resolves it (`resolveModelVersion`).
-  const newer = resolveModelVersion(versions.value, ontologyVersion)?.isLatest === false ? (versions.value[0] ?? null) : null;
+  const newer =
+    resolveModelVersion(versions.value, ontologyVersion)?.isLatest === false ? (versions.value[0] ?? null) : null;
   return (
     <Overview
       key={ontologyVersion}
@@ -78,7 +89,10 @@ interface OverviewProps {
 function Overview({ projectId, commit, newer, previous, previousName }: OverviewProps) {
   const { t } = useTranslation();
   const { name, reference } = useContentVersionName(projectId, commit);
-  const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: reference === null ? [] : [reference] });
+  const labels = useVersionLabels(projectId, {
+    itemVersions: [],
+    collectionVersions: reference === null ? [] : [reference],
+  });
   const changeLine = labelOf(labels, reference)?.changeLine ?? null;
   // Named as the result's provenance names it (P-E): the content version, by its release number.
   const title = `${classText(processTerm("ContentVersion"), t)} ${name}`;
@@ -86,7 +100,10 @@ function Overview({ projectId, commit, newer, previous, previousName }: Overview
   const previousCommit = previous?.commit ?? null;
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const [current, before] = await Promise.all([readVersion(projectId, commit, signal), previousCommit === null ? null : readVersion(projectId, previousCommit, signal)]);
+      const [current, before] = await Promise.all([
+        readVersion(projectId, commit, signal),
+        previousCommit === null ? null : readVersion(projectId, previousCommit, signal),
+      ]);
       return { current, before };
     },
     [projectId, commit, previousCommit],
@@ -99,7 +116,13 @@ function Overview({ projectId, commit, newer, previous, previousName }: Overview
           <p className="app-status-text-warning text-sm" role="status">
             <Trans
               i18nKey="ontologyViewer.overview.newer"
-              components={{ newest: <WorkspaceLink route={appPaths.ontologyVersionOverview(newer.commit)} className="app-link underline">{newer.name}</WorkspaceLink> }}
+              components={{
+                newest: (
+                  <WorkspaceLink route={appPaths.ontologyVersionOverview(newer.commit)} className="app-link underline">
+                    {newer.name}
+                  </WorkspaceLink>
+                ),
+              }}
               values={{ newest: newer.name }}
             />
           </p>
@@ -111,30 +134,63 @@ function Overview({ projectId, commit, newer, previous, previousName }: Overview
             ) : (
               <Trans
                 i18nKey="ontologyViewer.overview.comparedWith"
-                components={{ previous: <WorkspaceLink route={appPaths.ontologyVersionOverview(previous.commit)} className="app-link underline">{previousName}</WorkspaceLink> }}
+                components={{
+                  previous: (
+                    <WorkspaceLink
+                      route={appPaths.ontologyVersionOverview(previous.commit)}
+                      className="app-link underline"
+                    >
+                      {previousName}
+                    </WorkspaceLink>
+                  ),
+                }}
                 values={{ previous: previousName }}
               />
             )}
           </span>
-          <WorkspaceLink route={appPaths.ontology({ version: commit })} className="app-link underline">{t("ontologyViewer.overview.terms")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.ontology({ version: commit })} className="app-link underline">
+            {t("ontologyViewer.overview.terms")}
+          </WorkspaceLink>
         </p>
       </Section>
       {records.state.status !== "loaded" ? (
-        <LoadStatus state={records.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={records.reload} />
+        <LoadStatus
+          state={records.state}
+          loadingLabel={t("common.loading")}
+          loadingClassName="py-10"
+          onRetry={records.reload}
+        />
       ) : (
-        <Records projectId={projectId} current={records.state.value.current} before={records.state.value.before} previousName={previousName} />
+        <Records
+          projectId={projectId}
+          current={records.state.value.current}
+          before={records.state.value.before}
+          previousName={previousName}
+        />
       )}
     </div>
   );
 }
 
-function Records({ projectId, current, before, previousName }: { projectId: string; current: VersionRecords; before: VersionRecords | null; previousName: string | null }) {
+function Records({
+  projectId,
+  current,
+  before,
+  previousName,
+}: {
+  projectId: string;
+  current: VersionRecords;
+  before: VersionRecords | null;
+  previousName: string | null;
+}) {
   const { t } = useTranslation();
   const [allShown, setAllShown] = useState(false);
   const modules = compareModules(current.modules, before?.modules ?? null);
   const changed = before === null ? [] : changedItems(current.items, before.items);
   // At most one page of labels: the server owns how many references it takes.
-  const changedReferences = changed.flatMap(({ current: now, previous }) => [now.reference, ...(previous === null ? [] : [previous.reference])]).slice(0, 100);
+  const changedReferences = changed
+    .flatMap(({ current: now, previous }) => [now.reference, ...(previous === null ? [] : [previous.reference])])
+    .slice(0, 100);
   const labels = useVersionLabels(projectId, { itemVersions: changedReferences, collectionVersions: [] });
   const versionOf = (reference: string) => labelOf(labels, reference)?.version ?? null;
   const kinds = itemsByKind(current.items);
@@ -146,7 +202,9 @@ function Records({ projectId, current, before, previousName }: { projectId: stri
           <EmptyState className="px-4 pb-3">{t("ontologyViewer.modules.none")}</EmptyState>
         ) : (
           <ul className="space-y-1 px-2 pb-3 text-sm">
-            {modules.map((compared) => <ModuleRow key={`${compared.change}-${compared.current.itemId}`} compared={compared} />)}
+            {modules.map((compared) => (
+              <ModuleRow key={`${compared.change}-${compared.current.itemId}`} compared={compared} />
+            ))}
           </ul>
         )}
       </ListCard>
@@ -162,8 +220,15 @@ function Records({ projectId, current, before, previousName }: { projectId: stri
                 return (
                   <ChangeRow key={`${change}-${now.itemId}`} kind={change}>
                     <span className="app-text-muted">{itemKindText(now.kind, t)} </span>
-                    <ItemReferenceName reference={now.reference} knownName={now.name} showVersion={false} link={change !== "removed"} />
-                    {is === null ? null : <span className="app-text-muted"> {was === null || was === is ? is : `${was} → ${is}`}</span>}
+                    <ItemReferenceName
+                      reference={now.reference}
+                      knownName={now.name}
+                      showVersion={false}
+                      link={change !== "removed"}
+                    />
+                    {is === null ? null : (
+                      <span className="app-text-muted"> {was === null || was === is ? is : `${was} → ${is}`}</span>
+                    )}
                   </ChangeRow>
                 );
               })}
@@ -171,12 +236,23 @@ function Records({ projectId, current, before, previousName }: { projectId: stri
           )}
         </ListCard>
       )}
-      <ExpandableSection title={t("ontologyViewer.overview.allItems", { count: itemCount })} expanded={allShown} onToggle={() => { setAllShown((shown) => !shown); }} bodyClassName="space-y-3">
+      <ExpandableSection
+        title={t("ontologyViewer.overview.allItems", { count: itemCount })}
+        expanded={allShown}
+        onToggle={() => {
+          setAllShown((shown) => !shown);
+        }}
+        bodyClassName="space-y-3"
+      >
         {kinds.map(([kind, items]) => (
           <div key={kind} className="space-y-1 text-sm">
             <p className="app-label text-xs">{itemKindText(kind, t)}</p>
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
-              {items.map((item) => <li key={item.itemId}><ItemReferenceName reference={item.reference} knownName={item.name} showVersion={false} /></li>)}
+              {items.map((item) => (
+                <li key={item.itemId}>
+                  <ItemReferenceName reference={item.reference} knownName={item.name} showVersion={false} />
+                </li>
+              ))}
             </ul>
           </div>
         ))}
@@ -189,21 +265,52 @@ function Records({ projectId, current, before, previousName }: { projectId: stri
 function ModuleRow({ compared }: { compared: Compared<OntologyModule> }) {
   const { t } = useTranslation();
   const { current: module, previous } = compared;
-  const release = module.release === null ? null : releaseMoved(compared) && previous?.release != null ? `${previous.release} → ${module.release}` : module.release;
+  const release =
+    module.release === null
+      ? null
+      : releaseMoved(compared) && previous?.release != null
+        ? `${previous.release} → ${module.release}`
+        : module.release;
   const pin = module.upstream;
   const link = pin === null ? null : upstreamLink(pin.repository);
   return (
     <ChangeRow kind={compared.change}>
       <span className="font-medium">{module.name}</span>
       {release === null ? null : <span> · {t("ontologyViewer.overview.release", { release })}</span>}
-      {module.library === null ? null : <span className="app-text-muted"> · {t(module.core ? "ontologyViewer.modules.dmwBasis" : "ontologyViewer.modules.library")}</span>}
+      {module.library === null ? null : (
+        <span className="app-text-muted">
+          {" "}
+          · {t(module.core ? "ontologyViewer.modules.dmwBasis" : "ontologyViewer.modules.library")}
+        </span>
+      )}
       {pin === null ? null : (
         <span className="app-text-muted flex flex-wrap items-center gap-x-1 break-all pl-4 text-xs">
-          {t("ontologyViewer.overview.pinnedFrom")} {link === null ? pin.repository : <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>}
+          {t("ontologyViewer.overview.pinnedFrom")}{" "}
+          {link === null ? (
+            pin.repository
+          ) : (
+            <a className="app-link underline" href={link.href} target="_blank" rel="noreferrer">
+              {link.label}
+            </a>
+          )}
           <CopyReference value={pinSource(module) ?? ""} label={t("ontologyViewer.overview.copyPin")} />
           {pin.licence === null ? null : <span>· {pin.licence}</span>}
-          {pin.modified ? <span>· {t(pin.shareable ? "ontologyViewer.overview.changedHere" : "ontologyViewer.overview.changedNotPublished")}</span> : null}
-          {pin.permission === null ? null : <span>· {t("ontologyViewer.overview.permission", { grantedBy: pin.permission.grantedBy, date: pin.permission.grantedOn, scope: pin.permission.scope })}</span>}
+          {pin.modified ? (
+            <span>
+              ·{" "}
+              {t(pin.shareable ? "ontologyViewer.overview.changedHere" : "ontologyViewer.overview.changedNotPublished")}
+            </span>
+          ) : null}
+          {pin.permission === null ? null : (
+            <span>
+              ·{" "}
+              {t("ontologyViewer.overview.permission", {
+                grantedBy: pin.permission.grantedBy,
+                date: pin.permission.grantedOn,
+                scope: pin.permission.scope,
+              })}
+            </span>
+          )}
         </span>
       )}
     </ChangeRow>

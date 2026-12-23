@@ -1,12 +1,22 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { browserApiUrl } from "../http/apiConfiguration";
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 
 /**
- * Reading rounds (a validation study, module D): a lead opens one over exact results; its
- * annotators judge each statement, blind to the others while it is open; the lead closes and
- * exports it. The server decides whose verdicts a person reads (`sees`).
+ * Reading rounds (a validation study, module D): who holds the right to run them opens one over
+ * exact results, changes who leads and who reads, and deletes it while nobody judged; each document's readers judge
+ * its statements, blind to the others while a blind round is open; a lead closes and exports it. The server decides
+ * whose verdicts a person reads (`sees`) and what of the round they are told.
  */
 
 export type Verdict = ApiSchema<"Verdict">;
@@ -18,21 +28,44 @@ export const READING_UNITS = enumMembers<ReadingUnit>({ entity: true, mention: t
 export type UnitCounts = Readonly<Partial<Record<ReadingUnit, number>>>;
 const readCounts = (value: unknown, field: string): UnitCounts => {
   const counts = readObject(value, field);
-  return Object.fromEntries(READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]));
+  return Object.fromEntries(
+    READING_UNITS.filter((unit) => unit in counts).map((unit) => [unit, readInteger(counts, unit)]),
+  );
 };
 
+/** How far the reading of a document is, for who opens it. */
+export interface DocumentProgress {
+  /** Whether a result it reads was erased; its verdicts stay in the export. */
+  readonly erased: boolean;
+  /** Its units of each kind now. */
+  readonly units: UnitCounts;
+  /** The units of each kind judged, by account ID: every reader's for a lead, else the caller's own alone. */
+  readonly judged: ReadonlyMap<string, UnitCounts>;
+}
+
 export interface RoundDocument {
+  /** Its place in the round, from 1, which links and the server name it by; it never moves. */
+  readonly number: number;
   readonly document: string;
   readonly sources: readonly string[];
   readonly assembled: boolean;
+  /** Who reads it, by account ID; a reader finds themselves alone. */
+  readonly readers: readonly string[];
+  /** What it reads: the segment a regest's Run was about (`<document>#<path>`), else the document. */
+  readonly part: string;
+  /** `null` for who manages the round and does not open this document. */
+  readonly progress: DocumentProgress | null;
 }
 
 export interface ReadingRound {
   readonly roundId: string;
   readonly projectId: string;
   readonly title: string;
-  readonly lead: string;
+  /** Who leads it: each sees every verdict, closes and exports it. A reader is not told, so finds none. */
+  readonly leads: readonly string[];
+  /** Everyone who reads a document of it; a reader finds themselves alone. */
   readonly annotators: readonly string[];
+  /** In the round's order: a reader's own; every one for a lead and who manages the round. */
   readonly documents: readonly RoundDocument[];
   /** Label list versions (`<item id>@<version>`). */
   readonly errorTypes: string;
@@ -41,16 +74,15 @@ export interface ReadingRound {
   readonly open: boolean;
   /** Whether each annotator sees only their own verdicts while it is open. */
   readonly blind: boolean;
-  /** Whether the caller reads everyone's verdicts, or only their own (a blind round, open). */
-  readonly seesAll: boolean;
-  /** By document: the units of each kind each annotator judged, by account ID; while a blind round is open, the caller's own alone. */
-  readonly judged: readonly ReadonlyMap<string, UnitCounts>[];
-  /** By document: its units of each kind now. */
-  readonly units: readonly UnitCounts[];
-  /** By document: what it reads, the segment a regest's Run was about (`<document>#<path>`), else the document. */
-  readonly parts: readonly string[];
-  /** By document: whether a result it reads was erased; its verdicts stay in the export. */
-  readonly erased: readonly boolean[];
+  /**
+   * Whose verdicts the caller reads: everyone's, only their own (a blind round, open), or none: they manage the round
+   * by the project's right to run reading rounds, neither leading nor reading it.
+   */
+  readonly sees: "all" | "own" | "none";
+  /** The person holds the project's right to run reading rounds and nobody judged or commented yet. */
+  readonly mayDelete: boolean;
+  /** The person holds the project's right to run reading rounds: they change who leads and reads. */
+  readonly holdsRight: boolean;
 }
 
 export interface StatementVerdict {
@@ -100,6 +132,8 @@ export interface RoundRerun {
 export interface RoundDocumentReading {
   readonly verdicts: readonly StatementVerdict[];
   readonly readings: readonly { readonly annotator: string; readonly missing: readonly MissingItem[] }[];
+  /** By account ID, the place among the round's readers of who is named here and still reads in it. */
+  readonly readerNumbers: ReadonlyMap<string, number>;
   /** By statement number: the error types that apply to it, the only ones a refusal of it may name. */
   readonly applying: ReadonlyMap<number, readonly string[]>;
   /** Sent items: a reader's own, the lead every reader's. */
@@ -110,10 +144,22 @@ export interface RoundDocumentReading {
   readonly parts: ReadonlyMap<number, ReadonlyMap<string, readonly string[]>>;
   /** By statement number: what a reader judges it as; a statement without one is not judged on its own. */
   readonly units: ReadonlyMap<number, ReadingUnit>;
+  /** The exact version of each instruction file its extraction was given and the person may read (PRV-183). */
+  readonly instructions: readonly string[];
 }
 
 const strings = (value: unknown, context: string) => readArray(value, context, (item) => readString({ item }, "item"));
 const rounds = "/knowledge-data/reading-rounds";
+
+function readProgress(value: unknown): DocumentProgress {
+  const progress = readObject(value, "progress");
+  const judged = readObject(progress["judged"], "judged");
+  return {
+    erased: readBoolean(progress, "erased"),
+    units: readCounts(progress["units"], "units"),
+    judged: new Map(Object.keys(judged).map((annotator) => [annotator, readCounts(judged[annotator], annotator)])),
+  };
+}
 
 function readRoundBody(value: unknown): ReadingRound {
   const body = readObject(value, "reading round");
@@ -122,25 +168,28 @@ function readRoundBody(value: unknown): ReadingRound {
     roundId: readString(body, "round_id"),
     projectId: readString(body, "project_id"),
     title: readString(body, "title"),
-    lead: readString(body, "lead"),
+    leads: strings(body["leads"], "leads"),
     annotators: strings(body["annotators"], "annotators"),
     documents: readArray(body["documents"], "documents", (item) => {
       const document = readObject(item, "document");
-      return { document: readNullableString(document, "document") ?? "", sources: strings(document["sources"], "sources"), assembled: readBoolean(document, "assembled") };
+      return {
+        number: readInteger(document, "number"),
+        document: readString(document, "document"),
+        sources: strings(document["sources"], "sources"),
+        assembled: readBoolean(document, "assembled"),
+        readers: strings(document["readers"], "readers"),
+        part: readString(document, "part"),
+        progress: document["progress"] === null ? null : readProgress(document["progress"]),
+      };
     }),
     errorTypes: list("error_types"),
     commentRequiredFor: strings(body["comment_required_for"], "comment_required_for"),
     slotTypes: list("slot_types"),
     open: readOneOf(body, "state", ["open", "closed"]) === "open",
     blind: readBoolean(body, "blind"),
-    seesAll: readOneOf(body, "sees", ["all", "own"]) === "all",
-    judged: readArray(body["judged"], "judged", (item) => {
-      const byAnnotator = readObject(item, "judged");
-      return new Map(Object.keys(byAnnotator).map((annotator) => [annotator, readCounts(byAnnotator[annotator], annotator)]));
-    }),
-    units: readArray(body["units"], "units", (item) => readCounts(item, "units")),
-    parts: strings(body["parts"], "parts"),
-    erased: readArray(body["erased"], "erased", (item) => readBoolean({ item }, "item")),
+    sees: readOneOf(body, "sees", ["all", "own", "none"]),
+    mayDelete: readBoolean(body, "may_delete"),
+    holdsRight: readBoolean(body, "holds_right"),
   };
 }
 
@@ -162,30 +211,64 @@ function readSent(item: unknown): SentItems {
 
 function readVerdict(item: unknown): StatementVerdict {
   const verdict = readObject(item, "verdict");
-  return { annotator: readString(verdict, "annotator"), number: readInteger(verdict, "number"), verdict: readOneOf(verdict, "verdict", VERDICTS), errorType: readNullableString(verdict, "error_type"), comment: readString(verdict, "comment"), part: readNullableString(verdict, "part") };
+  return {
+    annotator: readString(verdict, "annotator"),
+    number: readInteger(verdict, "number"),
+    verdict: readOneOf(verdict, "verdict", VERDICTS),
+    errorType: readNullableString(verdict, "error_type"),
+    comment: readString(verdict, "comment"),
+    part: readNullableString(verdict, "part"),
+  };
 }
 
 function readDocumentReading(value: unknown): RoundDocumentReading {
   const body: JsonObject = readObject(value, "round document");
+  const numbers = readObject(body["reader_numbers"], "reader_numbers");
   return {
     verdicts: readArray(body["verdicts"], "verdicts", readVerdict),
     readings: readArray(body["readings"], "readings", (item) => {
       const reading = readObject(item, "reading");
-      return { annotator: readString(reading, "annotator"), missing: readArray(reading["missing"], "missing", readMissing) };
+      return {
+        annotator: readString(reading, "annotator"),
+        missing: readArray(reading["missing"], "missing", readMissing),
+      };
     }),
-    applying: new Map(Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [Number(number), strings(keys, "applying")])),
+    readerNumbers: new Map(Object.keys(numbers).map((annotator) => [annotator, readInteger(numbers, annotator)])),
+    applying: new Map(
+      Object.entries(readObject(body["applying"], "applying")).map(([number, keys]) => [
+        Number(number),
+        strings(keys, "applying"),
+      ]),
+    ),
     sent: readArray(body["sent"], "sent", readSent),
     reruns: readArray(body["reruns"], "reruns", (item) => {
       const rerun = readObject(item, "rerun");
-      return { reader: readString(rerun, "reader"), stagedAt: readString(rerun, "staged_at"), run: readString(rerun, "run"), result: readNullableString(rerun, "result"), working: readBoolean(rerun, "working") };
+      return {
+        reader: readString(rerun, "reader"),
+        stagedAt: readString(rerun, "staged_at"),
+        run: readString(rerun, "run"),
+        result: readNullableString(rerun, "result"),
+        working: readBoolean(rerun, "working"),
+      };
     }),
-    parts: new Map(Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [Number(number), new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")]))])),
-    units: new Map(Object.entries(readObject(body["units"], "units")).map(([number]) => [Number(number), readOneOf(readObject(body["units"], "units"), number, READING_UNITS)])),
+    parts: new Map(
+      Object.entries(readObject(body["parts"], "parts")).map(([number, offered]) => [
+        Number(number),
+        new Map(Object.entries(readObject(offered, "part")).map(([part, keys]) => [part, strings(keys, "part")])),
+      ]),
+    ),
+    units: new Map(
+      Object.entries(readObject(body["units"], "units")).map(([number]) => [
+        Number(number),
+        readOneOf(readObject(body["units"], "units"), number, READING_UNITS),
+      ]),
+    ),
+    instructions: strings(body["instructions"], "instructions"),
   };
 }
 
 export interface RoundListing {
-  /** The project's rounds the person leads or reads in, newest first. */
+  /** The project's rounds the person leads or reads in, every one for who runs reading rounds; newest first. */
   readonly rounds: readonly ReadingRound[];
   /** Whether the person may open a round here, as opening one asks (curating the knowledge data). */
   readonly mayOpen: boolean;
@@ -200,16 +283,26 @@ export function listReadingRounds(projectId: string, signal?: AbortSignal): Prom
     signal,
     decodeResponse: (body) => {
       const listing = readObject(body, "rounds");
-      return { rounds: readArray(listing["items"], "items", readRoundBody), mayOpen: readBoolean(listing, "may_open"), statementClass: readString(listing, "statement_class") };
+      return {
+        rounds: readArray(listing["items"], "items", readRoundBody),
+        mayOpen: readBoolean(listing, "may_open"),
+        statementClass: readString(listing, "statement_class"),
+      };
     },
   });
 }
 
-/** What opening a round names: each document's exact results (a vita: its parts' results, read as one). */
+/** A document to read in a round: its exact results (a vita: its parts' results, read as one). */
+export interface DocumentToRead {
+  readonly sources: readonly string[];
+  readonly document?: string;
+  readonly assembled?: true;
+}
+
 export interface RoundOpening {
   readonly title: string;
   readonly annotators: readonly string[];
-  readonly documents: readonly { readonly sources: readonly string[]; readonly document?: string; readonly assembled?: true }[];
+  readonly documents: readonly DocumentToRead[];
   /** Label list versions (`<item id>@<version>`). */
   readonly errorTypes: string;
   readonly commentRequiredFor: readonly string[];
@@ -222,37 +315,113 @@ export function openReadingRound(projectId: string, opening: RoundOpening): Prom
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}${rounds}`,
-    body: jsonBody({ ...rest, error_types: errorTypes, comment_required_for: commentRequiredFor, slot_types: slotTypes }),
+    body: jsonBody({
+      ...rest,
+      error_types: errorTypes,
+      comment_required_for: commentRequiredFor,
+      slot_types: slotTypes,
+    }),
     decodeResponse: readRoundBody,
   });
 }
 
 export function readReadingRound(roundId: string, signal?: AbortSignal): Promise<ReadingRound> {
-  return requestJson({ method: "GET", path: `${rounds}/${encodeURIComponent(roundId)}`, signal, decodeResponse: readRoundBody });
+  return requestJson({
+    method: "GET",
+    path: `${rounds}/${encodeURIComponent(roundId)}`,
+    signal,
+    decodeResponse: readRoundBody,
+  });
 }
 
-const documentPath = (roundId: string, item: number) => `${rounds}/${encodeURIComponent(roundId)}/documents/${String(item)}` as const;
+const documentPath = (roundId: string, item: number) =>
+  `${rounds}/${encodeURIComponent(roundId)}/documents/${String(item)}` as const;
 
 export function readRoundDocument(roundId: string, item: number, signal?: AbortSignal): Promise<RoundDocumentReading> {
   return requestJson({ method: "GET", path: documentPath(roundId, item), signal, decodeResponse: readDocumentReading });
 }
 
-export function putVerdict(roundId: string, item: number, verdict: Omit<StatementVerdict, "annotator">): Promise<StatementVerdict> {
-  const body = { number: verdict.number, verdict: verdict.verdict, error_type: verdict.errorType, comment: verdict.comment, part: verdict.part };
-  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/verdicts`, body: jsonBody(body), decodeResponse: readVerdict });
+export function putVerdict(
+  roundId: string,
+  item: number,
+  verdict: Omit<StatementVerdict, "annotator">,
+): Promise<StatementVerdict> {
+  const body = {
+    number: verdict.number,
+    verdict: verdict.verdict,
+    error_type: verdict.errorType,
+    comment: verdict.comment,
+    part: verdict.part,
+  };
+  return requestJson({
+    method: "PUT",
+    path: `${documentPath(roundId, item)}/verdicts`,
+    body: jsonBody(body),
+    decodeResponse: readVerdict,
+  });
 }
 
 /**
  * The person's missing items as they are now, and the seconds the document was shown since the last save. Time is
  * saved as the page is left, by reload or closing it too, so that save outlives the page.
  */
-export function putReading(roundId: string, item: number, missing: readonly MissingItem[], secondsAdded: number): Promise<void> {
-  const body = { missing: missing.map(({ description, quote, place, slotType }) => ({ description, quote, place, slot_type: slotType })), seconds_added: secondsAdded };
-  return requestJson({ method: "PUT", path: `${documentPath(roundId, item)}/reading`, body: jsonBody(body), keepalive: secondsAdded > 0, decodeResponse: () => undefined });
+export function putReading(
+  roundId: string,
+  item: number,
+  missing: readonly MissingItem[],
+  secondsAdded: number,
+): Promise<void> {
+  const body = {
+    missing: missing.map(({ description, quote, place, slotType }) => ({
+      description,
+      quote,
+      place,
+      slot_type: slotType,
+    })),
+    seconds_added: secondsAdded,
+  };
+  return requestJson({
+    method: "PUT",
+    path: `${documentPath(roundId, item)}/reading`,
+    body: jsonBody(body),
+    keepalive: secondsAdded > 0,
+    decodeResponse: () => undefined,
+  });
 }
 
 export function closeReadingRound(roundId: string): Promise<ReadingRound> {
-  return requestJson({ method: "POST", path: `${rounds}/${encodeURIComponent(roundId)}/close`, decodeResponse: readRoundBody });
+  return requestJson({
+    method: "POST",
+    path: `${rounds}/${encodeURIComponent(roundId)}/close`,
+    decodeResponse: readRoundBody,
+  });
+}
+
+/** Who holds the right to run reading rounds sets who leads and, by document in order, who reads; a reader taken off keeps their verdicts in the round's record. */
+export function changeRoundPeople(
+  roundId: string,
+  leads: readonly string[],
+  readers: readonly (readonly string[])[],
+): Promise<void> {
+  return requestWithoutContent({
+    method: "PUT",
+    path: `${rounds}/${encodeURIComponent(roundId)}/people`,
+    body: jsonBody({ leads, readers }),
+  });
+}
+
+/** Adds documents to an open round, after those it has; everyone who reads in it reads them too. */
+export function addRoundDocuments(roundId: string, documents: readonly DocumentToRead[]): Promise<void> {
+  return requestWithoutContent({
+    method: "POST",
+    path: `${rounds}/${encodeURIComponent(roundId)}/documents`,
+    body: jsonBody({ documents }),
+  });
+}
+
+/** Who holds the right to run reading rounds deletes a round nobody judged or commented in yet. */
+export function deleteReadingRound(roundId: string): Promise<void> {
+  return requestWithoutContent({ method: "DELETE", path: `${rounds}/${encodeURIComponent(roundId)}` });
 }
 
 /** The CSV download of one table (a row per statement and annotator, or per missing item), with the tab's session. */
@@ -267,7 +436,11 @@ export function sendMissingItems(roundId: string, item: number): Promise<SentIte
 
 /** Take sent items back while the lead has not rerun them. */
 export function withdrawMissingItems(roundId: string, item: number): Promise<void> {
-  return requestJson({ method: "DELETE", path: `${documentPath(roundId, item)}/sent`, decodeResponse: () => undefined });
+  return requestJson({
+    method: "DELETE",
+    path: `${documentPath(roundId, item)}/sent`,
+    decodeResponse: () => undefined,
+  });
 }
 
 export interface StartedRerun {
@@ -279,7 +452,13 @@ export interface StartedRerun {
 }
 
 /** The lead reruns a reader's sent items: a fork of the Run that made the result, on the lead's connector, its agent sent `message`. */
-export function rerunMissingItems(roundId: string, item: number, reader: string, message: string, clientRequestId: string): Promise<StartedRerun> {
+export function rerunMissingItems(
+  roundId: string,
+  item: number,
+  reader: string,
+  message: string,
+  clientRequestId: string,
+): Promise<StartedRerun> {
   const body = { reader, message, client_request_id: clientRequestId };
   return requestJson({
     method: "POST",
@@ -287,7 +466,11 @@ export function rerunMissingItems(roundId: string, item: number, reader: string,
     body: jsonBody(body),
     decodeResponse: (value) => {
       const started = readObject(value, "rerun");
-      return { run: readString(started, "run"), talkSent: readBoolean(started, "talk_sent"), why: readNullableString(started, "why") };
+      return {
+        run: readString(started, "run"),
+        talkSent: readBoolean(started, "talk_sent"),
+        why: readNullableString(started, "why"),
+      };
     },
   });
 }

@@ -1,6 +1,22 @@
 import type { ValidateFunction } from "ajv";
-import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing, validateFacts, validateProjectedValue } from "../generated/threadLive/validators.mjs";
-import type { ProjectedValue, ServerToBrowserMessage, ThreadBindings, ThreadEntry, ThreadFacts, ThreadListing, ThreadSettings } from "../generated/threadLive/serverToBrowser";
+import {
+  validateServerMessage,
+  validateEntry,
+  validateSettings,
+  validateBindings,
+  validateListing,
+  validateFacts,
+  validateProjectedValue,
+} from "../generated/threadLive/validators.mjs";
+import type {
+  ProjectedValue,
+  ServerToBrowserMessage,
+  ThreadBindings,
+  ThreadEntry,
+  ThreadFacts,
+  ThreadListing,
+  ThreadSettings,
+} from "../generated/threadLive/serverToBrowser";
 import { JsonContractError } from "../http/jsonDecoding";
 
 /**

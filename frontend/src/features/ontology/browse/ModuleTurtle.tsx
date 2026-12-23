@@ -31,7 +31,14 @@ function LoadedModuleTurtle({ module }: { module: OntologyModule }) {
         <CopyReference value={module.reference} label={t("ontologyViewer.copyModule")} />
       </p>
       <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />
-      {state.status === "loaded" ? <SourceView label={t("ontologyViewer.modules.turtleOf", { name: module.name })} language="turtle" value={state.value.text} presentation="full" /> : null}
+      {state.status === "loaded" ? (
+        <SourceView
+          label={t("ontologyViewer.modules.turtleOf", { name: module.name })}
+          language="turtle"
+          value={state.value.text}
+          presentation="full"
+        />
+      ) : null}
     </div>
   );
 }

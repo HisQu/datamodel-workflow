@@ -27,6 +27,11 @@ Build the NRESE image from a checkout of its repository at the commit under test
 tag is assumed; `docker build` of its `Dockerfile`, as `just nrese-build` does for the exchange
 image), then, from this folder:
 
+The harness speaks the draft-check protocol `store-check/1` with semantics `nrese:draft-check/2`,
+so it needs an NRESE build from OWL-RS `8db7db374` on (ADR-0049 binds DMW to that name). Under
+`draft-check/2`, `logical_consistent` is the RL and DL verdict together; the measured tables of
+21 Oct describe `draft-check/1`, where it was RL alone.
+
 ```
 uv run --no-sync --project ../../server python -m dmw_check_ab --image IMAGE --out OUTDIR --repeats 5
 uv run --no-sync --project ../../server python -m dmw_check_ab.closure_diff --image IMAGE --case rg-model

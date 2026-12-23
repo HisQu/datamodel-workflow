@@ -7,8 +7,15 @@ import type { ClassExpression } from "../../../api/content/classDefinitionDecode
  */
 export type ExpressionWords = (key: string, values: Readonly<Record<string, string>>) => string;
 
-export function classExpressionText(expression: ClassExpression, name: (iri: string) => string, words: ExpressionWords): string {
-  const part = (operand: ClassExpression) => (COMPOUND.has(operand.kind) ? `(${classExpressionText(operand, name, words)})` : classExpressionText(operand, name, words));
+export function classExpressionText(
+  expression: ClassExpression,
+  name: (iri: string) => string,
+  words: ExpressionWords,
+): string {
+  const part = (operand: ClassExpression) =>
+    COMPOUND.has(operand.kind)
+      ? `(${classExpressionText(operand, name, words)})`
+      : classExpressionText(operand, name, words);
   const filler = () => (expression.operands[0] === undefined ? "" : part(expression.operands[0]));
   const property = expression.onProperty === null ? "" : name(expression.onProperty);
   const members = (listed: ClassExpression) => `{${listed.operands.map(part).join(", ")}}`;
@@ -46,4 +53,14 @@ export function classExpressionText(expression: ClassExpression, name: (iri: str
 }
 
 /** Kinds that read as several words, so a part of another expression gets brackets. */
-const COMPOUND: ReadonlySet<ClassExpression["kind"]> = new Set(["and", "or", "not", "some", "only", "value", "min", "max", "exactly"]);
+const COMPOUND: ReadonlySet<ClassExpression["kind"]> = new Set([
+  "and",
+  "or",
+  "not",
+  "some",
+  "only",
+  "value",
+  "min",
+  "max",
+  "exactly",
+]);

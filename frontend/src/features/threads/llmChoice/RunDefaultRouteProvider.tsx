@@ -32,7 +32,12 @@ export default function RunDefaultRouteProvider({ children }: { children: ReactN
     (choice: LlmChoice) => {
       setPicking(false);
       // The owner of settings writes the default alone, on what the Run has if the log moved on (review R2-03).
-      save(() => changeThreadSettings(overview, settingsChange((current) => settingsWithDefaultRoute(current, choice, read.choices))));
+      save(() =>
+        changeThreadSettings(
+          overview,
+          settingsChange((current) => settingsWithDefaultRoute(current, choice, read.choices)),
+        ),
+      );
     },
     [overview, read.choices, save],
   );
@@ -48,7 +53,9 @@ export default function RunDefaultRouteProvider({ children }: { children: ReactN
   }, []);
   const hold = useCallback(() => {
     setHolders((count) => count + 1);
-    return () => { setHolders((count) => count - 1); };
+    return () => {
+      setHolders((count) => count - 1);
+    };
   }, []);
   const value: RunDefaultRoute = {
     route,

@@ -1,6 +1,8 @@
-"""The world of the review findings walk (#235, #236) for `just sandbox walk`: one modelling Run
-whose proposed change set adds a competency question and a shapes item, so that its review shows
-the question's change card and its check step finds a violation, a warning and an info.
+"""The world of the review findings walk (#235, #236) and the question review walk (CU-3) for
+`just sandbox walk`: one modelling Run whose proposed change set adds a competency question and a
+shapes item and changes a merged question, so that its review shows both questions and its check
+step finds a violation, a warning and an info. Beside it, `imported`: the CQ Manager's fictional
+export, proposed through its own route: a change set of questions alone, none checked yet.
 
     python -m tests.e2e.review_findings_world --sandbox-stage
 
@@ -13,12 +15,15 @@ on the same example. Fictional people, texts and questions only.
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.rdf_vocabularies import XSD
 from tests.api.library_extraction import connected_connector
 from tests.api.threads_setup import accept_turn, build_api_world
 from tests.e2e.acceptance_demo import (
+    as_object,
     attach,
     call,
     finish_agent,
@@ -51,6 +56,17 @@ QUESTION: Final = (
 )
 """Its commas and apostrophe show that the card keeps the question as written (#235)."""
 
+CHANGED_QUESTION: Final = "01a153ae-35c1-736a-b530-cda317892297"
+"""The seed's "What is a benefice worth each year, and in which currency?"."""
+_DECIMAL: Final = XSD["decimal"].value
+_DATA: Final = "http://example.invalid/petitions/data/"
+ANNUAL_VALUES: Final[list[JsonValue]] = [
+    [f"<{_DATA}st-peter-sonstwo-benefice>", f'"4"^^<{_DECIMAL}>', '"fl."'],
+    [f"<{_DATA}irgendwo-vicarage>", f'"12"^^<{_DECIMAL}>', '"m. arg."'],
+]
+"""What the seed's two worked examples say, so that the question still passes."""
+EXPORT: Final = Path(__file__).parents[1] / "content" / "fixtures" / "cq-manager-fictional.csv"
+
 SHAPES: Final = f"""@prefix pet: <{PETITIONS}> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -79,7 +95,23 @@ def _propose(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonV
     """The script's proposal (`propose_model_change`) with the question and the shapes added."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
+    merged = demo.reference(CHANGED_QUESTION)
     edits: list[JsonValue] = [
+        {
+            "operation": "replace",
+            "item_id": CHANGED_QUESTION,
+            "based_on": merged.split("@")[1],
+            "content": {
+                **as_object(demo.get(f"/content/items/{merged}")["competency_question"]),
+                "example_answer": "Eight fictional marks a year.",
+                "expected_result": {
+                    "kind": "solutions",
+                    "variables": ["benefice", "amount", "currency"],
+                    "rows": ANNUAL_VALUES,
+                },
+                "tags": ["benefices", "values"],
+            },
+        },
         {
             "operation": "patch_rdf",
             "kind": "ontology_module",
@@ -139,7 +171,16 @@ def _stage(client: TestClient) -> Seed:
         for finding in each(result, "findings")
     }
     assert severities >= {"violation", "warning", "info"}, compact_json_text(report)
-    pages = {"run": f"/threads/{thread}", "review": f"/reviews/{proposed_change_set(demo, thread)}"}
+    imported = demo.post(
+        f"/projects/{demo.project_id}/content/competency-question-imports",
+        {"csv": EXPORT.read_text(encoding="utf-8"), "export_date": "2026-10-20"},
+        status=200,
+    )
+    pages = {
+        "run": f"/threads/{thread}",
+        "review": f"/reviews/{proposed_change_set(demo, thread)}",
+        "imported": f"/reviews/{at(imported, 'change_set', 'change_set_id')}",
+    }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run and its review
     return Seed({"administrator": ada}, pages)
 

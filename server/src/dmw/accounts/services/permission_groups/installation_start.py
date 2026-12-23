@@ -27,6 +27,7 @@ from dmw.accounts.domain.installation_groups import (
     baseline_events,
     installation_groups,
 )
+from dmw.accounts.domain.permission_sets import PROJECT_GROUP_GRANTS_MARK
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -86,6 +87,16 @@ class InstallationStart:
         for event in baseline_events(state, actor=installation, at=at):
             await storage.permission_events.insert_once(event)
         await storage.permission_migrations.mark_applied(MIGRATION_NAME, FIRST_START_REPORT, at=at)
+
+    async def mark_project_groups_view(self) -> None:
+        """Once: when this installation first ran with PRV-173, which the permission history
+        reads (Q-67). The mark's name is its key, so a later or simultaneous start keeps the
+        first time."""
+        marks = self._storage.permission_migrations
+        if await marks.applied_at(PROJECT_GROUP_GRANTS_MARK) is None:
+            await marks.mark_applied(
+                PROJECT_GROUP_GRANTS_MARK, FIRST_START_REPORT, at=self._clock.now()
+            )
 
     async def moved(self) -> bool:
         """Whether groups as permission sets were made: false only before a first start."""

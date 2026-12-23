@@ -35,8 +35,7 @@ class Permission(StrEnum):
     """View, comment and clone."""
     SEE_OTHERS_RUNS = "see_others_runs"
     """See the Runs others started, host and wrote in; without it, only one's own. Every
-    starter group holds it, Curators too, as they review others' work (built provisionally,
-    awaiting acceptance)."""
+    starter group holds it, Curators too, as they review others' work (PRV-141)."""
     PROPOSE = "propose"
     """Propose changes and push."""
     CURATE = "curate"
@@ -200,6 +199,15 @@ STARTER_GROUP_OF_ROLE: Final[Mapping[ProjectRole, SystemGroup]] = MappingProxyTy
         ProjectRole.PROJECT_ADMINISTRATOR: SystemGroup.PROJECT_ADMINISTRATORS,
     }
 )
+
+PROJECT_GROUP_GRANTS: Final = grants_of(Permission.VIEW)
+"""What every group of a project gives there whatever its own set says, so whoever is put into
+one opens the project (#334, PRV-173). An installation group it includes gives only what its
+inclusion says."""
+
+PROJECT_GROUP_GRANTS_MARK: Final = "project_groups_view_2026_12_21"
+"""Its mark in the permission migrations: when this installation first ran with it, from which
+the permission history applies it (Q-67)."""
 
 FIXED_PROJECT_ADMINISTRATOR_GRANTS: Final = ROLE_PRESETS[ProjectRole.PROJECT_ADMINISTRATOR]
 """What a project's Administrators group always holds, so nobody locks a project; Releases

@@ -52,7 +52,10 @@ function bareModelUses(text) {
   return [...wording.matchAll(BARE_MODEL)]
     .filter((match) => {
       // The qualifier stands right before the word, in the same phrase ("data model", "**Data model**").
-      const before = wording.slice(0, match.index).match(/(\p{L}+)\**\s+\**$/u)?.[1]?.toLowerCase();
+      const before = wording
+        .slice(0, match.index)
+        .match(/(\p{L}+)\**\s+\**$/u)?.[1]
+        ?.toLowerCase();
       return !QUALIFIERS.has(before ?? "");
     })
     .map((match) => wording.slice(Math.max(0, match.index - 50), match.index + match[0].length + 30).trim());
@@ -92,12 +95,16 @@ for (const [id, entry] of Object.entries(baseline)) {
 }
 for (const [id, uses] of found) {
   const allowed = baseline[id]?.count ?? 0;
-  if (uses.length > allowed) problems.push(`${id}: ${uses.length} bare "model" (baseline ${allowed}). Say which model: LLM, data model or the kind's name.`);
+  if (uses.length > allowed)
+    problems.push(
+      `${id}: ${uses.length} bare "model" (baseline ${allowed}). Say which model: LLM, data model or the kind's name.`,
+    );
 }
 for (const [id, entry] of Object.entries(baseline)) {
   const now = found.get(id)?.length ?? 0;
   const count = entry?.count;
-  if (Number.isInteger(count) && now < count) problems.push(`${id}: ${now} bare "model" now, baseline ${count}. Lower or remove its entry.`);
+  if (Number.isInteger(count) && now < count)
+    problems.push(`${id}: ${now} bare "model" now, baseline ${count}. Lower or remove its entry.`);
 }
 if (problems.length > 0) {
   console.error(problems.join("\n"));

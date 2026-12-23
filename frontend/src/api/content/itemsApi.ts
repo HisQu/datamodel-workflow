@@ -1,10 +1,20 @@
 import { requestBlob, requestJson, withQuery } from "../http/httpClient";
 import type { ApiSchema } from "../apiSchema";
-import { isJsonObject, readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  isJsonObject,
+  readArray,
+  readBoolean,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readStrings } from "./authoring/selectorDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 import { itemIdOf } from "./processDefinitions";
+import { decodeQuestionContent, type QuestionContent } from "./questionContent";
 
 /**
  * One project item at one exact version (`GET /content/items/{version ref}`): an ontology
@@ -23,6 +33,8 @@ export interface ItemVersion {
   readonly definition: JsonObject | null;
   /** A prompt's text or a skill's instructions: the Markdown the item is written in, read as text; `null` for other items. */
   readonly markdown: string | null;
+  /** What a competency question holds; absent or `null` for any other item. */
+  readonly question?: QuestionContent | null;
   /** A Python tool's environment, as the server reads it from the code's script block; absent or `null` for any other item. */
   readonly environment?: ToolEnvironment | null;
   /** A tool's inputs, settings and outputs, each with its label and description in the person's language; absent or `null` for any other item. */
@@ -81,14 +93,22 @@ export function readItemShowing(reference: string, signal?: AbortSignal): Promis
     signal,
     decodeResponse: (body) => {
       const showing = readObject(body, "item projects");
-      return { projectIds: readStrings(showing["project_ids"], "item projects"), ownProjectId: readNullableString(showing, "own_project_id") };
+      return {
+        projectIds: readStrings(showing["project_ids"], "item projects"),
+        ownProjectId: readNullableString(showing, "own_project_id"),
+      };
     },
   });
 }
 
 /** The item version's stored file, byte for byte, read as text (`GET /content/items/{version ref}/file`): a tool's header and code. */
 export async function readItemFile(reference: string, signal?: AbortSignal): Promise<string> {
-  const file = await requestBlob({ method: "GET", accept: "application/octet-stream", path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/file`, signal });
+  const file = await requestBlob({
+    method: "GET",
+    accept: "application/octet-stream",
+    path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/file`,
+    signal,
+  });
   return file.text();
 }
 
@@ -98,10 +118,17 @@ export async function readItemFile(reference: string, signal?: AbortSignal): Pro
  * listing every item would page through all of them. `resource_not_found` when the commit holds
  * no such item.
  */
-export function getItemVersionById(projectId: string, itemId: string, commit: string | null, signal?: AbortSignal): Promise<ItemVersion> {
+export function getItemVersionById(
+  projectId: string,
+  itemId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<ItemVersion> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}`, { version: commit }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}`, {
+      version: commit,
+    }),
     signal,
     decodeResponse: readItemVersion,
   });
@@ -112,10 +139,17 @@ export function getItemVersionById(projectId: string, itemId: string, commit: st
  * as its document view (`GET /projects/{project}/content/roles/{role}`, PG-5). `resource_not_found`
  * when it binds none there.
  */
-export function getRoleItem(projectId: string, role: string, commit: string | null, signal?: AbortSignal): Promise<ItemVersion> {
+export function getRoleItem(
+  projectId: string,
+  role: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<ItemVersion> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/roles/${encodeURIComponent(role)}`, { version: commit }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/roles/${encodeURIComponent(role)}`, {
+      version: commit,
+    }),
     signal,
     decodeResponse: readItemVersion,
   });
@@ -124,7 +158,8 @@ export function getRoleItem(projectId: string, role: string, commit: string | nu
 function readItemVersion(body: unknown): ItemVersion {
   const item = readObject(body, "item version");
   const rdf = item["rdf"] === null || item["rdf"] === undefined ? null : readObject(item["rdf"], "RDF item");
-  const content = item["competency_question"] ?? item["few_shot_example"] ?? item["derivation_rule"] ?? item["definition"] ?? null;
+  const content =
+    item["competency_question"] ?? item["few_shot_example"] ?? item["derivation_rule"] ?? item["definition"] ?? null;
   const itemReference = readString(item, "reference");
   const kind = readOneOf(item, "kind", ITEM_KINDS);
   const definition = isJsonObject(item["definition"]) ? item["definition"] : null;
@@ -140,6 +175,7 @@ function readItemVersion(body: unknown): ItemVersion {
     textIsTurtle: rdf !== null,
     definition,
     markdown: typeof markdown === "string" ? markdown : null,
+    question: kind === "competency_question" ? decodeQuestionContent(item["competency_question"]) : null,
     environment: decodeToolEnvironment(item["environment"]),
     toolTexts: decodeToolTexts(item["tool_texts"]),
     home: decodeHolder(item["home"]),
@@ -149,7 +185,11 @@ function readItemVersion(body: unknown): ItemVersion {
 function decodeHolder(value: unknown): ItemHolder | null {
   if (value === null || value === undefined) return null;
   const home = readObject(value, "item home");
-  return { projectId: readString(home, "project_id"), projectName: readNullableString(home, "project_name"), basis: readBoolean(home, "basis") };
+  return {
+    projectId: readString(home, "project_id"),
+    projectName: readNullableString(home, "project_name"),
+    basis: readBoolean(home, "basis"),
+  };
 }
 
 function decodeToolEnvironment(value: unknown): ToolEnvironment | null {
@@ -159,7 +199,9 @@ function decodeToolEnvironment(value: unknown): ToolEnvironment | null {
   const environment = readObject(value, "tool environment");
   return {
     requires_python: readString(environment, "requires_python"),
-    dependencies: readArray(environment["dependencies"], "dependencies", (dependency) => readString({ dependency }, "dependency")),
+    dependencies: readArray(environment["dependencies"], "dependencies", (dependency) =>
+      readString({ dependency }, "dependency"),
+    ),
     exclude_newer: readString(environment, "exclude_newer"),
   };
 }
@@ -168,10 +210,15 @@ function decodeToolTexts(value: unknown): ToolTexts | null {
   if (value === null || value === undefined) return null;
   const texts = readObject(value, "tool texts");
   const parts = (member: string): Record<string, ToolPartText> =>
-    Object.fromEntries(Object.entries(readObject(texts[member], member)).map(([name, part]) => {
-      const text = readObject(part, name);
-      return [name, { label: readNullableString(text, "label"), description: readNullableString(text, "description") }];
-    }));
+    Object.fromEntries(
+      Object.entries(readObject(texts[member], member)).map(([name, part]) => {
+        const text = readObject(part, name);
+        return [
+          name,
+          { label: readNullableString(text, "label"), description: readNullableString(text, "description") },
+        ];
+      }),
+    );
   return { inputs: parts("inputs"), settings: parts("settings"), outputs: parts("outputs") };
 }
 
@@ -182,8 +229,13 @@ export interface ItemVersionPair {
 }
 
 /** Both versions of a change, read side by side; a missing reference reads as `null`. */
-export async function getItemVersionPair(before: string | null, after: string | null, signal?: AbortSignal): Promise<ItemVersionPair> {
-  const read = (reference: string | null) => (reference === null ? Promise.resolve(null) : getItemVersion(reference, signal));
+export async function getItemVersionPair(
+  before: string | null,
+  after: string | null,
+  signal?: AbortSignal,
+): Promise<ItemVersionPair> {
+  const read = (reference: string | null) =>
+    reference === null ? Promise.resolve(null) : getItemVersion(reference, signal);
   const [beforeVersion, afterVersion] = await Promise.all([read(before), read(after)]);
   return { before: beforeVersion, after: afterVersion };
 }

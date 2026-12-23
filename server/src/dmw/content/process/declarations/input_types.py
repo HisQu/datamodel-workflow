@@ -1,7 +1,7 @@
-"""What an input's types tell the web app beyond fitting (ADR-0032 D8; built provisionally,
-awaiting acceptance): each accepted type's lineage, by which the app picks a view, and the
-item kinds whose versions may fill it, which its picker offers. Both come from the type
-model the input is fitted in; neither widens what fits (`fitting.py` decides that). Pure.
+"""What an input's types tell the web app beyond fitting (ADR-0032 D8): how each accepted
+type's value is entered, chosen and shown (`presentations.py` decides), and the item kinds whose
+versions may fill it, which its picker offers. Both come from the type model the input is fitted
+in; neither widens what fits (`fitting.py` decides that). Pure.
 """
 
 from __future__ import annotations
@@ -9,6 +9,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS
+from dmw.content.process.datatypes.presentations import (
+    ResolvedPresentation,
+    TypePresentation,
+    type_presentation,
+)
+from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.declarations.step_declarations import ROUTE_TYPE
 from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.item_terms import stored_kind_classes
 from dmw.content.process.value_kinds import ValueKind
@@ -21,8 +28,22 @@ if TYPE_CHECKING:
 
 def lineages_of(declaration: InputDeclaration, types: TypeModel) -> tuple[TypeLineage, ...]:
     """Each type the input accepts with every data type it extends, in the order of
-    `accepts`: the web app picks a view by these and fits nothing by them."""
+    `accepts`: the views are chosen by these, and nothing is fitted by them."""
     return tuple(types.lineage(reference.type) for reference in declaration.accepts)
+
+
+def presentations_of(
+    declaration: InputDeclaration, types: TypeModel
+) -> tuple[TypePresentation, ...]:
+    """How each accepted type's value is entered, chosen and shown, in the order of `accepts`
+    (ADR-0032 D8): what the web app renders, by name."""
+    return tuple(type_presentation(lineage) for lineage in lineages_of(declaration, types))
+
+
+def route_pick() -> ResolvedPresentation | None:
+    """How an agent step's LLM route is chosen (ADR-0032 D8, F106): the core's pick view of
+    `ROUTE_TYPE`, which the Thread's settings fill, not an input."""
+    return type_presentation(core_types().lineage(ROUTE_TYPE)).pick
 
 
 def held_item_kinds(

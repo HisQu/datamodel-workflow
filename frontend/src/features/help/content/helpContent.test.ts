@@ -39,7 +39,11 @@ describe("the help's pages", () => {
       for (const { page, section } of places) {
         const target = pages.get(page);
         expect(target, `${language}: page ${page}`).toBeDefined();
-        if (section !== null) expect(target?.sections.map((candidate) => candidate.id), `${language}: ${page}#${section}`).toContain(section);
+        if (section !== null)
+          expect(
+            target?.sections.map((candidate) => candidate.id),
+            `${language}: ${page}#${section}`,
+          ).toContain(section);
       }
     }
   });
@@ -47,7 +51,8 @@ describe("the help's pages", () => {
   it("give every callout a title, in the page's language", () => {
     for (const language of SUPPORTED_LANGUAGES) {
       for (const page of helpContent(language).values()) {
-        for (const [marker] of page.markdown.matchAll(/\[!\w+[^\]]*\]/g)) expect(marker, `${language}/${page.id}`).toMatch(/^\[!(NOTE|TIP|WARNING)\/.+\]$/);
+        for (const [marker] of page.markdown.matchAll(/\[!\w+[^\]]*\]/g))
+          expect(marker, `${language}/${page.id}`).toMatch(/^\[!(NOTE|TIP|WARNING)\/.+\]$/);
       }
     }
   });
@@ -55,10 +60,14 @@ describe("the help's pages", () => {
   it("render each section with its id, and a callout with its title", () => {
     const page = helpContent("de").get("import");
     if (page === undefined) throw new Error("Missing the import page");
-    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(HelpArticle, { markdown: page.markdown })));
+    const html = renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(HelpArticle, { markdown: page.markdown })),
+    );
     for (const section of page.sections) expect(html).toContain(`id="${section.id}"`);
     expect(html).not.toContain("{#");
-    expect(html).toMatch(/class="markdown-alert markdown-alert-note"[^>]*>\s*<p class="markdown-alert-title"[^>]*>.*Private Repositorys/s);
+    expect(html).toMatch(
+      /class="markdown-alert markdown-alert-note"[^>]*>\s*<p class="markdown-alert-title"[^>]*>.*Private Repositorys/s,
+    );
     // A heading's own link stays on the page.
     expect(html).toContain('<a href="#folder">');
   });

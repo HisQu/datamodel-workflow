@@ -73,7 +73,7 @@ class StepDisplayState(StrEnum):
     APPROVAL = "approval"
     OFFLINE = "offline"
     """Its turn waits for the host's PC to reconnect: the Run is saved, so it can't start yet,
-    a free slot or not (WD-4 L-2a, taste r1 T1-2; built provisionally)."""
+    a free slot or not (WD-4 L-2a, taste r1 T1-2)."""
     SLOT = "slot"
     """Its turn waits for a free slot on the host's PC."""
     QUEUED = "queued"
@@ -86,7 +86,7 @@ class StepDisplayState(StrEnum):
     SKIPPED = "skipped"
     DEFERRED = "deferred"
     """A review passed over that a later step takes up: the step that accepts the result
-    reviews it there (ADR-0047, D3; built provisionally, awaiting acceptance)."""
+    reviews it there (ADR-0047, D3)."""
 
 
 class WaitKind(StrEnum):
@@ -270,6 +270,14 @@ def display_status(
     if turn_open:
         return ThreadDisplayStatus.OFFLINE
     return _rest_status(folded, waits)
+
+
+def waited_on_status(status: ThreadDisplayStatus) -> ThreadDisplayStatus:
+    """What a Run shows to a person whose review or result it waits on (`viewer_waits`): Input
+    where it is ready, as it halts there for them (the orchestrator, 5 Nov 08:49, on Johannes's
+    08:45 words: "when there is action to do, it halts the run anyways"; a send-back makes its
+    producing step due on request); else its own status, Working staying Working."""
+    return ThreadDisplayStatus.INPUT if status is ThreadDisplayStatus.READY else status
 
 
 def _rest_status(folded: FoldedStatus, waits: Sequence[TurnWait]) -> ThreadDisplayStatus:

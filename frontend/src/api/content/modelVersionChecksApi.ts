@@ -1,5 +1,13 @@
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+} from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { ontologyPath } from "./ontologyApi";
 import { CHECK_STATUSES, readCheckResults, type CheckResult, type CheckStatus } from "./reviewDecoders";
@@ -19,6 +27,8 @@ export interface ModelVersionChecks {
   readonly failingFocuses: ReadonlySet<string>;
   /** Whether the version is ready for the task its reviewed examples state (ADR-0045): no merge rule, so the chip leaves it out. */
   readonly readiness: DataModelReadiness;
+  /** Whether the engine stopped a check, so running them again (`again`) may get further: the server's to say (checks.md, reuse of a report). */
+  readonly mayRunAgain: boolean;
 }
 
 export interface DataModelReadiness {
@@ -29,11 +39,18 @@ export interface DataModelReadiness {
 }
 
 /** The checks of the model version; `commit` `null` checks the latest. The server keeps the
- * report of the few most recent versions, so a second look does not run them again. */
-export function readModelVersionChecks(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ModelVersionChecks> {
+ * report of the few most recent versions, so a second look does not run them again; a report
+ * whose checks did not finish in time is kept for looks only, and `again` runs them again
+ * (checks.md, reuse of a report). */
+export function readModelVersionChecks(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+  again = false,
+): Promise<ModelVersionChecks> {
   return requestJson({
     method: "GET",
-    path: withQuery(ontologyPath(projectId, "checks"), { version: commit }),
+    path: withQuery(ontologyPath(projectId, "checks"), { version: commit, again: again ? "true" : null }),
     signal,
     decodeResponse: readModelVersionChecksBody,
   });
@@ -73,6 +90,7 @@ export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
         };
       }),
     },
+    mayRunAgain: readBoolean(report, "may_run_again"),
   };
 }
 
@@ -81,7 +99,9 @@ function failingFocuses(value: unknown): string[] {
   return readArray(value, "check results", (item) => {
     const result = readObject(item, "check result");
     if (readString(result, "status") !== "fail") return [];
-    return readArray(result["findings"], "findings", (finding) => readNullableString(readObject(finding, "finding"), "focus"));
+    return readArray(result["findings"], "findings", (finding) =>
+      readNullableString(readObject(finding, "finding"), "focus"),
+    );
   })
     .flat()
     .flatMap((focus) => (focus !== null && focus.startsWith("<") && focus.endsWith(">") ? [focus.slice(1, -1)] : []));

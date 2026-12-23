@@ -34,10 +34,16 @@ describe("definitionFieldText", () => {
 describe("annotationSetSides", () => {
   // Spec: #239 and Sol r1: a changed annotation set shows the version before and after, so a removed span or a changed
   // label is seen; an added or removed set shows its one version. Fictional labels.
-  const set = (label: string) => ({ schema: "dmw-annotation-set/1", content: { spans: [{ start: 0, end: 5, label }] } });
+  const set = (label: string) => ({
+    schema: "dmw-annotation-set/1",
+    content: { spans: [{ start: 0, end: 5, label }] },
+  });
 
   it("shows a changed set before and after, in that order", () => {
-    expect(annotationSetSides(set("Monk"), set("Abbot"))).toEqual([["before", set("Monk")], ["after", set("Abbot")]]);
+    expect(annotationSetSides(set("Monk"), set("Abbot"))).toEqual([
+      ["before", set("Monk")],
+      ["after", set("Abbot")],
+    ]);
   });
 
   it("shows an added or removed set alone", () => {

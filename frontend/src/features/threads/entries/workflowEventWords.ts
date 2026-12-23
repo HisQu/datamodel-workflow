@@ -4,10 +4,23 @@ import type { WorkflowEventPayload } from "../../../api/threads/liveMessages";
 type WorkflowEventKind = WorkflowEventPayload["event"];
 
 /** Every Workflow event the server records: a new kind doesn't compile until it is listed here, and then needs its words. */
-export const WORKFLOW_EVENT_KINDS = enumMembers<WorkflowEventKind>({ started: true, skipped: true, left: true, resumed: true, completed: true, run_to: true });
+export const WORKFLOW_EVENT_KINDS = enumMembers<WorkflowEventKind>({
+  started: true,
+  skipped: true,
+  left: true,
+  resumed: true,
+  completed: true,
+  run_to: true,
+});
 
 /** Words for events that read differently by who wrote them or what they name. */
-export const WORKFLOW_EVENT_VARIANTS = ["deferred", "skippedOnTheWay", "runToStopped", "switched", "switchedUnsettled"] as const;
+export const WORKFLOW_EVENT_VARIANTS = [
+  "deferred",
+  "skippedOnTheWay",
+  "runToStopped",
+  "switched",
+  "switchedUnsettled",
+] as const;
 
 /**
  * The key of a Workflow event's line in the log (`threads.events.workflow.*`): a skip the runner
@@ -16,7 +29,11 @@ export const WORKFLOW_EVENT_VARIANTS = ["deferred", "skippedOnTheWay", "runToSto
  * is the run stopped, and a Workflow started where another was followed is a switch (F126),
  * after the furthest step of it that settled, where one did.
  */
-export function workflowEventKey(payload: WorkflowEventPayload, byRunner: boolean, deferred: boolean): WorkflowEventKind | (typeof WORKFLOW_EVENT_VARIANTS)[number] {
+export function workflowEventKey(
+  payload: WorkflowEventPayload,
+  byRunner: boolean,
+  deferred: boolean,
+): WorkflowEventKind | (typeof WORKFLOW_EVENT_VARIANTS)[number] {
   if (payload.event === "skipped" && deferred) return "deferred";
   if (payload.event === "skipped" && byRunner) return "skippedOnTheWay";
   if (payload.event === "run_to" && payload.step_key === null) return "runToStopped";

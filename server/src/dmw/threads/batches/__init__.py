@@ -37,6 +37,7 @@ from dmw.threads.batches.services.acceptances import BatchAcceptances
 from dmw.threads.batches.services.chunks import ChunkProposals
 from dmw.threads.batches.services.controls import BatchControls
 from dmw.threads.batches.services.items import BatchItems
+from dmw.threads.batches.services.large_batches import LargeBatches
 from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.batches.services.planning import BatchPlanning, BatchRequest
 from dmw.threads.batches.services.reads import BatchListing, BatchReads, BatchView
@@ -72,6 +73,8 @@ class BatchRuns:
     for them before the database closes."""
     problems_kept_whole: ProblemsKeptWholeUpgrade
     """Rewrites reduced stored problems whole at every start (M1-4)."""
+    large_batches: LargeBatches
+    """Module A's rule on which batches need their pins first (R10), attached once built."""
 
 
 def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
@@ -114,6 +117,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
         execution=PlanExecution(context, storage),
         background=background,
         problems_kept_whole=ProblemsKeptWholeUpgrade(connection),
+        large_batches=LargeBatches(),
     )
 
 
@@ -137,6 +141,7 @@ __all__ = [
     "HumanStepHandling",
     "ItemCounts",
     "ItemProblem",
+    "LargeBatches",
     "ParentFollower",
     "PauseReason",
     "PerItemChangeSets",

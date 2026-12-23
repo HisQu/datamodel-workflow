@@ -4,14 +4,17 @@ import type { DatasetVersionSummary } from "../../../api/knowledgeData/knowledge
 import { publishToResearchSpace } from "../../../api/knowledgeData/releasesApi";
 import type { ReleaseSummary, ResearchSpaceProject } from "../../../api/knowledgeData/releaseDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
+import { WorkspaceLink } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
+import { publishRefusal, REFUSAL_TEXT } from "./publishRefusal";
 import ResearchSpaceState from "./ResearchSpaceState";
 
 /**
- * A version's state in ResearchSpace (K-13), and "Publish to ResearchSpace" for a checked
- * version that is not live there: when the project publishes and the installation has one. It
- * takes the decision on releasing, which publishing needs too (`releaseDecision`, GS-8).
+ * A version's state in ResearchSpace (K-13), and "Publish to ResearchSpace" for a checked version that is not live
+ * there. It takes the decision on releasing, which publishing needs too (`releaseDecision`, GS-8). Where the server
+ * would refuse, one line says why and where it can change (IM-RULES P-B), so nobody finds it out from a refusal.
  */
 export default function PublishToResearchSpace({
   datasetId,
@@ -30,16 +33,20 @@ export default function PublishToResearchSpace({
 }) {
   const { t } = useTranslation();
   const submission = useSubmission();
-  if (!researchSpace.available) return null;
+  const refusal = publishRefusal(researchSpace, version);
+  if (refusal === "researchspace_not_configured") {
+    return <p className="app-text-muted text-xs">{t(REFUSAL_TEXT[refusal])}</p>;
+  }
   const live = release?.liveInResearchSpace ?? false;
   const publication = release?.researchSpace ?? null;
-  const offered = researchSpace.publishes && version.checksStatus === "pass" && !live;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="app-text-muted text-xs">{t("data.researchSpace.label")}</span>
       <ResearchSpaceState publication={publication} live={live} detailed />
-      {publication === null ? <span className="app-text-muted text-xs">{t("data.researchSpace.notPublished")}</span> : null}
-      {offered ? (
+      {publication === null ? (
+        <span className="app-text-muted text-xs">{t("data.researchSpace.notPublished")}</span>
+      ) : null}
+      {live ? null : refusal === null ? (
         <AppButton
           size="sm"
           requires={publishing}
@@ -51,9 +58,23 @@ export default function PublishToResearchSpace({
             });
           }}
         >
-          {submission.state.status === "submitting" ? t("data.researchSpace.publishing") : t("data.researchSpace.publish")}
+          {submission.state.status === "submitting"
+            ? t("data.researchSpace.publishing")
+            : t("data.researchSpace.publish")}
         </AppButton>
-      ) : null}
+      ) : (
+        <span className="app-text-muted text-xs">
+          {t(REFUSAL_TEXT[refusal])}
+          {refusal === "researchspace_not_enabled" ? (
+            <>
+              {" "}
+              <WorkspaceLink route={appPaths.projectSettingsRules()} className="app-link underline">
+                {t("data.researchSpace.openRules")}
+              </WorkspaceLink>
+            </>
+          ) : null}
+        </span>
+      )}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
     </div>
   );

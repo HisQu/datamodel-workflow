@@ -17,14 +17,12 @@ import pytest
 from dmw.content.process.graph.process_graph import GraphUse, for_use, process_graph
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.project.rdf_item_files import read_rdf_item_header
-from dmw.data import build_check_engine
 from dmw.kernel.checks import CheckRequest, InferenceMode, RdfGraphSource, ShapesCheck
-from tests.content.conftest import settings_for
+from tests.seed.seed_checks import seed_check_engine
 from tests.seed.seed_graphs import IRIS, LIBRARY, SEED_GRAPHS, graph_input
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
 PROCESS_SHAPES_ITEM: Final = "01a158ff-b22c-7065-9593-fedc1bdcf4b9"
 """The library's process shapes item, whose recorded versions a pinning project checks with."""
@@ -53,7 +51,7 @@ def test_the_history_records_the_versions_this_guards() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("where", "shapes"), _recorded_shapes(), ids=lambda value: str(value)[:40])
 async def test_a_recorded_version_finds_the_same_with_the_new_kinds(
-    tmp_path: Path, where: str, shapes: bytes
+    where: str, shapes: bytes
 ) -> None:
     layers, pins_library = SEED_GRAPHS["rg"]
     full = graph_input(*layers, pins_library=pins_library)
@@ -70,7 +68,7 @@ async def test_a_recorded_version_finds_the_same_with_the_new_kinds(
         RdfGraphSource(name="recorded", turtle=shapes),
         read_rdf_item_header(shapes).inference or InferenceMode.NONE,
     )
-    engine = build_check_engine(settings_for(tmp_path).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         results = [

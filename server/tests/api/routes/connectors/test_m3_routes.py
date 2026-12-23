@@ -151,7 +151,7 @@ def test_a_pcs_owner_sets_its_tool_approval_and_name_apart_in_one_patch_route(
 ) -> None:
     """Johannes, 3 Nov 18:47: the PC's tool approval is set in the web app, through the PATCH
     that renames it (F78). Each field the body leaves out stays as it was; Automatic is the
-    default (built provisionally); only its owner may."""
+    default; only its owner may."""
     administrator = _administrator(client)
     public_key = Ed25519PrivateKey.generate().public_key().public_bytes_raw()
     started = client.post(

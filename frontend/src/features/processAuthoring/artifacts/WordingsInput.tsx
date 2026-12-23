@@ -3,7 +3,17 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { wordingsOf, wordingsText } from "./artifactTables";
 
 /** Wordings as one text, separated by `;`; the cell keeps what is typed until it loses focus. */
-export default function WordingsInput({ label, wordings, onChange, className }: { label: string; wordings: readonly string[]; onChange: (wordings: readonly string[]) => void; className?: string }) {
+export default function WordingsInput({
+  label,
+  wordings,
+  onChange,
+  className,
+}: {
+  label: string;
+  wordings: readonly string[];
+  onChange: (wordings: readonly string[]) => void;
+  className?: string;
+}) {
   const [typed, setTyped] = useState<string | null>(null);
   return (
     <input

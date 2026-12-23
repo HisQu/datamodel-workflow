@@ -1,4 +1,4 @@
-# ruff: noqa: T201, S603, PLR0917
+# ruff: noqa: T201, PLR0917
 """The gate's run of one unit (plan.py), one lane, on a snapshot of its commit: its steps, its
 stages and its summary line. Every file it reads comes from that commit, never from a HEAD that
 may have moved since the unit was planned (C3-06)."""
@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from functools import partial
@@ -26,6 +25,7 @@ from .common import (
     CHECK_OUTPUTS_RESULT,
     CHECK_RECIPE,
     EXCHANGE_TEST,
+    EXCHANGE_TESTS,
     HANG_GUARD,
     LOCAL_FOLDER,
     NRESE_BUILD_RECIPE,
@@ -38,6 +38,8 @@ from .common import (
     GateError,
     capture,
     default_workers,
+    git_show,
+    nrese_image_tag,
     run,
     tool,
 )
@@ -47,6 +49,7 @@ from .phases import PhaseLog
 from .plan import LANES, GateUnit, Stage, needs_web_packages
 from .runs import GateRun, leftover_runs, remove_run
 from .snapshot import (
+    bounded_git,
     claimed_snapshot,
     install_node_packages,
     record_history,
@@ -62,21 +65,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-def git_show(repository: Path, commit: str, name: str) -> str:
-    return run([tool("git"), "show", f"{commit}:{name}"], repository, quiet=True)
-
-
 def tracked_at(commit: str, name: str) -> bool:
     return capture([tool("git"), "cat-file", "-e", f"{commit}:{name}"], cwd=ROOT).returncode == 0
-
-
-def nrese_image_tag(commit: str) -> str:
-    """The NRESE image tag, as the justfile at `commit` derives it from the OWL-RS commit."""
-    with tempfile.TemporaryDirectory(prefix="dmw-gate-justfile-") as folder:
-        justfile = Path(folder) / "justfile"
-        justfile.write_text(git_show(ROOT, commit, "justfile"), encoding="utf-8")
-        argv = [tool("just"), "--justfile", str(justfile), "--working-directory", str(ROOT)]
-        return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 
 
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
@@ -252,7 +242,7 @@ def server_tests(  # noqa: PLR0913
     if stale := [path for path in exclusions if not tracked_at(commit, f"server/{path}")]:
         raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
     if Stage.EXCHANGE not in unit.stages:
-        exclusions[EXCHANGE_TEST] = "this lane starts no exchange stack"
+        exclusions |= dict.fromkeys(EXCHANGE_TESTS, "this lane starts no exchange stack")
     with_exchange = EXCHANGE_TEST not in exclusions
     # A host without the pinned NRESE builds it once; its image is that host's cache after.
     build_nrese = with_exchange and not dry_run and not nrese_built(docker, nrese_image)
@@ -330,7 +320,7 @@ def server_tests(  # noqa: PLR0913
             remove_tree(temporary)
 
     excluded = [
-        f"{name} ({reason})" if name == EXCHANGE_TEST else name
+        f"{name} ({reason})" if name in EXCHANGE_TESTS else name
         for name, reason in exclusions.items()
     ]
     verdict = f"required outcomes passed. Excluded: {', '.join(excluded)}"
@@ -436,15 +426,10 @@ def prepare_snapshot(snapshot: Path, commit: str, base: str | None = None) -> No
     and, given its merge `base` with the integration branch, what changed since (record_history):
     each names its commit, so a HEAD that moves meanwhile can't put another tree under its name
     (C3-06). Without a base, a check that compares with the integration branch fails here."""
-    git = tool("git")
-    with subprocess.Popen(
-        [git, "archive", "--format=tar", commit], cwd=ROOT, stdout=subprocess.PIPE
-    ) as archive:
-        refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), archive)
+    refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), ROOT, commit)
     (snapshot / ".gate-head").write_text(commit, encoding="utf-8")
     # The snapshot is no git work tree: checks that list tracked files read this list instead.
-    listing = [git, "ls-tree", "-r", "-z", "--name-only", commit]
-    tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout
+    tracked = bounded_git(ROOT, "ls-tree", "-r", "-z", "--name-only", commit)
     (snapshot / TRACKED_FILES).write_bytes(tracked)
     if base is not None:
         record_history(snapshot, ROOT, commit, base)

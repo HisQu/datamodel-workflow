@@ -61,8 +61,8 @@ class CancelAcknowledgement(StrEnum):
 
 AGENT_SESSION_EVICTION_FEATURE: Final = "agent_session_eviction/1"
 """The connector may close an idle agent session to give its agent process slot to a new
-session, and reports it as `evicted` (connector.md CN-14; X-2, built provisionally, awaiting
-acceptance). A connector evicts only where the server agreed to it."""
+session, and reports it as `evicted` (connector.md CN-14; X-2).
+A connector evicts only where the server agreed to it."""
 
 
 class AgentSessionClosedReason(StrEnum):

@@ -177,12 +177,11 @@ class ProjectSettingsService:
     async def record_new_project(self, project_id: ProjectId, *, actor: UserId | None) -> None:
         """A new project's first rules: the installation's defaults now. `actor` None marks
         a project older than rules, recorded once at start-up."""
+        settings = (await self._installed.current()).new_projects
         await self._history.settings_recorded(
             project_id,
             ProjectSettingsChange(
-                settings=(await self._installed.current()).new_projects,
-                changed=frozenset(ProjectRuleName),
-                reason="",
+                settings=settings, changed=settings.first_record_names(), reason=""
             ),
             actor=actor,
         )

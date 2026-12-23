@@ -12,7 +12,13 @@ import {
   groupRelationsBySource,
   groupRelationsByTarget,
 } from "./relationTree";
-import type { OntologyDisplayMode, OntologyEntity, OntologyEntityType, OntologyViewerModel, OntologyViewerPane } from "./types";
+import type {
+  OntologyDisplayMode,
+  OntologyEntity,
+  OntologyEntityType,
+  OntologyViewerModel,
+  OntologyViewerPane,
+} from "./types";
 import { entityDisplayName, isOntologyRootIri, ONTOLOGY_VIEWER_PANES, topLevelEntities } from "./types";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
@@ -59,10 +65,16 @@ export default function OntologyViewer({
   failingIris,
 }: OntologyViewerProps) {
   const { t } = useTranslation();
-  const entities = useMemo(() => (entityType === "relations" ? [] : model.entitiesByType[entityType]), [entityType, model.entitiesByType]);
+  const entities = useMemo(
+    () => (entityType === "relations" ? [] : model.entitiesByType[entityType]),
+    [entityType, model.entitiesByType],
+  );
   const activeEntitiesByIri = useMemo(() => new Map(entities.map((entity) => [entity.iri, entity])), [entities]);
   const { entitiesByIri, entityTypeByIri } = useMemo(() => buildOntologyEntityIndexes(model), [model]);
-  const relations = useMemo(() => buildOntologyRelations(model, entitiesByIri, entityTypeByIri), [entitiesByIri, entityTypeByIri, model]);
+  const relations = useMemo(
+    () => buildOntologyRelations(model, entitiesByIri, entityTypeByIri),
+    [entitiesByIri, entityTypeByIri, model],
+  );
   const relationsBySource = useMemo(() => groupRelationsBySource(relations), [relations]);
   const relationsByTarget = useMemo(() => groupRelationsByTarget(relations), [relations]);
   const relationRootEntities = useMemo(
@@ -72,16 +84,18 @@ export default function OntologyViewer({
         .sort((left, right) => {
           const leftCount = relationsBySource.get(left.iri)?.length ?? 0;
           const rightCount = relationsBySource.get(right.iri)?.length ?? 0;
-          return leftCount !== rightCount ? rightCount - leftCount : entityDisplayName(left).localeCompare(entityDisplayName(right));
+          return leftCount !== rightCount
+            ? rightCount - leftCount
+            : entityDisplayName(left).localeCompare(entityDisplayName(right));
         }),
     [model.entitiesByType.classes, relationsBySource],
   );
   const selectedEntity =
     entityType === "relations"
-      ? (selectedEntityIri ? entitiesByIri.get(selectedEntityIri) : undefined) ?? relationRootEntities[0] ?? null
-      : (selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : undefined) ??
+      ? ((selectedEntityIri ? entitiesByIri.get(selectedEntityIri) : undefined) ?? relationRootEntities[0] ?? null)
+      : ((selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : undefined) ??
         topLevelEntities(entities, entityType)[0] ??
-        null;
+        null);
   const lookup: EntityLookup = {
     entitiesByIri,
     entityTypeByIri,
@@ -100,7 +114,11 @@ export default function OntologyViewer({
         lookup={lookup}
       />
     );
-  } else if (selectedEntity !== null && !isOntologyRootIri(selectedEntity.iri) && selectedEntity.notHeld !== true) {
+  } else if (
+    selectedEntity !== null &&
+    !isOntologyRootIri(selectedEntity.iri) &&
+    selectedEntity.undeclared === undefined
+  ) {
     details = renderTermDetails(selectedEntity, lookup);
   } else {
     details = <OntologyEntityDetails entity={selectedEntity} lookup={lookup} />;
@@ -113,7 +131,11 @@ export default function OntologyViewer({
           <SegmentedControl
             label={t("ontologyViewer.entityTypeChoice")}
             // OWL's own label, its plain hint on hover (V23, H-22).
-            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({ key: pane, label: t(ENTITY_TYPE_LABEL_KEYS[pane]), title: t(`ontologyViewer.entityTypeHints.${pane}`) }))}
+            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({
+              key: pane,
+              label: t(ENTITY_TYPE_LABEL_KEYS[pane]),
+              title: t(`ontologyViewer.entityTypeHints.${pane}`),
+            }))}
             selected={entityType}
             onSelect={onEntityTypeChange}
             size="regular"

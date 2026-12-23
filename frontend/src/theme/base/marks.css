@@ -1,3 +1,13 @@
+/* What a find in a rendered text found (`FindInText`): every match, and the one it stands at. */
+::highlight(app-found) {
+  background-color: var(--app-accent-soft);
+}
+
+::highlight(app-found-current) {
+  color: var(--app-accent-contrast);
+  background-color: var(--app-accent);
+}
+
 /* A mark under the words, the one style of the document page (Daniel's regest viewer, 23 Nov): a strip as wide as the
    words, holding a thin line in the kind's colour broken by a chip naming the kind. A chip wider than its words still
    shows whole, centred. Elsewhere a chip alone names a kind as the marks do. */
@@ -22,7 +32,9 @@
 }
 
 .app-mark-chip {
-  font: 600 11px/16px system-ui, sans-serif;
+  font:
+    600 11px/16px system-ui,
+    sans-serif;
   padding: 0 5px;
   border: 1px solid var(--mark-color);
   border-radius: 5px;

@@ -1,5 +1,5 @@
 """The DMW process ontology's two modules (package ontology-modules, the orchestrator's design
-contract of 9 Dec 2026; built provisionally, awaiting Johannes's review): every term belongs to
+contract of 9 Dec 2026): every term belongs to
 exactly one of the core and the platform module, the main artefact at the namespace document
 holds every term under the ontology's one header (so every term's IRI resolves to a document
 that holds it, as PROV's namespace document does), and the core as a release writes it stands
@@ -18,10 +18,9 @@ from rdflib.namespace import OWL, RDFS
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
 from dmw.content.rdf.terms import RDF_TYPE, Iri, RdfTriple, n_triples_line
-from dmw.data.module import build_check_engine
 from dmw.kernel.checks import CheckKind, CheckRequest, CheckStatus, RdfGraphSource
-from dmw.kernel.config import load_settings
 from tests.seed.dmw_process_ontology_examples import released_parts
+from tests.seed.seed_checks import seed_check_engine
 
 if TYPE_CHECKING:
     from rdflib.term import Node
@@ -136,7 +135,7 @@ async def test_the_released_core_alone_is_consistent() -> None:
     released_core = released_parts().core
     assert released_core is not None
     core = "\n".join(n_triples_line(t) for t in released_core.triples).encode()
-    engine = build_check_engine(load_settings(local_configuration_file=None).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         report = await engine.run_checks(

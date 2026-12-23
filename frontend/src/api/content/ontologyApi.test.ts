@@ -9,17 +9,24 @@ const checksBody = (readiness: Record<string, unknown>) => ({
   results: [],
   process: { status: "pass", results: [] },
   readiness,
+  may_run_again: false,
 });
 
-const listing = (extra: Record<string, unknown>) => ({ version: "content@" + "c".repeat(40), modules: [], terms: [], ...extra });
+const listing = (extra: Record<string, unknown>) => ({
+  version: "content@" + "c".repeat(40),
+  modules: [],
+  terms: [],
+  ...extra,
+});
 
 // Spec: b89, the orchestrator's notice of 4 Nov: GET .../ontology/terms gains the additive field
 // `namespaces: [{prefix, namespace}]`, the namespaces the model's modules declare; the web reads it as optional, so a
 // server without it still reads as declaring none.
 describe("readOntologyTermListing", () => {
-
   it("reads the namespaces the model's modules declare", () => {
-    const read = readOntologyTermListing(listing({ namespaces: [{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }] }));
+    const read = readOntologyTermListing(
+      listing({ namespaces: [{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }] }),
+    );
     expect(read.namespaces).toEqual([{ prefix: "ext", namespace: "https://example.invalid/fictional-extension#" }]);
   });
 
@@ -27,8 +34,13 @@ describe("readOntologyTermListing", () => {
     expect(readOntologyTermListing(listing({})).namespaces).toEqual([]);
     // reads the pinned repositories as module B groups them, with the branch each follows.
     {
-      const repositories = [{ repository: "https://example.invalid/harbour/ontology", ref: "main" }, { repository: "https://example.invalid/tides/ontology", ref: null }];
-      expect(readOntologyTermListing(listing({ upstream_repositories: repositories })).upstreamRepositories).toEqual(repositories);
+      const repositories = [
+        { repository: "https://example.invalid/harbour/ontology", ref: "main" },
+        { repository: "https://example.invalid/tides/ontology", ref: null },
+      ];
+      expect(readOntologyTermListing(listing({ upstream_repositories: repositories })).upstreamRepositories).toEqual(
+        repositories,
+      );
       expect(readOntologyTermListing(listing({})).upstreamRepositories).toEqual([]);
     }
   });
@@ -43,7 +55,16 @@ describe("readModelVersionChecksBody", () => {
         status: "fail",
         summary: "A case fails.",
         cases: [
-          { kind: "evidence_rehearsal", check_id: "ex@1", title: "A quoted monk", status: "fail", summary: "Evidence: not in its passage.", witness: false, findings: [], finding_count: 0 },
+          {
+            kind: "evidence_rehearsal",
+            check_id: "ex@1",
+            title: "A quoted monk",
+            status: "fail",
+            summary: "Evidence: not in its passage.",
+            witness: false,
+            findings: [],
+            finding_count: 0,
+          },
           {
             kind: "shape_terms",
             check_id: "sh@1",
@@ -64,7 +85,28 @@ describe("readModelVersionChecksBody", () => {
       { kind: "shape_terms", status: "fail", title: null, summary: "1 term the shapes name is not in the data model." },
     ]);
     // Its problems are its findings, which the one list shows by their terms' names (P-F).
-    expect(read.readiness.cases[1]?.findings).toEqual([{ message: "<https://example.invalid/fictional#source> (sh:path, no property of the data model)", severity: null }]);
+    expect(read.readiness.cases[1]?.findings).toEqual([
+      {
+        message: "<https://example.invalid/fictional#source> (sh:path, no property of the data model)",
+        severity: null,
+      },
+    ]);
     expect(read.readiness.cases[1]?.findingCount).toBe(3);
+  });
+});
+
+// Spec: checks.md, reuse of a report: whether running a version's checks again may help is the server's to say, so the
+// Data model page offers "Check this version" only where it says so.
+describe("readModelVersionChecksBody's way out", () => {
+  it("reads whether running the checks again may get further", () => {
+    expect(
+      readModelVersionChecksBody({
+        ...checksBody({ status: "not_checked", summary: "", cases: [] }),
+        may_run_again: true,
+      }).mayRunAgain,
+    ).toBe(true);
+    expect(readModelVersionChecksBody(checksBody({ status: "not_checked", summary: "", cases: [] })).mayRunAgain).toBe(
+      false,
+    );
   });
 });

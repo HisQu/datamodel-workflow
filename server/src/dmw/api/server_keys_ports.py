@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts import (
     AccountRole,
+    ConnectorDeviceState,
     DeviceDescription,
     DevicePublicKey,
     Principal,
     connector_signing_input,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
@@ -34,6 +36,7 @@ class AccountsServerHostAccounts:
         self, user_id: UserId, *, public_key: str, label: str, version: str
     ) -> ConnectorId:
         pairing = self._accounts.connector_pairing
+        principal = Principal(user_id=user_id, account_role=AccountRole.MEMBER)
         started = await pairing.start(
             DeviceDescription(
                 public_key=DevicePublicKey.parse(public_key),
@@ -43,10 +46,21 @@ class AccountsServerHostAccounts:
                 connector_version=version,
             )
         )
-        device = await pairing.approve(
-            Principal(user_id=user_id, account_role=AccountRole.MEMBER), started.user_code
-        )
+        # The server pairs this device for itself, in no browser session; its sync reads the
+        # grant again (PR-1).
+        device = await pairing.approve(principal, started.user_code, session=None)
         return device.id
+
+    async def host_device_active(self, user_id: UserId, connector_id: ConnectorId) -> bool:
+        principal = Principal(user_id=user_id, account_role=AccountRole.MEMBER)
+        try:
+            device = await self._accounts.connector_pairing.owned(principal, connector_id)
+        except DmwError as error:
+            # Gone, not unreadable: on any other error the sync tries this person again.
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            return False
+        return device.state is ConnectorDeviceState.ACTIVE
 
     def authentication_message(self, connector_id: ConnectorId, nonce: str) -> bytes:
         return connector_signing_input(

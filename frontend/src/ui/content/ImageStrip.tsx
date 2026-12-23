@@ -32,12 +32,27 @@ export default function ImageStrip({ images, onRemove, disabled = false }: Image
           const name = t("common.pictures.name", { number: index + 1 });
           return (
             <li key={image.key} className="flex items-start gap-1">
-              <button type="button" aria-label={name} aria-haspopup="dialog" className="app-card-muted overflow-hidden" onClick={() => { setOpen({ image, name }); }}>
+              <button
+                type="button"
+                aria-label={name}
+                aria-haspopup="dialog"
+                className="app-card-muted overflow-hidden"
+                onClick={() => {
+                  setOpen({ image, name });
+                }}
+              >
                 {/* Its name shows in its place if it can't be loaded. */}
                 <img src={image.src} alt={name} className="block h-16 w-24 object-cover text-xs" />
               </button>
               {onRemove === undefined ? null : (
-                <IconButton label={t("common.pictures.remove", { name })} disabled={disabled} onClick={() => { onRemove(image.key); }} className="app-action-link-danger p-1">
+                <IconButton
+                  label={t("common.pictures.remove", { name })}
+                  disabled={disabled}
+                  onClick={() => {
+                    onRemove(image.key);
+                  }}
+                  className="app-action-link-danger p-1"
+                >
                   <TrashIcon className="h-4 w-4" aria-hidden="true" />
                 </IconButton>
               )}
@@ -46,7 +61,14 @@ export default function ImageStrip({ images, onRemove, disabled = false }: Image
         })}
       </ul>
       {open === null ? null : (
-        <ModalShell title={open.name} onClose={() => { setOpen(null); }} closeOnOutsideClick size="6xl">
+        <ModalShell
+          title={open.name}
+          onClose={() => {
+            setOpen(null);
+          }}
+          closeOnOutsideClick
+          size="6xl"
+        >
           <img src={open.image.src} alt={open.name} className="mx-auto block max-h-[75vh] max-w-full" />
         </ModalShell>
       )}

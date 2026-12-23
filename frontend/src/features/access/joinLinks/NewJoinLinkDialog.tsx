@@ -76,44 +76,101 @@ export default function NewJoinLinkDialog({ projectId, list, namer, preset, onMa
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t(issued === null ? "common.cancel" : "common.close")}</AppButton>
+          <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
+            {t(issued === null ? "common.cancel" : "common.close")}
+          </AppButton>
           {issued === null ? (
-            <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={pending || chosen === ""}>{t("access.joinLinks.make")}</AppButton>
+            <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={pending || chosen === ""}>
+              {t("access.joinLinks.make")}
+            </AppButton>
           ) : null}
         </div>
       }
     >
-      {issued !== null ? <IssuedLink issued={issued} groupName={namer.name(issued.link.groupId, issued.link.groupName)} language={i18n.language} /> : (
-        <form id={formId} className="space-y-3 text-sm" onSubmit={(event) => { event.preventDefault(); make(); }}>
-          {groups.status !== "loaded" ? <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
-            groups.value.length === 0 ? <EmptyState>{t("access.joinLinks.noGroups")}</EmptyState> : (
-              <Field label={t("access.joinLinks.group")}>
-                {(control) => (
-                  <select {...control} className={FORM_SELECT_CLASS} value={chosen} disabled={pending} onChange={(event) => { setGroupId(event.target.value); }}>
-                    {groups.value.map((group) => <option key={group.groupId} value={group.groupId}>{namer.name(group.groupId)}</option>)}
-                  </select>
-                )}
-              </Field>
-            )
+      {issued !== null ? (
+        <IssuedLink
+          issued={issued}
+          groupName={namer.name(issued.link.groupId, issued.link.groupName)}
+          language={i18n.language}
+        />
+      ) : (
+        <form
+          id={formId}
+          className="space-y-3 text-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            make();
+          }}
+        >
+          {groups.status !== "loaded" ? (
+            <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
+          ) : groups.value.length === 0 ? (
+            <EmptyState>{t("access.joinLinks.noGroups")}</EmptyState>
+          ) : (
+            <Field label={t("access.joinLinks.group")}>
+              {(control) => (
+                <select
+                  {...control}
+                  className={FORM_SELECT_CLASS}
+                  value={chosen}
+                  disabled={pending}
+                  onChange={(event) => {
+                    setGroupId(event.target.value);
+                  }}
+                >
+                  {groups.value.map((group) => (
+                    <option key={group.groupId} value={group.groupId}>
+                      {namer.name(group.groupId)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
           )}
           {/* While the start stands, why it is not the group asked for (walk 5 of 17 Nov). */}
           {groupId === "" ? <StartsElsewhere asked={preset} offered={offered} namer={namer} /> : null}
           {chosenGroup === undefined ? null : (
-            <HeldPermissions lead={t("access.joinLinks.gives")}
+            <HeldPermissions
+              lead={t("access.joinLinks.gives")}
               permissions={permissionsOf(chosenGroup.effective).filter((permission) => permission !== "curate")}
-              curatedKinds={curatedKinds(chosenGroup.effective, list.itemKinds)} />
+              curatedKinds={curatedKinds(chosenGroup.effective, list.itemKinds)}
+            />
           )}
           <Field label={t("access.joinLinks.holdsFor")}>
             {(control) => (
-              <select {...control} className={FORM_SELECT_CLASS} value={days} disabled={pending} onChange={(event) => { setDays(Number(event.target.value)); }}>
-                {LIFETIMES_IN_DAYS.map((value) => <option key={value} value={value}>{t("access.joinLinks.days", { count: value })}</option>)}
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={days}
+                disabled={pending}
+                onChange={(event) => {
+                  setDays(Number(event.target.value));
+                }}
+              >
+                {LIFETIMES_IN_DAYS.map((value) => (
+                  <option key={value} value={value}>
+                    {t("access.joinLinks.days", { count: value })}
+                  </option>
+                ))}
               </select>
             )}
           </Field>
           <Field label={t("access.joinLinks.admits")}>
             {(control) => (
-              <select {...control} className={FORM_SELECT_CLASS} value={uses} disabled={pending} onChange={(event) => { setUses(Number(event.target.value)); }}>
-                {USE_LIMITS.map((value) => <option key={value} value={value}>{t("access.joinLinks.people", { count: value })}</option>)}
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={uses}
+                disabled={pending}
+                onChange={(event) => {
+                  setUses(Number(event.target.value));
+                }}
+              >
+                {USE_LIMITS.map((value) => (
+                  <option key={value} value={value}>
+                    {t("access.joinLinks.people", { count: value })}
+                  </option>
+                ))}
               </select>
             )}
           </Field>
@@ -138,7 +195,15 @@ function IssuedLink({ issued, groupName, language }: { issued: IssuedJoinLink; g
         <dd>{formatDateTime(issued.link.expiresAt, language)}</dd>
       </dl>
       <div className="flex items-center gap-2">
-        <input className={FORM_CONTROL_CLASS} value={address} readOnly aria-label={t("access.joinLinks.address")} onFocus={(event) => { event.target.select(); }} />
+        <input
+          className={FORM_CONTROL_CLASS}
+          value={address}
+          readOnly
+          aria-label={t("access.joinLinks.address")}
+          onFocus={(event) => {
+            event.target.select();
+          }}
+        />
         <CopyReference value={address} label={t("access.joinLinks.copy")} />
       </div>
       <p className={FORM_HELP_TEXT_CLASS}>{t("access.joinLinks.shownOnce")}</p>

@@ -1,5 +1,5 @@
 """Source connections: a hosted source followed by a corpus, and the update requests its
-movements cause (M3-1, ADR-0022, built provisionally, awaiting acceptance).
+movements cause (M3-1, ADR-0022).
 
 A connection says: this corpus is imported from this branch of this source by this library
 Workflow, hosted by this person, and an update starts by itself (`automatic`) or when asked
@@ -212,8 +212,8 @@ class SourceConnectionService:
     async def request_update(self, source_id: CollectionId, connection_id: str) -> ConnectionView:
         """Ask for the import of the branch's current head (the `on_demand` path, "update
         now", or a retry after a failure). A source that follows an upstream queues its fetch
-        job and is answered at once; the job asks for the head it brought (built
-        provisionally: whoever may propose changes may make DMW fetch)."""
+        job and is answered at once; the job asks for the head it brought.
+        Whoever may propose changes may make DMW fetch."""
         if await self._host.mirror_of(source_id) is not None:
             connection = find_connection(await self._load(source_id), connection_id)
             await self._jobs.ask(source_id, connection_id)
@@ -290,6 +290,11 @@ class SourceConnectionService:
         data = await self._load(source_id)
         return next((c for c in data.connections if c.corpus_id == corpus_id), None)
 
+    async def corpora_fed(self, source_id: CollectionId) -> tuple[CollectionId, ...]:
+        """The corpora that follow the source, each once."""
+        data = await self._load(source_id)
+        return tuple(dict.fromkeys(connection.corpus_id for connection in data.connections))
+
     async def all_connections(self) -> list[SourceConnection]:
         """Every connection of every source that has any."""
         found: list[SourceConnection] = []
@@ -344,7 +349,7 @@ class SourceConnectionService:
     ) -> None:
         """Module C found the request's Run removed: the request goes, and nothing starts it
         again by itself. A branch head left with no request waits for a person's "Update now"
-        (`available`). Built provisionally, awaiting acceptance (the orchestrator, 16 Nov)."""
+        (`available`)."""
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
             connection = find_connection(data, connection_id)

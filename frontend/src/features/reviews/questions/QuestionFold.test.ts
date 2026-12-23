@@ -56,7 +56,10 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -114,7 +117,7 @@ it("folds the question in focus into the one kept, with new words, and reads the
 
   await keep("q-base");
   expect(folded("q-draft").checked).toBe(true);
-  expect(container.querySelector<HTMLInputElement>("input[type=checkbox][value=\"q-base\"]")).toBeNull();
+  expect(container.querySelector<HTMLInputElement>('input[type=checkbox][value="q-base"]')).toBeNull();
   await click(folded("q-other"));
   await words("Which fictional monks lived in Cloudvale, by name?");
   await click(button(i18n.t("reviews.fold.submit")));
@@ -135,7 +138,10 @@ it("sends no new words when the kept question's own stay", async () => {
   await click(folded("q-other"));
   await click(button(i18n.t("reviews.fold.submit")));
 
-  expect(api.foldQuestions).toHaveBeenCalledWith("cs", expect.objectContaining({ keep: "q-draft", fold: ["q-other"], question: null }));
+  expect(api.foldQuestions).toHaveBeenCalledWith(
+    "cs",
+    expect.objectContaining({ keep: "q-draft", fold: ["q-other"], question: null }),
+  );
 });
 
 it("folds nothing until a question is chosen to fold", async () => {
@@ -148,7 +154,11 @@ it("folds nothing until a question is chosen to fold", async () => {
 it.each([
   ["no review step waits on it", waitingReview({ reviewSubject: null }), DRAFT],
   ["it was sent back", waitingReview({ changeSet: { ...waitingReview().changeSet, state: "sent_back" } }), DRAFT],
-  ["the viewer doesn't curate it", waitingReview({ summary: { ...waitingReview().summary, callerCurates: [] } }), DRAFT],
+  [
+    "the viewer doesn't curate it",
+    waitingReview({ summary: { ...waitingReview().summary, callerCurates: [] } }),
+    DRAFT,
+  ],
   ["the question is removed", waitingReview(), REMOVED],
 ])("offers no fold where %s", async (_reason, review, item) => {
   await show(review, item);

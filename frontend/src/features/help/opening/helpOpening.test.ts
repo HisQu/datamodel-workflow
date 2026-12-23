@@ -8,12 +8,18 @@ import { HELP_WINDOW_NAME, useHelpClose, useHelpOpener } from "./helpOpening";
 
 const preferences = vi.hoisted(() => ({ openHelpInNewTab: true }));
 vi.mock("../../profile/preferences/userPreferences", () => ({
-  useUserPreferences: () => ({ preferences: { workflowGraphDensity: "standard", openHelpInNewTab: preferences.openHelpInNewTab } }),
+  useUserPreferences: () => ({
+    preferences: { workflowGraphDensity: "standard", openHelpInNewTab: preferences.openHelpInNewTab },
+  }),
 }));
 
 let container: HTMLDivElement;
 let root: Root;
-const probe: { opener: ReturnType<typeof useHelpOpener> | null; close: () => void; address: string } = { opener: null, close: () => undefined, address: "" };
+const probe: { opener: ReturnType<typeof useHelpOpener> | null; close: () => void; address: string } = {
+  opener: null,
+  close: () => undefined,
+  address: "",
+};
 
 function Probe() {
   const opener = useHelpOpener();
@@ -34,7 +40,10 @@ function opener(): ReturnType<typeof useHelpOpener> {
 
 async function renderAt(path: string) {
   const router = createMemoryRouter([{ path: "*", element: createElement(Probe) }], { initialEntries: [path] });
-  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(RouterProvider, { router }));
+    await Promise.resolve();
+  });
 }
 
 beforeEach(() => {
@@ -46,7 +55,10 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
   vi.restoreAllMocks();
 });
@@ -65,18 +77,29 @@ describe("opening and closing help", () => {
   it("opens help in place when the setting is off, and closing it returns to the page it came from", async () => {
     preferences.openHelpInNewTab = false;
     await renderAt("/threads/t-1#entry-8");
-    await act(async () => { opener().open({ page: "threads", section: "fork" }); await Promise.resolve(); });
+    await act(async () => {
+      opener().open({ page: "threads", section: "fork" });
+      await Promise.resolve();
+    });
     expect(probe.address).toBe("/help/threads#fork");
     // Moving within the help keeps where it was opened from.
-    await act(async () => { opener().open(HELP_GLOSSARY); await Promise.resolve(); });
-    await act(async () => { probe.close(); await Promise.resolve(); });
+    await act(async () => {
+      opener().open(HELP_GLOSSARY);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      probe.close();
+      await Promise.resolve();
+    });
     expect(probe.address).toBe("/threads/t-1#entry-8");
   });
 
   it("closes the help tab the app opened, and returns to the app's tab", async () => {
     const appTab = { closed: false, focus: vi.fn(), location: { origin: window.location.origin } };
     vi.spyOn(window, "opener", "get").mockReturnValue(appTab);
-    const closeTab = vi.spyOn(window, "close").mockImplementation(() => { vi.spyOn(window, "closed", "get").mockReturnValue(true); });
+    const closeTab = vi.spyOn(window, "close").mockImplementation(() => {
+      vi.spyOn(window, "closed", "get").mockReturnValue(true);
+    });
     window.name = HELP_WINDOW_NAME;
     await renderAt("/help/glossary");
     probe.close();
@@ -86,7 +109,10 @@ describe("opening and closing help", () => {
 
   it("goes to the app's start from help opened by its address, with no page to return to", async () => {
     await renderAt("/help/glossary");
-    await act(async () => { probe.close(); await Promise.resolve(); });
+    await act(async () => {
+      probe.close();
+      await Promise.resolve();
+    });
     expect(probe.address).toBe("/");
   });
 });

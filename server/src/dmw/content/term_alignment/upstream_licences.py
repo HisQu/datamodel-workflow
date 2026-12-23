@@ -1,5 +1,5 @@
-"""The licence of a pinned upstream file, and what it allows DMW to do with its item (built
-provisionally 2026-12-09, awaiting acceptance; the pins are `upstream_modules.py`'s).
+"""The licence of a pinned upstream file, and what it allows DMW to do with its item
+(the pins are `upstream_modules.py`'s).
 
 - An import takes each pin's licence from the files it reads (`planned_import`): the one
   licence the file's ontology header declares (`dcterms:license` or `cc:license`), else the

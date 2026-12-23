@@ -4,21 +4,42 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AnnotationSet, HumanInputPayload, HumanStepRequestedPayload, StructuredOutput } from "../../../api/threads/liveMessages";
+import type {
+  AnnotationSet,
+  HumanInputPayload,
+  HumanStepRequestedPayload,
+  StructuredOutput,
+} from "../../../api/threads/liveMessages";
 import { HumanInputBody } from "./HumanStepEntries";
 
 // Fictional text and annotations.
 const head = "Ada Curator of Quellmar";
-const sourceDocument = { fullText: head, segments: [{ segmentPath: "head", segmentType: "head", text: head, start: 0, end: head.length }] };
+const sourceDocument = {
+  fullText: head,
+  segments: [{ segmentPath: "head", segmentType: "head", text: head, start: 0, end: head.length }],
+};
 
 vi.mock("../../sources/document/useSourceDocument", () => ({
-  useSourceDocument: () => ({ state: { status: "loaded", value: sourceDocument }, reload: () => undefined, refresh: () => undefined }),
+  useSourceDocument: () => ({
+    state: { status: "loaded", value: sourceDocument },
+    reload: () => undefined,
+    refresh: () => undefined,
+  }),
 }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({
-  readAuthoredItem: () => Promise.resolve({
-    name: "Labels",
-    content: { kind: "label_list", definition: { labels: [{ key: "person", name: "Person" }, { key: "place", name: "Ort" }] } },
-  }),
+  readAuthoredItem: () =>
+    Promise.resolve({
+      name: "Labels",
+      content: {
+        kind: "label_list",
+        definition: {
+          labels: [
+            { key: "person", name: "Person" },
+            { key: "place", name: "Ort" },
+          ],
+        },
+      },
+    }),
 }));
 vi.mock("../../sources/document/DocumentVersionName", () => ({ default: () => "the document" }));
 vi.mock("../../items/ItemReferenceName", () => ({ default: () => "the labels" }));
@@ -33,17 +54,33 @@ const reviewed: AnnotationSet = {
   ],
 };
 
-const answer = (result: AnnotationSet): HumanInputPayload => ({ kind: "human_input", answers_entry: 13, comment: null, choice: null, result });
+const answer = (result: AnnotationSet): HumanInputPayload => ({
+  kind: "human_input",
+  answers_entry: 13,
+  comment: null,
+  choice: null,
+  result,
+});
 
 let host: HTMLDivElement;
 let root: Root;
 
 async function render(payload: HumanInputPayload, withReviewed = true) {
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(HumanInputBody, { payload, reviewed: withReviewed ? reviewed : undefined }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(HumanInputBody, { payload, reviewed: withReviewed ? reviewed : undefined }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
-  await act(async () => { await Promise.resolve(); }); // the label list loads
+  await act(async () => {
+    await Promise.resolve();
+  }); // the label list loads
 }
 
 /** What the answer shows: its note on the result, and each span as label and quote. */
@@ -62,7 +99,10 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
   vi.unstubAllGlobals();
 });
@@ -97,11 +137,26 @@ describe("an answer to an annotation review", () => {
 it("names a release step's answer by its part, not as a reviewed result", async () => {
   const release = { output_kind: "value", value_kind: "release_request", value: {} } as unknown as StructuredOutput;
   const request = {
-    kind: "human_step_requested", step: "describe@1", instructions: "", inputs: [],
+    kind: "human_step_requested",
+    step: "describe@1",
+    instructions: "",
+    inputs: [],
     response: { kind: "release_part", part: "metadata", input: "release" },
   } as unknown as HumanStepRequestedPayload;
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(HumanInputBody, { payload: { kind: "human_input", answers_entry: 3, comment: null, choice: null, result: release }, reviewed: release, request }))));
+    root.render(
+      withWorkspace(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(HumanInputBody, {
+            payload: { kind: "human_input", answers_entry: 3, comment: null, choice: null, result: release },
+            reviewed: release,
+            request,
+          }),
+        ),
+      ),
+    );
     await Promise.resolve();
   });
   expect(shown().note).toContain("threads.humanStep.sentReleasePart");
@@ -113,7 +168,11 @@ it("names a release step's answer by its part, not as a reviewed result", async 
 it("names a review answer by its decision", async () => {
   const changeSet = { output_kind: "value", value_kind: "change_set", value: {} } as unknown as StructuredOutput;
   const payload: HumanInputPayload = {
-    kind: "human_input", answers_entry: 12, comment: "Fictional: say which term it is not.", choice: null, result: changeSet,
+    kind: "human_input",
+    answers_entry: 12,
+    comment: "Fictional: say which term it is not.",
+    choice: null,
+    result: changeSet,
     review: { decision: "request_changes" },
   };
   await act(async () => {

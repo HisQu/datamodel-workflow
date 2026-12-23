@@ -1,6 +1,6 @@
 """HTTP routes of a change set's rebuild of its kept-up-to-date items, a Run of module C
 (ADR-0044). Each needs `propose_change` in the change set's project, as committing to it
-does (built provisionally, awaiting acceptance). No `from __future__ import annotations`:
+does. No `from __future__ import annotations`:
 FastAPI reads route annotations at runtime."""
 
 from typing import Final

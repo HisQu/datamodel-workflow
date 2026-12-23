@@ -1,11 +1,11 @@
 """Ontology modules pinned to an upstream file (checks.md TA-2; upstream imports, OM-P-2
-and OMQ-8, built provisionally 2026-10-20, awaiting Johannes).
+and OMQ-8).
 
 A project that builds on another team's ontology adds each of its files as a module item,
 unchanged, and records where it came from in an `artifact` of schema
 `dmw-upstream-modules/1` (`application/json`), bound by the role `upstream_modules`. A pin
 may bind a file to another item too, a guide as a Markdown artifact or a worked example as a
-few-shot example (`upstream_items`, built provisionally 2026-12-03): `module` then names that
+few-shot example (`upstream_items`): `module` then names that
 item, and the import follows it as it follows a module.
 
     {"description": "…",
@@ -97,7 +97,7 @@ def _upstream_ref(text: str) -> str:
 
 class LicencePermission(DefinitionModel):
     """The licensor's permission for the project's use of a pinned file beyond what its
-    licence allows (built provisionally 2026-12-09, awaiting acceptance). Use within the
+    licence allows. Use within the
     project needs none; only `allows_publishing_changes` lifts the refusal to publish a
     changed copy (`upstream_licences.require_shareable`)."""
 

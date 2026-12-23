@@ -19,7 +19,10 @@ const FORK_COMMIT = "b".repeat(40);
 const CONTENT = "0192f0c6-0000-7000-8000-0000000000c0";
 
 const { listWorkflows, runCommit } = vi.hoisted(() => ({ listWorkflows: vi.fn(), runCommit: { value: "" } }));
-vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({ ...(await importOriginal<object>()), listWorkflows }));
+vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  listWorkflows,
+}));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     highlightedEntry: null,
@@ -27,7 +30,11 @@ vi.mock("../page/threadPageContext", () => ({
     currentUserId: STARTER,
     nameOf: () => "Konrad Quellenfeld",
     stepName: (key: string) => key,
-    overview: { workflow: WORKFLOW, waitingForSender: [], bindings: { content_version: `${CONTENT}@${runCommit.value}` } },
+    overview: {
+      workflow: WORKFLOW,
+      waitingForSender: [],
+      bindings: { content_version: `${CONTENT}@${runCommit.value}` },
+    },
     workflowName: "Model a new regest entry (demo)",
     workflowNameOf: () => "Model a new regest entry (demo)",
     // The Run's own content version doesn't list the start's version.
@@ -57,20 +64,42 @@ beforeEach(() => {
   listWorkflows.mockReset();
   listWorkflows.mockResolvedValue({
     version: `${CONTENT}@${START_COMMIT}`,
-    workflows: [{ reference: WORKFLOW, name: "Model", inputs: [{ name: "intent", destination: "propose.intent", label: "Forschungsanliegen", accepts: [{ type: literalType("string") }], required: true }] }],
+    workflows: [
+      {
+        reference: WORKFLOW,
+        name: "Model",
+        inputs: [
+          {
+            name: "intent",
+            destination: "propose.intent",
+            label: "Forschungsanliegen",
+            accepts: [{ type: literalType("string") }],
+            required: true,
+          },
+        ],
+      },
+    ],
   });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   host.remove();
 });
 
 async function show(): Promise<void> {
   await act(async () => {
-    root.render(createElement(ThreadEntryView, { entry: { ...started, author: { kind: "user", user_id: STARTER } }, turnStep: null }));
+    root.render(
+      createElement(ThreadEntryView, {
+        entry: { ...started, author: { kind: "user", user_id: STARTER } },
+        turnStep: null,
+      }),
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }

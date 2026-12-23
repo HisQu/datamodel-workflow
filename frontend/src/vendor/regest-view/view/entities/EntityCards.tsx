@@ -2,10 +2,10 @@ import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StatementChip, type StatementLinking } from "../StatementLinks";
 import TextFocusButton from "../TextFocusButton";
-import { entityKey, type EntityCard, type EntityGroup, type EntityMention } from "./regestEntities";
+import { entityKey, groupTitle, type EntityCard, type EntityGroup, type EntityMention } from "./regestEntities";
 import { useRegestActions } from "../../actions";
-import TermLink from "../../TermLink";
-import { classNames, type EvidenceFocus, orderedLabels, type TermCards, termName } from "../../host";
+import TermLink, { KindLink } from "../../TermLink";
+import { classNames, type EvidenceFocus, kindName, type TermCards } from "../../host";
 import { DescriptionRows } from "../../statements/StatementSummary";
 import { type EntityGroupShape, type NestedDescription } from "../../statements/statementModel";
 import { useCardMore } from "../../statements/useCardMore";
@@ -45,11 +45,7 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
-  const titleOf = (shape: EntityGroupShape | null) => {
-    if (shape === null) return t("sources.document.entities.other");
-    const first = shape.classes[0];
-    return orderedLabels(shape.title, language)[0]?.value ?? (first === undefined ? "" : termName(first, terms.cards, language));
-  };
+  const titleOf = (shape: EntityGroupShape | null) => groupTitle(shape, language, (iri) => kindName(iri, terms.cards, language)) ?? t("sources.document.entities.other");
   // Groups the view titles alike read as one, each keeping its own kind and colour (Daniel's "Orte": dioceses and places).
   const sections: { title: string; groups: (typeof groups)[number][] }[] = [];
   for (const group of groups) {
@@ -86,7 +82,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
     <li data-entity={card.individual.iri} className={classNames("app-statement-card space-y-1", focus.selected.has(entityKey(card.individual.iri)) && "app-evidence-focused")} style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
-        {kind === undefined ? null : <span className="app-mark-chip"><TermLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
+        {kind === undefined ? null : <span className="app-mark-chip"><KindLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
         {button}
       </p>
       <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-1">

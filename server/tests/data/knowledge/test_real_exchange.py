@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
 import pytest
@@ -106,8 +106,12 @@ class QueryAnswer(BaseModel):
     results: QueryBindings
 
 
+DRAFT_CHECK_PROTOCOL: Final = "store-check/1"
+"""The draft-check contract DMW binds to (ADR-0049); never a client-named alias."""
+
+
 class CheckCapabilities(BaseModel):
-    protocol: str
+    protocols: list[str]
     build_id: str
     semantics: list[str]
 
@@ -299,14 +303,14 @@ async def test_nrese_isolated_reasoning_contract() -> None:
     capabilities = CheckCapabilities.model_validate(
         request_json(url + "/api/v1/draft-check/capabilities")
     )
-    assert capabilities.protocol == "dmw-store-check/1"
+    assert DRAFT_CHECK_PROTOCOL in capabilities.protocols
     schema = (
         "<urn:fictional:Impossible> <http://www.w3.org/2000/01/rdf-schema#subClassOf> "
         "<http://www.w3.org/2002/07/owl#Nothing> .\n"
     )
     inputs = {"data": "", "schema": schema, "shapes": "", "query": ""}
     payload = {
-        "protocol": capabilities.protocol,
+        "protocol": DRAFT_CHECK_PROTOCOL,
         "operation": "reasoning",
         "request_sha256": "a" * 64,
         "scope": {"fixture": "Q-79"},

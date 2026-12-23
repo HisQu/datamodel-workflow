@@ -3,7 +3,7 @@ OBO Foundry's conventions as ODK builds them (base, full, main), is named by the
 owl:versionInfo with a change note for that version, and goes where the project's publication
 target says, never to a path the target does not name; each module on top of the core goes to
 the target's module paths, and a release with modules never leaves them out unseen
-(package ontology-modules, built provisionally, awaiting acceptance). Fictional
+(package ontology-modules). Fictional
 ontology; the DMW process ontology seed's own target is read as shipped."""
 
 from __future__ import annotations

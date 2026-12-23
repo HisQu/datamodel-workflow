@@ -4,8 +4,12 @@ import { useEffect, useState } from "react";
 export function useNow(milliseconds: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => { setNow(Date.now()); }, milliseconds);
-    return () => { window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, milliseconds);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [milliseconds]);
   return now;
 }
@@ -14,8 +18,12 @@ export function useNow(milliseconds: number): number {
 export function useWithin(milliseconds: number): boolean {
   const [within, setWithin] = useState(true);
   useEffect(() => {
-    const timer = window.setTimeout(() => { setWithin(false); }, milliseconds);
-    return () => { window.clearTimeout(timer); };
+    const timer = window.setTimeout(() => {
+      setWithin(false);
+    }, milliseconds);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [milliseconds]);
   return within;
 }

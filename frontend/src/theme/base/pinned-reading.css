@@ -1,11 +1,14 @@
 /* #261 (Q1 A): the regest pinned while its cards are read. The reading's control row stays at the top, and under it the
    text of the part whose cards are in view, with that row at most a third of the window and its own scroll (the owner's
    image check, 15 Dec: a tall card and its verdict need the rest); the cards scroll under it. Sticky ends with its part,
-   so the next part's text takes its place. */
+   so the next part's text takes its place.
+   What lies over what in the pane, lowest first: a text's marks (z-10), a review's decision bar (z-20, earlier on
+   the page than the text it holds as evidence), the pinned text, the control row, a Run's message box, which nothing
+   pinned covers, and the Runs sidebar open over the page on a phone (z-30). */
 .app-regest-controls {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 21;
   background: var(--app-surface);
 }
 
@@ -13,12 +16,19 @@
   position: sticky;
   top: var(--regest-controls, 0px);
   z-index: 20;
-  max-height: calc(33vh - var(--regest-controls, 0px));
+  /* On a Run page, no taller than its message box leaves (the page sets both heights). */
+  max-height: calc(
+    min(33vh, var(--run-pane-height, 100vh) - var(--run-composer-height, 0px)) - var(--regest-controls, 0px)
+  );
   overflow-y: auto;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
   /* A scroll area: nothing of it reaches over the cards below, and its cut edge fades rather than slicing labels. */
   contain: paint;
+}
+
+.app-run-message-box {
+  z-index: 22;
 }
 
 /* An Erwähnung's text with its words lit, at the foot of the control row while its card is judged (PinnedMention). */

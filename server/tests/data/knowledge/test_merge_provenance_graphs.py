@@ -1,4 +1,4 @@
-"""The provenance of a merge (K-3, extended; built provisionally, awaiting acceptance): a
+"""The provenance of a merge (K-3, extended): a
 merge names what it replaced and made with the outcome of each check of the merged head, who
 approved that head, which curator covered each changed item, and every IRI DMW writes there
 resolves. Fictional facts only."""

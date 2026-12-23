@@ -121,7 +121,147 @@ it("searches the ticked corpora, names a hit's corpus only while several are sea
   expect(row?.textContent).not.toContain("Fictional letters");
   expect(row?.querySelector("mark")?.textContent).toBe("charter");
   await act(async () => { await Promise.resolve(); (row as HTMLButtonElement | undefined)?.click(); });
-  expect(onSelectHit).toHaveBeenCalledWith(hit);
+  expect(onSelectHit).toHaveBeenCalledWith(hit, true);
+});
+
+// Spec: FR-MODEL-9 ("Experts select 1–N entries as one subject") with PRV-176: a host that holds its picks gets tick
+// rows, ticked as it holds them; ticking names the tick's new state, and the results and the query stay.
+it("shows a host's picks as ticks and names each tick's new state", async () => {
+  const hits = ["Letter 1", "Letter 2"].map((key, index) => ({ ...keyHit(key, `doc-${index}`), byKey: false }));
+  const engine = { engine: "mongodb_search", features: ["fuzzy"] };
+  const found = { corpusVersions: [], engine, cleared: false, total: 2, nextOffset: null, hits };
+  vi.mocked(searchCorpora).mockResolvedValue({ ...found, index: "ready" });
+  const onPick = vi.fn();
+  await render("mongodb_search", ["fuzzy"], { kind: "pick", onPick, picked: (hit) => hit.documentKey === "Letter 2" });
+  await type("letter");
+  const boxes = [...host.querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')];
+  expect(boxes.map((box) => box.checked)).toEqual([false, true]);
+  await act(async () => { boxes[0]?.click(); boxes[1]?.click(); await Promise.resolve(); });
+  expect(onPick.mock.calls).toEqual([[hits[0], true], [hits[1], false]]);
+  expect(queryField().value).toBe("letter");
+  expect(host.querySelectorAll('li input[type="checkbox"]')).toHaveLength(2);
+});
+
+// Spec: IM-DOCUMENTS, 16 Nov ("the navigation keeps its proportions while a search runs"), with the orchestrator's
+// contract of 21 Dec ("while the shared search reloads, the page keeps its place and nothing stale can be acted on").
+type Answer = Awaited<ReturnType<typeof searchCorpora>>;
+const answerOf = (hits: CorpusSearchHit[], more: Partial<Answer> = {}): Answer => ({
+  corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false,
+  total: hits.length, nextOffset: null, index: "ready", hits, ...more,
+});
+/** An answer that comes only when the test says so. */
+function held() {
+  let answer: (found: Answer) => void = () => undefined;
+  const promise = new Promise<Answer>((resolve) => { answer = resolve; });
+  return { promise, answer: (found: Answer) => act(async () => { answer(found); await Promise.resolve(); }) };
+}
+const documentHit = (index: number) => ({ ...keyHit(`Letter ${index}`, `doc-${index}`), byKey: false });
+const inert = (element: Element | undefined) => element?.closest("[inert]") != null;
+const searching = () => host.textContent.includes("Searching…");
+const searchingLines = () => host.textContent.split("Searching…").length - 1;
+
+it("keeps the last answer's rows in place but out of reach while another search loads", async () => {
+  const next = held();
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf([documentHit(1)])).mockReturnValueOnce(next.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  expect([rowLinks().length, inert(rowLinks()[0]), searching()]).toEqual([1, false, false]);
+  await type("letters");
+  expect([rowLinks().length, inert(rowLinks()[0]), searching()]).toEqual([1, true, true]);
+  await next.answer(answerOf([documentHit(2)]));
+  expect([rowLinks().length, inert(rowLinks()[0]), searching()]).toEqual([1, false, false]);
+  expect(rowLinks()[0]?.getAttribute("href")).toContain("doc-2");
+});
+
+// "Show more" asks the same search: its rows stay live, each once, and the next page loads where the button was
+// (review of 21 Dec, finding 2: the first page was listed twice while the next one loaded).
+it("keeps the rows live and listed once while the next page loads", async () => {
+  const second = held();
+  const first = Array.from({ length: 20 }, (_, index) => documentHit(index));
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf(first, { total: 21, nextOffset: 20 }))
+    .mockReturnValueOnce(second.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  const more = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Show more");
+  await act(async () => { more()?.click(); await Promise.resolve(); });
+  const hrefs = () => new Set(rowLinks().map((link) => link.getAttribute("href")));
+  expect([rowLinks().length, hrefs().size, inert(rowLinks()[0]), searchingLines()]).toEqual([20, 20, false, 1]);
+  expect(more()).toBeUndefined();
+  await second.answer(answerOf([documentHit(20)], { total: 21 }));
+  expect([rowLinks().length, hrefs().size, searching()]).toEqual([21, 21, false]);
+});
+
+// An answer applies only to the state it was started for (review of 22 Dec, finding 1): the last answer to an older
+// search, arriving in the render where the next search starts, stays out of reach under it and drives no refresh;
+// a second page of the older search arriving so is not mixed into the next one either.
+it("keeps a late answer to an older search out of reach under the next one", async () => {
+  const late = held();
+  const next = held();
+  vi.mocked(searchCorpora).mockReturnValueOnce(late.promise).mockReturnValueOnce(next.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  await type("letters", { pause: false });
+  await act(async () => {
+    await late.answer(answerOf([documentHit(1)], { index: "preparing" }));
+    await Promise.resolve();
+    vi.advanceTimersByTime(TYPING_PAUSE_MILLISECONDS);
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+  expect(queriesSearched()).toEqual(["letter", "letters"]);
+  expect([rowLinks().filter((link) => !inert(link)).length, searchingLines()]).toEqual([0, 1]);
+  await next.answer(answerOf([documentHit(2)]));
+  expect([rowLinks().length, inert(rowLinks()[0]), rowLinks()[0]?.getAttribute("href")?.includes("doc-2")])
+    .toEqual([1, false, true]);
+});
+
+it("keeps a late second page of an older search out of reach and apart from the next one", async () => {
+  const page = held();
+  const next = held();
+  const first = Array.from({ length: 20 }, (_, index) => documentHit(index));
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf(first, { total: 41, nextOffset: 20 }))
+    .mockReturnValueOnce(page.promise).mockReturnValueOnce(next.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  const more = [...host.querySelectorAll("button")].find((button) => button.textContent === "Show more");
+  await act(async () => { more?.click(); await Promise.resolve(); });
+  await type("letters", { pause: false });
+  await act(async () => {
+    await page.answer(answerOf([documentHit(20)], { total: 41, nextOffset: 40 }));
+    await Promise.resolve();
+    vi.advanceTimersByTime(TYPING_PAUSE_MILLISECONDS);
+  });
+  expect(vi.mocked(searchCorpora).mock.calls.map(([, request]) => [request.query, request.offset])).toEqual([
+    ["letter", 0], ["letter", 20], ["letters", 0],
+  ]);
+  expect([rowLinks().filter((link) => !inert(link)).length, searchingLines()]).toEqual([0, 1]);
+  await next.answer(answerOf([documentHit(40)]));
+  expect(rowLinks().map((link) => link.getAttribute("href")?.includes("doc-40"))).toEqual([true]);
+});
+
+// A failed or refused search keeps nothing, so the answer before it never comes back (review, finding 4).
+it("shows no older answer after a refused search", async () => {
+  const third = held();
+  const refusal = problem("invalid_value", { field: "query", search_feature: "fuzzy", search_engine: "sqlite_fts5" });
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf([documentHit(1)]))
+    .mockRejectedValueOnce(new UiErrorException(refusal)).mockReturnValueOnce(third.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  await type("letter~1");
+  expect(rowLinks()).toHaveLength(0);
+  await type("letters");
+  expect([rowLinks().length, searching()]).toEqual([0, true]);
+});
+
+// The same search asked again while its index is prepared (SG-8) is not another search: its rows stay live.
+it("keeps the rows live while the search asks again for an index being prepared", async () => {
+  const again = held();
+  vi.mocked(searchCorpora).mockResolvedValueOnce(answerOf([documentHit(1)], { index: "preparing" }))
+    .mockReturnValueOnce(again.promise);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("letter");
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+  expect(vi.mocked(searchCorpora)).toHaveBeenCalledTimes(2);
+  expect([rowLinks().length, inert(rowLinks()[0])]).toEqual([1, false]);
 });
 
 // Spec: F140 (Johannes, 2 Nov: "it should NOT open the head only"; "always open in new tab when you

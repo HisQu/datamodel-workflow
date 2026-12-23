@@ -5,8 +5,9 @@ import { helpArticleOfMatches } from "../features/help/helpArticles";
 import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
 import AccountMenu from "./AccountMenu";
+import ToDecideBadge from "./ToDecideBadge";
 import { APP_SECTIONS } from "./appSections";
-import { HostOfferBadge, RunsWaitingBadge } from "../features/threads";
+import { RunsWaitingBadge } from "../features/threads";
 import TopbarControl from "../ui/buttons/TopbarControl";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import TabSwitcher from "./workspace/tabs/TabSwitcher";
@@ -29,12 +30,24 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
     <header className="app-topbar relative z-50 flex h-11 shrink-0 items-center gap-1 sm:gap-2">
       <div className="flex min-w-0 items-center">
         <h1 className="ml-4 text-sm font-semibold max-sm:sr-only">{t("app.title")}</h1>
-        <ProjectMenu className="ml-2 min-w-0 sm:ml-3" moveTo={(projectId) => { owner.controller.moveActiveToProject(projectId); }} />
+        <ProjectMenu
+          className="ml-2 min-w-0 sm:ml-3"
+          moveTo={(projectId) => {
+            owner.controller.moveActiveToProject(projectId);
+          }}
+        />
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <TopbarControl className="relative" onClick={() => { owner.controller.openSection(ROUTE_PATTERNS.threads, false); }}>
+        <TopbarControl
+          className="relative"
+          onClick={() => {
+            owner.controller.openSection(ROUTE_PATTERNS.threads, false);
+          }}
+        >
           {InboxIcon === undefined ? null : <InboxIcon className="h-4 w-4" aria-hidden="true" />}
-          <span className="max-sm:sr-only">{t("sections.threads")}</span><HostOfferBadge /><RunsWaitingBadge />
+          <span className="max-sm:sr-only">{t("sections.threads")}</span>
+          <ToDecideBadge />
+          <RunsWaitingBadge />
         </TopbarControl>
         {owner.wide ? null : <TabSwitcher controller={owner.controller} />}
       </div>

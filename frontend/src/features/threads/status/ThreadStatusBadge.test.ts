@@ -4,11 +4,16 @@ import { describe, expect, it } from "vitest";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import { chipToneClass } from "../../../ui/styles/chipStyles";
-import { outranksWoke, rowStatus } from "./runStateLabels";
+import { outranksWoke } from "./runStateLabels";
 import ThreadStatusBadge from "./ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
-const waiting = (audience: ProjectedHumanStep["audience"]): ProjectedHumanStep => ({ request_entry: 7, step_key: "review", response_kind: "text", audience });
+const waiting = (audience: ProjectedHumanStep["audience"]): ProjectedHumanStep => ({
+  request_entry: 7,
+  step_key: "review",
+  response_kind: "text",
+  audience,
+});
 
 interface Shown {
   readonly status?: ThreadDisplayStatus;
@@ -18,7 +23,9 @@ interface Shown {
 }
 
 function badge({ status = "input", step = null, hostName = null, seen }: Shown): string {
-  return renderToStaticMarkup(createElement(ThreadStatusBadge, { status, waiting: step, hostName, seen, compact: true }));
+  return renderToStaticMarkup(
+    createElement(ThreadStatusBadge, { status, waiting: step, hostName, seen, compact: true }),
+  );
 }
 
 async function label(language: "en" | "de", shown: Shown): Promise<string> {
@@ -52,7 +59,6 @@ describe("the Input badge of a Run someone else hosts", () => {
 });
 
 describe("the badge says a Run's progress in his colours", () => {
-
   // Spec: Johannes, 4 Nov 09:28: "done (green)"; T3 Code's own source (a21d7887, SidebarThreadRow.tsx ~709, Sidebar.logic.ts
   // ~882; the orchestrator, 23:36): Done shows only while the viewer hasn't opened the Run since it finished; a quiet,
   // seen row shows no label.
@@ -101,17 +107,14 @@ describe("the T3 labels a Run row shows", () => {
 // Spec: T3 Code's precedence (the orchestrator, 23:36): Approval > Input > Working > Failed > Woke > Done > none. A woken
 // Run's "Woke" gives way to those four and takes Done's place.
 it("lets Approval, Input, Working and Failed outrank Woke, and Woke outrank Done", () => {
-  expect((["approval", "input", "working", "waiting", "failed"] as const).map(outranksWoke)).toEqual([true, true, true, true, true]);
+  expect((["approval", "input", "working", "waiting", "failed"] as const).map(outranksWoke)).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
   expect((["done", "ready", "closed", "offline"] as const).map(outranksWoke)).toEqual([false, false, false, false]);
-});
-
-// Spec: the orchestrator, 5 Nov 08:49, on Johannes's 08:45 words ("when there is action to do, it halts the run anyways"):
-// a Run whose review or result waits for this person shows Eingabe, also when module C says it is ready (a send-back
-// makes its producing step due on request); a Run working on it keeps Working.
-it("shows Input for a ready Run whose item waits for the person, and leaves other statuses as they are", () => {
-  expect(rowStatus("ready", true)).toBe("input");
-  expect(rowStatus("ready", false)).toBe("ready");
-  expect((["working", "approval", "failed", "done"] as const).map((status) => rowStatus(status, true))).toEqual(["working", "approval", "failed", "done"]);
 });
 
 describe("a Run whose waiting step can't be answered where it waits", () => {
@@ -119,7 +122,14 @@ describe("a Run whose waiting step can't be answered where it waits", () => {
   // never Input or "Waiting for" a host who may not answer.
   it("reads Blocked, with why on hover, over Input and whom it waits for", async () => {
     await i18n.changeLanguage("en");
-    const shown = renderToStaticMarkup(createElement(ThreadStatusBadge, { status: "input", waiting: waiting("host"), hostName: "Konrad", blocked: "Why it is blocked" }));
+    const shown = renderToStaticMarkup(
+      createElement(ThreadStatusBadge, {
+        status: "input",
+        waiting: waiting("host"),
+        hostName: "Konrad",
+        blocked: "Why it is blocked",
+      }),
+    );
     expect(shown.replace(/<[^>]*>/g, "")).toBe("Blocked");
     expect(shown).toContain('title="Why it is blocked"');
   });
@@ -129,10 +139,20 @@ describe("a held Run whose fork completed its process schema", () => {
   // Spec: Sol on a7efba949: after the fork completed, the held Run's host read Input and others "Waiting for <host>",
   // though nobody answers its step; the badge says the fork completed it, in two or three words.
   it("reads that a fork completed it, over Input and whom it waits for", async () => {
-    for (const [language, words] of [["en", "Completed in a fork"], ["de", "In einem Fork abgeschlossen"]] as const) {
+    for (const [language, words] of [
+      ["en", "Completed in a fork"],
+      ["de", "In einem Fork abgeschlossen"],
+    ] as const) {
       await i18n.changeLanguage(language);
       for (const hostName of [null, "Konrad"]) {
-        const shown = renderToStaticMarkup(createElement(ThreadStatusBadge, { status: "input", waiting: waiting("host"), hostName, completedInFork: true }));
+        const shown = renderToStaticMarkup(
+          createElement(ThreadStatusBadge, {
+            status: "input",
+            waiting: waiting("host"),
+            hostName,
+            completedInFork: true,
+          }),
+        );
         expect(shown.replace(/<[^>]*>/g, "")).toBe(words);
       }
     }

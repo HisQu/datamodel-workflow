@@ -24,7 +24,8 @@ export default function InstallationGroupsPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<ListedGroup | null>(null);
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
   const namer = groupNamer(t, list);
   return (
@@ -34,19 +35,62 @@ export default function InstallationGroupsPage() {
         namer={namer}
         groupPath={appPaths.administrationGroup}
         changes={changes}
-        action={list.givable.size > 0 ? <AppButton variant="primary" size="sm" onClick={() => { setCreating(true); }}>{t("access.newGroupButton")}</AppButton> : undefined}
-        menuItems={(group) => (group.manageable && group.system === null
-          ? [{ id: "delete", label: t("access.delete"), action: { kind: "select", onSelect: () => { setDeleting(group); } } }]
-          : [])}
+        action={
+          list.givable.size > 0 ? (
+            <AppButton
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setCreating(true);
+              }}
+            >
+              {t("access.newGroupButton")}
+            </AppButton>
+          ) : undefined
+        }
+        menuItems={(group) =>
+          group.manageable && group.system === null
+            ? [
+                {
+                  id: "delete",
+                  label: t("access.delete"),
+                  action: {
+                    kind: "select",
+                    onSelect: () => {
+                      setDeleting(group);
+                    },
+                  },
+                },
+              ]
+            : []
+        }
       />
       {changes.feedback}
       {creating ? (
-        <NewGroupDialog list={list} namer={namer} onClose={() => { setCreating(false); }}
-          onCreated={(groupId) => { void navigate(appPaths.administrationGroup(groupId)); }} />
+        <NewGroupDialog
+          list={list}
+          namer={namer}
+          onClose={() => {
+            setCreating(false);
+          }}
+          onCreated={(groupId) => {
+            void navigate(appPaths.administrationGroup(groupId));
+          }}
+        />
       ) : null}
       {deleting === null ? null : (
-        <ConfirmAction title={t("access.deleteTitle", { group: namer.name(deleting.groupId) })} confirmLabel={t("access.delete")} tone="danger"
-          onConfirm={async () => { await deleteGroup(deleting.groupId); refresh(); }} onClose={() => { setDeleting(null); }}>
+        <ConfirmAction
+          title={t("access.deleteTitle", { group: namer.name(deleting.groupId) })}
+          confirmLabel={t("access.delete")}
+          tone="danger"
+          onConfirm={async () => {
+            await deleteGroup(deleting.groupId);
+            refresh();
+          }}
+          onClose={() => {
+            setDeleting(null);
+          }}
+        >
           <p>{t("access.deleteInstallationExplained")}</p>
         </ConfirmAction>
       )}

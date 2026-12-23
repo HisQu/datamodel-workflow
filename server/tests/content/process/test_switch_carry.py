@@ -1,4 +1,4 @@
-"""Spec: F126 (ADR-0040, built provisionally, awaiting acceptance), the match half, in the one
+"""Spec: F126 (ADR-0040), the match half, in the one
 fit owner. A switch offers a Workflow what a Thread's steps made so far: its first step must
 take one of those, as a start's first step must take the document it starts from (F123); an
 input takes an output only if it takes each type the output may be (D7); each slot nothing

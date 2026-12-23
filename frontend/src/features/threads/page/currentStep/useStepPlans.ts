@@ -23,10 +23,15 @@ export interface StepPlansRead {
  * read keeps them and says why (A3-11). Empty while none is read or for a free Thread.
  */
 export function useStepPlans(threadId: string, planRevision: string | null, followsWorkflow: boolean): StepPlansRead {
-  const [read, setRead] = useState<{ readonly threadId: string; readonly plans: ReadonlyMap<string, ThreadStepPlan> } | null>(null);
+  const [read, setRead] = useState<{
+    readonly threadId: string;
+    readonly plans: ReadonlyMap<string, ThreadStepPlan>;
+  } | null>(null);
   const [failed, setFailed] = useState<{ readonly threadId: string; readonly error: UiError } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const retry = useCallback(() => { setAttempt((count) => count + 1); }, []);
+  const retry = useCallback(() => {
+    setAttempt((count) => count + 1);
+  }, []);
   const language = useTranslation().i18n.resolvedLanguage;
   useEffect(() => {
     if (!followsWorkflow) return undefined;
@@ -40,7 +45,9 @@ export function useStepPlans(threadId: string, planRevision: string | null, foll
         if (!isAbortError(error)) setFailed({ threadId, error: toUiError(error) });
       },
     );
-    return () => { controller.abort(); };
+    return () => {
+      controller.abort();
+    };
   }, [threadId, planRevision, followsWorkflow, attempt, language]);
   return {
     plans: followsWorkflow && read?.threadId === threadId ? read.plans : NO_PLANS,

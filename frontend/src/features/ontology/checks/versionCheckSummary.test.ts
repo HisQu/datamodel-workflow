@@ -14,7 +14,9 @@ const result = (checkId: string, status: CheckStatus): CheckResult => ({
   findingCount: 0,
   ruleSet: null,
   consolidation: null,
-  answer: null, cannotRunReason: null, solutionCount: null,
+  answer: null,
+  cannotRunReason: null,
+  solutionCount: null,
 });
 
 const checks = (model: readonly CheckResult[], process: readonly CheckResult[]): ModelVersionChecks => ({
@@ -26,6 +28,7 @@ const checks = (model: readonly CheckResult[], process: readonly CheckResult[]):
   processResults: process,
   failingFocuses: new Set(),
   readiness: { status: "not_checked", summary: "Not exercised.", cases: [] },
+  mayRunAgain: false,
 });
 
 describe("the version's check chip (design pass section 9)", () => {
@@ -80,7 +83,10 @@ describe("the version's check chip (design pass section 9)", () => {
   // Spec: #216 (ADR-0045): readiness is a claim about the version for its examples, no merge rule; the chip counts
   // the checks alone, so a version not ready for its examples still reads as its checks say.
   it("leaves the version's readiness for its examples out of the chip", () => {
-    const failing = { ...checks([result("a", "pass")], []), readiness: { status: "fail" as const, summary: "A case fails.", cases: [result("r", "fail")] } };
+    const failing = {
+      ...checks([result("a", "pass")], []),
+      readiness: { status: "fail" as const, summary: "A case fails.", cases: [result("r", "fail")] },
+    };
 
     expect(versionCheckSummary(failing)).toEqual(versionCheckSummary(checks([result("a", "pass")], [])));
   });
@@ -96,7 +102,10 @@ describe("the readiness verdict", () => {
   });
   const words = (failing: number) => {
     const verdict = readinessVerdict(readiness("fail", failing));
-    return i18n.t(`ontologyViewer.checks.readinessVerdict.${verdict.key}`, { count: verdict.count, total: verdict.total });
+    return i18n.t(`ontologyViewer.checks.readinessVerdict.${verdict.key}`, {
+      count: verdict.count,
+      total: verdict.total,
+    });
   };
 
   it.each([

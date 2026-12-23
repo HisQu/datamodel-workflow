@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import type { PlacedStatement } from "../regestParts";
-import { conclusionsOf, withoutPremiseRows } from "./regestConclusions";
+import { conclusionsOf } from "./regestConclusions";
 import { individualsByView } from "../../servedView";
-import { type AboxViewProfile, absorbNamedIndividuals, describeStatement, type Individual, layOutStatement, NO_VIEW_PROFILE } from "../../statements/statementModel";
+import { type AboxViewProfile, absorbNamedIndividuals, describeStatement, type Individual, layOutStatement, NO_VIEW_PROFILE, withoutRows } from "../../statements/statementModel";
 import { placedOf, servedRegest, TYPE, type FixtureStatement, type Said } from "../../testing/servedRegest";
 import "regest-view-host";
 
@@ -74,7 +74,7 @@ it("shows a conclusion's premises once: as the statements they are, not again as
   // Spec: Daniel's render_statement shows premises only as "Based on #n Kind"; IM-RULES "Useful words": no repeated text.
   const [first] = conclusionsOf(linesOf(STATEMENTS, EVIDENCE_PROFILE), { premises: DERIVED_FROM }, says);
   if (first === undefined) throw new Error("no conclusion");
-  const shown = withoutPremiseRows(first.line, { premises: DERIVED_FROM });
+  const shown = withoutRows(first.line, (row) => row.property === DERIVED_FROM);
   const properties = shown.layout.said.flatMap((description) => description.rows.map((row) => row.property));
   expect(properties).toContain(`${EX}assertsEvent`);
   expect(properties).not.toContain(DERIVED_FROM);

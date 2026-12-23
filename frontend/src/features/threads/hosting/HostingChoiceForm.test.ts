@@ -77,7 +77,7 @@ it("submits no profile before the server suggests one, then the suggested one", 
   expect(submitted.map((choice) => choice.permissionProfile)).toEqual(["reviewed-b"]);
 });
 
-// Spec: threads.md T-3c (built provisionally, awaiting acceptance): the one permission choice of a Run, at Start, names
+// Spec: threads.md T-3c: the one permission choice of a Run, at Start, names
 // what each profile opens: a profile without a workspace is the Run's box only, one with a workspace adds a folder.
 it("names each profile by what it opens: the box only, or the box and a folder", async () => {
   const boxed = { ...pcB, status: { ...pcB.status, permissionProfiles: [{ name: "dmw_tools_only", hasWorkspace: false, itemToolsWorkspace: "none" }, ...pcB.status.permissionProfiles] } } as unknown as ListedConnector;

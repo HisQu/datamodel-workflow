@@ -1,0 +1,162 @@
+import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { AccessPerson } from "../../../api/access/accessModel";
+import type { ReadingRound, RoundDocument } from "../../../api/knowledgeData/readingRoundsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import AppButton from "../../../ui/buttons/AppButton";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import Section from "../../../ui/forms/Section";
+import ExpandableSection from "../../../ui/layout/ExpandableSection";
+import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import type { PeopleEdit } from "./peopleEdit";
+import type { RoundChange } from "./useRoundChange";
+
+interface RoundPeopleProps {
+  readonly round: ReadingRound;
+  /** The project's people, to choose from. */
+  readonly people: readonly AccessPerson[];
+  readonly nameOf: (userId: string) => string;
+  /** A document's name, as the documents list names it. */
+  readonly documentName: (document: RoundDocument) => ReactNode;
+  readonly changes: RoundChange;
+}
+
+/**
+ * Who takes part (issue #288): the leads, and each reader with the documents they read. A person added as a reader
+ * reads every document that is read; their fold narrows it. Each change is saved at once, open or closed; a person may
+ * lead and read. Shown to who holds the project's right to run reading rounds, who alone changes them and keeps the
+ * round after removing themselves.
+ */
+export default function RoundPeople({ round, people, nameOf, documentName, changes }: RoundPeopleProps) {
+  const { t } = useTranslation();
+  const { busy } = changes;
+  const failed = changes.failed("people");
+  const change = (edit: PeopleEdit) => {
+    changes.change(edit, "people");
+  };
+  const [unfolded, setUnfolded] = useState<string | null>(null);
+  const active = people.filter((person) => person.active);
+  const notLeading = active.filter((person) => !round.leads.includes(person.userId));
+  const notReading = active.filter((person) => !round.annotators.includes(person.userId));
+  // Where nobody is left to add, the picker's place says so (a lead is not left wondering where it went).
+  const adding = (label: string, free: typeof active, everyone: string, onPick: (userId: string) => void) =>
+    free.length === 0 ? (
+      <EmptyState size="small">{everyone}</EmptyState>
+    ) : (
+      <Field label={label}>
+        {(control) => (
+          <select
+            {...control}
+            className={FORM_CONTROL_CLASS}
+            value=""
+            disabled={busy}
+            onChange={(event) => {
+              onPick(event.target.value);
+            }}
+          >
+            <option value="" disabled>
+              {t("data.readingRounds.people.choosePerson")}
+            </option>
+            {free.map((person) => (
+              <option key={person.userId} value={person.userId}>
+                {person.displayName}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+    );
+  return (
+    <div className="space-y-4">
+      {round.open ? null : <p className="app-text-muted text-sm">{t("data.readingRounds.people.closed")}</p>}
+      <Section title={t("data.readingRounds.people.leads")} hint={t("data.readingRounds.people.leadsHint")}>
+        <ul className="space-y-1 text-sm">
+          {round.leads.map((lead) => (
+            <li key={lead} className="flex flex-wrap items-center justify-between gap-2">
+              <span>{nameOf(lead)}</span>
+              <AppButton
+                size="xs"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  change({ kind: "removeLead", userId: lead });
+                }}
+              >
+                {t("data.readingRounds.remove")}
+              </AppButton>
+            </li>
+          ))}
+        </ul>
+        {round.leads.length === 0 ? (
+          <EmptyState size="small">{t("data.readingRounds.people.noLead")}</EmptyState>
+        ) : null}
+        {adding(
+          t("data.readingRounds.people.addLead"),
+          notLeading,
+          t("data.readingRounds.people.everyoneLeads"),
+          (userId) => {
+            change({ kind: "addLead", userId });
+          },
+        )}
+      </Section>
+      <Section title={t("data.readingRounds.opening.readers")} hint={t("data.readingRounds.people.readersHint")}>
+        <ul className="space-y-2">
+          {round.annotators.map((reader) => {
+            const reading = round.documents.filter((document) => document.readers.includes(reader));
+            return (
+              <li key={reader}>
+                <ExpandableSection
+                  title={`${nameOf(reader)}: ${t("data.readingRounds.people.reads", { count: reading.length, total: round.documents.length })}`}
+                  expanded={unfolded === reader}
+                  onToggle={() => {
+                    setUnfolded(unfolded === reader ? null : reader);
+                  }}
+                  headerActions={
+                    <AppButton
+                      size="xs"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        change({ kind: "removeReader", userId: reader });
+                      }}
+                    >
+                      {t("data.readingRounds.remove")}
+                    </AppButton>
+                  }
+                >
+                  <FieldGroup legend={t("data.readingRounds.documents")} legendHidden disabled={busy}>
+                    {round.documents.map((document) => (
+                      <OptionLabel key={document.number} size="small">
+                        <input
+                          type="checkbox"
+                          checked={reading.includes(document)}
+                          onChange={(event) => {
+                            const reads = event.target.checked;
+                            change({ kind: "setReads", userId: reader, document: document.number, reads });
+                          }}
+                        />
+                        <span>{documentName(document)}</span>
+                      </OptionLabel>
+                    ))}
+                  </FieldGroup>
+                </ExpandableSection>
+              </li>
+            );
+          })}
+        </ul>
+        {adding(
+          t("data.readingRounds.people.addReader"),
+          notReading,
+          t("data.readingRounds.people.everyoneReads"),
+          (userId) => {
+            change({ kind: "addReader", userId });
+          },
+        )}
+      </Section>
+      {failed === null ? null : <ErrorNotice error={failed} compact={true} />}
+    </div>
+  );
+}

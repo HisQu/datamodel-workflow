@@ -4,7 +4,9 @@ import { forgetHeldJoinSecret, heldJoinSecret, holdJoinSecret } from "./joinLink
 
 const SECRET = "dmwj_fictional-seminar-secret";
 
-afterEach(() => { forgetHeldJoinSecret(); });
+afterEach(() => {
+  forgetHeldJoinSecret();
+});
 
 describe("a join through signing in or registering (#192.2)", () => {
   it("keeps the secret in memory and passes on only the way back, through registration and sign-in", () => {
@@ -31,10 +33,18 @@ describe("a join through signing in or registering (#192.2)", () => {
 
   it("carries no return path that leaves the app or hides a character", () => {
     const backslash = String.fromCharCode(92);
-    for (const returnTo of ["https://elsewhere.example/", "//elsewhere.example/", `/${backslash}elsewhere.example`, "/join\nnext", "/join\u0000"]) {
+    for (const returnTo of [
+      "https://elsewhere.example/",
+      "//elsewhere.example/",
+      `/${backslash}elsewhere.example`,
+      "/join\nnext",
+      "/join\u0000",
+    ]) {
       expect(returnAfterSignInOf({ returnTo })).toBeNull();
     }
     expect(returnAfterSignInOf(null)).toBeNull();
-    expect(returnAfterSignInOf({ returnTo: "/projects?tab=access#links" })).toEqual({ returnTo: "/projects?tab=access#links" });
+    expect(returnAfterSignInOf({ returnTo: "/projects?tab=access#links" })).toEqual({
+      returnTo: "/projects?tab=access#links",
+    });
   });
 });

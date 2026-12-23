@@ -216,6 +216,25 @@ async def test_the_derived_graph_names_no_blank_node_from_the_model() -> None:
     assert await _derive((STATUS_RULE,), model=restricted) == derived
 
 
+async def test_the_derived_graph_is_canonical_n_triples() -> None:
+    # Canonical N-Triples (RDF 1.1 N-Triples §4) writes a tab in a literal as `\t` and a
+    # language tag in lower case, so equal graphs give equal bytes, as the asserted graph's.
+    note_rule = DerivationRule(
+        name="note",
+        construct="""
+PREFIX ex: <https://fictional.example/model#>
+PREFIX d: <https://fictional.example/data/>
+CONSTRUCT { d:claim-1 ex:note "first\\tline"@EN } WHERE { d:claim-1 a ex:Claim }""",
+    )
+
+    derived = await _derive((note_rule,))
+
+    assert (
+        b"<https://fictional.example/data/claim-1> <https://fictional.example/model#note> "
+        b'"first\\tline"@en .'
+    ) in derived.n_triples.splitlines()
+
+
 async def test_rules_and_reasoning_repeat_until_nothing_is_new() -> None:
     # The second rule's output is typed ex:Claim, which the reasoning makes an ex:Reading in
     # the next round, which the status rule then reads.

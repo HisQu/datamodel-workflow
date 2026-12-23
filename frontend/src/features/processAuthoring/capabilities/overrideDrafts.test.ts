@@ -3,9 +3,22 @@ import { draftOfQuery, NEW_OVERRIDES, prefillQuery, valueOfText } from "./overri
 
 describe("capability override drafts (capabilities.md CAP-4)", () => {
   it("opens with the entry the go-live dialog named", () => {
-    const query = prefillQuery({ routeKind: "api_key", routeMatch: "chat-ai.example.invalid", modelMatch: "fictional-open-70b", key: "context_tokens", value: 32000 });
+    const query = prefillQuery({
+      routeKind: "api_key",
+      routeMatch: "chat-ai.example.invalid",
+      modelMatch: "fictional-open-70b",
+      key: "context_tokens",
+      value: 32000,
+    });
     expect(draftOfQuery(new URLSearchParams(query)).entries).toEqual([
-      { route_kind: "api_key", route_match: "chat-ai.example.invalid", model_match: "fictional-open-70b", key: "context_tokens", value: 32000, note: "" },
+      {
+        route_kind: "api_key",
+        route_match: "chat-ai.example.invalid",
+        model_match: "fictional-open-70b",
+        key: "context_tokens",
+        value: 32000,
+        note: "",
+      },
     ]);
   });
 

@@ -1,5 +1,5 @@
-"""Adopting an Agent Skills folder from an upstream repository as a pinned skill (M6, built
-provisionally 2026-12-07, awaiting Johannes; the pins are `upstream_modules.py`'s).
+"""Adopting an Agent Skills folder from an upstream repository as a pinned skill (M6;
+the pins are `upstream_modules.py`'s).
 
 Adopting a folder at one commit makes one skill item from `SKILL.md` (`skill_from_file`)
 and one Markdown artifact per file under `references/`, which the skill bundles under that

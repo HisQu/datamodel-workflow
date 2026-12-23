@@ -8,7 +8,7 @@ import i18n from "../../../../i18n";
 import DocumentViewField from "./DocumentViewField";
 
 vi.mock("./documentViewChoice", async (original) => ({
-  ...await original<object>(),
+  ...(await original<object>()),
   readDocumentViewChoice: () => Promise.resolve({ bound: "view", views: [{ itemId: "view", name: "Fictional view" }] }),
 }));
 
@@ -17,12 +17,28 @@ it("shows a person who may not propose changes the bound view, read-only with wh
   // so aggressive on nobody being actually able to use our platform"): reading the settings needs nothing more.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  const refused: Decision = { refusal: "missing_permission", concern: "viewer", projectId: "project",
-    remedy: { needs: "propose_change", holders: [{ name: "Contributors", system: "contributors" }], deciders: ["Ada Fictional"], canRequest: true } };
+  const refused: Decision = {
+    refusal: "missing_permission",
+    concern: "viewer",
+    projectId: "project",
+    remedy: {
+      needs: "propose_change",
+      holders: [{ name: "Contributors", system: "contributors" }],
+      deciders: ["Ada Fictional"],
+      canRequest: true,
+    },
+  };
   const container = document.createElement("div");
   const root = createRoot(container);
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(DocumentViewField, { projectId: "project", decision: refused }))); await Promise.resolve(); });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    root.render(
+      createElement(MemoryRouter, null, createElement(DocumentViewField, { projectId: "project", decision: refused })),
+    );
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
 
   const select = container.querySelector<HTMLSelectElement>("select");
   expect(container.textContent).toContain("Document view");
@@ -32,5 +48,7 @@ it("shows a person who may not propose changes the bound view, read-only with wh
   expect(reason?.textContent).toMatch(/\S/);
   expect(container.querySelector("textarea")).toBeNull();
   expect(container.textContent).not.toContain("Ask for it");
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
 });

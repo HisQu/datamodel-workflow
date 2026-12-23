@@ -19,13 +19,20 @@ interface TalkCorrection {
 export default function useTalkCorrection(reviewEntry: number): TalkCorrection {
   // The Run's message box comes back with it, as Daniel asked (#255); the cursor stays in the talk.
   const { showComposer } = useThreadContext();
-  const [correcting, setCorrecting] = useState<{ readonly review: number; readonly opening: string; readonly count: number } | null>(null);
-  const correction = useMemo<StatementCorrection>(() => ({
-    correct: (opening) => {
-      setCorrecting((last) => ({ review: reviewEntry, opening, count: (last?.count ?? 0) + 1 }));
-      showComposer("correction");
-    },
-  }), [reviewEntry, showComposer]);
+  const [correcting, setCorrecting] = useState<{
+    readonly review: number;
+    readonly opening: string;
+    readonly count: number;
+  } | null>(null);
+  const correction = useMemo<StatementCorrection>(
+    () => ({
+      correct: (opening) => {
+        setCorrecting((last) => ({ review: reviewEntry, opening, count: (last?.count ?? 0) + 1 }));
+        showComposer("correction");
+      },
+    }),
+    [reviewEntry, showComposer],
+  );
   const current = correcting?.review === reviewEntry ? correcting : null;
   return { correction, talkKey: `${reviewEntry}:${current?.count ?? 0}`, opening: current?.opening };
 }

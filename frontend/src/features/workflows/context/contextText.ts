@@ -10,7 +10,11 @@ import { formatBytes } from "../../../shared/formatting/numbers";
 
 /** An agent step's limits, each count in its number: "At most 1 tool round and 20 tool runs, 60 s." */
 export function agentLimitsText(
-  limits: { readonly maximum_tool_rounds: number; readonly maximum_tool_runs: number; readonly timeout_seconds: number },
+  limits: {
+    readonly maximum_tool_rounds: number;
+    readonly maximum_tool_runs: number;
+    readonly timeout_seconds: number;
+  },
   t: TFunction,
 ): string {
   return t("workflows.context.agentLimits", {
@@ -45,7 +49,10 @@ export function limitsText(read: ResourceAccess, t: TFunction): string {
 export function cardLine(context: StepContext, t: TFunction, language: string | undefined): string | null {
   const numbers = new Intl.NumberFormat(language);
   if (context.agent !== null) {
-    return t("workflows.context.card.agent", { tokens: numbers.format(context.agent.knownTokens), tools: t("workflows.context.card.toolCount", { count: context.agent.tools.length }) });
+    return t("workflows.context.card.agent", {
+      tokens: numbers.format(context.agent.knownTokens),
+      tools: t("workflows.context.card.toolCount", { count: context.agent.tools.length }),
+    });
   }
   if (context.tool !== null) {
     // Its time limit only: how a tool runs is no card's word (Johannes, 4 Nov: "llm slop ... like kein embedding modell").

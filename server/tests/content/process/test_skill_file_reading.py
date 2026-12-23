@@ -1,5 +1,5 @@
 """An upstream `SKILL.md` gives a skill its name, description and instructions, as
-`render_skill` writes them (M6, built provisionally 2026-12-07). Pure; fictional skills."""
+`render_skill` writes them (M6). Pure; fictional skills."""
 
 from __future__ import annotations
 

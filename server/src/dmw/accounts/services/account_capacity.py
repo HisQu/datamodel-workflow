@@ -1,5 +1,4 @@
-"""`AccountCapacity`: the two fail-safes before a new account (Johannes, 15 Dec 2026: "if we
-hit 200 users or the file system is low we can have fail safes to not overflow the server").
+"""`AccountCapacity`: the two fail-safes before a new account (accounts.md SU-1).
 
 - The account limit (`InstallationSettings.account_limit`): people's accounts with a proven
   email count, waiting for approval or active. Unconfirmed sign-ups don't, so nobody can fill
@@ -11,8 +10,7 @@ hit 200 users or the file system is low we can have fail safes to not overflow t
 
 Both are checked, then written, without a lock: requests that count at the same moment can
 each pass, so a burst can go past the limit by its own size. Existing accounts, re-enabled
-ones and a seed's placeholders (an administrator's act) are never refused. Built
-provisionally.
+ones and a seed's placeholders (an administrator's act) are never refused.
 """
 
 from __future__ import annotations

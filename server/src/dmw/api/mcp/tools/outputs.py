@@ -17,6 +17,7 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
 )
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
+from dmw.content.public.project import CheckStart, requested_run
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
@@ -88,7 +89,7 @@ class RunChecks(TypedTool[RunChecksInput]):
                 "This project has no change set with this ID.",
                 details={"resource_kind": "change_set"},
             )
-        run = await change_sets.run_checks(change_set_id)
+        run = requested_run(await change_sets.run_checks(change_set_id, CheckStart.REQUESTED))
         body = CheckRunBody.of(run)
         return ToolResult(
             output=CheckRunOutput(check_run=body),

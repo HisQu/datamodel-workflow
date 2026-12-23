@@ -1,5 +1,10 @@
 import { shortReference } from "../../../shared/references/shortReferences";
-import { readCheckReport, type CheckReport, type CheckResult, type CheckStatus } from "../../../api/content/reviewDecoders";
+import {
+  readCheckReport,
+  type CheckReport,
+  type CheckResult,
+  type CheckStatus,
+} from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput, TurnUsage } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -33,7 +38,11 @@ export interface RankedResult {
 
 export type ValuePreview =
   | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "units"; readonly units: readonly { readonly reference: string; readonly text: string }[]; readonly more: number }
+  | {
+      readonly kind: "units";
+      readonly units: readonly { readonly reference: string; readonly text: string }[];
+      readonly more: number;
+    }
   | { readonly kind: "ranked"; readonly results: readonly RankedResult[]; readonly more: number }
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
   | { readonly kind: "checks"; readonly run: CheckReport }
@@ -44,26 +53,52 @@ export type ValuePreview =
 
 /** A short view of a value; `none` when only the JSON says it well. */
 export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
-  if (kind === "source_version" && isJsonObject(value) && value["format"] === "dmw-source-version/1" && typeof value["source"] === "string" && typeof value["commit"] === "string" && typeof value["selected_count"] === "number" && typeof value["selected_bytes"] === "number") {
-    return { kind: "text", text: i18n.t("threads.toolTurn.sourceVersionSummary", { source: value["source"], commit: shortReference("gitObject", value["commit"]), files: i18n.t("threads.toolTurn.fileCount", { count: value["selected_count"] }), bytes: i18n.t("threads.toolTurn.byteCount", { count: value["selected_bytes"] }) }) };
+  if (
+    kind === "source_version" &&
+    isJsonObject(value) &&
+    value["format"] === "dmw-source-version/1" &&
+    typeof value["source"] === "string" &&
+    typeof value["commit"] === "string" &&
+    typeof value["selected_count"] === "number" &&
+    typeof value["selected_bytes"] === "number"
+  ) {
+    return {
+      kind: "text",
+      text: i18n.t("threads.toolTurn.sourceVersionSummary", {
+        source: value["source"],
+        commit: shortReference("gitObject", value["commit"]),
+        files: i18n.t("threads.toolTurn.fileCount", { count: value["selected_count"] }),
+        bytes: i18n.t("threads.toolTurn.byteCount", { count: value["selected_bytes"] }),
+      }),
+    };
   }
   if ((kind === "text" || kind === "choice") && typeof value === "string") {
     return { kind: "text", text: value };
   }
   if (kind === "text_units" && Array.isArray(value)) {
     const units = value.flatMap((unit) =>
-      isJsonObject(unit) && typeof unit["unit"] === "string" && typeof unit["text"] === "string" ? [{ reference: unit["unit"], text: unit["text"] }] : [],
+      isJsonObject(unit) && typeof unit["unit"] === "string" && typeof unit["text"] === "string"
+        ? [{ reference: unit["unit"], text: unit["text"] }]
+        : [],
     );
     return { kind: "units", units: units.slice(0, PREVIEW_ITEMS), more: Math.max(0, units.length - PREVIEW_ITEMS) };
   }
   if (kind === "item_refs" && Array.isArray(value)) {
     const entries = value.filter(isRankedEntry);
-    return { kind: "ranked", results: entries.slice(0, RANKED_PREVIEW_ITEMS).map(rankedResult), more: Math.max(0, entries.length - RANKED_PREVIEW_ITEMS) };
+    return {
+      kind: "ranked",
+      results: entries.slice(0, RANKED_PREVIEW_ITEMS).map(rankedResult),
+      more: Math.max(0, entries.length - RANKED_PREVIEW_ITEMS),
+    };
   }
   if (kind === "item" && isJsonObject(value)) {
     const reference = value["ref"];
     const itemKind = value["kind"];
-    return { kind: "item", reference: typeof reference === "string" ? reference : null, itemKind: typeof itemKind === "string" ? itemKind : null };
+    return {
+      kind: "item",
+      reference: typeof reference === "string" ? reference : null,
+      itemKind: typeof itemKind === "string" ? itemKind : null,
+    };
   }
   if (kind === "check_report") {
     return checksPreview(value);
@@ -92,7 +127,13 @@ function isRankedEntry(entry: unknown): entry is RankedEntry {
 
 function rankedResult(entry: RankedEntry): RankedResult {
   const text = (field: string) => (typeof entry[field] === "string" ? entry[field] : null);
-  return { reference: entry.ref, score: entry.score, label: text("label"), snippet: text("snippet"), href: rankedHref(entry.ref, text("refers_to")) };
+  return {
+    reference: entry.ref,
+    score: entry.score,
+    label: text("label"),
+    snippet: text("snippet"),
+    href: rankedHref(entry.ref, text("refers_to")),
+  };
 }
 
 /**
@@ -102,7 +143,13 @@ function rankedResult(entry: RankedEntry): RankedResult {
  * anything else a document version.
  */
 function rankedHref(reference: string, refersTo: string | null): string | null {
-  const target = refersTo ?? (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(reference) ? "term" : reference.includes(SEGMENT_SEPARATOR) ? "segment" : "document");
+  const target =
+    refersTo ??
+    (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(reference)
+      ? "term"
+      : reference.includes(SEGMENT_SEPARATOR)
+        ? "segment"
+        : "document");
   if (target === "item") {
     return appPaths.item(reference);
   }
@@ -121,7 +168,9 @@ function rankedHref(reference: string, refersTo: string | null): string | null {
 function checksPreview(value: unknown): ValuePreview {
   try {
     const run = readCheckReport(value);
-    return run.results.length === 0 && (run.processResults ?? []).length === 0 ? { kind: "none" } : { kind: "checks", run };
+    return run.results.length === 0 && (run.processResults ?? []).length === 0
+      ? { kind: "none" }
+      : { kind: "checks", run };
   } catch (error) {
     if (error instanceof JsonContractError) {
       return { kind: "none" };
@@ -148,7 +197,9 @@ export function runDurationMilliseconds(startedAt: string | null, finishedAt: st
 export { formatDuration } from "../../../shared/formatting/durations";
 
 /** How many checks failed, could not run, passed and were not checked, in that order; kinds with none are left out. */
-export function checkCounts(results: readonly CheckResult[]): { readonly status: CheckStatus; readonly count: number }[] {
+export function checkCounts(
+  results: readonly CheckResult[],
+): { readonly status: CheckStatus; readonly count: number }[] {
   const order: readonly CheckStatus[] = ["fail", "cannot_run", "pass", "not_checked"];
   return order
     .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))

@@ -49,7 +49,9 @@
   transform: translateY(-50%);
   color: var(--app-heading-accent-color);
   font-size: 0.75em;
-  transition: transform var(--app-transition), color var(--app-transition);
+  transition:
+    transform var(--app-transition),
+    color var(--app-transition);
   user-select: none;
 }
 

@@ -28,13 +28,20 @@ export default function MergedNow({ review }: { review: Review }) {
             <li key={item.itemId} className="flex flex-wrap items-center gap-2">
               <Chip>{itemKindText(item.kind, t)}</Chip>
               <span className="font-medium [overflow-wrap:anywhere]">{item.name}</span>
-              <WorkspaceLink route={workflow ? appPaths.workflow(reference) : appPaths.item(reference)} className="app-link underline">
+              <WorkspaceLink
+                route={workflow ? appPaths.workflow(reference) : appPaths.item(reference)}
+                className="app-link underline"
+              >
                 {workflow ? t("reviews.lead.openToRun") : t("reviews.lead.open")}
               </WorkspaceLink>
             </li>
           );
         })}
-        {review.upstreamChanges.map((change) => <li key={change.module} className="[overflow-wrap:anywhere]"><UpstreamChangeLine change={change} /></li>)}
+        {review.upstreamChanges.map((change) => (
+          <li key={change.module} className="[overflow-wrap:anywhere]">
+            <UpstreamChangeLine change={change} />
+          </li>
+        ))}
       </ul>
     </div>
   );

@@ -1,6 +1,6 @@
 """The settings a start gives its Run (threads.md T-3): the defaults a start without its own
 takes, and whether the Run stops before agent steps (O4 of the workflow design proposal,
-section 0.8; built provisionally, awaiting acceptance)."""
+section 0.8)."""
 
 from __future__ import annotations
 

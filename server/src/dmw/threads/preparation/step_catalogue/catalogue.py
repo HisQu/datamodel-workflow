@@ -30,6 +30,7 @@ from dmw.content.public.process import (
 )
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
+from dmw.threads.preparation.step_catalogue import take_over_catalogue
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     DERIVED_RECORDS_DESCRIPTIONS,
@@ -391,6 +392,7 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         **ONTOLOGY_SLICE_TOOLS,
         **DERIVED_RECORDS_TOOLS,
         **UPSTREAM_IMPORT_TOOLS,
+        **take_over_catalogue.TAKE_OVER_TOOLS,
         **UPSTREAM_PROPOSAL_TOOLS,
         **DOCUMENT_RECORDS_TOOLS,
         **IMPORT_MERGE_TOOLS,
@@ -425,6 +427,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         **ONTOLOGY_SLICE_DESCRIPTIONS,
         **DERIVED_RECORDS_DESCRIPTIONS,
         **UPSTREAM_IMPORT_DESCRIPTIONS,
+        **take_over_catalogue.TAKE_OVER_DESCRIPTIONS,
         **UPSTREAM_PROPOSAL_DESCRIPTIONS,
         **DOCUMENT_RECORDS_DESCRIPTIONS,
         **IMPORT_MERGE_DESCRIPTIONS,

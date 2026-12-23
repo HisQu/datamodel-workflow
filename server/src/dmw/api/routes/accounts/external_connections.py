@@ -1,5 +1,5 @@
-"""A signed-in person's own connections to outside services such as GitHub (ADR-0035,
-built provisionally, awaiting acceptance). No response carries a token, a code or a
+"""A signed-in person's own connections to outside services such as GitHub (ADR-0035).
+No response carries a token, a code or a
 `state`'s stored form; the authorization URL is the provider's own page.
 
 The provider sends the browser back to the web app (`/connections/<provider>/callback`),

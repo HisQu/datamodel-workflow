@@ -1,14 +1,17 @@
 """The release an installation runs before this one, started as itself: its `server/` tree, read
-from the Git object of `PREVIOUS_RELEASE`, runs in a child process with this environment's
+from the Git object of the previous release, runs in a child process with this environment's
 Python, on a test's own settings file and database. So a test can install the library that
 release shipped, with that release's code, and then start this release over the same store, as
 a deploy does (docs/deploy.md D-12). Fictional data only.
 
-It reads the commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout, as
-its snapshot is no Git work tree (scripts/gate_runner/containers.py). A fleet job's checkout
-carries every commit its own reaches (checkout_commit.py), and the previous release is an
-ancestor of every later one. Elsewhere it reads this checkout's. When the dependencies of the
-two releases differ, the child fails to start, and says so."""
+Which release that is, the deploy record says: the newest `deployed/` tag the tested commit
+reaches (scripts/deployed_release.py), which the gate resolves where the tags are and passes in
+`DMW_TEST_PREVIOUS_RELEASE`. Without it the tests fail closed and say how to name it. It reads
+the commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout, as its snapshot is
+no Git work tree (scripts/gate_runner/containers.py). A fleet job's checkout carries every
+commit its own reaches (checkout_commit.py), and the previous release is an ancestor of every
+later one. Elsewhere it reads this checkout's. When the dependencies of the two releases differ,
+the child fails to start, and says so."""
 
 from __future__ import annotations
 
@@ -38,9 +41,8 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import DmwSettings
 
-PREVIOUS_RELEASE: Final = "503443dc57cff13320896e3625b75d0bb0d469ae"
-"""The release live runs (deployed 10 Dec 2026): each deploy moves this to the release it
-installs, so the next candidate is tested against what live will run before it."""
+PREVIOUS_RELEASE_VARIABLE: Final = "DMW_TEST_PREVIOUS_RELEASE"
+"""Names the previous release's commit (scripts/deployed_release.py, its VARIABLE)."""
 REPOSITORY_VARIABLE: Final = "DMW_TEST_REPOSITORY"
 _THIS_CHECKOUT: Final = Path(__file__).resolve().parents[3]
 GATE_HEAD: Final = ".gate-head"
@@ -48,6 +50,7 @@ GATE_HEAD: Final = ".gate-head"
 _STARTED_WITHIN_SECONDS: Final = 180.0
 _STOPPED_WITHIN_SECONDS: Final = 120.0
 _LOADED_WITHIN_SECONDS: Final = 600.0
+_GIT_WITHIN_SECONDS: Final = 120.0
 _LOG_LINES_SHOWN: Final = 40
 
 
@@ -66,9 +69,10 @@ class UpgradedStore:
         """A start of the previous release on the store (`running`)."""
         return running(self.server, self.folder / "local.toml", self.port, self.log)
 
-    def candidate(self) -> TestClient:
-        """A start of this release on the store, with the library it ships."""
-        return _installing(self.settings, self.folder, LIBRARY)
+    def candidate(self, library: Path = LIBRARY) -> TestClient:
+        """A start of this release on the store, with the library it ships, or with `library`
+        (shipped_library.next_release: one that differs from what the previous release ships)."""
+        return _installing(self.settings, self.folder, library)
 
     def load_previous_seed(
         self, seed: str, *, project: str, email: str, password: str, flags: tuple[str, ...] = ()
@@ -86,9 +90,10 @@ class UpgradedStore:
 
 
 @contextlib.contextmanager
-def upgraded_store(directory: Path) -> Iterator[UpgradedStore]:
-    """A store of its own in `directory`, its database given back on exit."""
-    server = previous_server(directory / "previous")
+def upgraded_store(directory: Path, release: str | None = None) -> Iterator[UpgradedStore]:
+    """A store of its own in `directory`, its database given back on exit, which `release`
+    starts on first: the previous release (previous_release) unless a test names another."""
+    server = previous_server(directory / "previous", release or previous_release())
     port = unused_local_port()
     folder = directory / "store"
     folder.mkdir()
@@ -101,20 +106,33 @@ def upgraded_store(directory: Path) -> Iterator[UpgradedStore]:
         release_test_database(settings)
 
 
-def previous_server(directory: Path) -> Path:
-    """The previous release's `server/` folder, written into `directory` from its Git object.
-    Fails unless it is an ancestor of the commit under test: a test against a release that is
-    no earlier state of this one proves no upgrade (each deploy moves `PREVIOUS_RELEASE`)."""
+def previous_release() -> str:
+    """The commit the deploy record names as the release before this one."""
+    named = os.environ.get(PREVIOUS_RELEASE_VARIABLE, "").strip()
+    assert named, (
+        f"{PREVIOUS_RELEASE_VARIABLE} names no previous release. `just gate` sets it from the "
+        "newest deployed/ tag the tested commit reaches; outside the gate, set it to "
+        "`python scripts/deployed_release.py newest`. If that finds none, fetch the tags "
+        "(`git fetch origin --tags`); a deploy records its tag with "
+        "`python scripts/deployed_release.py tag <deployed commit>`."
+    )
+    return named
+
+
+def previous_server(directory: Path, release: str) -> Path:
+    """`release`'s `server/` folder, written into `directory` from its Git object. Fails unless
+    it is an ancestor of the commit under test: a test against a release that is no earlier
+    state of this one proves no upgrade."""
     repository = os.environ.get(REPOSITORY_VARIABLE) or _THIS_CHECKOUT
     tested = _tested_commit()
-    ancestor = _git(repository, "merge-base", "--is-ancestor", PREVIOUS_RELEASE, tested)
+    ancestor = git_in(repository, "merge-base", "--is-ancestor", release, tested)
     assert ancestor.returncode == 0, (
-        f"The previous release {PREVIOUS_RELEASE} is no ancestor of {tested}: move "
-        f"PREVIOUS_RELEASE to the commit live runs. {ancestor.stderr.decode(errors='replace')}"
+        f"The release {release} is no ancestor of {tested}: merge the integration branch, "
+        f"which holds what live runs. {ancestor.stderr.decode(errors='replace')}"
     )
-    archive = _git(repository, "archive", "--format=tar", PREVIOUS_RELEASE, "server")
+    archive = git_in(repository, "archive", "--format=tar", release, "server")
     assert archive.returncode == 0, (
-        f"This checkout cannot read the previous release {PREVIOUS_RELEASE}: "
+        f"This checkout cannot read the release {release}: "
         f"{archive.stderr.decode(errors='replace')}"
     )
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
@@ -128,11 +146,14 @@ def _tested_commit() -> str:
     return named.read_text(encoding="utf-8").strip() if named.is_file() else "HEAD"
 
 
-def _git(repository: Path | str, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+def git_in(repository: Path | str, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    """Git on this repository, ended past `_GIT_WITHIN_SECONDS` (an archive of server/ takes
+    seconds)."""
     return subprocess.run(  # noqa: S603 - git, on this repository
         ["git", *arguments],  # noqa: S607
         cwd=repository,
         capture_output=True,
+        timeout=_GIT_WITHIN_SECONDS,
         check=False,
     )
 

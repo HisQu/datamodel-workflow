@@ -34,7 +34,15 @@ interface FoundAccounts {
  * of the installation with a masked email to tell namesakes apart; the arrow keys and Enter
  * choose one, as a combobox does (WAI-ARIA APG).
  */
-export default function PersonSuggestField({ label, suggest, onChoose, onTyped, clearOnChoose = false, describedBy, autoFocus = false }: PersonSuggestFieldProps) {
+export default function PersonSuggestField({
+  label,
+  suggest,
+  onChoose,
+  onTyped,
+  clearOnChoose = false,
+  describedBy,
+  autoFocus = false,
+}: PersonSuggestFieldProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   const listId = `${fieldId}-suggestions`;
@@ -47,7 +55,12 @@ export default function PersonSuggestField({ label, suggest, onChoose, onTyped, 
   const query = text.trim();
   useEffect(() => {
     if (chosen !== null || query === "") return undefined;
-    return loadAfterTypingPause((signal) => suggest(query, signal), (loaded) => { setFound({ query, state: loaded }); });
+    return loadAfterTypingPause(
+      (signal) => suggest(query, signal),
+      (loaded) => {
+        setFound({ query, state: loaded });
+      },
+    );
   }, [suggest, query, chosen]);
   // Only the answer to what is typed now; an older one may still be on its way.
   const current = chosen === null && found?.query === query ? found.state : null;
@@ -110,8 +123,12 @@ export default function PersonSuggestField({ label, suggest, onChoose, onTyped, 
               setActiveIndex(0);
             }}
             onKeyDown={onKeyDown}
-            onFocus={() => { setListOpen(true); }}
-            onBlur={() => { setListOpen(false); }}
+            onFocus={() => {
+              setListOpen(true);
+            }}
+            onBlur={() => {
+              setListOpen(false);
+            }}
           />
         )}
       </Field>

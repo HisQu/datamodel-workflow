@@ -1,0 +1,241 @@
+"""Spec (nrese-image design, 20 Dec; orchestrator, 20 Dec): `just nrese-artefact` is a fleet job
+bounded in the queue and in its run (a remote call's deadline, one of DMW's boundaries) and waited
+for within both; it keeps a build only once it came back whole, of the pin, the binary the one
+built, and otherwise keeps nothing and says why. Its store holds the build of the pin and the one
+made before it, so a rollback's archive can still be packed; it removes older builds it made, and
+never a folder it did not make. The fleet is a stand-in; fictional folders under tmp_path only."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import subprocess
+import time
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from tests.setup.test_deploy_archive import committed
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+PINS: Final = ("a" * 40, "b" * 40, "c" * 40)
+PIN: Final = PINS[0]
+VERSIONS: Final = (
+    f'python = "3.13"\nimage = []\ntool = []\naction = []\n'
+    f'[[built_image]]\nname = "nrese"\ncommit = "{PIN}"\n'
+)
+
+
+@pytest.fixture
+def artefact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """nrese_artefact over a fictional commit pinning `PIN`, its store under tmp_path."""
+    module = importlib.import_module("nrese_artefact")
+    monkeypatch.setattr(module, "REPOSITORY_ROOT", tmp_path / "dmw")
+    committed(tmp_path / "dmw", {"versions.toml": VERSIONS})
+    monkeypatch.setattr(module, "ARTEFACTS", tmp_path / "store")
+    return module
+
+
+class _Fleet:
+    """The fleet as `submit` sees it: the job it was given, how long it was waited for, and
+    what its end and its results are."""
+
+    def __init__(self, state: str, results: str) -> None:
+        self.state, self.results = state, results
+        self.spec: dict[str, object] = {}
+        self.waited_seconds = 0.0
+
+    def submit(self, _cli: str, spec: dict[str, object]) -> str:
+        self.spec = spec
+        return "dmw-nrese-artefact-fictional"
+
+    def wait(self, _cli: str, _job: str, deadline: float) -> dict[str, str]:
+        self.waited_seconds = deadline - time.monotonic()
+        return {"state": self.state}
+
+    def call(self, _cli: str, *arguments: str, timeout: float | None = None) -> object:
+        assert timeout is not None  # the fetch is bounded
+        if self.results == "fetch times out":
+            command = "fleet results"
+            raise subprocess.TimeoutExpired(command, timeout)
+        folder = Path(arguments[arguments.index("--to") + 1]) / "dmw-nrese-artefact-fictional"
+        if self.results in {"whole", "of another pin"}:
+            _build(folder / "nrese", PIN if self.results == "whole" else PINS[1])
+        return subprocess.CompletedProcess(arguments, 0)
+
+
+def _build(folder: Path, pin: str) -> None:
+    folder.mkdir(parents=True)
+    binary = b"fictional NRESE"
+    digest = hashlib.sha256(binary).hexdigest()
+    (folder / "nrese-server").write_bytes(binary)
+    (folder / "nrese-server.sha256").write_text(f"{digest}  nrese-server\n")
+    (folder / "LICENSE-MIT").write_text("Fictional MIT\n")
+    (folder / "LICENSE-APACHE").write_text("Fictional Apache\n")
+    (folder / "build.json").write_text(f'{{"commit": "{pin}", "sha256": "{digest}"}}')
+
+
+def _run(artefact: ModuleType, monkeypatch: pytest.MonkeyPatch, fleet: _Fleet) -> int:
+    for name in ("submit", "wait", "call"):
+        monkeypatch.setattr(artefact.fleet, name, getattr(fleet, name))
+    monkeypatch.setattr(artefact.fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(artefact.fleet, "owner", lambda: "fictional owner")
+    result: int = artefact.main(["submit"])
+    return result
+
+
+def test_the_job_is_bounded_in_the_queue_and_its_run_and_waited_for_within_both(
+    artefact: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fleet = _Fleet("done", "whole")
+
+    assert _run(artefact, monkeypatch, fleet) == 0
+
+    deadlines = artefact.DEADLINES
+    assert fleet.spec["start_deadline_min"] == deadlines.start_minutes > 0
+    assert fleet.spec["step_deadline_min"] == deadlines.run_minutes > 0
+    # The waiter gives up only after the fleet would have dropped or stopped the job.
+    bound = (deadlines.start_minutes + deadlines.run_minutes) * 60
+    assert bound < fleet.waited_seconds <= deadlines.waiter_minutes * 60
+    assert (artefact.ARTEFACTS / PIN / "nrese-server").read_bytes() == b"fictional NRESE"
+
+
+@pytest.mark.parametrize(
+    ("ending", "said"),
+    [
+        (("cancelled", "whole"), "ended cancelled"),
+        (("done", "fetch times out"), "could not be fetched"),
+        (("done", "nothing"), "could not be fetched"),
+        (("done", "of another pin"), "not the pin"),
+    ],
+)
+def test_a_job_that_does_not_bring_back_the_pins_build_keeps_nothing_and_says_why(
+    artefact: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    ending: tuple[str, str],
+    said: str,
+) -> None:
+    assert _run(artefact, monkeypatch, _Fleet(*ending)) == 1
+
+    assert said in capsys.readouterr().err
+    assert not (artefact.ARTEFACTS / PIN).exists()
+
+
+def test_it_keeps_the_pin_and_the_one_before_and_nothing_it_did_not_make(
+    artefact: ModuleType,
+) -> None:
+    store = artefact.ARTEFACTS
+    (store / "kept by hand").mkdir(parents=True)
+    (store / "made.json").write_text('["kept by hand"]')  # a record that names no pin
+
+    for pin in PINS:
+        (store / pin).mkdir()
+        artefact.keep_recent(pin)
+
+    assert sorted(path.name for path in store.iterdir() if path.is_dir()) == [
+        PINS[1],
+        PINS[2],
+        "kept by hand",
+    ]
+
+
+@pytest.mark.parametrize("record", ["the one before it", "a cut record"])
+def test_building_a_kept_pin_again_removes_nothing_else(artefact: ModuleType, record: str) -> None:
+    store = artefact.ARTEFACTS
+    for pin in PINS[:2]:
+        (store / pin).mkdir(parents=True)
+        artefact.keep_recent(pin)
+    if record == "a cut record":
+        (store / "made.json").write_text('["aaaa')  # an interrupted write
+
+    artefact.keep_recent(PINS[1])
+
+    assert sorted(path.name for path in store.iterdir() if path.is_dir()) == list(PINS[:2])
+
+
+class _Host:
+    """A fleet host as `collect` sees it: what it ran, and a binary naming `named` revision."""
+
+    def __init__(self, named: str, image: str = "sha256:fictional") -> None:
+        self.named, self.image = named, image
+        self.ran: list[list[str]] = []
+
+    def run(self, argv: list[str], _cwd: Path, *_args: object, **_kw: object) -> str:
+        self.ran.append(argv[1:])
+        evaluated = {"nrese_image": "dmw-nrese:fictional", "nrese_target_cpu": "x86-64-v3"}
+        if argv[1:2] == ["--evaluate"]:
+            return evaluated.get(argv[2], "https://example.invalid/owl-rs.git")
+        return f"nrese-server 1.5.0 {self.named}" if argv[1:] == ["--version"] else ""
+
+    def docker_lines(self, _docker: str, *argv: str, **_kw: object) -> list[str]:
+        if argv[0] == "cp":
+            Path(argv[2]).write_bytes(b"fictional NRESE")
+        return [self.image] if argv[0] in {"image", "create"} else []
+
+
+@pytest.mark.parametrize("named", ["the pin", "another revision"])
+def test_the_job_builds_the_pin_itself_and_records_only_a_binary_naming_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, named: str
+) -> None:
+    """Even where the host holds an image under the pin's tag, made some other way."""
+    artefact = importlib.import_module("nrese_artefact")
+    pin = artefact.pinned_versions.load().built_images["nrese"]
+    host = _Host(pin if named == "the pin" else "f" * 40)
+    monkeypatch.setattr(artefact, "run", host.run)
+    monkeypatch.setattr(artefact, "docker_lines", host.docker_lines)
+    monkeypatch.setattr(artefact, "_git", lambda *_arguments: b"Fictional licence\n")
+    monkeypatch.setattr(artefact, "tool", lambda name: name)
+
+    if named == "the pin":
+        artefact.collect(tmp_path)
+        assert f'"commit": "{pin}"' in (tmp_path / "build.json").read_text()
+    else:
+        with pytest.raises(artefact.GateError, match="not the pin"):
+            artefact.collect(tmp_path)
+        assert not (tmp_path / "build.json").exists()
+    assert ["nrese-build"] in host.ran  # built, never taken as found
+
+
+def test_a_build_on_another_host_records_the_same_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec (orchestrator, 20 Dec): nothing the archive takes from a build varies by host or by
+    time; two hosts whose images differ in id keep the same files."""
+    artefact = importlib.import_module("nrese_artefact")
+    pin = artefact.pinned_versions.load().built_images["nrese"]
+    monkeypatch.setattr(artefact, "_git", lambda *_arguments: b"Fictional licence\n")
+    monkeypatch.setattr(artefact, "tool", lambda name: name)
+    kept = []
+    for image in ("sha256:one-host", "sha256:another-host"):
+        host = _Host(pin, image)
+        monkeypatch.setattr(artefact, "run", host.run)
+        monkeypatch.setattr(artefact, "docker_lines", host.docker_lines)
+        (tmp_path / image[7:]).mkdir()
+        artefact.collect(tmp_path / image[7:])
+        kept.append({name: (tmp_path / image[7:] / name).read_bytes() for name in artefact.PARTS})
+
+    assert kept[0] == kept[1]
+
+
+def test_a_build_with_other_bytes_than_the_commit_records_is_not_kept(
+    artefact: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec (orchestrator, 20 Dec): the build is refused naming both hashes, and nothing kept."""
+    other = "e" * 64
+    recording = tmp_path / "recording"
+    committed(recording, {"versions.toml": f'{VERSIONS}sha256 = "{other}"\n'})
+    monkeypatch.setattr(artefact, "REPOSITORY_ROOT", recording)
+
+    assert _run(artefact, monkeypatch, _Fleet("done", "whole")) == 1
+
+    built = hashlib.sha256(b"fictional NRESE").hexdigest()
+    assert f"is sha256 {built}; versions.toml at" in (said := capsys.readouterr().err)
+    assert f"records {other}" in said
+    assert not (artefact.ARTEFACTS / PIN).exists()

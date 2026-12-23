@@ -14,10 +14,22 @@ import { addsPersonInputMark, stepKindOfDefinition } from "./stepKind";
  * button and a chevron stand beside them, and each port's purpose and type (review round 2, R4; F40). `cardGeometry`
  * widens the card for them.
  */
-export function cardWords(node: GraphNode, text: NodeText, state: StepDisplayState | null, interaction: Pick<CardInteraction, "marks" | "canOpen" | "edit">, needsPerson: boolean, t: TFunction): CardWords {
+export function cardWords(
+  node: GraphNode,
+  text: NodeText,
+  state: StepDisplayState | null,
+  interaction: Pick<CardInteraction, "marks" | "canOpen" | "edit">,
+  needsPerson: boolean,
+  t: TFunction,
+): CardWords {
   const { marks } = interaction;
   const definitionKind = node.kind === "step" && node.step !== null ? node.step.definition.kind : null;
-  const icons = definitionKind === null || stepKindOfDefinition(definitionKind) === null ? 0 : addsPersonInputMark(definitionKind, needsPerson) ? 2 : 1;
+  const icons =
+    definitionKind === null || stepKindOfDefinition(definitionKind) === null
+      ? 0
+      : addsPersonInputMark(definitionKind, needsPerson)
+        ? 2
+        : 1;
   const chips = [
     text.optional,
     state === null ? null : stepStateText(state, t),

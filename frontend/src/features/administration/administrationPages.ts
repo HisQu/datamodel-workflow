@@ -14,11 +14,27 @@ export interface AdministrationPage {
 
 export const ADMINISTRATION_PAGES: readonly AdministrationPage[] = [
   { path: appPaths.administrationAccounts(), labelKey: "administration.pages.accounts", action: "manage_accounts" },
-  { path: appPaths.administrationServerKeys(), labelKey: "administration.pages.serverKeys", action: "manage_server_keys" },
-  { path: appPaths.administrationInstallation(), labelKey: "administration.pages.installation", action: "manage_installation" },
+  {
+    path: appPaths.administrationServerKeys(),
+    labelKey: "administration.pages.serverKeys",
+    action: "manage_server_keys",
+  },
+  {
+    path: appPaths.administrationInstallation(),
+    labelKey: "administration.pages.installation",
+    action: "manage_installation",
+  },
   { path: appPaths.administrationGroups(), labelKey: "administration.pages.groups", action: "manage_accounts" },
-  { path: appPaths.administrationResearchSpace(), labelKey: "administration.pages.researchSpace", action: "manage_installation" },
-  { path: appPaths.administrationDeletedProjects(), labelKey: "administration.pages.deletedProjects", action: "manage_deleted_projects" },
+  {
+    path: appPaths.administrationResearchSpace(),
+    labelKey: "administration.pages.researchSpace",
+    action: "manage_installation",
+  },
+  {
+    path: appPaths.administrationDeletedProjects(),
+    labelKey: "administration.pages.deletedProjects",
+    action: "manage_deleted_projects",
+  },
 ];
 
 /** The page an address belongs to, its own screens below it included; `undefined` for none. */

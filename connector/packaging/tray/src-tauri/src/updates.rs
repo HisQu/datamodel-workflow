@@ -78,12 +78,16 @@ fn current_version(app: &AppHandle) -> String {
 
 /// The release channel's manifest on the server this PC is paired with, conditional on the
 /// versions the tray has: the server answers 204 when neither is behind its latest release.
+/// It names this tray's platform as the manifest's keys do (`darwin-aarch64`; the updater fills
+/// in `{{target}}`, the system, and `{{arch}}`), so a release that lacks this platform's files
+/// keeps the tray on its version.
 pub fn manifest_url(server_origin: &str, current: &str, staged: Option<&str>) -> Option<Url> {
     let mut url = Url::parse(server_origin).ok()?.join("/api/connectors/releases/latest.json").ok()?;
     url.query_pairs_mut().append_pair("current", current);
     if let Some(staged) = staged {
         url.query_pairs_mut().append_pair("staged", staged);
     }
+    url.query_pairs_mut().append_pair("platform", "{{target}}-{{arch}}");
     Some(url)
 }
 
@@ -299,13 +303,15 @@ mod tests {
 
     #[test]
     fn asks_the_paired_servers_release_channel_conditionally() {
+        // The updater's variables encoded as the url crate writes them, the form it fills in.
+        let platform = "platform=%7B%7Btarget%7D%7D-%7B%7Barch%7D%7D";
         assert_eq!(
             manifest_url("https://dmw.example.invalid", "0.1.0", None).unwrap().as_str(),
-            "https://dmw.example.invalid/api/connectors/releases/latest.json?current=0.1.0"
+            format!("https://dmw.example.invalid/api/connectors/releases/latest.json?current=0.1.0&{platform}")
         );
         assert_eq!(
             manifest_url("http://127.0.0.1:8000", "0.1.0", Some("0.2.0")).unwrap().as_str(),
-            "http://127.0.0.1:8000/api/connectors/releases/latest.json?current=0.1.0&staged=0.2.0"
+            format!("http://127.0.0.1:8000/api/connectors/releases/latest.json?current=0.1.0&staged=0.2.0&{platform}")
         );
         assert_eq!(
             version_manifest_url("https://dmw.example.invalid", "0.1.0").unwrap().as_str(),

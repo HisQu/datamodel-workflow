@@ -1,5 +1,9 @@
 import type { PlaceholderSource, Selector, ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import type {
+  AgentStepDefinition,
+  HumanStepDefinition,
+  ToolStepDefinition,
+} from "../../../api/content/authoring/stepDecoders";
 import type {
   ArtifactSummary,
   NamedItem,
@@ -34,7 +38,13 @@ export const RUN_CHECKS = "builtin:run_checks@1";
 const selected = (selector: Selector): PlaceholderSource => ({ source: "selector", selector });
 const bound = (input: string): PlaceholderSource => ({ source: "input", input });
 const subject = selected({ kind: "subject_text", version: 1, scope: "document", render: "numbered_segments" });
-const labels = selected({ kind: "label_list", version: 1, label_list: { role: "label_list" }, include_guidelines: true, include_examples: "matching_subject" });
+const labels = selected({
+  kind: "label_list",
+  version: 1,
+  label_list: { role: "label_list" },
+  include_guidelines: true,
+  include_examples: "matching_subject",
+});
 const corpus = selected({ kind: "item", version: 1, item: { role: "corpus_description" } });
 
 function agent(name: string, extra: Partial<AgentStepDefinition>): AgentStepDefinition {
@@ -57,15 +67,38 @@ function agent(name: string, extra: Partial<AgentStepDefinition>): AgentStepDefi
 }
 
 function tool(name: string, reference: string, extra: Partial<ToolStepDefinition>): ToolStepDefinition {
-  return { kind: "tool", name, description: `${name}.`, tool: reference, inputs: {}, input_slots: {}, parameters: {}, propose: null, requirements: [], limits: null, ...extra };
+  return {
+    kind: "tool",
+    name,
+    description: `${name}.`,
+    tool: reference,
+    inputs: {},
+    input_slots: {},
+    parameters: {},
+    propose: null,
+    requirements: [],
+    limits: null,
+    ...extra,
+  };
 }
 
 function human(name: string, extra: Partial<HumanStepDefinition>): HumanStepDefinition {
-  return { kind: "human", name, description: `${name}.`, instructions: "Check them.", inputs: {}, response: { kind: "text" }, ...extra };
+  return {
+    kind: "human",
+    name,
+    description: `${name}.`,
+    instructions: "Check them.",
+    inputs: {},
+    response: { kind: "text" },
+    ...extra,
+  };
 }
 
 /** A step's ports as module B serves them with its version, written out: its slots, and the parts its output, response or tool gives. */
-const served = (outputs: Readonly<Record<string, readonly ValueKind[]>>, inputs: StepPorts["inputs"] = {}): StepPorts => ({ inputs, outputs });
+const served = (
+  outputs: Readonly<Record<string, readonly ValueKind[]>>,
+  inputs: StepPorts["inputs"] = {},
+): StepPorts => ({ inputs, outputs });
 
 /** A plain agent step that writes text: for tests that need any step. */
 export function agentStepSummary(reference: string): StepSummary {
@@ -84,7 +117,10 @@ export const STEPS: readonly StepSummary[] = [
   stepSummaryOf(
     "step-expand@1",
     tool("Expand abbreviations", EXPAND_TOOL, {
-      inputs: { table: selected({ kind: "item", version: 1, item: { version: "abbreviation-table@1" } }), units: subject },
+      inputs: {
+        table: selected({ kind: "item", version: 1, item: { version: "abbreviation-table@1" } }),
+        units: subject,
+      },
     }),
     served({ expanded: ["text_units"] }),
   ),
@@ -99,7 +135,12 @@ export const STEPS: readonly StepSummary[] = [
         expanded: bound("expanded"),
       },
       inputs: { expanded: { accepts: ["text_units"], required: false } },
-      output: { kind: "annotations", label_list_placeholder: "labels", required: true, destination: "content_change_set" },
+      output: {
+        kind: "annotations",
+        label_list_placeholder: "labels",
+        required: true,
+        destination: "content_change_set",
+      },
     }),
     served({ answer: ["text"], result: ["annotations"] }, { expanded: { accepts: ["text_units"], required: false } }),
   ),
@@ -109,7 +150,10 @@ export const STEPS: readonly StepSummary[] = [
       inputs: { annotations: { accepts: ["annotations"], required: true } },
       response: { kind: "review_output", input: "annotations", comment: "optional" },
     }),
-    served({ comment: ["text"], result: ["annotations"] }, { annotations: { accepts: ["annotations"], required: true } }),
+    served(
+      { comment: ["text"], result: ["annotations"] },
+      { annotations: { accepts: ["annotations"], required: true } },
+    ),
   ),
   stepSummaryOf(
     "step-propose@1",
@@ -120,14 +164,26 @@ export const STEPS: readonly StepSummary[] = [
         annotations: bound("annotations"),
         decision: bound("decision"),
       },
-      inputs: { annotations: { accepts: ["annotations"], required: true }, decision: { accepts: ["annotations"], required: false } },
+      inputs: {
+        annotations: { accepts: ["annotations"], required: true },
+        decision: { accepts: ["annotations"], required: false },
+      },
       output: { kind: "change_set", allowed_item_kinds: ["ontology_module"], required: true },
     }),
-    served({ answer: ["text"], result: ["change_set"] }, { annotations: { accepts: ["annotations"], required: true }, decision: { accepts: ["annotations"], required: false } }),
+    served(
+      { answer: ["text"], result: ["change_set"] },
+      {
+        annotations: { accepts: ["annotations"], required: true },
+        decision: { accepts: ["annotations"], required: false },
+      },
+    ),
   ),
   stepSummaryOf(
     "step-check@1",
-    tool("Run checks", RUN_CHECKS, { inputs: { change_set: bound("change_set") }, input_slots: { change_set: { accepts: ["change_set"], required: true } } }),
+    tool("Run checks", RUN_CHECKS, {
+      inputs: { change_set: bound("change_set") },
+      input_slots: { change_set: { accepts: ["change_set"], required: true } },
+    }),
     served({ report: ["check_report"] }, { change_set: { accepts: ["change_set"], required: true } }),
   ),
   stepSummaryOf("step-assess@1", agent("Assess the result", {}), served({ answer: ["text"] })),
@@ -136,9 +192,21 @@ export const STEPS: readonly StepSummary[] = [
     tool("Render the guideline", "tool-render-guideline@2", {
       inputs: {
         label_list: labels,
-        terms: selected({ kind: "ontology_terms", version: 3, term_kinds: ["class"], modules: [], filter: "all", render: "term_cards", annotation_properties: ["http://example.invalid/petitions#triggerPhrase"] }),
+        terms: selected({
+          kind: "ontology_terms",
+          version: 3,
+          term_kinds: ["class"],
+          modules: [],
+          filter: "all",
+          render: "term_cards",
+          annotation_properties: ["http://example.invalid/petitions#triggerPhrase"],
+        }),
       },
-      propose: { output: "guideline", title: "Guideline", as: { kind: "artifact", name: "Annotation guideline", item: { item: GUIDELINE_ITEM } } },
+      propose: {
+        output: "guideline",
+        title: "Guideline",
+        as: { kind: "artifact", name: "Annotation guideline", item: { item: GUIDELINE_ITEM } },
+      },
     }),
     served({ result: ["change_set"] }),
   ),
@@ -164,7 +232,10 @@ export const WORKFLOWS: readonly WorkflowDefinition[] = [
         inputBindings: { annotations: { fromStep: "annotate", part: "result" } },
       }),
       stepUse("propose", "main", "step-propose@1", {
-        inputBindings: { annotations: { fromStep: "annotate", part: "result" }, decision: { fromStep: "review_annotations", part: "result" } },
+        inputBindings: {
+          annotations: { fromStep: "annotate", part: "result" },
+          decision: { fromStep: "review_annotations", part: "result" },
+        },
       }),
       stepUse("check", "main", "step-check@1", {
         inputBindings: { change_set: { fromStep: "propose", part: "result" } },
@@ -195,9 +266,18 @@ export const GUIDELINE: ArtifactSummary = {
 };
 
 /** Made by hand, read by role. */
-export const CORPUS_DESCRIPTION: ArtifactSummary = { reference: `${CORPUS_ITEM}@d00d002`, name: "Corpus description", madeBy: null };
+export const CORPUS_DESCRIPTION: ArtifactSummary = {
+  reference: `${CORPUS_ITEM}@d00d002`,
+  name: "Corpus description",
+  madeBy: null,
+};
 
-export const LABEL_LIST: NamedItem = { reference: `${LABEL_LIST_ITEM}@d00d003`, name: "Core labels", kind: "label_list", labelCount: 14 };
+export const LABEL_LIST: NamedItem = {
+  reference: `${LABEL_LIST_ITEM}@d00d003`,
+  name: "Core labels",
+  kind: "label_list",
+  labelCount: 14,
+};
 
 export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): ProcessCatalogue {
   return {
@@ -211,8 +291,15 @@ export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): Pro
     namedItems: new Map([["role:label_list", LABEL_LIST]]),
     itemCounts: new Map([["competency_question", 4]]),
     declaredProducers: new Map(),
-    selectorValueKinds: new Map([["label_list@1", null], ["item@1", "item"]]),
-    versions: new Map([[GUIDELINE.reference, "1.2.0"], [CORPUS_DESCRIPTION.reference, "1.0.0"], [LABEL_LIST.reference, "2.1.0"]]),
+    selectorValueKinds: new Map([
+      ["label_list@1", null],
+      ["item@1", "item"],
+    ]),
+    versions: new Map([
+      [GUIDELINE.reference, "1.2.0"],
+      [CORPUS_DESCRIPTION.reference, "1.0.0"],
+      [LABEL_LIST.reference, "2.1.0"],
+    ]),
     bindings: null,
     ...overrides,
   };
@@ -231,7 +318,13 @@ export function denseWorkflow(count: number): WorkflowDefinition {
       inputBindings: { annotations: { fromStep: "s0", part: "result" }, decision: { fromStep: "s0", part: "result" } },
     }),
   );
-  return { reference: DENSE, name: "Dense", description: "", exports: {}, steps: [stepUse("s0", "main", "step-annotate@1"), ...proposes] };
+  return {
+    reference: DENSE,
+    name: "Dense",
+    description: "",
+    exports: {},
+    steps: [stepUse("s0", "main", "step-annotate@1"), ...proposes],
+  };
 }
 
 export function fixtureWorkflow(reference: string): WorkflowDefinition {

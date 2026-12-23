@@ -112,6 +112,7 @@ from dmw.accounts.domain.preferences import (
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
+    ReadingWidth,
     ReasoningLevelChange,
     RunsOrder,
     SettleWaiting,
@@ -124,7 +125,12 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphLayout,
 )
 from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
-from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
+from dmw.accounts.domain.project_settings import (
+    LARGE_BATCH_PILOT_ABOVE_WHEN_ON,
+    MergeRule,
+    ProjectRuleName,
+    ProjectSettings,
+)
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
@@ -176,7 +182,7 @@ from dmw.accounts.services.access_lists import (
     PersonPanelView,
     StarterGroupView,
 )
-from dmw.accounts.services.access_requests.requests import DecidableRequest
+from dmw.accounts.services.access_requests.requests import DecidableRequest, WaitingScope
 from dmw.accounts.services.account_capacity import InstallationCapacity, RegistrationClosure
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
@@ -189,18 +195,18 @@ from dmw.accounts.services.connector_authentication import (
     ConnectorAuthenticationService,
     ConnectorChallenge,
 )
-from dmw.accounts.services.connector_pairing import (
-    ConnectorPairingService,
-    DevicePollResult,
-    IssuedPairingTicket,
-    PairingTicketHolder,
-    StartedDeviceAuthorization,
-)
+from dmw.accounts.services.connector_pairing import ConnectorPairingService
 from dmw.accounts.services.connector_policy import ConnectorPolicy
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.join_links import IssuedJoinLink
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
+from dmw.accounts.services.pairing_answers import (
+    DevicePollResult,
+    IssuedPairingTicket,
+    PairingTicketHolder,
+    StartedDeviceAuthorization,
+)
 from dmw.accounts.services.project_settings import ProjectRules, RuleChange
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
@@ -213,13 +219,16 @@ from dmw.accounts.services.scoped_tokens import (
 from dmw.accounts.services.sessions import (
     AuthenticatedSession,
     PasswordCredentials,
+    SessionLapse,
     StartedSession,
+    lapsed_while_granting,
 )
 from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 
 __all__ = [
     "AGENT_ID_PATTERN",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
+    "LARGE_BATCH_PILOT_ABOVE_WHEN_ON",
     "MAXIMUM_JOIN_LINK_USES",
     "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",
@@ -353,6 +362,7 @@ __all__ = [
     "ProviderOff",
     "ProviderStatus",
     "PullRequestDraft",
+    "ReadingWidth",
     "ReasoningLevelChange",
     "RecordingEmailSender",
     "Registration",
@@ -378,6 +388,7 @@ __all__ = [
     "SecretToken",
     "Session",
     "SessionId",
+    "SessionLapse",
     "SessionState",
     "SessionTransport",
     "SettleWaiting",
@@ -398,6 +409,7 @@ __all__ = [
     "UserPreferences",
     "UserPreferencesChange",
     "V1ImportCounts",
+    "WaitingScope",
     "WorkflowGraphDensity",
     "WorkflowGraphLayout",
     "build_accounts_module",
@@ -405,6 +417,7 @@ __all__ = [
     "csrf_token_for",
     "csrf_token_matches",
     "installation_account_id",
+    "lapsed_while_granting",
     "provider_display_name",
     "session_tag_for",
 ]

@@ -1,7 +1,6 @@
 """`ServerKeyUsers`: who may run agent turns on the server's paid API keys (MA-C4; Johannes,
 2026-10-28: "only users that were added in the project settings to a group of people who are
-allowed to use paid server tokens with the servers API keys can use the Server"). Built
-provisionally, awaiting acceptance of ADR-0023.
+allowed to use paid server tokens with the servers API keys can use the Server").
 
 In a project, an active person one of whose groups allows "Run agents on the server's API keys"
 there, as the permission check decides (`Action.USE_SERVER_KEYS`; permissions revision 3).

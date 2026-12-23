@@ -84,8 +84,8 @@ _OLD_TABLES: Final = ("segment_texts", *_TEXT_TABLES[1:])
 """An older schema's text index is dropped and rebuilt: schema 1 indexed segments, not
 documents; schema 2 had no units."""
 _UNIT_WEIGHTS: Final = "bm25(1.0, 0.5)"
-"""R-6: a term in the unit's own text counts twice one in its context (built provisionally,
-to be measured with judged probes)."""
+"""R-6: a term in the unit's own text counts twice one in its context (to
+be measured with judged probes)."""
 _DOCUMENTS_MATCHING: Final = """
 FROM document_texts JOIN text_rows ON text_rows.row_id = document_texts.rowid
 WHERE document_texts MATCH ?

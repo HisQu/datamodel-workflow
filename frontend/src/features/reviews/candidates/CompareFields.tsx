@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FIELD_ACTIONS, type FieldAction, type FieldComparison, type FieldValue } from "../../../api/content/curationApi";
+import {
+  FIELD_ACTIONS,
+  type FieldAction,
+  type FieldComparison,
+  type FieldValue,
+} from "../../../api/content/curationApi";
 import { classNames } from "../../../ui/styles/classNames";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { predicateKey } from "./candidateModel";
@@ -39,13 +44,25 @@ export default function CompareFields({
   return (
     <div className="space-y-1">
       <table className="w-full table-fixed border-collapse text-sm">
-        <caption className="sr-only">{t("reviews.curation.compare.caption", { term: termName, target: targetName })}</caption>
+        <caption className="sr-only">
+          {t("reviews.curation.compare.caption", { term: termName, target: targetName })}
+        </caption>
         <thead>
           <tr className="app-text-muted text-left text-xs">
-            <th scope="col" className="w-28 py-1 pr-2 font-medium">{t("reviews.curation.compare.field")}</th>
-            <th scope="col" className="py-1 pr-2 font-medium">{t("reviews.curation.compare.newTerm", { name: termName })}</th>
-            <th scope="col" className="py-1 pr-2 font-medium">{t("reviews.curation.compare.target", { name: targetName })}</th>
-            {choices !== null ? <th scope="col" className="w-44 py-1 font-medium">{t("reviews.curation.compare.choice")}</th> : null}
+            <th scope="col" className="w-28 py-1 pr-2 font-medium">
+              {t("reviews.curation.compare.field")}
+            </th>
+            <th scope="col" className="py-1 pr-2 font-medium">
+              {t("reviews.curation.compare.newTerm", { name: termName })}
+            </th>
+            <th scope="col" className="py-1 pr-2 font-medium">
+              {t("reviews.curation.compare.target", { name: targetName })}
+            </th>
+            {choices !== null ? (
+              <th scope="col" className="w-44 py-1 font-medium">
+                {t("reviews.curation.compare.choice")}
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -56,7 +73,13 @@ export default function CompareFields({
                 <th scope="row" className="py-1 pr-2 text-left font-medium" title={field.predicate}>
                   {key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}
                 </th>
-                <td className={classNames("py-1 pr-2", field.differs && changeToneClass("added"), field.differs && "rounded")}>
+                <td
+                  className={classNames(
+                    "py-1 pr-2",
+                    field.differs && changeToneClass("added"),
+                    field.differs && "rounded",
+                  )}
+                >
                   <Values values={field.termValues} labels={labels} />
                 </td>
                 <td className="py-1 pr-2">
@@ -67,7 +90,11 @@ export default function CompareFields({
                     {field.termValues.length === 0 ? (
                       <span className="app-text-muted text-xs">{t("reviews.curation.compare.nothingToAdd")}</span>
                     ) : (
-                      <FieldGroup legend={key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)} legendHidden className="flex flex-wrap gap-x-2 text-xs">
+                      <FieldGroup
+                        legend={key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}
+                        legendHidden
+                        className="flex flex-wrap gap-x-2 text-xs"
+                      >
                         {FIELD_ACTIONS.map((action) => (
                           <OptionLabel key={action}>
                             <input
@@ -99,7 +126,9 @@ export default function CompareFields({
             setShowSame(!showSame);
           }}
         >
-          {showSame ? t("reviews.curation.compare.hideSame") : t("reviews.curation.compare.showSame", { count: same.length })}
+          {showSame
+            ? t("reviews.curation.compare.hideSame")
+            : t("reviews.curation.compare.showSame", { count: same.length })}
         </AppButton>
       ) : null}
     </div>

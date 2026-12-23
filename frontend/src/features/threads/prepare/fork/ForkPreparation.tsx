@@ -22,7 +22,13 @@ import { useThreadProcess } from "../../data/useThreadProcess";
 import { labelOf, useVersionLabels } from "../../../versions/labels/useVersionLabels";
 import { versionChoiceText } from "../../../versions/labels/versionChoiceText";
 import ForkPreviewList from "../../hosting/ForkPreviewList";
-import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "../../hosting/forkVersions";
+import {
+  boundCorpusId,
+  changesVersions,
+  forkOntoNewest,
+  otherCorpusVersion,
+  type ForkVersions,
+} from "../../hosting/forkVersions";
 import type { PreparationViewProps } from "../preparationView";
 import { decisionCheck } from "../run/startCheck";
 import { startFork } from "../startCommands";
@@ -64,18 +70,33 @@ export default function ForkPreparation({ intent, requestKey, onStarted }: Prepa
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readForkSource(intent.threadId, signal), [intent.threadId]);
   const { state: source, reload } = useLoad(load);
-  if (source.status !== "loaded") return <LoadStatus state={source} loadingLabel={t("threads.fork.loadingPoint")} onRetry={reload} />;
+  if (source.status !== "loaded")
+    return <LoadStatus state={source} loadingLabel={t("threads.fork.loadingPoint")} onRetry={reload} />;
   return <ForkSetup intent={intent} requestKey={requestKey} onStarted={onStarted} source={source.value} />;
 }
 
-function ForkSetup({ intent, requestKey, onStarted, source }: PreparationViewProps<ForkIntent> & { source: ForkSource }) {
+function ForkSetup({
+  intent,
+  requestKey,
+  onStarted,
+  source,
+}: PreparationViewProps<ForkIntent> & { source: ForkSource }) {
   const { t, i18n } = useTranslation();
   const process = useThreadProcess(source.overview.workflow, intent.projectId);
-  const names = process.state.status === "loaded" && process.state.value !== null ? stepNamesOf(process.state.value, i18n.resolvedLanguage) : NO_STEP_NAMES;
-  const points = useMemo(() => branchPointsOf(source.entries).filter((point) => point.atEntry < intent.atEntry), [source.entries, intent.atEntry]);
+  const names =
+    process.state.status === "loaded" && process.state.value !== null
+      ? stepNamesOf(process.state.value, i18n.resolvedLanguage)
+      : NO_STEP_NAMES;
+  const points = useMemo(
+    () => branchPointsOf(source.entries).filter((point) => point.atEntry < intent.atEntry),
+    [source.entries, intent.atEntry],
+  );
   const [atEntry, setAtEntry] = useEntryState("fork.atEntry", intent.atEntry);
   // What a fork at this entry inherits, not the Thread's latest bindings (RF-04).
-  const loadPoint = useCallback((signal: AbortSignal) => readForkPoint(intent.threadId, atEntry, signal), [intent.threadId, atEntry]);
+  const loadPoint = useCallback(
+    (signal: AbortSignal) => readForkPoint(intent.threadId, atEntry, signal),
+    [intent.threadId, atEntry],
+  );
   const { state: point, reload } = useLoad(loadPoint);
 
   return (
@@ -83,11 +104,21 @@ function ForkSetup({ intent, requestKey, onStarted, source }: PreparationViewPro
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.explanation")}</p>
       <Field label={t("threads.prepare.fork.point")} hint={t("threads.prepare.fork.pointHint")}>
         {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={atEntry} onChange={(event) => { setAtEntry(Number(event.target.value)); }}>
+          <select
+            {...control}
+            className={FORM_SELECT_CLASS}
+            value={atEntry}
+            onChange={(event) => {
+              setAtEntry(Number(event.target.value));
+            }}
+          >
             <option value={intent.atEntry}>{t("threads.prepare.fork.atEntry", { entry: intent.atEntry })}</option>
             {points.map((branch) => (
               <option key={branch.stepKey} value={branch.atEntry}>
-                {t("threads.prepare.fork.beforeStep", { step: nameOfStep(names, branch.stepKey), entry: branch.atEntry })}
+                {t("threads.prepare.fork.beforeStep", {
+                  step: nameOfStep(names, branch.stepKey),
+                  entry: branch.atEntry,
+                })}
               </option>
             ))}
           </select>
@@ -119,48 +150,85 @@ interface ForkChoicesProps extends PreparationViewProps<ForkIntent> {
   questionsFromHere: boolean;
 }
 
-function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntry, current, questionsFromHere }: ForkChoicesProps) {
+function ForkChoices({
+  intent,
+  requestKey,
+  onStarted,
+  title: threadTitle,
+  atEntry,
+  current,
+  questionsFromHere,
+}: ForkChoicesProps) {
   const { t, i18n } = useTranslation();
   const { threadId, projectId } = intent;
   const [onNewest, setOnNewest] = useEntryState(`fork.${atEntry}.onNewest`, false);
   const [toQuestions, setToQuestions] = useEntryState(`fork.${atEntry}.toQuestions`, false);
-  const title = toQuestions ? t("threads.fork.questionsTitle", { title: threadTitle }) : t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
+  const title = toQuestions
+    ? t("threads.fork.questionsTitle", { title: threadTitle })
+    : t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: latest } = useLoad(loadLatest);
-  const newest = useMemo(() => (latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null), [latest, current]);
+  const newest = useMemo(
+    () => (latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null),
+    [latest, current],
+  );
   const newerExists = newest !== null && changesVersions(current, newest);
-  const questions = useMemo(() => (questionsFromHere && latest.status === "loaded" ? forkOntoQuestions(current, latest.value) : null), [questionsFromHere, latest, current]);
+  const questions = useMemo(
+    () => (questionsFromHere && latest.status === "loaded" ? forkOntoQuestions(current, latest.value) : null),
+    [questionsFromHere, latest, current],
+  );
   const corpusId = boundCorpusId(current);
   const loadCorpusVersions = useCallback(
-    (signal: AbortSignal): Promise<readonly CollectionVersionSummary[]> => (corpusId === null ? Promise.resolve([]) : listCorpusVersions(corpusId, signal)),
+    (signal: AbortSignal): Promise<readonly CollectionVersionSummary[]> =>
+      corpusId === null ? Promise.resolve([]) : listCorpusVersions(corpusId, signal),
     [corpusId],
   );
   const { state: corpusVersions } = useLoad(loadCorpusVersions);
   const ownCorpusVersion = current.bindings.corpus_version;
   const [corpusVersion, setCorpusVersion] = useEntryState(`fork.${atEntry}.corpusVersion`, ownCorpusVersion);
   // Corpus versions by their labels (ADR-0033 D1): `features/versions/` names them.
-  const corpusLabels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: corpusVersions.status === "loaded" ? corpusVersions.value.map((version) => version.reference) : [] });
+  const corpusLabels = useVersionLabels(projectId, {
+    itemVersions: [],
+    collectionVersions:
+      corpusVersions.status === "loaded" ? corpusVersions.value.map((version) => version.reference) : [],
+  });
   const corpusVersionLabel = (version: CollectionVersionSummary, index: number) =>
     versionChoiceText(
       t,
       t("versions.corpus"),
       labelOf(corpusLabels, version.reference),
       version,
-      [...(index === 0 ? [t("threads.prepare.run.newest")] : []), ...(version.reference === ownCorpusVersion ? [t("threads.fork.atThisEntry")] : [])],
+      [
+        ...(index === 0 ? [t("threads.prepare.run.newest")] : []),
+        ...(version.reference === ownCorpusVersion ? [t("threads.fork.atThisEntry")] : []),
+      ],
       i18n.resolvedLanguage,
     );
-  const ownCorpusVersionListed = corpusVersions.status !== "loaded" || ownCorpusVersion === null || corpusVersions.value.some((version) => version.reference === ownCorpusVersion);
+  const ownCorpusVersionListed =
+    corpusVersions.status !== "loaded" ||
+    ownCorpusVersion === null ||
+    corpusVersions.value.some((version) => version.reference === ownCorpusVersion);
   // One request for the preview and the fork, so what is shown is what is made (D37).
   const choice = useMemo((): ForkChoice => {
     const onto = toQuestions && questions !== null ? questions : onNewest && newest !== null ? newest : undefined;
     const onCorpus = otherCorpusVersion(current, corpusVersion);
-    return { atEntry, ...(onto === undefined ? {} : { onto }), ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }) };
+    return {
+      atEntry,
+      ...(onto === undefined ? {} : { onto }),
+      ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }),
+    };
   }, [atEntry, toQuestions, questions, onNewest, newest, current, corpusVersion]);
   const starting = state.status === "submitting" || state.status === "succeeded";
-  const loadPreview = useCallback((signal: AbortSignal) => previewFork(threadId, projectId, choice, signal), [threadId, projectId, choice]);
+  const loadPreview = useCallback(
+    (signal: AbortSignal) => previewFork(threadId, projectId, choice, signal),
+    [threadId, projectId, choice],
+  );
   const { state: preview, reload: reloadPreview } = useLoad(loadPreview);
-  const check = decisionCheck(preview.status === "loaded" ? { status: "loaded", value: preview.value.decision } : preview, reloadPreview);
+  const check = decisionCheck(
+    preview.status === "loaded" ? { status: "loaded", value: preview.value.decision } : preview,
+    reloadPreview,
+  );
 
   const fork = () => {
     submit(async () => {
@@ -173,7 +241,15 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
     <div className="space-y-4">
       {questions !== null ? (
         <OptionLabel align="start">
-          <input type="checkbox" className="mt-1" checked={toQuestions} disabled={starting} onChange={(event) => { setToQuestions(event.target.checked); }} />
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={toQuestions}
+            disabled={starting}
+            onChange={(event) => {
+              setToQuestions(event.target.checked);
+            }}
+          />
           <span>
             <span className="block">{t("threads.fork.toQuestions")}</span>
             <span className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.toQuestionsDetail")}</span>
@@ -182,7 +258,15 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
       ) : null}
       {newerExists && !toQuestions ? (
         <OptionLabel align="start">
-          <input type="checkbox" className="mt-1" checked={onNewest} disabled={starting} onChange={(event) => { setOnNewest(event.target.checked); }} />
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={onNewest}
+            disabled={starting}
+            onChange={(event) => {
+              setOnNewest(event.target.checked);
+            }}
+          />
           <span>
             <span className="block">{t("threads.fork.onNewest")}</span>
             <span className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.onNewestDetail")}</span>
@@ -192,11 +276,23 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
       {corpusVersions.status === "loaded" && corpusVersions.value.length > 1 ? (
         <Field label={t("threads.fork.corpusVersion")} hint={t("threads.fork.corpusVersionDetail")}>
           {(control) => (
-            <select {...control} className={FORM_SELECT_CLASS} value={corpusVersion ?? ""} disabled={starting} onChange={(event) => { setCorpusVersion(event.target.value); }}>
+            <select
+              {...control}
+              className={FORM_SELECT_CLASS}
+              value={corpusVersion ?? ""}
+              disabled={starting}
+              onChange={(event) => {
+                setCorpusVersion(event.target.value);
+              }}
+            >
               {corpusVersions.value.map((version, index) => (
-                <option key={version.reference} value={version.reference}>{corpusVersionLabel(version, index)}</option>
+                <option key={version.reference} value={version.reference}>
+                  {corpusVersionLabel(version, index)}
+                </option>
               ))}
-              {ownCorpusVersionListed ? null : <option value={ownCorpusVersion}>{t("threads.fork.atThisEntry")}</option>}
+              {ownCorpusVersionListed ? null : (
+                <option value={ownCorpusVersion}>{t("threads.fork.atThisEntry")}</option>
+              )}
             </select>
           )}
         </Field>
@@ -204,7 +300,9 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
       <ForkPreviewList state={preview} projectId={projectId} onRetry={reloadPreview} />
       {check.status === "refused" ? (
         <div className="space-y-1">
-          {preview.status === "loaded" && preview.value.permissionSource === "process_schema" ? <p className="text-sm">{t("threads.fork.needsWhy")}</p> : null}
+          {preview.status === "loaded" && preview.value.permissionSource === "process_schema" ? (
+            <p className="text-sm">{t("threads.fork.needsWhy")}</p>
+          ) : null}
           <BlockedState decision={check.decision} />
         </div>
       ) : null}
@@ -213,7 +311,15 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.run.title", { title })}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={fork} disabled={starting || check.status !== "clear"} requires={check.status === "refused" ? check.decision : undefined}>{starting ? t("threads.prepare.starting") : t("threads.fork.submit")}</AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={fork}
+          disabled={starting || check.status !== "clear"}
+          requires={check.status === "refused" ? check.decision : undefined}
+        >
+          {starting ? t("threads.prepare.starting") : t("threads.fork.submit")}
+        </AppButton>
       </div>
     </div>
   );

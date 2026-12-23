@@ -40,7 +40,14 @@ interface ThreadEntryViewProps {
   onItsStep?: boolean;
 }
 
-export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed, request, onItsStep = false }: ThreadEntryViewProps) {
+export default function ThreadEntryView({
+  entry,
+  turnStep,
+  agentTurn = null,
+  reviewed,
+  request,
+  onItsStep = false,
+}: ThreadEntryViewProps) {
   const { t } = useTranslation();
   const { nameOf, stepName, overview, currentUserId } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
@@ -56,7 +63,9 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
           <RunMarkdown content={payload.text} className="app-markdown text-sm" />
           {overview.waitingForSender.includes(entry.number) ? (
             <p className="app-text-muted text-xs">
-              {entry.author.kind === "user" && entry.author.user_id === currentUserId ? t("threads.entry.waitsForYou") : t("threads.entry.waitsForSender", { name: author })}
+              {entry.author.kind === "user" && entry.author.user_id === currentUserId
+                ? t("threads.entry.waitsForYou")
+                : t("threads.entry.waitsForSender", { name: author })}
             </p>
           ) : null}
         </EntryFrame>
@@ -75,7 +84,15 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
       );
     case "human_step_requested":
       return (
-        <EntryFrame entry={entry} authorLabel={t("threads.humanStep.title", { kind: stepKindText("human", t), step: stepName(payload.step_key, payload.step) })} layout="card" tone="system">
+        <EntryFrame
+          entry={entry}
+          authorLabel={t("threads.humanStep.title", {
+            kind: stepKindText("human", t),
+            step: stepName(payload.step_key, payload.step),
+          })}
+          layout="card"
+          tone="system"
+        >
           <HumanStepRequestedBody entry={entry} payload={payload} />
         </EntryFrame>
       );
@@ -89,7 +106,11 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
       return (
         <EntryFrame
           entry={entry}
-          authorLabel={turnStep === null ? t("threads.output.title") : t("threads.output.stepResult", { step: stepName(turnStep.stepKey, turnStep.step) })}
+          authorLabel={
+            turnStep === null
+              ? t("threads.output.title")
+              : t("threads.output.stepResult", { step: stepName(turnStep.stepKey, turnStep.step) })
+          }
           layout="card"
           tone="agent"
           agentTurn={agentTurn}
@@ -100,7 +121,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "problem":
       return (
         <EntryFrame entry={entry} authorLabel={t("threads.events.problem")} layout="card" tone="system">
-          <ProblemBody payload={payload} />
+          <ProblemBody payload={payload} entry={entry.number} />
         </EntryFrame>
       );
     case "fork_offered":
@@ -179,7 +200,11 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
           {/* The new host's settings, whoever approved the hand-off. */}
           {payload.settings ? (
             <div>
-              <SettingsChangedBody user={nameOf(payload.to_user)} by={payload.to_user === currentUserId ? "you" : undefined} payload={payload.settings} />
+              <SettingsChangedBody
+                user={nameOf(payload.to_user)}
+                by={payload.to_user === currentUserId ? "you" : undefined}
+                payload={payload.settings}
+              />
             </div>
           ) : null}
         </EntryFrame>

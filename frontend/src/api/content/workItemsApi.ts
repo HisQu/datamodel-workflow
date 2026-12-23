@@ -3,7 +3,14 @@
  * status of each card: the board read says which column a card is in; nothing here derives it.
  */
 import { requestJson } from "../http/httpClient";
-import { isJsonObject, readArray, readNullableString, readObject, readOptionalString, readString } from "../http/jsonDecoding";
+import {
+  isJsonObject,
+  readArray,
+  readNullableString,
+  readObject,
+  readOptionalString,
+  readString,
+} from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 
 export const MODELLING_ISSUE_SCHEMA = "dmw-modelling-issue/1";
@@ -34,7 +41,10 @@ const MAXIMUM_QUOTE_LENGTH = 2000;
 /** An occurrence of a statement of a result (`<result key>/statements/<n>`, the server's StatementRef), its words cut to the bound by whole characters. */
 export function statementOccurrence(resultKey: string, number: number, words: readonly string[]): IssueOccurrence {
   const characters = Array.from(words.join(" … "));
-  const bounded = characters.length > MAXIMUM_QUOTE_LENGTH ? `${characters.slice(0, MAXIMUM_QUOTE_LENGTH - 1).join("")}…` : characters.join("");
+  const bounded =
+    characters.length > MAXIMUM_QUOTE_LENGTH
+      ? `${characters.slice(0, MAXIMUM_QUOTE_LENGTH - 1).join("")}…`
+      : characters.join("");
   return { statement: `${resultKey}${STATEMENTS}${String(number)}`, ...(bounded === "" ? {} : { quote: bounded }) };
 }
 
@@ -46,14 +56,20 @@ export function resultOfStatement(statement: string): string {
 
 /** What a started resolution still lacks before the server accepts it: a reason that is not blank, and evidence. */
 export function missingForResolution(issue: ModellingIssue): { readonly reason: boolean; readonly evidence: boolean } {
-  return { reason: issue.resolution !== undefined && issue.resolution.reason.trim() === "", evidence: issue.resolution !== undefined && issue.resolution.evidence.length === 0 };
+  return {
+    reason: issue.resolution !== undefined && issue.resolution.reason.trim() === "",
+    evidence: issue.resolution !== undefined && issue.resolution.evidence.length === 0,
+  };
 }
 
 /** A `dmw-modelling-issue/1` content; `null` if it is not one, so the form falls back to JSON. */
 export function modellingIssueOf(content: unknown): ModellingIssue | null {
   if (!isJsonObject(content) || typeof content["problem"] !== "string") return null;
   try {
-    const resolution = content["resolution"] === undefined || content["resolution"] === null ? undefined : readObject(content["resolution"], "resolution");
+    const resolution =
+      content["resolution"] === undefined || content["resolution"] === null
+        ? undefined
+        : readObject(content["resolution"], "resolution");
     return {
       problem: content["problem"],
       occurrences: readArray(content["occurrences"] ?? [], "occurrences", (item) => {
@@ -62,7 +78,11 @@ export function modellingIssueOf(content: unknown): ModellingIssue | null {
         return { statement: readString(occurrence, "statement"), ...(quote === undefined ? {} : { quote }) };
       }),
       cqs: content["cqs"] === undefined ? [] : readStringList(content, "cqs"),
-      ...(resolution === undefined ? {} : { resolution: { reason: readString(resolution, "reason"), evidence: readStringList(resolution, "evidence") } }),
+      ...(resolution === undefined
+        ? {}
+        : {
+            resolution: { reason: readString(resolution, "reason"), evidence: readStringList(resolution, "evidence") },
+          }),
     };
   } catch {
     return null;
@@ -95,7 +115,11 @@ export function readWorkBoard(projectId: string, itemId: string, signal?: AbortS
           name: readString(column, "name"),
           cards: readArray(column["cards"], "cards", (card) => {
             const object = readObject(card, "card");
-            return { reference: readString(object, "reference"), name: readString(object, "name"), description: readNullableString(object, "description") };
+            return {
+              reference: readString(object, "reference"),
+              name: readString(object, "name"),
+              description: readNullableString(object, "description"),
+            };
           }),
         };
       }),

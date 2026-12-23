@@ -20,17 +20,43 @@ export default function ToolCallDetails({ payload, threadId }: { payload: ToolCa
   const detail = toolCallProblemDetail(payload);
   return (
     <div className="mt-2 space-y-2">
-      {payload.outcome === "ok" || detail === null ? null : <p role="alert" className="app-status-text-error text-xs">{detail}</p>}
+      {payload.outcome === "ok" || detail === null ? null : (
+        <p role="alert" className="app-status-text-error text-xs">
+          {detail}
+        </p>
+      )}
       <p className="app-text-muted text-xs">{t("threads.toolCall.input")}</p>
-      <SourceView label={t("threads.toolCall.input")} language="json" value={readableJsonText(payload.arguments, { sortKeys: false })} />
+      <SourceView
+        label={t("threads.toolCall.input")}
+        language="json"
+        value={readableJsonText(payload.arguments, { sortKeys: false })}
+      />
       <p className="app-text-muted text-xs">{t("threads.toolCall.output")}</p>
-      <SourceView label={t("threads.toolCall.output")} language="json" value={readableJsonText(payload.result_summary, { sortKeys: false })} />
+      <SourceView
+        label={t("threads.toolCall.output")}
+        language="json"
+        value={readableJsonText(payload.result_summary, { sortKeys: false })}
+      />
       <div className="flex flex-wrap gap-1">
         {payload.references_read.map((reference) => (
-          <Chip key={reference} className="break-all">{reference}<CopyReference value={reference} /></Chip>
+          <Chip key={reference} className="break-all">
+            {reference}
+            <CopyReference value={reference} />
+          </Chip>
         ))}
         {toolCallLinks(payload, (entry) => t("threads.log.entry", { entry }), threadId, shownThreadId).map((link) => (
-          <WorkspaceLink key={link.href + link.label} route={link.href} placement={link.inThisRun ? "active" : "content"} className={classNames(chipClassName(), "app-link", link.inThisRun ? "app-link-cue-up" : "app-link-cue-away")}>{link.label}</WorkspaceLink>
+          <WorkspaceLink
+            key={link.href + link.label}
+            route={link.href}
+            placement={link.inThisRun ? "active" : "content"}
+            className={classNames(
+              chipClassName(),
+              "app-link",
+              link.inThisRun ? "app-link-cue-up" : "app-link-cue-away",
+            )}
+          >
+            {link.label}
+          </WorkspaceLink>
         ))}
       </div>
     </div>

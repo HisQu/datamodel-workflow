@@ -17,10 +17,7 @@ type EventWithType<E extends MachineEvent, K extends E["type"]> = Extract<E, { t
 
 export type TransitionTable<S extends MachineState, E extends MachineEvent> = {
   readonly [SK in S["status"]]: {
-    readonly [EK in E["type"]]?: (
-      state: StateWithStatus<S, SK>,
-      event: EventWithType<E, EK>,
-    ) => S;
+    readonly [EK in E["type"]]?: (state: StateWithStatus<S, SK>, event: EventWithType<E, EK>) => S;
   };
 };
 

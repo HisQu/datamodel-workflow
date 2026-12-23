@@ -45,7 +45,10 @@ function wave(random: SeededRandom, baseline: number, amplitude: readonly [numbe
 function turned(points: readonly Point[], degrees: number): Point[] {
   const angle = (degrees * Math.PI) / 180;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  return points.map(([x, y]) => [CENTRE + (x - CENTRE) * cos - (y - CENTRE) * sin, CENTRE + (x - CENTRE) * sin + (y - CENTRE) * cos]);
+  return points.map(([x, y]) => [
+    CENTRE + (x - CENTRE) * cos - (y - CENTRE) * sin,
+    CENTRE + (x - CENTRE) * sin + (y - CENTRE) * cos,
+  ]);
 }
 
 /** Parallel waves, as in Zebratlas's avatars, in two alternating tones. */
@@ -54,7 +57,12 @@ const stripes: AvatarPattern = {
   turn: [-60, 60],
   draw(random) {
     const count = random.pick([3, 4]);
-    const tones = random.pick<readonly AvatarTone[]>([["pale", "deep"], ["deep", "pale"], ["pale", "soft"], ["soft", "deep"]]);
+    const tones = random.pick<readonly AvatarTone[]>([
+      ["pale", "deep"],
+      ["deep", "pale"],
+      ["pale", "soft"],
+      ["soft", "deep"],
+    ]);
     const width = tenth(random.between(2.6, 3.8));
     const gap = 34 / count;
     return Array.from({ length: count }, (_, index) => ({
@@ -76,7 +84,11 @@ const ripples: AvatarPattern = {
     const lobes = random.pick([3, 4, 5, 6]);
     const wobble = random.between(0.5, 1.3);
     const twist = random.between(0.2, 0.8);
-    const tones = random.pick<readonly AvatarTone[]>([["pale", "deep"], ["deep", "pale"], ["pale", "soft"]]);
+    const tones = random.pick<readonly AvatarTone[]>([
+      ["pale", "deep"],
+      ["deep", "pale"],
+      ["pale", "soft"],
+    ]);
     const width = tenth(random.between(2.2, 2.8));
     const shapes: AvatarShape[] = [];
     for (let ring = 1; spacing * ring < 27; ring += 1) {
@@ -122,7 +134,11 @@ const weave: AvatarPattern = {
         width,
         d: pathOf(turned(wave(random, 5.5 + index * 10.5, [1, 2.2]), degrees), false),
       }));
-    const [back, front] = random.pick<readonly [AvatarTone, AvatarTone]>([["pale", "deep"], ["deep", "pale"], ["soft", "deep"]]);
+    const [back, front] = random.pick<readonly [AvatarTone, AvatarTone]>([
+      ["pale", "deep"],
+      ["deep", "pale"],
+      ["soft", "deep"],
+    ]);
     return [...set(back, 0), ...set(front, crossing)];
   },
 };
@@ -135,7 +151,10 @@ const ribbon: AvatarPattern = {
   name: "ribbon",
   turn: [0, 180],
   draw(random) {
-    const [across, down] = random.pick<readonly [number, number]>([[2, 3], [3, 2]]);
+    const [across, down] = random.pick<readonly [number, number]>([
+      [2, 3],
+      [3, 2],
+    ]);
     const [width, height] = [random.between(9, 10.5), random.between(9, 10.5)];
     // One frequency odd, one even: near a shift of 0 the curve is open, near π/2 it folds
     // back on itself into a single stroke.

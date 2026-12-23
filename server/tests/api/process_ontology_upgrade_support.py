@@ -21,6 +21,7 @@ import pytest
 from tests.api.previous_release import (
     REPOSITORY_VARIABLE,
     UpgradedStore,
+    git_in,
     load_seed,
     running,
 )
@@ -50,12 +51,7 @@ _SUBPROCESS_TIMEOUT_SECONDS: Final = 300.0
 
 def extract_server(directory: Path, commit: str) -> Path:
     repository = os.environ.get(REPOSITORY_VARIABLE) or _THIS_CHECKOUT
-    archive = subprocess.run(  # noqa: S603 - git archive on this repository
-        ["git", "archive", "--format=tar", commit, "server"],  # noqa: S607
-        cwd=repository,
-        capture_output=True,
-        check=False,
-    )
+    archive = git_in(repository, "archive", "--format=tar", commit, "server")
     assert archive.returncode == 0, archive.stderr.decode(errors="replace")
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
         tar.extractall(directory, filter="data")

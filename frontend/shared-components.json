@@ -232,11 +232,6 @@
     },
     {
       "check": "page-width",
-      "file": "features/threads/page/ThreadPage.tsx",
-      "reason": "The Thread view sits in a centred max-w-4xl wrapper with local padding. CP-09's PageFrame in ui/layout owns the Thread content category and replaces this page-level width."
-    },
-    {
-      "check": "page-width",
       "file": "features/threads/prepare/ThreadPreparationPage.tsx",
       "reason": "Thread preparation centres its heading, cancel action and preparation form inside max-w-3xl. CP-09's PageFrame in ui/layout replaces this form-page width and outer padding."
     },
@@ -274,11 +269,6 @@
       "check": "request-lifecycle",
       "file": "features/auth/LoginForm.tsx",
       "reason": "After sign-in, a private AbortController cancels the connector-setup read that selects the landing page. shared/loading/useLoad should own that read and cancellation while LoginForm keeps the sign-in destination decision."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/auth/ResetPasswordPage.tsx",
-      "reason": "After useSubmission succeeds, the timer leaves the success message visible briefly before navigating to sign-in. ResetPasswordPage owns that navigation delay; shared/state/useSubmission already owns the password-reset submission state."
     },
     {
       "check": "request-lifecycle",
@@ -724,11 +714,6 @@
       "check": "card",
       "file": "features/threads/entries/ToolStepBlockView.tsx",
       "reason": "A Run log entry's frame: EntryFrame (features/threads/entries/) owns it, and this copies its look."
-    },
-    {
-      "check": "card",
-      "file": "features/threads/hosting/HostOfferInbox.tsx",
-      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
     },
     {
       "check": "card",
@@ -1192,6 +1177,7 @@
       "id": "request-lifecycle",
       "owners": [
         "shared/loading/",
+        "shared/state/useSubmission.ts",
         "api/",
         "ui/content/useCopyToClipboard.ts",
         "shell/detour/DetourBack.tsx",

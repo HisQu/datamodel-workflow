@@ -10,7 +10,8 @@
   rejected on 27 Oct, morning ([his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning));
   the morning revision (D1, D6) and its build (P4, types-ontology) stand. W-7's option B is
   accepted on its own (see Consequences).
-- Amended by [ADR-0043](0043-abstract-steps-bound-by-the-nesting-workflow.md) (D7's wiring check: one typed fit rule).
+- Amended by [ADR-0043](0043-abstract-steps-bound-by-the-nesting-workflow.md) (D7's wiring check: one typed fit rule),
+  and by [Amendment 3](#amendment-3-21-dec-module-b-owns-d8s-choice) (D8's choice moves to module B; awaiting his acceptance).
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-5, FR-WF-6, FR-THREAD-5 ([requirements](../requirements.md)).
@@ -156,6 +157,10 @@ Option A.
     closure the input is fitted in (`TypeModel.lineage`: each class with every class it
     extends). The web app owns the views and the choice (`features/workflows/presentation/`);
     it walks no subclass chain of its own.
+    *Amended by [Amendment 3](#amendment-3-21-dec-module-b-owns-d8s-choice) (awaiting his
+    acceptance): module B owns the choice and the registry (`datatypes/presentations.py`) and
+    serves each input's presentation; the web app owns the views and renders the one it is
+    named.*
   - Views are registered by the class they were built for and by what they do: enter a value
     (`edit`), choose one (`pick`), show what fills an input (`inspect`).
   - Several nearest ancestors with a view, none extending another (multiple inheritance), take
@@ -208,7 +213,7 @@ Option A.
 | R | What | Owner | Here |
 |---|---|---|---|
 | R1 | Open classes over a few runtime bases, cardinality on the port, one fit rule | B | D1, D2, D6, D7 |
-| R2 | A type's view: its own, its nearest ancestor's, its base's; never widen an input | web app (views, choice); B (lineage) | D8, built provisionally |
+| R2 | A type's view: its own, its nearest ancestor's, its base's; never widen an input | web app (views); B (lineage; the choice by Amendment 3, awaiting acceptance) | D8, built provisionally |
 | R3 | Forms from schemas, shapes and port declarations, composed from existing controls | B (descriptors); web app (controls) | later; needs a descriptor format |
 | R4 | Conversions and integrations as pinned typed tools, steps and Workflows, visible and recorded | B (definitions); C (runs); connector (item tools) | D7, D11; no silent coercion |
 | R5 | One bounded read of a type from the pinned closure | B; MCP as transport | D9, built provisionally |
@@ -264,6 +269,24 @@ Option A.
   be left open. That is "Save Run as Workflow"'s to build (O4), not this amendment's.
 - **No stored definition changes.** The inputs are derived, as D2's are. Steps, Workflows and
   their versions keep their bytes, and nothing is repinned.
+
+## Amendment 3 (21 Dec): module B owns D8's choice
+
+- Status: **built; proposed by the DMW orchestrator, awaiting Johannes's acceptance**. The ADR's
+  own status is unchanged. Reason: architecture §4.4 (19 Dec), "the server decides; the web app
+  words and shows". D8 put the choice in the web app, so the rule could not serve a second
+  caller: item viewers chosen by an item's type (#287) need the same rule on the server.
+- **What moves.** The registry (each view by the class it was built for and its operation),
+  the preferences and the rule (own, nearest ancestor, base; a tie by preference, else the
+  base's view) move to `content/process/datatypes/presentations.py`. Module B serves each
+  accepted type's presentation (`presentations`, in the order of `accepts`) instead of its
+  lineage, and an agent step's LLM requirements say how the route is picked (`route_pick`).
+- **What stays.** The web app owns the views: one component per view name. It decides no view
+  and keeps none of the rule. The card's wording (D8's "Shown as Document; only Annual report
+  fits") is unchanged; it now reads the served target. What fits stays D7's.
+- **No stored data or format changes.** The API body changes: `lineages` gives way to
+  `presentations`; `TypeModel.lineage` stays for the type read (D9).
+- Undo: serve the lineage again and restore the web registry and rule (one commit).
 
 ## Revision, 28 Oct: data, types and values (V2, V15)
 

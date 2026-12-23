@@ -84,18 +84,18 @@ test("buildOntologyRelations projects explicit object and data property domains 
         propertyType: "objectProperties",
         targetIri: "http://example.org/C",
       },
-    ])
+    ]),
   );
   expect(relations).toHaveLength(4);
 
   const relationsBySource = groupRelationsBySource(relations);
-  expect([...new Set((relationsBySource.get("http://example.org/A") || []).map((relation) => relation.targetIri))]).toEqual([
-    "http://example.org/A",
-    "http://example.org/C",
-  ]);
+  expect([
+    ...new Set((relationsBySource.get("http://example.org/A") || []).map((relation) => relation.targetIri)),
+  ]).toEqual(["http://example.org/A", "http://example.org/C"]);
 
   const relationsByTarget = groupRelationsByTarget(relations);
-  expect(
-    (relationsByTarget.get("http://example.org/C") || []).map((relation) => relation.sourceIri)
-  ).toEqual(["http://example.org/A", "http://example.org/B"]);
+  expect((relationsByTarget.get("http://example.org/C") || []).map((relation) => relation.sourceIri)).toEqual([
+    "http://example.org/A",
+    "http://example.org/B",
+  ]);
 });

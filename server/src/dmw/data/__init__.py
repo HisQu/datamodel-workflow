@@ -66,6 +66,7 @@ from dmw.data.knowledge.domain.facts import (
     RecordedRoute,
     RecordedStatement,
 )
+from dmw.data.knowledge.domain.lineages import revision_base
 from dmw.data.knowledge.domain.reading_round_export import (
     MissingItemRow,
     RoundExport,
@@ -192,7 +193,7 @@ from dmw.data.knowledge.services.extractions import (
 )
 from dmw.data.knowledge.services.publications import NanopublicationExport
 from dmw.data.knowledge.services.reading_round_reruns import ItemReruns
-from dmw.data.knowledge.services.reading_rounds import (
+from dmw.data.knowledge.services.reading_round_values import (
     ItemRequest,
     ItemView,
     RoundOpening,
@@ -205,9 +206,9 @@ from dmw.data.knowledge.services.result_counts import (
     accepted_result_counts,
 )
 from dmw.data.knowledge.services.result_erasure import RunResults
-from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
+from dmw.data.rdf_answers import SolutionTable
 from dmw.kernel.reference_texts import ResultKeyText
 from dmw.kernel.refs import ResultKey
 
@@ -369,6 +370,7 @@ __all__ = [
     "project_regest_turtle",
     "regest_sources",
     "replay_refusal",
+    "revision_base",
     "round_not_found",
     "run_provenance_quads",
     "serialise_package",

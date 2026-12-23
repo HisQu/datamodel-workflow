@@ -23,7 +23,8 @@ const WITHIN_SEPARATOR = " within ";
  * which names no object. Unlike the app's structural reference reading, the edit target checks
  * it, so the web app and the server agree on every text the golden cases hold.
  */
-const ITEM_VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@(?!0+$)(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const ITEM_VERSION =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@(?!0+$)(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const IRI = /^[A-Za-z][A-Za-z0-9+.-]*:\S+$/;
 
 export function formatEditedItem(edited: EditedItem): string {
@@ -36,7 +37,9 @@ export function parseEditedItem(text: string): EditedItem | null {
   const parts = text.split(WITHIN_SEPARATOR);
   if (parts.length > 1) {
     const [named = "", within = ""] = parts;
-    return parts.length > 2 || !ITEM_VERSION.test(named) || !ITEM_VERSION.test(within) ? null : { kind: "item", reference: named, within };
+    return parts.length > 2 || !ITEM_VERSION.test(named) || !ITEM_VERSION.test(within)
+      ? null
+      : { kind: "item", reference: named, within };
   }
   const separator = text.indexOf(TERM_SEPARATOR);
   const reference = separator < 0 ? text : text.slice(0, separator);

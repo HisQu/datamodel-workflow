@@ -5,7 +5,7 @@ import { referenceOf } from "./workflowDraft";
 
 /**
  * The copies the step drawer made while a Workflow is edited, each by the exact version it was
- * copied from (WD-1+3 D-8b, built provisionally, awaiting acceptance). The draft pins a copy where
+ * copied from (WD-1+3 D-8b). The draft pins a copy where
  * it runs the step itself; the Workflow's save carries each into the placements of its source
  * deeper in its tree, which module B moves and checks.
  */
@@ -23,7 +23,9 @@ export function withSavedStep(copies: CarriedCopies, edited: string, saved: stri
   if (source !== undefined) {
     return new Map(copies).set(source, saved);
   }
-  return parseDocumentVersionRef(edited)?.documentId === parseDocumentVersionRef(saved)?.documentId ? copies : new Map(copies).set(edited, saved);
+  return parseDocumentVersionRef(edited)?.documentId === parseDocumentVersionRef(saved)?.documentId
+    ? copies
+    : new Map(copies).set(edited, saved);
 }
 
 /** A draft's placements by key. */
@@ -31,10 +33,12 @@ export type Placements = Readonly<Record<string, string>>;
 
 export function placementsOf(draft: WorkflowContent): Placements {
   // An abstract step pins nothing (ADR-0043 D1).
-  return Object.fromEntries(draft.steps.flatMap((use) => {
-    const reference = referenceOf(use);
-    return reference === null ? [] : [[use.key, reference] as const];
-  }));
+  return Object.fromEntries(
+    draft.steps.flatMap((use) => {
+      const reference = referenceOf(use);
+      return reference === null ? [] : [[use.key, reference] as const];
+    }),
+  );
 }
 
 /**
@@ -74,5 +78,10 @@ export function carrying(edit: ItemEdit, session: CarrySession): ItemEdit {
   if (session.copies.size === 0 || (edit.operation !== "replace" && edit.operation !== "derive")) {
     return edit;
   }
-  return { operation: "carry", edit, copies: [...session.copies].map(([source, version]) => ({ source, version })), submitted: { ...session.submitted } };
+  return {
+    operation: "carry",
+    edit,
+    copies: [...session.copies].map(([source, version]) => ({ source, version })),
+    submitted: { ...session.submitted },
+  };
 }

@@ -106,8 +106,8 @@ avatars of the curators who can approve it, ticked when they did on this head.
 Filters: **All**, **Needs me** (units I curate without my mark, plus candidates and
 pending label terms I may resolve), **Open** (not marked by anyone on this head),
 **Uncertain** (the units CU-9 leaves out of a bulk Mark OK: a finding above `info`, an
-open candidate at or above `review_threshold` (CU-6) or a failing check; each is marked on its own and stays unmarked until
-then, while a low-scored candidate among them may still be kept in bulk under CU-9's Keep
+open candidate at or above `review_threshold` (CU-6) or a failing check; each is marked on its own, or in bulk after CU-9's
+confirmation, while a low-scored candidate among them may still be kept in bulk under CU-9's Keep
 new, #180 and Johannes's "6. Yes" of 13 Nov 19:58), **Possible duplicates**, and a text
 filter (`/`).
 
@@ -126,6 +126,13 @@ in plain TypeScript with tests, next to the existing `reviewPageState.ts`.
 | `item` | its kind and its change (new, changed, removed) as two chips, its name on its own line exactly as written (#235); the kind's own diff: fields for questions, prompts and steps (W-1 kinds); for an example, the ABox view; for a label list, the label diff and the decisions it needs (CU-4) |
 | `affected` | the finding: which term changed how, and how this item uses it; open the item; comment |
 | `check` | the check's result and message; for SHACL, the focus nodes in plain language; each finding's severity (violation, warning, info), a pass with warnings in the warning tone and one with info only in the info tone, and, where findings fold away, their counts by severity (#236) |
+
+**As built, a competency question** (23 Dec): the review reads it as people do, through the one view its item page
+uses too (`features/items/question/`): its example answer, its query and how it is asked, what must come back for its
+check to pass, its tags, the questions consolidated into it, and the system and day it was imported from. Of a changed
+question, what stayed stands once and what changed before and after. The importing system's own IDs and columns stay
+in the stored file. The overview lists the changed items that are no terms below the changed terms, each opening its
+unit.
 
 "Technical details" (`t`) shows the N-Triples and Turtle of the unit, as Daniel's viewer
 does with "Technische Details" (issue #115). It stays off by default.
@@ -153,7 +160,8 @@ result.
 ### CU-5 · Marks: per-unit verdicts that roll up into one decision
 
 A **mark** is a reviewer's verdict on one unit at one head: `ok` or `needs_change` (with
-a note). Marks never count as approval; R-1 decisions still do. They replace the
+a note). Marks never count as approval and are never needed to approve or merge; R-1
+decisions still do. The page says so once, where the marks are. They replace the
 browser-only "looked at" of M5 and give the progress counters their data.
 
 | Field | Meaning |
@@ -315,13 +323,23 @@ labelled region; every key has a visible button.
 
 | Bulk action | Allowed on | Never on |
 |---|---|---|
-| Mark OK | selected units with no finding above `info`, no open candidate at or above `review_threshold` and no failing check | units with `conflict` or `check` findings |
+| Mark OK | selected units with no finding above `info`, no open candidate at or above `review_threshold` and no failing check; with one confirmation that names their counts, units with any of those too | the conversation, affected items and checks: they are no change |
 | Keep new | candidate proposals with `total` below `bulk_keep_threshold` (0.5) | proposals at or above it |
 | Include or exclude | any selection of pending label terms, with one reason | `orphaned` adjustments (each needs its own target) |
 | Merge into X | — | always one by one: it rewrites uses |
 
 Bulk actions show the exact list before they run, and write one mark or one commit per
 unit, so the record stays per unit.
+
+**Marks with findings, in one step** (changed 16 Dec, built provisionally, awaiting
+acceptance). A mark is the reader's own aid: no approval or merge reads it (CU-5), and it
+settles no finding, which the merge's one acknowledgement or block decides (R-3). So a person
+may mark every changed unit as seen at once, units with findings included, after one
+confirmation that names how many have something open. Johannes, 16 Dec 18:51 (on the import
+of a major upstream release): "He would have to click like 200 times or so on gesichtet and
+is just fed up with that"; with 3 Dec 10:02, conflicts "gesamtheitlich ignorierbar". A
+project that wants the old strictness has no setting for it yet: module A's project rules
+are a stored format, so that setting is the owner's decision (reported, not built).
 
 ### CU-10 · Working together: who decides what, what waits for me, who is here
 
@@ -572,8 +590,8 @@ request or decide in bulk are provisional too.
 - **Bulk decisions (CU-9):** `POST /content/change-sets/{id}/marks/bulk-ok` (needs curation
   of an item of every chosen unit) and `POST …/candidates/bulk-keep` (needs
   `propose_change`, a reason). The pure rule `reviews/bulk.py` refuses the whole selection,
-  with the reasons per unit, if any unit is not a term or item unit, has a `conflict` or
-  `check` finding, an open candidate proposal that needs a resolution
+  with the reasons per unit, if any unit is not a term or item unit, or, unless the request
+  confirms them (`with_findings`), has a `conflict` or `check` finding, an open candidate proposal that needs a resolution
   (`TermCandidate.needs_resolution`, the rule the counter and chips use), or a failing
   check of its items; keeping in
   bulk refuses proposals that are not open or score at or above `bulk_keep_threshold`

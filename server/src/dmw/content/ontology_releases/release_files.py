@@ -4,7 +4,7 @@ The artefacts follow the OBO Foundry's release conventions as the Ontology Devel
 builds them (`docs/components/ontology-releases.md`): **base**, byte for byte the module as the
 project holds it (the file the server ships for DMW's own ontologies); the **main** artefact,
 the same authored axioms in canonical form (ODK's `primary_release: base`; package
-ontology-modules, built provisionally, awaiting acceptance), also in JSON-LD and RDF/XML so one
+ontology-modules), also in JSON-LD and RDF/XML so one
 IRI can serve each syntax a client asks for; **full**, base with the OWL 2 RL closure of the
 checks written in as ordinary axioms; and for an ontology with modules, its core and each
 module (`release_modules.py`) in the same three syntaxes, at paths with `{module}` for the

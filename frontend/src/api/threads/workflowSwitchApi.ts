@@ -2,13 +2,21 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { VALUE_KINDS, type ValueKind } from "../content/authoring/selectorDecoders";
 import { readPreparedWorkflow, type PreparedWorkflow } from "../content/stepPlans";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readProjectedValue, readThreadEntry, type ProjectedValue, type ThreadEntry } from "./liveMessages";
 import { threadPath } from "./threadsApi";
 
 /**
  * Switching a Thread to another Workflow at any step, fed by the outputs its steps made so
- * far (F126; ADR-0040, built provisionally, awaiting acceptance). The server decides what is
+ * far (F126; ADR-0040). The server decides what is
  * compatible, what each Workflow carries and what it still misses; the web app renders it.
  */
 
@@ -68,18 +76,29 @@ export interface SwitchRequest {
 }
 
 /** What the Thread made so far and the Workflows that can start on it with that. Writes nothing. */
-export function readWorkflowSwitch(threadId: string, request: SwitchRequest, signal?: AbortSignal): Promise<WorkflowSwitchOptions> {
+export function readWorkflowSwitch(
+  threadId: string,
+  request: SwitchRequest,
+  signal?: AbortSignal,
+): Promise<WorkflowSwitchOptions> {
   return requestJson({
     method: "POST",
     path: threadPath(threadId, "/workflow-switch"),
-    body: jsonBody({ workflow: request.workflow, carried: request.carried, input_values: request.inputValues } satisfies ApiSchema<"WorkflowSwitchBody">),
+    body: jsonBody({
+      workflow: request.workflow,
+      carried: request.carried,
+      input_values: request.inputValues,
+    } satisfies ApiSchema<"WorkflowSwitchBody">),
     signal,
     decodeResponse: (body) => decodeSwitchOptions(readObject(body, "Workflow switch")),
   });
 }
 
 /** Start `workflow` on the Thread, leaving the one it follows (host only). */
-export function switchWorkflow(threadId: string, request: SwitchRequest & { readonly workflow: string; readonly expectedLastEntryNumber: number }): Promise<ThreadEntry> {
+export function switchWorkflow(
+  threadId: string,
+  request: SwitchRequest & { readonly workflow: string; readonly expectedLastEntryNumber: number },
+): Promise<ThreadEntry> {
   const body = {
     event: "started",
     step_key: null,
@@ -88,7 +107,12 @@ export function switchWorkflow(threadId: string, request: SwitchRequest & { read
     carried: request.carried,
     expected_last_entry_number: request.expectedLastEntryNumber,
   } satisfies ApiSchema<"WorkflowActionBody">;
-  return requestJson({ method: "POST", path: threadPath(threadId, "/workflow-actions"), body: jsonBody(body), decodeResponse: readThreadEntry });
+  return requestJson({
+    method: "POST",
+    path: threadPath(threadId, "/workflow-actions"),
+    body: jsonBody(body),
+    decodeResponse: readThreadEntry,
+  });
 }
 
 export function decodeSwitchOptions(object: JsonObject): WorkflowSwitchOptions {
@@ -105,7 +129,10 @@ export function decodeSwitchOptions(object: JsonObject): WorkflowSwitchOptions {
         value: readProjectedValue(made["value"]),
       };
     }),
-    refused: object["refused"] === null || object["refused"] === undefined ? null : readOneOf(object, "refused", SWITCH_REFUSALS),
+    refused:
+      object["refused"] === null || object["refused"] === undefined
+        ? null
+        : readOneOf(object, "refused", SWITCH_REFUSALS),
     workflows: readArray(object["workflows"], "switch Workflows", (item) => {
       const workflow = readObject(item, "switch Workflow");
       return {

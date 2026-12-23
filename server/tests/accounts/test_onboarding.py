@@ -1,6 +1,6 @@
 """A new account's way in (F133; Johannes, 30 Oct: "new users to be put in a default group
 … invite people from a specific permissions setup … then you don't need to approve them
-anymore"; PP-D1 to PP-D3, built provisionally; GS-7). No invited account waits for an
+anymore"; PP-D1 to PP-D3; GS-7). No invited account waits for an
 administrator, and the listing says who invited whom into what. An invitation's groups are
 joined on accepting it (GS-7); the default groups once the account is active, and only then.
 Records stored before these existed read as before. Fictional data only."""

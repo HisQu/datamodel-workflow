@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.candidates.lexical import jaro_winkler, normalised
+from dmw.content.process.translations import LabelListTranslation
 from dmw.content.public.process import Label, LabelListContent
 from dmw.content.public.project import (
     CompetencyQuestionContent,
@@ -41,6 +42,9 @@ if TYPE_CHECKING:
 ADA: Final = UserId.generate()
 BO: Final = UserId.generate()
 EX: Final = FICTIONAL_NAMESPACE
+GERMAN_HOUSES: Final = LabelListTranslation(
+    name="Häuser", description="", label_names={"abbey": "Abtei"}
+)
 SKOS_PREFIX: Final = "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
 CORE: Final = (
     PREFIXES
@@ -116,6 +120,7 @@ async def _proposal(content: ContentModule) -> tuple[ChangeSetView, ItemId, Item
                 ontology_terms=(f"{EX}Abbey",),
             ),
         ),
+        translations={"de": GERMAN_HOUSES},
     )
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
@@ -223,6 +228,11 @@ async def test_merge_into_rewrites_every_use_in_the_change_set_in_one_commit(
     )
     assert '"Abbey"@en' in added
     assert "altLabel" in added
+    labels = next(item for item in after.diff.items if item.kind == "label_list")
+    assert labels.new is not None
+    rewritten = await content_module.process_items.open_label_list(labels.new)
+    assert rewritten.labels[0].ontology_terms == (f"{EX}Monastery",)
+    assert rewritten.translations == {"de": GERMAN_HOUSES}, "a rewrite keeps the translations"
     model = await content_module.candidates.list_candidates(view.record.change_set_id)
     assert all(
         v.candidate.state is not CandidateState.OPEN

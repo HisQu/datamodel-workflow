@@ -88,7 +88,7 @@ Administrators keep in every project what account administrators could before (G
 | `read_project`, `comment`, `read_repository` | project | View, comment and clone. The repositories are DMW's Git host's, built provisionally ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance); a Git token is a scoped token of kind `git_access`, bound to one user and one project |
 | `propose_change`, `push_repository` | project | Propose changes |
 | `make_release` | project | Make and publish releases (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it |
-| `use_server_keys` | project | Run agents on the server's API keys: one's agent turns in the project run on the server's paid keys; everyone else runs on their own connector. Not account administrators' as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) |
+| `use_server_keys` | project | Run agents on the server's API keys: one's agent turns in the project run on the server's paid keys; everyone else runs on their own connector. Not account administrators' as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts). A server host is a connector of the person's that module C pairs again after any revoke while this grant holds, a password change's or reset's too (PRV-178) |
 | `manage_members`, `manage_curators` | project | Manage people and groups below one's highest group |
 | `manage_project_settings` | project | Change the project's rules (ST-1) |
 | `delete_project` | project | Delete the project. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121)) |
@@ -145,16 +145,17 @@ tag `accounts`.
 | `access.covering_grants` | principal, item → their curation of the item and the groups that let them curate its kind now (F133) | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
 | `registration.status` · `register` | → mode, whether mail is delivered, and why sign-up takes no one now (`closed_because`: `account_limit`, `storage_low`) · email, password, name, mail language → nothing (202) | `self_registration_closed`, `account_limit_reached`, `storage_low`, `rate_limited`, `invalid_value` | no; the same answer whether or not the email has an account |
 | `registration.request_verification` · `confirm_verification` | email → nothing · token → user | `rate_limited` · `email_link_invalid` | confirm: once per link |
-| `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session ends | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
+| `password_resets.request` · `confirm` | email → nothing · token, new password → nothing; every session, scoped token, connector and companion sign-in ends (`CredentialEnds`, PRV-179) | `rate_limited` · `email_link_invalid`, `invalid_value` | confirm: once per link |
+| `own_account.change_display_name` · `change_password` | principal, name → user · the signed-in session, current and new password, client address → nothing; every other session, every scoped token, connector and companion sign-in ends, this session stays (#338, PRV-174, PRV-179) | `invalid_value` · `invalid_value`, `invalid_credentials` (counted as a failed login), `rate_limited` | no |
 | `users.list_pending` · `approve` · `reject` | administrator, user → user (approval mails its owner) | `permission_denied`, `illegal_state_transition` | no |
 | `permission_history.history` · `permissions_at` | principal, project (, time) → events · each person's grants, Everyone's and the item curators then | `permission_denied`, `resource_not_found` | yes; needs `manage_members` |
 | `connector_pairing.start` | `DeviceDescription` (public key, label, platform, version) → device code, user code, interval | `invalid_value`, `configuration_invalid` (no public origin) | no |
-| `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached` | no; decided at most once |
+| `connector_pairing.look_up` · `approve` · `deny` | principal, user code → authorization; approve (with the approving session, or none for a server host) → `ConnectorDevice` | `resource_not_found`, `illegal_state_transition`, `connector_limit_reached`; approve: `authentication_required` if its session ended meanwhile (the device is revoked) | no; decided at most once |
 | `connector_pairing.poll` | device code → `pending`, `slow_down`, `approved` (with connector ID), `denied`, `expired` | `resource_not_found` | yes |
 | `connector_pairing.list_connectors` · `revoke` | principal (owner, or administrator for revoke) | `resource_not_found`, `illegal_state_transition` | revoke: no; publishes the kernel event `ConnectorRevoked`, on which module C closes the connection, saves its Threads and revokes its tokens |
 | `users.display_names` | user IDs → display names | — | yes; for Thread preambles, behind module C's `ParticipantDirectory` port |
 | `connector_authentication.issue_challenge` · `authenticate` · `active_connector` | — · nonce, connector ID, signature → connector and principal · connector ID | `authentication_required`, `connector_revoked`, `rate_limited` | no; a challenge is used once |
-| `scoped_tokens.issue` · `authenticate` · `revoke` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
+| `scoped_tokens.issue` · `authenticate` · `revoke` · `revoke_one` · `revoke_all_of` | user, project, scope, lifetime → token · token → grant (principal, project, scope, expiry) · scope filter → count · token ID → whether it was active · user → count | `authentication_required`, `account_disabled`, `invalid_value` | issue: no |
 
 All errors are `DmwError` with codes from `kernel/error_codes.py`, sent as problem details.
 401 `authentication_required` never says why (unknown, expired, ended or wrong transport),
@@ -279,7 +280,8 @@ The verification page is `<public origin>/connectors/pair`, in the web app.
    Reviewing also needs a membership, so a stale assignment grants nothing. After the switch:
    every project grant, Curate included, counts only for someone who may view the project.
 8. A disabled user has no active session; their connectors and scoped tokens do not
-   authenticate.
+   authenticate. A disable revokes the scoped tokens, and an enable ends them again before
+   the account is active, so it revives none (ADR-0024, PRV-179).
 9. Indexes exist before the first read or write of A.
 10. Only public keys of connectors and SHA-256 digests of device codes, user codes and
     scoped tokens are stored. A device authorization is decided at most once.
@@ -308,7 +310,7 @@ stateDiagram-v2
   state "Session" as S {
     [*] --> active
     active --> ended: log_out
-    active --> revoked: revoke (user disabled)
+    active --> revoked: revoke (user disabled, password reset or change)
     active --> expired: expire (observed)
   }
   state "Account" as U {
@@ -449,18 +451,43 @@ example's signature as a test vector.
 
 - **Q-29** Curation scope rules: additive scopes; administrators are not implicit curators;
   do scopes need "outputs of Workflow X"?
-- Own-password change is not built. Without mail (`sender = none`), a forgotten password
-  needs an administrator, who can only disable the account. Proposal: an
-  administrator-issued reset link, shown once as invitation tokens are.
+- **As built (#338, built provisionally, awaiting acceptance, PRV-174):** a person changes
+  their own password on the Account page with the current one, which is checked and counted
+  as a login is. The new one is one conditional write at the credential generation the check
+  read, and starts the next one, so earlier email links prove nothing. Then every other
+  session ends and every connector is revoked, as after a reset (L-2), in the reset's
+  order; the session that changed it stays.
+- **As built (PRV-179, built provisionally, awaiting acceptance):** one service,
+  `CredentialEnds` (`accounts/services/credential_ends.py`), states what ends. A change or a
+  reset ends the sessions (a change keeps its own), every scoped token, every connector and
+  every companion sign-in; a disable ends the sessions, every scoped token and every
+  companion sign-in, and leaves the connectors refused while the account is off; an enable
+  ends them again first. The PCs end before the tokens, so none is issued to a PC still
+  connected. Every step runs whatever the steps before it did; the first failure is then
+  raised. A change, a reset and a disable write first, and their write stands; an enable ends
+  first, so a failed end leaves the account off. Tests: `tests/accounts/test_credential_ends.py`,
+  `tests/source_control/test_git_tokens_end.py`.
+- **As built (PRV-179, slice 1c):** a grant made in a session reads the session again after
+  its write, by one test, `session_standing` (`accounts/services/sessions.py`): either the
+  ends find the grant, or this read finds the session ended and the grant is undone at once
+  (`authentication_required`). A person's Git token is revoked, a PC approved in the browser
+  is revoked as on any revoke, and a companion sign-in is ended and the browser not sent on;
+  the pairing ticket's re-check uses the same test. A session's start re-reads the account
+  at its credential generation instead, as it has no session yet. Tests:
+  `tests/accounts/test_grants_in_an_ending_session.py`.
+- Without mail (`sender = none`), a forgotten password needs an administrator, who can only
+  disable the account. Proposal: an administrator-issued reset link, shown once as
+  invitation tokens are.
 - **As built (security review M-2, 2026-10-20):** login backs off in the app.
   `LoginThrottle` (`accounts/services/login_throttle.py`) counts failed logins per
   normalised email and per client address (`server.trusted_proxy_addresses`, M-1). After
   the free failures each failure locks its key for twice as long as the one before, up to
   the maximum. While either key is locked, `POST /accounts/sessions` answers
   `rate_limited` (429) with `retry_after_seconds` before any password is checked. A
-  success clears its email's count, not its address's. Counts live in memory, like the
-  mail throttle; at most 10,000 keys, the oldest dropped first. The web container's
-  `limit_req` stays a second layer. Tests: `tests/accounts/test_login_throttle.py`,
+  success clears its email's count, not its address's. Changing one's own password counts
+  its current password with the logins (`SessionService.confirm_password`). Counts live in
+  memory, like the mail throttle; at most 10,000 keys, the oldest dropped first. The web
+  container's `limit_req` stays a second layer. Tests: `tests/accounts/test_login_throttle.py`,
   `test_sessions.py`.
 - Registrations that never verify stay `pending_verification`; an administrator rejects
   them. A clean-up after some days may follow.
@@ -526,15 +553,15 @@ user's pending tokens of one purpose all work until one is used, which supersede
 (Johannes, 4 Nov: asking twice must not void the first mail); mail sent off the request; no `dev_token`; request
 routes answer alike for every email (a taken email gets an "account exists" mail instead);
 throttled per email and client address; a reset ends every session, revokes every
-connector of the account (`ConnectorRevoked`, security review L-2), and verifies the
-email. Routes: `/api/accounts/registration`, `registrations`, `email-verifications` (and
+connector of the account (`ConnectorRevoked`, security review L-2), ends every scoped token
+and companion sign-in (PRV-179), and verifies the email. Routes: `/api/accounts/registration`, `registrations`, `email-verifications` (and
 `/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
 `users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.
 
 ### SU-1 · Two fail-safes before a new account (built provisionally, awaiting acceptance)
 
-Johannes, 15 Dec 2026: "make tho some barrier so if we hit 200 users or the file system is
-low we can have fail safes to not overflow the server". `AccountCapacity`
+An installation open to anyone stops taking on new people before their number or a full
+disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCapacity`
 (`services/account_capacity.py`) holds both; neither touches an existing account.
 
 - **The account limit**, the installation setting `account_limit` (ST-1; 200 by default and
@@ -579,6 +606,12 @@ fact, the default) or `detailed` (and what the step does; every input starts exp
 the default) or `vertical` (the main line top to bottom on the left, inputs to the side, for
 phones and the split view). `open_help_in_new_tab`: whether the web app opens help in its
 own tab (`true`, the default) or in place of the page ([web-app.md](web-app.md) WA-6).
+`reading_width` (#262, 19 Dec): how wide the Run page and a reading round's document read,
+`standard` (each page's own width, the default), `wide` or `full`. Like `runs_order` and
+`settle_waiting`, it is stored only while a person's choice is not the default (choosing the
+default again removes it), so a server from before the setting reads every other record; rolling
+back past it with records that hold it is [deploy.md D-9](../deploy.md#d-9--backups-upgrades-and-rollback)'s
+restore, as for any change to stored data.
 Every setting has a default, so a record stored before a setting existed reads as the
 default; a new setting is one more typed field. Only the user reads and changes their own
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
@@ -608,6 +641,9 @@ Earlier approvals keep counting after a curator assignment is removed. A records
 grant and revocation as an immutable event with actor and time, right after the change
 (no transactions: a failed second write fails the request and is logged). The pure fold
 `permissions_at(project, events, T)` answers who held which role and curation at `T`.
+A project group gives View in this history only from the installation's first start with
+PRV-173 (its mark, built provisionally); after a rollback and a later redeploy, that first
+time still counts.
 Memberships and assignments older than the history were reconstructed once, marked
 `reconstructed`, by the starts up to the upgrade stop 7957a4150, before its move
 ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). A review decision stores `reviewer_grants`, the IDs of the reviewer's
@@ -681,7 +717,13 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   provisionally: the installation merges the system change it proposes here, such as the
   move to a new DMW process ontology release; off, the change stays open for the project's
   curators and the project waits for it; the DMW project itself always merges; default on,
-  from `[accounts.project_defaults]`, and older records read as on). A change
+  from `[accounts.project_defaults]`, and older records read as on). And
+  `large_batch_pilot_above` (R10, workflows.md; default off): above this many plannable
+  documents a batch plan needs a released content version and a pilot; switching it on in
+  the Rules tab sets `LARGE_BATCH_PILOT_ABOVE_WHEN_ON` (5), the server's one value for it.
+  Module C reads it through its port `LargeBatchRule`. It is stored only while on, and named in
+  a record's `changed` only by a change of it, so a project that never switched it on keeps
+  records an older release reads (rollback); a project that did cannot be read by one. A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that
@@ -802,7 +844,8 @@ nothing denies, so nothing needs resolving.
 - An **installation group** holds installation permissions, and project permissions that
   apply in every project that includes it. It may sit inside another installation group;
   its members are members of the one around it (GR-2).
-- A **project group** holds project permissions in its project.
+- A **project group** holds project permissions in its project, and always View there, fixed
+  (#334; built provisionally, awaiting acceptance, PRV-173).
 - A project **includes** an installation group by placing it in its list. It may switch each
   of the group's grants on or off there (PD-3 (b): "as in the installation", "on here",
   "off here"). An override changes only that group's part; a person's other groups still add
@@ -837,7 +880,9 @@ needs exactly one, except `report_problem`, which every signed-in person may tak
 | Restore and purge deleted projects | `manage_deleted_projects` |
 
 Every project permission counts only for someone who may view the project, as reviewing
-needed a role before. Item curators (one person, one item) stay as they are (FR-ACCESS-3).
+needed a role before. Whoever is in one of a project's own groups may view it; an included
+installation group gives View only as its inclusion says (built provisionally, awaiting
+acceptance, PRV-173). Item curators (one person, one item) stay as they are (FR-ACCESS-3).
 
 **See others' Runs** (built provisionally, awaiting acceptance; Johannes, 9 Dec 16:02: "we
 also need thread visibility controls for subannotators so that they can't see the threads of
@@ -872,7 +917,8 @@ tokens"); every other permission only by someone who holds it in that scope.
 
 ### GS-5 · Starter groups
 
-Every project starts with Administrators, Curators (Curate every kind, nothing else),
+Every project starts with Administrators, Curators (Curate every kind, See others' Runs, and
+View as every project group gives it; built provisionally, awaiting acceptance, PRV-173),
 Contributors (View, Propose) and Readers (View); the former roles map onto them
 (`ROLE_PRESETS`). The creator joins Administrators, and Curators where `creator_curates` is
 set. "Default group when adding people" replaces `new_member_role`: the project's rule
@@ -1426,7 +1472,8 @@ OIDC engine; module A is its login, consent and logout. No Kratos, no Java servi
   releases `openid` plus the app's configured scopes, the claim `preferred_username` (the
   same pseudonym) and the app's configured `roles` in the access token. No name or email.
 - **Disable.** `UserAdministrationService.disable` ends the DMW sessions and revokes the
-  engine's login and consent sessions of every link of the account. A failure is recorded
+  engine's login and consent sessions of every link of the account; a password change and a
+  reset do too (PRV-179). A failure is recorded
   in `accounts_companion_revocations` and retried by a background task
   (`revocation_retry_seconds`).
 - **Settings.** `[accounts.companion_identity]`: `engine_admin_url` (empty turns the bridge

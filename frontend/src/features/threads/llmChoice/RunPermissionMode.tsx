@@ -23,11 +23,20 @@ export default function RunPermissionMode({ run }: { run: RunDefaultRoute }) {
     <PermissionModeChoice
       selected={overview.settings.permission_mode ?? "auto_review"}
       // Only the host's PCs answer route options: for anyone else nothing is read, so nothing is judged.
-      offered={read.choosing && read.state.status === "loaded" ? offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(route))) : undefined}
+      offered={
+        read.choosing && read.state.status === "loaded"
+          ? offeredModes(optionOf(shown?.listing.options ?? null, withoutEffort(route)))
+          : undefined
+      }
       pc={shown?.connector.name ?? null}
       mayChoose={actionOffer(overview.viewer, "change_settings") !== null}
       onChoose={(kind) => {
-        submit(() => changeThreadSettings(overview, settingsChange((settings) => ({ ...settings, permission_mode: kind }))));
+        submit(() =>
+          changeThreadSettings(
+            overview,
+            settingsChange((settings) => ({ ...settings, permission_mode: kind })),
+          ),
+        );
       }}
       busy={state.status === "submitting"}
       error={state.status === "failed" ? state.error : null}

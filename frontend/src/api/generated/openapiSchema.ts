@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/access-requests/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where requests one may grant wait: each project one can open, and the installation, with how many; the scope with the oldest request first */
+        get: operations["list_waiting_scopes_api_accounts_access_requests_waiting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/access-requests/{request_id}/decline": {
         parameters: {
             query?: never;
@@ -772,6 +789,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/users/me/display-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename your own account */
+        put: operations["change_display_name_api_accounts_users_me_display_name_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/users/me/external-connections": {
         parameters: {
             query?: never;
@@ -851,6 +885,23 @@ export interface paths {
         put?: never;
         /** Finish connecting with what the provider sent back */
         post: operations["complete_connect_api_accounts_users_me_external_connections__provider__completion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own password; ends every other session and revokes your connectors */
+        put: operations["change_password_api_accounts_users_me_password_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1523,6 +1574,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/releases/packages/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest offered release with the package the install script installs here */
+        get: operations["package_api_connectors_releases_packages__platform__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectors/releases/versions/{version}/latest.json": {
         parameters: {
             query?: never;
@@ -1849,6 +1917,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/dependents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The items that still pin an older version of what the change set changes, and the edits that move them, with the Workflows that run them, for `…/commits` (#282) */
+        get: operations["read_dependents_api_content_change_sets__change_set_id__dependents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}/discussion": {
         parameters: {
             query?: never;
@@ -1877,7 +1962,7 @@ export interface paths {
         put?: never;
         /**
          * Fold competency questions at the reviewed head into one kept question
-         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. Built provisionally, awaiting acceptance.
+         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again.
          */
         post: operations["fold_questions_api_content_change_sets__change_set_id__folds_post"];
         delete?: never;
@@ -1912,7 +1997,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark several units OK at once: only units with nothing open about them */
+        /** Mark several units OK at once: units with something open about them once confirmed */
         post: operations["mark_units_ok_api_content_change_sets__change_set_id__marks_bulk_ok_post"];
         delete?: never;
         options?: never;
@@ -2018,7 +2103,7 @@ export interface paths {
         put?: never;
         /**
          * Restore Review History
-         * @description Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.
+         * @description Creates no local approval (ADR-0027).
          */
         post: operations["restore_review_history_api_content_change_sets__change_set_id__review_history_post"];
         delete?: never;
@@ -2192,7 +2277,7 @@ export interface paths {
         put?: never;
         /**
          * Carry forward every undecided unchanged or moved anchor
-         * @description The one bulk curator decision; built provisionally, awaiting acceptance.
+         * @description The one bulk curator decision.
          */
         post: operations["carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post"];
         delete?: never;
@@ -2212,7 +2297,7 @@ export interface paths {
         put?: never;
         /**
          * Record a curator's decisions on the merged import's impact
-         * @description Curators decide; built provisionally, awaiting acceptance.
+         * @description Curators decide.
          */
         post: operations["decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post"];
         delete?: never;
@@ -2348,6 +2433,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/items/{reference}/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The viewer an exact item version's page shows it in
+         * @description Module B decides by the version's class and ADR-0032 D8's rule (`show`, #287); the web app renders the viewer it is named. DMW's own rows decide for every project. Refused and not found exactly as the item itself is.
+         */
+        get: operations["item_presentation_api_content_items__reference__presentation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/items/{reference}/projects": {
         parameters: {
             query?: never;
@@ -2360,6 +2465,26 @@ export interface paths {
          * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.
          */
         get: operations["item_projects_api_content_items__reference__projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/items/{reference}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The terms an exact ontology module or shapes graph declares, read on its own
+         * @description What the item page's data-model viewer lists (#287): that one graph at the version the reference names, nothing it imports, read without a project. Refused and not found exactly as the item itself is; an item of another kind has no terms: not found.
+         */
+        get: operations["list_item_terms_api_content_items__reference__terms_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2498,7 +2623,7 @@ export interface paths {
         put?: never;
         /**
          * Record Seed Source
-         * @description Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.
+         * @description No derivation is presumed (ADR-0027).
          */
         post: operations["record_seed_source_api_corpora__corpus_id__seed_source_post"];
         delete?: never;
@@ -2974,7 +3099,8 @@ export interface paths {
         get: operations["read_round_api_knowledge_data_reading_rounds__round_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete a round that holds no verdict and no comment (who holds the right to run reading rounds); one that does is closed instead */
+        delete: operations["delete_round_api_knowledge_data_reading_rounds__round_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2991,6 +3117,23 @@ export interface paths {
         put?: never;
         /** Close the round (its lead): every annotator then sees every verdict */
         post: operations["close_round_api_knowledge_data_reading_rounds__round_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-data/reading-rounds/{round_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add documents to an open round, after the ones it has (who holds the right to run reading rounds); without `readers`, everyone who reads in the round now reads them. The same results a second time are refused */
+        post: operations["add_round_documents_api_knowledge_data_reading_rounds__round_id__documents_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3093,6 +3236,23 @@ export interface paths {
         /** One table of the round for the agreement statistics, as CSV (its lead): a row per unit judged and annotator (unjudged: an empty verdict), or a row per missing item */
         get: operations["export_round_api_knowledge_data_reading_rounds__round_id__export_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge-data/reading-rounds/{round_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the round's leads and who reads each document, at any time (who holds the right to run reading rounds); a person may be both. Nothing is returned: who hands the round over may no longer read it */
+        put: operations["put_round_people_api_knowledge_data_reading_rounds__round_id__people_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3564,6 +3724,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/items/by-id/{item_id}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What taking over the versions around an item would move at a model version (the latest if none is named): its own pins to older versions, and every pin to an older version of it; a Run of the project's take-over Workflow proposes them */
+        get: operations["read_item_take_over_api_projects__project_id__content_items_by_id__item_id__take_over_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/items/by-id/{item_id}/usage": {
         parameters: {
             query?: never;
@@ -3677,7 +3854,7 @@ export interface paths {
         put?: never;
         /**
          * The repository and branch, tag or commit a line names, as the import of the pinned modules reads it
-         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential.
+         * @description Any usual form of a repository address or link (`version_references`), completed from the pins at the model version. `repository_reference_unreadable` names the part it can't read; `invalid_value` says what the pins leave open. A read: the line goes in the body, since a pasted address may hold a credential. With `preview`, also what importing it would do, a dry run (#289): the version is read as the import Run would, through the caller's own grants, and the change set it would propose is read as its review would read it, without proposing or storing anything; that needs `propose_change`, as starting the import does, and is refused as the import would be.
          */
         post: operations["read_upstream_version_api_projects__project_id__content_ontology_upstream_version_post"];
         delete?: never;
@@ -3840,6 +4017,46 @@ export interface paths {
         };
         /** The file a new tool written by hand starts from */
         get: operations["read_starter_tool_file_api_projects__project_id__content_tool_files_starter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/upstream-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The upstream file a pinned item was imported from, at a model version
+         * @description The pin that names the item: repository, path, commit and a link to the original file, and the release the file names for itself, as the module list reads it (a module's name says none). null for an item no pin names. The item is stored in DMW's canonical form (content.md D-9), so the page says where its original is.
+         */
+        get: operations["read_upstream_file_api_projects__project_id__content_upstream_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/upstream-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The imports of a newer upstream version that wait for review or revision, newest first
+         * @description The open or sent-back change sets proposed under an import's key, so the data model page leads to them.
+         */
+        get: operations["list_waiting_upstream_imports_api_projects__project_id__content_upstream_imports_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4236,7 +4453,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's reading rounds the caller leads or reads in, newest first */
+        /** The project's reading rounds the caller leads or reads in, newest first; every round of the project for who holds the right to run them */
         get: operations["list_rounds_api_projects__project_id__knowledge_data_reading_rounds_get"];
         put?: never;
         /** Open a reading round over exact results, for named annotators */
@@ -4783,6 +5000,23 @@ export interface paths {
         put?: never;
         /** Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing */
         post: operations["recent_workflows_api_projects__project_id__threads_recent_workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/threads/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle your Runs, ending each that waits for your input where you chose so */
+        post: operations["settle_runs_api_projects__project_id__threads_settle_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5456,6 +5690,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/knowledge-data/unrecorded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Run's outputs whose recording as knowledge data failed and that are still unrecorded */
+        get: operations["list_unrecorded_outputs_api_threads__thread_id__knowledge_data_unrecorded_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/messages": {
         parameters: {
             query?: never;
@@ -5482,7 +5733,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Settle, un-settle, snooze or wake a Thread in your own list */
+        /**
+         * Settle, un-settle, snooze or wake a Thread in your own list
+         * @description Settle here is the one Settle (`settle_runs`); its answer says what it did, and a
+         *     refused Settle is the error.
+         */
         post: operations["place_thread_api_threads__thread_id__placement_post"];
         delete?: never;
         options?: never;
@@ -6261,6 +6516,11 @@ export interface components {
             /** Version */
             version: string | null;
         };
+        /** AddDocumentsBody */
+        AddDocumentsBody: {
+            /** Documents */
+            documents: components["schemas"]["RoundDocumentBody"][];
+        };
         /** AgentAuthor */
         AgentAuthor: {
             /**
@@ -6933,13 +7193,13 @@ export interface components {
             item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -7326,6 +7586,12 @@ export interface components {
          * @enum {string}
          */
         Block: "project_not_active" | "not_deletable" | "dmw_core";
+        /**
+         * BlockGroup
+         * @description What blocks a merge, grouped by the way it is moved on (R-3, ADR-0044, DV-3).
+         * @enum {string}
+         */
+        BlockGroup: "unchecked" | "inconsistency" | "shape_violations" | "maintained_items" | "document_view";
         /** BoardCardBody */
         BoardCardBody: {
             /** Description */
@@ -7404,6 +7670,23 @@ export interface components {
             version: string | null;
         };
         /**
+         * BrokenItemBody
+         * @description An item the import leaves as it is that names terms the import removes or renames.
+         */
+        BrokenItemBody: {
+            item: components["schemas"]["FindingItemBody"];
+            /**
+             * Renamed To
+             * @description Per term, its new IRI where the import renames it; null where it is gone.
+             */
+            renamed_to: (string | null)[];
+            /**
+             * Terms
+             * @description The removed terms it names, by IRI.
+             */
+            terms: string[];
+        };
+        /**
          * BuiltRecord
          * @description What built a maintained item (ADR-0044): the declared step version, and the digest of
          *     the declaration and every item version it read (`maintained_items.build_digest`).
@@ -7455,8 +7738,8 @@ export interface components {
          * BulkMark
          * @description One decision a curator gave several results together (#100): each result's own
          *     decision carries it, so the group is told apart from single decisions, also after a
-         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
-         *     provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov.
+         *     Read since the skip record's first cut, before any
          *     server writes it, so a rollback to that cut still reads it.
          */
         BulkMark: {
@@ -7481,6 +7764,12 @@ export interface components {
             head: string;
             /** Unit Keys */
             unit_keys: string[];
+            /**
+             * With Findings
+             * @description The reviewer confirmed what is open about the chosen units: findings, open proposals and failing checks, which a mark settles none of (CU-9).
+             * @default false
+             */
+            with_findings: boolean;
         };
         /** BulkOutcomeBody */
         BulkOutcomeBody: {
@@ -7560,7 +7849,7 @@ export interface components {
          * CannotRunReason
          * @enum {string}
          */
-        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large" | "profile_unavailable";
+        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large" | "profile_unavailable" | "undecided";
         /** CapabilitiesRefreshRequestBody */
         CapabilitiesRefreshRequestBody: {
             /**
@@ -7815,8 +8104,7 @@ export interface components {
         /**
          * CarriedOutput
          * @description An output a step of the Workflow the Thread left made, which a switch carries into an
-         *     input of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting
-         *     acceptance).
+         *     input of the Workflow it starts (F126; ADR-0040).
          */
         CarriedOutput: {
             /**
@@ -7844,7 +8132,7 @@ export interface components {
          * CarryCopiesBody
          * @description A Workflow's edit with the copies made while editing it: each takes every placement of
          *     its source inside the Workflow's tree, and each Workflow on the way is replaced or copied
-         *     (WD-1+3 D-8b, built provisionally, awaiting acceptance). The Workflow editor sends it;
+         *     (WD-1+3 D-8b). The Workflow editor sends it;
          *     agents derive within a Workflow instead, so their tool doesn't offer it.
          */
         CarryCopiesBody: {
@@ -8166,6 +8454,8 @@ export interface components {
             cannot_run_reason: components["schemas"]["CannotRunReason"] | null;
             /** Check Id */
             check_id: string;
+            /** @description For an OWL 2 DL check: the ontology its answer holds for. */
+            classified?: components["schemas"]["ClassifiedOntology"] | null;
             /** Finding Count */
             finding_count: number;
             /**
@@ -8418,6 +8708,25 @@ export interface components {
              * @description For `literal`: its text as written.
              */
             text: string | null;
+        };
+        /**
+         * ClassifiedOntology
+         * @description What an OWL 2 DL answer is decided for: the ontology as read, never more (ADR-0049
+         *     decision 7). Instance data, shapes, test data and context graphs are never classified.
+         */
+        ClassifiedOntology: {
+            /**
+             * Left Out
+             * @description What the OWL 2 DL engines left out, in the engine's words; where the answer still
+             *     claims completeness, another procedure answered past it (NRESE's `outside_profile`).
+             * @default []
+             */
+            left_out: string[];
+            /**
+             * Sources
+             * @description The model and held sources classified, by `RdfGraphSource.name`.
+             */
+            sources: string[];
         };
         /** CleanupReportBody */
         CleanupReportBody: {
@@ -9085,8 +9394,26 @@ export interface components {
              * @description Every tool switched off on it, replacing the list: no version of these runs there. Left out: unchanged.
              */
             switched_off_tools?: components["schemas"]["SwitchedOffToolBody"][] | null;
-            /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
+            /** @description Its tool approval setting. Left out: unchanged. */
             tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
+        };
+        /**
+         * ContradictingItemBody
+         * @description An item the change set leaves as it is that states what a failing consistency check
+         *     is about: an individual in contradiction with the head's data model.
+         */
+        ContradictingItemBody: {
+            /**
+             * Findings
+             * @description The failing consistency findings about what it states: what in it contradicts the head's data model.
+             */
+            findings: components["schemas"]["CheckFindingBody"][];
+            item: components["schemas"]["FindingItemBody"];
+            /**
+             * Retirable
+             * @description The change set may remove it as it stands: a few-shot example, module, shapes graph or derivation rule that no upstream pin names.
+             */
+            retirable: boolean;
         };
         /** CoreOntology */
         CoreOntology: {
@@ -10110,6 +10437,42 @@ export interface components {
             /** Term Change Kinds */
             term_change_kinds: components["schemas"]["TermChangeKind"][];
         };
+        /** DependentMoveBody */
+        DependentMoveBody: {
+            /** Item Id */
+            item_id: string;
+            kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Moved From
+             * @description The version the head or model version holds.
+             */
+            moved_from: string;
+            /**
+             * Moved To
+             * @description The version the move gives it.
+             */
+            moved_to: string;
+            /** Name */
+            name: string;
+        };
+        /** DependentMovesBody */
+        DependentMovesBody: {
+            /**
+             * Edits
+             * @description The edits that make the moves, for `POST …/commits` on `head`.
+             */
+            edits: components["schemas"]["ReplaceItemBody"][];
+            /**
+             * Head
+             * @description The head the moves were read on; commit the edits on it.
+             */
+            head: string;
+            /**
+             * Moves
+             * @description Each item that gets a new version, by item ID; empty if nothing pins an older version of what the change set changes.
+             */
+            moves: components["schemas"]["DependentMoveBody"][];
+        };
         /**
          * DerivationRuleContent
          * @description A SPARQL CONSTRUCT that adds derived triples to the model's closure in every check
@@ -10363,6 +10726,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** DisplayNameChange */
+        DisplayNameChange: {
+            /** Display Name */
+            display_name: string;
+        };
         /** DmwLayerRecord */
         DmwLayerRecord: {
             /**
@@ -10503,6 +10871,21 @@ export interface components {
              */
             short_key: string | null;
         };
+        /** DocumentProgressBody */
+        DocumentProgressBody: {
+            /** Erased */
+            erased: boolean;
+            /** Judged */
+            judged: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Units */
+            units: {
+                [key: string]: number;
+            };
+        };
         /** DocumentQuestionBody */
         DocumentQuestionBody: {
             /** Question */
@@ -10599,6 +10982,51 @@ export interface components {
              */
             items: components["schemas"]["DocumentResultBody"][];
         };
+        /**
+         * DocumentViewBlockBody
+         * @description A term the project's bound document view names that the merged data model would lack in
+         *     the role the view uses it (document-view.md DV-3): the merge refuses it until the change
+         *     fixes the view or keeps the term.
+         */
+        DocumentViewBlockBody: {
+            /**
+             * Field
+             * @description The view's field that names the term.
+             */
+            field: string;
+            /**
+             * Message
+             * @description The merge's refusal of it, in English.
+             */
+            message: string;
+            /**
+             * Role
+             * @description What the view uses the term as; null with `term`.
+             */
+            role: ("class" | "property") | null;
+            /**
+             * Term
+             * @description The term's IRI; null where the bound item is no document view at all.
+             */
+            term: string | null;
+        };
+        /**
+         * DocumentViewUpdateBody
+         * @description The update of the bound document view that clears its blocks in the same change set
+         *     (#283): renamed terms under their new names, removed terms left out of their lists. The
+         *     web app commits it as a `replace` edit of `item_id` based on `based_on`.
+         */
+        DocumentViewUpdateBody: {
+            /**
+             * Based On
+             * @description The view's version at the head: the edit's `based_on`.
+             */
+            based_on: string;
+            /** @description The view's new definition, as an edit carries it. */
+            content: components["schemas"]["JsonValue"];
+            /** Item Id */
+            item_id: string;
+        };
         /** DocumentsScope */
         DocumentsScope: {
             /**
@@ -10641,6 +11069,28 @@ export interface components {
             note?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * EditView
+         * @enum {string}
+         */
+        EditView: "checkbox" | "integer" | "number" | "text";
+        /** EditViewBody */
+        EditViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The field a value is entered in. */
+            view: components["schemas"]["EditView"];
         };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
@@ -11332,8 +11782,8 @@ export interface components {
         };
         /**
          * FoldedQuestion
-         * @description A question a curator folded into the one that records it (D6 fold, built
-         *     provisionally, awaiting acceptance): its words and where it was imported from, so a CQ
+         * @description A question a curator folded into the one that records it (D6 fold):
+         *     its words and where it was imported from, so a CQ
          *     Manager re-import doesn't bring it back. Its versions stay in the content history.
          */
         FoldedQuestion: {
@@ -12037,7 +12487,7 @@ export interface components {
             /**
              * Ends Workflow
              * @description The answer finished the run: every later step is skipped and the Workflow completes.
-             *     A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+             *     A memory kept at once needs no review (ADR-0031 D5).
              * @default false
              */
             ends_workflow: boolean;
@@ -12376,6 +12826,11 @@ export interface components {
             my_open_proposals: components["schemas"]["InboxEntryBody"][];
             /** Recently Merged */
             recently_merged: components["schemas"]["InboxEntryBody"][];
+            /**
+             * Runs Waiting For You
+             * @description The Runs that wait for the caller, by module C's rule: each shows them its `waited_on_status`.
+             */
+            runs_waiting_for_you?: string[];
             /** Sent Back To Me */
             sent_back_to_me: components["schemas"]["InboxEntryBody"][];
             /** Waiting For Me */
@@ -12394,7 +12849,18 @@ export interface components {
              */
             requests: components["schemas"]["ReviewRequestBody"][];
             review: components["schemas"]["ReviewListEntryBody"];
+            /**
+             * Run
+             * @description The one Run it waits in, whose row it is (module C's `waiting_run`): the one whose step decides it, else the one it was made in; none: a row of its own.
+             */
+            run?: string | null;
             sent_back: components["schemas"]["SentBackBody"] | null;
+            /**
+             * Set Aside
+             * @description The caller settled the Run it waits in: it doesn't count as waiting for them until that Run asks them again (module C's rule).
+             * @default false
+             */
+            set_aside: boolean;
             /**
              * To Approve
              * @description The caller curates a touched item and has not approved the shown head.
@@ -12542,6 +13008,28 @@ export interface components {
             source: "input";
         };
         /**
+         * InspectView
+         * @enum {string}
+         */
+        InspectView: "thread_binding" | "item";
+        /** InspectViewBody */
+        InspectViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description How a card shows what fills the input. */
+            view: components["schemas"]["InspectView"];
+        };
+        /**
          * InstallationCapacityBody
          * @description The two fail-safes before new accounts, projects and uploads, as they stand now.
          */
@@ -12607,7 +13095,7 @@ export interface components {
             creator_curates: boolean;
             /**
              * Deleted Project Restore Days
-             * @description How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).
+             * @description How many days an administrator can restore a deleted project before it may be purged (F121).
              */
             deleted_project_restore_days: number;
             /**
@@ -12617,7 +13105,7 @@ export interface components {
             member_project_limit: number | null;
             /**
              * New Account Groups
-             * @description The IDs of the installation groups every new account joins when it first becomes active (F133, built provisionally).
+             * @description The IDs of the installation groups every new account joins when it first becomes active (F133).
              */
             new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
@@ -13203,6 +13691,47 @@ export interface components {
             reference: string;
         };
         ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"] | components["schemas"]["RoleItemSelector"];
+        /** ItemTakeOverBody */
+        ItemTakeOverBody: {
+            /**
+             * Moves
+             * @description Each item that taking over would give a new version, the item itself included; empty if it and what pins it already use the versions the project holds.
+             */
+            moves: components["schemas"]["DependentMoveBody"][];
+            /**
+             * Name
+             * @description The item's name.
+             */
+            name: string;
+            /**
+             * Upstream
+             * @description The repository the project's upstream pins follow for the item's file, whose import Workflow takes its newer versions over; null if they name none.
+             */
+            upstream: string | null;
+            /**
+             * Version
+             * @description Commit ID of the model version the moves were read at.
+             */
+            version: string;
+        };
+        /** ItemTermsBody */
+        ItemTermsBody: {
+            /**
+             * Namespaces
+             * @description The graph's own namespaces, by prefix.
+             */
+            namespaces: components["schemas"]["NamespaceBody"][];
+            /**
+             * Reference
+             * @description The exact item version read.
+             */
+            reference: string;
+            /**
+             * Terms
+             * @description The terms that one graph declares.
+             */
+            terms: components["schemas"]["TermCardBody"][];
+        };
         /**
          * ItemToolsWorkspace
          * @description Whether reviewed item tools may use a profile's workspace (Q-81).
@@ -13265,7 +13794,7 @@ export interface components {
             derivation_rule?: components["schemas"]["DerivationRuleContent"] | null;
             /**
              * Description
-             * @description A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.
+             * @description A Workflow's, step's, tool's or label list's description, in the person's language where it has one (P-21); null for other items.
              */
             description?: string | null;
             /** @description Python tools only: the environment the code's script block pins, computed from the code. */
@@ -13280,11 +13809,18 @@ export interface components {
              */
             instructions?: string | null;
             kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Label Texts
+             * @description Label lists only: each label's name, description and guidelines by key, in the person's language where the list has one (`Accept-Language`, P-21); `definition` keeps its own words.
+             */
+            label_texts?: {
+                [key: string]: components["schemas"]["LabelTextBody"];
+            } | null;
             /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
             /**
              * Name
-             * @description Its name, a Workflow's or step's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
+             * @description Its name, a Workflow's, step's, tool's or label list's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
              */
             name: string;
             /** @description Steps only. */
@@ -13308,6 +13844,11 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /**
+         * ItemViewer
+         * @enum {string}
+         */
+        ItemViewer: "stored_text" | "markdown" | "tool_script" | "artifact_content" | "data_model" | "question";
         /** ItemsOf */
         ItemsOf: {
             filter?: components["schemas"]["ScopeItemFilter"];
@@ -13441,8 +13982,8 @@ export interface components {
         /**
          * KeepMemoryResponse
          * @description The participant keeps the passages the step's inputs name as a memory of their own,
-         *     with a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,
-         *     awaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its
+         *     with a title and an optional note, in the step's view (ADR-0031 D5;
+         *     memories are personal, J-01 (a)). Module C creates it through its
          *     memories service; the part `result` names the memory. It is active at once, so it ends
          *     the Workflow.
          */
@@ -13583,6 +14124,17 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /**
+             * Run
+             * @description The Run it waits in, the one that made it and whose step decides it.
+             */
+            run?: string | null;
+            /**
+             * Set Aside
+             * @description The caller settled the Run that made it: it doesn't count as waiting for them until that Run asks them again (module C's rule).
+             * @default false
+             */
+            set_aside: boolean;
             /** Source */
             source: string;
             /** Statements */
@@ -13634,6 +14186,10 @@ export interface components {
             labels: components["schemas"]["Label"][];
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["LabelListTranslation"];
+            } | null;
         };
         /** LabelListSelector */
         LabelListSelector: {
@@ -13648,6 +14204,38 @@ export interface components {
             label_list: components["schemas"]["ItemSelector"];
             /** Version */
             version: number;
+        };
+        /**
+         * LabelListTranslation
+         * @description A label list's texts in one more language: the list's name and description, and each
+         *     label's name, description and guidelines, by label key, so a reader reads the labels in
+         *     their language. A label's key, examples and ontology terms have no language.
+         */
+        LabelListTranslation: {
+            /** Description */
+            description: string;
+            /** Label Descriptions */
+            label_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Label Guidelines */
+            label_guidelines?: {
+                [key: string]: string;
+            } | null;
+            /** Label Names */
+            label_names?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            name: components["schemas"]["ItemName"];
+        };
+        /** LabelTextBody */
+        LabelTextBody: {
+            /** Description */
+            description: string;
+            /** Guidelines */
+            guidelines: string;
+            /** Name */
+            name: string;
         };
         /** LabelledReferenceBody */
         LabelledReferenceBody: {
@@ -13750,16 +14338,6 @@ export interface components {
             accepted_head?: string | null;
             /** Pending */
             pending?: components["schemas"]["PendingProposalBody"][];
-        };
-        /** LineageClassBody */
-        LineageClassBody: {
-            /**
-             * Extends
-             * @description Every class it extends, itself left out.
-             */
-            extends: string[];
-            /** Iri */
-            iri: string;
         };
         /** ListedGroupBody */
         ListedGroupBody: {
@@ -13874,6 +14452,8 @@ export interface components {
              * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
              */
             requirements: components["schemas"]["CapabilityRequirement"][];
+            /** @description How the route is chosen (ADR-0032 D8); `null` where no picker shows it. */
+            route_pick: components["schemas"]["PickViewBody"] | null;
             /**
              * Route Type
              * @description What it runs with: the range of `dmwp:runsWith`.
@@ -14239,6 +14819,18 @@ export interface components {
             /** Blocked */
             blocked: boolean;
             /**
+             * Contradicting Items
+             * @description With a failing consistency check, the items the change set leaves as they are that state what it is about, most contradictions first.
+             */
+            contradicting_items?: components["schemas"]["ContradictingItemBody"][];
+            /**
+             * Document View
+             * @description Terms the bound document view names that the merge would leave the data model without (DV-3).
+             */
+            document_view?: components["schemas"]["DocumentViewBlockBody"][];
+            /** @description The update of the document view that clears `document_view` in this change set; null where a person must revise the view. */
+            document_view_update?: components["schemas"]["DocumentViewUpdateBody"] | null;
+            /**
              * Inconsistency Check Ids
              * @description Failing consistency checks of the model at the head.
              */
@@ -14255,6 +14847,13 @@ export interface components {
             maintained_items?: components["schemas"]["MaintainedBlockBody"][];
             /** @description Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one. */
             maintained_rebuild?: components["schemas"]["MaintainedRebuildBody"] | null;
+            /**
+             * Remedies
+             * @description For each group that blocks, the review actions that move it on; whether the caller may take one is its refusal in the review's `actions`. None merges past it.
+             */
+            remedies?: {
+                [key: string]: components["schemas"]["ReviewActionName"][];
+            };
             shape_violations: components["schemas"]["ShapeViolationsBody"];
             /**
              * Unchecked
@@ -14275,7 +14874,7 @@ export interface components {
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
             /**
              * Item Bumps
-             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3, built provisionally). An item left out gets DMW's proposal; only modified items may be named.
+             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3). An item left out gets DMW's proposal; only modified items may be named.
              */
             item_bumps?: {
                 [key: string]: components["schemas"]["VersionBump"];
@@ -14864,7 +15463,8 @@ export interface components {
         OpenRoundBody: {
             /**
              * Annotators
-             * @description Account IDs.
+             * @description Account IDs: the readers of every document that names none; none yet is fine, readers are added at any time.
+             * @default []
              */
             annotators: string[];
             /**
@@ -15087,6 +15687,19 @@ export interface components {
             name: string;
             /** Reference */
             reference: string;
+        };
+        /** PasswordChange */
+        PasswordChange: {
+            /**
+             * Current Password
+             * Format: password
+             */
+            current_password: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
         };
         /** PasswordResetConfirmationBody */
         PasswordResetConfirmationBody: {
@@ -15425,6 +16038,28 @@ export interface components {
             sha256: string;
         };
         /**
+         * PickView
+         * @enum {string}
+         */
+        PickView: "library" | "llm_route" | "result";
+        /** PickViewBody */
+        PickViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The control a value is chosen with. */
+            view: components["schemas"]["PickView"];
+        };
+        /**
          * PictureMediaType
          * @enum {string}
          */
@@ -15570,13 +16205,13 @@ export interface components {
             item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -15701,13 +16336,13 @@ export interface components {
             destination: string;
             /** Label */
             label: string;
-            /**
-             * Lineages
-             * @description Each accepted type's lineage, in the order of `accepts`.
-             */
-            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
+            /**
+             * Presentations
+             * @description How each accepted type's value is entered, chosen and shown, in the order of `accepts`.
+             */
+            presentations?: components["schemas"]["TypePresentationBody"][];
             /** Required */
             required: boolean;
             /**
@@ -15784,6 +16419,11 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /**
+         * PresentationVia
+         * @enum {string}
+         */
+        PresentationVia: "own" | "ancestor" | "base";
         /**
          * PreviewedInvitationBody
          * @description A pending invitation as its link's holder sees it before accepting: what they get once
@@ -16204,7 +16844,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes" | "new_member_group";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes" | "new_member_group" | "large_batch_pilot_above";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -16212,9 +16852,14 @@ export interface components {
         ProjectRulesBody: {
             /**
              * Installation Merges System Changes
-             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
+             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1).
              */
             installation_merges_system_changes: boolean;
+            /**
+             * Large Batch Pilot Above
+             * @description Above this many plannable documents, a batch plan runs only at a released content version and after a pilot: a smaller completed batch of the same unit Workflow version with a result a curator accepted (R10). None, the default: off.
+             */
+            large_batch_pilot_above?: number | null;
             /**
              * Merge Rules
              * @description One rule per kind of change (ADR-0028).
@@ -16246,6 +16891,12 @@ export interface components {
             curatable_item_kinds: string[];
             /** @description What the installation sets for every project, read-only here. */
             installation: components["schemas"]["InstallationSettingsValuesBody"];
+            /**
+             * Large Batch Pilot Above When On
+             * @description The value `large_batch_pilot_above` takes when the project switches it on.
+             * @default 5
+             */
+            large_batch_pilot_above_when_on: number;
             /** Last Changes */
             last_changes: {
                 [key: string]: components["schemas"]["RuleChangeBody"];
@@ -16293,7 +16944,7 @@ export interface components {
         /**
          * ProjectedHumanStep
          * @description The person step waiting for its answer. It stays open when the Thread leaves its
-         *     Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
+         *     Workflow (W22-D2); a rerun or a switch withdraws it (`superseded_requests`).
          */
         ProjectedHumanStep: {
             /** @description Who may answer it (W-22 slice 1). */
@@ -16592,7 +17243,7 @@ export interface components {
         /**
          * ProposeChangeResponse
          * @description The participant edits in the step's view, today's form or editor, and answers with
-         *     the change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The
+         *     the change set they saved (ADR-0031 D2). The
          *     part `result` is that change set; the review step after it decides it.
          */
         ProposeChangeResponse: {
@@ -16931,14 +17582,20 @@ export interface components {
             at: string;
             /** Missing */
             missing: components["schemas"]["MissingItemBody"][];
-            /** Seconds */
-            seconds: number;
         };
         /**
          * ReadingUnit
          * @enum {string}
          */
         ReadingUnit: "entity" | "mention" | "claim";
+        /**
+         * ReadingWidth
+         * @description How wide the Run page and a reading round's document read (Johannes, 18 Dec 15:54: "the
+         *     viewports width default is still a personal preference to be chosen"). Fixed choices; the
+         *     web app maps each to a width.
+         * @enum {string}
+         */
+        ReadingWidth: "standard" | "wide" | "full";
         /** ReasoningLevelBody */
         ReasoningLevelBody: {
             /**
@@ -18210,7 +18867,7 @@ export interface components {
         /**
          * ReviewMemoryResponse
          * @description The memory's owner confirms or discards the proposed memory the input `input` names
-         *     (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied
+         *     (ADR-0031 D5): the part `choice` is `confirm` or `discard`, applied
          *     through module C's memories service.
          */
         ReviewMemoryResponse: {
@@ -18405,7 +19062,10 @@ export interface components {
             /** Role */
             role: string;
         };
-        /** RoundBody */
+        /**
+         * RoundBody
+         * @description A round as the caller is told of it (module D's `RoundView`).
+         */
         RoundBody: {
             /** Annotators */
             annotators: string[];
@@ -18416,25 +19076,19 @@ export interface components {
             /** Comment Required For */
             comment_required_for: string[];
             /** Documents */
-            documents: components["schemas"]["RoundDocumentBody"][];
-            /** Erased */
-            erased: boolean[];
+            documents: components["schemas"]["RoundItemBody"][];
             error_types: components["schemas"]["LabelChoiceBody"];
-            /** Judged */
-            judged: {
-                [key: string]: {
-                    [key: string]: number;
-                };
-            }[];
-            /** Lead */
-            lead: string;
+            /** Holds Right */
+            holds_right: boolean;
+            /** Leads */
+            leads: string[];
+            /** May Delete */
+            may_delete: boolean;
             /**
              * Opened At
              * Format: date-time
              */
             opened_at: string;
-            /** Parts */
-            parts: string[];
             /** Project Id */
             project_id: string;
             /** Round Id */
@@ -18444,10 +19098,6 @@ export interface components {
             state: components["schemas"]["RoundState"];
             /** Title */
             title: string;
-            /** Units */
-            units: {
-                [key: string]: number;
-            }[];
         };
         /** RoundDocumentBody */
         RoundDocumentBody: {
@@ -18463,6 +19113,11 @@ export interface components {
              */
             document?: string | null;
             /**
+             * Readers
+             * @description Who reads it, by account ID; if left out, the `annotators` named on opening, or everyone who reads in the round a document is added to.
+             */
+            readers?: string[] | null;
+            /**
              * Sources
              * @description Result keys.
              */
@@ -18474,11 +19129,17 @@ export interface components {
             applying: {
                 [key: string]: string[];
             };
+            /** Instructions */
+            instructions: string[];
             /** Parts */
             parts: {
                 [key: string]: {
                     [key: string]: string[];
                 };
+            };
+            /** Reader Numbers */
+            reader_numbers: {
+                [key: string]: number;
             };
             /** Readings */
             readings: components["schemas"]["ReadingBody"][];
@@ -18492,6 +19153,22 @@ export interface components {
             };
             /** Verdicts */
             verdicts: components["schemas"]["VerdictBody"][];
+        };
+        /** RoundItemBody */
+        RoundItemBody: {
+            /** Assembled */
+            assembled: boolean;
+            /** Document */
+            document: string;
+            /** Number */
+            number: number;
+            /** Part */
+            part: string;
+            progress: components["schemas"]["DocumentProgressBody"] | null;
+            /** Readers */
+            readers: string[];
+            /** Sources */
+            sources: string[];
         };
         /** RoundListBody */
         RoundListBody: {
@@ -18508,11 +19185,24 @@ export interface components {
              */
             statement_class: string;
         };
+        /** RoundPeopleBody */
+        RoundPeopleBody: {
+            /**
+             * Leads
+             * @description Account IDs; a lead may also read, and none is fine.
+             */
+            leads: string[];
+            /**
+             * Readers
+             * @description By document, in order: who reads it, by account ID. A reader taken off keeps their verdicts in the round's record.
+             */
+            readers: string[][];
+        };
         /**
          * RoundState
          * @enum {string}
          */
-        RoundState: "open" | "closed";
+        RoundState: "open" | "closed" | "deleted";
         /**
          * RouteAvailabilityBody
          * @description Whether one of the connector's agents or API-key routes can run turns now (CP-11).
@@ -19374,14 +20064,38 @@ export interface components {
             settings: components["schemas"]["ThreadSettings"];
         };
         /**
+         * SettleOutcome
+         * @description What one Settle did: it settles, and also ends the Run where the person's preference
+         *     says so and the Run waits for their input (`RunSettling`); or it was refused.
+         * @enum {string}
+         */
+        SettleOutcome: "settled" | "ended" | "end_refused" | "refused";
+        /** SettleRunsBody */
+        SettleRunsBody: {
+            /**
+             * May End
+             * @default true
+             */
+            may_end: boolean;
+            /** Thread Ids */
+            thread_ids: string[];
+        };
+        /**
          * SettleWaiting
          * @description What Settle does to a Run that waits for its host's input (Johannes, 1 Dec 13:07: "settle
          *     input threads and autoamtically have it just settled by rejecting without giving areason";
          *     15 Dec: "can't i have some setting to autodecline them?"). Ending closes the Run, which
-         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec, provisional).
+         *     decides nothing about its content and Reopen undoes (the orchestrator, 15 Dec).
          * @enum {string}
          */
         SettleWaiting: "end" | "keep_waiting";
+        /** SettledRunBody */
+        SettledRunBody: {
+            outcome: components["schemas"]["SettleOutcome"];
+            problem: components["schemas"]["ProblemDetails"] | null;
+            /** Thread Id */
+            thread_id: string;
+        };
         /** ShapeViolationBody */
         ShapeViolationBody: {
             /**
@@ -19465,6 +20179,23 @@ export interface components {
          * @enum {string}
          */
         ShapesOutcome: "pass" | "fail" | "cannot_run" | "not_determined";
+        /** ShowViewBody */
+        ShowViewBody: {
+            /**
+             * Target
+             * @description The class the view was built for.
+             */
+            target: string;
+            /**
+             * Tied
+             * @description The ancestors with a view that tied, when the base's view or a preference settled it.
+             */
+            tied: string[];
+            /** @description `own`: built for the type; `ancestor`: a nearer class's; `base`: its base type's. A view of an ancestor never widens what the input accepts. */
+            via: components["schemas"]["PresentationVia"];
+            /** @description The viewer an item version's page shows it in. */
+            view: components["schemas"]["ItemViewer"];
+        };
         /** SignUpNotificationPreference */
         SignUpNotificationPreference: {
             /** Enabled */
@@ -20188,7 +20919,7 @@ export interface components {
          * StepRefusal
          * @description Module C's refusal, served by B's review decisions, which a Run's step answers
          *     (ADR-0026-D6): the step isn't waiting for the answer, or its Run is closed. Here because B
-         *     may not import C; built provisionally, awaiting acceptance.
+         *     may not import C.
          * @enum {string}
          */
         StepRefusal: "step_not_answerable";
@@ -21188,12 +21919,14 @@ export interface components {
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
+            end_problem?: components["schemas"]["ProblemDetails"] | null;
             /** Pin Rank */
             pin_rank: number | null;
             /** Pinned At */
             pinned_at: string | null;
             /** Returned At */
             returned_at: string | null;
+            settle_outcome?: components["schemas"]["SettleOutcome"] | null;
             /** Settled At */
             settled_at: string | null;
             /** Snoozed At */
@@ -21225,6 +21958,11 @@ export interface components {
              * @description The entry the folded facts reflect; the newest entry may be later.
              */
             through_entry: number;
+            /**
+             * @description What it shows to a person whose review or result it waits on (`waited_on_status`); which
+             *     Runs wait on the reader comes with their review inbox (`viewer_waits`).
+             */
+            waited_on_status: components["schemas"]["ThreadDisplayStatus"];
             /** Waits */
             waits?: components["schemas"]["ProjectedWait"][];
             workflow?: components["schemas"]["ProjectedWorkflow"] | null;
@@ -21292,7 +22030,7 @@ export interface components {
              * Stop Before Agent Steps
              * @description "Stop before agent steps": an agent step that would start by itself waits until a
              *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
-             *     design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+             *     design proposal, section 0.8). Tool and person
              *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
              * @default false
              */
@@ -21310,7 +22048,7 @@ export interface components {
              * Input Values
              * @description The values the start gave the Workflow's step inputs, by destination
              *     (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
-             *     point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+             *     point 8). Each step run of that Workflow takes
              *     its own as this run's values; left out when there are none.
              */
             input_values?: {
@@ -21494,7 +22232,7 @@ export interface components {
         /**
          * ToolApprovalMode
          * @description Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
-         *     the web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.
+         *     the web app (Johannes, 3 Nov 18:47).
          * @enum {string}
          */
         ToolApprovalMode: "automatic" | "ask_in_app";
@@ -22221,7 +22959,10 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** Translation */
+        /**
+         * Translation
+         * @description A Workflow's or step's texts in one more language.
+         */
         Translation: {
             /** Abstract Steps */
             abstract_steps?: {
@@ -22545,18 +23286,15 @@ export interface components {
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
         };
-        /** TypeLineageBody */
-        TypeLineageBody: {
-            /**
-             * Base
-             * @description Its most specific base type; `null` when it has none or two.
-             */
-            base: string | null;
-            /**
-             * Classes
-             * @description The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.
-             */
-            classes: components["schemas"]["LineageClassBody"][];
+        /**
+         * TypePresentationBody
+         * @description How a value of one accepted type is entered, chosen and shown (ADR-0032 D8): module B
+         *     decides by the type's lineage in the pinned closure; `null` where no view applies.
+         */
+        TypePresentationBody: {
+            edit: components["schemas"]["EditViewBody"] | null;
+            inspect: components["schemas"]["InspectViewBody"] | null;
+            pick: components["schemas"]["PickViewBody"] | null;
             /** Type */
             type: string;
         };
@@ -22616,6 +23354,18 @@ export interface components {
             marks: components["schemas"]["ReviewMarkBody"][];
             /** Units */
             units: components["schemas"]["ReviewUnitBody"][];
+        };
+        /** UnrecordedOutputBody */
+        UnrecordedOutputBody: {
+            /** Output Entry */
+            output_entry: number;
+            /** Problem Entry */
+            problem_entry: number;
+        };
+        /** UnrecordedOutputListBody */
+        UnrecordedOutputListBody: {
+            /** Items */
+            items: components["schemas"]["UnrecordedOutputBody"][];
         };
         /**
          * UpdateFailure
@@ -22701,10 +23451,51 @@ export interface components {
              */
             shareable: boolean;
         };
+        /**
+         * UpstreamFileBody
+         * @description The pin that names an item, and the release its file states (`owl:versionInfo`): a
+         *     module's name says none, so its page says it beside the name, as the module list does.
+         */
+        UpstreamFileBody: {
+            /** Commit */
+            commit: string;
+            /**
+             * File Link
+             * @description A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.
+             */
+            file_link?: string | null;
+            /** Licence */
+            licence: string | null;
+            /**
+             * Modified
+             * @description Whether the item was changed in DMW since its import from the file.
+             */
+            modified: boolean;
+            /** Path */
+            path: string;
+            permission: components["schemas"]["LicencePermissionBody"] | null;
+            /**
+             * Release
+             * @description The release the item's file names for itself; null for none.
+             */
+            release?: string | null;
+            /** Repository */
+            repository: string;
+            /**
+             * Shareable
+             * @description Whether a publication may carry it changed: its licence allows derivatives, or the licensor gave permission.
+             */
+            shareable: boolean;
+        };
         /** UpstreamPinBody */
         UpstreamPinBody: {
             /** Commit */
             commit: string;
+            /**
+             * File Link
+             * @description A link to the original file at the pinned commit, as its host shows it; null for a host whose file pages DMW doesn't know.
+             */
+            file_link?: string | null;
             /** Licence */
             licence: string | null;
             /**
@@ -22723,6 +23514,40 @@ export interface components {
              */
             shareable: boolean;
         };
+        /**
+         * UpstreamPreviewBody
+         * @description What importing a version would do, read as its review would read it; nothing is
+         *     proposed or stored. `current` when the pins name that version already.
+         */
+        UpstreamPreviewBody: {
+            /**
+             * Broken
+             * @description Items the import leaves as they are that name a term it removes.
+             */
+            broken?: components["schemas"]["BrokenItemBody"][];
+            /**
+             * Commit
+             * @description The upstream commit read; null with `current`.
+             */
+            commit: string | null;
+            /** Current */
+            current: boolean;
+            /**
+             * Document View
+             * @description What its merge would refuse in the document view the project binds.
+             */
+            document_view?: components["schemas"]["DocumentViewBlockBody"][];
+            /** Module Updates */
+            module_updates?: components["schemas"]["ModuleUpdateBody"][];
+            /**
+             * Other Uses
+             * @description Items the import leaves as they are that use a term whose meaning it changes otherwise; its review lists them.
+             * @default 0
+             */
+            other_uses: number;
+            /** Term Changes */
+            term_changes?: components["schemas"]["TermChangeBody"][];
+        };
         /** UpstreamRepositoryBody */
         UpstreamRepositoryBody: {
             /**
@@ -22730,22 +23555,6 @@ export interface components {
              * @description The branch or tag its pins follow, or the branch, tag or commit a line names; none for none.
              */
             ref: string | null;
-            /** Repository */
-            repository: string;
-        };
-        /**
-         * UpstreamVersionBody
-         * @description What a line names, as the import reads it.
-         */
-        UpstreamVersionBody: {
-            /** Ref */
-            ref: string;
-            /**
-             * Ref Kind
-             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
-             * @enum {string}
-             */
-            ref_kind: "commit" | "branch_or_tag";
             /** Repository */
             repository: string;
         };
@@ -22760,6 +23569,24 @@ export interface components {
              * @default
              */
             named: string;
+        };
+        /**
+         * UpstreamVersionReadBody
+         * @description What a line names, as the import reads it, and, when asked, what importing it would do.
+         */
+        UpstreamVersionReadBody: {
+            /** @description What importing it would do; null unless asked (`preview`). */
+            preview?: components["schemas"]["UpstreamPreviewBody"] | null;
+            /** Ref */
+            ref: string;
+            /**
+             * Ref Kind
+             * @description `commit` for a full commit ID, by module B's one rule (`is_commit`); else a branch or tag, which the pins then follow.
+             * @enum {string}
+             */
+            ref_kind: "commit" | "branch_or_tag";
+            /** Repository */
+            repository: string;
         };
         /** UsageBody */
         UsageBody: {
@@ -22900,6 +23727,8 @@ export interface components {
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /** @description How wide the Run page and a reading round's document read. */
+            reading_width: components["schemas"]["ReadingWidth"];
             /**
              * Reasoning Levels
              * @description Your reasoning level per agent, for Runs left at Standard; one per agent.
@@ -22930,6 +23759,7 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            reading_width?: components["schemas"]["ReadingWidth"] | null;
             /** @description Set one agent's level; the others stay as they are. */
             reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             runs_order?: components["schemas"]["RunsOrder"] | null;
@@ -23014,6 +23844,11 @@ export interface components {
             engine: string;
             /** Inferred Triple Count */
             inferred_triple_count: number | null;
+            /**
+             * May Run Again
+             * @description Whether the engine stopped a check of the model or the process graph, so running them again (`again=true`) may get further (checks.md, reuse of a report).
+             */
+            may_run_again: boolean;
             /** @description The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions. */
             process: components["schemas"]["ProcessCheckReportBody"];
             readiness: components["schemas"]["DataModelReadinessBody"];
@@ -23214,6 +24049,24 @@ export interface components {
             statements: number | null;
             /** Thread Id */
             thread_id: string;
+        };
+        /** WaitingScopeBody */
+        WaitingScopeBody: {
+            /**
+             * Project Id
+             * @description The project; null for the installation.
+             */
+            project_id: string | null;
+            /**
+             * Project Name
+             * @description Its name; null for the installation.
+             */
+            project_name: string | null;
+            /**
+             * Waiting
+             * @description How many requests there this person may grant.
+             */
+            waiting: number;
         };
         /** WaitingTool */
         WaitingTool: {
@@ -23510,7 +24363,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results`, `present_documents` or `import_upstream` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID, one of the enum's values (ADR-0031 D3); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -23576,10 +24429,10 @@ export interface components {
          * WorkflowPurpose
          * @description The job a shipped Workflow does, so the web app finds it without knowing its name or
          *     ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
-         *     Workflows explicitly; built provisionally, awaiting acceptance).
+         *     Workflows explicitly).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "import_document_records" | "present_documents" | "import_upstream";
+        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "import_document_records" | "present_documents" | "import_upstream" | "take_over_versions";
         /**
          * WorkflowRole
          * @enum {string}
@@ -23889,6 +24742,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecidableRequestBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`: requests are switched off (`reason` `access_requests_off`), or the group isn't one this person may grant the request through (`not_offered`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: request or project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the same request is waiting already; `illegal_state_transition`: the request was decided, withdrawn or expired meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: a permission already held, one asked in the wrong scope, one beyond View in a project one can't read, or one nobody here can grant. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_waiting_scopes_api_accounts_access_requests_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingScopeBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -27182,6 +28115,70 @@ export interface operations {
             };
         };
     };
+    change_display_name_api_accounts_users_me_display_name_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisplayNameChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: the name is empty or too long, as at sign-up. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_external_connections_api_accounts_users_me_external_connections_get: {
         parameters: {
             query?: never;
@@ -27472,6 +28469,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    change_password_api_accounts_users_me_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `authentication_required`: no valid session; `invalid_credentials`: the current password is wrong, counted as a failed login. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: the new password is too short or too long, as at sign-up. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `rate_limited`: logins back off; wait and retry. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -30314,6 +31383,7 @@ export interface operations {
             query?: {
                 current?: string | null;
                 staged?: string | null;
+                platform?: string | null;
             };
             header?: never;
             path?: never;
@@ -30328,6 +31398,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    package_api_connectors_releases_packages__platform__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -32109,6 +33222,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_dependents_api_content_change_sets__change_set_id__dependents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DependentMovesBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -34890,6 +36084,87 @@ export interface operations {
             };
         };
     };
+    item_presentation_api_content_items__reference__presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowViewBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     item_projects_api_content_items__reference__projects_get: {
         parameters: {
             query?: never;
@@ -34908,6 +36183,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemProjectsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_item_terms_api_content_items__reference__terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTermsBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -38120,6 +39476,106 @@ export interface operations {
             };
         };
     };
+    delete_round_api_knowledge_data_reading_rounds__round_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     close_round_api_knowledge_data_reading_rounds__round_id__close_post: {
         parameters: {
             query?: never;
@@ -38139,6 +39595,110 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RoundBody"];
                 };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    add_round_documents_api_knowledge_data_reading_rounds__round_id__documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDocumentsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
             400: {
@@ -38898,6 +40458,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    put_round_people_api_knowledge_data_reading_rounds__round_id__people_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundPeopleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -41563,6 +43227,91 @@ export interface operations {
             };
         };
     };
+    read_item_take_over_api_projects__project_id__content_items_by_id__item_id__take_over_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTakeOverBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get: {
         parameters: {
             query?: {
@@ -41741,6 +43490,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Run again the checks that did not finish in time, instead of showing their kept report (checks.md, reuse of a report). */
+                again?: boolean;
             };
             header?: never;
             path: {
@@ -42082,6 +43833,8 @@ export interface operations {
             query?: {
                 /** @description Commit ID of the model version; the latest if none. */
                 version?: string | null;
+                /** @description Also say what importing it would do (a dry run). */
+                preview?: boolean;
             };
             header?: never;
             path: {
@@ -42101,7 +43854,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UpstreamVersionBody"];
+                    "application/json": components["schemas"]["UpstreamVersionReadBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -42872,6 +44625,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StarterToolFileBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_upstream_file_api_projects__project_id__content_upstream_file_get: {
+        parameters: {
+            query: {
+                /** @description The item's ID. */
+                item: string;
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpstreamFileBody"] | null;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_waiting_upstream_imports_api_projects__project_id__content_upstream_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetBody"][];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -48488,6 +50408,102 @@ export interface operations {
             };
         };
     };
+    settle_runs_api_projects__project_id__threads_settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleRunsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettledRunBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     start_decision_api_projects__project_id__threads_start_decision_post: {
         parameters: {
             query?: never;
@@ -51957,6 +53973,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_unrecorded_outputs_api_threads__thread_id__knowledge_data_unrecorded_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnrecordedOutputListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

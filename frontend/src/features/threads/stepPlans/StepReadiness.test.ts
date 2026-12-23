@@ -22,19 +22,43 @@ const asked: AskedInput = {
   wiredFrom: null,
   made: null,
   takesValue: true,
-  takesItem: false, takesAnnotationSet: false,
-  lineages: [],
+  takesItem: false,
+  takesAnnotationSet: false,
+  presentations: [],
   itemKinds: [],
   asksPerson: true,
-  asksEntry: false, domain: OPEN_DOMAIN,
+  asksEntry: false,
+  domain: OPEN_DOMAIN,
   stepKey: "extract",
   destination: "extract.notes",
 };
-const waiting: StepPlan = { stepKey: "summarise", name: "Summarise", stepKind: "agent", ready: false, waitsFor: ["extract"], reasons: [], inputs: [], asked: [asked], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true };
+const waiting: StepPlan = {
+  stepKey: "summarise",
+  name: "Summarise",
+  stepKind: "agent",
+  ready: false,
+  waitsFor: ["extract"],
+  reasons: [],
+  inputs: [],
+  asked: [asked],
+  prompt: null,
+  llmRequirements: null,
+  needsPerson: false,
+  usesLlm: true,
+};
 const plans = new Map<string, StepPlan>([["summarise", waiting]]);
 
 function markup(mode: "editors" | "reference"): string {
-  return renderToStaticMarkup(createElement(StepReadiness, { plan: waiting, plans, stepName: (key: string) => key, values: {}, onChange: () => undefined, asked: mode }));
+  return renderToStaticMarkup(
+    createElement(StepReadiness, {
+      plan: waiting,
+      plans,
+      stepName: (key: string) => key,
+      values: {},
+      onChange: () => undefined,
+      asked: mode,
+    }),
+  );
 }
 
 describe("what a step asks for on behalf of the step it waits for", () => {
@@ -50,7 +74,16 @@ describe("what a step asks for on behalf of the step it waits for", () => {
 // Spec: TR-B1-02, W-22 P7 (Sol design review r1-F1): a step waited for is named as module C shows it, never "is running" while it waits.
 describe("what a step it waits for is doing in the Run", () => {
   const said = (state: StepDisplayState | null) =>
-    renderToStaticMarkup(createElement(StepReadiness, { plan: waiting, plans, stepName: (key: string) => key, values: {}, onChange: () => undefined, stateOf: () => state }));
+    renderToStaticMarkup(
+      createElement(StepReadiness, {
+        plan: waiting,
+        plans,
+        stepName: (key: string) => key,
+        values: {},
+        onChange: () => undefined,
+        stateOf: () => state,
+      }),
+    );
 
   it.each([
     ["queued", "threads.plan.producer.queued"],

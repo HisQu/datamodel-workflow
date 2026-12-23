@@ -4,10 +4,15 @@ import type { SessionState } from "./sessionMachine";
 
 export interface SessionContextValue {
   readonly session: SessionState;
-  /** Waits for a sign-out still under way; rejects with `UiErrorException`; the session changes only on success. */
+  /**
+   * Waits for a sign-out still under way; rejects with `UiErrorException`; the session changes only on success.
+   * While a sign-in runs or the tab holds a session it sends nothing and rejects with `signInRefused` (#339).
+   */
   readonly signIn: (credentials: SignInCredentials) => Promise<void>;
   readonly signOut: () => Promise<void>;
   readonly retrySessionCheck: () => void;
+  /** The server's answer to renaming `userId`: the signed-in account shows the new name (#338). */
+  readonly accountRenamed: (userId: string, displayName: string) => void;
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null);

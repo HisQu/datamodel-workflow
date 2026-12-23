@@ -8,6 +8,11 @@
 .local/
 .scratch/
 
+# Coding agents' working instructions: kept outside this repository, local copies only
+/.claude/
+/CLAUDE.md
+/AGENTS.md
+
 # Node packages and their caches, wherever a tool installs them (packages also ignore their own)
 node_modules/
 
@@ -36,5 +41,6 @@ dist/
 server/data/
 # The pinned GTA the deploy archive adds to the server image's build context (scripts/deploy_archive.py)
 server/gta/
+server/nrese/
 # The commit the deploy archive names there too (F160; dmw.api.server_build)
 server/build.json

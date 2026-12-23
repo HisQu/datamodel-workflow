@@ -116,7 +116,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import SKOS_NAMESPACE, BlankNode, RdfTriple, n_triples_line
 from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
-from dmw.content.services.change_sets.head_checks import CheckStart
+from dmw.content.services.change_sets.head_checks import CheckStart, requested_run
 from dmw.content.services.project.example_eligibility import AnnotationSetChoice
 from dmw.content.services.project.ontology_releases import PreparedRelease
 from dmw.content.term_alignment.upstream_proposals import PreparedUpstreamChange
@@ -236,4 +236,5 @@ __all__ = [
     "output_value_problems",
     "picked_annotation_set",
     "read_item_file",
+    "requested_run",
 ]

@@ -7,7 +7,12 @@ import i18n from "../../../i18n";
 import GroupChoiceField from "./GroupChoiceField";
 
 const HISTORIANS: Group = { groupId: "g-historians", name: "Fictional historians", projectId: null, parentId: null };
-const STUDENTS: Group = { groupId: "g-students", name: "Fictional students", projectId: null, parentId: "g-historians" };
+const STUDENTS: Group = {
+  groupId: "g-students",
+  name: "Fictional students",
+  projectId: null,
+  parentId: "g-historians",
+};
 
 let container: HTMLDivElement;
 let root: Root;
@@ -20,7 +25,10 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); });
+  await act(async () => {
+    await Promise.resolve();
+    root.unmount();
+  });
   container.remove();
 });
 
@@ -30,22 +38,31 @@ describe("GroupChoiceField", () => {
   it("names each group by its path, and shows a chosen group that is gone so it can be removed", async () => {
     const onChange = vi.fn();
     await act(async () => {
-      root.render(createElement(GroupChoiceField, {
-        legend: "New accounts join",
-        none: "",
-        groupIds: ["g-gone", HISTORIANS.groupId],
-        groups: [HISTORIANS, STUDENTS],
-        onChange,
-      }));
+      root.render(
+        createElement(GroupChoiceField, {
+          legend: "New accounts join",
+          none: "",
+          groupIds: ["g-gone", HISTORIANS.groupId],
+          groups: [HISTORIANS, STUDENTS],
+          onChange,
+        }),
+      );
       await Promise.resolve();
     });
 
     const labels = [...container.querySelectorAll("label")].map((label) => label.textContent);
-    expect(labels).toEqual(["Fictional historians", "Fictional historians › Fictional students", i18n.t("access.removedGroup")]);
+    expect(labels).toEqual([
+      "Fictional historians",
+      "Fictional historians › Fictional students",
+      i18n.t("access.removedGroup"),
+    ]);
     const gone = container.querySelectorAll("input")[2];
     expect(gone?.checked).toBe(true);
 
-    await act(async () => { gone?.click(); await Promise.resolve(); });
+    await act(async () => {
+      gone?.click();
+      await Promise.resolve();
+    });
 
     expect(onChange).toHaveBeenLastCalledWith([HISTORIANS.groupId]);
   });

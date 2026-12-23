@@ -2,13 +2,13 @@
 the version the person named and proposes the changed modules and the pins as one change set,
 by the path the background check takes (`UpstreamImports.proposed_update`); with a skill
 folder named, it adopts that folder as a pinned skill instead (`proposed_adoption`); files to
-pin and items to retire go into the same change set as the moved pins (`upstream_changes`,
-built provisionally 2026-12-09). A private
+pin and items to retire go into the same change set as the moved pins (`upstream_changes`).
+A private
 repository the project does not bind is read through the GitHub connection of the person who
 asked for the run, else the host's, and the change set is stored while that connection's
-grant holds (built provisionally, awaiting acceptance). It is keyed by the repository and the
+grant holds. It is keyed by the repository and the
 commit, so a run after a stop, the background check and another person's Run all find the
-same one (built provisionally 2026-12-02); the output names it for `ToolProposals.revise`,
+same one; the output names it for `ToolProposals.revise`,
 which takes a change set a built-in tool names without edits."""
 
 from __future__ import annotations

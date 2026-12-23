@@ -1,4 +1,4 @@
-"""Spec: threads.md, As built: content annotations after review (provisional, engine audit
+"""Spec: threads.md, As built: content annotations after review (engine audit
 E-01, E-04). With a `review_output` step that reviews the agent step's annotations, the
 proposal is made from the answer, not at the turn's end; a skipped review proposes the
 agent's set; without such a step nothing changes. Batches group through the same rule, a

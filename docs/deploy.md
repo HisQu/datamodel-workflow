@@ -129,7 +129,22 @@ GitHub access. A plain clone lacks `server/gta/`; `just deploy-check` refuses it
 names its commit in `server/build.json`, which the server image carries, so the help menu's last
 line says which commit runs and since when (F160); an image built from a clone names none.
 
+It also carries, in `server/nrese/`, NRESE's server binary built from the OWL-RS commit
+`versions.toml` pins, with its SHA-256, OWL-RS's two licence texts and `build.json` (ADR-0049
+decision 4). The server image installs it in `/opt/nrese` once its SHA-256 holds. `just
+nrese-artefact` builds it once per pin as a fleet job (about 8 minutes where the host lacks the
+image) and keeps it on the PC that packs, in `~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/`,
+beside the build made before it on that PC. Run it whenever the pin moves: without the pin's
+build, `just deploy-archive` refuses and names the command that builds it, `just nrese-artefact
+<commit>` for an older commit whose build is gone. `versions.toml` records the binary's SHA-256
+beside the pin, and both commands refuse a build with other bytes, naming both hashes; when the
+pin moves, record the hash `just nrese-artefact` prints. So a commit packs to the same archive
+on any PC and any day, whatever that PC's Git is set to (its line endings, say). The binary is built for x86-64-v3 (AVX2); `just
+deploy-check` runs it in the built image and refuses a host whose CPU lacks that, in NRESE's own
+words.
+
 ```sh
+just nrese-artefact                       # once per NRESE pin, on the PC that packs
 just deploy-archive                       # writes .local/dmw-<commit>.tar.gz
 scp .local/dmw-<commit>.tar.gz you@server:
 ssh you@server 'tar xzf dmw-<commit>.tar.gz'   # unpacks into dmw/
@@ -315,6 +330,14 @@ switch to 7957a4150 on 1 Nov 2026) goes through 7957a4150 again.
 
 **Roll back:** put the previous commit's code back and `just deploy-up`. If the new version
 changed stored data, also `just deploy-restore` the backup taken before the upgrade.
+A rehearsal with `--from` the deployed commit says beforehand whether that commit still reads
+what the new one writes (D-12, "The way back").
+
+**The deploy record.** Each deploy to live adds an annotated tag `deployed/<UTC time>` at the
+commit it deployed, and never moves one: `python scripts/deployed_release.py tag <commit>`,
+then `git push origin <the tag>`. The gate's upgrade tests start the newest such tag the tested
+commit reaches as the previous release (`server/tests/api/previous_release.py`); without one
+they fail and say so.
 
 ## D-10 · Logs and everyday commands
 
@@ -394,6 +417,15 @@ of it must answer within 10 s, while the index is being prepared or after, and f
 document within 300 s (`deploy_rehearsal_search`; the search guide's SG-8). A package that changes stored data proves
 its migration so; the job fails when any of these fails, and `logs/check.log` holds the check's
 lines.
+
+**The way back.** With the default world, the commit's stack then writes once more (Ada stages
+her kinds of Run again), stops with its volumes kept, and the old stack starts on them. The old
+stack reads what both wrote: each staged Run's list line, every staged person's sign-in, and
+the library projects' pages (reads only: an older release offers no newer library). Then the
+commit's stack starts again. `summary.json`'s `way_back` names the old commit, and `reads` is
+true or lists the failing reads, the old stack failing to start among them; `logs/check.log`
+says the same. The verdict fails nothing: until a release must declare what an older one cannot
+read, it is reported for the deploy's acceptance (D-14) (`deploy_rehearsal_way_back`).
 
 **Holding it.** Once up, the stack is held for `--hours` (default 2; 0: not at all) or until
 `fleet cancel <job>`, and each container's memory is sampled every 30 s. Clients reach it after

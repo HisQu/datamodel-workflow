@@ -26,7 +26,15 @@ interface SearchQueryFieldProps {
 }
 
 /** A query in DMW's search syntax, with the syntax help at its end. */
-export default function SearchQueryField({ query, onQueryChange, fuzzy, label, combobox, onEnter, keyHelp = "none" }: SearchQueryFieldProps) {
+export default function SearchQueryField({
+  query,
+  onQueryChange,
+  fuzzy,
+  label,
+  combobox,
+  onEnter,
+  keyHelp = "none",
+}: SearchQueryFieldProps) {
   return (
     <div className="flex items-center gap-1.5">
       <Field labelHidden label={label} className="min-w-0 flex-1">
@@ -37,21 +45,25 @@ export default function SearchQueryField({ query, onQueryChange, fuzzy, label, c
             value={query}
             placeholder={label}
             className={classNames(FORM_CONTROL_CLASS, "text-sm")}
-            onChange={(event) => { onQueryChange(event.target.value); }}
+            onChange={(event) => {
+              onQueryChange(event.target.value);
+            }}
             onKeyDown={(event) => {
               combobox?.onKeyDown(event);
               if (event.defaultPrevented || event.key !== "Enter" || onEnter === undefined) return;
               event.preventDefault();
               onEnter();
             }}
-            {...(combobox === undefined ? {} : {
-              role: "combobox",
-              autoFocus: true,
-              "aria-autocomplete": "list" as const,
-              "aria-expanded": true,
-              "aria-controls": combobox.listId,
-              "aria-activedescendant": combobox.activeOptionId,
-            })}
+            {...(combobox === undefined
+              ? {}
+              : {
+                  role: "combobox",
+                  autoFocus: true,
+                  "aria-autocomplete": "list" as const,
+                  "aria-expanded": true,
+                  "aria-controls": combobox.listId,
+                  "aria-activedescendant": combobox.activeOptionId,
+                })}
           />
         )}
       </Field>

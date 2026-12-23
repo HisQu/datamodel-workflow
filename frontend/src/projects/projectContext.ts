@@ -3,15 +3,21 @@ import { decisionOn, unlisted, type AccessRefusal, type Decision } from "../api/
 import type { PermittedAction } from "../api/permittedActions";
 import type { ProjectOverview, ProjectSummary } from "../api/projectsApi";
 import type { LoadState } from "../shared/loading/useLoad";
+import type { ProjectAnswer } from "./projectBelief";
 
-/** The projects the person can see, loaded once for the window (`ProjectProvider`). */
+/** The projects the person can see, and the window's one verdict on each (`ProjectProvider`). */
 export interface ProjectListValue {
-  /** Without a project the server has refused since (`projectRefused`): no chip, title or chooser names it. */
+  /**
+   * The projects believed open, derived from the window's belief, never a list's raw answer: without one refused
+   * since, with one opened since by a newer overview (`projectBelief`). No chip, title or chooser names any other.
+   */
   readonly projects: LoadState<readonly ProjectSummary[]>;
-  /** The server refused `projectId` to the person (gone, or no longer theirs): the window's one verdict on it. */
-  readonly projectRefused: (projectId: string) => void;
+  /** The newest answer about `projectId` (open, or refused), or `null` while the window has none. */
+  readonly believed: (projectId: string) => ProjectAnswer | null;
   /** `projectId`'s overview at decisions revision `revision`, one read for every scope of it in the window. */
   readonly readOverview: (projectId: string, revision: number, signal: AbortSignal) => Promise<ProjectOverview>;
+  /** A scope opened `projectId` (a person's visit): one list read may follow while only an overview shows it. */
+  readonly projectVisited: (projectId: string) => void;
   /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
   readonly mayChoose: (project: ProjectSummary) => boolean;
   readonly reloadProjects: () => void;
@@ -37,11 +43,11 @@ export function useProjectList(): ProjectListValue {
  * tab's. `ProjectScopeProvider` gives it; nothing here chooses a project.
  */
 export interface ProjectContextValue {
-  /** The projects the user can see. */
+  /** The projects the user can see: the window's, believed open. */
   readonly projects: LoadState<readonly ProjectSummary[]>;
   /** `null` outside every project (the profile, the projects list). */
   readonly selectedProjectId: string | null;
-  /** The project and what the user may do in it; `null` outside every project. */
+  /** The project and what the user may do in it, while the window believes it open; `null` outside every project. */
   readonly selectedProject: LoadState<ProjectOverview> | null;
   /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
   readonly mayChoose: (project: ProjectSummary) => boolean;
@@ -64,24 +70,38 @@ export function useProjects(): ProjectContextValue {
 /** The name of `projectId` as the person's projects list it; `undefined` until that is read, and where no list is (a form shown alone). */
 export function useProjectName(projectId: string): string | undefined {
   const projects = useContext(ProjectContext)?.projects;
-  return projects?.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
+  return projects?.status === "loaded"
+    ? projects.value.find((project) => project.projectId === projectId)?.name
+    : undefined;
 }
 
 /** The user's decision on `action` in the page's project (SOT-02); until it has loaded, nothing is offered. */
 export function chosenProjectDecision(context: ProjectContextValue, action: PermittedAction): Decision<AccessRefusal> {
   const chosen = context.selectedProject;
-  return chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId) : unlisted(context.selectedProjectId);
+  return chosen?.status === "loaded"
+    ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId)
+    : unlisted(context.selectedProjectId);
 }
 
 /** The user's decision on `action` in `projectId`, which a view in another project may show: known for the
  * page's own project only, so in any other it isn't offered. */
-export function projectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> {
+export function projectDecision(
+  context: ProjectContextValue,
+  projectId: string,
+  action: PermittedAction,
+): Decision<AccessRefusal> {
   return servedProjectDecision(context, projectId, action) ?? unlisted(projectId);
 }
 
 /** The same, or `null` while it isn't known: the page's project still loading, or another project's. A control
  * that is offered until refused waits on `null` rather than reading it as a refusal. */
-export function servedProjectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> | null {
+export function servedProjectDecision(
+  context: ProjectContextValue,
+  projectId: string,
+  action: PermittedAction,
+): Decision<AccessRefusal> | null {
   const chosen = context.selectedProject;
-  return context.selectedProjectId === projectId && chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, projectId) : null;
+  return context.selectedProjectId === projectId && chosen?.status === "loaded"
+    ? decisionOn(chosen.value.decisions, action, projectId)
+    : null;
 }

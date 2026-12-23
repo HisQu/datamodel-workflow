@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { PendingToolApproval } from "../../../api/threads/liveMessages";
 import { outcomeTextKey, toolApprovalOf, vouchOf } from "./toolApproval";
 
-const TOOL = { reference: "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585", name: "expand_abbreviations" };
+const TOOL = {
+  reference: "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585",
+  name: "expand_abbreviations",
+};
 
 describe("toolApprovalOf", () => {
   // Spec: WA-3 (27 Oct demo): the hint names no file of the developer's own connector; the Thread's host may run any connector.

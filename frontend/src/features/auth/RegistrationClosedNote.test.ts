@@ -19,7 +19,10 @@ async function rendered(status: RegistrationStatus): Promise<string> {
     await Promise.resolve();
   });
   const text = container.textContent;
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   return text;
 }
 

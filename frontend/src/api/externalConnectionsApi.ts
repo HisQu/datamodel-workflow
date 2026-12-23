@@ -3,8 +3,8 @@ import { jsonBody, requestJson } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
- * The signed-in person's own connections to outside services such as GitHub (ADR-0035,
- * built provisionally): connect, disconnect, and what a Cloud import of a repository needs
+ * The signed-in person's own connections to outside services such as GitHub (ADR-0035):
+ * connect, disconnect, and what a Cloud import of a repository needs
  * from them. Nothing here ever carries a token; connecting sends the browser to the
  * provider's own page, which sends it back to `/connections/<provider>/callback`.
  */
@@ -15,7 +15,11 @@ export type RemoteRevocation = ApiSchema<"RemoteRevocation">;
 export type RepositoryCheckOutcome = ApiSchema<"RepositoryCheckOutcome">;
 
 const CONNECTION_STATES = enumMembers<ExternalConnectionState>({ active: true, needs_reconnect: true, revoked: true });
-const PROVIDER_OFF_REASONS = enumMembers<ProviderOff>({ not_configured: true, secret_unreadable: true, vault_off: true });
+const PROVIDER_OFF_REASONS = enumMembers<ProviderOff>({
+  not_configured: true,
+  secret_unreadable: true,
+  vault_off: true,
+});
 const REMOTE_REVOCATIONS = enumMembers<RemoteRevocation>({ revoked: true, failed: true, unsupported: true });
 const CHECK_OUTCOMES = enumMembers<RepositoryCheckOutcome>({
   public: true,
@@ -56,7 +60,11 @@ export interface RepositoryCheck {
 
 const PATH = "/accounts/users/me/external-connections";
 
-function readNullableOneOf<const T extends string>(object: JsonObject, member: string, allowed: readonly T[]): T | null {
+function readNullableOneOf<const T extends string>(
+  object: JsonObject,
+  member: string,
+  allowed: readonly T[],
+): T | null {
   return object[member] === null ? null : readOneOf(object, member, allowed);
 }
 
@@ -83,7 +91,12 @@ function decodeStatus(value: unknown): ProviderStatus {
 }
 
 export function listExternalConnections(signal?: AbortSignal): Promise<ProviderStatus[]> {
-  return requestJson({ method: "GET", path: PATH, signal, decodeResponse: (value) => readArray(value, "provider statuses", decodeStatus) });
+  return requestJson({
+    method: "GET",
+    path: PATH,
+    signal,
+    decodeResponse: (value) => readArray(value, "provider statuses", decodeStatus),
+  });
 }
 
 /** Where to send the browser to connect; the provider returns it to `returnTo` afterwards. */
@@ -137,4 +150,3 @@ export function checkRepository(remote: string, signal?: AbortSignal): Promise<R
     },
   });
 }
-

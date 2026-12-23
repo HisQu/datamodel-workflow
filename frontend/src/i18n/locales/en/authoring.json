@@ -258,11 +258,23 @@
     "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text."
   },
   "item": {
+    "cannotShow": {
+      "noMarkdown": "This version holds no text for its reading view. Its stored file is below.",
+      "noProject": "A file's versions and sources show within its project. Choose the project in the menu; its stored file is below."
+    },
     "derivedFrom": "Derived from",
     "edit": "Edit",
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
     "editing": "Editing this item",
+    "importUpstreamHint": "Its file comes from {{repository}}: the import reads that repository's newer files and proposes them for review.",
     "kindOf": "Kind of",
+    "quotedName": "“{{name}}”",
+    "takeOver": "Take over new versions",
+    "takeOverHint": "Moves {{names}} to the versions this project holds. The change is proposed for review.",
+    "thisItem": "this item",
+    "upstreamFile": "Imported from {{path}} of {{repository}}. DMW stores it in its own canonical form, so the text reads differently from the original but holds the same content.",
+    "upstreamFileChanged": "Imported from {{path}} of {{repository}}, and changed in DMW since.",
+    "upstreamOpen": "Open the original file at the imported commit",
     "version": "Version {{version}}"
   },
   "labelList": {
@@ -317,6 +329,34 @@
   },
   "loadingOptions": "Reading the project's process items…",
   "markdown": {"empty": "Nothing written yet.", "preview": "Preview", "write": "Write"},
+  "question": {
+    "answers": {
+      "atLeastOne": "At least one result",
+      "exactly_one": "Exactly this result:",
+      "exactly_other": "Exactly these {{count}} results:",
+      "none": "No result"
+    },
+    "askedOf": "Asked of",
+    "exampleAnswer": "Example answer",
+    "expected": "Expected answer",
+    "folded": "Consolidated into it",
+    "graph": {
+      "model": "The data model and its data",
+      "process": "The project's process schemas and steps"
+    },
+    "importedFrom": "Imported from the {{source}}, exported on {{date}}",
+    "inference": {
+      "none": "Only what is written counts",
+      "owl_2_rl": "What follows from the data model counts too"
+    },
+    "missingTestExample": "A test example that is not there",
+    "origin": "Origin",
+    "query": "Query",
+    "reasoning": "Reasoning",
+    "someTestExample": "A test example",
+    "tags": "Tags",
+    "testExample": "Asked over the test example"
+  },
   "selector": {
     "chooseItem": "Choose an item",
     "eachSegment": "each segment of type",

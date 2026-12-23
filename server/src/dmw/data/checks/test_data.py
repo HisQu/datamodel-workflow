@@ -14,9 +14,6 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from rdflib import URIRef
-
-from dmw.data.checks.check_graphs import parse_turtle_graph
 from dmw.data.checks.outcomes import finished_result, plural
 from dmw.data.checks.shapes import shapes_findings
 from dmw.kernel.checks import (
@@ -27,28 +24,24 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from rdflib import Graph
-
-    from dmw.data.checks.check_graphs import CheckGraphs
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
-    from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.kernel.checks import CheckResult, ShapesCheck, TestDataCheck
 
 
 def run_test_data_check(
     check: TestDataCheck,
-    graphs: CheckGraphs,
+    dataset: CheckGraphs,
     *,
     shapes_checks: tuple[ShapesCheck, ...],
     limits: CheckLimits,
-    validator: ShaclValidator,
 ) -> CheckResult:
-    """`graphs` hold the model and this test data only."""
-    own_nodes = _nodes_of(parse_turtle_graph(check.data))
+    """`dataset` holds the model and this test data only."""
+    own_nodes = dataset.described_iris(check.data)
     reported = [
         finding
         for shapes_check in shapes_checks
-        for finding in shapes_findings(shapes_check, graphs, validator)[0]
+        for finding in shapes_findings(shapes_check, dataset)[0]
         if finding.severity is FindingSeverity.VIOLATION and _is_own(finding, own_nodes)
     ]
     actual = Counter(_violation_of(finding) for finding in reported)
@@ -62,13 +55,6 @@ def run_test_data_check(
         summary=_summary(check, findings),
         findings=findings,
         maximum_listed=limits.maximum_findings_per_check,
-    )
-
-
-def _nodes_of(graph: Graph) -> frozenset[str]:
-    """Every IRI the data names, in the N-Triples form findings use."""
-    return frozenset(
-        node.n3() for triple in graph for node in (triple[0], triple[2]) if isinstance(node, URIRef)
     )
 
 

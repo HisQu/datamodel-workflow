@@ -1,5 +1,5 @@
 """Whether a Workflow's exposed inputs have their values, and why Run is disabled (ADR-0032 D4,
-D7; built provisionally, awaiting acceptance). Value sources (D4, without presets): this run's
+D7). Value sources (D4, without presets): this run's
 value, else an output carried from an earlier Workflow of the Thread (F126), else the context,
 else the Workflow's default, else the step's default. An input with none is missing. An input
 that exposes a part read from the project through a role takes the role's order instead
@@ -20,7 +20,7 @@ from dmw.content.process.declarations.fitting import (
     is_context_input,
 )
 from dmw.content.process.declarations.input_sources import input_reason
-from dmw.content.process.declarations.input_types import lineages_of
+from dmw.content.process.declarations.input_types import presentations_of
 from dmw.content.process.declarations.item_references import takes_annotation_set
 from dmw.content.process.declarations.step_declarations import binding_of
 from dmw.content.process.declarations.value_sources import (
@@ -84,7 +84,7 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
                 source=source,
                 value=value,
                 default=defaulted[1],
-                lineages=lineages_of(declaration, types),
+                presentations=presentations_of(declaration, types),
                 takes_annotation_set=takes_annotation_set(declaration, types),
                 binding=(
                     binding_of(declaration, types) if is_context_input(declaration, types) else None

@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import AdmissionState, CurationState, EmbeddedCheckEngine, ResultKey
+from dmw.data.checks.outcomes import cannot_run_results
+from dmw.data.checks.worker_engine import ProcessCheckEngine
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -159,11 +161,13 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
 
 
 def _engine_stopped(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
-    """The check engine, replaced at its port by one whose shapes could not run for `reason`.
-    A replaced engine gives other reports, so it has its own cache identity: no report the
-    real engine gave for the same request answers in its place."""
+    """The check engine, replaced at its port by one whose shapes could not run for `reason`,
+    whether the server checks in its own process or in check workers
+    (`data.checks.worker_processes`). A replaced engine gives other reports, so it has its
+    own cache identity: no report the real engine gave for the same request answers in its
+    place."""
 
-    async def run_checks(_self: EmbeddedCheckEngine, _request: CheckRequest) -> CheckReport:
+    async def run_checks(_self: object, _request: CheckRequest) -> CheckReport:
         return CheckReport(
             engine="fictional",
             asserted_triple_count=0,
@@ -182,8 +186,22 @@ def _engine_stopped(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
             ),
         )
 
-    patch.setattr(EmbeddedCheckEngine, "run_checks", run_checks)
-    patch.setattr(EmbeddedCheckEngine, "cache_identity", f"fictional engine stopped: {reason}")
+    for engine in (EmbeddedCheckEngine, ProcessCheckEngine):
+        patch.setattr(engine, "run_checks", run_checks)
+        patch.setattr(engine, "cache_identity", f"fictional engine stopped: {reason}")
+
+
+def _engine_stops(patch: pytest.MonkeyPatch, reason: CannotRunReason) -> None:
+    """The check engine at its port, with every check a run names not run for `reason`, as
+    the real engine reports a run it stopped: a complete report under the engine's own cache
+    identity, which the result cache keeps as it keeps any such report."""
+
+    async def run_checks(_self: object, request: CheckRequest) -> CheckReport:
+        message = f"The fictional engine stopped: {reason}."
+        return CheckReport("fictional", 0, None, cannot_run_results(request, reason, message))
+
+    for engine in (EmbeddedCheckEngine, ProcessCheckEngine):
+        patch.setattr(engine, "run_checks", run_checks)
 
 
 @pytest.mark.parametrize(
@@ -193,12 +211,14 @@ def test_checks_stopped_by_the_engine_ask_to_try_again_instead_of_refusing(
     world: CaptureWorld, monkeypatch: pytest.MonkeyPatch, reason: CannotRunReason
 ) -> None:
     """Spec: human-checks: a transient engine stop gives no verdict on the answer, so the
-    web answer is `dependency_unavailable` and the companion delivery stays pending."""
+    web answer is `dependency_unavailable` and the companion delivery stays pending. The
+    answer sent again, unchanged, to the same engine, is checked again (#281, F5): a kept
+    report that met the time limit answers a page's view, never a retry."""
     thread, request, result = _review(world)
     answer = {"answers_entry": request, "result": result, "client_request_id": "engine-down"}
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
-        _engine_stopped(patch, reason)
+        _engine_stops(patch, reason)
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
         )

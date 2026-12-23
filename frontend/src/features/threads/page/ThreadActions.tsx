@@ -53,7 +53,11 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           contentVersion: overview.bindings.content_version,
           entries: [],
           corpusVersion: null,
-          batchFrom: { title: overview.title, settings: overview.settings, corpusVersion: overview.bindings.corpus_version },
+          batchFrom: {
+            title: overview.title,
+            settings: overview.settings,
+            corpusVersion: overview.bindings.corpus_version,
+          },
         }
       : null;
   const forkOffer = latestForkOffer(overview.viewer, onForkAt !== null);
@@ -96,7 +100,10 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
         runner.act("resumed", null);
     }
   };
-  const disabled = (action: ThreadAction) => (action === "reopen" ? state.status === "submitting" : (action === "leaveWorkflow" || action === "resumeWorkflow") && runnerBusy);
+  const disabled = (action: ThreadAction) =>
+    action === "reopen"
+      ? state.status === "submitting"
+      : (action === "leaveWorkflow" || action === "resumeWorkflow") && runnerBusy;
 
   return (
     <>
@@ -107,16 +114,43 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           size="xs"
           disabled={disabled(action)}
           title={action === "fork" ? t("threads.fork.explanation") : undefined}
-          onClick={() => { act(action); }}
+          onClick={() => {
+            act(action);
+          }}
         >
           {action === "fork" ? <ForkIcon /> : null}
           {t(ACTION_LABEL_KEYS[action])}
         </AppButton>
       ))}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}
-      {dialog === "handOff" ? <HandOffDialog members={members} lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
-      {dialog === "saveAsWorkflow" ? <SaveAsWorkflowDialog projectId={overview.projectId} threadId={threadId} onClose={() => { setDialog(null); }} /> : null}
-      {dialog === "remove" ? <RemoveRunDialog projectId={overview.projectId} threadId={threadId} title={overview.title} onClose={() => { setDialog(null); }} /> : null}
+      {dialog === "handOff" ? (
+        <HandOffDialog
+          members={members}
+          lastEntryNumber={lastEntryNumber}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
+      ) : null}
+      {dialog === "saveAsWorkflow" ? (
+        <SaveAsWorkflowDialog
+          projectId={overview.projectId}
+          threadId={threadId}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
+      ) : null}
+      {dialog === "remove" ? (
+        <RemoveRunDialog
+          projectId={overview.projectId}
+          threadId={threadId}
+          title={overview.title}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }

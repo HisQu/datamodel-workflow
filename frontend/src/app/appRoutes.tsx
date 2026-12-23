@@ -87,7 +87,8 @@ export const WORKSPACE_ROUTE_ID = "workspace";
  */
 function windowPages(pages: RouteObject[]): RouteObject[] {
   for (const { path } of pages) {
-    if (path !== undefined && scopeOfPattern(path) !== "outside") throw new Error(`${path} is a page in a project: it belongs to the work tabs (TAB_PAGES)`);
+    if (path !== undefined && scopeOfPattern(path) !== "outside")
+      throw new Error(`${path} is a page in a project: it belongs to the work tabs (TAB_PAGES)`);
   }
   return pages;
 }
@@ -95,7 +96,7 @@ function windowPages(pages: RouteObject[]): RouteObject[] {
 /** The window's own pages, outside the workspace: signing in, setup, help. */
 export const WINDOW_ROUTES: RouteObject[] = [
   {
-    errorElement: <RouteErrorPage />,
+    errorElement: <RouteErrorPage place="window" />,
     children: [
       ...windowPages([
         { path: ROUTE_PATTERNS.landing, element: <AuthCubeShell /> },
@@ -148,15 +149,43 @@ const TAB_PAGES: RouteObject[] = [
     children: [
       { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
       { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
-      { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
-      { path: ROUTE_PATTERNS.administrationGroups, element: <InstallationGroupsPage />, handle: helpHandle("administration") },
-      { path: ROUTE_PATTERNS.administrationGroup, element: <InstallationGroupPage />, handle: helpHandle("administration") },
-      { path: ROUTE_PATTERNS.administrationDeletedProjects, element: <DeletedProjectsPage />, handle: helpHandle("administration") },
-      { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
+      {
+        path: ROUTE_PATTERNS.administrationInstallation,
+        element: <InstallationSettingsPage />,
+        handle: helpHandle("administration"),
+      },
+      {
+        path: ROUTE_PATTERNS.administrationGroups,
+        element: <InstallationGroupsPage />,
+        handle: helpHandle("administration"),
+      },
+      {
+        path: ROUTE_PATTERNS.administrationGroup,
+        element: <InstallationGroupPage />,
+        handle: helpHandle("administration"),
+      },
+      {
+        path: ROUTE_PATTERNS.administrationDeletedProjects,
+        element: <DeletedProjectsPage />,
+        handle: helpHandle("administration"),
+      },
+      {
+        path: ROUTE_PATTERNS.administrationResearchSpace,
+        element: <ResearchSpaceAdministrationPage />,
+        handle: helpHandle("administration"),
+      },
     ],
   },
-  { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: asDetour(helpHandle("connectors")) },
-  { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile"), appPaths.profile()) },
+  {
+    path: ROUTE_PATTERNS.connectorPairing,
+    element: <ConnectorPairingPage />,
+    handle: asDetour(helpHandle("connectors")),
+  },
+  {
+    path: ROUTE_PATTERNS.connectionCallback,
+    element: <ConnectionCallbackPage />,
+    handle: asDetour(helpHandle("profile"), appPaths.profile()),
+  },
   { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: asDetour(helpHandle("connectors")) },
   {
     element: <ProjectSettingsLayout />,
@@ -177,7 +206,11 @@ const TAB_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
   { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
   { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
-  { path: ROUTE_PATTERNS.newReadingRound, element: <ReadingRoundOpenPage />, handle: asDetour(helpHandle("documents")) },
+  {
+    path: ROUTE_PATTERNS.newReadingRound,
+    element: <ReadingRoundOpenPage />,
+    handle: asDetour(helpHandle("documents")),
+  },
   { path: ROUTE_PATTERNS.readingRound, element: <ReadingRoundPage />, handle: helpHandle("documents") },
   { path: ROUTE_PATTERNS.readingRoundDocument, element: <ReadingRoundDocumentPage />, handle: helpHandle("documents") },
   {
@@ -187,7 +220,11 @@ const TAB_PAGES: RouteObject[] = [
       { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
       { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
       { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
-      { path: ROUTE_PATTERNS.ontologyVersionOverview, element: <VersionOverviewPage />, handle: asDetour(helpHandle("ontology")) },
+      {
+        path: ROUTE_PATTERNS.ontologyVersionOverview,
+        element: <VersionOverviewPage />,
+        handle: asDetour(helpHandle("ontology")),
+      },
       // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
       { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
       { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: asDetour(helpHandle("data")) },
@@ -204,7 +241,11 @@ const TAB_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.runGraph, element: <RunGraphPage />, handle: helpHandle("threads") },
   { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
   { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
-  { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: asDetour(helpHandle("batches"), ({ batchId = "" }) => appPaths.batch(batchId)) },
+  {
+    path: ROUTE_PATTERNS.batchVita,
+    element: <BatchVitaPage />,
+    handle: asDetour(helpHandle("batches"), ({ batchId = "" }) => appPaths.batch(batchId)),
+  },
   { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
   // Authoring is a detour from the library: it leaves by the one Back (F87, W-11).
   { path: ROUTE_PATTERNS.newWorkflow, element: <NewWorkflowPage />, handle: asDetour(helpHandle("workflows")) },
@@ -213,12 +254,20 @@ const TAB_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: asDetour(helpHandle("workflows")) },
-  { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: asDetour(helpHandle("workflows")) },
+  {
+    path: ROUTE_PATTERNS.newCapabilityOverrides,
+    element: <NewCapabilityOverridesPage />,
+    handle: asDetour(helpHandle("workflows")),
+  },
   { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
   // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
   { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
   { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
-  { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: asDetour(helpHandle("reviews"), appPaths.sources()) },
+  {
+    path: ROUTE_PATTERNS.importProposal,
+    element: <ImportProposalPage />,
+    handle: asDetour(helpHandle("reviews"), appPaths.sources()),
+  },
   { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditAddress />, handle: asDetour(helpHandle("workflows")) },
 ];
@@ -244,6 +293,17 @@ function routesIn(where: "outside" | "project", routes: readonly RouteObject[]):
  * place in a project opens in its project (`PlaceGate`), so nothing routes it here.
  */
 export const TAB_ROUTES: TabRoutes = {
-  inProject: [{ errorElement: <RouteErrorPage />, children: [...routesIn("project", TAB_PAGES), { path: "*", element: <NotInThisProject /> }] }],
-  outside: [{ errorElement: <RouteErrorPage />, children: [...routesIn("outside", TAB_PAGES), { path: "*", element: null }] }],
+  inProject: [
+    {
+      errorElement: <RouteErrorPage place="tab" />,
+      children: [...routesIn("project", TAB_PAGES), { path: "*", element: <NotInThisProject /> }],
+    },
+  ],
+  outside: [
+    {
+      errorElement: <RouteErrorPage place="tab" />,
+      children: [...routesIn("outside", TAB_PAGES), { path: "*", element: null }],
+    },
+  ],
+  frameError: <RouteErrorPage place="tab" />,
 };

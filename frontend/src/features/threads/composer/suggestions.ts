@@ -64,9 +64,16 @@ export function suggestionQueryAt(text: string, caret: number): SuggestionQuery 
 /** The suggestions for `query`: names of which a word starts with it, at most a few per kind. */
 export function matchSuggestions(query: SuggestionQuery, sources: SuggestionSources): Suggestion[] {
   const wanted = query.query.toLowerCase();
-  const matches = (name: string) => name.toLowerCase().startsWith(wanted) || name.toLowerCase().split(/[\s_-]+/).some((word) => word.startsWith(wanted));
+  const matches = (name: string) =>
+    name.toLowerCase().startsWith(wanted) ||
+    name
+      .toLowerCase()
+      .split(/[\s_-]+/)
+      .some((word) => word.startsWith(wanted));
   const byKind = (kind: SuggestionKind): readonly Suggestion[] =>
-    kind === "document" ? sources.documents : sources.catalogue.filter((item) => item.kind === kind && matches(item.name));
+    kind === "document"
+      ? sources.documents
+      : sources.catalogue.filter((item) => item.kind === kind && matches(item.name));
   return SUGGESTION_KINDS[query.trigger].flatMap((kind) => byKind(kind).slice(0, MAXIMUM_SUGGESTIONS_PER_KIND));
 }
 
@@ -81,7 +88,12 @@ export function suggestionKey(suggestion: Suggestion): string {
 }
 
 /** Replace the query with the chosen suggestion and a space; returns the text and the caret. */
-export function insertSuggestion(text: string, query: SuggestionQuery, caret: number, suggestion: Suggestion): { text: string; caret: number } {
+export function insertSuggestion(
+  text: string,
+  query: SuggestionQuery,
+  caret: number,
+  suggestion: Suggestion,
+): { text: string; caret: number } {
   const inserted = `${suggestionText(suggestion)} `;
   return { text: text.slice(0, query.start) + inserted + text.slice(caret), caret: query.start + inserted.length };
 }

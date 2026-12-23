@@ -7,7 +7,11 @@ import { useEffect } from "react";
 export function useRefreshWhileVisible(refresh: () => void, milliseconds: number | null): void {
   useEffect(() => {
     if (milliseconds === null) return undefined;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, milliseconds);
-    return () => { window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, milliseconds);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [refresh, milliseconds]);
 }

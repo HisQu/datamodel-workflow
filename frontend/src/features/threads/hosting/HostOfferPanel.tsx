@@ -31,7 +31,9 @@ export function ShownHostOffer({ lastEntryNumber }: { lastEntryNumber: number })
   const { threadId, addressedHostOffer } = useThreadContext();
   const shown = useShownHostOffer(threadId, addressedHostOffer);
   // From the link, deciding leaves its address; from the inbox, the decided offer leaves it.
-  return shown === null ? null : <HostOfferPanel offerId={shown} lastEntryNumber={lastEntryNumber} leavesAddress={shown === addressedHostOffer} />;
+  return shown === null ? null : (
+    <HostOfferPanel offerId={shown} lastEntryNumber={lastEntryNumber} leavesAddress={shown === addressedHostOffer} />
+  );
 }
 
 /**
@@ -81,27 +83,55 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
       <div className="space-y-3">
         <p>{t(hostRoleText(overview, "offerExplanation"))}</p>
         {/* The Run's permission mode goes with it (TA-3): said here; its new host changes it under "Runs with". */}
-        {overview.needs.llm ? <p className="app-help-text text-xs">{t("threads.permissionMode.handOff", { mode: t(`threads.permissionMode.${overview.settings.permission_mode ?? "auto_review"}`) })}</p> : null}
+        {overview.needs.llm ? (
+          <p className="app-help-text text-xs">
+            {t("threads.permissionMode.handOff", {
+              mode: t(`threads.permissionMode.${overview.settings.permission_mode ?? "auto_review"}`),
+            })}
+          </p>
+        ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {choosing ? (
           <HostingChoiceForm
             threadId={threadId}
             needs={overview.needs}
-            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
+            current={{
+              route: overview.settings.route,
+              fallbackRoutes: overview.settings.fallback_routes ?? [],
+              permissionProfile: overview.settings.permission_profile,
+              connectorId: null,
+            }}
             submitLabel={t(hostRoleText(overview, "accept"))}
             submitRefused={acceptRefused}
             submitting={state.status === "submitting"}
             onSubmit={takeOverWith}
-            onCancel={() => { setChoosing(false); }}
+            onCancel={() => {
+              setChoosing(false);
+            }}
           />
         ) : (
           <div className="flex gap-2">
-            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} requires={acceptLocked} unavailable={acceptLocked === undefined ? acceptRefused : undefined} onClick={takeOverNow}>{t(hostRoleText(overview, "accept"))}</AppButton>
+            <AppButton
+              variant="primary"
+              size="sm"
+              disabled={state.status === "submitting"}
+              requires={acceptLocked}
+              unavailable={acceptLocked === undefined ? acceptRefused : undefined}
+              onClick={takeOverNow}
+            >
+              {t(hostRoleText(overview, "accept"))}
+            </AppButton>
             <AppButton
               variant="secondary"
               size="sm"
               disabled={state.status === "submitting"}
-              onClick={() => { submit(async () => { await declineHostOffer(offerId); hostOfferDecided(offerId); leave(); }); }}
+              onClick={() => {
+                submit(async () => {
+                  await declineHostOffer(offerId);
+                  hostOfferDecided(offerId);
+                  leave();
+                });
+              }}
             >
               {t("threads.hostOffer.decline")}
             </AppButton>

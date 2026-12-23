@@ -2,8 +2,8 @@
 change (ADR-0028), whether personal skills reach shared Threads (J-2), whether the
 project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
 K-13; module D applies it), which roles may make releases (F17), and, for a library, which
-projects may pin it (JD-2). Memories are no project's to rule: each is its owner's alone
-(J-01 (a)).
+projects may pin it (JD-2), and above how many documents a batch needs a pilot (R10).
+Memories are no project's to rule: each is its owner's alone (J-01 (a)).
 
 Each change records the whole set of rules as it stands afterwards, with the rules it
 changed and why. The rules in force are the newest record up to a time, so the permission
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Final, Self
 
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ROUTINE_CHANGE_KINDS, ChangeKind, SelfMerge
@@ -40,6 +40,12 @@ class ProjectRuleName(StrEnum):
     SERVER_KEY_GROUPS = "server_key_groups"
     INSTALLATION_MERGES_SYSTEM_CHANGES = "installation_merges_system_changes"
     NEW_MEMBER_GROUP = "new_member_group"
+    LARGE_BATCH_PILOT_ABOVE = "large_batch_pilot_above"
+
+
+LARGE_BATCH_PILOT_ABOVE_WHEN_ON: Final = 5
+"""The value the rule `large_batch_pilot_above` takes when a project switches it on: the
+behaviour every project had before it was a rule (R10)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -78,11 +84,15 @@ class ProjectSettings:
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
     "accepted as default and configurable in permissions"). Off: the change stays open for
-    the project's curators, and the project waits for it. Built provisionally."""
+    the project's curators, and the project waits for it."""
     new_member_group: GroupId | None = None
     """The group a new join link and Add people start at (Johannes, 17 Nov: "join links being
     reader by default makese sense b4 any adjustments"): one of the project's own groups;
     None, the project's Readers, until the project chooses another (accounts.md GS-7a)."""
+    large_batch_pilot_above: int | None = None
+    """Above this many plannable documents, a batch plan runs only at a released content
+    version and after a pilot (R10). None, the default: off, a member starts any batch alone
+    (frictionless; the orchestrator, 20 Dec, wave 1 item 1)."""
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
@@ -106,6 +116,14 @@ class ProjectSettings:
             # Its Readers: a new project's groups are made after its first rules.
             new_member_group=None,
         )
+
+    def first_record_names(self) -> frozenset[ProjectRuleName]:
+        """The rules a project's first record names: all, but `large_batch_pilot_above` only
+        when on, so that a project that never switched it on keeps records an older release can
+        read (rollback, as `InstallationSettingsDocument.reasoning_levels`)."""
+        if self.large_batch_pilot_above is None:
+            return frozenset(ProjectRuleName) - {ProjectRuleName.LARGE_BATCH_PILOT_ABOVE}
+        return frozenset(ProjectRuleName)
 
     def admits_pins_from(self, project_id: ProjectId) -> bool:
         """Whether, as a library, this project may be pinned into `project_id` (JD-2)."""

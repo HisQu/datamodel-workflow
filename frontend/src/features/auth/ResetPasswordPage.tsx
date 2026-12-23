@@ -1,18 +1,18 @@
 import { CheckIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { confirmPasswordReset } from "../../api/accountsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { isProblemWithCode } from "../../errors/uiError";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
-
-const RETURN_TO_SIGN_IN_AFTER_MILLISECONDS = 3000;
+import EmailLinkRequest from "./EmailLinkRequest";
 
 export default function ResetPasswordPage() {
   const { t } = useTranslation();
@@ -24,18 +24,6 @@ export default function ResetPasswordPage() {
   const [mismatch, setMismatch] = useState(false);
   const { state, submit } = useSubmission();
 
-  useEffect(() => {
-    if (state.status !== "succeeded") {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void navigate(appPaths.login());
-    }, RETURN_TO_SIGN_IN_AFTER_MILLISECONDS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [state.status, navigate]);
-
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password !== confirmation) {
@@ -46,6 +34,7 @@ export default function ResetPasswordPage() {
     submit(() => confirmPasswordReset(token, password));
   };
 
+  // The page stays until the person signs in: what the reset ended is read at their pace.
   if (state.status === "succeeded") {
     return (
       <AuthCardPage title={t("reset.title")}>
@@ -63,11 +52,27 @@ export default function ResetPasswordPage() {
     );
   }
 
+  // A link that is missing or does not work sets no password: the page's way on is a new one (#335).
+  if (token === "" || (state.status === "failed" && isProblemWithCode(state.error, "email_link_invalid"))) {
+    return (
+      <AuthCardPage title={t("reset.title")}>
+        {state.status === "failed" ? (
+          <ErrorNotice error={state.error} className="mb-3" />
+        ) : (
+          <StatusMessage tone="error" className="mb-3">
+            {t("reset.noToken")}
+          </StatusMessage>
+        )}
+        <EmailLinkRequest purpose="passwordReset" />
+        <BackToSignInLink />
+      </AuthCardPage>
+    );
+  }
+
   return (
     <AuthCardPage title={t("reset.title")}>
       <form onSubmit={handleSubmit}>
-        {token === "" ? <StatusMessage tone="error" className="mb-3">{t("reset.noToken")}</StatusMessage> : null}
-        <fieldset disabled={state.status === "submitting" || token === ""}>
+        <fieldset disabled={state.status === "submitting"}>
           <input
             type="password"
             aria-label={t("reset.newPassword")}
@@ -96,7 +101,11 @@ export default function ResetPasswordPage() {
             {state.status === "submitting" ? t("login.pleaseWait") : t("reset.submit")}
           </AppButton>
         </fieldset>
-        {mismatch ? <StatusMessage tone="error" className="mt-3">{t("reset.passwordMismatch")}</StatusMessage> : null}
+        {mismatch ? (
+          <StatusMessage tone="error" className="mt-3">
+            {t("reset.passwordMismatch")}
+          </StatusMessage>
+        ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} className="mt-3" /> : null}
         <BackToSignInLink />
       </form>

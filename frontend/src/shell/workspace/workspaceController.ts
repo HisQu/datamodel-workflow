@@ -29,7 +29,7 @@ const START_PAGE: AppPath = ROUTE_PATTERNS.threads;
 const SAVE_DELAY_MS = 400;
 
 /**
- * Workspace owner (WA-10, F90; built provisionally, awaiting acceptance): tab routers write
+ * Workspace owner (WA-10, F90): tab routers write
  * their routes to the layout; window history follows the active tab, so Back crosses tabs.
  */
 export class WorkspaceController {

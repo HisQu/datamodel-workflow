@@ -30,19 +30,35 @@ beforeAll(async () => {
 
 // Spec: #235. "Adds Whom, if anyone, …?" read as one sentence, "Adds" as part of the question: the change shows as its
 // own chip beside the kind, and the question follows on its own line exactly as written.
-it.each([["added", "added"], ["modified", "changed"], ["removed", "removed"]] as const)("shows the change (%s) beside the kind and the question as written", (change, word) => {
+it.each([
+  ["added", "added"],
+  ["modified", "changed"],
+  ["removed", "removed"],
+] as const)("shows the change (%s) beside the kind and the question as written", (change, word) => {
   const question = "PCQ-9: Whom, if anyone, does the fictional notice task?";
-  const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ItemUnit, { item: { ...QUESTION, change, name: question }, review: {} as Review, edits: null })));
+  const markup = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(ItemUnit, { item: { ...QUESTION, change, name: question }, review: {} as Review, edits: null }),
+    ),
+  );
   // The card's head: one line of two chips, the kind and then the change in the outline's words, and the question after it.
-  const head = /^<div[^>]*><div[^>]*><p[^>]*>(?<chips>.*?)<\/p><p[^>]*>(?<name>[^<]*)<\/p><\/div>/u.exec(markup)?.groups;
-  const chips = [...(head?.["chips"] ?? "").matchAll(/<span class="app-chip[^"]*"[^>]*>([^<]*)<\/span>/gu)].map((match) => match[1]);
+  const head = /^<div[^>]*><div[^>]*><p[^>]*>(?<chips>.*?)<\/p><p[^>]*>(?<name>[^<]*)<\/p><\/div>/u.exec(
+    markup,
+  )?.groups;
+  const chips = [...(head?.["chips"] ?? "").matchAll(/<span class="app-chip[^"]*"[^>]*>([^<]*)<\/span>/gu)].map(
+    (match) => match[1],
+  );
 
   expect(chips).toEqual([itemKindText("competency_question", i18n.t), i18n.t(`reviews.curation.changes.${word}`)]);
   expect(head?.["name"]).toBe(question);
 });
 
 it("keeps an item's changed field names under its technical details", () => {
-  const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ItemUnit, { item: QUESTION, review: {} as Review, edits: null })));
+  const markup = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(ItemUnit, { item: QUESTION, review: {} as Review, edits: null })),
+  );
   const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";
   const visible = markup.replace(folded, "");
 

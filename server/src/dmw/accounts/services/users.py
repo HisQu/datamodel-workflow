@@ -25,19 +25,19 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectAccessChanged
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable
+    from collections.abc import Iterable
 
     from dmw.accounts.domain.users import User
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.credential_ends import CredentialEnds
     from dmw.accounts.services.email_links import WebAppLinks
     from dmw.accounts.services.onboarding import AccountOnboarding
     from dmw.accounts.services.permission_groups.guard import GroupGuard
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
-    from dmw.accounts.services.sessions import SessionService
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
 
@@ -74,7 +74,7 @@ class UserAdministrationService:
     __slots__ = (
         "_access",
         "_clock",
-        "_companion_revoker",
+        "_ends",
         "_events",
         "_guard",
         "_history",
@@ -82,7 +82,6 @@ class UserAdministrationService:
         "_onboarding",
         "_outbox",
         "_reader",
-        "_sessions",
         "_users",
     )
 
@@ -90,7 +89,7 @@ class UserAdministrationService:
         self,
         *,
         users: UserRecords,
-        sessions: SessionService,
+        ends: CredentialEnds,
         access: AccessControl,
         outbox: EmailOutbox,
         links: WebAppLinks,
@@ -100,17 +99,15 @@ class UserAdministrationService:
         clock: Clock,
         reader: PermissionReader,
         guard: GroupGuard,
-        companion_revoker: Callable[[UserId], Awaitable[None]] | None = None,
     ) -> None:
         self._onboarding = onboarding
         self._events = events
         self._reader = reader
         self._guard = guard
         self._clock = clock
-        self._companion_revoker = companion_revoker
         self._history = history
         self._users = users
-        self._sessions = sessions
+        self._ends = ends
         self._access = access
         self._outbox = outbox
         self._links = links
@@ -147,7 +144,7 @@ class UserAdministrationService:
         """Approve a verified registration. Where the server sends no mail, an account
         whose email is still unverified can be approved too (it never could verify);
         with mail configured it must verify first and this raises the transition error.
-        Built provisionally, awaiting acceptance: it decides who may activate accounts."""
+        PRV-003: it decides who may activate accounts."""
         await self._require_administrator(principal)
         user = await existing_user(self._users, user_id)
         unverified_without_mail = (
@@ -193,15 +190,17 @@ class UserAdministrationService:
         await self._guard.keep_on_leaving_everywhere(state, user_id)
         disabled = await self._apply_to_user_id(principal, user_id, AccountEvent.DISABLE)
         await self._access_ended(user_id)
-        await self._sessions.revoke_all_of(user_id)
-        if self._companion_revoker is not None:
-            # Ends the account's sign-ins to companion apps; a failure is recorded and retried.
-            await self._companion_revoker(user_id)
+        await self._ends.account_closed(user_id)
         return disabled
 
     async def enable(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
-        return await self._apply_to_user_id(principal, user_id, AccountEvent.ENABLE)
+        user = await existing_user(self._users, user_id)
+        _check(user, AccountEvent.ENABLE)
+        # What a disable ended stays ended, even one that failed half-way (ADR-0024). Only a
+        # disabled account gets here: enabling an active one ends nothing.
+        await self._ends.account_closed(user_id)
+        return await self._apply(principal, user, AccountEvent.ENABLE)
 
     async def _require_administrator(self, principal: Principal) -> None:
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())

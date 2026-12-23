@@ -7,7 +7,9 @@
 const LOOPBACK_V4 = /^127(?:\.\d{1,3}){3}$/;
 
 function refused(given, why) {
-  return new Error(`F144: walks and browser checks run against a DMW on this PC, never a deployed server; ${why}: ${given}`);
+  return new Error(
+    `F144: walks and browser checks run against a DMW on this PC, never a deployed server; ${why}: ${given}`,
+  );
 }
 
 function onThisPc(hostname) {
@@ -22,8 +24,13 @@ export function disposableOrigin(given) {
   } catch {
     throw refused(given, "not an origin");
   }
-  const plain = (url.protocol === "http:" || url.protocol === "https:") && url.username === "" && url.password === ""
-    && url.pathname === "/" && url.search === "" && url.hash === "";
+  const plain =
+    (url.protocol === "http:" || url.protocol === "https:") &&
+    url.username === "" &&
+    url.password === "" &&
+    url.pathname === "/" &&
+    url.search === "" &&
+    url.hash === "";
   if (!plain) throw refused(given, "not a plain http(s) origin");
   if (!onThisPc(url.hostname)) throw refused(given, "not on this PC");
   return url.origin;

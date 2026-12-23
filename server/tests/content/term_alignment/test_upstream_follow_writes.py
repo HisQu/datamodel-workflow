@@ -1,5 +1,5 @@
-"""What an upstream import writes (design: Daniel's ontology loop, gap 4; built provisionally
-2026-11-30): the branch the pins follow, every pinned file that changed in its own item, and
+"""What an upstream import writes (design: Daniel's ontology loop, gap 4):
+the branch the pins follow, every pinned file that changed in its own item, and
 pins that never carry a credential; an edit made in DMW that the new commit lacks is never
 dropped. All data is fictional; the upstream is a local repository."""
 

@@ -14,7 +14,9 @@ export interface StagedEdit<Edit> {
 export type StagedEdits<Edit> = readonly StagedEdit<Edit>[];
 
 export function withStaged<Edit>(edits: StagedEdits<Edit>, staged: StagedEdit<Edit>): StagedEdits<Edit> {
-  return edits.some((kept) => kept.key === staged.key) ? edits.map((kept) => (kept.key === staged.key ? staged : kept)) : [...edits, staged];
+  return edits.some((kept) => kept.key === staged.key)
+    ? edits.map((kept) => (kept.key === staged.key ? staged : kept))
+    : [...edits, staged];
 }
 
 export function withoutStaged<Edit>(edits: StagedEdits<Edit>, key: string): StagedEdits<Edit> {

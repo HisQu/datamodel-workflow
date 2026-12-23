@@ -1,5 +1,5 @@
-"""The type model: the data types of one pinned closure and how they relate (ADR-0032 D1;
-built provisionally, awaiting acceptance). Pure.
+"""The type model: the data types of one pinned closure and how they relate (ADR-0032 D1).
+Pure.
 
 The core ontology's classes come first (`core_types`). `extended` adds the classes of a
 pinned closure's ontology modules: the project's own and its libraries' (PG-5, ADR-0029
@@ -51,8 +51,8 @@ class LineageClass:
 
 @dataclass(frozen=True, slots=True)
 class TypeLineage:
-    """A data type's ancestry in one pinned closure (ADR-0032 D8): what the web app's
-    presentation fallback and the type contract read take from the type model."""
+    """A data type's ancestry in one pinned closure (ADR-0032 D8): what module B's choice of a
+    view (`presentations.py`) and the type contract read take from the type model."""
 
     type: str
     base: BaseType | None

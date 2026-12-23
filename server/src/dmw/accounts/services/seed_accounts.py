@@ -1,6 +1,6 @@
 """Resolve historical seed actors without credentials or project authority.
 
-Built provisionally, awaiting acceptance (ADR-0027). Email proof is explicit; account
+As ADR-0027 decides. Email proof is explicit; account
 activation by an administrator is not proof. Unverified collisions require resolution.
 """
 

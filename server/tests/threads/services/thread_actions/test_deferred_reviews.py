@@ -1,5 +1,5 @@
 """Spec: the draft record "A step can be skipped only when no later step needs what it
-delivers", D3 (built provisionally, awaiting acceptance), and the bulk-acceptance gap of
+delivers", D3, and the bulk-acceptance gap of
 15 Nov: a result whose own reviews were all skipped or deferred ("review at the end") is
 reviewed at its acceptance step, so it can be decided; one whose review has not settled is
 refused, and the reviewed result is accepted after that review. A review of a review counts

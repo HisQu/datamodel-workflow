@@ -18,7 +18,10 @@ export interface CapabilityDefinition {
   readonly description: string;
 }
 
-export function readCapabilityVocabulary(projectId: string, signal?: AbortSignal): Promise<readonly CapabilityDefinition[]> {
+export function readCapabilityVocabulary(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<readonly CapabilityDefinition[]> {
   return requestJson({
     method: "GET",
     path: `/projects/${encodeURIComponent(projectId)}/content/capability-vocabulary`,

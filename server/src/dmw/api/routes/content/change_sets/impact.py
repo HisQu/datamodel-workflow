@@ -144,7 +144,7 @@ async def read_impact(change_set_id: str, caller: Caller) -> ImpactReportBody:
 async def decide_impact(
     change_set_id: str, body: ImpactDecisionsBody, caller: Caller
 ) -> list[ImpactDecisionBody]:
-    """Curators decide; built provisionally, awaiting acceptance."""
+    """Curators decide."""
     change_set = ChangeSetId.parse(change_set_id)
     _, corpus = await caller.content.corpus_change_sets.corpus_change_set(change_set)
     await caller.require_corpus_curation(corpus.project_id, corpus.collection_id)
@@ -162,7 +162,7 @@ async def decide_impact(
     responses=CONTENT_WRITE_RESPONSES,
 )
 async def carry_forward_impact(change_set_id: str, caller: Caller) -> list[ImpactDecisionBody]:
-    """The one bulk curator decision; built provisionally, awaiting acceptance."""
+    """The one bulk curator decision."""
     change_set = ChangeSetId.parse(change_set_id)
     _, corpus = await caller.content.corpus_change_sets.corpus_change_set(change_set)
     await caller.require_corpus_curation(corpus.project_id, corpus.collection_id)

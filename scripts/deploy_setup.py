@@ -58,6 +58,7 @@ from pathlib import Path
 from dmw.kernel.config import load_settings
 from dmw.kernel.errors import DmwError
 from dmw.threads.server_keys.hosts import gta_command
+from dmw.data.nrese.installed import installed_nrese_problems
 try:
     configuration_file = Path(os.environ["DMW_LOCAL_CONFIGURATION_FILE"])
     settings = load_settings(local_configuration_file=configuration_file)
@@ -79,6 +80,7 @@ if not (settings.server.dmw_library_seed_directory / "seed.json").is_file():
     problems.append("the image carries no DMW library (server.dmw_library_seed_directory)")
 if shutil.which(gta_command(settings.threads.server_keys)[0]) is None:
     problems.append("the image carries no GTA at the server's pin (just deploy-archive adds it)")
+problems += installed_nrese_problems()
 for problem in problems:
     print("Inside the server container:", problem)
 sys.exit(1 if problems else 0)

@@ -1,4 +1,5 @@
-"""Run the conflict check on one change-set head and store it (reviews.md R-5).
+"""Run the conflict check on one change-set head and store it (reviews.md R-5), or on any
+head without storing it (`outcome`).
 
 Gathers the five inputs (term changes between the base and head models, connected items'
 usages, check regressions, the rules, the limit), calls the pure functions, and stores the
@@ -8,6 +9,7 @@ the model consists of.
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.derived_sources import derived_source_findings
@@ -21,6 +23,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.services.change_sets.check_runs import base_check_run
+from dmw.content.services.change_sets.head_checks import store_while_open
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.project.upstream_pins import pinned_repositories
@@ -31,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.conflicts.findings import CheckRegression
-    from dmw.content.conflicts.model import FindingItem
+    from dmw.content.conflicts.model import ConflictOutcome, FindingItem
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.project.item_kinds import ItemLocation
@@ -70,6 +73,41 @@ class ConflictChecker:
         touched: Sequence[ItemLocation],
         head_check_run: CheckRun | None,
     ) -> ConflictCheckRun:
+        regressions, base_checked = await self._regressions(
+            change_set_id, collection_id, base, touched, head_check_run
+        )
+        outcome = await self.outcome(
+            collection_id=collection_id,
+            base=base,
+            head=head,
+            touched=touched,
+            regressions=regressions,
+        )
+        run = ConflictCheckRun(
+            conflict_check_id=ConflictCheckId.generate(),
+            change_set_id=change_set_id,
+            version=CollectionVersionRef(collection_id=collection_id, commit=head),
+            base_commit=base,
+            ran_at=self._context.now(),
+            rules=self._context.conflict_rules,
+            outcome=outcome,
+            base_checked=base_checked,
+        )
+        insert = partial(self._context.records.conflict_checks.insert, run)
+        await store_while_open(self._context, change_set_id, insert)
+        return run
+
+    async def outcome(
+        self,
+        *,
+        collection_id: CollectionId,
+        base: GitObjectId,
+        head: GitObjectId,
+        touched: Sequence[ItemLocation],
+        regressions: Sequence[CheckRegression] = (),
+    ) -> ConflictOutcome:
+        """The findings of `head` against `base`, stored nowhere: a change set's run stores
+        them (`check`), an import's dry run only shows them (#289)."""
         base_graph = await self._ontology.model_graph(
             CollectionVersionRef(collection_id=collection_id, commit=base)
         )
@@ -80,8 +118,8 @@ class ConflictChecker:
         at_base = CollectionVersionRef(collection_id=collection_id, commit=base)
         at_head = CollectionVersionRef(collection_id=collection_id, commit=head)
         # A vocabulary the model holds because a module imports it from another repository is
-        # never the project's change (package held-imports, built provisionally, awaiting
-        # acceptance): its terms change with their owner, as its checks never judge it.
+        # never the project's change (package held-imports):
+        # its terms change with their owner, as its checks never judge it.
         base_model, head_model = await in_worker_thread(
             lambda: (
                 own_model(base_graph, pinned_repositories(context, at_base)),
@@ -102,10 +140,7 @@ class ConflictChecker:
                 own_changes=own_changes,
             )
         )
-        regressions, base_checked = await self._regressions(
-            change_set_id, collection_id, base, touched, head_check_run
-        )
-        outcome = conflict_outcome(
+        return conflict_outcome(
             changes,
             usages,
             regressions,
@@ -134,18 +169,6 @@ class ConflictChecker:
                 )
             ),
         )
-        run = ConflictCheckRun(
-            conflict_check_id=ConflictCheckId.generate(),
-            change_set_id=change_set_id,
-            version=CollectionVersionRef(collection_id=collection_id, commit=head),
-            base_commit=base,
-            ran_at=context.now(),
-            rules=context.conflict_rules,
-            outcome=outcome,
-            base_checked=base_checked,
-        )
-        await context.records.conflict_checks.insert(run)
-        return run
 
     async def _regressions(
         self,

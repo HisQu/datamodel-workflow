@@ -88,7 +88,9 @@ Module C may call D; D never calls C (architecture §4.3). Module C's knowledge 
 it folds the log into D's `ExtractionFacts` (the facts of T-14) and calls
 `knowledge.extractions.record(facts)`. A failure appends a `problem` entry to the Thread
 naming the output entry (NFR-5); `POST /threads/{t}/entries/{n}/knowledge-data` records it
-again on request, with the same idempotency.
+again on request, with the same idempotency. `GET /threads/{t}/knowledge-data/unrecorded` lists
+the Run's failed recordings D still has no record of, found by their problem entries' key; the
+Run's problem card offers the POST for each (PRV-181).
 
 `ExtractionFacts` holds only recorded facts, never model text about provenance:
 
@@ -876,6 +878,7 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 | `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1); after the switch to groups as permission sets, the group permission "Make and publish releases" (accounts.md GS-2) |
 | `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
+| `GET /threads/{t}/knowledge-data/unrecorded` | reading the Run (`readable_run`) |
 
 New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422),
 `dataset_checks_failed` (422, the release's check report in `details.checks`),
@@ -1371,30 +1374,103 @@ statements, each blind to the others until the study's lead closes the round.
   new item, unjudged.
 - **A round** names exact results, or a vita assembled from its parts' results (as the regest
   view assembles it), two project label lists (error types, slot types), the error types whose
-  refusal needs a comment, its annotators and whether it is blind (default yes; the round's own
-  choice, not a project rule). It moves open → closed once (`reading_round` state machine), by
-  its lead.
-- **Who reads what.** The lead reads every verdict and alone closes and exports. An annotator
-  reads only their own while a blind round is open, everyone's after. Anyone else: not found.
-  Opening needs `review_change` on the project's knowledge data; judging needs `comment`
-  (Readers have it). Opening refuses an annotator without `comment` on the project
-  (`invalid_value` naming the account ID), through A's `AccessLists.people_who_may`.
-- **Stored data (new):** `data_reading_rounds`, `data_reading_verdicts` (one per round,
+  refusal needs a comment, each document's readers and whether it is blind (default yes; the
+  round's own choice, not a project rule). It moves open → closed once, and open or closed →
+  deleted (`reading_round` state machine): a named lead closes it, who holds the right to run
+  reading rounds deletes it.
+- **Who takes part (issue #288, Johannes, 18 Dec; 19 Dec: "we want to be able to flexibly
+  assign leaders and readers mid round multiple and no restrictions").** A round names its
+  leads, first the one who opened it, and each document names its own readers (by default
+  every annotator named at opening; none is fine), so several readers of one document give its
+  agreement. Leads and readers change at any time while the round exists, open or closed
+  (`PUT …/people`); a person may lead and read at once, in a blind round too, and then sees
+  every verdict while judging (the page says so). A reader taken off a document keeps what they
+  gave in the round's record; they no longer open that document, and in the export their rows
+  carry `reader_state` = `removed` and they have no empty cells, so each document's grid holds
+  only its readers now.
+- **The documents of an open round (PRV-184, C-B3).** Whoever holds the right to run reading
+  rounds changes them, leading the round or not, as they name its people; a named lead without
+  the right does not. It shows them no verdict, no count and not whether a document was judged.
+  - *Numbers.* A document never leaves a round's record: verdicts, readings, sent items and
+    reruns name it by its number there. So nothing is renumbered.
+  - *Adding* (`POST …/documents`) puts documents after the ones there, checked as at opening.
+    One that names no readers is read by everyone who reads in the round then. The same document
+    with the same results is refused (`reading_document_in_round`), also while nobody reads it.
+    A closed round takes none.
+  - *Taking out* takes every reader off a document, through `PUT …/people`; *putting back* gives
+    it to everyone who reads in the round then. Nothing more is stored: a document nobody reads
+    is out of the reading, whichever way it came to that, and what was given on it stays, as for
+    any reader taken off. The verdicts of who reads it again count again. A reader added later
+    gets the documents somebody reads. While nobody reads any document, as in a round opened
+    before its readers have accounts, none is out, and the first reader added gets them all.
+  - *Someone taken off a document* they gave a verdict or a reading on is told so when they open
+    it or save there (`reading_document_no_longer_yours`). To anyone else it is not found.
+  - *Changes that meet.* Every change to a stored round but a rerun is one write
+    (`ReadingRoundRecords.change`), which holds only if the round's state, leads and documents
+    are still what it was made from; else it is made once more from what is there, then refused.
+    So a change of readers never drops a document added meanwhile. A page sends the readers as it
+    shows them, so it takes no further change until it shows the last one. Two people who edit the
+    readers from two open pages are not told of each other: the later one stands.
+- **Who reads and manages what (22 Dec: a round's verdicts are read by its named leads).**
+  Module A decides who manages: whoever holds the right to run reading rounds (`review_change`
+  on the project's knowledge data) opens rounds and manages every round of the project
+  (`by_right`: listed and found, its people changed, deleted while nobody judged). The right
+  reads no verdict itself: a holder who neither leads nor reads a round gets `sees` = `none`,
+  no progress counts, no document, and no close, export or rerun (`seen_by`); the page offers
+  "Lead it yourself". The named leads, with or without the right, read every verdict, open every
+  document, close, export and rerun. A round with no lead has none of that until a holder names
+  one; no lead is added by itself. A reader opens only their documents, and reads only their
+  own verdicts while a blind round is open, everyone's after, a holder who reads too; a lead
+  judges only the documents they read. Anyone else: not found. A new lead or reader needs
+  `comment` (Readers have it); A's `AccessLists.people_who_may` refuses others
+  (`round_person_not_allowed`, naming the account ID).
+- **What each is told of a round (PRV-185).** The server sends a caller what they may see of it, in
+  the round's read and in the project's list alike (`RoundView`, by `told_items`; the route copies
+  it, and the page hides nothing). *Documents:* a reader's own, each under its number in the
+  round; all of them to a lead and to who manages the round. *People:* a reader is told of
+  themselves alone, blind or not: not who leads nor who else reads. A lead and who
+  manages it are told who leads and who reads what. *How far the reading is* (units, "result
+  erased", units judged) goes with opening the document: a lead sees each reader's count, anyone
+  else their own. On a document, the others' verdicts and comments, where they may be read, stand
+  under the reader's number in the round ("Reader 3", `reader_numbers`), the same to everyone; how
+  long someone read is only in the export.
+- **Deleting (issue #292, Johannes, 18 Dec).** Who holds the right deletes a round that holds no verdict and
+  no comment (`DELETE …/reading-rounds/{id}`); one that does is refused
+  (`reading_round_judged`) and is closed instead. A deleted round is gone from every list and
+  read; its record stays with who deleted it and when.
+- **Stored data:** rounds stored before 18 Dec named one `lead` and the round's `annotators`;
+  they read as today's shape, and module D's start rewrites them (`upgrade_stored`, logged
+  "Reading rounds: nothing to upgrade" once done; then the upcast can go). `data_reading_rounds`, `data_reading_verdicts` (one per round,
   annotator, document and statement) and `data_document_readings` (missing items and seconds
   shown, per round, annotator and document). Annotators are stored by account ID only.
 - **Export:** CSV, one table per request (`?table=statements|missing_items`): a row per
-  statement and annotator (an unjudged statement has an empty verdict) or per missing item,
-  each with the seconds the document was shown. Agreement is computed outside DMW.
+  statement and reader of its document (an unjudged statement has an empty verdict) or per missing item,
+  each with the seconds the document was shown. Agreement is computed outside DMW. The seconds
+  count only while the document's own tab is the one worked in: time a reader spends in another
+  tab, such as the guideline opened beside it, is not in them.
+- **What the extraction was given (PRV-183).** A document's read names its results' instruction
+  files (`instructions`, exact versions), and the page links each, opening beside the document.
+  They follow from what is recorded of the turn that made the result: the skills its request in
+  the Run's log names, the Markdown files those bundle, resolved at the result's content version,
+  and the Markdown files the request says its prompt was filled from. What the agent's own tool
+  calls read is not listed: a search records every hit as read. Where the Run
+  holds no such request, as when it is gone, the result's step version still names its skills. A reviewed or carried
+  result leads back to the agent's. This says what the agent was given, never which rule it
+  applied, which nothing records. A file the caller may not read is left out, and a reader needs
+  no access to the Run (`api/composition/result_instructions.py`).
 - **Erased results.** Erasure stays the owner's right and a round never blocks it. A document
   whose result was erased shows "result erased" on the round page and no longer opens; its
   stored verdicts stay in the export with `document_state` = `result erased`.
-- **Web app:** the person's rounds are listed on the Documents start page; a round's page lists
-  its documents and gives the lead Close and the two downloads; a document opens in the regest
+- **Web app:** the person's rounds are listed on the Documents start page, the open ones first
+  and the closed ones folded away (`ExpandableSection`, "n closed rounds"); a round's page lists
+  a reader's documents, or for a lead every document with each reader's progress, Close and the
+  two downloads; for a holder the leads and readers to change and, while nobody judged, Delete; a document opens in the regest
   view with the verdict control in each statement's card (`statementParts`) and a box for what
-  no statement covers.
+  no statement covers. A statement the view shows by a value on another card, with no card of
+  its own, gets its control on that card under its name: every counted unit has one (C-B29).
 
-**Opening a round (the lead, a curator of the project's knowledge data).** There is no form; a
-study opens two or three rounds. Sign in for a token, then post the round:
+**Opening a round (a curator of the project's knowledge data).** "Open a reading round" on the
+Documents start page, or from ticked Runs. A script signs in for a token and posts the round:
 
 ```bash
 DMW=https://dmw.example.invalid/api   # the installation's API
@@ -1407,8 +1483,8 @@ curl -s "$DMW/projects/<project id>/knowledge-data/reading-rounds" \
 ```
 
 `round.json` names the annotators by account ID, each document by its result key (a vita by
-its document and its parts' result keys, `"assembled": true`), and the two label lists by
-version:
+its document and its parts' result keys, `"assembled": true`) with its own `"readers"` if they
+differ from the annotators, and the two label lists by version:
 
 ```json
 {

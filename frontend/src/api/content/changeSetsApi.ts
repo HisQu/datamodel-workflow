@@ -42,10 +42,12 @@ export type ItemEdit = ApiSchema<"ChangeSetEditBody">;
 
 /** What a proposal did: opened a change set, or found that every edit would store what the
  * latest version holds, so none opened. */
-export type ProposalOutcome = { readonly kind: "proposed"; readonly changeSetId: string } | { readonly kind: "nothingToChange" };
+export type ProposalOutcome =
+  { readonly kind: "proposed"; readonly changeSetId: string } | { readonly kind: "nothingToChange" };
 
 const readProposalOutcome = (body: unknown): ProposalOutcome =>
-  readObject(body, "proposal")["outcome"] === ("nothing_to_change" satisfies ApiSchema<"NothingToChangeBody">["outcome"])
+  readObject(body, "proposal")["outcome"] ===
+  ("nothing_to_change" satisfies ApiSchema<"NothingToChangeBody">["outcome"])
     ? { kind: "nothingToChange" }
     : { kind: "proposed", changeSetId: readChangeSetId(body) };
 
@@ -55,11 +57,22 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
  * (`intent`; `exact_items` is a seed loader's, never the app's). With `retryKey`, a proposal
  * sent again, such as after a lost response, finds the change set the first one opened.
  */
-export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[], retryKey?: string): Promise<ProposalOutcome> {
+export function proposeItemEdits(
+  projectId: string,
+  title: string,
+  edits: readonly ItemEdit[],
+  retryKey?: string,
+): Promise<ProposalOutcome> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false, client_key: retryKey ?? null } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({
+      title,
+      description: "",
+      edits: [...edits],
+      exact_items: false,
+      client_key: retryKey ?? null,
+    } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readProposalOutcome,
   });
 }
@@ -69,9 +82,52 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
-    body: jsonBody({ expected_head: expectedHead, edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetCommitBody">),
+    body: jsonBody({
+      expected_head: expectedHead,
+      edits: [...edits],
+      exact_items: false,
+    } satisfies ApiSchema<"ChangeSetCommitBody">),
     decodeResponse: () => undefined,
   });
+}
+
+/** The items that still run an older version of what a change set changes, read on its `head` (#282), and the edits
+ * that move them, with the Workflows that run them; the review commits those on that head (`commitItemEdits`). */
+export interface ChangeSetDependents {
+  readonly head: string;
+  readonly names: readonly string[];
+  readonly edits: readonly ItemEdit[];
+}
+
+/** What moving the dependents would move on the change set's head. */
+export function readChangeSetDependents(changeSetId: string, signal?: AbortSignal): Promise<ChangeSetDependents> {
+  return requestJson({
+    method: "GET",
+    path: `/content/change-sets/${encodeURIComponent(changeSetId)}/dependents`,
+    signal,
+    decodeResponse: (body) => {
+      const read = readObject(body, "change set dependents");
+      return {
+        head: readString(read, "head"),
+        names: readArray(read["moves"], "dependent moves", (move) =>
+          readString(readObject(move, "dependent move"), "name"),
+        ),
+        edits: readArray(read["edits"], "dependent edits", readReplaceEdit),
+      };
+    },
+  });
+}
+
+/** A whole-item replacement the server planned, passed back to it unchanged: its content is not read here. */
+function readReplaceEdit(value: unknown): ItemEdit {
+  const edit = readObject(value, "dependent edit");
+  const content = readObject(edit["content"], "dependent edit content") as ApiSchema<"ReplaceItemBody">["content"];
+  return {
+    operation: "replace",
+    item_id: readString(edit, "item_id"),
+    based_on: readNullableString(edit, "based_on"),
+    content,
+  };
 }
 
 /** The commit a change set's edits apply to now. */
@@ -99,7 +155,9 @@ export function readChangeSetEdits(changeSetId: string, signal?: AbortSignal): P
     signal,
     decodeResponse: (body) => {
       const view = readObject(body, "change set view");
-      const versions = readArray(view["items"], "change set items", (item) => readNullableString(readObject(item, "change set item"), "new"));
+      const versions = readArray(view["items"], "change set items", (item) =>
+        readNullableString(readObject(item, "change set item"), "new"),
+      );
       return { head: readString(view, "head"), edited: new Set(versions.filter((version) => version !== null)) };
     },
   });

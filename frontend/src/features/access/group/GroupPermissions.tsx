@@ -37,7 +37,9 @@ export default function GroupPermissions({ group, list, namer, changes }: GroupP
   const kinds = curatedKinds(group.grants, list.itemKinds);
 
   // A project's Administrators hold their fixed grants in their own set, so a new set keeps them.
-  const change = (next: ReturnType<typeof withPermission>) => { changes.run(grantsChange(t, named, group.grants, next)); };
+  const change = (next: ReturnType<typeof withPermission>) => {
+    changes.run(grantsChange(t, named, group.grants, next));
+  };
 
   const line = (permission: Permission) => {
     const isFixed = fixed.has(permission) || unchangeable;
@@ -45,24 +47,47 @@ export default function GroupPermissions({ group, list, namer, changes }: GroupP
     const notGivable = !checked && !list.givable.has(permission);
     const locked = isFixed || (group.manageable && notGivable);
     return (
-      <PermissionLine key={permission} permission={permission} locked={locked}
-        hint={permission === NEEDS_REASON && notGivable && group.manageable ? t("access.serverKeysHint") : null}>
+      <PermissionLine
+        key={permission}
+        permission={permission}
+        locked={locked}
+        hint={permission === NEEDS_REASON && notGivable && group.manageable ? t("access.serverKeysHint") : null}
+      >
         {(labelId) => (
           <>
             {permission === "curate" && checked ? (
               group.manageable && !isFixed ? (
-                <AppButton variant="ghost" size="sm" onClick={() => { setChoosingKinds(true); }}>{kindsText(kinds)}</AppButton>
-              ) : <span className="app-text-muted text-xs">{kindsText(kinds)}</span>
+                <AppButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setChoosingKinds(true);
+                  }}
+                >
+                  {kindsText(kinds)}
+                </AppButton>
+              ) : (
+                <span className="app-text-muted text-xs">{kindsText(kinds)}</span>
+              )
             ) : null}
-            <ToggleSwitch checked={checked} labelledBy={labelId} disabled={changes.busy || !group.manageable || isFixed || notGivable}
-              onChange={(on) => { change(withPermission(group.grants, permission, on, list.itemKinds)); }} />
+            <ToggleSwitch
+              checked={checked}
+              labelledBy={labelId}
+              disabled={changes.busy || !group.manageable || isFixed || notGivable}
+              onChange={(on) => {
+                change(withPermission(group.grants, permission, on, list.itemKinds));
+              }}
+            />
           </>
         )}
       </PermissionLine>
     );
   };
 
-  const kindsText = (chosen: readonly string[]) => (chosen.length === list.itemKinds.length ? t("access.kinds.every") : chosen.map((kind) => itemKindText(kind, t)).join(", "));
+  const kindsText = (chosen: readonly string[]) =>
+    chosen.length === list.itemKinds.length
+      ? t("access.kinds.every")
+      : chosen.map((kind) => itemKindText(kind, t)).join(", ");
 
   return (
     <ListCard title={t("access.permissionsTitle")}>
@@ -79,20 +104,32 @@ export default function GroupPermissions({ group, list, namer, changes }: GroupP
               </>
             )}
           </>
-        ) : PROJECT_PERMISSIONS_BY_CATEGORY.map(({ category, permissions }) => (
-          <li key={category}>
-            <ul>
-              <CategoryHeading>{t(`access.categories.${category}`)}</CategoryHeading>
-              {permissions.map(line)}
-            </ul>
-          </li>
-        ))}
+        ) : (
+          PROJECT_PERMISSIONS_BY_CATEGORY.map(({ category, permissions }) => (
+            <li key={category}>
+              <ul>
+                <CategoryHeading>{t(`access.categories.${category}`)}</CategoryHeading>
+                {permissions.map(line)}
+              </ul>
+            </li>
+          ))
+        )}
       </ul>
-      {group.manageable && !unchangeable ? <p className="app-text-muted app-divider-top px-4 py-2 text-xs">{t("access.giveOnlyOwn")}</p> : null}
+      {group.manageable && !unchangeable ? (
+        <p className="app-text-muted app-divider-top px-4 py-2 text-xs">{t("access.giveOnlyOwn")}</p>
+      ) : null}
       {choosingKinds ? (
-        <CurateKindsDialog title={t("access.kinds.title", { group: named.name })} itemKinds={list.itemKinds} chosen={kinds}
-          onSave={(chosen) => { change(withCuratedKinds(group.grants, chosen)); }}
-          onClose={() => { setChoosingKinds(false); }} />
+        <CurateKindsDialog
+          title={t("access.kinds.title", { group: named.name })}
+          itemKinds={list.itemKinds}
+          chosen={kinds}
+          onSave={(chosen) => {
+            change(withCuratedKinds(group.grants, chosen));
+          }}
+          onClose={() => {
+            setChoosingKinds(false);
+          }}
+        />
       ) : null}
     </ListCard>
   );

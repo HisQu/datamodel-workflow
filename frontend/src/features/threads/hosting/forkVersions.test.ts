@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { ALLOWED } from "../../../api/access/decisionFixtures";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { ForkPreview } from "../../../api/threads/forkReads";
-import { boundCorpusId, changesVersions, forkOntoNewest, keptNotesOf, otherCorpusVersion, previewStepName, stepOutcome, type ForkVersions } from "./forkVersions";
+import {
+  boundCorpusId,
+  changesVersions,
+  forkOntoNewest,
+  keptNotesOf,
+  otherCorpusVersion,
+  previewStepName,
+  stepOutcome,
+  type ForkVersions,
+} from "./forkVersions";
 import { processTerm } from "../../../api/content/processTerms";
 
 const MODELLING = "0192f0e2-aaaa-7000-8000-000000000001";
@@ -20,8 +29,46 @@ const CURRENT: ForkVersions = {
 const LATEST: WorkflowListing = {
   version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2",
   workflows: [
-    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), generalWorkflows: [], theme: null, searchText: "" },
-    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), generalWorkflows: [], theme: null, searchText: "" },
+    {
+      reference: `${OTHER}@0007`,
+      name: "Other",
+      description: "",
+      stepCount: 1,
+      readsSourceVersion: false,
+      runsInProject: true,
+      abstract: false,
+      lifecycle: { state: "active", reason: null, replacedBy: null },
+      startsNewWork: true,
+      inputs: [],
+      purpose: null,
+      library: null,
+      fromBasis: false,
+      partOf: [],
+      kindClass: processTerm("Workflow"),
+      generalWorkflows: [],
+      theme: null,
+      searchText: "",
+    },
+    {
+      reference: `${MODELLING}@0002`,
+      name: "Modelling",
+      description: "",
+      stepCount: 6,
+      readsSourceVersion: false,
+      runsInProject: true,
+      abstract: false,
+      lifecycle: { state: "active", reason: null, replacedBy: null },
+      startsNewWork: true,
+      inputs: [],
+      purpose: null,
+      library: null,
+      fromBasis: false,
+      partOf: [],
+      kindClass: processTerm("Workflow"),
+      generalWorkflows: [],
+      theme: null,
+      searchText: "",
+    },
   ],
 };
 
@@ -36,7 +83,10 @@ describe("forking onto the newest versions", () => {
     expect(chosen === null ? false : changesVersions(CURRENT, chosen)).toBe(true);
     // changes nothing when the Thread is already on the newest versions.
     {
-      const upToDate: ForkVersions = { workflow: `${MODELLING}@0002`, bindings: { ...CURRENT.bindings, content_version: LATEST.version } };
+      const upToDate: ForkVersions = {
+        workflow: `${MODELLING}@0002`,
+        bindings: { ...CURRENT.bindings, content_version: LATEST.version },
+      };
 
       expect(forkOntoNewest(upToDate, LATEST)).toEqual(upToDate);
       expect(changesVersions(upToDate, upToDate)).toBe(false);
@@ -55,7 +105,9 @@ describe("forking onto another corpus version (D6)", () => {
 
   it("offers the versions of the corpus the Thread is bound to", () => {
     expect(boundCorpusId(CURRENT)).toBe("0192f0e2-dddd-7000-8000-000000000001");
-    expect(boundCorpusId({ ...CURRENT, bindings: { ...CURRENT.bindings, corpus_version: null, subject: null } })).toBeNull();
+    expect(
+      boundCorpusId({ ...CURRENT, bindings: { ...CURRENT.bindings, corpus_version: null, subject: null } }),
+    ).toBeNull();
   });
 
   it("names a corpus version only when it is not the Thread's own", () => {
@@ -75,7 +127,14 @@ describe("the fork preview (D37)", () => {
       { stepKey: "confirm", step: "confirm-step@v2", state: "due", kept: false },
       { stepKey: "quality_check", step: "check-step@v1", state: "not_due", kept: false },
     ],
-    notes: [{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222" }],
+    notes: [
+      {
+        stepKey: "describe",
+        input: "labels",
+        read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111",
+        now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222",
+      },
+    ],
     decision: ALLOWED,
     permissionSource: null,
   };
@@ -87,11 +146,23 @@ describe("the fork preview (D37)", () => {
   it("names each step as the fork's Workflow version does, never by its key (R3-02)", () => {
     // The fork's Workflow renamed `confirm` and added `quality_check`; the Thread's own names are older.
     const target = {
-      byReference: new Map([["confirm-step@v2", "Confirm the description twice"], ["check-step@v1", "Check the result"]]),
+      byReference: new Map([
+        ["confirm-step@v2", "Confirm the description twice"],
+        ["check-step@v1", "Check the result"],
+      ]),
       byKey: new Map([["describe", "Describe the entry"]]),
     };
-    expect(preview.steps.map((step) => previewStepName(target, step))).toEqual(["Describe the entry", "Confirm the description twice", "Check the result"]);
-    expect(previewStepName({ byReference: new Map(), byKey: new Map() }, { stepKey: "quality_check", step: "check-step@v1", state: "not_due", kept: false })).toBeNull();
+    expect(preview.steps.map((step) => previewStepName(target, step))).toEqual([
+      "Describe the entry",
+      "Confirm the description twice",
+      "Check the result",
+    ]);
+    expect(
+      previewStepName(
+        { byReference: new Map(), byKey: new Map() },
+        { stepKey: "quality_check", step: "check-step@v1", state: "not_due", kept: false },
+      ),
+    ).toBeNull();
   });
 
   it("shows a kept step's note in the Thread only while it holds the kept result (R3-03)", () => {

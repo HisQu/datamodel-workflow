@@ -15,13 +15,21 @@ interface EditSessionBarProps<Edit> {
 }
 
 /** While edits made in place wait: how many, and one Save or Discard for all of them (F96). */
-export default function EditSessionBar<Edit>({ session, saveLabel, children, saveDisabled = false }: EditSessionBarProps<Edit>) {
+export default function EditSessionBar<Edit>({
+  session,
+  saveLabel,
+  children,
+  saveDisabled = false,
+}: EditSessionBarProps<Edit>) {
   const { t } = useTranslation();
   const { edits, saving } = session;
   if (edits.length === 0) return null;
   const busy = saving.status === "submitting";
   return (
-    <section className="app-surface app-edit-session-bar space-y-3 rounded border p-3" aria-label={t("editing.unsaved", { count: edits.length })}>
+    <section
+      className="app-surface app-edit-session-bar space-y-3 rounded border p-3"
+      aria-label={t("editing.unsaved", { count: edits.length })}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <p className="app-text min-w-0 flex-1 text-sm font-medium" aria-live="polite">
           {t("editing.unsaved", { count: edits.length })}
@@ -29,7 +37,12 @@ export default function EditSessionBar<Edit>({ session, saveLabel, children, sav
         <AppButton variant="secondary" size="sm" disabled={busy} onClick={session.discard}>
           {t("editing.discard")}
         </AppButton>
-        <AppButton variant="primary" size="sm" disabled={busy || saveDisabled || session.blocked} onClick={session.save}>
+        <AppButton
+          variant="primary"
+          size="sm"
+          disabled={busy || saveDisabled || session.blocked}
+          onClick={session.save}
+        >
           {busy ? t("editing.saving") : saveLabel}
         </AppButton>
       </div>

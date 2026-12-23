@@ -3,7 +3,6 @@ them in one action (the owner, 15 Dec: "They send a message to the text field, t
 the admin take that and rerun it on their connector and that shoudl feel seemless"). Module D
 keeps what was sent and taken (`RoundReruns`); module C forks the Run that made the result at
 its review, the lead hosting it on their own connector, and talks there with the agent.
-Built provisionally, awaiting acceptance.
 
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
@@ -13,7 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.routes.data.dependencies import DATA_WRITE_RESPONSES, Caller
-from dmw.api.routes.data.reading_rounds import SentBody, round_view
+from dmw.api.routes.data.reading_round_bodies import SentBody
+from dmw.api.routes.data.reading_rounds import round_view
 from dmw.data import RoundRerun
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
@@ -52,7 +52,7 @@ class RerunBody(_Body):
     responses=DATA_WRITE_RESPONSES,
 )
 async def send_items(round_id: str, item: int, caller: Caller) -> SentBody:
-    await round_view(round_id, caller, Action.COMMENT)
+    await round_view(round_id, caller, Action.COMMENT, item=item)
     reader = str(caller.principal.user_id)
     staged = await caller.knowledge.round_reruns.stage(round_id, reader, item)
     return SentBody(annotator=staged.annotator, staged_at=staged.staged_at)
@@ -65,7 +65,7 @@ async def send_items(round_id: str, item: int, caller: Caller) -> SentBody:
     responses=DATA_WRITE_RESPONSES,
 )
 async def withdraw_items(round_id: str, item: int, caller: Caller) -> Response:
-    await round_view(round_id, caller, Action.COMMENT)
+    await round_view(round_id, caller, Action.COMMENT, item=item)
     reader = str(caller.principal.user_id)
     await caller.knowledge.round_reruns.withdraw(round_id, reader, item)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -81,10 +81,10 @@ async def withdraw_items(round_id: str, item: int, caller: Caller) -> Response:
 async def rerun_items(
     round_id: str, item: int, body: RerunRequestBody, caller: Caller
 ) -> RerunBody:
-    await round_view(round_id, caller, Action.PROPOSE_CHANGE)
+    by_right = (await round_view(round_id, caller, Action.PROPOSE_CHANGE)).by_right
     lead, threads = caller.principal.user_id, caller.threads
     reruns = caller.knowledge.round_reruns
-    start = await reruns.start(round_id, str(lead), item, body.reader)
+    start = await reruns.start(round_id, str(lead), item, body.reader, by_right=by_right)
     source = start.source
     run = await caller.run(source.thread_id)
     after = await threads.reads.entries(
@@ -114,7 +114,7 @@ async def rerun_items(
     fork = forked.thread.thread_id
     staged_at = start.staged.staged_at
     taken = RoundRerun(item=item, reader=body.reader, staged_at=staged_at, run=str(fork))
-    await reruns.record(round_id, str(lead), taken)
+    await reruns.record(round_id, str(lead), taken, by_right=by_right)
     try:
         await threads.hosting.attach(fork, host.connector_id, lead, settings=host.settings)
         await threads.conversation.request_turn(

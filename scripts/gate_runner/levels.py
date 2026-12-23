@@ -17,6 +17,7 @@ from code_map import INPUT_FILE
 
 from . import common, packaged_install
 from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
+from .seed_tests import SEED_TESTS
 from .selection import is_test_module
 
 if TYPE_CHECKING:
@@ -25,29 +26,6 @@ if TYPE_CHECKING:
 SMALL_CHANGE_LINES: Final = 100  # D2: a code change under this many hand-written lines is L1
 INTEGRATION_REF: Final = "origin/v2"
 SERVER_SOURCE: Final = PurePosixPath("server/src/dmw")
-# Seed data no mirrored folder reaches, and the test that loads it: the library's process shapes
-# and questions run as the semantic gate only there (PG-3, PG-5, ADR-0021; S5's finding at
-# e11ebfec8, 31 Oct 2026); its steps set the change-set schemas agents see (batch 73's gate).
-SEED_TESTS: Final = (
-    ("server/seed/library/items/shapes/", "tests/seeding/test_process_checks_gate.py"),
-    (
-        "server/seed/library/items/competency-questions/",
-        "tests/seeding/test_process_checks_gate.py",
-    ),
-    ("server/seed/library/items/steps/", "tests/api/mcp/test_published_schemas.py"),
-    # The acceptance script on the v1 workflow as processes (WP8b, Q-141), and every seeded
-    # Workflow's run to its end (Johannes, 2 Nov 2026); every merge gate runs both in the server
-    # suite's rest shard.
-    ("server/seed/processes/", "tests/e2e/test_acceptance_script.py"),
-    ("server/seed/processes/", "tests/e2e/test_seeded_workflows.py"),
-    # Every library Workflow's run to its end in a project that pins the library, and the guard
-    # that each has one (same intent); also in the rest shard of every merge gate.
-    ("server/seed/library/", "tests/e2e/test_library_workflow_runs.py"),
-    ("server/seed/library/", "tests/e2e/test_library_modelling_runs.py"),
-    ("server/seed/library/", "tests/e2e/test_library_authoring_runs.py"),
-    ("server/seed/library/", "tests/e2e/test_library_knowledge_runs.py"),
-    ("server/seed/library/", "tests/e2e/test_library_corpus_and_memory_runs.py"),
-)
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(
     rf"(?<![\w-])_?(gate|verify|check[-_]leaves|CHECK_WORKERS|{CHECK_RECIPE}|"
@@ -437,14 +415,14 @@ def classified(
 
 _CHECKS: Final = "static stage, focused tests, selected stages"
 _MERGE: Final = "the batch's merge gate"
+# The review budget is Lords rule.dmw-acceptance's, the same at every level; the plan points there.
+REVIEW_ROUNDS: Final = (
+    "one by default; more by the package's size, up to three; up to five for very important work "
+    "(Lords rule.dmw-acceptance)"
+)
 # What each level asks (§4.1): per aspect, the phrase for L0, L1, L2 and L3.
 DEPTHS: Final[Mapping[str, tuple[str, str, str, str]]] = {
-    "Sol rounds": (
-        "none",
-        "one, all three jobs; a finding above a nit gets its fix and one narrow round",
-        "three",
-        "three; five while a blocker or should is open",
-    ),
+    "Review rounds": (REVIEW_ROUNDS,) * 4,
     "Checks at the merged tip": ("the doc leaves", _CHECKS, _CHECKS, f"{_CHECKS}, the extras"),
     "Gate": ("rides the next gated push", _MERGE, _MERGE, f"{_MERGE}, or an extra's"),
     "Walk": ("none", "none", "targeted (web app, Workflows)", "targeted; full before a deploy"),
@@ -455,7 +433,7 @@ EXTRAS: Final[Mapping[Tag, str]] = {
     Tag.GATE_RUNTIME: "a full gate at the tip where it merges",
     Tag.STORED_DATA: "the upgrade proven on a disposable database",
     Tag.CONTRACT: "its consumers' tests; their owners told before the merge",
-    Tag.SECURITY: "the 5-round budget",
+    Tag.SECURITY: "very important work: up to five review rounds",
     Tag.CONCURRENCY: "the focused tests three times at 2 workers",
 }
 

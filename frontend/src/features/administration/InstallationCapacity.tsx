@@ -16,7 +16,8 @@ export default function InstallationCapacity() {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readInstallationCapacity(signal), []);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const capacity = state.value;
   const accounts = formatNumber(capacity.accounts, i18n.language);
   return (
@@ -24,7 +25,10 @@ export default function InstallationCapacity() {
       <p>
         {capacity.accountLimit === null
           ? t("administration.installation.capacity.accountsUnlimited", { accounts })
-          : t("administration.installation.capacity.accounts", { accounts, limit: formatNumber(capacity.accountLimit, i18n.language) })}
+          : t("administration.installation.capacity.accounts", {
+              accounts,
+              limit: formatNumber(capacity.accountLimit, i18n.language),
+            })}
       </p>
       <p>
         {t("administration.installation.capacity.disk", {
@@ -33,7 +37,9 @@ export default function InstallationCapacity() {
         })}
       </p>
       {capacity.registrationClosedBecause === null ? null : (
-        <StatusMessage tone="warning">{t(`administration.installation.capacity.closed.${capacity.registrationClosedBecause}`)}</StatusMessage>
+        <StatusMessage tone="warning">
+          {t(`administration.installation.capacity.closed.${capacity.registrationClosedBecause}`)}
+        </StatusMessage>
       )}
     </div>
   );

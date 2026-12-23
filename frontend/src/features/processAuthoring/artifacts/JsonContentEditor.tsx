@@ -7,7 +7,15 @@ import SourceView from "../../../ui/content/source/SourceView";
  * Content of a schema without a table editor: JSON, taken over only while it parses. The form
  * hears when it stops parsing, so neither a save nor the agent gets the last version that did.
  */
-export default function JsonContentEditor({ value, onChange, onInvalidChange }: { value: unknown; onChange: (value: unknown) => void; onInvalidChange: (invalid: boolean) => void }) {
+export default function JsonContentEditor({
+  value,
+  onChange,
+  onInvalidChange,
+}: {
+  value: unknown;
+  onChange: (value: unknown) => void;
+  onInvalidChange: (invalid: boolean) => void;
+}) {
   const { t } = useTranslation();
   const [text, setText] = useState(() => readableJsonText(value));
   const [invalid, setInvalid] = useState(false);

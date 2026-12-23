@@ -31,6 +31,9 @@ if TYPE_CHECKING:
 
 CONSISTENCY_CHECK_ID: Final = "consistency"
 UNSATISFIABLE_CLASSES_CHECK_ID: Final = "unsatisfiable_classes"
+DL_CONSISTENCY_CHECK_ID: Final = "dl_consistency"
+DL_UNSATISFIABLE_CLASSES_CHECK_ID: Final = "dl_unsatisfiable_classes"
+"""The two checks of an OWL 2 DL classification (ADR-0049 decision 7), apart from OWL 2 RL's."""
 HELD_GRAPH_IRI: Final = "urn:dmw:check-run:held"
 """The named graph checks may read the run's held vocabularies in (`CheckRequest.held`)."""
 
@@ -99,6 +102,9 @@ class CannotRunReason(StrEnum):
     """What the report must hold cannot fit its stored size; nothing was checked or kept."""
     PROFILE_UNAVAILABLE = "profile_unavailable"
     """The run asks for a reasoning profile the engine does not reason in; none ran (R8)."""
+    UNDECIDED = "undecided"
+    """The OWL 2 DL engines did not decide it (a budget, a construct they lack); the summary
+    gives their reason. Never a pass (ADR-0049 decision 7)."""
 
     @property
     def is_transient(self) -> bool:
@@ -248,7 +254,7 @@ class CheckRequest:
     """Run in this order on every closure of the run, the test data's included (DR-1)."""
     held: tuple[RdfGraphSource, ...] = ()
     """Vocabularies the model holds because one of its modules imports them (package
-    held-imports, built provisionally, awaiting acceptance): reasoned on, so their axioms are
+    held-imports): reasoned on, so their axioms are
     in every closure of the run and the consistency checks read them, but never checked: no
     shape targets their nodes and no question reads their triples, asserted or entailed by
     them alone. Only what the checked graphs add with them is checked. Checks may read them, as
@@ -301,6 +307,18 @@ class RuleSet:
 
 
 @dataclass(frozen=True, slots=True)
+class ClassifiedOntology:
+    """What an OWL 2 DL answer is decided for: the ontology as read, never more (ADR-0049
+    decision 7). Instance data, shapes, test data and context graphs are never classified."""
+
+    sources: tuple[str, ...]
+    """The model and held sources classified, by `RdfGraphSource.name`."""
+    left_out: tuple[str, ...] = ()
+    """What the OWL 2 DL engines left out, in the engine's words; where the answer still
+    claims completeness, another procedure answered past it (NRESE's `outside_profile`)."""
+
+
+@dataclass(frozen=True, slots=True)
 class CheckResult:
     check_id: str
     kind: CheckKind
@@ -322,6 +340,8 @@ class CheckResult:
     """For a check that ran to the end: how many of its findings are violations, all of them
     where `findings` is cut, so a review can compare a head with its base (reviews.md R-3).
     `None` where unknown."""
+    classified: ClassifiedOntology | None = None
+    """For an OWL 2 DL check: the ontology its answer holds for."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,8 +13,8 @@
 - R-6 · A unit hit (#218) matches in its own text or its context; a match in its own text
   scores higher than one only in the context, a preference, not a strict order: MongoDB
   Search scores the query on the unit's own text again (`mongo_query.corpus_operator`),
-  light mode weighs its columns (`sqlite_corpus_search._UNIT_WEIGHTS`). Built
-  provisionally, to be measured.
+  light mode weighs its columns (`sqlite_corpus_search._UNIT_WEIGHTS`), to
+  be measured with judged probes.
 """
 
 from __future__ import annotations

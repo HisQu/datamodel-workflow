@@ -17,7 +17,13 @@ if TYPE_CHECKING:
     )
     from dmw.accounts.domain.credentials import PasswordHash, TokenDigest
     from dmw.accounts.domain.email_tokens import EmailToken, EmailTokenPurpose
-    from dmw.accounts.domain.identifiers import EmailTokenId, InvitationId, JoinLinkId, SessionId
+    from dmw.accounts.domain.identifiers import (
+        EmailTokenId,
+        InvitationId,
+        JoinLinkId,
+        ScopedTokenId,
+        SessionId,
+    )
     from dmw.accounts.domain.invitations import Invitation, InvitationState
     from dmw.accounts.domain.join_links import JoinLink
     from dmw.accounts.domain.member_suggestions import SuggestionQuery
@@ -43,6 +49,21 @@ class AccountInsert(StrEnum):
     """Another account holds the email."""
     FIRST_ADMINISTRATOR_EXISTS = "first_administrator_exists"
     """The account was to be the first administrator, and there is one."""
+
+
+class OwnAccountRecords(Protocol):
+    """What a person changes in their own account, on the users collection."""
+
+    async def change_display_name(self, user_id: UserId, name: DisplayName) -> bool:
+        """Set the name and nothing else; false if there is no such account."""
+        ...
+
+    async def change_password(
+        self, user_id: UserId, *, generation: int, password_hash: PasswordHash
+    ) -> bool:
+        """Set a new credential: the hash, and the next credential generation, only while the
+        active account is still at `generation`; false otherwise."""
+        ...
 
 
 class UserRecords(Protocol):
@@ -191,6 +212,12 @@ class SessionRecords(Protocol):
         self, user_id: UserId, *, target: SessionState, now: datetime
     ) -> int: ...
 
+    async def finish_others_of_user(
+        self, user_id: UserId, *, keep: SessionId, target: SessionState, now: datetime
+    ) -> int:
+        """`finish_all_of_user` for every session but `keep`."""
+        ...
+
 
 class InvitationRecords(Protocol):
     async def insert(self, invitation: Invitation, token_digest: TokenDigest) -> bool:
@@ -282,6 +309,14 @@ class ScopedTokenRecords(Protocol):
 
     async def revoke_matching(self, scope_filter: TokenScopeFilter, *, now: datetime) -> int:
         """Revoke every active token whose scope matches; return how many."""
+        ...
+
+    async def revoke(self, token_id: ScopedTokenId, *, now: datetime) -> bool:
+        """Revoke one token if it is active; False if it was not."""
+        ...
+
+    async def revoke_all_of_user(self, user_id: UserId, *, now: datetime) -> int:
+        """Revoke every active token of the user, whatever its scope; return how many."""
         ...
 
     async def delete_all_in(self, project_id: ProjectId) -> int:

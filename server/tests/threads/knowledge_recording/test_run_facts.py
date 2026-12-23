@@ -1,5 +1,5 @@
-"""A Thread's path folded into the facts of a run (K-3, extended; built provisionally,
-awaiting acceptance): each step's request with the entry that ended it, the values it used
+"""A Thread's path folded into the facts of a run (K-3, extended):
+each step's request with the entry that ended it, the values it used
 by the entries that hold them, the files a tool read, and the LLM that actually ran an agent
 turn. Synthetic logs with fictional IDs only."""
 

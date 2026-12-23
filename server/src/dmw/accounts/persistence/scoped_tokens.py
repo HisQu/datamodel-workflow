@@ -111,5 +111,17 @@ class ScopedTokenRepository:
             {"$set": {"stored_state": ScopedTokenState.REVOKED.value, "revoked_at": now}},
         )
 
+    async def revoke(self, token_id: ScopedTokenId, *, now: datetime) -> bool:
+        return await self._collection.update_one(
+            {"_id": token_id.value, "stored_state": ScopedTokenState.ACTIVE.value},
+            {"$set": {"stored_state": ScopedTokenState.REVOKED.value, "revoked_at": now}},
+        )
+
+    async def revoke_all_of_user(self, user_id: UserId, *, now: datetime) -> int:
+        return await self._collection.update_many(
+            {"user_id": user_id.value, "stored_state": ScopedTokenState.ACTIVE.value},
+            {"$set": {"stored_state": ScopedTokenState.REVOKED.value, "revoked_at": now}},
+        )
+
     async def delete_all_in(self, project_id: ProjectId) -> int:
         return await self._collection.delete_many({"project_id": project_id.value})

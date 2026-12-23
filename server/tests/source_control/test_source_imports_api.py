@@ -1,6 +1,8 @@
 """F4 over HTTP (content.md D-18): the workspace comes with the project; Cloud creates the
 source, its mirror and its connection together or not at all; local uploads become commits
-of the corpus's upload source, whose first upload needs `manage_curators`."""
+of the corpus's upload source. Its first upload binds the import Workflow: a custom one, as
+here, needs a curator of the corpus where the corpus row of the merge rules keeps the corpus for
+them ("never"), and by default no more than `propose_change` (rule.dmw-product-defaults)."""
 
 from __future__ import annotations
 
@@ -11,7 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import SystemGroup
-from tests.api.project_groups import join_project_group
+from tests.api.project_groups import join_project_group, set_merge_rows
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.source_control.live_git import (
     commit_file,
@@ -93,12 +95,13 @@ def test_a_cloud_import_is_one_call_and_a_refused_one_creates_nothing(tmp_path: 
         assert fetched["failure"] is None
 
 
-def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
+def test_an_upload_creates_the_upload_source_once_and_a_strict_corpus_row_keeps_that_for_curators(
     tmp_path: Path,
 ) -> None:
     # Spec: content.md D-18, "Local: documents".
     with live_server(tmp_path) as live:
         corpus = _corpus(live)
+        set_merge_rows(live.api, live.administrator, live.project_id, "never", "corpus")
         path = f"/api/corpora/{corpus}/source-imports"
         files = _tar({"Briefe/Größe 1.txt": b"eins\n", "Briefe/zwei.md": b"# zwei\n"})
         contributor = second_user(live)
@@ -177,7 +180,8 @@ def test_a_local_upload_follows_maximum_upload_bytes_not_maximum_import_bytes(
         assert streamed_too_large.json()["code"] == "content_limit_exceeded"
         assert _sources(live) == []
 
-        # A contributor without manage_curators is rejected before spooling a first upload.
+        # Where the corpus row keeps it for curators, a contributor is rejected before spooling.
+        set_merge_rows(live.api, live.administrator, live.project_id, "never", "corpus")
         contributor = second_user(live)
         join_project_group(
             live.api,

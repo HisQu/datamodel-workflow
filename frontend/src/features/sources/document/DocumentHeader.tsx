@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Decision } from "../../../api/access/decisions";
 import { useTabTitle } from "../../../shell/workspace";
-import { formatCollectionVersionRef, formatDocumentVersionRef, type CollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import {
+  formatCollectionVersionRef,
+  formatDocumentVersionRef,
+  type CollectionVersionRef,
+  type DocumentVersionRef,
+} from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import ActionBar from "../../../ui/layout/ActionBar";
@@ -23,7 +28,14 @@ interface DocumentHeaderProps {
 }
 
 /** Title and actions of a document page; its actions show whether or not the document has loaded, its title once it has. */
-export default function DocumentHeader({ reference, documentKey, corpusVersion, segmentFocused, onStartThread, starting }: DocumentHeaderProps) {
+export default function DocumentHeader({
+  reference,
+  documentKey,
+  corpusVersion,
+  segmentFocused,
+  onStartThread,
+  starting,
+}: DocumentHeaderProps) {
   const { t } = useTranslation();
   useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
   // The corpus's latest version last known: the version label asks again when it changes, not
@@ -37,7 +49,9 @@ export default function DocumentHeader({ reference, documentKey, corpusVersion, 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Named once its key is read; the page below says it is loading (P-F: no ID in its place). */}
-          {documentKey === null ? null : <h2 className="app-text text-xl font-bold">{t("sources.document.title", { documentKey })}</h2>}
+          {documentKey === null ? null : (
+            <h2 className="app-text text-xl font-bold">{t("sources.document.title", { documentKey })}</h2>
+          )}
           <DocumentVersionLabel key={corpusKey} reference={reference} />
           <CopyReference value={formatDocumentVersionRef(reference)} />
         </div>

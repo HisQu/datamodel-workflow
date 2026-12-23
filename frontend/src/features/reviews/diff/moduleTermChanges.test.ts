@@ -3,7 +3,11 @@ import type { TermChange } from "../../../api/content/conflictCheckDecoders";
 import { moduleTermChanges } from "./moduleTermChanges";
 
 const EX = "http://example.invalid/fictional#";
-const change = (name: string, kinds: TermChange["kinds"]): TermChange => ({ iri: `${EX}${name}`, kinds, labels: [{ text: name, language: "en" }] });
+const change = (name: string, kinds: TermChange["kinds"]): TermChange => ({
+  iri: `${EX}${name}`,
+  kinds,
+  labels: [{ text: name, language: "en" }],
+});
 
 test("a module's change is summed up by term, as the server judged each one", () => {
   const summary = moduleTermChanges([

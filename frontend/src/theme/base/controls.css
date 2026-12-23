@@ -96,7 +96,10 @@
   --app-input-padding-block: var(--app-space-2);
   padding: var(--app-input-padding-block) var(--app-space-3);
   font-size: var(--app-font-size-sm);
-  transition: border-color var(--app-transition), box-shadow var(--app-transition), background var(--app-transition);
+  transition:
+    border-color var(--app-transition),
+    box-shadow var(--app-transition),
+    background var(--app-transition);
 }
 
 .app-input:focus {
@@ -342,7 +345,9 @@ select optgroup {
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
   padding: var(--app-space-3);
-  transition: background var(--app-transition), border-color var(--app-transition);
+  transition:
+    background var(--app-transition),
+    border-color var(--app-transition);
 }
 
 .app-choice-card:hover {
@@ -385,7 +390,9 @@ select optgroup {
   border-radius: 9999px;
   border: var(--app-border-width) solid var(--app-border-strong);
   background: var(--app-surface-muted);
-  transition: background var(--app-transition), border-color var(--app-transition);
+  transition:
+    background var(--app-transition),
+    border-color var(--app-transition);
 }
 
 .app-switch::after {
@@ -415,7 +422,8 @@ select optgroup {
   outline-offset: 2px;
 }
 
-.app-switch:disabled {
+.app-switch:disabled,
+.app-switch[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.55;
 }

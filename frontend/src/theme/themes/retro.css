@@ -98,8 +98,9 @@
 }
 
 [data-theme="retro"] .app-button-primary:hover:not(:disabled, [aria-disabled="true"]),
-[data-theme="retro"] .app-page-switcher-button.app-nav-item-active:hover:not(:disabled),
-[data-theme="retro"] .app-page-switcher-button.app-topbar-nav-button-active:hover:not(:disabled) {
+[data-theme="retro"] .app-page-switcher-button.app-nav-item-active:hover:not(:disabled, [aria-disabled="true"]),
+[data-theme="retro"]
+  .app-page-switcher-button.app-topbar-nav-button-active:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--app-accent-hover) 72%, #4f5f3c);
   background: linear-gradient(
     180deg,
@@ -122,7 +123,7 @@
 }
 
 [data-theme="retro"] .app-button-secondary:hover:not(:disabled, [aria-disabled="true"]),
-[data-theme="retro"] .app-page-switcher-button:hover:not(:disabled) {
+[data-theme="retro"] .app-page-switcher-button:hover:not(:disabled, [aria-disabled="true"]) {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--app-surface) 92%, #fff) 0%,
@@ -159,11 +160,7 @@
 
 [data-theme="retro"] .app-button-danger-solid {
   border-color: color-mix(in srgb, var(--app-danger) 72%, #5b382d);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--app-danger) 78%, #f2ddd4) 0%,
-    var(--app-danger) 100%
-  );
+  background: linear-gradient(180deg, color-mix(in srgb, var(--app-danger) 78%, #f2ddd4) 0%, var(--app-danger) 100%);
   color: var(--app-text);
 }
 

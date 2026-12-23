@@ -316,22 +316,28 @@ async def test_the_access_panel_names_the_group_that_gives_a_permission_and_thos
     assert administrators in release.with_it
 
 
-async def test_reviewing_needs_curate_for_the_kind_and_view(accounts: AccountsModule) -> None:
+async def test_reviewing_needs_curate_for_the_kind_and_curators_alone_give_it(
+    accounts: AccountsModule,
+) -> None:
+    """Reviewing needs Curate for the item's kind: Readers alone don't give it. Curators alone
+    do since #334, as every project group gives View (GS-1, GS-2); before, a person in Curators
+    only could not review until a group with View was added."""
     ada = await set_up_administrator(accounts)
     admin = principal_of(ada)
     project = await create_project(accounts, ada, "Fictional letters")
     rob = await invite_and_accept(accounts, ada, "rob.reviewer")
+    tia = await invite_and_accept(accounts, ada, "tia.reader")
     curators = await project_group(accounts, ada, project.id, SystemGroup.CURATORS)
     readers = await project_group(accounts, ada, project.id, SystemGroup.READERS)
     kind = min(TEST_CURATABLE_ITEM_KINDS, key=str)
     item = ItemResource(project_id=project.id, item_kind=kind, item_id=ItemId.generate())
 
     await accounts.group_members.add_member(admin, curators, rob.id)
-    without_view = await accounts.access.can(principal_of(rob), Action.REVIEW_CHANGE, item)
-    await accounts.group_members.add_member(admin, readers, rob.id)
-    with_view = await accounts.access.can(principal_of(rob), Action.REVIEW_CHANGE, item)
+    await accounts.group_members.add_member(admin, readers, tia.id)
+    curator = await accounts.access.can(principal_of(rob), Action.REVIEW_CHANGE, item)
+    reader = await accounts.access.can(principal_of(tia), Action.REVIEW_CHANGE, item)
 
-    assert (without_view, with_view) == (False, True)
+    assert (curator, reader) == (True, False)
 
 
 async def test_the_history_says_what_someone_held_at_a_time(

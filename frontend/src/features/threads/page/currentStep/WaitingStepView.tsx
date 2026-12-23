@@ -55,11 +55,20 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     return (
       <>
         <HumanStepInputs payload={payload} />
-        {done === null ? null : <p className="text-sm">{t("threads.waits.completedInFork")} <ForkLink fork={done} /></p>}
-        {answering.refusal === "missing_permission" ? <OwnRemedy decision={asDecision(answering, overview.projectId)} folded={done !== null} />
-          : answering.refusal === "host_lacks_permission" ? <HeldByItsHost answering={answering} done={done !== null} />
-          : waiting == null ? null
-          : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
+        {done === null ? null : (
+          <p className="text-sm">
+            {t("threads.waits.completedInFork")} <ForkLink fork={done} />
+          </p>
+        )}
+        {answering.refusal === "missing_permission" ? (
+          <OwnRemedy decision={asDecision(answering, overview.projectId)} folded={done !== null} />
+        ) : answering.refusal === "host_lacks_permission" ? (
+          <HeldByItsHost answering={answering} done={done !== null} />
+        ) : waiting == null ? null : (
+          <p className={FORM_HELP_TEXT_CLASS}>
+            {requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}
+          </p>
+        )}
       </>
     );
   }
@@ -68,19 +77,20 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   // decision says who may.
   const talking = actionDecision(overview.viewer, "request_reply");
   const review = definition.kind === "review_output" ? null : reviewPartOf(definition);
-  const talk = review?.talk === true ? (
-    <TalkWithAgent
-      key={talkKey}
-      opening={opening}
-      threadId={threadId}
-      reviewEntry={entry.number}
-      reviewed={payload.inputs.find((input) => input.slot === review.input)?.value?.output_kind ?? null}
-      result={null}
-      disabled={false}
-      unavailable={talking.refusal === null ? undefined : refusalText(t, talking.refusal)}
-      onSent={() => undefined}
-    />
-  ) : null;
+  const talk =
+    review?.talk === true ? (
+      <TalkWithAgent
+        key={talkKey}
+        opening={opening}
+        threadId={threadId}
+        reviewEntry={entry.number}
+        reviewed={payload.inputs.find((input) => input.slot === review.input)?.value?.output_kind ?? null}
+        result={null}
+        disabled={false}
+        unavailable={talking.refusal === null ? undefined : refusalText(t, talking.refusal)}
+        onSent={() => undefined}
+      />
+    ) : null;
   // Where the viewer may talk, a chosen statement of the result is corrected through the talk, not asked about in the
   // chat (Johannes, 25 Nov 15:16, N-A); a question about a selection still goes to the chat.
   // A review a talk renewed opens on the person's question and the agent's answer, whatever it reviews (F105, TR-B1b-04).
@@ -104,9 +114,13 @@ function WaitingAnswer({ entry, payload, talk }: WaitingStepViewProps & { talk: 
     // detail below (P2-4, decided 16:12). Not at the review's end, where folded lines went unseen (4 Nov).
     // An optional input the Workflow binds to nothing has nothing to show, so no folded line names it (14 Dec 14:22).
     const madeFrom = payload.inputs.filter((input) => input.slot !== definition.input && input.value != null);
-    const evidence = madeFrom.length === 0 ? undefined : (
-      <HumanStepInputs payload={{ ...payload, inputs: madeFrom }} opened={(input) => input.value?.output_kind === "annotations"} />
-    );
+    const evidence =
+      madeFrom.length === 0 ? undefined : (
+        <HumanStepInputs
+          payload={{ ...payload, inputs: madeFrom }}
+          opened={(input) => input.value?.output_kind === "annotations"}
+        />
+      );
     return changeSetId === null ? (
       <p className={FORM_HELP_TEXT_CLASS}>{t("reviews.inThread.noChangeSet")}</p>
     ) : (
@@ -140,7 +154,8 @@ function WaitingAnswer({ entry, payload, talk }: WaitingStepViewProps & { talk: 
     );
   }
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
-  if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
+  if (definition.kind === "keep_memory")
+    return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   return <HumanStepAnswer entry={entry} payload={payload} />;
 }
 
@@ -154,7 +169,9 @@ function OwnRemedy({ decision, folded }: { decision: Decision; folded: boolean }
   return (
     <details className="text-sm">
       <summary className="app-link cursor-pointer">{t("threads.waits.remedyHere")}</summary>
-      <div className="mt-2"><BlockedState decision={decision} /></div>
+      <div className="mt-2">
+        <BlockedState decision={decision} />
+      </div>
     </details>
   );
 }
@@ -168,9 +185,18 @@ function HeldByItsHost({ answering, done }: { answering: ActionDecision; done: b
   const { t } = useTranslation();
   const { overview, nameOf, onForkAt } = useThreadContext();
   const host = nameOf(overview.host);
-  const fork = onForkAt === null || !heldStepOffersFork(overview.viewer) ? null : (
-    <AppButton variant={done ? "secondary" : "primary"} size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
-  );
+  const fork =
+    onForkAt === null || !heldStepOffersFork(overview.viewer) ? null : (
+      <AppButton
+        variant={done ? "secondary" : "primary"}
+        size="xs"
+        onClick={() => {
+          onForkAt(overview.lastEntryNumber);
+        }}
+      >
+        {t("threads.header.forkAndRun")}
+      </AppButton>
+    );
   if (done) {
     return (
       <div className="flex flex-wrap items-center gap-2">

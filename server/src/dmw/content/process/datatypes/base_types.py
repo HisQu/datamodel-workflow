@@ -1,5 +1,5 @@
 """The base types: the core data types whose values the runtime holds (ADR-0032 D1 as revised
-by V2; built provisionally, awaiting acceptance).
+by V2).
 
 A data type is either a kind of thing, a class whose `rdfs:subClassOf` chain reaches
 `dmwp:Data`, or a plain value written with an XML Schema datatype (V2), in the process

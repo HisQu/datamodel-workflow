@@ -1,5 +1,5 @@
 """Why an item's version changed: each `ChangeReason`, with the bump it proposes on its
-own (ADR-0033-D3, built provisionally, awaiting acceptance) and whether it may change what
+own (ADR-0033-D3) and whether it may change what
 the item does. `item_changes` names the reasons; this module only says what each weighs.
 """
 

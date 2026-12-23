@@ -15,7 +15,17 @@ import ProjectBasis from "./ProjectBasis";
  * an administrator (F62). All projects opens the chosen one; an address without a project
  * opens there (Q-37).
  */
-export default function ProjectList({ projects, onChoose, actionLabel }: { projects: readonly ProjectSummary[]; onChoose: (projectId: string) => void; /** What choosing a row does there, such as "Copy to …"; none: it opens the project. */ actionLabel?: (project: ProjectSummary) => string }) {
+export default function ProjectList({
+  projects,
+  onChoose,
+  actionLabel,
+}: {
+  projects: readonly ProjectSummary[];
+  onChoose: (projectId: string) => void;
+  /** What choosing a row does there, such as "Copy to …"; none: it opens the project. */ actionLabel?: (
+    project: ProjectSummary,
+  ) => string;
+}) {
   const { t } = useTranslation();
   const { mayChoose } = useProjects();
   const lastProject = readLastProject();
@@ -25,18 +35,28 @@ export default function ProjectList({ projects, onChoose, actionLabel }: { proje
         const chosen = project.projectId === lastProject;
         const choosable = mayChoose(project);
         return (
-          <li key={project.projectId} className={classNames("flex items-center gap-1", project.installationOwned && "opacity-60")}>
+          <li
+            key={project.projectId}
+            className={classNames("flex items-center gap-1", project.installationOwned && "opacity-60")}
+          >
             <button
               type="button"
-              className={classNames("app-nav-item flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm font-semibold disabled:cursor-not-allowed", chosen && "app-nav-item-active")}
+              className={classNames(
+                "app-nav-item flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm font-semibold disabled:cursor-not-allowed",
+                chosen && "app-nav-item-active",
+              )}
               aria-pressed={chosen}
               disabled={!choosable}
-              onClick={() => { onChoose(project.projectId); }}
+              onClick={() => {
+                onChoose(project.projectId);
+              }}
             >
               <span className="truncate">{project.name}</span>
               <ProjectBasis project={project} />
               {chosen ? <Chip className="ml-auto shrink-0 font-normal">{t("projects.chosen")}</Chip> : null}
-              {actionLabel === undefined ? null : <span className="app-link ml-auto shrink-0 text-xs font-normal">{actionLabel(project)}</span>}
+              {actionLabel === undefined ? null : (
+                <span className="app-link ml-auto shrink-0 text-xs font-normal">{actionLabel(project)}</span>
+              )}
             </button>
             {choosable ? (
               <WorkspaceLink

@@ -28,8 +28,12 @@ origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
 light_mode_settings := justfile_directory() / "light-mode.env"
-# The Python of the scripts: versions.toml's `python` (server/tests/setup/test_pins.py checks it).
-python_version := "3.13"
+# Pins are read from their one owner, never written here: versions.toml, and scripts/tool_wheels.toml for first-party wheels. A pin that isn't there stops every recipe and names itself. Who evaluates this justfile outside a checkout copies these files beside it (JUSTFILE_READS in scripts/gate_runner/common.py).
+_versions := read(justfile_directory() / "versions.toml")
+_tool_wheels := read(justfile_directory() / "scripts" / "tool_wheels.toml")
+_python := replace_regex(_versions, '(?ms)\A.*?^python = "([^"]*)".*\z', '$1')
+# The Python of the scripts.
+python_version := if _python =~ '^3\.[0-9]+$' { _python } else { error("versions.toml pins no python") }
 script := "uv run --no-project --python " + python_version
 setup := script + " scripts/local_setup.py"
 deploy := script + " scripts/deploy_setup.py"
@@ -37,16 +41,22 @@ connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
 cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
-# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
-embedding_package_version := "0.5.1"
-huggingface_hub_version := "0.36.0"
-# The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
-nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
-nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
+# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels`, its version scripts/tool_wheels.toml's; the Python and huggingface-hub it fetches with, versions.toml's [[model_fetch]].
+_embedding := replace_regex(_tool_wheels, '(?ms)\A.*?^name = "embedding"\r?\nversion = "([^"]*)".*\z', '$1')
+embedding_package_version := if _embedding =~ '^[0-9]+(\.[0-9]+)+$' { _embedding } else { error("scripts/tool_wheels.toml pins no embedding version") }
+_model_fetch := replace_regex(_versions, '(?ms)\A.*?^\[\[model_fetch\]\]\r?\nname = "embedding"\r?\npython_version = "([^"]*)"\r?\nhuggingface_hub = "([^"]*)".*\z', '$1 $2')
+model_fetch_python := if _model_fetch =~ '^3\.[0-9]+ [0-9]+(\.[0-9]+)+$' { replace_regex(_model_fetch, ' .*', '') } else { error("versions.toml pins no [[model_fetch]] embedding") }
+huggingface_hub_version := replace_regex(_model_fetch, '^.* ', '')
+# The OWL-RS commit NRESE is built from (Q-79), versions.toml's [[built_image]] nrese. The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
+_nrese_commit := replace_regex(_versions, '(?ms)\A.*?^\[\[built_image\]\]\r?\nname = "nrese"\r?\ncommit = "([^"]*)".*\z', '$1')
+nrese_commit := if _nrese_commit =~ '^[0-9a-f]{40}$' { _nrese_commit } else { error("versions.toml pins no [[built_image]] nrese commit") }
+nrese_target_cpu := "x86-64-v3"
+nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1") + "-" + nrese_target_cpu
+nrese_source := "https://github.com/Krarilotus/OWL-RS.git"
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
 workers := env("CHECK_WORKERS", "")
-# The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (.claude/skills/verify/live_acp_turn.mjs).
+# The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (scripts/verify/live_acp_turn.mjs).
 connector_data := env("DMW_CONNECTOR_DATA_DIRECTORY", "")
 
 # List the recipes.
@@ -110,9 +120,13 @@ down:
 
 # ---------------------------------------------------------------- a server installation (docs/deploy.md)
 
-# Pack a commit for a server: a .tar.gz under .local/ of its tracked files and the pinned GTA its server image installs (copy it over and unpack it there).
+# Pack a commit for a server: a .tar.gz under .local/ of its tracked files, the pinned GTA its server image installs and the NRESE build of its pin (`just nrese-artefact` makes it; without it the archive is refused). Copy it over and unpack it there.
 deploy-archive commit="HEAD":
     {{script}} scripts/deploy_archive.py {{quote(commit)}}
+
+# Build NRESE's binary at the pin of a commit's versions.toml (default HEAD) as a fleet job (owned by FLEET_OWNER), from the image the exchange lane runs, once per pin: the binary, its SHA-256, OWL-RS's licences and build.json, kept on this PC in ~/fleet/cache/dmw-gate/nrese-artefacts/<pin>/ beside the build made before it. Run it whenever the pin moves, and for an older commit whose build is gone from the store.
+nrese-artefact commit="HEAD":
+    {{script}} scripts/nrese_artefact.py submit {{quote(commit)}}
 
 # Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. Then the front: the ACME email address, or `internal` for Caddy's own CA; or `--behind-proxy 127.0.0.1:3012` when the host's own proxy ends https. Keeps what it wrote before.
 deploy-configure domain *options:
@@ -155,7 +169,7 @@ deploy-restore folder:
 deploy-load $DEPLOY_ORIGIN recipe *arguments:
     just origin={{quote(DEPLOY_ORIGIN)}} {{ if recipe =~ '^seed-[a-z0-9-]+$' { recipe } else { error("deploy-load runs a loader, a seed-* recipe, not " + recipe) } }} {{arguments}}
 
-# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates. `--clean-clone` instead runs README's Path B on the commit's files as a stranger does (`just configure-local docker`, `just up`, the first administrator, `just seed-mvp1`), times each command and records what the seeded project holds (scripts/deploy_rehearsal_clone.py).
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates. `--clean-clone` instead runs README's Path B on the commit's files as a stranger does (`just configure-local docker`, `just up`, the first administrator, `just seed-example-register`), times each command and records what the seeded project holds (scripts/deploy_rehearsal_clone.py).
 [windows]
 [positional-arguments]
 deploy-rehearse *options:
@@ -180,20 +194,20 @@ open:
 seed-repin seed *flags:
     uv run --directory server dmw-seed-repin --seed seed/{{seed}} {{flags}}
 
-# Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
-seed-mvp1 email project="demo" *flags:
+# Load the example register (Valdoria's fictional register: the v1 workflow as processes) into a project; asks for the password.
+seed-example-register email project="demo" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} {{flags}}
 
-# Build the converter's wheel and put the annual reports into the connector's workspace (MVP 2).
-mvp2-prepare:
-    {{script}} scripts/mvp2_prepare.py
+# Build the converter's wheel and put the annual reports into the connector's workspace.
+annual-reports-prepare:
+    {{script}} scripts/annual_reports_prepare.py
 
-# Load the MVP 2 example's starter (annual reports) into a project; asks for the password.
-seed-mvp2 email project="reports" *flags:
+# Load the annual-reports example's starter into a project; asks for the password.
+seed-annual-reports email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports {{flags}}
 
-# Add the MVP 2 example's prepared layer (what the demo builds live) on top of its starter.
-seed-mvp2-prepared email project="reports" *flags:
+# Add the annual-reports example's prepared layer (the items a live session builds) on top of its starter.
+seed-annual-reports-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
 # Build the text converter's wheel for the connector; the documents are uploaded in the web app (Dokumente, Importieren).
@@ -303,7 +317,7 @@ tool-wheels *flags:
 
 # Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
 embedding-model-fetch model="" revision="main": tool-wheels
-    uvx --python 3.12 --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
+    uvx --python {{model_fetch_python}} --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
 
 # Build the connector.
 connector-build:
@@ -361,9 +375,9 @@ qlever-down:
     docker compose -f compose.exchange.yml rm --stop --force --volumes qlever
     docker volume rm dmw-exchange_qlever-data
 
-# Build the official NRESE Dockerfile from the upstream OWL-RS checkout.
-nrese-build source=("https://github.com/Krarilotus/OWL-RS.git#" + nrese_commit):
-    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} -t {{nrese_image}} "{{source}}"
+# Build the official NRESE Dockerfile from the upstream OWL-RS repository at the pinned commit, and only there, naming that commit as its revision (`/version`'s `build_revision`, which the server's NRESE child checks) and the CPU level it is built for: x86-64-v3 (AVX2), performance first; NRESE refuses, in its own words, to start on a CPU without it.
+nrese-build:
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} --build-arg NRESE_BUILD_REVISION={{nrese_commit}} --build-arg NRESE_TARGET_CPU={{nrese_target_cpu}} -t {{nrese_image}} "{{nrese_source}}#{{nrese_commit}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese
@@ -377,7 +391,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-line-length check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-provisional check-scripts-types check-one-owner check-regest-view-pin check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -387,7 +401,7 @@ check-leaves *flags:
 alias check-except-server-tests := check-leaves
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which every gate runs (a builder's in its static lane, a full gate's in its server lane), skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
+# Verify before a commit: one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the database-free server suite, which every gate runs (a builder's in its static lane, a full gate's in its server lane), skipping a leaf that passed for this exact tree (`just verify --no-reuse` or `just verify "<tests>" --no-reuse` reruns the included leaves); the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py).
 verify tests="" *flags:
     python scripts/tree_guard.py run -- just {{ if workers == "" { "" } else { "workers=" + quote(workers) } }} {{ if connector_data == "" { "" } else { "connector_data=" + quote(connector_data) } }} _verify {{ if tests == "--no-reuse" { if flags == "" { "no-reuse" } else { error("just verify has one option, --no-reuse") } } else if tests =~ '^-' { error("just verify's one option is --no-reuse, alone or after the test paths") } else if flags == "" { "reuse" } else if flags == "--no-reuse" { "no-reuse" } else { error("just verify has one option, --no-reuse") } }} {{ quote(if tests == "--no-reuse" { "" } else { tests }) }}
 
@@ -400,11 +414,11 @@ _verify reuse tests="": connector-build _live-turns
 # Only the live turns get the variable: the server refuses an unknown DMW_ variable, so the checks must not.
 [private]
 _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
-    node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
-    node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
+    node scripts/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
+    node scripts/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
-# The gate before a push, on clean snapshots of HEAD (a gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD): one fleet job for each lane, waited for together; it fails if any lane fails (scripts/gate.py; lanes in scripts/gate_runner/plan.py, jobs in fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER). Without `--purpose`, a builder's gate: the static lane (every static check, the database-free server tests included, none reused), the server tests the change mirrors against a disposable in-memory MongoDB, and the stages its paths select at the tip (the exchange test, the packaged install, the tray). `--tests PATH ...` runs only those server tests and `--stages LANE ...` only those stage lanes (`STAGE_LANES` in plan.py), each its own fleet job after the quick checks, so a builder can measure one. `--purpose build` (a builder's L3 proof) or `--purpose merge --decides "<batch> at <tip>"` (the integrator's and orchestrator's batch, merge and deploy gates) runs a full gate: the static checks; the server suite as its declared shards (`SHARDS` in plan.py), each its own job against its own disposable databases in parallel workers, and the exchange test against the exchange stack (a host without the pinned NRESE image builds it once, `just nrese-build`), failing if a database or exchange test is skipped (`--workers N`); `just check-visible-ids` (P-I) and `just check-run-follow` in the same lane; and `just test-connector-install-linux` and `just check-tray` when the change touches them. A merge gate's jobs carry the fleet's merge-gate priority class.
-# `--dry-run` prints the set. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`), then the lanes each gate runs. Each option arrives intact, so a `--decides` text may hold spaces. `--local` runs the lanes here, one after another (never `--purpose merge`); so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# The gate before a push, on clean snapshots of HEAD (it fetches origin/v2 first, and refuses when it can't; a gate whose HEAD lacks origin/v2 checks HEAD merged onto it; `--purpose merge` refuses such a HEAD): one fleet job for each lane, waited for together; it fails if any lane fails (scripts/gate.py; lanes in scripts/gate_runner/plan.py, jobs in fleet.py; CLI from FLEET_CLI or PATH, owned by FLEET_OWNER). Without `--purpose`, a builder's gate: the static lane (every static check, the database-free server tests included, none reused), the server tests the change mirrors against a disposable in-memory MongoDB, and the stages its paths select at the tip (the exchange test, the packaged install, the tray). `--tests PATH ...` runs only those server tests and `--stages LANE ...` only those stage lanes (`STAGE_LANES` in plan.py), each its own fleet job after the quick checks, so a builder can measure one. `--purpose build` (a builder's L3 proof) or `--purpose merge --decides "<batch> at <tip>"` (the integrator's and orchestrator's batch, merge and deploy gates) runs a full gate: the static checks; the server suite as its declared shards (`SHARDS` in plan.py), each its own job against its own disposable databases in parallel workers, and the exchange test against the exchange stack (a host without the pinned NRESE image builds it once, `just nrese-build`), failing if a database or exchange test is skipped (`--workers N`); `just check-visible-ids` (P-I) and `just check-run-follow` in the same lane; and `just test-connector-install-linux` and `just check-tray` when the change touches them. A merge gate's jobs carry the fleet's merge-gate priority class.
+# `--dry-run` prints the set. `just gate --plan` starts nothing: it prints HEAD's change level against origin/v2 (L0-L3, `--raise L3 --reason TEXT` raises it), its L3 triggers and what the level asks (scripts/gate_runner/levels.py; path risks in scripts/code_map.toml `[risks]`), then the lanes each gate runs and their deadlines. A test that passed above two thirds of its time limit is named in the summary, a warning (gate_runner/outcomes.py). Each option arrives intact, so a `--decides` text may hold spaces. `--local` runs the lanes here, one after another (never `--purpose merge`); so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # The lanes go to the fleet as one set (scripts/gate_runner/fleet_set.py), owned by FLEET_OWNER or the T3 thread: the same commit and options make the same set, so `just gate` again re-attaches to the lanes already queued or reports their end (`--again` asks anew). After a lane failed, `--confirm <failed job>` (once per lane, same commit and options) asks anew with that lane run on another host than the one it failed on, a repair the fleet admits (its spec 12; gate_runner/confirm.py). `--deadline MINUTES` bounds each lane's run, `--start-deadline MINUTES` its wait in the queue; the fleet keeps both, and the waiter cancels nothing, at its own end or on an interrupt (`fleet cancel set:ID` stops a gate). Each lane tracks this worktree's refs/worktree/dmw-gate, which the gate moves to the commit it gates: the fleet marks the worktree's older gates stale, and the gate cancels them, except commits its owner file records as `[[proofs]]` (gate_runner/supersede.py). A merge gate's first failed lane stops the rest.
 # `just gate --proof PATH ...` is a red proof without a worktree: those tests of HEAD (paths from the repository root under server/tests/, connector/ or frontend/, `::test` allowed; a package's whole list at once) laid on the unchanged code (`--at COMMIT`, default origin/v2) as a commit made with `git commit-tree` under refs/proofs/<checkout>/<commit>, run as one small fleet job (beside a MongoDB stack when it names server tests) and the ref deleted once the job has ended; it passes when each named test ran and failed on its own, and fails on a pass, a skip, a load, collection or setup error, or a test it can't find (scripts/gate_runner/proof.py, proof_run.py). `--at COMMIT` alone gates that commit instead of HEAD.
 # `just gate --stages static` runs the existing static checks without database-free server tests. It is a selected check, not a full gate. Named stages take a `--purpose`, so one lane can run as a merge gate or a builder's L3 proof; named `--tests` take none. Default builder and merge gates retain their complete existing plans.
@@ -428,7 +442,7 @@ gate *options:
 gate-clean *options:
     python scripts/gate_clean.py {{options}}
 
-# A package worktree's life (scripts/worktrees.py, BV-11): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing; `just wt retire <package>` lists what would move and acts only with --yes: Lords takes back its own copies (`lords uninstall --place`) only once the guards pass without them, the guards run again before the move, and a copy Lords keeps, or no answer, refuses the retire; it acts only when nothing in it could be lost (merged into origin/v2 by content, reflogs included; index and tree clean; nothing ignored but build folders; no other repository, link or lock); it moves the tree and what's beside it to .local/wt-retired and keeps the branch; `just wt purge` removes what was retired before the retention (`--days`, its default in the script), after the same guards, dry run unless --yes, and finishes a purge that stopped part way under them (`--finish <package>` for one); `just wt tidy` retires one expired, merged package and purges one due (a daily scheduled run calls `just wt tidy`; anyone may also call it); `just wt list --stale` names what a checkup should retire.
+# A package worktree's life (scripts/worktrees.py, BV-11): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing, keeping `<package>.scratch` and `<package>.logs` folders made before it; `just wt retire <package>` lists what would move and acts only with --yes: Lords takes back its own copies (`lords uninstall --place`) only once the guards pass without them, the guards run again before the move, and a copy Lords keeps, or no answer, refuses the retire; it acts only when nothing in it could be lost (merged into origin/v2 by content, reflogs included; index and tree clean; nothing ignored but build folders; no other repository, link or lock); it moves the tree and what's beside it to .local/wt-retired and keeps the branch; `just wt purge` removes what was retired before the retention (`--days`, its default in the script), after the same guards, dry run unless --yes, and finishes a purge that stopped part way under them (`--finish <package>` for one); `just wt tidy` retires one expired, merged package and purges one due (a daily scheduled run calls `just wt tidy`; anyone may also call it); `just wt list --stale` names what a checkup should retire.
 [windows]
 [positional-arguments]
 wt *arguments:
@@ -472,20 +486,25 @@ check-code-map:
 check-tool-sdk:
     python scripts/check_tool_sdk.py
 
-# Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
+# Fail if the server, connector or web app name a feature-specific library or model, or if one project's genre words gain a use in a folder of DMW's code, tests or tooling (scripts/core_boundary.toml; counts in scripts/core_boundary_baseline.toml, `python scripts/check_core_boundary.py --tighten` records lower ones).
 [group('quick')]
 check-core-boundary:
     python scripts/check_core_boundary.py
 
-# Fail if AGENTS.md passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026).
+# Fail if a local AGENTS.md (kept outside the repository) passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026); passes without one.
 [group('quick')]
 check-agents-size:
     python scripts/check_agents_size.py
 
-# Fail if a hand-written file passes 500 lines (Python anywhere, the web app's and the connector's TypeScript and CSS; the table in scripts/check_file_size.py) or a file over the limit grows (scripts/file_size_baseline.toml lists today's).
+# Fail if a hand-written file passes 500 lines (Python anywhere, the web app's and the connector's TypeScript and CSS; the table in scripts/check_file_size.py) or a file over the limit grows (scripts/file_size_baseline.toml lists today's); from 450 lines it names the files this branch changed and asks for a split by job (`python scripts/check_file_size.py --near` lists every one).
 [group('quick')]
 check-file-size:
     python scripts/check_file_size.py
+
+# Fail if a web app file gains a line longer than Prettier's print width (frontend/.prettierrc.json): a long string or comment it can't wrap (scripts/check_line_length.py; scripts/line_length_baseline.toml lists today's).
+[group('quick')]
+check-line-length:
+    python scripts/check_line_length.py
 
 # Product typing escapes may only shrink (scripts/typing_escapes_baseline.toml).
 check-typing-escapes:
@@ -504,10 +523,15 @@ check-fleet-scripts:
 check-production-host:
     python scripts/check_production_host.py
 
-# Type-check scripts/ with the server's mypy settings, once as Windows and once as Linux, so each `sys.platform` branch is checked where it runs (BV-13). The demo's own scripts (scripts/demo/) are left out.
+# Fail if code marks a decision built before its acceptance in words instead of citing its row in docs/provisional-register.toml, cites an ID that is not open there, or an open row is cited nowhere (scripts/check_provisional.py). Bare Python and Git.
+[group('quick')]
+check-provisional:
+    python scripts/check_provisional.py
+
+# Type-check scripts/ with the server's mypy settings, once as Windows and once as Linux, so each `sys.platform` branch is checked where it runs (BV-13).
 check-scripts-types:
-    uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
-    uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
+    uv run --directory server mypy --platform win32 ../scripts
+    uv run --directory server mypy --platform linux ../scripts
 
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a script's Docker command run outside docker_command.py (M7), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, a private split view, layout state or work-starting modal in the web app (WA-13), or, from the workflow design's reuse rules, abbreviation expansion outside the expand tool, slice selection outside content/ontology/slice/, example ranking outside the embedding package's adapter, or check ordering outside the check engine (scripts/one_owner_reuse.py; scripts/one_owner_baseline.toml lists today's).
 [group('quick')]
@@ -583,14 +607,22 @@ check-server-static:
 check-server-tests:
     uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
-# Type check, lint, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
-check-web: check-web-types check-web-lint check-web-tests check-web-maintainability check-web-build
+# Type check, lint, format, tests, wording checks and build of the web app: separate leaves, so the gate's static lane runs them side by side (scripts/gate_runner/static_checks.py).
+check-web: check-web-types check-web-lint check-web-format check-web-tests check-web-maintainability check-web-build
 
 check-web-types:
     npm --prefix frontend run typecheck
 
 check-web-lint:
     npm --prefix frontend run lint
+
+# Fail unless the web app's code is as Prettier writes it (frontend/.prettierrc.json and .prettierignore); `just format-web` rewrites it so.
+check-web-format:
+    npm --prefix frontend run format:check
+
+# Rewrite the web app's code as Prettier writes it: the one command behind check-web-format.
+format-web:
+    npm --prefix frontend run format
 
 check-web-tests:
     npm --prefix frontend run test
@@ -623,8 +655,8 @@ check-visible-ids *flags: check-browser
 check-connector:
     npm --prefix connector run check
 
-# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place. The release signatures' checks run with Tauri's own signer (docs/connector-release.md RE-5).
-check-tray $CARGO_TARGET_DIR=cargo_target:
+# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place. The release signatures' checks run with Tauri's own signer (docs/connector-release.md RE-5); on Windows, the installer's stop hook runs first (test-tray-installer-hooks).
+check-tray $CARGO_TARGET_DIR=cargo_target: test-tray-installer-hooks
     node connector/packaging/tray/scripts/stand-in-connector.mjs
     npm --prefix connector/packaging/tray ci --no-audit --no-fund
     node --test connector/packaging/tray/scripts/release-signatures.test.mjs
@@ -634,6 +666,16 @@ check-tray $CARGO_TARGET_DIR=cargo_target:
 # The release signing, end to end: a throwaway key in a temporary folder, deleted on exit, signs a stand-in installer that is checked as the tray's updater checks it (O-5).
 test-tray-update-signing:
     bash connector/packaging/tray/scripts/test-update-signing.sh
+
+# The installer's stop hook, end to end (#294): windows/hooks.nsh, compiled by the NSIS the pinned Tauri CLI uses, ends this installation's stand-in tray and connectors at install and uninstall, and no other installation's; a folder with a space or not there yet works. No registry, no shortcut, no window; it stops only what it started.
+[windows]
+test-tray-installer-hooks:
+    powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File connector/packaging/tray/scripts/test-installer-hooks.ps1
+
+# The installer exists only on Windows.
+[unix]
+test-tray-installer-hooks:
+    @echo "test-tray-installer-hooks: the installer is Windows-only; nothing to check here."
 
 # The Linux packaged connector end to end (RE-7): build HEAD's release in a limited container (or use `folder`), install and pair on a clean PC, run a real library Python tool through its own runtime, upgrade and remove it. Needs Docker; owned resources go on exit; time and cgroup memory peaks are printed.
 test-connector-install-linux folder="":

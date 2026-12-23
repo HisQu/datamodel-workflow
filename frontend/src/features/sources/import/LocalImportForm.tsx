@@ -11,11 +11,26 @@ import FileDropzone from "../../../ui/forms/FileDropzone";
 import type { PickedFiles } from "../../../ui/forms/pickedFiles";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import HelpArticleLink from "../../help/HelpArticleLink";
-import { isTemplateText, openTargetCorpus, segmentationTemplateText, segmentationText, SEGMENTATION_FILE, uploadKindOf } from "./corpusImport";
+import {
+  isTemplateText,
+  openTargetCorpus,
+  segmentationTemplateText,
+  segmentationText,
+  SEGMENTATION_FILE,
+  uploadKindOf,
+} from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
-import { shipsImport, useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker, type ImportFileKind, type ImportFormProps } from "./importSetup";
+import {
+  shipsImport,
+  useCorpusTarget,
+  useImportWorkflow,
+  useUploadWorkflow,
+  workflowBlocker,
+  type ImportFileKind,
+  type ImportFormProps,
+} from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
 import { uploadArchive, withoutGitFolder, type UploadFile } from "./uploadArchive";
 
@@ -52,9 +67,13 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setPicked(next);
     setOutcome(null);
     // Documents take the converter's segments; JSON Lines are cut by rules, and an untouched template follows that.
-    const nextJsonLines = next !== null && uploadKindOf(withoutGitFolder(next.files, next.name).documents) === "document_records";
+    const nextJsonLines =
+      next !== null && uploadKindOf(withoutGitFolder(next.files, next.name).documents) === "document_records";
     if (next !== null && (!nextJsonLines || isTemplateText(corpus.draft.segmentationText))) {
-      corpus.setDraft({ ...corpus.draft, segmentationText: segmentationTemplateText(nextJsonLines ? "flat" : "fromInput") });
+      corpus.setDraft({
+        ...corpus.draft,
+        segmentationText: segmentationTemplateText(nextJsonLines ? "flat" : "fromInput"),
+      });
     }
   };
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -71,10 +90,16 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
         // A new segmentation for an existing corpus goes up beside the records, in place of one among the picked files;
         // the Run brings it (D-6).
         const newSegmentation = jsonLines && target.kind === "existingCorpus" ? target.newSegmentation : null;
-        const files = newSegmentation === null ? pickedFiles : [
-          ...pickedFiles.filter((file) => file.path !== SEGMENTATION_FILE),
-          { path: SEGMENTATION_FILE, content: new Blob([segmentationText(newSegmentation)], { type: "application/json" }) },
-        ];
+        const files =
+          newSegmentation === null
+            ? pickedFiles
+            : [
+                ...pickedFiles.filter((file) => file.path !== SEGMENTATION_FILE),
+                {
+                  path: SEGMENTATION_FILE,
+                  content: new Blob([segmentationText(newSegmentation)], { type: "application/json" }),
+                },
+              ];
         const upload = await uploadDocuments(opened.corpusId, uploadArchive(files), workflow);
         setOutcome({ kind: "upload", corpusName: opened.name, upload });
         corpus.imported(opened.corpusId, jsonLines ? "flat" : "fromInput");
@@ -85,29 +110,53 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
       }
     });
   };
-  const blocker: ImportBlocker | null = picked === null || uploaded.documents.length === 0 ? "chooseFiles"
-    : otherKind !== null ? otherKindBlocker(otherKind)
-    : workflowBlocker(update, pinned.state) ?? (corpus.nameMissing ? "nameCorpus" : null);
+  const blocker: ImportBlocker | null =
+    picked === null || uploaded.documents.length === 0
+      ? "chooseFiles"
+      : otherKind !== null
+        ? otherKindBlocker(otherKind)
+        : (workflowBlocker(update, pinned.state) ?? (corpus.nameMissing ? "nameCorpus" : null));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <fieldset disabled={state.status === "submitting"} className="space-y-4">
         <Field label={t("sources.import.files")} actions={<HelpArticleLink article="localImport" />}>
-          {(control) => <FileDropzone control={control} picked={picked} onPick={pick} hint={t("sources.import.filesHint")} />}
+          {(control) => (
+            <FileDropzone control={control} picked={picked} onPick={pick} hint={t("sources.import.filesHint")} />
+          )}
         </Field>
         {/* Files this corpus can't take promise no import and offer no segmentation: the reason is beside the button. */}
-        {picked === null || otherKind !== null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
-        {uploaded.leftOut === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.gitFolderLeftOut", { count: uploaded.leftOut })}</p>}
+        {picked === null || otherKind !== null ? null : (
+          <p className={FORM_HELP_TEXT_CLASS}>
+            {t(jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}
+          </p>
+        )}
+        {uploaded.leftOut === 0 ? null : (
+          <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.gitFolderLeftOut", { count: uploaded.leftOut })}</p>
+        )}
         <CorpusTargetFields {...corpus.fields} jsonLines={jsonLines && otherKind === null} />
         <ImportWorkflowField projectId={projectId} choice={update} pinned={pinnedWorkflow} />
         {customImport ? <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.customImport")}</p> : null}
       </fieldset>
       {state.status === "failed" ? (
         // A body that arrived too slowly is not too large: it gets its own reason, not "split it".
-        isReceiveDeadline(state.error) ? <ErrorNotice error={state.error} title={t("sources.import.uploadTimedOut.title")} message={t("sources.import.uploadTimedOut.message")} /> : <ErrorNotice error={state.error} />
+        isReceiveDeadline(state.error) ? (
+          <ErrorNotice
+            error={state.error}
+            title={t("sources.import.uploadTimedOut.title")}
+            message={t("sources.import.uploadTimedOut.message")}
+          />
+        ) : (
+          <ErrorNotice error={state.error} />
+        )
       ) : null}
       {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
-      <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t("sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"} requires={customImport ? chosenProjectDecision(projects, "manage_curators") : undefined} />
+      <ImportSubmit
+        label={state.status === "submitting" ? t("sources.import.importing") : t("sources.import.submitRun")}
+        blocker={blocker}
+        submitting={state.status === "submitting"}
+        requires={customImport ? chosenProjectDecision(projects, "manage_curators") : undefined}
+      />
     </form>
   );
 }

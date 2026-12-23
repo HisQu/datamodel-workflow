@@ -14,9 +14,20 @@ export default function ChecksPanel({ review, inFold = false }: { review: Review
   const checks = review.checks;
   const { split, terms } = useReviewChecks(review);
   return (
-    <section className={inFold ? "space-y-2" : "app-card space-y-2 p-3"} aria-labelledby={inFold ? undefined : headingId}>
-      {inFold ? null : <h3 id={headingId} className="app-title text-base font-semibold">{t("reviews.checks.title")}</h3>}
-      {checks === null ? <p className="app-text-muted text-sm">{t("reviews.checks.notRun")}</p> : <CheckResultList results={checks.results} split={split} terms={terms} />}
+    <section
+      className={inFold ? "space-y-2" : "app-card space-y-2 p-3"}
+      aria-labelledby={inFold ? undefined : headingId}
+    >
+      {inFold ? null : (
+        <h3 id={headingId} className="app-title text-base font-semibold">
+          {t("reviews.checks.title")}
+        </h3>
+      )}
+      {checks === null ? (
+        <p className="app-text-muted text-sm">{t("reviews.checks.notRun")}</p>
+      ) : (
+        <CheckResultList results={checks.results} split={split} terms={terms} />
+      )}
       {checks?.processResults ? (
         <div className="space-y-2 border-t pt-2">
           <h4 className="app-title text-sm font-semibold">{t("reviews.checks.process")}</h4>

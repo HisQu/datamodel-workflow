@@ -1,6 +1,13 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readBoolean, readInteger, readIntegerRecord, readObject, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readBoolean,
+  readInteger,
+  readIntegerRecord,
+  readObject,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 
 /**
  * Removing a Run with everything it wrote, through F158 part 3's erasure (Johannes, 3 Nov 23:45:
@@ -49,15 +56,30 @@ function erasuresPath(projectId: string): `/${string}` {
 }
 
 /** What removing the Run would take with it, and what keeps it; changes nothing. */
-export function previewRunRemoval(projectId: string, threadId: string, signal?: AbortSignal): Promise<RunRemovalPreview> {
+export function previewRunRemoval(
+  projectId: string,
+  threadId: string,
+  signal?: AbortSignal,
+): Promise<RunRemovalPreview> {
   const body = { thread_ids: [threadId], dry_run: true } satisfies ApiSchema<"RunErasureBody">;
-  return requestJson({ method: "POST", path: erasuresPath(projectId), body: jsonBody(body), decodeResponse: decodeRunRemovalPreview, ...(signal === undefined ? {} : { signal }) });
+  return requestJson({
+    method: "POST",
+    path: erasuresPath(projectId),
+    body: jsonBody(body),
+    decodeResponse: decodeRunRemovalPreview,
+    ...(signal === undefined ? {} : { signal }),
+  });
 }
 
 /** Removes the Run as the confirmed preview listed it; the route refuses if anything changed since. */
 export async function removeRun(projectId: string, threadId: string, confirmed: string): Promise<void> {
   const body = { thread_ids: [threadId], dry_run: false, confirmed } satisfies ApiSchema<"RunErasureBody">;
-  await requestJson({ method: "POST", path: erasuresPath(projectId), body: jsonBody(body), decodeResponse: (response) => readObject(response, "removed Run") });
+  await requestJson({
+    method: "POST",
+    path: erasuresPath(projectId),
+    body: jsonBody(body),
+    decodeResponse: (response) => readObject(response, "removed Run"),
+  });
 }
 
 export function decodeRunRemovalPreview(value: unknown): RunRemovalPreview {

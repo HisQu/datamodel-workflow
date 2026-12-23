@@ -28,8 +28,12 @@ export function useCopyToClipboard(): { status: CopyStatus; copy: (text: string)
     if (status === "idle") {
       return undefined;
     }
-    const timer = setTimeout(() => { setStatus("idle"); }, STATUS_SHOWN_FOR_MS);
-    return () => { clearTimeout(timer); };
+    const timer = setTimeout(() => {
+      setStatus("idle");
+    }, STATUS_SHOWN_FOR_MS);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [status]);
   const copy = useCallback((text: string) => {
     // `navigator.clipboard` is undefined outside a secure context, whatever the DOM types say.

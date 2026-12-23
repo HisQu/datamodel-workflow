@@ -1,6 +1,7 @@
 """A project's document view is checked with its data model before a change lands
 (document-view.md DV-3): a renamed term the view still names blocks the merge, naming the field
-and the term, and merges once the view is repaired in the same change; a role that names no
+and the term, and merges once the view is repaired in the same change; the review shows it with
+the other merge blocks before anyone presses Merge (reviews.md R-3); a role that names no
 document view blocks too; a project without a view merges data model changes as before.
 Fictional projects, people and terms only."""
 
@@ -147,6 +148,125 @@ def test_a_renamed_term_blocks_the_merge_until_the_view_is_repaired_in_the_same_
     )
     merged = _merge(client, administrator, project_id, [renamed, repaired])
     assert merged.status_code == 200, merged.text
+
+
+def test_the_review_shows_what_the_view_would_lose_before_the_merge(client: TestClient) -> None:
+    """The owner's 16 Dec case: an import removed a class the bound view named, and the merge
+    refused it only at the click. Real path: the routes over MongoDB."""
+    project_id, administrator, administrator_id, _reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
+    module: dict[str, JsonValue] = {
+        "operation": "create",
+        "content": {"kind": "ontology_module", "name": "Fictional", "turtle": _module("Person")},
+    }
+    view = _created(
+        {"name": "Document view", "schema": "dmw-abox-view/1", "content": _view("Person")}
+    )
+    made = _merged(client, administrator, project_id, administrator_id, [module, view])
+    module_id, module_blob = _item_id(made, "ontology_module")
+    view_id, _view_blob = _item_id(made, "artifact")
+    bindings = _created(
+        {
+            "name": "Bindings",
+            "schema": "dmw-bindings/1",
+            "content": {"module": "project", "libraries": {}, "roles": {"abox_view": view_id}},
+        }
+    )
+    _merged(client, administrator, project_id, administrator_id, [bindings])
+    renamed = _replace(
+        "ontology_module", module_id, module_blob, {"name": "Fictional", "turtle": _module("Human")}
+    )
+    proposed = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        json={"title": "Fictional rename", "edits": [renamed]},
+        headers=administrator,
+    )
+    assert proposed.status_code == 201, proposed.text
+    change_set = proposed.json()["change_set"]["change_set_id"]
+
+    review = client.get(f"/api/content/change-sets/{change_set}/review", headers=administrator)
+
+    assert review.status_code == 200, review.text
+    blocks = review.json()["merge_blocks"]
+    assert blocks["blocked"] is True
+    assert blocks["document_view"] == [
+        {
+            "field": "abox_view.evidence.classes.0",
+            "term": f"{EX}Person",
+            "role": "class",
+            "message": f"<{EX}Person> is no class of the data model.",
+        }
+    ]
+    # #336: the merge is not offered while only the view blocks it, and the block names its way on.
+    assert blocks["remedies"] == {"document_view": ["request_changes"]}
+    [merge] = [action for action in review.json()["actions"] if action["action"] == "merge"]
+    assert merge["refusal"] == "merge_blocked"
+
+
+def test_the_review_offers_the_view_update_that_clears_it_in_the_same_change(
+    client: TestClient,
+) -> None:
+    """#283, 18 Dec: an import's merge failed on a view naming a term the release removes. The
+    review offers the view without that term, in this change set; once committed, nothing in
+    the view blocks the merge."""
+    project_id, administrator, administrator_id, _reader = _project_with_reader(client)
+    let_sole_curators_merge(client, administrator, project_id, "data_model", "governance")
+    module: dict[str, JsonValue] = {
+        "operation": "create",
+        "content": {"kind": "ontology_module", "name": "Fictional", "turtle": _module("Person")},
+    }
+    view = _created(
+        {"name": "Document view", "schema": "dmw-abox-view/1", "content": _view("Person")}
+    )
+    made = _merged(client, administrator, project_id, administrator_id, [module, view])
+    module_id, module_blob = _item_id(made, "ontology_module")
+    view_id, view_blob = _item_id(made, "artifact")
+    bindings = _created(
+        {
+            "name": "Bindings",
+            "schema": "dmw-bindings/1",
+            "content": {"module": "project", "libraries": {}, "roles": {"abox_view": view_id}},
+        }
+    )
+    _merged(client, administrator, project_id, administrator_id, [bindings])
+    renamed = _replace(
+        "ontology_module", module_id, module_blob, {"name": "Fictional", "turtle": _module("Human")}
+    )
+    proposed = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        json={"title": "Fictional release", "edits": [renamed]},
+        headers=administrator,
+    )
+    assert proposed.status_code == 201, proposed.text
+    change_set = f"/api/content/change-sets/{proposed.json()['change_set']['change_set_id']}"
+    offer = client.get(f"{change_set}/review", headers=administrator).json()["merge_blocks"][
+        "document_view_update"
+    ]
+    assert (offer["item_id"], offer["based_on"]) == (view_id, view_blob)
+    assert offer["content"]["content"] == {
+        "evidence": {"classes": [], "properties": [f"{EX}name", f"{EX}label"]}
+    }
+
+    committed = client.post(
+        f"{change_set}/commits",
+        json={
+            "expected_head": proposed.json()["head"],
+            "edits": [
+                {
+                    "operation": "replace",
+                    "item_id": offer["item_id"],
+                    "based_on": offer["based_on"],
+                    "content": offer["content"],
+                }
+            ],
+        },
+        headers=administrator,
+    )
+
+    assert committed.status_code in {200, 201}, committed.text
+    blocks = client.get(f"{change_set}/review", headers=administrator).json()["merge_blocks"]
+    assert blocks["document_view"] == []
+    assert blocks["document_view_update"] is None
 
 
 def test_a_role_that_names_no_document_view_blocks_the_merge(client: TestClient) -> None:

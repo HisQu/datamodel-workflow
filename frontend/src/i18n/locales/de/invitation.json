@@ -1,6 +1,7 @@
 {
   "forEmail": "Für {{email}}",
   "join": "Ihre Gruppen: {{groups}}",
+  "linkNotFound": "Dieser Einladungslink funktioniert nicht. Prüfen Sie, ob Sie den ganzen Link geöffnet haben, oder bitten Sie die einladende Person um einen neuen.",
   "may": "Sie dürfen:",
   "notPending": {
     "accepted": "Diese Einladung wurde schon angenommen. Melden Sie sich stattdessen an.",
@@ -12,5 +13,6 @@
   "ready": "Ihr Konto ist bereit. Melden Sie sich an.",
   "submit": "Konto anlegen",
   "title": "Einladung annehmen",
-  "token": "Einladungs-Token"
+  "token": "Einladungs-Token",
+  "tokenNotFound": "Zu diesem Token gibt es keine Einladung. Prüfen Sie, ob Sie es vollständig kopiert haben."
 }

@@ -152,8 +152,8 @@ type ExpectedResult = Annotated[
 
 
 class FoldedQuestion(ContentModel):
-    """A question a curator folded into the one that records it (D6 fold, built
-    provisionally, awaiting acceptance): its words and where it was imported from, so a CQ
+    """A question a curator folded into the one that records it (D6 fold):
+    its words and where it was imported from, so a CQ
     Manager re-import doesn't bring it back. Its versions stay in the content history."""
 
     item_id: ItemIdText

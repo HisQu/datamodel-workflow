@@ -130,7 +130,13 @@
     "value": "Wert",
     "vettedSettings_one": "Rechte: {{profile}} · {{count}} Werkzeug",
     "vettedSettings_other": "Rechte: {{profile}} · {{count}} Werkzeuge",
-    "wholeCorpus": "Die ganze Korpusversion"
+    "wholeCorpus": "Die ganze Korpusversion",
+    "widened": {
+      "documents_one": "Das läuft über das ganze Dokument ({{count}}), in dem Ihre Auswahl liegt, nicht nur über die gewählten Teile.",
+      "documents_other": "Das läuft über die {{count}} ganzen Dokumente, in denen Ihre Auswahl liegt, nicht nur über die gewählten Teile.",
+      "units_one": "Das startet einen Durchlauf je {{unit}} des Dokuments ({{count}}), in dem Ihre Auswahl liegt, nicht nur je gewähltem Teil.",
+      "units_other": "Das startet einen Durchlauf je {{unit}} der {{count}} Dokumente, in denen Ihre Auswahl liegt, nicht nur je gewähltem Teil."
+    }
   },
   "state": {
     "cancelled": "Abgebrochen",

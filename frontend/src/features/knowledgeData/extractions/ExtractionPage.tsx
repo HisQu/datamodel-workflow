@@ -32,7 +32,8 @@ export default function ExtractionPage() {
   const { state, reload } = useLoad(load);
   const { t } = useTranslation();
 
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const extraction = state.value;
   return (
     <div className="mx-auto max-w-6xl space-y-4 py-4">
@@ -51,7 +52,14 @@ function ExtractionHeader({ extraction }: { extraction: Extraction }) {
     <header className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="app-title text-xl font-bold">
-          {statements ? <Trans i18nKey="data.extraction.statementsFrom" components={{ document: <DocumentVersionName reference={extraction.document} /> }} /> : t("data.extraction.title")}
+          {statements ? (
+            <Trans
+              i18nKey="data.extraction.statementsFrom"
+              components={{ document: <DocumentVersionName reference={extraction.document} /> }}
+            />
+          ) : (
+            t("data.extraction.title")
+          )}
         </h2>
         <CurationStateBadge state={extraction.state} />
         <CopyReference value={extraction.iri} label={t("data.extraction.copyIri")} />

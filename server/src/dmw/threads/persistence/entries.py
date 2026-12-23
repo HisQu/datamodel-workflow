@@ -9,6 +9,7 @@ connectors of 21 Oct to 15 Nov sent them unchecked.
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
@@ -221,6 +222,19 @@ class EntryRepository:
             {"thread_id": thread_id.value, "idempotency_key": idempotency_key}
         )
         return self._read(found) if found is not None else None
+
+    async def with_key_prefix(self, thread_id: ThreadId, prefix: str) -> list[StoredEntry]:
+        """Own entries whose idempotency key starts with `prefix`, in order: an anchored
+        prefix on the (thread, idempotency key) index, so the log itself is not read."""
+        found = await self._collection.find_many(
+            {
+                "thread_id": thread_id.value,
+                "idempotency_key": {"$type": "string", "$regex": f"^{re.escape(prefix)}"},
+            },
+            sort=[("number", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [self._read(document) for document in found]
 
     async def find(self, thread_id: ThreadId, number: int) -> StoredEntry | None:
         found = await self._collection.find_one({"thread_id": thread_id.value, "number": number})

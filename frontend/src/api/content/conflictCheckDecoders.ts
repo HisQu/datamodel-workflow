@@ -1,5 +1,14 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import {
+  readArray,
+  readBoolean,
+  readInteger,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
 
 /**
@@ -39,13 +48,30 @@ const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
   definition_changed: true,
   other_changed: true,
 });
-const FINDING_KINDS = enumMembers<FindingKind>({ term_used: true, unused_term_changed: true, check_regressed: true, possible_duplicate: true, derived_source_changed: true });
+const FINDING_KINDS = enumMembers<FindingKind>({
+  term_used: true,
+  unused_term_changed: true,
+  check_regressed: true,
+  possible_duplicate: true,
+  derived_source_changed: true,
+});
 
 export interface FindingItem {
   readonly kind: ItemKind;
   readonly itemId: string;
   readonly name: string;
   readonly reference: string;
+}
+
+/** The item a finding is about, at the head. */
+export function readFindingItem(value: unknown): FindingItem {
+  const item = readObject(value, "finding item");
+  return {
+    kind: readOneOf(item, "kind", ITEM_KINDS),
+    itemId: readString(item, "item_id"),
+    name: readString(item, "name"),
+    reference: readString(item, "reference"),
+  };
 }
 
 export interface ConflictFinding {
@@ -133,19 +159,10 @@ export function readConflictCheck(value: unknown): ConflictCheck {
     termLabels,
     findings: readArray(run["findings"], "conflict findings", (item) => {
       const finding = readObject(item, "conflict finding");
-      const findingItem = finding["item"] === null ? null : readObject(finding["item"], "finding item");
       return {
         level: readOneOf(finding, "level", CONFLICT_LEVELS),
         kind: readOneOf(finding, "kind", FINDING_KINDS),
-        item:
-          findingItem === null
-            ? null
-            : {
-                kind: readOneOf(findingItem, "kind", ITEM_KINDS),
-                itemId: readString(findingItem, "item_id"),
-                name: readString(findingItem, "name"),
-                reference: readString(findingItem, "reference"),
-              },
+        item: finding["item"] === null ? null : readFindingItem(finding["item"]),
         term: readNullableString(finding, "term"),
         termChangeKinds: readArray(finding["term_change_kinds"], "term change kinds", (kind) =>
           readOneOf({ kind }, "kind", TERM_CHANGE_KINDS),
@@ -157,28 +174,36 @@ export function readConflictCheck(value: unknown): ConflictCheck {
       };
     }),
     // A server from before #247 sends no dependents: none were read with its check.
-    dependents: run["dependents"] === undefined ? [] : readArray(run["dependents"], "dependents", (item) => {
-      const dependent = readObject(item, "dependent");
-      return {
-        level: readOneOf(dependent, "level", CONFLICT_LEVELS),
-        module: readString(dependent, "module"),
-        kind: readString(dependent, "kind"),
-        identifier: readString(dependent, "identifier"),
-        document: readString(dependent, "document"),
-        term: readString(dependent, "term"),
-        termChangeKinds: readArray(dependent["term_change_kinds"], "term change kinds", (kind) => readOneOf({ kind }, "kind", TERM_CHANGE_KINDS)),
-        renamedTo: readNullableString(dependent, "renamed_to"),
-      };
-    }),
+    dependents:
+      run["dependents"] === undefined
+        ? []
+        : readArray(run["dependents"], "dependents", (item) => {
+            const dependent = readObject(item, "dependent");
+            return {
+              level: readOneOf(dependent, "level", CONFLICT_LEVELS),
+              module: readString(dependent, "module"),
+              kind: readString(dependent, "kind"),
+              identifier: readString(dependent, "identifier"),
+              document: readString(dependent, "document"),
+              term: readString(dependent, "term"),
+              termChangeKinds: readArray(dependent["term_change_kinds"], "term change kinds", (kind) =>
+                readOneOf({ kind }, "kind", TERM_CHANGE_KINDS),
+              ),
+              renamedTo: readNullableString(dependent, "renamed_to"),
+            };
+          }),
     // A server from before ADR-0044's offer sends none: nothing was offered with its check.
-    maintainOffers: run["maintain_offers"] === undefined ? [] : readArray(run["maintain_offers"], "maintain offers", (item) => {
-      const offer = readObject(item, "maintain offer");
-      return {
-        itemId: readString(offer, "item_id"),
-        role: readString(offer, "role"),
-        step: readString(offer, "step"),
-        problem: readNullableString(offer, "problem"),
-      };
-    }),
+    maintainOffers:
+      run["maintain_offers"] === undefined
+        ? []
+        : readArray(run["maintain_offers"], "maintain offers", (item) => {
+            const offer = readObject(item, "maintain offer");
+            return {
+              itemId: readString(offer, "item_id"),
+              role: readString(offer, "role"),
+              step: readString(offer, "step"),
+              problem: readNullableString(offer, "problem"),
+            };
+          }),
   };
 }

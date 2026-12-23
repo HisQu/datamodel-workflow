@@ -1,4 +1,4 @@
-"""Input values on a step run (ADR-0032 D7; built provisionally, awaiting acceptance): they
+"""Input values on a step run (ADR-0032 D7): they
 are checked against the step's declared inputs, fill the slot a placeholder reads, and are
 frozen with the turn, left out when there are none. Fictional content only."""
 

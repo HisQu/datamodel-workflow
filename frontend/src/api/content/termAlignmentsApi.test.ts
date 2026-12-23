@@ -21,24 +21,34 @@ describe("readChangeSetAlignments", () => {
       problems: [],
       alignments: [
         {
-          term: card("https://fictional.example/model#Feast", "A day of celebration.", ["https://fictional.example/model#Event"]),
+          term: card("https://fictional.example/model#Feast", "A day of celebration.", [
+            "https://fictional.example/model#Event",
+          ]),
           mappings: [
             {
               relation: "closeMatch",
               target: "https://fictional.example/reference#Fest",
-              concept: { vocabulary: "Fictional reference", term: card("https://fictional.example/reference#Fest", "Ein Festtag.", []) },
+              concept: {
+                vocabulary: "Fictional reference",
+                term: card("https://fictional.example/reference#Fest", "Ein Festtag.", []),
+              },
             },
             { relation: "broadMatch", target: "https://fictional.example/reference#Unknown", concept: null },
           ],
           no_reference_match: null,
           parent_difference: "The model has no custom of its own.",
-          triggers: [{ property: "https://fictional.example/model#trigger", form: "fest.", language: "la", attested_in: [] }],
+          triggers: [
+            { property: "https://fictional.example/model#trigger", form: "fest.", language: "la", attested_in: [] },
+          ],
         },
       ],
     });
 
     const [alignment] = alignments.alignments;
-    expect(alignment?.mappings.map((mapping) => mapping.concept?.term.definitions[0]?.text ?? null)).toEqual(["Ein Festtag.", null]);
+    expect(alignment?.mappings.map((mapping) => mapping.concept?.term.definitions[0]?.text ?? null)).toEqual([
+      "Ein Festtag.",
+      null,
+    ]);
     expect(alignment?.parentDifference).toBe("The model has no custom of its own.");
     expect(alignment?.triggers[0]?.attestedIn).toEqual([]);
   });

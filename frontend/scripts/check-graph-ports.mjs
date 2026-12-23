@@ -15,7 +15,7 @@
 //
 //   just check-graph-ports /workflows/<item id>@<version> [project id]
 //   just check-graph-ports "/workflows/<item id>@<version>?mode=edit" [project id]     (the editor)
-//   just check-graph-ports "fixture:dense-32[?mode=edit]" <project id of `just seed-mvp1`>
+//   just check-graph-ports "fixture:dense-32[?mode=edit]" <project id of `just seed-example-register`>
 //
 // A `fixture:` Workflow is served by the check itself (`graph-fixtures.mjs`): a fictional
 // version built from the demo seed's steps, for cases no seed has, such as 32 dense steps.
@@ -37,7 +37,9 @@ const editor = target?.includes("mode=edit") === true;
 const fixtureName = target?.startsWith("fixture:") === true ? target.slice("fixture:".length).split("?")[0] : null;
 const fixture = fixtureName === null ? null : GRAPH_FIXTURES[fixtureName];
 if (target === undefined || fixture === undefined || (fixture === null && !target.startsWith("/workflows/"))) {
-  console.error(`usage: check-graph-ports.mjs /workflows/<item id>@<version>[?mode=edit] [project id], or fixture:<${Object.keys(GRAPH_FIXTURES).join("|")}>[?mode=edit] <project id>`);
+  console.error(
+    `usage: check-graph-ports.mjs /workflows/<item id>@<version>[?mode=edit] [project id], or fixture:<${Object.keys(GRAPH_FIXTURES).join("|")}>[?mode=edit] <project id>`,
+  );
   process.exit(2);
 }
 const workflowPath = fixture === null ? target : `/workflows/${fixture.reference}${editor ? "?mode=edit" : ""}`;
@@ -82,21 +84,39 @@ function measure() {
   const toScreen = (pathElement, length) => {
     const point = pathElement.getPointAtLength(length);
     const matrix = pathElement.getScreenCTM();
-    return { x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f };
+    return {
+      x: matrix.a * point.x + matrix.c * point.y + matrix.e,
+      y: matrix.b * point.x + matrix.d * point.y + matrix.f,
+    };
   };
-  const gap = (point, rect) => Math.hypot(Math.max(rect.left - point.x, 0, point.x - rect.right), Math.max(rect.top - point.y, 0, point.y - rect.bottom));
+  const gap = (point, rect) =>
+    Math.hypot(
+      Math.max(rect.left - point.x, 0, point.x - rect.right),
+      Math.max(rect.top - point.y, 0, point.y - rect.bottom),
+    );
   const portOf = (nodeId, portId) => {
     const card = [...document.querySelectorAll(".react-flow__node")].find((element) => element.dataset.id === nodeId);
     const marked = card === undefined ? [] : [...card.querySelectorAll("[data-port], [data-handleid]")];
-    return marked.find((element) => element.dataset.port === portId) ?? marked.find((element) => element.dataset.handleid === portId) ?? null;
+    return (
+      marked.find((element) => element.dataset.port === portId) ??
+      marked.find((element) => element.dataset.handleid === portId) ??
+      null
+    );
   };
   const canvas = document.querySelector(".react-flow")?.getBoundingClientRect();
   const cards = [...document.querySelectorAll(".react-flow__node")].map((card) => card.getBoundingClientRect());
-  const within = (rect, low, high) => canvas !== undefined && rect[low] >= canvas[low] - 0.5 && rect[high] <= canvas[high] + 0.5;
+  const within = (rect, low, high) =>
+    canvas !== undefined && rect[low] >= canvas[low] - 0.5 && rect[high] <= canvas[high] + 0.5;
   // An axis along which every card is in view: every edge must be in view along it too.
-  const axes = [["left", "right"], ["top", "bottom"]].filter(([low, high]) => cards.every((rect) => within(rect, low, high)));
+  const axes = [
+    ["left", "right"],
+    ["top", "bottom"],
+  ].filter(([low, high]) => cards.every((rect) => within(rect, low, high)));
   // Cards, not open frames: an edge inside a frame lies within it by design.
-  const cardBoxes = [...document.querySelectorAll(".react-flow__node-processCard")].map((card) => ({ id: card.dataset.id, rect: card.getBoundingClientRect() }));
+  const cardBoxes = [...document.querySelectorAll(".react-flow__node-processCard")].map((card) => ({
+    id: card.dataset.id,
+    rect: card.getBoundingClientRect(),
+  }));
   const through = (edge) => {
     const length = edge.getTotalLength();
     const crossed = new Set();
@@ -104,7 +124,11 @@ function measure() {
       const point = toScreen(edge, along);
       for (const card of cardBoxes) {
         if (card.id === edge.dataset.sourceNode || card.id === edge.dataset.targetNode) continue;
-        const inside = point.x > card.rect.left + 2 && point.x < card.rect.right - 2 && point.y > card.rect.top + 2 && point.y < card.rect.bottom - 2;
+        const inside =
+          point.x > card.rect.left + 2 &&
+          point.x < card.rect.right - 2 &&
+          point.y > card.rect.top + 2 &&
+          point.y < card.rect.bottom - 2;
         if (inside) crossed.add(card.id);
       }
     }
@@ -126,10 +150,27 @@ function measure() {
 
 function chromiumExecutable() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
-  const cache = process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? "", "ms-playwright") : path.join(os.homedir(), process.platform === "darwin" ? "Library/Caches/ms-playwright" : ".cache/ms-playwright");
-  const shells = fs.existsSync(cache) ? fs.readdirSync(cache).filter((name) => name.startsWith("chromium_headless_shell-")).sort().reverse() : [];
+  const cache =
+    process.platform === "win32"
+      ? path.join(process.env.LOCALAPPDATA ?? "", "ms-playwright")
+      : path.join(
+          os.homedir(),
+          process.platform === "darwin" ? "Library/Caches/ms-playwright" : ".cache/ms-playwright",
+        );
+  const shells = fs.existsSync(cache)
+    ? fs
+        .readdirSync(cache)
+        .filter((name) => name.startsWith("chromium_headless_shell-"))
+        .sort()
+        .reverse()
+    : [];
   for (const shell of shells) {
-    for (const candidate of ["chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-headless-shell-linux64/chrome-headless-shell", "chrome-headless-shell-mac-arm64/chrome-headless-shell", "chrome-headless-shell-mac-x64/chrome-headless-shell"]) {
+    for (const candidate of [
+      "chrome-headless-shell-win64/chrome-headless-shell.exe",
+      "chrome-headless-shell-linux64/chrome-headless-shell",
+      "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+      "chrome-headless-shell-mac-x64/chrome-headless-shell",
+    ]) {
       const executable = path.join(cache, shell, candidate);
       if (fs.existsSync(executable)) return executable;
     }
@@ -139,7 +180,9 @@ function chromiumExecutable() {
 
 const executablePath = chromiumExecutable();
 if (executablePath === undefined) {
-  console.error("No Playwright Chromium found: run `npx playwright install chromium-headless-shell` once, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.");
+  console.error(
+    "No Playwright Chromium found: run `npx playwright install chromium-headless-shell` once, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.",
+  );
   process.exit(2);
 }
 
@@ -150,29 +193,44 @@ try {
     { name: "direct load", init: [], release: false, open: false },
     { name: "loaded while hidden", init: [HOLD_RENDERING], release: true, open: false },
     { name: "in a host scaled by 1.25", init: [ZOOMED_HOST], release: false, open: false },
-    { name: editor ? "in the editor, with the first step selected" : "with the first step card open", init: [], release: false, open: true },
+    {
+      name: editor ? "in the editor, with the first step selected" : "with the first step card open",
+      init: [],
+      release: false,
+      open: true,
+    },
   ];
   for (const run of runs) {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     if (projectId !== null) {
-      await context.addInitScript((id) => { localStorage.setItem("dmw.selectedProject", id); }, projectId);
+      await context.addInitScript((id) => {
+        localStorage.setItem("dmw.selectedProject", id);
+      }, projectId);
     }
     for (const script of run.init) await context.addInitScript({ content: script });
-    const login = await context.request.post(`${origin}/api/accounts/sessions`, { data: { email, password, transport: "cookie" } });
+    const login = await context.request.post(`${origin}/api/accounts/sessions`, {
+      data: { email, password, transport: "cookie" },
+    });
     if (!login.ok()) throw new Error(`Sign-in failed with HTTP ${String(login.status())}.`);
     const page = await context.newPage();
     if (fixture !== null) {
-      await page.route(`**/api/content/items/${fixture.reference}`, (route) => route.fulfill({ json: fixtureItem(fixture) }));
+      await page.route(`**/api/content/items/${fixture.reference}`, (route) =>
+        route.fulfill({ json: fixtureItem(fixture) }),
+      );
     }
     await page.goto(workflowUrl.href, { waitUntil: "networkidle" });
     await page.waitForFunction((expected) => document.documentElement.lang === expected, language, { timeout: 5000 });
     if (run.release) {
       await page.waitForTimeout(2000);
-      await page.evaluate(() => { window.__releaseRendering(); });
+      await page.evaluate(() => {
+        window.__releaseRendering();
+      });
     }
     await page.waitForSelector("path[data-source-node]", { timeout: 30000 });
     if (run.open) {
-      const opener = editor ? ".react-flow__node button[aria-pressed='false']" : ".react-flow__node button[data-opens='settings'][aria-expanded='false']";
+      const opener = editor
+        ? ".react-flow__node button[aria-pressed='false']"
+        : ".react-flow__node button[data-opens='settings'][aria-expanded='false']";
       await page.locator(opener).first().click();
     }
     await page.waitForTimeout(1500);
@@ -183,14 +241,27 @@ try {
         .filter((label) => (label.textContent ?? "").length <= 16 && label.scrollWidth > label.clientWidth + 1)
         .map((label) => `${label.closest(".react-flow__node")?.dataset.id ?? "?"}: ${label.textContent ?? ""}`),
     );
-    const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE || edge.cutOff || edge.through.length > 0);
+    const off = edges.filter(
+      (edge) =>
+        edge.start === null ||
+        edge.end === null ||
+        edge.start > TOLERANCE ||
+        edge.end > TOLERANCE ||
+        edge.cutOff ||
+        edge.through.length > 0,
+    );
     const worst = Math.max(0, ...edges.map((edge) => Math.max(edge.start ?? Infinity, edge.end ?? Infinity)));
     const ok = edges.length > 0 && off.length === 0 && legend > 0 && cut.length === 0;
     failed ||= !ok;
-    console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px, ${String(edges.filter((edge) => edge.cutOff).length)} cut off, ${String(edges.filter((edge) => edge.through.length > 0).length)} through a card`);
+    console.log(
+      `${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px, ${String(edges.filter((edge) => edge.cutOff).length)} cut off, ${String(edges.filter((edge) => edge.through.length > 0).length)} through a card`,
+    );
     if (legend === 0) console.log("       no legend explains the edges");
     for (const label of cut) console.log(`       cut: ${label}`);
-    for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}${edge.cutOff ? ", cut off by the canvas" : ""}${edge.through.length > 0 ? `, through ${edge.through.join(", ")}` : ""}`);
+    for (const edge of off)
+      console.log(
+        `       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}${edge.cutOff ? ", cut off by the canvas" : ""}${edge.through.length > 0 ? `, through ${edge.through.join(", ")}` : ""}`,
+      );
     await context.close();
   }
 } finally {

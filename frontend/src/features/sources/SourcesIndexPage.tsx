@@ -50,7 +50,9 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
     nextStep = (
       <StatusMessage tone="info" title={t("sources.index.noCorpusTitle")}>
         {startImport !== null ? (
-          <AppButton variant="primary" size="sm" onClick={startImport}>{t("sources.index.noCorpusAction")}</AppButton>
+          <AppButton variant="primary" size="sm" onClick={startImport}>
+            {t("sources.index.noCorpusAction")}
+          </AppButton>
         ) : (
           <p>{t("sources.index.noCorpusAskSomeone")}</p>
         )}
@@ -62,7 +64,12 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       <p className="app-text-muted text-sm">
         {t("sources.index.intro")}
         {sidebar === null || sidebar.isOpen ? null : (
-          <> <AppButton variant="secondary" size="xs" onClick={sidebar.open}>{t("sources.index.openList")}</AppButton></>
+          <>
+            {" "}
+            <AppButton variant="secondary" size="xs" onClick={sidebar.open}>
+              {t("sources.index.openList")}
+            </AppButton>
+          </>
         )}
       </p>
     );
@@ -76,8 +83,14 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       {/* The way to connect this PC, where a first visit lands, until one of theirs is connected (TR-A1-05). */}
       <ConnectorSetupButton inline />
       {projects.selectedProjectId === null ? null : (
-        <SourceConnections key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayUpdate={mayImport}
-          corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />
+        <SourceConnections
+          key={projects.selectedProjectId}
+          projectId={projects.selectedProjectId}
+          mayUpdate={mayImport}
+          corpusNames={
+            new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])
+          }
+        />
       )}
       {projects.selectedProjectId === null ? null : (
         <>

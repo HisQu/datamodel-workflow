@@ -1,8 +1,21 @@
-# DMW v2 system design
+# DMW system design
 
-Johannes describes the system in plain English in [notes/](notes/README.md). Claude sorts
-the notes into structured design documents and brings back questions where something is
-unclear. The design documents are created only once there is content for them.
+The design of DMW, from requirements down to one specification per component. A reader who
+wants to check or reuse DMW starts here:
+
+- [evaluation/reuse-example/](evaluation/reuse-example/README.md): the process ontology
+  applied to records that DMW did not write, without the platform.
+- [evaluation/statement-audit/](evaluation/statement-audit/README.md): the queries that trace
+  an accepted statement to its passage, versions and decisions, and their expected answers.
+- [requirements.md](requirements.md), [architecture.md](architecture.md),
+  [components/](components/) and [adr/](adr/README.md): what DMW must do, how it is built,
+  and the decisions that are hard to reverse.
+- [publication/](publication/README.md): licences, ontology releases, w3id.org and citation.
+
+How the design is written: Johannes Mitschunas describes the system in plain English, and
+coding agents sort his notes into the structured documents below and bring back questions
+where something is unclear. The folders under "Folders and files" also hold the working
+material of that process: research notes, reviews, plans and demo scripts.
 
 ```mermaid
 flowchart LR
@@ -18,10 +31,11 @@ flowchart LR
 | Path | What it holds |
 |---|---|
 | [notes/](notes/README.md) | **Where to write.** Free-form notes plus a short guide on what's worth covering. |
-| [sources/](sources/) | Johannes's statements from chat, recorded verbatim, that the design cites. |
+| [sources/](sources/) | An index, by date and subject, of the owner's statements that the design cites. Their recorded text is kept in the project's private record. |
 | [overview.md](overview.md) | Draft picture of how DMW v2 works, for discussion before the requirements. |
 | [requirements.md](requirements.md) | Requirements, agreed 2026-10-19, with the MVP target. |
-| [architecture.md](architecture.md) | Architecture for the MVP, approved 2026-10-19. |
+| [architecture.md](architecture.md) | The skeleton of the build: containers, modules, dependency rules, and the owner of each concern ([code-map.md](code-map.md#who-owns-what)). Read it before building. |
+| [archive/](archive/README.md) | Dated snapshots and documents the build has overtaken, kept for the record. |
 | [ux-review.md](ux-review.md) | UX review of the existing frontend (M0), with findings and carry-over candidates. |
 | [mvp2/](mvp2/scope.md) | MVP 2, proposed 2026-10-20: a second demo on annual reports (intangible disclosures): scope, ingestion, data model start, authoring UI with mockups, demo Workflows, build plan. |
 | [components/](components/) | One spec per component, filled in as each one is built. |

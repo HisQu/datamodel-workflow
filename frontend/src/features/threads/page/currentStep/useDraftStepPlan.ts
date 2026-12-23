@@ -25,21 +25,40 @@ type Answer = { readonly request: string; readonly plan: ThreadStepPlan | null; 
  * Read again once typing settles, when the log moves, and when the person asks after a read
  * failed or took too long (R2-01). `values` is read again when it changes by identity.
  */
-export function useDraftStepPlan(threadId: string, stepKey: string | null, values: Readonly<Record<string, unknown>>, lastEntryNumber: number): DraftStepPlan {
+export function useDraftStepPlan(
+  threadId: string,
+  stepKey: string | null,
+  values: Readonly<Record<string, unknown>>,
+  lastEntryNumber: number,
+): DraftStepPlan {
   const [attempt, setAttempt] = useState(0);
-  const request = stepKey === null || Object.keys(values).length === 0 ? null : JSON.stringify([threadId, stepKey, values, lastEntryNumber, attempt]);
+  const request =
+    stepKey === null || Object.keys(values).length === 0
+      ? null
+      : JSON.stringify([threadId, stepKey, values, lastEntryNumber, attempt]);
   const [answer, setAnswer] = useState<Answer | null>(null);
   useEffect(() => {
     if (request === null || stepKey === null) return undefined;
     return loadAfterTypingPause(
-      (signal) => withinDeadline(DRAFT_PLAN_DEADLINE_MS, signal, (bounded) => readStepPlans(threadId, { stepKey, values }, bounded)),
+      (signal) =>
+        withinDeadline(DRAFT_PLAN_DEADLINE_MS, signal, (bounded) =>
+          readStepPlans(threadId, { stepKey, values }, bounded),
+        ),
       (next) => {
-        setAnswer(next.status === "loaded"
-          ? { request, plan: next.value.find((plan) => plan.stepKey === stepKey) ?? null, failed: null }
-          : { request, plan: null, failed: next.error });
+        setAnswer(
+          next.status === "loaded"
+            ? { request, plan: next.value.find((plan) => plan.stepKey === stepKey) ?? null, failed: null }
+            : { request, plan: null, failed: next.error },
+        );
       },
     );
   }, [request, threadId, stepKey, values]);
   const current = request !== null && answer?.request === request ? answer : null;
-  return { plan: current?.plan ?? null, failed: current?.failed ?? null, retry: () => { setAttempt((count) => count + 1); } };
+  return {
+    plan: current?.plan ?? null,
+    failed: current?.failed ?? null,
+    retry: () => {
+      setAttempt((count) => count + 1);
+    },
+  };
 }

@@ -42,10 +42,28 @@ interface EditGraphProps {
  * every input closed; each card shows every part a later step could bind, `answer` too. Each
  * card marks its axes as the server plans the draft, so a default given here shows at once.
  */
-export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, plans, inputFills, onSelect, onBind, canBind, onMove, onDropItem }: EditGraphProps) {
+export default function EditGraph({
+  draft,
+  reference,
+  catalogue,
+  density,
+  selectedKey,
+  problemsByKey,
+  changedKeys,
+  plans,
+  inputFills,
+  onSelect,
+  onBind,
+  canBind,
+  onMove,
+  onDropItem,
+}: EditGraphProps) {
   // The editor draws its pipeline left to right: its gestures (move along the row, the drop
   // bands) read a horizontal layout. A vertical editor needs them to follow it first (F59).
-  const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true, inputFills }), [draft, reference, catalogue, inputFills]);
+  const graph = useMemo(
+    () => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true, inputFills }),
+    [draft, reference, catalogue, inputFills],
+  );
   const axes = useMemo(() => (plans === null ? undefined : placementAxes(graph, plans)), [graph, plans]);
   const editing = useMemo<CanvasEditing>(
     () => ({

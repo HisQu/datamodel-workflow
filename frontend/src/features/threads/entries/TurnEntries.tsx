@@ -54,7 +54,9 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
     <>
       <span>
         {t(talk === null ? "threads.turn.askedAgent" : "threads.turn.talked", { what })}
-        {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { count: payload.covers.length, entries: payload.covers.join(", ") })}`}
+        {payload.covers.length === 0
+          ? null
+          : ` ${t("threads.turn.covers", { count: payload.covers.length, entries: payload.covers.join(", ") })}`}
       </span>
       {talk === null ? null : (
         <>
@@ -64,7 +66,15 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
       )}
       {unknown.length === 0 ? null : (
         <p className="app-warning-highlight-text mt-1 text-xs">
-          {t("threads.turn.capabilitiesUnknown", { capabilities: unknown.map(({ capability, hint }) => (hint === null ? capabilityLabel(t, capability) : `${capabilityLabel(t, capability)} (${hintText(t, hint)})`)).join(", ") })}
+          {t("threads.turn.capabilitiesUnknown", {
+            capabilities: unknown
+              .map(({ capability, hint }) =>
+                hint === null
+                  ? capabilityLabel(t, capability)
+                  : `${capabilityLabel(t, capability)} (${hintText(t, hint)})`,
+              )
+              .join(", "),
+          })}
         </p>
       )}
       <details className="mt-1">
@@ -72,12 +82,18 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
         <div className="mt-2 space-y-3">
           <dl className="space-y-1 text-xs">
             <DefinitionListItem term={t("threads.turn.route")}>{route}</DefinitionListItem>
-            <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
-            <DefinitionListItem term={t("threads.turn.session")}>{t(`threads.turn.sessionModes.${payload.session.mode}`)}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.permissionProfile")}>
+              {payload.permission_profile}
+            </DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.session")}>
+              {t(`threads.turn.sessionModes.${payload.session.mode}`)}
+            </DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.tools")} valueClassName="font-mono">
               {[...payload.tools.dmw, ...payload.tools.skill_servers, ...payload.tools.agent_skills].join(", ") || "–"}
             </DefinitionListItem>
-            <DefinitionListItem term={t("threads.turn.basedOn")}><EntryLink entry={payload.based_on_entry} /></DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.basedOn")}>
+              <EntryLink entry={payload.based_on_entry} />
+            </DefinitionListItem>
           </dl>
           <VersionsUsedList versions={payload.versions_used} />
           {/* The exact request as a text file, to review apart from the Run (#133). */}
@@ -85,7 +101,13 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
             <AppButton
               variant="ghost"
               size="xs"
-              onClick={() => { downloadText(textFileName(`request ${String(entry)} ${overview.title}`, "request", "txt"), recordedRequestText(payload.input, t), "text/plain"); }}
+              onClick={() => {
+                downloadText(
+                  textFileName(`request ${String(entry)} ${overview.title}`, "request", "txt"),
+                  recordedRequestText(payload.input, t),
+                  "text/plain",
+                );
+              }}
             >
               <ArrowDownTrayIcon className="size-3.5" aria-hidden="true" />
               {t("threads.turn.downloadRequest")}
@@ -93,8 +115,15 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
           )}
           {payload.input.map((block, index) => (
             <details key={`${block.purpose}-${String(index)}`}>
-              <summary className="app-text-muted cursor-pointer text-[11px]">{t(`threads.turn.inputPurposes.${block.purpose}`)}</summary>
-              <SourceView label={t(`threads.turn.inputPurposes.${block.purpose}`)} language="plaintext" value={block.text} className="mt-1" />
+              <summary className="app-text-muted cursor-pointer text-[11px]">
+                {t(`threads.turn.inputPurposes.${block.purpose}`)}
+              </summary>
+              <SourceView
+                label={t(`threads.turn.inputPurposes.${block.purpose}`)}
+                language="plaintext"
+                value={block.text}
+                className="mt-1"
+              />
             </details>
           ))}
         </div>
@@ -104,27 +133,46 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
 }
 
 /** The requirements no fact stated when the turn was prepared, with an agent's estimate if any: it ran with a warning (D17). */
-function unknownCapabilities(payload: TurnRequestedPayload): { readonly capability: string; readonly hint: boolean | number | string | null }[] {
+function unknownCapabilities(
+  payload: TurnRequestedPayload,
+): { readonly capability: string; readonly hint: boolean | number | string | null }[] {
   const unknown = new Map<string, boolean | number | string | null>();
   for (const requirement of payload.capabilities?.requirements ?? []) {
-    if (requirement.outcome === "unknown" && !unknown.has(requirement.capability)) unknown.set(requirement.capability, requirement.hint?.value ?? null);
+    if (requirement.outcome === "unknown" && !unknown.has(requirement.capability))
+      unknown.set(requirement.capability, requirement.hint?.value ?? null);
   }
   return [...unknown].map(([capability, hint]) => ({ capability, hint }));
 }
 
-export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {
+export function TurnFinishedBody({
+  entry,
+  payload,
+  turnStep = null,
+}: {
+  entry: ThreadEntry;
+  payload: TurnFinishedPayload;
+  turnStep?: TurnStep | null;
+}) {
   const { t } = useTranslation();
   const setup = payload.agent_setup ?? null;
   const incomplete = incompleteReasonOf(payload);
   return (
     <div className="space-y-2">
       {payload.agent_messages.map((text, index) => (
-        <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
+        <RunMarkdown
+          key={`${entry.number.toString()}-${String(index)}`}
+          content={text}
+          className="app-markdown text-sm"
+        />
       ))}
-      {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} connectorId={payload.connector_id} />}
+      {payload.problem === null ? null : (
+        <RecordedProblemNotice problem={payload.problem} connectorId={payload.connector_id} />
+      )}
       {incomplete === null ? null : <IncompleteAnswer reason={incomplete} stepKey={turnStep?.stepKey ?? null} />}
       {payload.redacted_patterns.length === 0 ? null : (
-        <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
+        <p className="app-status-text-warning text-xs">
+          {t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}
+        </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
         {/* A recorded problem's notice says the turn failed; the chip says an outcome only where nothing else does. */}
@@ -134,31 +182,54 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
           <Chip tone="warning">{t("threads.turn.incomplete")}</Chip>
         )}
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
-        {setup === null ? null : <Chip size="compact">{t("threads.turn.agentSetup.chip", { setup: t(`threads.turn.agentSetup.${setup.setup}`) })}</Chip>}
+        {setup === null ? null : (
+          <Chip size="compact">
+            {t("threads.turn.agentSetup.chip", { setup: t(`threads.turn.agentSetup.${setup.setup}`) })}
+          </Chip>
+        )}
       </div>
-      {payload.outcome === "failed" && turnStep === null ? <TryReplyAgain requestEntry={payload.request_entry} /> : null}
-      {payload.outcome === "failed" && setup?.setup === "extend" ? <TryWithDmwOnly turnStep={turnStep} requestEntry={payload.request_entry} /> : null}
+      {payload.outcome === "failed" && turnStep === null ? (
+        <TryReplyAgain requestEntry={payload.request_entry} />
+      ) : null}
+      {payload.outcome === "failed" && setup?.setup === "extend" ? (
+        <TryWithDmwOnly turnStep={turnStep} requestEntry={payload.request_entry} />
+      ) : null}
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">
-          <DefinitionListItem term={t("threads.turn.outcome")}>{t(`threads.turn.outcomes.${payload.outcome}`)}</DefinitionListItem>
+          <DefinitionListItem term={t("threads.turn.outcome")}>
+            {t(`threads.turn.outcomes.${payload.outcome}`)}
+          </DefinitionListItem>
           {payload.agent === null ? null : (
             <DefinitionListItem term={t("threads.turn.agent")}>
-              {[payload.agent.name, payload.agent.version, payload.agent.model_id].filter((part) => part !== null).join(", ")}
+              {[payload.agent.name, payload.agent.version, payload.agent.model_id]
+                .filter((part) => part !== null)
+                .join(", ")}
             </DefinitionListItem>
           )}
-          <DefinitionListItem term={t("threads.usage.title")}><UsageLine usage={payload.usage} /></DefinitionListItem>
-          <DefinitionListItem term={t("threads.turn.answers")}><EntryLink entry={payload.request_entry} /></DefinitionListItem>
+          <DefinitionListItem term={t("threads.usage.title")}>
+            <UsageLine usage={payload.usage} />
+          </DefinitionListItem>
+          <DefinitionListItem term={t("threads.turn.answers")}>
+            <EntryLink entry={payload.request_entry} />
+          </DefinitionListItem>
           {payload.output_entry === null ? null : (
-            <DefinitionListItem term={t("threads.turn.output")}><EntryLink entry={payload.output_entry} /></DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.output")}>
+              <EntryLink entry={payload.output_entry} />
+            </DefinitionListItem>
           )}
-          <DefinitionListItem term={t("threads.turn.providerContact")}>{t(`threads.turn.providerContacts.${payload.provider_contact}`)}</DefinitionListItem>
+          <DefinitionListItem term={t("threads.turn.providerContact")}>
+            {t(`threads.turn.providerContacts.${payload.provider_contact}`)}
+          </DefinitionListItem>
           {payload.session_use === null ? null : (
-            <DefinitionListItem term={t("threads.turn.session")}>{t(`threads.turn.sessionModes.${sessionModeOf(payload.session_use)}`)}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.session")}>
+              {t(`threads.turn.sessionModes.${sessionModeOf(payload.session_use)}`)}
+            </DefinitionListItem>
           )}
-          <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
+          <DefinitionListItem term={t("threads.turn.permissionProfile")}>
+            {payload.permission_profile}
+          </DefinitionListItem>
           {setup === null ? null : <AgentSetupSummary setup={setup} />}
-
         </dl>
         {payload.local_tool_calls.length === 0 ? null : (
           <ul className="mt-2 space-y-1 text-xs">
@@ -198,7 +269,11 @@ export function ToolCallBody({ payload, threadId }: { payload: ToolCallPayload; 
   return (
     <details>
       <summary className="cursor-pointer">
-        {t("threads.toolCall.summary", { tool: payload.tool, outcome: payload.outcome, milliseconds: payload.duration_milliseconds })}
+        {t("threads.toolCall.summary", {
+          tool: payload.tool,
+          outcome: payload.outcome,
+          milliseconds: payload.duration_milliseconds,
+        })}
       </summary>
       <ToolCallDetails payload={payload} threadId={threadId} />
     </details>
@@ -210,7 +285,10 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   return (
-    <SelectionToChat projectId={overview.projectId} subject={{ reference: `${threadId}#${String(entry)}`, name: t("chatReferences.entry", { number: entry }) }}>
+    <SelectionToChat
+      projectId={overview.projectId}
+      subject={{ reference: `${threadId}#${String(entry)}`, name: t("chatReferences.entry", { number: entry }) }}
+    >
       {children}
     </SelectionToChat>
   );
@@ -218,7 +296,15 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
 
 /** A step's output; with its entry number, selecting text in it asks the agent about that entry. */
 /** `entryThread`: the Run the entry is stored in, its parent's for an entry a fork inherited. */
-export function StepOutputBody({ payload, entry, entryThread }: { payload: StepOutputPayload; entry?: number; entryThread?: string }) {
+export function StepOutputBody({
+  payload,
+  entry,
+  entryThread,
+}: {
+  payload: StepOutputPayload;
+  entry?: number;
+  entryThread?: string;
+}) {
   const { t } = useTranslation();
   const { outputsInStep } = useThreadContext();
   // The current step shows what it reads, such as the result it asks to accept: the log names it and points there,
@@ -235,7 +321,15 @@ export function StepOutputBody({ payload, entry, entryThread }: { payload: StepO
   return entry === undefined ? body : <AskAboutEntry entry={entry}>{body}</AskAboutEntry>;
 }
 
-function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutputPayload; entry: number | undefined; entryThread: string | undefined }) {
+function StepOutputContent({
+  payload,
+  entry,
+  entryThread,
+}: {
+  payload: StepOutputPayload;
+  entry: number | undefined;
+  entryThread: string | undefined;
+}) {
   const { t } = useTranslation();
   const { changeSetReviewAt, changeSetOutputAt, requestInStep, outputsInStep } = useThreadContext();
   const output = payload.output;
@@ -250,7 +344,13 @@ function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutpu
       return (
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <span>{t("threads.output.changeSetProposed")}</span>
-          {requestInStep === reviewAt ? <CurrentStepLink purpose="look" /> : <EntryLink entry={reviewAt} below={true}>{t("threads.output.reviewedIn", { entry: reviewAt })}</EntryLink>}
+          {requestInStep === reviewAt ? (
+            <CurrentStepLink purpose="look" />
+          ) : (
+            <EntryLink entry={reviewAt} below={true}>
+              {t("threads.output.reviewedIn", { entry: reviewAt })}
+            </EntryLink>
+          )}
         </p>
       );
     }
@@ -261,7 +361,11 @@ function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutpu
       return (
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <span>{t("threads.output.changeSetProposed")}</span>
-          <EntryLink entry={newest.entry}>{t(newest.head === output.head ? "threads.output.shownIn" : "threads.output.revisedIn", { entry: newest.entry })}</EntryLink>
+          <EntryLink entry={newest.entry}>
+            {t(newest.head === output.head ? "threads.output.shownIn" : "threads.output.revisedIn", {
+              entry: newest.entry,
+            })}
+          </EntryLink>
         </p>
       );
     }

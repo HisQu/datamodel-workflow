@@ -68,7 +68,9 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
       if (next === null) setSent(false);
     };
     // A selection is read once it is made: after the pointer or key that made it is released.
-    const afterRelease = () => { requestAnimationFrame(read); };
+    const afterRelease = () => {
+      requestAnimationFrame(read);
+    };
     // A selection cleared, or no longer in this view, hides the toolbar at once.
     const onSelectionChange = () => {
       if (selectedRangeIn(container.current) === null) read();
@@ -77,7 +79,9 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
     // selection is out of its pane's view and comes back with it.
     const follow = () => {
       const next = selectionIn(container.current, id);
-      setSelected((current) => (current === null || next === null ? null : { ...current, rect: next.rect, visible: next.visible }));
+      setSelected((current) =>
+        current === null || next === null ? null : { ...current, rect: next.rect, visible: next.visible },
+      );
     };
     document.addEventListener("pointerup", afterRelease);
     document.addEventListener("keyup", afterRelease);
@@ -101,7 +105,13 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
     <div ref={container} {...{ [SUBJECT_ATTRIBUTE]: id }} className={className}>
       <EnclosingSubject.Provider value={subject}>{children}</EnclosingSubject.Provider>
       {selected?.visible === true ? (
-        <SelectionToolbar selection={selected.rect} label={t("chatReferences.selection")} onClose={() => { setSelected(null); }}>
+        <SelectionToolbar
+          selection={selected.rect}
+          label={t("chatReferences.selection")}
+          onClose={() => {
+            setSelected(null);
+          }}
+        >
           {sent ? (
             <SentToChat projectId={projectId} />
           ) : (
@@ -110,7 +120,8 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
               size="xs"
               onClick={() => {
                 // The thing it lies in goes too, as it is: a span's annotation set carries the labels (PC-6).
-                if (enclosing !== null && enclosing.reference !== subject.reference) sendToChat(projectId, { ...enclosing, quote: null });
+                if (enclosing !== null && enclosing.reference !== subject.reference)
+                  sendToChat(projectId, { ...enclosing, quote: null });
                 sendToChat(projectId, referenceWithQuote(subject, selected.text));
                 setSent(true);
               }}
@@ -145,7 +156,8 @@ function selectionIn(container: HTMLElement | null, id: string): Selected | null
   if (range === null) return null;
   const common = range.commonAncestorContainer;
   const element = common instanceof Element ? common : common.parentElement;
-  if (element === null || element.closest(`[${SUBJECT_ATTRIBUTE}]`)?.getAttribute(SUBJECT_ATTRIBUTE) !== id) return null;
+  if (element === null || element.closest(`[${SUBJECT_ATTRIBUTE}]`)?.getAttribute(SUBJECT_ATTRIBUTE) !== id)
+    return null;
   const text = range.toString();
   if (text.trim() === "") return null;
   const rect = range.getBoundingClientRect();
@@ -155,7 +167,10 @@ function selectionIn(container: HTMLElement | null, id: string): Selected | null
 /** Whether any of `rect` shows in the part of the window the pane `element` scrolls in shows, not under its tabs. */
 function inView(rect: DOMRect, element: Element): boolean {
   const pane = scrollPaneOf(element)?.getBoundingClientRect();
-  return rect.bottom > Math.max(0, pane?.top ?? 0) && rect.top < Math.min(window.innerHeight, pane?.bottom ?? window.innerHeight);
+  return (
+    rect.bottom > Math.max(0, pane?.top ?? 0) &&
+    rect.top < Math.min(window.innerHeight, pane?.bottom ?? window.innerHeight)
+  );
 }
 
 /** Ask about the whole thing, nothing selected in it: a term, an annotation, an artifact. */

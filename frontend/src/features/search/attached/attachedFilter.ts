@@ -1,4 +1,9 @@
-import { ANY_ATTACHED, type AttachedChoices, type AttachedFilter, type AttachedWithFilter } from "../../../api/content/searchApi";
+import {
+  ANY_ATTACHED,
+  type AttachedChoices,
+  type AttachedFilter,
+  type AttachedWithFilter,
+} from "../../../api/content/searchApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 
 /**
@@ -32,7 +37,8 @@ export function facetsIn(facets: readonly AttachedFacet[], segmentType: string |
 }
 
 /** The kind a filter keeps: one data class, everything, or nothing attached. */
-export type KindChoice = { readonly kind: "any" } | { readonly kind: "nothing" } | { readonly kind: "class"; readonly iri: string };
+export type KindChoice =
+  { readonly kind: "any" } | { readonly kind: "nothing" } | { readonly kind: "class"; readonly iri: string };
 
 export function kindChoiceOf(filter: AttachedFilter): KindChoice {
   if (filter.kind === "nothing") return { kind: "nothing" };
@@ -41,7 +47,8 @@ export function kindChoiceOf(filter: AttachedFilter): KindChoice {
 }
 
 export function withKindChoice(filter: AttachedFilter, choice: KindChoice): AttachedFilter {
-  const kept: AttachedWithFilter = filter.kind === "with" ? filter : { ...ANY_ATTACHED, acceptedOnly: filter.acceptedOnly };
+  const kept: AttachedWithFilter =
+    filter.kind === "with" ? filter : { ...ANY_ATTACHED, acceptedOnly: filter.acceptedOnly };
   switch (choice.kind) {
     case "nothing":
       return { kind: "nothing", acceptedOnly: filter.acceptedOnly };
@@ -58,7 +65,8 @@ export function withAcceptedOnly(filter: AttachedFilter, acceptedOnly: boolean):
 
 /** The filter with a label or term added; nothing-attached becomes "attached with it". */
 export function withFacet(filter: AttachedFilter, facet: AttachedFacet): AttachedFilter {
-  const kept: AttachedWithFilter = filter.kind === "with" ? filter : { ...ANY_ATTACHED, acceptedOnly: filter.acceptedOnly };
+  const kept: AttachedWithFilter =
+    filter.kind === "with" ? filter : { ...ANY_ATTACHED, acceptedOnly: filter.acceptedOnly };
   return facet.kind === "label"
     ? { ...kept, labels: [...new Set([...kept.labels, facet.value])] }
     : { ...kept, terms: [...new Set([...kept.terms, facet.value])] };
@@ -90,7 +98,10 @@ export function withLabelPlace(filter: AttachedFilter, value: string, segmentTyp
 }
 
 /** Each label and term the filter names, with its facet, in the order chosen; a label with where it lies. */
-export function chosenFacets(facets: readonly AttachedFacet[], filter: AttachedFilter): readonly { readonly facet: AttachedFacet; readonly value: string; readonly segmentType: string | null }[] {
+export function chosenFacets(
+  facets: readonly AttachedFacet[],
+  filter: AttachedFilter,
+): readonly { readonly facet: AttachedFacet; readonly value: string; readonly segmentType: string | null }[] {
   if (filter.kind === "nothing") return [];
   const named = [
     ...filter.labels.map((value) => ({ kind: "label" as const, value, ...placedLabelOf(value) })),
@@ -112,17 +123,35 @@ export function withoutFacet(filter: AttachedFilter, facet: Pick<AttachedFacet, 
 /** How many choices narrow the filter; 0 keeps every document. */
 export function narrowingCount(filter: AttachedFilter): number {
   const accepted = filter.acceptedOnly ? 1 : 0;
-  return filter.kind === "nothing" ? 1 + accepted : filter.kinds.length + filter.labels.length + filter.terms.length + accepted;
+  return filter.kind === "nothing"
+    ? 1 + accepted
+    : filter.kinds.length + filter.labels.length + filter.terms.length + accepted;
 }
 
 /**
  * Every label and term the project's attached data uses, labels first, each by its name: a label
  * by its label list, a term by `termName`, the one term-name owner's (PC-5).
  */
-export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<string, string>, termName: (iri: string) => string): readonly AttachedFacet[] {
+export function facetsOf(
+  choices: AttachedChoices,
+  labelNames: ReadonlyMap<string, string>,
+  termName: (iri: string) => string,
+): readonly AttachedFacet[] {
   return [
-    ...choices.labels.map((label): AttachedFacet => ({ kind: "label", value: label.label, name: labelNames.get(label.label) ?? label.key, documents: label.documents, segments: label.segments })),
-    ...choices.terms.map((term): AttachedFacet => ({ kind: "term", value: term.term, name: termName(term.term), documents: term.documents, segments: {} })),
+    ...choices.labels.map((label): AttachedFacet => ({
+      kind: "label",
+      value: label.label,
+      name: labelNames.get(label.label) ?? label.key,
+      documents: label.documents,
+      segments: label.segments,
+    })),
+    ...choices.terms.map((term): AttachedFacet => ({
+      kind: "term",
+      value: term.term,
+      name: termName(term.term),
+      documents: term.documents,
+      segments: {},
+    })),
   ];
 }
 
@@ -131,9 +160,16 @@ export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<strin
  * finds it too. A label named only in a kind of segment is offered again, so it can be required in
  * another too (v1's header and subentry lists, Sol r1, slice 3).
  */
-export function findFacets(facets: readonly AttachedFacet[], filter: AttachedFilter, text: string): readonly AttachedFacet[] {
+export function findFacets(
+  facets: readonly AttachedFacet[],
+  filter: AttachedFilter,
+  text: string,
+): readonly AttachedFacet[] {
   const needle = text.trim().toLocaleLowerCase();
   const chosen = new Set(filter.kind === "with" ? [...filter.labels, ...filter.terms] : []);
   const holds = (name: string) => name.toLocaleLowerCase().includes(needle);
-  return facets.filter((facet) => !chosen.has(facet.value) && (holds(facet.name) || (facet.kind === "term" && holds(iriLocalName(facet.value)))));
+  return facets.filter(
+    (facet) =>
+      !chosen.has(facet.value) && (holds(facet.name) || (facet.kind === "term" && holds(iriLocalName(facet.value)))),
+  );
 }

@@ -8,8 +8,8 @@ is durable, so a crash in between is recovered by `deliver_pending` without a se
 answer: the fork and the answer are keyed by the capture ID. Model edits open a Thread
 and a B change set; a durable client key makes B's opening call safe to recover.
 
-Built provisionally, awaiting acceptance: it decides who may submit a correction from a
-companion app (an active, linked account with `propose_change` in the publication's project).
+Who may submit a correction from a companion app is ADR-0024's and ADR-0025's: an active,
+linked account with `propose_change` in the publication's project.
 """
 
 from __future__ import annotations

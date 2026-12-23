@@ -22,19 +22,24 @@ import type { ThingNamed } from "../../shared/routing/routeScopes";
  * process schema too) is held by its own project and each project that pins it, among those
  * the person may read.
  */
-export type ThingProjects = { readonly kind: "held"; readonly projects: readonly string[] } | { readonly kind: "refused" };
+export type ThingProjects =
+  { readonly kind: "held"; readonly projects: readonly string[] } | { readonly kind: "refused" };
 
 /** Where a place opens: in a project, by the person's choice among `choices`, or in none the person can open. */
-export type PlaceProject = { readonly kind: "open"; readonly projectId: string } | { readonly kind: "choose"; readonly choices: readonly string[] } | { readonly kind: "refused" };
+export type PlaceProject =
+  | { readonly kind: "open"; readonly projectId: string }
+  | { readonly kind: "choose"; readonly choices: readonly string[] }
+  | { readonly kind: "refused" };
 
 /**
  * Each work tab's answers, kept for the tab's life (`TabHost`): one read per thing per tab,
- * shared by the gate before and after it moves the tab to the thing's project. A failure is
- * not kept, so trying again reads again.
+ * shared by the gate before and after it moves the tab to the thing's project. It keeps only
+ * which projects hold a thing: a failure is not kept, so trying again reads again, and nor is
+ * a refusal, which is about access and so the window's belief's (`askThingProjects`).
  */
-export const ThingProjectsContext = createContext<SharedReads<ThingProjects> | null>(null);
+export const ThingProjectsContext = createContext<SharedReads<readonly string[]> | null>(null);
 const THINGS_PER_TAB = 32;
-export const newThingProjectsCache = () => new SharedReads<ThingProjects>(THINGS_PER_TAB);
+export const newThingProjectsCache = () => new SharedReads<readonly string[]>(THINGS_PER_TAB);
 
 /** How long a tab waits for a thing's project before it says the check failed, with a retry, rather than wait on. */
 export const PROJECT_LOOKUP_DEADLINE_MS = 15_000;
@@ -47,24 +52,43 @@ export const PROJECT_LOOKUP_DEADLINE_MS = 15_000;
  * when it doesn't. Throws when a read failed or found nothing, or gave no answer within
  * `PROJECT_LOOKUP_DEADLINE_MS`.
  */
-export function askThingProjects(cache: SharedReads<ThingProjects>, thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
+export async function askThingProjects(
+  cache: SharedReads<readonly string[]>,
+  thing: ThingNamed,
+  preferred: string | null,
+  readable: readonly string[],
+  signal: AbortSignal,
+): Promise<ThingProjects> {
   const askedInProjects = thing.kind === "dataModelVersion";
   const key = `${thing.kind}:${thing.id}${askedInProjects ? `@${preferred ?? ""}` : ""}`;
-  const ask = (askSignal: AbortSignal) => (askedInProjects ? projectsHolding(thing, preferred, readable, askSignal) : projectNamedBy(thing, askSignal));
-  return cache.read(key, (readSignal) => withinDeadline(PROJECT_LOOKUP_DEADLINE_MS, readSignal, ask), signal);
+  const ask = (askSignal: AbortSignal) =>
+    askedInProjects ? projectsHolding(thing, preferred, readable, askSignal) : projectNamedBy(thing, askSignal);
+  try {
+    const read = (readSignal: AbortSignal) => withinDeadline(PROJECT_LOOKUP_DEADLINE_MS, readSignal, ask);
+    return { kind: "held", projects: await cache.read(key, read, signal) };
+  } catch (caught) {
+    // A refusal leaves the shared read as a failure, which it never keeps: once access is granted, the next visit asks.
+    if (caught instanceof RefusedThing) return { kind: "refused" };
+    throw caught;
+  }
 }
 
-async function projectNamedBy(thing: ThingNamed, signal: AbortSignal): Promise<ThingProjects> {
+/** The server refused the thing's read: it is in a project the person can't open. */
+class RefusedThing extends Error {}
+
+async function projectNamedBy(thing: ThingNamed, signal: AbortSignal): Promise<readonly string[]> {
   try {
-    return { kind: "held", projects: await namedProjects(thing, signal) };
+    return await namedProjects(thing, signal);
   } catch (caught) {
-    if (isProblemWithCode(toUiError(caught), "permission_denied")) return { kind: "refused" };
+    if (isProblemWithCode(toUiError(caught), "permission_denied")) throw new RefusedThing();
     throw caught;
   }
 }
 
 async function namedProjects(thing: ThingNamed, signal: AbortSignal): Promise<readonly string[]> {
-  const unreadable = () => { throw new UiErrorException({ kind: "invalidAddress", address: thing.id }); };
+  const unreadable = () => {
+    throw new UiErrorException({ kind: "invalidAddress", address: thing.id });
+  };
   switch (thing.kind) {
     case "run":
       return [(await readThread(thing.id, signal)).projectId];
@@ -89,22 +113,34 @@ async function namedProjects(thing: ThingNamed, signal: AbortSignal): Promise<re
   }
 }
 
-async function projectsHolding(thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
+async function projectsHolding(
+  thing: ThingNamed,
+  preferred: string | null,
+  readable: readonly string[],
+  signal: AbortSignal,
+): Promise<readonly string[]> {
   let own: boolean | UiErrorException = false;
   if (preferred !== null && readable.includes(preferred)) {
     own = await holdingIn(thing, preferred, signal);
-    if (own === true) return { kind: "held", projects: [preferred] };
+    if (own === true) return [preferred];
   }
   const others = readable.filter((projectId) => projectId !== preferred);
   const answers = await Promise.all(others.map((projectId) => holdingIn(thing, projectId, signal)));
   const projects = others.filter((_, index) => answers[index] === true);
-  if (projects.length > 0) return { kind: "held", projects };
+  if (projects.length > 0) return projects;
   // Held by none: a project's own answer says why.
-  throw [own, ...answers].find((answer) => answer instanceof UiErrorException) ?? new UiErrorException({ kind: "invalidAddress", address: thing.id });
+  throw (
+    [own, ...answers].find((answer) => answer instanceof UiErrorException) ??
+    new UiErrorException({ kind: "invalidAddress", address: thing.id })
+  );
 }
 
 /** `true` when project `projectId`'s content holds data model version (commit) `thing.id`; `false` without content; else its read's refusal. */
-async function holdingIn(thing: ThingNamed, projectId: string, signal: AbortSignal): Promise<boolean | UiErrorException> {
+async function holdingIn(
+  thing: ThingNamed,
+  projectId: string,
+  signal: AbortSignal,
+): Promise<boolean | UiErrorException> {
   try {
     return (await listContentVersions(projectId, signal, thing.id)).length > 0;
   } catch (caught) {
@@ -121,7 +157,12 @@ async function holdingIn(thing: ThingNamed, projectId: string, signal: AbortSign
  * project that does; never a guess between two: then the person chooses. A section is held by
  * every project in `readable`.
  */
-export function projectForPlace(answer: ThingProjects | null, tabProject: string | null, lastProject: string | null, readable: readonly string[]): PlaceProject {
+export function projectForPlace(
+  answer: ThingProjects | null,
+  tabProject: string | null,
+  lastProject: string | null,
+  readable: readonly string[],
+): PlaceProject {
   if (answer?.kind === "refused") return answer;
   const preferred = tabProject ?? lastProject;
   const candidates = answer === null ? readable : answer.projects;

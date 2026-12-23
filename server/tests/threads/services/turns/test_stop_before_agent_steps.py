@@ -1,4 +1,4 @@
-"""Spec: O4 of proposal section 0.8 (built provisionally, awaiting Johannes's answer). His words
+"""Spec: O4 of proposal section 0.8. His words
 (2 Nov, 18:19): review the filled inputs "beofre the step goes", and run "one step at the time
 like in a jupyter notebook" (28 Oct). While a Run's "Stop before agent steps" is on, an agent
 step that would start by itself waits until the person runs it; Run still runs it. A Run of a

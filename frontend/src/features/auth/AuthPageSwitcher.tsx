@@ -13,13 +13,7 @@ interface AuthPageSwitcherProps {
   compact?: boolean;
 }
 
-export default function AuthPageSwitcher({
-  to,
-  direction,
-  label,
-  className,
-  compact = false,
-}: AuthPageSwitcherProps) {
+export default function AuthPageSwitcher({ to, direction, label, className, compact = false }: AuthPageSwitcherProps) {
   const navigate = useNavigate();
   const [animating, setAnimating] = useState(false);
   const timerRef = useRef<number | null>(null);

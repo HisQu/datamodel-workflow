@@ -3,7 +3,7 @@ import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import ResultPicker from "../../knowledgeData/results/ResultPicker";
 import { LibraryPicker } from "../../search";
-import { pickViewsOf } from "../../workflows/presentation/resolvePresentation";
+import { pickViewsOf } from "../../../api/content/typePresentations";
 import AnnotationSetPicker from "./AnnotationSetPicker";
 import ValueEditor from "./ValueEditor";
 import type { PickedIn } from "./valuePicking";
@@ -27,11 +27,14 @@ interface PlannedValueFieldProps {
 export default function PlannedValueField({ input, value, onChange, pickedIn, itemName }: PlannedValueFieldProps) {
   const { t } = useTranslation();
   const pickIn = input.takesItem ? pickedIn.items : undefined;
-  const pickResultIn = pickViewsOf(input.accepts, input.lineages).has("result") ? pickedIn.results : undefined;
+  const pickResultIn = pickViewsOf(input.accepts, input.presentations).has("result") ? pickedIn.results : undefined;
   const pickSetFor = input.takesAnnotationSet ? pickedIn.annotationSets : undefined;
   const reference = input.takesItem && typeof value === "string" ? value : null;
   // Beside the library picker, a field only for the types it doesn't pick: an item is never typed (#230).
-  const typed = pickIn === undefined ? input.accepts : input.accepts.filter((type) => !pickViewsOf([type], input.lineages).has("library"));
+  const typed =
+    pickIn === undefined
+      ? input.accepts
+      : input.accepts.filter((type) => !pickViewsOf([type], input.presentations).has("library"));
   return (
     <>
       {pickIn === undefined ? null : (
@@ -49,12 +52,31 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
         />
       )}
       {pickResultIn !== undefined ? (
-        <ResultPicker projectId={pickResultIn} label={input.label} value={value} required={input.required} onPick={onChange} />
+        <ResultPicker
+          projectId={pickResultIn}
+          label={input.label}
+          value={value}
+          required={input.required}
+          onPick={onChange}
+        />
       ) : pickSetFor !== undefined ? (
-        <AnnotationSetPicker source={pickSetFor} label={input.label} value={value} required={input.required} onPick={onChange} />
+        <AnnotationSetPicker
+          source={pickSetFor}
+          label={input.label}
+          value={value}
+          required={input.required}
+          onPick={onChange}
+        />
       ) : typed.length === 0 ? null : (
         // An item input that also takes another type keeps a field for that type beside the picker.
-        <ValueEditor label={input.label} accepts={typed} lineages={input.lineages} domain={input.domain} value={value} onChange={onChange} />
+        <ValueEditor
+          label={input.label}
+          accepts={typed}
+          presentations={input.presentations}
+          domain={input.domain}
+          value={value}
+          onChange={onChange}
+        />
       )}
     </>
   );

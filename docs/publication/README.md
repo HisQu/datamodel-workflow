@@ -1,19 +1,15 @@
 # Publishing DMW: public code, resolvable ontologies, citable releases
 
-How DMW becomes publicly available, resolvable and citable, as the ESWC 2027 Resources track
-asks ("Is the resource published at a persistent URI (PURL, DOI, w3id)?", "Is the resource
-publicly available?", "Is it registered in (community) registries?"). Written on 10 Dec 2026 at
-origin/v2 `e50d0946b`. Every step that publishes something, accepts a release or chooses a
-licence is Johannes's (`role.owners`); this page prepares them. The ontology's own release path
-is the release Workflow of [ontology-releases.md](../components/ontology-releases.md) (OR-1 to
-OR-6); this page does not repeat it.
+The [ESWC Resources call](https://2027.eswc-conferences.org/calls/papers-resource-track/)
+asks how readers can obtain, cite and reuse the resources. Johannes decides which
+versions to publish, when to release them and which licences apply.
 
 | Part | What | Owner |
 |---|---|---|
 | PB-1 | Licences | Johannes (decided 30 Nov) |
 | PB-2 | Where the public code lives | Johannes |
 | PB-3 | Ontology releases: process 2.0.0, terms 1.1.0 | Johannes releases; the release Workflow publishes |
-| PB-4 | w3id.org: `w3id/.htaccess` and `w3id/README.md` | Johannes opens the pull request |
+| PB-4 | w3id.org: `w3id/.htaccess` and `w3id/README.md` | Johannes maintains the redirects |
 | PB-5 | Archive and citation: Zenodo, `CITATION.cff`, `.zenodo.json`, LOV | Johannes |
 | PB-6 | FAIR checks | anyone; FOOPS! only after PB-4 |
 | PB-7 | A path for a stranger to try DMW | Johannes chooses |
@@ -26,69 +22,40 @@ Decided by Johannes on 30 Nov 2026 ([README](../../README.md#licence)): the code
 pinned components carry their own. The ontology files already state CC BY 4.0
 (`dcterms:license`).
 
-Parts in the tree that the two licences do not cover, and that a public copy must settle:
+The following materials retain their own terms.
 
 | Path | What | Licence today |
 |---|---|---|
-| `server/seed/rg/` (about 60 files with regest text, among them `rg-derived/history/`, the few-shot examples, `historians-taxonomy.md`) | real RG regests and material derived from them | none stated; redistribution needs the RG's rights holder ([licensing research](../research/licensing.md#rg-online-and-rg-derived-datasets)) |
-| `connector/packaging/carried-wheels/embedding-0.5.1-py3-none-any.whl` | a built wheel of `HisQu/Embedding`, a private repository | none |
-| `frontend/src/vendor/regest-view/` | vendored from `HisQu/fco-viewer` (public) | none in that repository |
-| `.claude/skills/frontend-design/` | a third-party skill | its own `LICENSE.txt` |
+| `server/seed/rg/` (about 60 files with regest text, among them `rg-derived/history/`, the few-shot examples, `historians-taxonomy.md`) | real RG regests and material derived from them | none; published with the permission of the DHI in Rome (December 2026) |
+| `connector/packaging/carried-wheels/embedding-0.5.1-py3-none-any.whl` | a built wheel of `HisQu/Embedding` (public) | MIT, in that repository; no licence file beside the wheel |
+| `frontend/src/vendor/regest-view/` | vendored from `HisQu/fco-viewer` (public) | MIT, in that repository |
 | `server/seed/rg/rg-derived/items/ontology-modules/upstream-*.ttl` | Daniel Motz's ontology modules and W3C OWL-Time | CC BY 4.0 and W3C, stated in the files |
 
 ## PB-2 · Where the public code lives
 
-`HisQu/datamodel-workflow` is private and is not made public as it is: it holds v1's history,
-every pull request's refs, and records that were never meant to be public. The audit's findings
-are kept outside the repository. Two ways that need no history rewrite:
+Decided by Johannes on 11 Dec 2026 and confirmed on 16 Dec: `HisQu/datamodel-workflow` itself
+becomes public, with its history. No second repository is made. Since 16 Dec its default branch
+`main` holds this tree, and the first version of DMW is on the branch `v1`.
 
-- **(c) A new public repository from a clean export** of the release commit: one commit, the
-  tree without the paths in the exclusion list (agent instructions, recorded intent and
-  internal reviews, production and host files, `server/seed/rg/`). The private repository keeps
-  the history; credit goes into `CITATION.cff` and `.zenodo.json`.
-- **(c′) A new public repository with the `v2` branch's history only.** v2's history is
-  separate from v1's (its first commit is `b74c32005`, 12 Oct 2026, with no v1 ancestor), and
-  its own commits hold no credential. It still holds everything the exclusion list leaves out
-  in (c).
-
-Either way, the README's clone line (`git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git`)
-names the new repository, and its default branch is the one with this tree.
+The two ways considered before that decision, a new public repository from a clean export or
+one with this tree's history only, were not taken.
 
 ## PB-3 · Ontology releases
 
-The shipped files are development versions (W-12): `dmw-process.ttl` is `1.2.0-dev`,
-`dmw-terms.ttl` `1.1.0-dev`, and neither has an `owl:versionIRI`, so the release Workflow
-refuses them ("The ontology has 0 owl:versionIRI; a release needs exactly one"). The releases
-1.1.0 (`5e078a7c3`) and terms 1.0.0 (`04bb8e76c`) had one.
+The published files are [DMW process 2.0.0](https://w3id.org/hisqu/dmw/process/2.0.0)
+and [DMW terms 1.1.0](https://w3id.org/hisqu/dmw/terms/1.1.0). Both version IRIs
+identify releases. The software tag identifies a different artefact. Its process Turtle
+file can already be the next development version.
 
-**Versions.** By the ontology's own rule ("major for a renamed, removed or redefined term"),
-the next process release is **2.0.0**: its change note says `dmwp:Role` is no longer a subclass
-of `prov:Role`, "so the next release is a major one". The terms add terms only: **1.1.0**.
+[The release registry](../../server/src/dmw/kernel/released-ontologies.toml) records the
+versions and digests of the source files at release. Check the files’ own
+`owl:versionInfo` and `owl:versionIRI` before using them. For the ontology deposit,
+take the published serialisations and companions from the release output. Compare the
+archived Turtle bytes with the versioned downloads. Serialisation can change the bytes
+from the source files. Compare RDF graphs when checking equivalent serialisations.
+Keep issued versions intact. Changes follow the [ontology release workflow](../components/ontology-releases.md).
 
-**The release commit** (Johannes authorises it; the orchestrator makes and gates it), one per
-ontology:
-
-- the file's `owl:versionInfo` becomes `2.0.0` (or `1.1.0`), with `owl:versionIRI
-  <…/process/2.0.0>` (or `<…/terms/1.1.0>`), `dcterms:issued` the release day, and
-  `dcterms:modified`; every `1.2.0-dev` (`1.1.0-dev`) in change notes, editorial notes and the
-  citation names the release;
-- `server/src/dmw/kernel/released-ontologies.toml`: version and SHA-256;
-- what reads the version: `frontend/src/api/generated/processVocabulary.ts` and
-  `schema/process-vocabulary.schema.json` (regenerated), the fixtures that name
-  `dmw-process 1.2.0-dev`, and the seed's few-shot examples' header lines.
-
-**`owl:priorVersion` 1.1.0** was never published, so it would answer 404. Publish 1.1.0's
-files once from `5e078a7c3` beside the release, or drop the statement in the release commit.
-
-**Publishing** is the release Workflow (OR-1): load the release into the project "DMW process
-ontology", set the publication target's `dry_run` to false by a change set, run "Release an
-ontology module", confirm the page. It opens a draft pull request on `HisQu/hisqu.github.io`
-(OR-6); merging it publishes under `https://www.hisqu.de/dmw/`. The GitHub App needs access to
-that repository. The terms are released by the same Workflow with their own target (OR-6,
-"The second released vocabulary"). Close `HisQu/hisqu.github.io#23` afterwards: it has the
-old integer layout.
-
-The site then serves, for the process ontology (the terms alike under `/dmw/terms`):
+The process release is served at these paths under the HisQu site.
 `/dmw/process.{ttl,jsonld,rdf}`, `/dmw/process/` (documentation),
 `/dmw/process/2.0.0.{ttl,jsonld,rdf,html}`, the modules
 `/dmw/process/{core,platform}[/2.0.0].{ttl,jsonld,rdf}`, and `/dmw/process/2.0.0-{base,full,shapes}.ttl`,
@@ -96,78 +63,42 @@ The site then serves, for the process ontology (the terms alike under `/dmw/term
 
 ## PB-4 · w3id.org
 
-`w3id/.htaccess` and `w3id/README.md` are the two files of the pull request to
-`perma-id/w3id.org`, as `ids/hisqu/.htaccess` and `ids/hisqu/README.md`, on a fresh branch from
-its `master`. `/hisqu/` was free on 10 Dec 2026. The rules answer with 303: Turtle, JSON-LD or
-RDF/XML by `Accept`, HTML otherwise; a version IRI only for `x.y.z`; the modules and the terms
-alike; a release's other files by name; `/hisqu/` itself 302 to the home page. Open it only
-once the site serves every target (`curl -sI`), as w3id's checklist asks.
-
-Pull request title: `hisqu: add identifier with content negotiation for the DMW process ontology`.
-
-```markdown
-## Brief description
-
-Adds `/hisqu/` for the HisQu research project (https://www.hisqu.de/).
-
-- `/hisqu/dmw/process` is the DMW process ontology (OWL, extends PROV-O and P-Plan, CC BY 4.0).
-  It answers with Turtle, JSON-LD or RDF/XML by `Accept` and with its HTML documentation
-  otherwise, using 303 redirects. An explicit `.ttl`, `.jsonld`, `.rdf` or `.html` suffix gets
-  that file.
-- `/hisqu/dmw/process/<x.y.z>` is a release's `owl:versionIRI`, negotiated the same way.
-- `/hisqu/dmw/process/core` and `/hisqu/dmw/process/platform` (and `/<x.y.z>` below each) are
-  the ontology's two modules served on their own; the namespace document holds both.
-- `/hisqu/dmw/terms` (and `/<x.y.z>`) is the DMW terms vocabulary, negotiated the same way.
-- `/hisqu/` redirects to the project's home page (302). `data`, `ontology` and `rg` are
-  reserved in the README and have no rules yet.
-
-The files are served by GitHub Pages from https://github.com/HisQu/hisqu.github.io (`public/dmw/`).
-
-## Checklist
-
-- [x] Branch updated from `master`
-- [x] Redirects tested: <w3id checker output, or the curl lines after the merge>
-- [x] One identifier
-- [x] Only `.htaccess` and `README.md` in `ids/hisqu/`
-- [x] Maintainer: @Krarilotus
-```
-
-After the merge: `curl -sI -H 'Accept: text/turtle' https://w3id.org/hisqu/dmw/process`, and the
-same for `application/ld+json`, `application/rdf+xml`, `text/html` and `/process/2.0.0`.
+The [redirect rules](w3id/.htaccess) send requests to the HisQu site. Check both
+versioned IRIs from PB-3 and the two unversioned ones. For each, follow the redirect
+using `Accept: text/turtle`, `application/ld+json`, `application/rdf+xml` and
+`text/html`. Verify the response format and the version that the content describes.
 
 ## PB-5 · Archive and citation
 
-- **Software:** Zenodo's GitHub integration on the public repository (PB-2). Switch the
-  repository on in Zenodo, then publish a GitHub release (tag `v2.0.0`, continuing v1's
-  `v1.1.4`). Zenodo reads `.zenodo.json` and mints a version DOI and a concept DOI. Then add
-  both to `CITATION.cff`'s `identifiers`.
-- **Ontology:** a manual Zenodo upload of the release files, CC BY 4.0, the form's values in
-  `zenodo-ontology-record.json`. "Reserve DOI" first if the DOI is to stand in the file's
-  `dcterms:bibliographicCitation`.
-- **LOV:** once w3id resolves, suggest the vocabulary at <https://lov.linkeddata.es/dataset/suggest>
-  with the IRI `https://w3id.org/hisqu/dmw/process` (prefix `dmwp`). Curators review by hand;
-  the paper says "submitted", not "registered", until they accept it.
+- **Software.** Check [the release notes](release-notes-v2.0.0.md) against the selected
+  commit. Enable the repository in Zenodo before publishing the authorised GitHub
+  release. [Zenodo reads](https://help.zenodo.org/docs/vcs/describe-software/)
+  [the software metadata](../../.zenodo.json) in preference to
+  [the software citation](../../CITATION.cff). Check the archived source and version DOI.
+  Add the actual release date and version DOI to the software citation after publication.
+- **Ontology.** Use [the upload values](zenodo-ontology-record.json) for the combined
+  dataset. It contains both releases in PB-3. Include their version IRIs as parts and
+  the software version DOI as a related resource once available. The archive's own
+  citation describes the dataset and its creators. Keep it separate from the software
+  citation. A reserved DOI is pending until the record is published.
+- **Verification.** Open both records without a login. Check their downloads, creators,
+  versions, licences and DOI resolution. Cite each version DOI with its own resource.
+  Optional [LOV registration](https://lov.linkeddata.es/dataset/suggest) requires curator review.
 
 ## PB-6 · FAIR checks
 
-Before publication, offline: OOPS! (the paper's pitfall scan), DMW's own shapes and checks in
-the release Workflow, and a metadata check of the release headers against FOOPS!'s metadata
-items. On 10 Dec the release candidates of both ontologies had title, description, creator,
-licence, created, modified, publisher, version IRI, version info, citation, prefix, namespace
-URI, prior version and languages, and every term had a label and a definition. Missing:
-`dcterms:issued` (the release commit adds it) and a DOI (PB-5). The two module files carry a
-shorter header than the ontology (no citation, prefix or prior version).
-
-After PB-4: run FOOPS! (<https://foops.linkeddata.es/>) on `https://w3id.org/hisqu/dmw/process`;
-its findability and accessibility checks dereference the IRI.
+Use the release reports, the shapes and the competency questions shipped with each
+vocabulary. For live accessibility and metadata checks, run
+[FOOPS!](https://foops.linkeddata.es/) against both persistent IRIs and record the
+date and version examined.
 
 ## PB-7 · A path for a stranger
 
 What exists: the README's "Try it out" (Docker Compose, a fictional project with six Workflows,
 the fictional register of Valdoria and one merged change set; measured on a clean clone on
 Linux), the connector installer from a hosted server's **Connect this PC** page (Windows),
-and `deploy.md` for an installation. An agent run needs the connector and the person's own
-Claude Code or Codex login; API-key routes need `HisQu/GTA`, which is private.
+and the deployment guide for an installation. An agent run needs the connector and the person's own
+Claude Code or Codex login; API-key routes need `HisQu/GTA`, which is public (MIT).
 
 | Option | What a reviewer gets | Cost and risk |
 |---|---|---|

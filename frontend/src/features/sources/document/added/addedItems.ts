@@ -7,8 +7,8 @@ import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 /**
  * What was added to a document (F84 D-02, §9), from its two owners: module B's content
  * annotation sets and module D's extraction results. Annotations come first, then
- * statements, each in its state. A merged content set reads as accepted (provisional,
- * documents-and-lenses P-1): both mean it is part of the project's data.
+ * statements, each in its state. A merged content set reads as accepted
+ * (documents-and-lenses P-1): both mean it is part of the project's data.
  */
 
 /** Where an added item opens: a result's page, a proposed set's review, a merged set's item page. */
@@ -47,31 +47,47 @@ export function isShownFirst(state: CurationState): boolean {
   return state === "accepted";
 }
 
-export function addedToDocument(sets: readonly DocumentAnnotationSet[], results: readonly DocumentResult[]): AddedToDocument {
+export function addedToDocument(
+  sets: readonly DocumentAnnotationSet[],
+  results: readonly DocumentResult[],
+): AddedToDocument {
   const content = sets.map((set): AddedAnnotations => ({
     key: set.reference,
     identity: set.changeSetId === null ? itemIdOf(set.reference) : `${set.changeSetId}/${itemIdOf(set.reference)}`,
     state: set.state === "merged" ? "accepted" : "proposed",
     set: set.annotationSet,
-    target: set.changeSetId === null ? { kind: "item", reference: set.reference, name: set.name } : { kind: "review", changeSetId: set.changeSetId, origin: set.origin[0] ?? null },
+    target:
+      set.changeSetId === null
+        ? { kind: "item", reference: set.reference, name: set.name }
+        : { kind: "review", changeSetId: set.changeSetId, origin: set.origin[0] ?? null },
   }));
-  const recorded = results.flatMap((result): AddedAnnotations[] => result.annotationSet === null ? [] : [{
-    key: result.source,
-    identity: result.source,
-    state: result.state,
-    set: result.annotationSet,
-    target: { kind: "result", source: result.source, review: result.review },
-  }]);
+  const recorded = results.flatMap((result): AddedAnnotations[] =>
+    result.annotationSet === null
+      ? []
+      : [
+          {
+            key: result.source,
+            identity: result.source,
+            state: result.state,
+            set: result.annotationSet,
+            target: { kind: "result", source: result.source, review: result.review },
+          },
+        ],
+  );
   return {
     annotations: byState([...content, ...recorded]),
-    statements: byState(results.filter((result) => result.kind === "instance_data").map((result) => ({
-      source: result.source,
-      state: result.state,
-      review: result.review,
-      statements: result.statements,
-      document: result.document,
-      recordedAt: result.recordedAt,
-    }))),
+    statements: byState(
+      results
+        .filter((result) => result.kind === "instance_data")
+        .map((result) => ({
+          source: result.source,
+          state: result.state,
+          review: result.review,
+          statements: result.statements,
+          document: result.document,
+          recordedAt: result.recordedAt,
+        })),
+    ),
   };
 }
 

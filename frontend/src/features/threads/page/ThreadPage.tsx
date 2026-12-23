@@ -1,6 +1,7 @@
 import { useLocation, useParams } from "react-router";
 import { entryNumberOfFragment } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { useReadingWidth } from "../../profile";
 import ThreadView from "./ThreadView";
 
 /**
@@ -11,13 +12,20 @@ import ThreadView from "./ThreadView";
 export default function ThreadPage() {
   const { threadId, offerId } = useParams();
   const location = useLocation();
+  const width = useReadingWidth("max-w-4xl");
 
   if (threadId === undefined) {
     return <ErrorNotice error={{ kind: "invalidAddress", address: location.pathname }} className="p-4" />;
   }
   return (
-    <div className="mx-auto max-w-4xl py-4">
-      <ThreadView key={threadId} threadId={threadId} highlightedEntry={entryNumberOfFragment(location.hash)} addressKey={location.key} hostOfferId={offerId ?? null} />
+    <div className={`mx-auto ${width} py-4`}>
+      <ThreadView
+        key={threadId}
+        threadId={threadId}
+        highlightedEntry={entryNumberOfFragment(location.hash)}
+        addressKey={location.key}
+        hostOfferId={offerId ?? null}
+      />
     </div>
   );
 }

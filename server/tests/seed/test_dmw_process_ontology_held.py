@@ -1,5 +1,5 @@
 """The DMW process ontology project holds PROV-O and P-Plan because its process ontology imports
-them (package held-imports, built provisionally, awaiting acceptance; the orchestrator's brief
+them (package held-imports; the orchestrator's brief
 of 10 Dec): they are reasoned on and never checked, so the project's quality shapes and
 questions judge only DMW's own statements, and CQ-06 still finds one that redefines a PROV
 term. "Held" is decided from the stored pins: an import from another repository than its
@@ -9,17 +9,13 @@ none. Fictional statements only."""
 from __future__ import annotations
 
 import asyncio
-import tempfile
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.project.check_requests import version_checks
 from dmw.content.project.item_contents import CheckedGraph
-from dmw.data import build_check_engine
 from dmw.kernel.checks import CheckRequest, CheckStatus
-from tests.content.conftest import settings_for
-from tests.seed.seed_checks import checked_items, pinned_repositories
+from tests.seed.seed_checks import checked_items, pinned_repositories, seed_check_engine
 
 if TYPE_CHECKING:
     from dmw.content.project.check_requests import CheckedItemFile, VersionChecks
@@ -63,16 +59,15 @@ def _report(items: list[CheckedItemFile]) -> CheckReport:
         held=checks.held,
     )
 
-    async def run(folder: Path) -> CheckReport:
-        engine = build_check_engine(settings_for(folder).data.checks)
+    async def run() -> CheckReport:
+        engine = seed_check_engine()
         engine.start()
         try:
             return await engine.run_checks(request)
         finally:
             await engine.stop()
 
-    with tempfile.TemporaryDirectory(prefix="dmw-held-") as folder:
-        return asyncio.run(run(Path(folder)))
+    return asyncio.run(run())
 
 
 def test_the_project_holds_what_its_process_ontology_imports_and_rg_holds_nothing() -> None:

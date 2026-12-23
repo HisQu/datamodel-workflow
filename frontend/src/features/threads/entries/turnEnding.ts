@@ -6,12 +6,21 @@ import type { ThreadEntry, ToolTurnFinishedPayload, TurnFinishedPayload } from "
  */
 export type IncompleteReason = "max_tokens" | "max_turn_requests" | "refusal" | "time_limit";
 
-const INCOMPLETE: ReadonlySet<string> = new Set<IncompleteReason>(["max_tokens", "max_turn_requests", "refusal", "time_limit"]);
+const INCOMPLETE: ReadonlySet<string> = new Set<IncompleteReason>([
+  "max_tokens",
+  "max_turn_requests",
+  "refusal",
+  "time_limit",
+]);
 
 /** The reason a completed turn stopped short; `null` for a whole answer, and for a turn that failed or was stopped. */
-export function incompleteReasonOf(payload: Pick<TurnFinishedPayload, "outcome" | "stop_reason">): IncompleteReason | null {
+export function incompleteReasonOf(
+  payload: Pick<TurnFinishedPayload, "outcome" | "stop_reason">,
+): IncompleteReason | null {
   const reason = payload.stop_reason;
-  return payload.outcome === "completed" && reason !== null && INCOMPLETE.has(reason) ? (reason as IncompleteReason) : null;
+  return payload.outcome === "completed" && reason !== null && INCOMPLETE.has(reason)
+    ? (reason as IncompleteReason)
+    : null;
 }
 
 /**
@@ -26,7 +35,11 @@ export type FailedAttempt =
 
 export function failedAttemptOf(entries: readonly ThreadEntry[], requestEntry: number | null): FailedAttempt | null {
   if (requestEntry === null) return null;
-  const finished = entries.find((entry) => (entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished") && entry.payload.request_entry === requestEntry);
+  const finished = entries.find(
+    (entry) =>
+      (entry.payload.kind === "turn_finished" || entry.payload.kind === "tool_turn_finished") &&
+      entry.payload.request_entry === requestEntry,
+  );
   if (finished === undefined) return null;
   const payload = finished.payload as TurnFinishedPayload | ToolTurnFinishedPayload;
   switch (payload.outcome) {

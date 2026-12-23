@@ -22,9 +22,16 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
   const time = formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage);
   // What merges where (IM-THREAD, the final review's content): the project it merges into, by its name, never an id.
   const { projects } = useProjects();
-  const projectName = projects.status === "loaded" ? (projects.value.find((project) => project.projectId === changeSet.projectId)?.name ?? null) : null;
-  const destination = projectName === null || changeSet.state === "scrapped" ? null
-    : t(changeSet.state === "merged" ? "reviews.page.mergedInto" : "reviews.page.mergesInto", { project: projectName });
+  const projectName =
+    projects.status === "loaded"
+      ? (projects.value.find((project) => project.projectId === changeSet.projectId)?.name ?? null)
+      : null;
+  const destination =
+    projectName === null || changeSet.state === "scrapped"
+      ? null
+      : t(changeSet.state === "merged" ? "reviews.page.mergedInto" : "reviews.page.mergesInto", {
+          project: projectName,
+        });
   return (
     <header className="space-y-1">
       <div className="flex flex-wrap items-start gap-2">
@@ -48,7 +55,11 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
           {changeSet.originThreadEntries.map((reference) => {
             const entry = parseThreadEntryRef(reference);
             return entry === null ? null : (
-              <WorkspaceLink key={reference} route={appPaths.thread(entry.threadId, entry.number)} className="app-link mr-2 underline">
+              <WorkspaceLink
+                key={reference}
+                route={appPaths.thread(entry.threadId, entry.number)}
+                className="app-link mr-2 underline"
+              >
                 {t("reviews.page.threadEntry", { number: entry.number })}
               </WorkspaceLink>
             );

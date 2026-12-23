@@ -79,8 +79,10 @@ def test_an_invitation_link_says_what_it_gives(tmp_path: Path) -> None:
 
 def test_every_signed_in_person_reads_what_new_projects_start_with(tmp_path: Path) -> None:
     """GS-5: every project starts with Administrators (View, Propose, Releases, Manage people
-    and groups, Change rules, Delete), Curators (Curate every kind, nothing else), Contributors
-    (View, Propose) and Readers (View), in that order; the same for everyone signed in."""
+    and groups, Change rules, Delete), Curators (Curate every kind, See others' Runs, View),
+    Contributors (View, Propose) and Readers (View), in that order; the same for everyone
+    signed in. Curators show View since #334, as every project group gives it (PRV-173); the
+    summary had left it out although a person in Curators only could then open the project."""
     settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
@@ -117,7 +119,7 @@ def test_every_signed_in_person_reads_what_new_projects_start_with(tmp_path: Pat
                     "change_rules",
                     "delete_project",
                 },
-                "curators": {"see_others_runs"},
+                "curators": {"view", "see_others_runs"},
                 "contributors": {"view", "see_others_runs", "propose"},
                 "readers": {"view", "see_others_runs"},
             }

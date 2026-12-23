@@ -1,13 +1,15 @@
 """Account administration: list, approve, reject, disable and enable users
-(administrators only).
+(administrators only); and a person's own account: its name, its password and sign-up
+notifications.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from dmw.accounts import AccountWait
 from dmw.api.problem_responses import problem_response_documentation
@@ -15,7 +17,10 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
+    CurrentSession,
+    client_address,
 )
+from dmw.api.routes.accounts.requests import RequestBody, display_name_of, password_of
 from dmw.api.routes.accounts.responses import AccountPermissionEvent, InvitationOfferBody, UserBody
 from dmw.kernel.ids import UserId
 
@@ -81,6 +86,59 @@ async def list_pending_users(
 class SignUpNotificationPreference(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
+
+
+class DisplayNameChange(RequestBody):
+    display_name: str
+
+
+@users_router.put(
+    "/me/display-name",
+    summary="Rename your own account",
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        422: problem_response_documentation(
+            "`invalid_value`: the name is empty or too long, as at sign-up."
+        ),
+    },
+)
+async def change_display_name(
+    body: DisplayNameChange, principal: CurrentPrincipal, accounts: Accounts
+) -> UserBody:
+    name = display_name_of(body.display_name)
+    return UserBody.of(await accounts.own_account.change_display_name(principal, name))
+
+
+class PasswordChange(RequestBody):
+    current_password: SecretStr
+    new_password: SecretStr
+
+
+@users_router.put(
+    "/me/password",
+    summary="Change your own password; ends every other session and revokes your connectors",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        401: problem_response_documentation(
+            "`authentication_required`: no valid session; `invalid_credentials`: the current "
+            "password is wrong, counted as a failed login."
+        ),
+        422: problem_response_documentation(
+            "`invalid_value`: the new password is too short or too long, as at sign-up."
+        ),
+        429: problem_response_documentation("`rate_limited`: logins back off; wait and retry."),
+    },
+)
+async def change_password(
+    body: PasswordChange, request: Request, session: CurrentSession, accounts: Accounts
+) -> None:
+    await accounts.own_account.change_password(
+        session.authenticated,
+        password_of(body.current_password),
+        password_of(body.new_password),
+        client_address=client_address(request),
+    )
 
 
 @users_router.get("/me/sign-up-notifications", responses=AUTHENTICATED_ROUTE_RESPONSES)

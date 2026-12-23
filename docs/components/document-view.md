@@ -76,7 +76,7 @@ Each of Daniel’s 53 IDs has one primary owner below. Sections 1 and 2 define t
 
 ## 4. What makes today’s view clunky
 
-Source baseline `a3f228565`. The two light-theme walk pictures below are prior RG III 01482 captures. They show an earlier native view and Daniel’s pinned HTML. Counts reflect different outputs in that capture. The pictures establish what was visible, and the current source shows which controls and paths still exist. On this reading task the captured native view rates **4/10** and Daniel’s **7/10** for finding a claim and its words. Fresh after pictures and the retro-theme walk are acceptance work. [UI review](../../.claude/skills/ui-review/SKILL.md) · [DMW UI standard](../../frontend/docs/ui-primitives.md)
+Source baseline `a3f228565`. The two light-theme walk pictures below are prior RG III 01482 captures. They show an earlier native view and Daniel’s pinned HTML. Counts reflect different outputs in that capture. The pictures establish what was visible, and the current source shows which controls and paths still exist. On this reading task the captured native view rates **4/10** and Daniel’s **7/10** for finding a claim and its words. Fresh after pictures and the retro-theme walk are acceptance work. the UI review skill · [DMW UI standard](../../frontend/docs/ui-primitives.md)
 
 | Exact element and principle | What the reader can do in the target |
 |---|---|
@@ -183,7 +183,15 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   `rdfs:subClassOf`. A problem names its field and term (`definition_invalid`, `details.problems[].path` such as
   `abox_view.conclusions.premises`). As with shapes violations, only a problem the change brings blocks; one the target
   already has, the same bound item (or the same unusable target), field and term, does not. The check reads nothing
-  for a change set that touches no artifact and no ontology module.
+  for a change set that touches no artifact and no ontology module. The review shows what the merge would refuse with
+  the other merge blocks, before anyone presses Merge (`merge_blocks.document_view`: field, term and role, from
+  `DocumentViewAdmission.brought_now`), with the term's new name where the conflict check found it renamed (16 Dec:
+  an import removed a class the bound view named, and the refusal came only at the click). Where giving each
+  renamed term its new name and leaving each removed term out of its list clears every such problem and leaves a valid
+  view, the review offers that update of the view in the same change set, one button
+  (`merge_blocks.document_view_update`, `document_view_updates.view_update`; #283, built provisionally 18 Dec,
+  awaiting acceptance); otherwise it says to revise the view. An import's dry run shows the same problems before the
+  import starts (checks.md, "Dry run").
 - **DV-4.** The reader asks for the view at each result's own content version (`GET …/content/roles/abox_view?version=`),
   once per version (`aboxViewProfile.ts`). Each statement is laid out, numbered and drawn as a card by its release's
   view, with the individuals and types of its own release's results only. Showing each result's release on a mixed
@@ -254,6 +262,17 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   status the data gives, once; one without a card keeps it among its rows.
   The view derives none: it shows what D serves, so a derived status shows once D serves the project's derived
   graph (`statementStatus`, `StatusMark`).
+- **An entity's kind can be a property** (fco 0.12: an entity is an `fco:EntityProxy` with `fco:claimedKind`;
+  view-claims-on-mentions, 16 Dec, built provisionally, awaiting acceptance). The view's `kind_properties` names
+  the properties that state an individual's kind besides its classes (RG: `fco:claimedKind`). Where the data states
+  such a kind, D serves the stated kinds as the individual's classes in place of its types, and no rows, as it does
+  `rdf:type`: every place the view asks for a class (entity groups, colours, role words, evidence, the kind named
+  beside a value) reads the kind, and a record class such as `fco:EntityProxy` is not named beside it, as Daniel's
+  viewer names the kind and falls back to "entity proxy" only where none is claimed. The type stays in the triples
+  at the Technical level. Without the field, or for data that states no such kind, an individual has its classes,
+  as before (`regest_view.py` `_Pool`). A reading round reads the same profile field: a stated kind is among the
+  entity's classes when the round sorts its units and offers the error types attached to a kind
+  (`reading_units.py` `UnitShapes.kinds`), so an entity of the new release is offered its kind's error types.
 - **A text cites its date and archive** (rgo 0.17, rule 2.9; regest-header-citation, 9 Dec, built provisionally,
   awaiting acceptance). `texts.citation_path` names the properties from a text to what it cites its content by (RG:
   `rgo:hasSourceCitation`). A text's head reads its own `date` and `archive` rows, then those of each individual the

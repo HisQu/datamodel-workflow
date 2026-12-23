@@ -46,6 +46,7 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.project import (
     ITEM_NAME_MAXIMUM_LENGTH,
+    CheckStart,
     CreateItem,
     ItemContent,
     NothingToChange,
@@ -215,10 +216,9 @@ class ToolProposals:
             return unchanged
         keyed = record.last_keyed_commit
         if keyed is not None and keyed.client_key == key:
-            # Committed before a stop; its checks may not have run (Sol S2).
-            view = await change_sets.change_set_view(change_set_id)
-            if view.diff.head == keyed.head and view.check_run is None:
-                await change_sets.run_checks(change_set_id)
+            # Committed before a stop; its checks may not have run, or only in part (Sol S2).
+            if (await change_sets.change_set_view(change_set_id)).diff.head == keyed.head:
+                await change_sets.run_checks(change_set_id, CheckStart.RESUME)
             return unchanged.model_copy(update={"head": str(keyed.head)})
         view = await change_sets.commit_item_edits(
             change_set_id,

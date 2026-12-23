@@ -15,7 +15,11 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.access_views import access_list, panel_grants, person_panel
 from dmw.accounts.domain.group_management import KEPT_ACTIVE_GROUPS, active_person, scope_list
 from dmw.accounts.domain.member_changes import AccountStanding, Viewer
-from dmw.accounts.domain.permission_sets import PERMISSION_ACTIONS, STARTER_GROUP_NAMES
+from dmw.accounts.domain.permission_sets import (
+    PERMISSION_ACTIONS,
+    PROJECT_GROUP_GRANTS,
+    STARTER_GROUP_NAMES,
+)
 from dmw.accounts.domain.permissions import (
     Action,
     InstallationResource,
@@ -100,11 +104,14 @@ class AccessListService:
 
     def starter_groups(self) -> tuple[StarterGroupView, ...]:
         """The groups every new project starts with and what each allows (GS-5), in their
-        order: what "New projects start with" shows. The same for everyone signed in."""
+        order: what "New projects start with" shows, View included as every project group gives
+        it (PRV-173). The same for everyone signed in."""
         presets = starter_presets(self._curatable_kinds)
         return tuple(
             StarterGroupView(
-                system=system, name=STARTER_GROUP_NAMES[system], grants=presets[system]
+                system=system,
+                name=STARTER_GROUP_NAMES[system],
+                grants=presets[system] | PROJECT_GROUP_GRANTS,
             )
             for system in STARTER_GROUPS
         )

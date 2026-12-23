@@ -23,7 +23,8 @@ export default function TermDataUses({ projectId, iri }: { projectId: string; ir
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listTermUses(projectId, iri, signal), [projectId, iri]);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const uses = state.value;
   if (uses.length === 0) return <EmptyState>{t("data.lenses.term.none")}</EmptyState>;
   return (
@@ -31,11 +32,15 @@ export default function TermDataUses({ projectId, iri }: { projectId: string; ir
       <p className="text-sm">
         {CURATION_STATES.flatMap((curation) => {
           const inState = uses.filter((use) => use.state === curation);
-          return inState.length === 0 ? [] : [t("data.lenses.term.byState", { state: t(`data.states.${curation}`), uses: usesText(inState, t) })];
+          return inState.length === 0
+            ? []
+            : [t("data.lenses.term.byState", { state: t(`data.states.${curation}`), uses: usesText(inState, t) })];
         }).join(" · ")}
       </p>
       <ul className="space-y-1">
-        {uses.map((use) => <TermUseRow key={use.source} use={use} />)}
+        {uses.map((use) => (
+          <TermUseRow key={use.source} use={use} />
+        ))}
       </ul>
     </div>
   );
@@ -63,5 +68,7 @@ function usesText(uses: readonly TermUse[], t: TFunction): string {
   return [
     individuals === 0 ? null : t("data.lenses.term.individuals", { count: individuals }),
     statements === 0 ? null : t("data.lenses.term.statements", { count: statements }),
-  ].filter((part) => part !== null).join(", ");
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
 }

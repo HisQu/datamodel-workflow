@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import type { Extraction, InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { UiError } from "../../../errors/uiError";
+import AppButton from "../../../ui/buttons/AppButton";
+import { useStatementCorrection } from "../../chatReferences";
 
 interface BlockedStatement {
   /** The statement's words in the text, as the person finds it on the page; `null` for a problem with no statement. */
@@ -23,8 +25,12 @@ function blockedStatements(error: UiError, results: readonly Extraction[]): Bloc
     if (!isJsonObject(problem) || typeof problem["reason"] !== "string") return [];
     const { extraction, index } = problem;
     // The server's statement numbers count from 1 in the stored order (`bodies.py`).
-    const statement = typeof index !== "number" ? undefined
-      : results.find((result) => result.source === extraction)?.instanceStatements.find((candidate) => candidate.number === index + 1);
+    const statement =
+      typeof index !== "number"
+        ? undefined
+        : results
+            .find((result) => result.source === extraction)
+            ?.instanceStatements.find((candidate) => candidate.number === index + 1);
     return [{ words: statement === undefined ? null : wordsOf(statement), reason: problem["reason"] }];
   });
 }
@@ -35,20 +41,44 @@ function wordsOf(statement: InstanceStatement): string {
   return quotes.length > 0 ? quotes.join(" … ") : statement.note !== "" ? statement.note : statement.triples.join(" ");
 }
 
-/** Under the refusal of an acceptance its checks block: which statement fails which rule, and why (REV-05). */
+/**
+ * Under the refusal of an acceptance its checks block: which statement fails which rule, and why (REV-05); in a Run
+ * whose step offers a talk, Talk opens it with that list, so the agent corrects them (#336).
+ */
 export default function BlockedStatements({ error, results }: { error: UiError; results: readonly Extraction[] }) {
   const { t } = useTranslation();
+  const correction = useStatementCorrection();
   const blocked = blockedStatements(error, results);
   if (blocked.length === 0) return null;
+  const listed = blocked.map(
+    (statement) => `- ${statement.words === null ? "" : `"${statement.words}" — `}${statement.reason}`,
+  );
   return (
-    <ul aria-label={t("data.curation.blockedStatements")} className="list-disc space-y-1 pl-5 text-xs">
-      {blocked.map((statement, position) => (
-        // The checker may give the same reason for several statements.
-        <li key={`${String(position)}:${statement.reason}`} className="break-words">
-          {statement.words === null ? null : <><q className="font-semibold">{statement.words}</q>{" — "}</>}
-          {statement.reason}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul aria-label={t("data.curation.blockedStatements")} className="list-disc space-y-1 pl-5 text-xs">
+        {blocked.map((statement, position) => (
+          // The checker may give the same reason for several statements.
+          <li key={`${String(position)}:${statement.reason}`} className="break-words">
+            {statement.words === null ? null : (
+              <>
+                <q className="font-semibold">{statement.words}</q>
+                {" — "}
+              </>
+            )}
+            {statement.reason}
+          </li>
+        ))}
+      </ul>
+      {correction === null ? null : (
+        <AppButton
+          size="xs"
+          onClick={() => {
+            correction.correct(listed.join("\n"));
+          }}
+        >
+          {t("threads.talk.open")}
+        </AppButton>
+      )}
+    </>
   );
 }

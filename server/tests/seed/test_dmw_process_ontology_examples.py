@@ -16,7 +16,6 @@ from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSIO
 from dmw.content.project.check_requests import CheckedItemFile, version_checks
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.terms import n_triples_line
-from dmw.data.module import build_check_engine
 from dmw.kernel.checks import (
     CheckKind,
     CheckRequest,
@@ -24,7 +23,6 @@ from dmw.kernel.checks import (
     FindingSeverity,
     RdfGraphSource,
 )
-from dmw.kernel.config import load_settings
 from dmw.kernel.ids import ItemId
 from tests.seed.dmw_process_ontology_examples import (
     EXAMPLES,
@@ -33,6 +31,7 @@ from tests.seed.dmw_process_ontology_examples import (
     WRITERS,
     released_parts,
 )
+from tests.seed.seed_checks import seed_check_engine
 from tests.seed.seed_files import declared_item_id
 
 if TYPE_CHECKING:
@@ -99,7 +98,7 @@ async def test_the_examples_conform_to_the_process_shapes_and_answer_the_questio
             ),
         )
     )
-    engine = build_check_engine(load_settings(local_configuration_file=None).data.checks)
+    engine = seed_check_engine()
     engine.start()
     try:
         report = await engine.run_checks(

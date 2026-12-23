@@ -5,7 +5,12 @@ import { newStepDefinition } from "./stepDefinitions";
 // Spec: reviews.md R-3, B6. An empty description is no description: the server's shapes say
 // what that means for the merge, instead of a refused save.
 describe("newPromptEdit", () => {
-  const draft = { kind: "new", itemId: "01a18800-0000-7000-8000-000000000001", name: "Fictional prompt", text: "Read {document}." } as const;
+  const draft = {
+    kind: "new",
+    itemId: "01a18800-0000-7000-8000-000000000001",
+    name: "Fictional prompt",
+    text: "Read {document}.",
+  } as const;
 
   it("leaves an empty description out and keeps a written one", () => {
     expect(newPromptEdit({ ...draft, description: "" }, "fallback")).toEqual({
@@ -27,11 +32,22 @@ describe("stepAsWritten", () => {
   const names = { prompt: "Annotate", instructions: "Annotate: instructions" };
 
   it("puts a prompt written in the form in the step, where its version will be pinned", () => {
-    const written = { kind: "new", itemId: "01a18800-0000-7000-8000-000000000002", name: "", description: "", text: "Mark every fictional place." } as const;
-    expect(stepAsWritten(step, written, null, names)).toMatchObject({ kind: "step", definition: { prompt: { kind: "prompt", name: "Annotate", text: "Mark every fictional place." } } });
+    const written = {
+      kind: "new",
+      itemId: "01a18800-0000-7000-8000-000000000002",
+      name: "",
+      description: "",
+      text: "Mark every fictional place.",
+    } as const;
+    expect(stepAsWritten(step, written, null, names)).toMatchObject({
+      kind: "step",
+      definition: { prompt: { kind: "prompt", name: "Annotate", text: "Mark every fictional place." } },
+    });
   });
 
   it("keeps a chosen prompt's version", () => {
-    expect(stepAsWritten(step, promptDraftOf("prompt-1@a"), null, names)).toMatchObject({ definition: { prompt: "prompt-1@a" } });
+    expect(stepAsWritten(step, promptDraftOf("prompt-1@a"), null, names)).toMatchObject({
+      definition: { prompt: "prompt-1@a" },
+    });
   });
 });

@@ -23,7 +23,15 @@ export default function TabOpenActions({ route, plainClick }: { route: AppPath; 
   return (
     <span className="flex shrink-0 flex-col gap-0.5">
       {OFFERED.filter((each) => each.placement !== plainPlacement).map(({ placement, label, Icon }) => (
-        <IconButton key={placement} label={t(label)} title={t(label)} className="h-6 w-6 p-1" onClick={() => { workspace.open(route, { placement }); }}>
+        <IconButton
+          key={placement}
+          label={t(label)}
+          title={t(label)}
+          className="h-6 w-6 p-1"
+          onClick={() => {
+            workspace.open(route, { placement });
+          }}
+        >
           <Icon className="h-4 w-4" aria-hidden="true" />
         </IconButton>
       ))}

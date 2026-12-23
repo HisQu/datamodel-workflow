@@ -79,10 +79,34 @@ Absent descriptors retain the neutral default. The same declaration works with
 - **A segment** runs as its person (`as`, a name in the seed's accounts) or signed out without
   one. Its person, `locale` (default `de-DE`) and window (`width` 1280, `height` 1000) pick its
   browser context; later segments with the same go on where it left off.
+- **Signing in through the form:** a segment with `as` and `"start": "signed out"` opens its
+  context without signing its person in, so it can sign in on the page itself. Its context is
+  never one an API sign-in touched, and the other way round. In its fills, and in any segment
+  with `as`, `"@email"` types the person's email and `"@password"` the person's password. The
+  password goes only into an `<input type="password">`; for any other field, the action fails,
+  naming the field, and types nothing. No line, dump, verdict or error of a walk carries a
+  password of the seed's accounts.
+
+  ```json
+  {"as": "member", "start": "signed out", "actions": [
+    {"goto": "/login"},
+    {"fill": "@email", "selector": "input[autocomplete=username]"},
+    {"fill": "@password", "selector": "input[type=password]"},
+    {"click": true, "selector": "button[type=submit]", "wait": 1500, "shot": "signed-in"}]}
+  ```
+
+  What this protects is a fictional account's random password, for the life of a disposable stack.
+  The harm it guards against is that the password ends up in what a walk writes and people keep or
+  pass on: its logs, walk.json and pictures. It is no defence against a page that attacks its own
+  walk, or a seed written to defeat it. The check that the driver writes nowhere else
+  (walkOutput.test.mjs) covers the files in `frontend/scripts/sandbox`; of the two modules beside them
+  it imports, disposableTarget.mjs writes one line to stderr, an origin's refusal, before any account
+  is read.
 - **Actions:** `goto` (a path from `/`, or `@name` from the seed's pages; it stays on the
   stack's origin, and the driver takes no origin but one on this PC: F144), `click` and `hover` (a text, or
   `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
-  `wait`, and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
+  `wait`, `place` (aimed as `click`; a `PLACE` line says where it stands in the window, in px, and asserts
+  nothing), and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
   `clicking`, each such button that shows meanwhile is clicked, as a tool's **Approve**), and
   `attach` (files beside the walk file, set on a file input by `selector`; read from the walk's
   own folder only, at most 64 KiB in all, and carried in the walk's text), and `drop` (the next
@@ -211,7 +235,77 @@ outputs are released unfetched.
 
 ## Extend
 
-- **An action:** add it to `ACTION_KEYS`, `Step`, `step()` and `run()` in drive.ts, and to its
-  header, when a walk needs it.
+- **An action:** add it to `ACTION_KEYS`, `Step` and `step()` in walkFormat.ts, to `run()` in
+  walkActions.ts, and to drive.ts's header, when a walk needs it.
 - **A seed recipe here:** an `ApiSeed` in `RECIPES` ([seeds.py](seeds.py)); a world the app owns
   needs none (`staged:`).
+
+## The walks in this folder
+
+`walks/acceptance/` holds the three acceptance runs; the gate runs their API half, and its
+README says what each walk shows. Every other walk is on demand: **no gate runs them**. Each
+shows one behaviour in the browser, on the world its `seed` names (`tests.e2e.<world>` is
+`server/tests/e2e/<world>.py`). A walk that proves only one package's change belongs in that
+package's scratch, not here.
+
+| Walk | What it shows | World |
+|---|---|---|
+| `smoke.json` | The sandbox itself: an administrator and a historian open the main pages of a seeded stack | `rg-texts` |
+| `sign-in-form.json` | The sign-in form itself (#339): a wrong password, then signing in, `/login` while signed in, signing out and in again; English and German, 1280 and 360 wide | `acceptance_world` |
+| `statement-audit-real-llm.json`, `statement-audit-rg.json` | The statement audit over a real-LLM Run ([docs/evaluation/statement-audit](../../docs/evaluation/statement-audit/README.md)) | `acceptance_world`, `rg-demo` |
+| `seeded-extraction.json` | The seeded extraction's review and acceptance ([acceptance/README.md](walks/acceptance/README.md)) | `acceptance_world` |
+| `run-box-agent.json` | The Run's message box with a real agent | `acceptance_world` |
+| `affected-work.json`, `model-update-impact.json` | A data-model update's review: what the conflict check tells and which accepted results it affects | `model_update_world` |
+| `question-review.json` | A new, a changed and two imported competency questions as their review, their Run and their page show them; 1280 English, 360 German | `review_findings_world` |
+| `check-findings.json` | A review's check findings: what each concerns and whether the change brought it | `check_findings_world` |
+| `unchecked-head.json` | A change no check ran on is refused until "Check again", then merges | `unchecked_head_world` |
+| `release-export.json` | A release page without ResearchSpace says why nothing is published; a Run's failed recording is recorded again from its problem card (PRV-181); German at 360 wide | `release_export_world` |
+| `review-path.json`, `review-decisions.json` | Possible duplicate classes in a review: cleared, merged, reopened; each decision shown | `review_path_world` |
+| `review-lead.json` | A review opens on what was written and where to look | `review_lead_world` |
+| `review-send-back.json` | The owner sends a change back in "Improve the ontology" | `review_send_back_world` |
+| `blocked-review-steps.json` | A blocked review's next steps: Send back, Check this version and Talk with the agent in a Run's review step, the review page of a change no Run owns, and Talk under an acceptance its checks refuse | `blocked_review_step_world` |
+| `bulk-review-model.json`, `bulk-review-results.json` | Uncertain changes decided one by one, the certain rest in bulk | `bulk_review_model_world`, `bulk_review_results_world` |
+| `bulk-decision.json` | A batch's results decided together | `bulk_decision_world` |
+| `batch-problems.json` | A batch whose item failed at a usage limit, its problem whole and redacted | `batch_problem_world` |
+| `chat-correction.json`, `chat-ask.json` | A correction or a question in a Run's chat while its review waits | `chat_correction_world` |
+| `composer-collapse.json`, `composer-on-selection.json`, `review-console.json` | The review's message box: collapsed, kept over a reload, brought back by a marked passage | `chat_correction_world` |
+| `issue-board.json` | The work board: an issue added from a statement, one resolved with evidence | `issue_board_world` |
+| `annotation-input.json` | A Run input filled by picking a reviewed annotation set | `annotation_input_world` |
+| `run-inputs.json` | Run inputs: a Start from a unit segment, a fresh pick after failed attempts | `regest_start_world` |
+| `start-surface.json` | The one start surface: a unit segment of an assembled document, three assembled documents as a batch | `start_surface_world` |
+| `regest-search.json` | Finding one unit segment among 24 by Boolean, phrase and bracket search | `regest_search_world` |
+| `regest-vita.json` | A unit segment in the review steps, an assembled document, the Documents page | `vita_world` |
+| `known-figure.json` | The annual-report starter's known figure, and each fault refused | `known_figure_world` |
+| `run-recovery.json` | Runs that must not get stuck | `run_recovery_world` |
+| `turn-endings.json` | Failed and short agent turns say what happened and offer the fix | `turn_endings_world` |
+| `skip-states.json` | Where Skip is offered and where a review is deferred | `skip_states_world` |
+| `hosting-event.json` | A Run goes live with its host's settings: one log entry | `hosting_event_world` |
+| `runs-list-order.json` | The Runs list sorted by start | `runs_list_ages_world` |
+| `project-in-address.json` | Two projects side by side; addresses saved before the project was in them | `two_projects_world` |
+| `hand-authoring.json`, `workflow-copy-names.json`, `run-box-editor.json` | A contributor makes and changes items by hand; a copy or a held name; the Run's box editor | `hand_authoring_world` |
+| `authoring-ask.json` | Asking the agent from an item's form with an unsaved edit | `hand_authoring_world` |
+| `tool-page.json` | A tool reads as the script it is | `tool_page_world` |
+| `trusted-members.json` | Trusted members merge their own changes alone | `trusted_members_world` |
+| `join-request.json` | A person in no project opens a project's address, is refused and asks to join; its lead is told on another page (the top bar's count, the Runs sidebar's card) and lets them in from there; nothing on the refused page names the project | `join_request_world` |
+| `picked-set.json` | Run preparation over several ticked search hits: ticks and their cards, a tick that narrows or replaces another, the batch notice, Start's place after the first tick; and a second query in the Documents sidebar | `picked_set_world` |
+| `own-password.json` | A person changes their own password: the current one asked, a wrong one refused; then their other sessions end, their PC is revoked, and only the new password signs in through the form; an administrator disables and enables them, which ends their session, and they sign in again | `own_password_world` |
+| `item-take-over.json` | An item page offers to take over a newer version | `take_over_world` |
+| `workflow-lifecycle.json`, `item-home.json` | Workflows found, starred, derived, retired; the item page's home line | `workflow_lifecycle_world` |
+| `import-self-service.json`, `import-access.json`, `import-runs-merge.json`, `live-import-failures.json` | A contributor's own imports: first upload, re-import, refusals, a merge in a Run, failures in their own words | `import_self_service_world` |
+| `improve-segmentation.json` | A flat upload's segmentation improved with a real agent | `import_self_service_world` |
+| `import-major-release.json` | Reviewing a major upstream release a stored example contradicts | `import_major_release_world` |
+| `import-view-update.json` | An upstream release that removes a class the document view names | `import_view_update_world` |
+| `import-widening.json` | Upstream imports that widen a class an accepted result uses | `import_widening_world` |
+| `missing-imports.json` | An imported ontology the project does not hold: the warning's way to add it as a module, a project that follows no repository, and the page after the merge | `missing_imports_world` |
+| `error-ways-out.json` | A page that throws on every render (a part that cannot load, staged): the ways out of a work tab and of a window page, Sign out from both; a mistyped pairing code without a report offer; a refused import option by keyboard and by tap (P18) | `import_self_service_world` |
+| `version-overview.json`, `upstream-check-now.json` | The version overview of a pinned, released module; checking upstream now | `version_overview_world` |
+| `upstream-files.json` | One import proposes the guide and worked example beside a module | `upstream_files_world` |
+| `upstream-follow.json` | The background proposal when a pinned module's upstream moved on | `upstream_follow_world` |
+| `upstream-proposal.json` | "Data modelling, proposed upstream" | `upstream_proposal_world` |
+| `reading-round.json`, `reading-round-people.json` | A reading round with three readers; its leads, readers and a narrowed reader | `reading_round_world` |
+| `reading-round-documents.json` | A lead takes a document out while a reader types on it, puts it back and adds another; a reader of the first and the third goes from one to the other; what the reader, a named lead and a curator who leads nothing see; 1280 English, 360 German | `reading_round_leads_world` |
+| `reading-round-guideline.json` | A reader opens the guide the extraction was given, in that version, beside the document, and finds a rule in it; the guide's own page; 1280 and 360 wide, English and German | `round_guideline_world` |
+| `reading-round-opening.json` | Opening a reading round from Documents and from Runs | `reading_round_opening_world` |
+| `reading-round-rerun.json` | A reader's entries rerun by the lead on a real agent | `rerun_round_world` |
+| `reading-round-leads.json` | A curator who leads no round, a named lead and a reader; the closed rounds folded away | `reading_round_leads_world` |
+| `dmw-ontology-self-improve.json` | DMW's process ontology improves itself with a real LLM | `dmw_process_ontology_rehearsal_world` |

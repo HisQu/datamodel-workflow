@@ -35,10 +35,19 @@ export default function AdministrationLayout() {
   }
   return (
     <div className="app-main h-full space-y-5 p-6">
-      <PageNav label={t("administration.title")} pages={pages.map(({ page, decision }) => ({ path: page.path, label: t(page.labelKey), requires: decision }))} />
+      <PageNav
+        label={t("administration.title")}
+        pages={pages.map(({ page, decision }) => ({ path: page.path, label: t(page.labelKey), requires: decision }))}
+      />
       {/* The area's widest page, as a project's settings have it; a page may keep to less. */}
       <div className="max-w-6xl">
-        {current === undefined ? <Outlet /> : <BlockedState decision={current.decision}><Outlet /></BlockedState>}
+        {current === undefined ? (
+          <Outlet />
+        ) : (
+          <BlockedState decision={current.decision}>
+            <Outlet />
+          </BlockedState>
+        )}
       </div>
     </div>
   );

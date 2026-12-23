@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BARE_QUESTION } from "../../api/content/questionFixtures";
 import i18n from "../../i18n";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 import { withWorkspace } from "../../shell/workspace/workspaceTestFixture";
@@ -35,27 +36,41 @@ const definition = {
 };
 const storedFile = `# /// dmw-tool\n# name = "convert_fictional_register"\n# ///\n${code}`;
 
-vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: named.project }) }));
 vi.mock("../../api/content/itemsApi", () => ({
-  getItemVersion: () => Promise.resolve({
-    reference,
-    itemId: reference.split("@")[0],
-    kind: "tool",
-    name: definition.name,
-    description: definition.description,
-    text: readableJsonText(definition),
-    textIsTurtle: false,
-    definition,
-    markdown: null,
-    environment: { requires_python: "==3.13.*", dependencies: ["dmw-fictional-converter==1.0.0"], exclude_newer: "2026-10-01T00:00:00Z" },
-    // The parts' texts as the server gives them in the page's language; the output has none.
-    toolTexts: {
-      inputs: { source: { label: "Register file", description: "The register file." } },
-      settings: { keep_layout: { label: null, description: "Keep the register's line breaks." } },
-      outputs: { corpus: { label: null, description: null } },
-    },
-  }),
+  getItemVersion: () =>
+    Promise.resolve({
+      reference,
+      itemId: reference.split("@")[0],
+      kind: "tool",
+      name: definition.name,
+      description: definition.description,
+      text: readableJsonText(definition),
+      textIsTurtle: false,
+      definition,
+      markdown: named.markdown,
+      question: { ...BARE_QUESTION, example_answer: "The register of Sonstwo." },
+      environment: {
+        requires_python: "==3.13.*",
+        dependencies: ["dmw-fictional-converter==1.0.0"],
+        exclude_newer: "2026-10-01T00:00:00Z",
+      },
+      // The parts' texts as the server gives them in the page's language; the output has none.
+      toolTexts: {
+        inputs: { source: { label: "Register file", description: "The register file." } },
+        settings: { keep_layout: { label: null, description: "Keep the register's line breaks." } },
+        outputs: { corpus: { label: null, description: null } },
+      },
+    }),
   readItemFile: () => Promise.resolve(storedFile),
+}));
+// The viewer module B names for the version (#287): a tool's script, unless a test says otherwise.
+const { named } = vi.hoisted(() => ({
+  named: { viewer: "tool_script", project: "fictional-project", markdown: null as string | null },
+}));
+vi.mock("../../api/content/typePresentations", async (original) => ({
+  ...(await original()),
+  getItemViewer: () => Promise.resolve(named.viewer),
 }));
 // The page's other parts read the server; they are not what this test is about.
 vi.mock("./ItemLifecycleBadge", () => ({ default: () => null }));
@@ -65,7 +80,8 @@ vi.mock("./ProcessItemActions", () => ({ default: () => null }));
 vi.mock("../discussion", () => ({ DiscussionPanel: () => null }));
 // The code view: which language it shows, and what.
 vi.mock("../../ui/content/source/monaco/MonacoSource", () => ({
-  default: ({ language, value }: { language: string; value: string }) => createElement("pre", { "data-testid": "code-view", "data-language": language }, value),
+  default: ({ language, value }: { language: string; value: string }) =>
+    createElement("pre", { "data-testid": "code-view", "data-language": language }, value),
 }));
 
 let container: HTMLDivElement;
@@ -76,20 +92,91 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  Object.assign(named, { viewer: "tool_script", project: "fictional-project", markdown: null });
 });
 afterEach(async () => {
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
   container.remove();
 });
 
-async function openToolPage() {
+/** Opens the tool's page and waits until `shown` is on it: the code view unless a test names another part. */
+async function openToolPage(shown = '[data-testid="code-view"]') {
   await act(async () => {
-    const page = createElement(MemoryRouter, { initialEntries: [`/items/${reference}`] }, createElement(Routes, null, createElement(Route, { path: "/items/:itemReference", element: createElement(ItemPage) })));
+    const page = createElement(
+      MemoryRouter,
+      { initialEntries: [`/items/${reference}`] },
+      createElement(
+        Routes,
+        null,
+        createElement(Route, { path: "/items/:itemReference", element: createElement(ItemPage) }),
+      ),
+    );
     root.render(withWorkspace(page));
     await Promise.resolve();
   });
-  await vi.waitFor(() => { expect(container.querySelector('[data-testid="code-view"]')).not.toBeNull(); });
+  await vi.waitFor(() => {
+    expect(container.querySelector(shown)).not.toBeNull();
+  });
 }
+
+describe("an item's page", () => {
+  // Spec: #287 and the design note's viewer contract: the page renders the viewer module B names and chooses none.
+  it("shows a version in the viewer module B names, whatever its kind", async () => {
+    named.viewer = "stored_text";
+    await openToolPage();
+    const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
+    expect(views.map((view) => view.dataset["language"])).toEqual(["json"]);
+    expect(container.textContent).not.toContain(i18n.t("authoring.toolPage.takes"));
+  });
+
+  // Spec: C-B5 (its reading half) and P-F: a question's page reads as the question, its stored file one click away.
+  it("shows a competency question in words, with its stored file in a closed fold", async () => {
+    named.viewer = "question";
+    await openToolPage("dl");
+    expect(container.querySelector("dl")?.textContent).toContain("Example answerThe register of Sonstwo.");
+    expect(container.querySelector("details")?.open).toBe(false);
+  });
+
+  // Spec: S2 review B3 (the orchestrator, 21 Dec): a named viewer that cannot show says so in its own frame; the page
+  // never shows the stored text in its place as if it were the view, and keeps it one click away.
+  it.each([
+    { viewer: "markdown", markdown: null, project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    { viewer: "markdown", markdown: "", project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    { viewer: "markdown", markdown: "\n", project: "fictional-project", says: "authoring.item.cannotShow.noMarkdown" },
+    {
+      viewer: "markdown",
+      markdown: "\u0085",
+      project: "fictional-project",
+      says: "authoring.item.cannotShow.noMarkdown",
+    },
+    { viewer: "artifact_content", markdown: null, project: null, says: "authoring.item.cannotShow.noProject" },
+  ] as const)("says why $viewer cannot show the version (text $markdown, project $project)", async (shown) => {
+    Object.assign(named, shown);
+    await openToolPage("details");
+    expect(container.textContent).toContain(i18n.t(shown.says));
+    // The stored file, closed, holds the version's text.
+    const fold = container.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("pre")?.textContent).toBe(readableJsonText(definition));
+  });
+});
+
+describe("a skill's page", () => {
+  // Spec: issue #350 row 1: whoever reads a long instruction text finds a word in it.
+  it("finds words in the instructions it shows", async () => {
+    Object.assign(named, { viewer: "markdown", markdown: "# Guide\n\nName the petitioner." });
+    await openToolPage("[role=search]");
+    const field = container.querySelector<HTMLInputElement>("[role=search] input");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "petitioner");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.querySelector("[role=status]")?.textContent).toBe("1 of 1");
+  });
+});
 
 describe("a tool's page", () => {
   it("shows the tool's code as code and its declaration in words, never its stored JSON", async () => {
@@ -102,10 +189,15 @@ describe("a tool's page", () => {
 
   it("keeps the packages behind a closed fold that counts them (IM-RULES P-C)", async () => {
     await openToolPage();
-    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.toolPage.packages", { count: 1 }));
+    const fold = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === i18n.t("authoring.toolPage.packages", { count: 1 }),
+    );
     const section = fold?.closest("section");
     expect(section?.textContent).not.toContain("dmw-fictional-converter");
-    await act(async () => { fold?.click(); await Promise.resolve(); });
+    await act(async () => {
+      fold?.click();
+      await Promise.resolve();
+    });
     expect(section?.textContent).toContain("dmw-fictional-converter");
   });
 
@@ -128,12 +220,25 @@ describe("a tool's page", () => {
     await openToolPage();
     const id = reference.split("@")[0] ?? reference;
     // What a person reads or hovers: text and tooltips; a link's address is not shown.
-    const shows = () => [...container.querySelectorAll("*")].flatMap((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").concat(element.getAttribute("title") ?? ""));
+    const shows = () =>
+      [...container.querySelectorAll("*")].flatMap((element) =>
+        [...element.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent ?? "")
+          .concat(element.getAttribute("title") ?? ""),
+      );
     expect(shows().filter((text) => text.includes(id))).toEqual([]);
-    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.toolPage.storedFile"));
+    const fold = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === i18n.t("authoring.toolPage.storedFile"),
+    );
     const section = fold?.closest("section");
-    await act(async () => { fold?.click(); await Promise.resolve(); });
-    await vi.waitFor(() => { expect(section?.textContent).toContain('# name = "convert_fictional_register"'); });
+    await act(async () => {
+      fold?.click();
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(section?.textContent).toContain('# name = "convert_fictional_register"');
+    });
     expect(section?.querySelector(`[aria-label="${i18n.t("common.copyReference.label")}"]`)).not.toBeNull();
   });
 });

@@ -8,11 +8,12 @@ naming the output, never silent (NFR-5); `facts_at` lets a participant record it
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.data import ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import TurnId
+from dmw.kernel.ids import ThreadId, TurnId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
@@ -32,11 +33,13 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.knowledge_recording.facts import (
     AgentOutput,
+    DataOutput,
     HumanOutput,
     agent_facts,
     data_output_at,
     human_facts,
     instance_data_facts,
+    recorded_entry_of,
     recorded_placement,
     reviewed_output_of,
 )
@@ -54,13 +57,14 @@ if TYPE_CHECKING:
         RecordedPlacement,
         RunFacts,
     )
-    from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
 PROBLEM_KEY_PREFIX: Final = "knowledge-data:"
+_CANDIDATE_PREFIX: Final = "knowledge_data:"
+"""What a failed recording's problem concerns: `knowledge_data:<output entry>`."""
 _COMPLETING_KINDS: Final = frozenset({EntryKind.TURN_FINISHED, EntryKind.HUMAN_INPUT})
 """Entries that can complete an output that is data (K-1)."""
 
@@ -204,13 +208,69 @@ class KnowledgeHandoff:
                     kind="problem",
                     problem=RecordedProblem.of(error),
                     concerns=ProblemConcern(
-                        candidate=f"knowledge_data:{number}", step_key=None, thread_id=None
+                        candidate=f"{_CANDIDATE_PREFIX}{number}", step_key=None, thread_id=None
                     ),
                 ),
                 idempotency_key=f"{PROBLEM_KEY_PREFIX}{thread_id}#{number}",
             ),
             expected_last=None,
         )
+
+    async def unrecorded(self, thread_id: ThreadId) -> list[UnrecordedOutput]:
+        """The Run's outputs that are data whose recording failed and of which module D still
+        has no record, by their problem entries, oldest first (K-2). The problem entries are
+        found by their own idempotency key, through the log's index, not by reading the log;
+        only if one is found is the Run loaded, once, to name each output's result. Naming it
+        needs the log alone: what recording reads beside it (a label list, a turn's provenance)
+        may fail now without making a recorded output look unrecorded."""
+        stored = await self._context.storage.entries.with_key_prefix(
+            thread_id, f"{PROBLEM_KEY_PREFIX}{thread_id}#"
+        )
+        failed = [
+            (found.number, named)
+            for found in stored
+            if (named := failed_recording_of(found.entry().payload)) is not None
+        ]
+        if not failed:
+            return []
+        path = (await self._context.runner.load(thread_id)).path
+        unrecorded: list[UnrecordedOutput] = []
+        for problem_entry, output_entry in failed:
+            output = data_output_at(path, output_entry)
+            if output is not None and not await self._recorded(output):
+                unrecorded.append(UnrecordedOutput(problem_entry, output_entry))
+        return unrecorded
+
+    async def _recorded(self, output: DataOutput) -> bool:
+        """Whether D holds the output's result, by the key it records it under."""
+        entry = recorded_entry_of(output)
+        try:
+            await self._intake.view(ResultKey(ThreadId.parse(entry.thread_id), entry.number))
+        except DmwError as error:
+            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
+                return False
+            raise
+        return True
+
+
+@dataclass(frozen=True, slots=True)
+class UnrecordedOutput:
+    """An output whose recording failed: its problem entry and the entry that completes it,
+    the one `POST /threads/{t}/entries/{n}/knowledge-data` records again."""
+
+    problem_entry: int
+    output_entry: int
+
+
+def failed_recording_of(payload: object) -> int | None:
+    """The output entry a problem entry of `_append_problem` names; `None` for any other
+    entry. The one reader of the format `_append_problem` writes."""
+    if not isinstance(payload, ProblemPayload) or payload.concerns.candidate is None:
+        return None
+    number = payload.concerns.candidate.removeprefix(_CANDIDATE_PREFIX)
+    if number == payload.concerns.candidate or not number.isdecimal():
+        return None
+    return int(number)
 
 
 def held_instance_data(payload: object) -> InstanceDataSet | None:

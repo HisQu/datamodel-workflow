@@ -25,13 +25,24 @@ export default function ProvenancePanel({ extraction }: { extraction: Extraction
   const people = useMemberNames(extraction.projectId);
   const rows = resultProvenance(extraction);
   // One page of labels at most: the server owns how many references it takes.
-  const items = rows.flatMap((row) => (row.shown?.kind === "item" ? [row.shown.reference] : row.shown?.kind === "itemsRead" ? row.shown.references : [])).slice(0, 100);
+  const items = rows
+    .flatMap((row) =>
+      row.shown?.kind === "item" ? [row.shown.reference] : row.shown?.kind === "itemsRead" ? row.shown.references : [],
+    )
+    .slice(0, 100);
   const labels = useVersionLabels(extraction.projectId, { itemVersions: items, collectionVersions: [] });
-  const label = (row: ProvenanceRow) => (row.key === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`data.provenance.rows.${row.key}`));
+  const label = (row: ProvenanceRow) =>
+    row.key === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`data.provenance.rows.${row.key}`);
   const named = rows.flatMap((row) => (row.shown === null ? [] : [{ row, shown: row.shown }]));
   // The first row names the Run; another entry of it is named by its number.
   const shownOf = (row: ProvenanceRow, shown: ProvenanceShown) => (
-    <Shown shown={shown} projectId={extraction.projectId} runNamed={row.key === "threadEntry" ? null : extraction.threadId} people={people} versionOf={(reference) => labelOf(labels, reference)?.version ?? null} />
+    <Shown
+      shown={shown}
+      projectId={extraction.projectId}
+      runNamed={row.key === "threadEntry" ? null : extraction.threadId}
+      people={people}
+      versionOf={(reference) => labelOf(labels, reference)?.version ?? null}
+    />
   );
   return (
     <section className="space-y-2" aria-label={t("data.provenance.title")}>
@@ -75,14 +86,24 @@ function Shown({ shown, projectId, runNamed, people, versionOf }: ShownProps) {
       return <EntryName threadId={shown.threadId} entry={shown.entry} withRun={shown.threadId !== runNamed} />;
     case "item": {
       const version = versionOf(shown.reference);
-      return <><ItemReferenceName reference={shown.reference} showVersion={false} />{version === null ? null : <span className="app-text-muted"> {version}</span>}</>;
+      return (
+        <>
+          <ItemReferenceName reference={shown.reference} showVersion={false} />
+          {version === null ? null : <span className="app-text-muted"> {version}</span>}
+        </>
+      );
     }
     case "itemsRead":
       return (
         <ul className="flex flex-wrap gap-x-3 gap-y-0.5">
           {shown.references.map((reference) => {
             const version = versionOf(reference);
-            return <li key={reference}><ItemReferenceName reference={reference} showVersion={false} />{version === null ? null : <span className="app-text-muted"> {version}</span>}</li>;
+            return (
+              <li key={reference}>
+                <ItemReferenceName reference={reference} showVersion={false} />
+                {version === null ? null : <span className="app-text-muted"> {version}</span>}
+              </li>
+            );
           })}
         </ul>
       );
@@ -97,7 +118,11 @@ function Shown({ shown, projectId, runNamed, people, versionOf }: ShownProps) {
     case "review":
       return <>{t("data.provenance.review", namedPerson(people, shown.reviewer))}</>;
     case "curation":
-      return <>{people.nameOf(shown.curator)}, {t(`data.curation.kinds.${shown.decision}`)}</>;
+      return (
+        <>
+          {people.nameOf(shown.curator)}, {t(`data.curation.kinds.${shown.decision}`)}
+        </>
+      );
     case "generation":
       return <>{t(`data.generation.${shown.generation}`)}</>;
     case "time":
@@ -124,5 +149,9 @@ function EntryText({ entry }: { entry: number }) {
 function RunEntryText({ threadId, entry }: { threadId: string; entry: number }) {
   const { t } = useTranslation();
   const { state } = useThreadOverview(threadId, null);
-  return state.status === "loaded" ? <>{t("data.provenance.runEntry", { run: state.value.title, entry })}</> : <EntryText entry={entry} />;
+  return state.status === "loaded" ? (
+    <>{t("data.provenance.runEntry", { run: state.value.title, entry })}</>
+  ) : (
+    <EntryText entry={entry} />
+  );
 }

@@ -6,6 +6,7 @@ Fictional people, devices and texts only."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -16,7 +17,7 @@ from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
-from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
 from tests.api.project_groups import join_project_group, leave_project_group, project_group_id
 from tests.api.threads_setup import (
@@ -27,10 +28,12 @@ from tests.api.threads_setup import (
     connected_connector,
     receive_until,
 )
+from tests.content.conflicts.test_conflict_check import CORE
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
+from tests.fictional_ontologies import PREFIXES
 from tests.support import at, each, facts_of, workflow_of
 
 if TYPE_CHECKING:
@@ -308,6 +311,117 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     assert only_the_log.status_code == 422
 
 
+def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
+    api_world: ApiWorld,
+) -> None:
+    """WEB-1, on Johannes's 30 Nov 13:40 and 15 Dec words: Settle is module C's one command,
+    for many Runs at once, past any it refuses; each line says what it did. A person who keeps
+    waiting Runs settles without ending; someone else's Run is refused, not settled."""
+    world = api_world
+    _, recipient_headers = _recipient(world)
+    settle = f"/api/projects/{world.project_id}/threads/settle"
+    (line,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
+    shown = (at(line, "projection", "display_status"), at(line, "projection", "waited_on_status"))
+    assert shown[1] == ("input" if shown[0] == "ready" else shown[0])
+    _ok(
+        world,
+        "PATCH",
+        "/api/accounts/users/me/preferences",
+        recipient_headers,
+        json={"settle_waiting": "keep_waiting"},
+    )
+    (refused,) = each(
+        _ok(world, "POST", settle, recipient_headers, json={"thread_ids": [world.thread_id]})
+    )
+    assert (at(refused, "outcome"), at(refused, "problem", "code")) == (
+        "refused",
+        "permission_denied",
+    )
+
+    _ok(
+        world,
+        "PATCH",
+        "/api/accounts/users/me/preferences",
+        world.headers,
+        json={"settle_waiting": "keep_waiting"},
+    )
+    unknown = str(ThreadId.generate())
+    settled, missing = each(
+        _ok(world, "POST", settle, world.headers, json={"thread_ids": [world.thread_id, unknown]})
+    )
+    assert at(settled, "outcome") == "settled"
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+    (placed,) = each(_ok(world, "GET", placements, world.headers))
+    assert (at(placed, "thread_id"), at(placed, "state")) == (world.thread_id, "settled")
+    assert at(settled, "problem") is None
+    assert (at(missing, "thread_id"), at(missing, "outcome")) == (unknown, "refused")
+    (after,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
+    assert at(after, "state") != "closed", "a kept waiting Run is not ended"
+    # The placement route's settle is the same Settle, and its answer says what it did.
+    place = f"/api/threads/{world.thread_id}/placement"
+    _ok(world, "POST", place, world.headers, json={"event": "unsettle"})
+    again = _ok(world, "POST", place, world.headers, json={"event": "settle"})
+    assert (at(again, "state"), at(again, "settle_outcome")) == ("settled", "settled")
+    assert at(again, "end_problem") is None
+
+
+def test_a_change_set_waits_for_its_curator_in_the_one_run_that_decides_it(
+    api_world: ApiWorld,
+) -> None:
+    """WEB-1 and the orchestrator's rule of 20 Dec: a waiting item waits in the one Run whose
+    step decides it, and that Run answers the person's inbox everywhere: the entry's `run`,
+    the Runs that wait for them, and what settling that Run sets aside."""
+    world = api_world
+    _, recipient_headers = _recipient(world)
+    project = world.project_id
+    proposed = _ok(
+        world,
+        "POST",
+        f"/api/projects/{project}/content/change-sets",
+        recipient_headers,
+        json={
+            "title": "Fictional core",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": {
+                        "kind": "ontology_module",
+                        "name": "Fictional core",
+                        "turtle": CORE + PREFIXES + "ex:Priory a owl:Class .\n",
+                    },
+                }
+            ],
+        },
+    )
+    resources = world.client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert world.client.portal is not None
+    claim = partial(
+        resources.content.review_subjects.claim,
+        ChangeSetId.parse(str(at(proposed, "change_set", "change_set_id"))),
+        thread_id=ThreadId.parse(world.thread_id),
+        step_key="review",
+    )
+    world.client.portal.call(claim)
+
+    def waiting() -> tuple[object, object, object]:
+        inbox = _ok(world, "GET", f"/api/projects/{project}/reviews/inbox", world.headers)
+        (entry,) = each(inbox, "waiting_for_me")
+        return at(inbox, "runs_waiting_for_you"), at(entry, "run"), at(entry, "set_aside")
+
+    assert waiting() == ([world.thread_id], world.thread_id, False)
+    _ok(
+        world,
+        "PATCH",
+        "/api/accounts/users/me/preferences",
+        world.headers,
+        json={"settle_waiting": "keep_waiting"},
+    )
+    settle = f"/api/projects/{project}/threads/settle"
+    _ok(world, "POST", settle, world.headers, json={"thread_ids": [world.thread_id]})
+    assert waiting() == ([world.thread_id], world.thread_id, True)
+
+
 def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:
     """F44 with Sol (27 Oct): dragging pins sends the caller's whole new pin order in one
     request; module C gives the places and skips a Thread no longer pinned."""
@@ -340,7 +454,7 @@ def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> No
     administrator = _own_id(world, world.headers)
     resources = world.client.app_state["application_resources"]
     assert isinstance(resources, ApplicationResources)
-    permissions = AccountsPeoplePermissions(resources.accounts, resources.content)
+    permissions = AccountsPeoplePermissions(resources.accounts, resources.review_authority)
     item = ItemLocation(kind=ProjectItemKind.PROMPT, item_id=ItemId.generate())
     people = [UserId.parse(administrator), UserId.parse(recipient)]
     assert world.client.portal is not None

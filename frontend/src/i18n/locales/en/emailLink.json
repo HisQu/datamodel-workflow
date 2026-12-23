@@ -1,0 +1,7 @@
+{
+  "address": "Email address",
+  "noDelivery": "This installation sends no email, so it cannot send you a link.",
+  "resend": "Send the link again",
+  "send": {"passwordReset": "Send reset link", "verification": "Send a new link"},
+  "sent": "If this address waits for a link, a new one is on its way."
+}

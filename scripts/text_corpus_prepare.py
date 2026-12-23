@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import sys
 
+from annual_reports_prepare import say
 from local_setup import WHEELS_DIRECTORY
-from mvp2_prepare import say
 from tool_wheels import checkout_wheel
 
 

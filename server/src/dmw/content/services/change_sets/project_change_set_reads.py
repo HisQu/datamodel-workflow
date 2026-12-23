@@ -5,8 +5,10 @@ committing and checking are `ProjectChangeSetService`'s, which builds on this.""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from functools import partial
+from typing import TYPE_CHECKING, Final
 
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
@@ -23,6 +25,7 @@ from dmw.content.services.change_sets.change_set_reads import (
     diff_base,
     own_work_between,
 )
+from dmw.content.services.change_sets.dependent_moves import dependent_moves_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -31,18 +34,23 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
     from dmw.content.services.change_sets.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.dependent_moves import DependentMoves
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.config import ChangeKind
     from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
+
+
+_DECIDING_READ: Final = 100
+"""Change sets of each deciding state read for `deciding_keyed`; a proposer keeps a handful."""
 
 
 class ProjectChangeSetReads:
@@ -117,6 +125,20 @@ class ProjectChangeSetReads:
             with_pending_proposals=with_pending_proposals,
         )
 
+    async def deciding_keyed(self, project_id: ProjectId, key_prefix: str) -> list[ChangeSetRecord]:
+        """The project's open or sent-back change sets proposed under a key that starts with
+        `key_prefix`, newest first: what waits for review or revision from one proposer, such
+        as an upstream import, for the page that starts it to lead to them."""
+        found: list[ChangeSetRecord] = []
+        for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
+            records = await self.list_change_sets(project_id, state=state, limit=_DECIDING_READ)
+            found.extend(
+                record
+                for record in records
+                if record.client_key is not None and record.client_key.startswith(key_prefix)
+            )
+        return sorted(found, key=lambda record: record.opened_at, reverse=True)
+
     async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
         """The head the change set shows and the base it is compared with."""
         return await self._read_diff(
@@ -125,6 +147,12 @@ class ProjectChangeSetReads:
                 collection_id=record.collection_id, base=base, head=head
             ),
         )
+
+    async def dependent_moves(self, change_set_id: ChangeSetId) -> DependentMoves:
+        """The items of the change set's head that still pin an older version of what it
+        changes, and the edits that move them (#282)."""
+        compared = await self.compared_versions(change_set_id)
+        return await in_worker_thread(partial(dependent_moves_at, self._context, compared))
 
     async def changes_between(
         self, change_set_id: ChangeSetId, *, since: GitObjectId, until: GitObjectId

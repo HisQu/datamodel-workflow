@@ -9,7 +9,12 @@ const KIND_CLASS: Readonly<Record<ChangeKind, string>> = {
 };
 
 /** The sign shown before a change; the kind is also said in words for screen readers. */
-export const CHANGE_SIGN: Readonly<Record<ChangeKind, string>> = { added: "+", removed: "−", changed: "~", unchanged: " " };
+export const CHANGE_SIGN: Readonly<Record<ChangeKind, string>> = {
+  added: "+",
+  removed: "−",
+  changed: "~",
+  unchanged: " ",
+};
 
 /** The colour of a change, for a cell or span that marks one without being a ChangeRow. */
 export function changeToneClass(kind: ChangeKind): string {

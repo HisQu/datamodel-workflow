@@ -153,7 +153,7 @@ class ContentContext:
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)
     version_labels: VersionLabelIndexes = field(default_factory=VersionLabelIndexes)
-    """Semantic version labels, derived (ADR-0033, built provisionally)."""
+    """Semantic version labels, derived (ADR-0033)."""
     events: EventBus | None = None
     """Where module B tells others what it recorded (ADR-0026-D4); none in some tests."""
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES

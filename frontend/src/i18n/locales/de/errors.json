@@ -195,8 +195,12 @@
       "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
       "reasons": {
         "reading_round_closed": {
-          "message": "Die Leitung hat diese Leserunde abgeschlossen; Urteile lassen sich nicht mehr speichern. Laden Sie die Seite neu, um die Urteile aller zu sehen.",
+          "message": "Diese Leserunde wurde abgeschlossen, daher lassen sich keine Urteile und keine Dokumente mehr hinzufügen. Laden Sie die Seite neu, um den jetzigen Stand zu sehen.",
           "title": "Die Runde ist abgeschlossen"
+        },
+        "reading_round_judged": {
+          "message": "Inzwischen hat jemand in dieser Runde geurteilt oder kommentiert, daher bleibt sie erhalten. Schließen Sie sie stattdessen.",
+          "title": "In der Runde wurde geurteilt"
         }
       },
       "title": "Dieser Schritt ist gerade nicht möglich"
@@ -227,6 +231,10 @@
         "error_type_not_applicable": {
           "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
           "title": "Keine Fehlerart für diese Aussage"
+        },
+        "round_person_not_allowed": {
+          "message": "Eine Runde zu leiten verlangt das Recht, die Wissensdaten des Projekts zu kuratieren; zu lesen verlangt das Recht zu kommentieren. Wählen Sie jemand anderen oder geben Sie der Person das Recht in den Zugriffseinstellungen des Projekts.",
+          "title": "Diese Person kann diese Rolle nicht übernehmen"
         },
         "scope": {
           "message": "Zu den gewählten Dokumenten passt nichts. Wählen Sie andere.",
@@ -281,6 +289,16 @@
     },
     "merge_blocked_unchecked": {
       "message": "Auf dieser Version sind keine Prüfungen gelaufen. Sie kann also nicht zeigen, dass ihr Datenmodell widerspruchsfrei ist, und auch eine Bestätigung übernimmt sie nicht. Prüfen Sie sie erneut und entscheiden Sie dann nach dem, was die Prüfungen finden.",
+      "reasons": {
+        "checks_failed": {
+          "message": "Die letzte Prüfung dieser Version konnte nicht laufen; die Details nennen den Grund. Sie läuft jetzt erneut: Übernehmen Sie die Änderung, sobald die Prüfung fertig ist. Scheitert sie wieder, ist der Prüfdienst womöglich ausgefallen. Sagen Sie dann der Administration Ihrer Installation Bescheid.",
+          "title": "Die Prüfungen konnten nicht laufen"
+        },
+        "checks_running": {
+          "message": "Auf dieser Version war noch keine Prüfung gelaufen, sie kann also nicht zeigen, dass ihr Datenmodell widerspruchsfrei ist. Ihre Prüfungen laufen jetzt: Übernehmen Sie die Änderung erneut, sobald sie fertig sind.",
+          "title": "Die Prüfungen laufen"
+        }
+      },
       "title": "Diese Version ist nicht geprüft"
     },
     "method_not_allowed": {
@@ -383,6 +401,12 @@
     },
     "resource_already_exists": {
       "message": "Etwas mit diesem Namen oder dieser Adresse gibt es bereits. Wählen Sie einen anderen oder nutzen Sie das Vorhandene.",
+      "reasons": {
+        "reading_document_in_round": {
+          "message": "Die Runde hat dieses Dokument mit diesem Ergebnis schon.",
+          "title": "Schon in der Runde"
+        }
+      },
       "title": "Gibt es schon"
     },
     "resource_not_found": {
@@ -391,6 +415,10 @@
         "held_by_library": {
           "message": "Ändern Sie es in dieser Bibliothek.",
           "title": "Gehört zur Bibliothek <project/>"
+        },
+        "reading_document_no_longer_yours": {
+          "message": "Sie lesen dieses Dokument in der Runde nicht mehr. Was Sie dazu gespeichert haben, bleibt erhalten.",
+          "title": "Sie lesen es nicht mehr"
         }
       },
       "resourceKinds": {
@@ -576,6 +604,16 @@
   "serverUnreachable": {
     "message": "Prüfen Sie, ob der DMW-Server läuft und dieser Rechner online ist, und versuchen Sie es erneut.",
     "title": "Der Server antwortet nicht"
+  },
+  "signInRefused": {
+    "alreadySignedIn": {
+      "message": "Dieser Tab ist als {{email}} angemeldet. Melden Sie sich zuerst ab, um sich mit einem anderen Konto anzumelden.",
+      "title": "Bereits angemeldet"
+    },
+    "signInRunning": {
+      "message": "In diesem Tab läuft bereits eine Anmeldung. Warten Sie, bis sie abgeschlossen ist.",
+      "title": "Anmeldung läuft"
+    }
   },
   "technicalDetail": "Erklärung des Servers: {{detail}}",
   "unexpected": {

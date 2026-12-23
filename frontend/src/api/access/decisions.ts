@@ -17,10 +17,16 @@ export const REFUSAL_CONCERNS = enumMembers<RefusalConcern>({ viewer: true, prer
 
 /** Module A's refusals: a block, whatever anyone holds, or a permission the person lacks. */
 export type AccessRefusal = ApiSchema<"Block"> | ApiSchema<"PermissionRefusal">;
-export const ACCESS_REFUSALS = enumMembers<AccessRefusal>({ project_not_active: true, not_deletable: true, dmw_core: true, missing_permission: true });
+export const ACCESS_REFUSALS = enumMembers<AccessRefusal>({
+  project_not_active: true,
+  not_deletable: true,
+  dmw_core: true,
+  missing_permission: true,
+});
 
 /** Every module's refusal code: A's, B's review refusals and C's Run refusals. */
-export type RefusalCode = AccessRefusal | ApiSchema<"ReviewRefusal"> | ApiSchema<"StepRefusal"> | ApiSchema<"ActionRefusal">;
+export type RefusalCode =
+  AccessRefusal | ApiSchema<"ReviewRefusal"> | ApiSchema<"StepRefusal"> | ApiSchema<"ActionRefusal">;
 
 /** What would open an action refused for a missing permission, cut to what the person may read. */
 export interface AccessRemedy {
@@ -67,19 +73,27 @@ export function readRemedy(value: unknown): AccessRemedy | null {
   const remedy = readObject(value, "remedy");
   return {
     needs: readString(remedy, "needs"),
-    holders: remedy["holder_groups"] === undefined
-      ? readStringList(remedy, "holders").map((name) => ({ name, system: null }))
-      : readArray(remedy["holder_groups"], "remedy groups", (item) => {
-        const group = readObject(item, "remedy group");
-        return { name: readString(group, "name"), system: group["system"] === null ? null : readOneOf(group, "system", SYSTEM_GROUPS) };
-      }),
+    holders:
+      remedy["holder_groups"] === undefined
+        ? readStringList(remedy, "holders").map((name) => ({ name, system: null }))
+        : readArray(remedy["holder_groups"], "remedy groups", (item) => {
+            const group = readObject(item, "remedy group");
+            return {
+              name: readString(group, "name"),
+              system: group["system"] === null ? null : readOneOf(group, "system", SYSTEM_GROUPS),
+            };
+          }),
     deciders: readStringList(remedy, "deciders"),
     canRequest: readBoolean(remedy, "can_request"),
   };
 }
 
 /** One served decision, its refusal one of `refusals`. */
-export function readDecision<R extends RefusalCode>(action: JsonObject, refusals: readonly R[], projectId: string | null): Decision<R> {
+export function readDecision<R extends RefusalCode>(
+  action: JsonObject,
+  refusals: readonly R[],
+  projectId: string | null,
+): Decision<R> {
   return {
     refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", refusals),
     concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
@@ -90,14 +104,16 @@ export function readDecision<R extends RefusalCode>(action: JsonObject, refusals
 
 /**
  * The refusal a refused call carries in its problem details (a refused `require`, a refused
- * project creation): `null` for any other problem. It can be asked for from here only where it
- * is about the installation; a project's refusal doesn't say which project.
+ * project creation): `null` for any other problem. A project's refusal doesn't say which project,
+ * so it can be asked for from here only by a caller that passes `asked`, the project it asked
+ * the server about itself; with `null` only an installation refusal can be.
  */
-export function refusalOfProblem(details: JsonObject): Decision<AccessRefusal> | null {
+export function refusalOfProblem(details: JsonObject, asked: string | null): Decision<AccessRefusal> | null {
   const refusal = details["refusal"];
   if (typeof refusal !== "string" || !ACCESS_REFUSALS.some((code) => code === refusal)) return null;
-  const decision = readDecision(details, ACCESS_REFUSALS, null);
-  if (details["resource_kind"] === "installation" || decision.remedy === null) return decision;
+  if (details["resource_kind"] === "installation") return readDecision(details, ACCESS_REFUSALS, null);
+  const decision = readDecision(details, ACCESS_REFUSALS, asked);
+  if (asked !== null || decision.remedy === null) return decision;
   return { ...decision, remedy: { ...decision.remedy, canRequest: false } };
 }
 
@@ -105,13 +121,22 @@ export function refusalOfProblem(details: JsonObject): Decision<AccessRefusal> |
 export type AccessDecisions = ReadonlyMap<PermittedAction, Decision<AccessRefusal>>;
 
 export function readAccessDecisions(value: unknown, projectId: string | null): AccessDecisions {
-  return new Map<PermittedAction, Decision<AccessRefusal>>(readArray(value, "decisions", (item) => {
-    const action = readObject(item, "decision");
-    return [readOneOf(action, "action", PERMITTED_ACTIONS), readDecision(action, ACCESS_REFUSALS, projectId)] as const;
-  }));
+  return new Map<PermittedAction, Decision<AccessRefusal>>(
+    readArray(value, "decisions", (item) => {
+      const action = readObject(item, "decision");
+      return [
+        readOneOf(action, "action", PERMITTED_ACTIONS),
+        readDecision(action, ACCESS_REFUSALS, projectId),
+      ] as const;
+    }),
+  );
 }
 
 /** The decision on `action`; one not served isn't offered. */
-export function decisionOn(decisions: AccessDecisions, action: PermittedAction, projectId: string | null): Decision<AccessRefusal> {
+export function decisionOn(
+  decisions: AccessDecisions,
+  action: PermittedAction,
+  projectId: string | null,
+): Decision<AccessRefusal> {
   return decisions.get(action) ?? unlisted(projectId);
 }

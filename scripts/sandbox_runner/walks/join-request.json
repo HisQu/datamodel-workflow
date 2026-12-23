@@ -1,0 +1,211 @@
+{
+  "seed": "staged-over-api:tests.e2e.join_request_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {
+          "shot": "de-01-in-no-project",
+          "until": "Sie sind noch in keinem Projekt",
+          "within": 60000
+        },
+        {"goto": "@chronicle"},
+        {"shot": "de-02-refused", "until": "Sie sind nicht in diesem Projekt", "within": 30000},
+        {"fill": "Ich transkribiere die Urkunden der Chronik.", "label": "Warum (optional)"},
+        {"click": "Anfragen", "exact": true},
+        {"shot": "de-03-asked", "until": "Angefragt am", "within": 10000}
+      ],
+      "as": "newcomer"
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {"shot": "de-360-04a-told", "until": "1 Anfrage nach Zugriff", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('Anfrage nach Zugriff')"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
+        {"shot": "de-360-04b-inbox", "until": "1 Anfrage in Fictional chronicle", "within": 30000}
+      ],
+      "as": "lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {"shot": "de-04a-told", "until": "1 Anfrage nach Zugriff", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('Anfrage nach Zugriff')"},
+        {"shot": "de-04b-inbox", "until": "1 Anfrage in Fictional chronicle", "within": 30000},
+        {"click": "1 Anfrage in Fictional chronicle", "exact": true},
+        {"shot": "de-04-to-decide", "until": "Bruno Beispiel", "within": 30000},
+        {"click": "Zu „Lesende“ hinzufügen", "exact": true},
+        {"gone": true, "shot": "de-05-granted", "until": "Ablehnen", "within": 30000},
+        {"gone": true, "until": "1 Anfrage nach Zugriff", "within": 30000}
+      ],
+      "as": "lead"
+    },
+    {
+      "actions": [
+        {
+          "click": true,
+          "nth": 0,
+          "selector": ".flexlayout__tab_button--selected .flexlayout__tab_button_trailing"
+        },
+        {"click": "Neuer Tab", "exact": true, "role": "button"},
+        {"until": "Kürzlich geschlossen", "within": 10000},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "section:has(h2:text-is('Kürzlich geschlossen')) button"
+        },
+        {"exact": true, "until": "Dieses Projekt hat noch kein Korpus", "within": 30000},
+        {"gone": true, "until": "Dieses Projekt können Sie nicht öffnen", "within": 1000},
+        {"gone": true, "until": "Sie sind nicht in diesem Projekt", "within": 1000},
+        {"shot": "de-06-opened", "until": "Fictional chronicle", "within": 1000}
+      ],
+      "as": "newcomer"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {
+          "exact": true,
+          "shot": "de-07-reader-in",
+          "until": "Dieses Projekt hat noch kein Korpus",
+          "within": 60000
+        }
+      ],
+      "as": "reader"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"click": "Theo Textkritik", "nth": 0},
+        {"click": "Theo Textkritik aus „Lesende“ nehmen", "exact": true, "role": "button"},
+        {
+          "shot": "de-08-taken-out",
+          "until": "Theo Textkritik ist nicht mehr in „Lesende“.",
+          "within": 30000
+        }
+      ],
+      "as": "lead"
+    },
+    {
+      "actions": [
+        {"click": true, "selector": "button[title='Fictional chronicle']"},
+        {"click": "Einstellungen", "exact": true, "role": "menuitem"},
+        {"until": "Sie sind nicht in diesem Projekt", "within": 30000},
+        {"gone": true, "until": "Fictional chronicle", "within": 5000},
+        {"hover": true, "selector": ".flexlayout__tab_button--selected [data-tab-id]"},
+        {
+          "hover": true,
+          "selector": ".app-anchored-tooltip .app-tooltip",
+          "shot": "de-09-named-nowhere"
+        },
+        {"gone": true, "until": "Fictional chronicle", "within": 1000}
+      ],
+      "as": "reader"
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {
+          "shot": "en-360-01-in-no-project",
+          "until": "You aren't in any project yet",
+          "within": 60000
+        },
+        {"goto": "@chronicle"},
+        {"shot": "en-360-02-refused", "until": "You aren't in this project", "within": 30000},
+        {"click": "Ask for it", "exact": true},
+        {"shot": "en-360-03-asked", "until": "Requested on", "within": 10000}
+      ],
+      "as": "second-newcomer",
+      "height": 780,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {"shot": "en-360-04a-told", "until": "1 request for access", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('request for access')"},
+        {"click": true, "selector": "button[aria-label='Open sidebar']"},
+        {"shot": "en-360-04b-inbox", "until": "1 request in Fictional chronicle", "within": 30000}
+      ],
+      "as": "lead",
+      "height": 780,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@projects"},
+        {"shot": "en-04a-told", "until": "1 request for access", "within": 30000},
+        {"click": true, "selector": "header.app-topbar button:has-text('request for access')"},
+        {"shot": "en-04b-inbox", "until": "1 request in Fictional chronicle", "within": 30000},
+        {"click": "1 request in Fictional chronicle", "exact": true},
+        {"shot": "en-04-to-decide", "until": "Clara Muster", "within": 30000},
+        {"click": "Add to Readers", "exact": true},
+        {"gone": true, "shot": "en-05-granted", "until": "Decline", "within": 30000},
+        {"gone": true, "until": "1 request for access", "within": 30000}
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {
+          "exact": true,
+          "shot": "en-360-06-opened",
+          "until": "This project has no corpus yet",
+          "within": 30000
+        },
+        {"gone": true, "until": "You can't open this project", "within": 1000},
+        {"gone": true, "until": "You aren't in this project", "within": 1000}
+      ],
+      "as": "second-newcomer",
+      "height": 780,
+      "locale": "en-GB",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle"},
+        {"exact": true, "until": "This project has no corpus yet", "within": 60000}
+      ],
+      "as": "second-newcomer",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"click": "Clara Muster", "nth": 0},
+        {"click": "Take Clara Muster out of Readers", "exact": true, "role": "button"},
+        {
+          "shot": "en-07-taken-out",
+          "until": "Clara Muster is no longer in Readers.",
+          "within": 30000
+        }
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": true, "selector": "button[title='Fictional chronicle']"},
+        {"click": "Settings", "exact": true, "role": "menuitem"},
+        {"until": "You aren't in this project", "within": 30000},
+        {"gone": true, "until": "Fictional chronicle", "within": 5000},
+        {"hover": true, "selector": ".flexlayout__tab_button--selected [data-tab-id]"},
+        {
+          "hover": true,
+          "selector": ".app-anchored-tooltip .app-tooltip",
+          "shot": "en-08-named-nowhere"
+        },
+        {"gone": true, "until": "Fictional chronicle", "within": 1000}
+      ],
+      "as": "second-newcomer",
+      "locale": "en-GB"
+    }
+  ]
+}

@@ -15,8 +15,7 @@ if TYPE_CHECKING:
     import pytest
     from _pytest.terminal import TerminalReporter
 
-    from dmw.data.checks.check_graphs import CheckGraphs
-    from dmw.data.checks.shacl.validators import ShaclValidator
+    from dmw.data.checks.dataset.check_graphs import CheckGraphs
     from dmw.kernel.checks import CheckFinding, ShapesCheck
 
 _compared: list[str] = []
@@ -26,12 +25,10 @@ _mismatches: list[str] = []
 def pytest_configure(config: pytest.Config) -> None:  # noqa: ARG001 - pytest's hook signature
     original = shapes_module.shapes_findings
 
-    def compared(
-        check: ShapesCheck, graphs: CheckGraphs, validator: ShaclValidator
-    ) -> tuple[list[CheckFinding], str]:
-        found = original(check, graphs, validator)
+    def compared(check: ShapesCheck, dataset: CheckGraphs) -> tuple[list[CheckFinding], str]:
+        found = original(check, dataset)
         try:
-            outcomes = engine_outcomes(check, graphs)
+            outcomes = engine_outcomes(check, dataset)
         except Exception as error:  # noqa: BLE001 - a harness failure is a mismatch too
             _mismatches.append(f"{check.check_id}: the comparison failed: {error!r}")
             return found

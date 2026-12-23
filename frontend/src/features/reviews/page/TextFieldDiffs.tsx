@@ -18,18 +18,21 @@ import ArtifactContentView from "../../items/artifact/ArtifactContentView";
 export default function TextFieldDiffs({ item, fields }: { item: ItemChange; fields: readonly string[] }) {
   const { t } = useTranslation();
   const { state, reload } = useItemVersionPair(comparedVersions(item));
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingText")} onRetry={reload} compact />;
+  if (state.status !== "loaded")
+    return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingText")} onRetry={reload} compact />;
   const { before: oldVersion, after: newVersion } = state.value;
   const shown = (newVersion ?? oldVersion)?.definition ?? null;
   if (item.kind === "artifact" && shown?.["schema"] === ANNOTATION_SET_SCHEMA) {
     return (
       <div className="space-y-2">
-        {annotationSetSides(oldVersion?.definition ?? null, newVersion?.definition ?? null).map(([side, definition]) => (
-          <div key={side ?? "shown"}>
-            {side === null ? null : <h4 className="app-subsection-title text-sm">{t(`reviews.curation.${side}`)}</h4>}
-            <ArtifactContentView artifact={decodeArtifactContent(definition)} currentBoard={null} />
-          </div>
-        ))}
+        {annotationSetSides(oldVersion?.definition ?? null, newVersion?.definition ?? null).map(
+          ([side, definition]) => (
+            <div key={side ?? "shown"}>
+              {side === null ? null : <h4 className="app-subsection-title text-sm">{t(`reviews.curation.${side}`)}</h4>}
+              <ArtifactContentView artifact={decodeArtifactContent(definition)} currentBoard={null} />
+            </div>
+          ),
+        )}
       </div>
     );
   }

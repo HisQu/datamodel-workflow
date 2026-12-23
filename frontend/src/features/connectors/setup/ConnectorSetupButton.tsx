@@ -21,7 +21,12 @@ export default function ConnectorSetupButton({ className, inline = false }: { cl
   }
   const { progress } = state.value;
   const button = (
-    <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_ONCE} size={inline ? "xs" : "sm"} className={classNames(glowsFor(state.value) && "app-connector-glow", inline && className)}>
+    <ButtonLink
+      to={appPaths.connectorSetup()}
+      state={GUIDE_STARTS_AT_ONCE}
+      size={inline ? "xs" : "sm"}
+      className={classNames(glowsFor(state.value) && "app-connector-glow", inline && className)}
+    >
       {t("connectors.setup.button.label")}
     </ButtonLink>
   );

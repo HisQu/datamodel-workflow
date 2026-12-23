@@ -16,9 +16,22 @@ export default function InvitationLink({ issued, withNote = true }: InvitationLi
   const link = invitationLink(issued.acceptanceToken, window.location.origin);
   return (
     <div className="app-card-muted space-y-2 p-3 text-sm" role="status">
-      <p>{t("projects.invitation.issued", { email: issued.email, expiresAt: formatDateTime(issued.expiresAt, i18n.language) })}</p>
+      <p>
+        {t("projects.invitation.issued", {
+          email: issued.email,
+          expiresAt: formatDateTime(issued.expiresAt, i18n.language),
+        })}
+      </p>
       <div className="flex items-center gap-2">
-        <input className={FORM_CONTROL_CLASS} value={link} readOnly aria-label={t("projects.invitation.link")} onFocus={(event) => { event.target.select(); }} />
+        <input
+          className={FORM_CONTROL_CLASS}
+          value={link}
+          readOnly
+          aria-label={t("projects.invitation.link")}
+          onFocus={(event) => {
+            event.target.select();
+          }}
+        />
         <CopyReference value={link} label={t("projects.invitation.copyLink")} />
       </div>
       {withNote ? <p className={FORM_HELP_TEXT_CLASS}>{t("projects.invitation.shownOnce")}</p> : null}

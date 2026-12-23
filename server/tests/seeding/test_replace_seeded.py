@@ -2,14 +2,14 @@
 replaces existing items whose canonical content differs from the seed only if a seed load made
 their current version, keeping load-time library pins and draft hashes untouched; any differing
 item edited outside a seed load stops the run before any write; missing projects are never
-created; and `pin_drafts` refreshes stale draft hashes after a loader update. Pure: API
-stand-ins and fictional items only."""
+created (`pin_drafts` in test_draft_pins.py). Pure: API stand-ins and fictional
+items only."""
 
 from __future__ import annotations
 
-import hashlib
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final, cast, override
 
 import pytest
 
@@ -40,8 +40,8 @@ from dmw.seeding.api_client import (
     ProjectSummary,
 )
 from dmw.seeding.command import main as command_main
-from dmw.seeding.draft_pins import pin_drafts, pins_binding
-from dmw.seeding.item_replacement import replacement_for
+from dmw.seeding.draft_pins import pins_binding
+from dmw.seeding.item_replacement import replacement_for, require_seeded_versions
 from dmw.seeding.process_seed import git_blob_id
 
 if TYPE_CHECKING:
@@ -259,6 +259,37 @@ def test_replace_seeded_refuses_before_writing_when_a_differing_item_was_edited_
         seed_processes(api, seed, project_name="Fictional", user=None, project_id=PROJECT)  # type: ignore[arg-type]
 
 
+class _OtherLatestApi(_ReadOnlyApi):
+    """Origins whose latest version, the loader's, is not the one the caller read and acts on.
+    The server reads origins at `main`'s head after the caller's read, so this is the check's
+    contract rather than a sequence a person's merge produces there."""
+
+    @override
+    def item_origins(self, project_id: str, item_id: str, version: str) -> list[ItemVersionOrigin]:
+        (origin,) = super().item_origins(project_id, item_id, version)
+        return [origin.model_copy(update={"reference": f"{item_id}@{'0' * 40}"})]
+
+
+@pytest.mark.parametrize("step", ["pre-write", "layer"])
+def test_replace_seeded_refuses_a_version_other_than_the_one_the_check_finds_latest(
+    tmp_path: Path, step: str
+) -> None:
+    seed = read_process_seed(_seed_folder(tmp_path, term="NewTerm"), replace_seeded=True)
+    files = {
+        MODULE_ID: _canonical(_module(MODULE_ID, "CuratorTerm")),
+        SHAPES_ID: _canonical(_shapes(SHAPES_ID, "UnchangedTarget")),
+        BINDINGS_ID: _bindings(BINDINGS_ID, {LIBRARY_ID: f"{CollectionId.generate()}@{'b' * 40}"}),
+        PINS_ID: _upstream_pins(PINS_ID, "f" * 64),
+    }
+    api = cast("DmwApiClient", _OtherLatestApi(files, dict.fromkeys(files, LOADER_CS)))
+
+    layer = partial(process_seeding._layer_edits, api, PROJECT, seed.layers[0])  # noqa: SLF001
+    act = partial(require_seeded_versions, api, PROJECT, seed) if step == "pre-write" else layer
+
+    with pytest.raises(SeedingFailedError, match=rf"edited outside a seed load.*{MODULE_ID}@"):
+        act()
+
+
 def test_replace_seeded_never_creates_a_missing_project(tmp_path: Path) -> None:
     seed = read_process_seed(_seed_folder(tmp_path), replace_seeded=True)
     api = cast("DmwApiClient", _ReadOnlyApi({}, {}, projects=[]))
@@ -319,89 +350,6 @@ def test_canonical_match_returns_none_for_same_rdf_with_different_formatting(
         )
         is None
     )
-
-
-def test_pin_drafts_refreshes_stale_hash_only_when_loader_owns_draft_and_pins() -> None:
-    artifacts = SEED_ONTOLOGY / "items" / "artifacts"
-    raw_pins = read_item_file(
-        (artifacts / "dmw-process-ontology-upstream-modules.json").read_bytes()
-    ).content
-    assert isinstance(raw_pins, ArtifactContent)
-    pins_model = UpstreamModules.model_validate(raw_pins.content)
-    stale_pins = pins_model.model_copy(
-        update={
-            "modules": tuple(
-                pin.model_copy(update={"item_sha256": "0" * 64}) for pin in pins_model.modules
-            )
-        }
-    )
-    stale_artifact = readable_json_bytes(
-        {
-            **raw_pins.model_dump(mode="json", by_alias=True),
-            "item_id": ONTOLOGY_PINS,
-            "format": "dmw-artifact/1",
-            "content": stale_pins.model_dump(mode="json", exclude_none=True),
-        }
-    )
-    process_bytes = b"# fictional updated process draft\n"
-    terms_bytes = b"# fictional curator-edited terms draft\n"
-    files = {
-        ONTOLOGY_PINS: stale_artifact,
-        ONTOLOGY_BINDINGS: (artifacts / "dmw-process-ontology-bindings.json").read_bytes(),
-        PROCESS_DRAFT: process_bytes,
-        TERMS_DRAFT: terms_bytes,
-    }
-    proposed_edits: list[object] = []
-
-    class _PinApi(_ReadOnlyApi):
-        def propose_change_set(
-            self, _project_id: str, _title: str, edits: list[object], **_: object
-        ) -> object:
-            proposed_edits.extend(edits)
-
-            class _Head:
-                class _CS:
-                    change_set_id = "pin-cs"
-
-                change_set = _CS()
-
-            return _Head()
-
-        def review(self, _change_set_id: str) -> object:
-            class _R:
-                class _OF:
-                    needs_acknowledgement = False
-
-                class _S:
-                    caller_can_merge = True
-
-                class _Rev:
-                    head = "h" * 40
-
-                open_findings = _OF()
-                summary = _S()
-                review = _Rev()
-
-            return _R()
-
-        def merge(self, change_set_id: str, reviewed_head: str, reason: str, **_: object) -> None:
-            pass
-
-    api = cast(
-        "DmwApiClient",
-        _PinApi(
-            files, {ONTOLOGY_PINS: LOADER_CS, PROCESS_DRAFT: LOADER_CS, TERMS_DRAFT: CURATOR_CS}
-        ),
-    )
-    report = pin_drafts(api, PROJECT, read_process_seed(SEED_ONTOLOGY))
-
-    assert report is not None
-    assert report.recorded == (PROCESS_DRAFT,)
-    assert report.edited == ()
-    assert len(proposed_edits) == 1
-    written = UpstreamModules.model_validate(proposed_edits[0]["content"]["content"])  # type: ignore[index]
-    assert written.pin_of(PROCESS_DRAFT).item_sha256 == hashlib.sha256(process_bytes).hexdigest()  # type: ignore[union-attr]
-    assert written.pin_of(TERMS_DRAFT).item_sha256 == "0" * 64  # type: ignore[union-attr]
 
 
 def test_replace_seeded_adds_held_pins_while_keeping_draft_hashes() -> None:

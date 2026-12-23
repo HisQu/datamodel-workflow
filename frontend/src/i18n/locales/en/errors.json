@@ -195,8 +195,12 @@
       "message": "The item has changed since you opened it. Reload it to see its current state.",
       "reasons": {
         "reading_round_closed": {
-          "message": "The lead has closed this reading round, so verdicts can no longer be saved. Reload the page to see everyone's verdicts.",
+          "message": "This reading round was closed, so no verdict and no document can be added to it any more. Reload the page to see it as it is now.",
           "title": "The round is closed"
+        },
+        "reading_round_judged": {
+          "message": "Someone has judged or commented in this round meanwhile, so it is kept. Close it instead.",
+          "title": "Someone has judged in the round"
         }
       },
       "title": "This step is not possible right now"
@@ -227,6 +231,10 @@
         "error_type_not_applicable": {
           "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
           "title": "Not an error type for this statement"
+        },
+        "round_person_not_allowed": {
+          "message": "Leading a round asks the right to curate the project's knowledge data; reading asks the right to comment. Choose someone else, or give them the right in the project's access settings.",
+          "title": "This person cannot take that part"
         },
         "scope": {
           "message": "Nothing matches the documents you chose. Choose others.",
@@ -281,6 +289,16 @@
     },
     "merge_blocked_unchecked": {
       "message": "No checks have run on this version, so it cannot show that its data model is consistent, and no acknowledgement merges it. Check it again, then decide on what the checks find.",
+      "reasons": {
+        "checks_failed": {
+          "message": "The last check of this version could not run; Details say why. It is running again now: merge again once it has finished. If it keeps failing, the check service may be down, so tell your installation's administrator.",
+          "title": "The checks could not run"
+        },
+        "checks_running": {
+          "message": "No checks had run on this version yet, so it cannot show that its data model is consistent. Its checks are running now: merge again once they have finished.",
+          "title": "The checks are running"
+        }
+      },
       "title": "This version has not been checked"
     },
     "method_not_allowed": {
@@ -383,6 +401,12 @@
     },
     "resource_already_exists": {
       "message": "Something with this name or address exists already. Choose another one, or use the existing one.",
+      "reasons": {
+        "reading_document_in_round": {
+          "message": "The round has this document with this result already.",
+          "title": "Already in the round"
+        }
+      },
       "title": "It exists already"
     },
     "resource_not_found": {
@@ -391,6 +415,10 @@
         "held_by_library": {
           "message": "Change it in that library.",
           "title": "Belongs to the library <project/>"
+        },
+        "reading_document_no_longer_yours": {
+          "message": "You no longer read this document in the round. What you saved on it is kept.",
+          "title": "No longer yours to read"
         }
       },
       "resourceKinds": {
@@ -576,6 +604,16 @@
   "serverUnreachable": {
     "message": "Check that the DMW server is running and that this computer is online, then try again.",
     "title": "The server does not answer"
+  },
+  "signInRefused": {
+    "alreadySignedIn": {
+      "message": "This tab is signed in as {{email}}. Sign out first to sign in with another account.",
+      "title": "Already signed in"
+    },
+    "signInRunning": {
+      "message": "A sign-in is already under way in this tab. Wait until it has finished.",
+      "title": "Signing in"
+    }
   },
   "technicalDetail": "Server explanation: {{detail}}",
   "unexpected": {

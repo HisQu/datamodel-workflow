@@ -199,10 +199,10 @@ class ProjectDefaultSettings(SettingsSection):
     publish_to_researchspace: bool
     """F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13)."""
     release_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
-    """F17: the project roles that may make releases (built provisionally)."""
+    """F17: the project roles that may make releases."""
     installation_merges_system_changes: bool
     """MA-C1: the installation merges the system change it proposes in a project; off, the
-    change waits for the project's curators (built provisionally)."""
+    change waits for the project's curators."""
     merge_rules: dict[ChangeKind, MergeRuleSettings]
 
     @model_validator(mode="after")

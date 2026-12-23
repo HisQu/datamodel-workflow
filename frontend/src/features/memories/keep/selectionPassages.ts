@@ -58,7 +58,10 @@ function appearancesBefore(range: Range, body: Element, selected: string): numbe
  * Thread beside it may show the same numbers and text (BA16-01). `null` when nothing is
  * selected there or nothing in it can be quoted.
  */
-export function selectedPassages(log: Element | null, entries: ReadonlyMap<number, ThreadEntry>): SelectedPassages | null {
+export function selectedPassages(
+  log: Element | null,
+  entries: ReadonlyMap<number, ThreadEntry>,
+): SelectedPassages | null {
   const range = selectedRangeIn(log);
   if (log === null || range === null) {
     return null;

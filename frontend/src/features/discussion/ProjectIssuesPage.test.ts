@@ -11,15 +11,33 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "dmw-project" }) }));
 vi.mock("../../api/content/discussionsApi", () => ({ listIssues: vi.fn() }));
 vi.mock("./DiscussionPanel", () => ({
-  default: ({ projectId, subject, onChanged }: { projectId: string; subject: { kind: string; value: string }; onChanged: () => void }) =>
-    createElement("div", null,
+  default: ({
+    projectId,
+    subject,
+    onChanged,
+  }: {
+    projectId: string;
+    subject: { kind: string; value: string };
+    onChanged: () => void;
+  }) =>
+    createElement(
+      "div",
+      null,
       createElement("p", { "data-panel": "" }, `${projectId} ${subject.kind} ${subject.value}`),
       createElement("input", { "aria-label": `draft ${subject.value}` }),
-      createElement("button", { type: "button", onClick: onChanged }, `change ${subject.value}`)),
+      createElement("button", { type: "button", onClick: onChanged }, `change ${subject.value}`),
+    ),
 }));
 
 const issue = (issueId: string, version: string) => ({
-  issueId, subject: { kind: "collection_version", value: version }, title: issueId, state: "open", revision: 1, openedBy: "u", openedAt: "2026-10-29T01:00:00Z", images: [],
+  issueId,
+  subject: { kind: "collection_version", value: version },
+  title: issueId,
+  state: "open",
+  revision: 1,
+  openedBy: "u",
+  openedAt: "2026-10-29T01:00:00Z",
+  images: [],
 });
 
 let host: HTMLDivElement;
@@ -31,18 +49,29 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   host.remove();
   vi.unstubAllGlobals();
 });
 
 async function show() {
-  await act(async () => { root.render(createElement(ProjectIssuesPage)); await Promise.resolve(); });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    root.render(createElement(ProjectIssuesPage));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
 }
 
 it("opens each subject of the project's issues once, the newest first", async () => {
-  vi.mocked(listIssues).mockResolvedValue([issue("first", "dmw@v1"), issue("second", "dmw@v2"), issue("third", "dmw@v2")] as never);
+  vi.mocked(listIssues).mockResolvedValue([
+    issue("first", "dmw@v1"),
+    issue("second", "dmw@v2"),
+    issue("third", "dmw@v2"),
+  ] as never);
   await show();
   expect(listIssues).toHaveBeenCalledWith("dmw-project", expect.anything());
   expect([...host.querySelectorAll("[data-panel]")].map((panel) => panel.textContent)).toEqual([
@@ -62,6 +91,8 @@ it("keeps a reply being written in one panel when an issue changes in another (S
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(host.querySelector<HTMLInputElement>('input[aria-label="draft dmw@v1"]')?.value).toBe("Unsent fictional reply");
+  expect(host.querySelector<HTMLInputElement>('input[aria-label="draft dmw@v1"]')?.value).toBe(
+    "Unsent fictional reply",
+  );
   expect(listIssues).toHaveBeenCalledTimes(2);
 });

@@ -15,7 +15,15 @@ export default function GeneratedAvatar({ seed }: { seed: string }) {
           shape.kind === "area" ? (
             <path key={index} d={shape.d} fill={palette[shape.tone]} />
           ) : (
-            <path key={index} d={shape.d} fill="none" stroke={palette[shape.tone]} strokeWidth={shape.width} strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              key={index}
+              d={shape.d}
+              fill="none"
+              stroke={palette[shape.tone]}
+              strokeWidth={shape.width}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           ),
         )}
       </g>

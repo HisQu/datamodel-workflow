@@ -39,7 +39,7 @@ def outcome(*files: tuple[object, ...], rules: object = RULES) -> tuple[str, set
         ([("frontend/nginx.conf", 5)], "security"),  # wt/f114-csp
         ([("connector/tool-launchers/python/dmw_tool_launcher.py", 18)], "security"),  # sandbox
         ([("server/src/dmw/accounts/services/users.py", 26)], "security"),  # pending sign-ups
-        ([(".claude/skills/verify/live_acp_turn.mjs", 92)], "gate-runtime"),  # 9f2152f1e
+        ([("scripts/verify/live_acp_turn.mjs", 92)], "gate-runtime"),  # 9f2152f1e
         ([("server/src/dmw/content/process/graph/dmw-process.ttl", 10)], "contract"),  # w05
         (
             [("server/src/dmw/kernel/bounded_cache.py", 56, ("+  x = threading.Lock()",))],
@@ -68,10 +68,10 @@ def test_the_witnesses_are_l3(files: list[tuple[object, ...]], trigger: str) -> 
     assert outcome(*files) == ("L3", {trigger})
 
 
-# Spec: §4.1: docs alone are L0, and a docs path never sets a trigger (.claude is gate runtime).
+# Spec: §4.1: docs alone are L0, and a docs path never sets a trigger (.github is gate runtime).
 def test_docs_alone_are_l0_and_set_no_trigger() -> None:
-    assert outcome((".claude/skills/verify/SKILL.md", 40)) == ("L0", set())
-    assert outcome((".claude/skills/verify/SKILL.md", 40), ("frontend/src/a.ts", 3)) == (
+    assert outcome((".github/README.md", 40)) == ("L0", set())
+    assert outcome((".github/README.md", 40), ("frontend/src/a.ts", 3)) == (
         "L1",
         set(),
     )
@@ -361,3 +361,18 @@ def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(tmp_path: Pat
     git_repository(tmp_path, base, {"connector/a.ts": "export {};\n"}, {"README.md": "Later\n"})
     found = levels.classified(tmp_path)
     assert (found.level, found.packaged_in_full_gate) == (levels.Level.L1, True)
+
+
+# Spec: gate-tool-1219 item 1: the review budget is Lords rule.dmw-acceptance's, from 19 Dec 2026
+# (one round by default; more by the package's size, up to three; up to five for very important
+# work). The plan says it at every level and points there; no level speaks of Sol rounds.
+@pytest.mark.parametrize("level", list(levels.Level))
+def test_the_plan_names_the_review_budget_of_its_one_home(level: object) -> None:
+    found = levels.classify(change(("docs/notes.md", 1)), RULES)
+    text = levels.plan_text(levels.raised(found, level, "fictional reason"))
+    budget = (
+        "  Review rounds: one by default; more by the package's size, up to three; up to five "
+        "for very important work (Lords rule.dmw-acceptance)."
+    )
+    assert budget in text.splitlines()
+    assert "Sol" not in text

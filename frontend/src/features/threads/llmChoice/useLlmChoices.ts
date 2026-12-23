@@ -22,7 +22,10 @@ export function useLlmChoices(connectorIds: readonly string[] | "online", option
       // No PC asked about: nothing is read, not even the PC list (review R2-07).
       if (ids === "") return [];
       const named = ids === "online" ? [] : ids.split(",");
-      const [connectors, ...namedListings] = await Promise.all([listConnectors(signal), ...named.map((id) => optionsOf(id, signal))]);
+      const [connectors, ...namedListings] = await Promise.all([
+        listConnectors(signal),
+        ...named.map((id) => optionsOf(id, signal)),
+      ]);
       const wanted = ids === "online" ? onlineConnectors(connectors).map((connector) => connector.connectorId) : named;
       const listings = ids === "online" ? await Promise.all(wanted.map((id) => optionsOf(id, signal))) : namedListings;
       return wanted.flatMap((id, index) => {

@@ -1,7 +1,7 @@
 """Adopting an upstream Agent Skills folder makes a skill whose references are Markdown
 artifacts it bundles by item ID, with a pin for every file, so the import follows them; a
-folder that can't be followed whole is refused, naming the cause (M6, built provisionally
-2026-12-07). Pure; a fictional skill and repository."""
+folder that can't be followed whole is refused, naming the cause (M6).
+Pure; a fictional skill and repository."""
 
 from __future__ import annotations
 

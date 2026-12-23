@@ -1,5 +1,5 @@
-"""What a pinned item takes from its upstream file, by the item's kind (M6; built
-provisionally 2026-12-03, awaiting Johannes; the pins are `upstream_modules.py`'s).
+"""What a pinned item takes from its upstream file, by the item's kind (M6;
+the pins are `upstream_modules.py`'s).
 
 A pin binds one upstream file to one item. The file replaces the part of the item that holds
 it, and the rest of the item stays as the project wrote it:
@@ -12,7 +12,7 @@ it, and the rest of the item stays as the project wrote it:
 - a derivation rule: the file is its SPARQL (checks.md DR-1);
 - a skill: the file is an Agent Skills `SKILL.md`, whose frontmatter gives the skill's name
   and description and whose body its instructions (`read_skill_file`); its bundled files
-  stay as the project bound them (built provisionally 2026-12-07, awaiting Johannes).
+  stay as the project bound them.
 
 An item of any other kind takes no file. Pure.
 """
@@ -41,7 +41,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.remote_addresses import remote_identity, shown_remote
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
@@ -96,29 +96,37 @@ def with_upstream_file(item_id: str, content: AnyItemContent, text: str) -> AnyI
             )
 
 
-def imported_item(
-    item_id: str, content: AnyItemContent, text: str, release_of: Callable[[str], str | None]
-) -> AnyItemContent:
+def imported_item(item_id: str, content: AnyItemContent, text: str) -> AnyItemContent:
     """What an import stores: `content` holding the upstream file `text`
-    (`with_upstream_file`), a module renamed to the release its new file names
-    (`refreshed_name`); `release_of` reads a module's Turtle's release (built provisionally
-    2026-12-09, awaiting acceptance)."""
+    (`with_upstream_file`), a module's name without a version number (`unversioned`)."""
     taken = with_upstream_file(item_id, content, text)
     if not isinstance(content, OntologyModuleContent):
         return taken
-    name = refreshed_name(content.name, release_of(content.turtle), release_of(text))
-    return taken.model_copy(update={"name": name})
+    return taken.model_copy(update={"name": unversioned(content.name)})
 
 
-def refreshed_name(name: str, old_release: str | None, new_release: str | None) -> str:
-    """An imported item's name for its new file: the release the old file named
-    (`owl:versionInfo`), where the name says it as a whole word, replaced by the one the new
-    file names, so "Core 0.8.1" holding release 0.12.1 becomes "Core 0.12.1". A name that
-    doesn't say the old release, or a file that names none, keeps the name."""
-    if old_release is None or new_release is None or old_release == new_release:
-        return name
-    said = re.compile(rf"(?<![0-9A-Za-z.]){re.escape(old_release)}(?![0-9A-Za-z])")
-    return said.sub(lambda _: new_release, name, count=1)
+_VERSION_NUMBER: Final = re.compile(
+    r"\s*[(\[]?(?<![0-9A-Za-z./_-])v?[0-9]+(?:\.[0-9]+)+"
+    r"(?:-(?:[0-9A-Za-z]*[0-9][0-9A-Za-z]*|(?i:dev|alpha|beta|rc|pre))(?:\.[0-9A-Za-z]+)*)?"
+    r"(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
+    r"(?![0-9A-Za-z/_-]|\.[0-9])[)\]]?"
+)
+"""A version number a text says, whole, with the space before it and brackets around it:
+digits with at least one dot, optionally after a `v`, with a SemVer pre-release that looks
+like one (it holds a digit, or is dev, alpha, beta, rc or pre: `2.2.0-dev`, `1.0.0-rc.1`) and
+build metadata (`2.1.0+179d14eb`). Never part of a word, a file name or a path in a link: a
+number glued to a word ("2.0-compatible", "rgo-0.5.0") stays."""
+
+
+def unversioned(text: str) -> str:
+    """`text` without the version numbers it says: "RGO 0.11.0: core" becomes "RGO: core",
+    "Core 0.8.1" becomes "Core". A module's name and the pins' description say no release:
+    each file declares its own (`owl:versionInfo`), shown beside the module's name wherever
+    it is listed, so neither goes stale (Johannes, 16 Dec: "the version is not in the
+    filename but in the file itself"). A text that says no number, or would be left empty,
+    stays as it is, its punctuation too."""
+    stripped = _VERSION_NUMBER.sub("", text)
+    return (stripped != text and stripped.strip(" -\u2013:")) or text
 
 
 @dataclass(frozen=True, slots=True)

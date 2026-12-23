@@ -19,12 +19,23 @@ import { moduleTermChanges, TERM_STATUSES } from "./moduleTermChanges";
  * own hierarchy at the reviewed head, each opening there; the removed ones, and any the tree can't place, by name. The
  * statements themselves stay reachable in the fold below, open by themselves when no term changed.
  */
-export default function ChangedTermsTree({ review, triples, labels }: { review: Review; triples: TripleChanges; labels: Readonly<Record<string, string>> }) {
+export default function ChangedTermsTree({
+  review,
+  triples,
+  labels,
+}: {
+  review: Review;
+  triples: TripleChanges;
+  labels: Readonly<Record<string, string>>;
+}) {
   const { t, i18n } = useTranslation();
   const { open } = useWorkspace();
   const projectId = review.changeSet.projectId;
   const head = review.head;
-  const load = useCallback((signal: AbortSignal) => listOntologyTerms(projectId, head, null, signal), [projectId, head]);
+  const load = useCallback(
+    (signal: AbortSignal) => listOntologyTerms(projectId, head, null, signal),
+    [projectId, head],
+  );
   const { state, reload } = useLoad(load);
   const { statuses, counts } = useMemo(() => moduleTermChanges(triples.termChanges), [triples.termChanges]);
   const [statementsShown, setStatementsShown] = useState(statuses.size === 0);
@@ -32,18 +43,27 @@ export default function ChangedTermsTree({ review, triples, labels }: { review: 
     if (state.status !== "loaded") return [];
     const model = buildOntologyViewerModel(state.value, i18n.language);
     const iris = new Set([...statuses].flatMap(([iri, status]) => (status === "removed" ? [] : [iri])));
-    return ONTOLOGY_ENTITY_TYPES.map((type) => ({ type, entities: narrowedTree(model.entitiesByType[type], iris) })).filter((tree) => tree.entities.length > 0);
+    return ONTOLOGY_ENTITY_TYPES.map((type) => ({
+      type,
+      entities: narrowedTree(model.entitiesByType[type], iris),
+    })).filter((tree) => tree.entities.length > 0);
   }, [state, statuses, i18n.language]);
   // The head's tree can't show a removed term, nor one it doesn't declare or couldn't load: those go by name.
   const placed = new Set(trees.flatMap(({ entities }) => entities.map((entity) => entity.iri)));
   const settled = state.status === "loaded" || state.status === "failed";
-  const outside = triples.termChanges.filter((term) => statuses.get(term.iri) === "removed" || (settled && !placed.has(term.iri)));
+  const outside = triples.termChanges.filter(
+    (term) => statuses.get(term.iri) === "removed" || (settled && !placed.has(term.iri)),
+  );
   const statementCount = triples.addedCount + triples.removedCount;
-  const summary = TERM_STATUSES.filter((status) => counts[status] > 0).map((status) => t(`reviews.item.terms.${status}`, { count: counts[status] }));
+  const summary = TERM_STATUSES.filter((status) => counts[status] > 0).map((status) =>
+    t(`reviews.item.terms.${status}`, { count: counts[status] }),
+  );
   return (
     <div className="space-y-3">
       {summary.length > 0 ? <p className="text-sm">{summary.join(" · ")}</p> : null}
-      {state.status === "loading" || state.status === "failed" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact /> : null}
+      {state.status === "loading" || state.status === "failed" ? (
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
+      ) : null}
       {trees.map(({ type, entities }) => (
         <section key={type} className="space-y-1">
           <h4 className="app-subsection-title text-sm">{t(`ontologyViewer.entityTypes.${type}`)}</h4>
@@ -55,7 +75,9 @@ export default function ChangedTermsTree({ review, triples, labels }: { review: 
             failingIris={null}
             trailing={(iri) => {
               const status = statuses.get(iri);
-              return status === undefined ? null : <Chip className="shrink-0">{t(`reviews.curation.changes.${status}`)}</Chip>;
+              return status === undefined ? null : (
+                <Chip className="shrink-0">{t(`reviews.curation.changes.${status}`)}</Chip>
+              );
             }}
             onSelect={(iri) => {
               open(appPaths.ontology({ version: head, termIri: iri }));
@@ -84,8 +106,18 @@ export default function ChangedTermsTree({ review, triples, labels }: { review: 
           bodyClassName="space-y-3"
           persistAfterFirstExpand
         >
-          <TripleList title={t("reviews.item.added", { count: triples.addedCount })} lines={triples.added} labels={labels} tone="added" />
-          <TripleList title={t("reviews.item.removed", { count: triples.removedCount })} lines={triples.removed} labels={labels} tone="removed" />
+          <TripleList
+            title={t("reviews.item.added", { count: triples.addedCount })}
+            lines={triples.added}
+            labels={labels}
+            tone="added"
+          />
+          <TripleList
+            title={t("reviews.item.removed", { count: triples.removedCount })}
+            lines={triples.removed}
+            labels={labels}
+            tone="removed"
+          />
         </ExpandableSection>
       ) : null}
     </div>

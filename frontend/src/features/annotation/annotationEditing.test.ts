@@ -17,8 +17,14 @@ const set: AnnotationSet = {
 const refusal = (problems: unknown[]): UiError => ({
   kind: "problem",
   problem: {
-    type: "urn:dmw:error:output_invalid", title: "Invalid output", status: 422, detail: "The answer is invalid.",
-    instance: "", code: "output_invalid", requestId: "", details: { problems },
+    type: "urn:dmw:error:output_invalid",
+    title: "Invalid output",
+    status: 422,
+    detail: "The answer is invalid.",
+    instance: "",
+    code: "output_invalid",
+    requestId: "",
+    details: { problems },
   },
 });
 
@@ -26,7 +32,14 @@ describe("editing an annotation set", () => {
   it("adds a span last, without a note, and keeps the set's versions", () => {
     const added = withAnnotation(set, { segment: "doc@v1#head", start: 4, end: 6, quote: "of", label: "place" });
     expect(added.annotations).toHaveLength(3);
-    expect(added.annotations[2]).toEqual({ segment: "doc@v1#head", start: 4, end: 6, quote: "of", label: "place", note: "" });
+    expect(added.annotations[2]).toEqual({
+      segment: "doc@v1#head",
+      start: 4,
+      end: 6,
+      quote: "of",
+      label: "place",
+      note: "",
+    });
     expect({ ...added, annotations: [] }).toEqual({ ...set, annotations: [] });
   });
 
@@ -35,7 +48,9 @@ describe("editing an annotation set", () => {
   });
 
   it("tells an unchanged set from an edited one", () => {
-    expect(sameAnnotations(set, { ...set, annotations: set.annotations.map((annotation) => ({ ...annotation })) })).toBe(true);
+    expect(
+      sameAnnotations(set, { ...set, annotations: set.annotations.map((annotation) => ({ ...annotation })) }),
+    ).toBe(true);
     expect(sameAnnotations(set, withLabel(set, 1, "person"))).toBe(false);
     // Relabelling back makes it unchanged again: Confirm, not Submit changes.
     expect(sameAnnotations(set, withLabel(withLabel(set, 1, "person"), 1, "place"))).toBe(true);
@@ -45,13 +60,17 @@ describe("editing an annotation set", () => {
 
 describe("the server's problems with an edited set", () => {
   it("are read by annotation index, and for the set as a whole", () => {
-    const problems = answerProblems(refusal([
-      { index: 1, reason: "Unknown label." },
-      { index: 1, reason: "The quote does not occur at the supplied offsets in the segment." },
-      { index: null, reason: "At most 50 annotations." },
-      "A plain response reason.",
-    ]));
-    expect([...problems.byIndex]).toEqual([[1, ["Unknown label.", "The quote does not occur at the supplied offsets in the segment."]]]);
+    const problems = answerProblems(
+      refusal([
+        { index: 1, reason: "Unknown label." },
+        { index: 1, reason: "The quote does not occur at the supplied offsets in the segment." },
+        { index: null, reason: "At most 50 annotations." },
+        "A plain response reason.",
+      ]),
+    );
+    expect([...problems.byIndex]).toEqual([
+      [1, ["Unknown label.", "The quote does not occur at the supplied offsets in the segment."]],
+    ]);
     expect(problems.general).toEqual(["At most 50 annotations."]);
     // are none for any other error.
     expect(answerProblems({ kind: "serverUnreachable" }).byIndex.size).toBe(0);

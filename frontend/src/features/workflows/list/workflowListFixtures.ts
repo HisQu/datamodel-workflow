@@ -5,7 +5,24 @@ import type { WorkflowSummary } from "../../../api/content/workflowsApi";
  * kind or work area and part of nothing, unless `facts` say otherwise. */
 export function listedWorkflow(id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary {
   return {
-    reference: `${id}@1`, name: id, description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, lifecycle: { state: "active", reason: null, replacedBy: null }, startsNewWork: true, inputs: [], purpose: null,
-    library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), generalWorkflows: [], theme: null, searchText: id, ...facts,
+    reference: `${id}@1`,
+    name: id,
+    description: "",
+    stepCount: 1,
+    readsSourceVersion: false,
+    runsInProject: true,
+    abstract: false,
+    lifecycle: { state: "active", reason: null, replacedBy: null },
+    startsNewWork: true,
+    inputs: [],
+    purpose: null,
+    library: null,
+    fromBasis: false,
+    partOf: [],
+    kindClass: processTerm("Workflow"),
+    generalWorkflows: [],
+    theme: null,
+    searchText: id,
+    ...facts,
   };
 }

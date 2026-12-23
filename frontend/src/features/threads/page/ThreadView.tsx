@@ -309,7 +309,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
             the middle column is, and the margins' panes beside it stay visible and clickable. */}
-        <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
+        <div ref={setComposer} className={withMargins ? "app-run-message-box pointer-events-none sticky bottom-0 grid justify-center" : "app-run-message-box sticky bottom-0"} style={marginsGrid}>
           {/* One opaque strip, so nothing scrolls under it (image review, 380 px). A message box collapses to its chevron
               at the top left (Johannes, 30 Nov 10:20); collapsed, the box stays mounted, so a draft and the chat's
               destination for "Ask a question" stay (TR-B3-03). */}

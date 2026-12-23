@@ -15,6 +15,7 @@ from dmw.api.routes.data.bodies import (
     AcceptanceStepBody,
     AcceptedResultBody,
     AcceptedResultListBody,
+    DataBody,
     DocumentResultBody,
     DocumentResultListBody,
     ExtractionBody,
@@ -198,6 +199,34 @@ async def record_thread_output(thread_id: str, entry: int, caller: Caller) -> Ex
     facts = await caller.threads.knowledge.handoff.require_facts_at(thread.thread_id, entry)
     recorded = await caller.knowledge.extractions.record(facts)
     return await _body(recorded.record, caller)
+
+
+class UnrecordedOutputBody(DataBody):
+    problem_entry: int
+    """The problem entry that says the recording failed."""
+    output_entry: int
+    """The entry to name in `POST /threads/{t}/entries/{n}/knowledge-data`."""
+
+
+class UnrecordedOutputListBody(DataBody):
+    items: list[UnrecordedOutputBody]
+
+
+@extractions_router.get(
+    "/threads/{thread_id}/knowledge-data/unrecorded",
+    summary="The Run's outputs whose recording as knowledge data failed and that are still "
+    "unrecorded",
+    responses=DATA_READ_RESPONSES,
+)
+async def list_unrecorded_outputs(thread_id: str, caller: Caller) -> UnrecordedOutputListBody:
+    thread = await caller.run(ThreadId.parse(thread_id))
+    found = await caller.threads.knowledge.handoff.unrecorded(thread.thread_id)
+    return UnrecordedOutputListBody(
+        items=[
+            UnrecordedOutputBody(problem_entry=item.problem_entry, output_entry=item.output_entry)
+            for item in found
+        ]
+    )
 
 
 @extractions_router.post(

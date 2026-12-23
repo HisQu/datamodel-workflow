@@ -13,7 +13,7 @@ import {
 } from "./versionDecoders";
 
 /**
- * Version labels (ADR-0033, built provisionally, awaiting acceptance): what a change set
+ * Version labels (ADR-0033): what a change set
  * proposes, the labels of exact versions, the content versions that changed what a
  * Workflow reads (D5) or the data model (K-12), and F33's update or derive.
  */
@@ -37,7 +37,11 @@ export interface LabelQuery {
 }
 
 /** The label of each exact version, in the order asked; at most 100 references a request. */
-export function getVersionLabels(projectId: string, query: LabelQuery, signal?: AbortSignal): Promise<readonly LabelledReference[]> {
+export function getVersionLabels(
+  projectId: string,
+  query: LabelQuery,
+  signal?: AbortSignal,
+): Promise<readonly LabelledReference[]> {
   const parameters = new URLSearchParams();
   for (const reference of query.itemVersions) parameters.append("item_version", reference);
   for (const reference of query.collectionVersions) parameters.append("collection_version", reference);
@@ -50,7 +54,11 @@ export function getVersionLabels(projectId: string, query: LabelQuery, signal?: 
 }
 
 /** The project content's versions whose change touched something the Workflow reads (D5), newest first. */
-export function listWorkflowContentVersions(projectId: string, workflow: string, signal?: AbortSignal): Promise<readonly VersionLabel[]> {
+export function listWorkflowContentVersions(
+  projectId: string,
+  workflow: string,
+  signal?: AbortSignal,
+): Promise<readonly VersionLabel[]> {
   return requestJson({
     method: "GET",
     path: withQuery(`${projectPath(projectId)}/content-versions`, { workflow }),
@@ -75,7 +83,12 @@ export function workflowCrateUrl(projectId: string, workflow: string): string {
 }
 
 /** Whether an edit of the Workflow updates it or saves a derived one, and which is the default (F33). */
-export function getWorkflowEditChoice(projectId: string, workflow: string, changeSetId: string | null, signal?: AbortSignal): Promise<WorkflowEditChoice> {
+export function getWorkflowEditChoice(
+  projectId: string,
+  workflow: string,
+  changeSetId: string | null,
+  signal?: AbortSignal,
+): Promise<WorkflowEditChoice> {
   return requestJson({
     method: "GET",
     path: withQuery(`${projectPath(projectId)}/workflow-edits`, { workflow, change_set: changeSetId }),

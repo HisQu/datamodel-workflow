@@ -135,7 +135,7 @@ def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """RG's processes and data model as the previous release shipped them, without its corpus
-    (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. The previous release
+    (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. The release of 10 Dec
     (503443dc5) ran QP-13 with DMW's terms vocabulary in project content (8 warnings: RG's 5
     plus 3 on dmw/terms); this release holds DMW's terms vocabulary, leaving RG's own 5."""
     with upgraded_store(tmp_path) as store:

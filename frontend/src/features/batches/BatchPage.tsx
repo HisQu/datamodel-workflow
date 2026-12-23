@@ -52,7 +52,9 @@ export default function BatchPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <nav className="text-xs">
-        <Link to={appPaths.sources()} className="app-link underline">{t("sections.sources")}</Link>
+        <Link to={appPaths.sources()} className="app-link underline">
+          {t("sections.sources")}
+        </Link>
       </nav>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? <BatchView batch={state.value} onChanged={refresh} /> : null}
@@ -88,7 +90,9 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
           <strong>{t(`batches.state.${batch.state}`)}</strong>
           {batch.pauseReason === null ? null : ` · ${t(`batches.pauseReason.${batch.pauseReason}`)}`}
           {batch.held ? ` · ${t("batches.held")}` : null}
-          {batch.heldUntil === null ? null : ` ${t("batches.heldUntil", { time: formatDateTime(batch.heldUntil, i18n.resolvedLanguage) })}`}
+          {batch.heldUntil === null
+            ? null
+            : ` ${t("batches.heldUntil", { time: formatDateTime(batch.heldUntil, i18n.resolvedLanguage) })}`}
           {" · "}
           {batch.connectorOnline ? t("batches.connectorOnline") : t("batches.connectorOffline")}
         </p>
@@ -112,18 +116,34 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
         <p className="app-text-muted text-xs">
           {t("batches.costSoFar")}: {usageText(batch.usage, t("batches.unknown"))}
           {" · "}
-          {t("batches.eta")}: {batch.estimatedRemainingSeconds === null ? t("batches.unknown") : durationText(batch.estimatedRemainingSeconds)}
+          {t("batches.eta")}:{" "}
+          {batch.estimatedRemainingSeconds === null
+            ? t("batches.unknown")
+            : durationText(batch.estimatedRemainingSeconds)}
           {" · "}
           {t("batches.concurrencyInForce", { count: batch.concurrency })}
         </p>
         {isStarter ? (
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {(Object.keys(allowed) as BatchControl[]).filter((action) => allowed[action]).map((action) => (
-              <AppButton key={action} variant={action === "cancel" ? "ghost" : "primary"} size="sm" requires={controlling} disabled={state.status === "submitting"} onClick={() => { control(action); }}>
-                {t(`batches.control.${action}`)}
-              </AppButton>
-            ))}
-            {ACTIVE_STATES.has(batch.state) ? <ConcurrencyControl batch={batch} controlling={controlling} onChanged={onChanged} /> : null}
+            {(Object.keys(allowed) as BatchControl[])
+              .filter((action) => allowed[action])
+              .map((action) => (
+                <AppButton
+                  key={action}
+                  variant={action === "cancel" ? "ghost" : "primary"}
+                  size="sm"
+                  requires={controlling}
+                  disabled={state.status === "submitting"}
+                  onClick={() => {
+                    control(action);
+                  }}
+                >
+                  {t(`batches.control.${action}`)}
+                </AppButton>
+              ))}
+            {ACTIVE_STATES.has(batch.state) ? (
+              <ConcurrencyControl batch={batch} controlling={controlling} onChanged={onChanged} />
+            ) : null}
           </div>
         ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
@@ -134,11 +154,20 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
           <ul className="text-sm">
             {batch.chunks.map((chunk) => (
               <li key={chunk.number}>
-                {t("batches.chunk", { number: chunk.number + 1, count: chunk.itemCount })} · {t(`batches.chunkState.${chunk.state}`)}
+                {t("batches.chunk", { number: chunk.number + 1, count: chunk.itemCount })} ·{" "}
+                {t(`batches.chunkState.${chunk.state}`)}
                 {chunk.changeSetId === null ? null : (
-                  <> · <WorkspaceLink route={appPaths.review(chunk.changeSetId)} className="app-link underline">{t("batches.review")}</WorkspaceLink></>
+                  <>
+                    {" "}
+                    ·{" "}
+                    <WorkspaceLink route={appPaths.review(chunk.changeSetId)} className="app-link underline">
+                      {t("batches.review")}
+                    </WorkspaceLink>
+                  </>
                 )}
-                {chunk.problem === null ? null : <ErrorNotice error={recordedProblemError(chunk.problem)} compact={true} />}
+                {chunk.problem === null ? null : (
+                  <ErrorNotice error={recordedProblemError(chunk.problem)} compact={true} />
+                )}
               </li>
             ))}
           </ul>
@@ -151,7 +180,15 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
   );
 }
 
-function ConcurrencyControl({ batch, controlling, onChanged }: { batch: Batch; controlling: Decision | undefined; onChanged: () => void }) {
+function ConcurrencyControl({
+  batch,
+  controlling,
+  onChanged,
+}: {
+  batch: Batch;
+  controlling: Decision | undefined;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const [value, setValue] = useState(batch.concurrencySetting === null ? "" : String(batch.concurrencySetting));
   const { state, submit } = useSubmission();
@@ -164,23 +201,56 @@ function ConcurrencyControl({ batch, controlling, onChanged }: { batch: Batch; c
   };
   return (
     <span className="flex items-center gap-1 text-xs">
-      <input className={`${FORM_CONTROL_CLASS} w-20`} type="number" min={1} value={value} placeholder={t("batches.start.concurrencyDefault")} aria-label={t("batches.start.concurrency")} onChange={(event) => { setValue(event.target.value); }} />
-      <AppButton variant="secondary" size="sm" requires={controlling} disabled={state.status === "submitting" || (parsed !== null && parsed < 1)} onClick={save}>{t("batches.setConcurrency")}</AppButton>
+      <input
+        className={`${FORM_CONTROL_CLASS} w-20`}
+        type="number"
+        min={1}
+        value={value}
+        placeholder={t("batches.start.concurrencyDefault")}
+        aria-label={t("batches.start.concurrency")}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
+      />
+      <AppButton
+        variant="secondary"
+        size="sm"
+        requires={controlling}
+        disabled={state.status === "submitting" || (parsed !== null && parsed < 1)}
+        onClick={save}
+      >
+        {t("batches.setConcurrency")}
+      </AppButton>
     </span>
   );
 }
 
-function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch; isStarter: boolean; controlling: Decision | undefined; onChanged: () => void }) {
+function BatchItems({
+  batch,
+  isStarter,
+  controlling,
+  onChanged,
+}: {
+  batch: Batch;
+  isStarter: boolean;
+  controlling: Decision | undefined;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<BatchItemState | null>(null);
   // Pages start at an item index; `pageStarts` remembers the earlier ones for "Previous".
   const [pageStarts, setPageStarts] = useState<readonly number[]>([0]);
   const fromIndex = pageStarts[pageStarts.length - 1] ?? 0;
-  const loadItems = useCallback((signal: AbortSignal) => listBatchItems(batch.batchId, fromIndex, filter, signal), [batch.batchId, fromIndex, filter]);
+  const loadItems = useCallback(
+    (signal: AbortSignal) => listBatchItems(batch.batchId, fromIndex, filter, signal),
+    [batch.batchId, fromIndex, filter],
+  );
   const { state, refresh } = useLoad(loadItems);
   // The list follows the batch: whenever its counts move, the items are read again.
   const progressKey = BATCH_ITEM_STATES.map((itemState) => batch.counts[itemState]).join(",");
-  useEffect(() => { refresh(); }, [progressKey, refresh]);
+  useEffect(() => {
+    refresh();
+  }, [progressKey, refresh]);
   const retry = useSubmission();
   const retryItem = (item: BatchItem) => {
     retry.submit(async () => {
@@ -194,9 +264,21 @@ function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch
     <section className="space-y-2">
       <div className="flex items-center gap-2">
         <h3 className="app-title flex-1 text-sm font-semibold">{t("batches.items")}</h3>
-        <select className={`${FORM_SELECT_CLASS} w-48`} value={filter ?? ""} aria-label={t("batches.filter")} onChange={(event) => { setFilter(event.target.value === "" ? null : (event.target.value as BatchItemState)); setPageStarts([0]); }}>
+        <select
+          className={`${FORM_SELECT_CLASS} w-48`}
+          value={filter ?? ""}
+          aria-label={t("batches.filter")}
+          onChange={(event) => {
+            setFilter(event.target.value === "" ? null : (event.target.value as BatchItemState));
+            setPageStarts([0]);
+          }}
+        >
           <option value="">{t("batches.allItems")}</option>
-          {BATCH_ITEM_STATES.map((itemState) => <option key={itemState} value={itemState}>{t(`batches.itemState.${itemState}`)}</option>)}
+          {BATCH_ITEM_STATES.map((itemState) => (
+            <option key={itemState} value={itemState}>
+              {t(`batches.itemState.${itemState}`)}
+            </option>
+          ))}
         </select>
       </div>
       {retry.state.status === "failed" ? <ErrorNotice error={retry.state.error} compact={true} /> : null}
@@ -215,17 +297,35 @@ function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch
           <tbody>
             {state.value.map((item) => (
               <tr key={item.index} className="align-top">
-                <td className="px-2 py-1">{item.segmentPath === null ? item.documentKey : `${item.documentKey} #${item.segmentPath}`}</td>
+                <td className="px-2 py-1">
+                  {item.segmentPath === null ? item.documentKey : `${item.documentKey} #${item.segmentPath}`}
+                </td>
                 <td className="px-2 py-1">
                   {t(`batches.itemState.${item.state}`)}
-                  {item.problem === null ? null : <RecordedProblemNotice problem={item.problem} connectorId={batch.connectorId} compact={true} />}
+                  {item.problem === null ? null : (
+                    <RecordedProblemNotice problem={item.problem} connectorId={batch.connectorId} compact={true} />
+                  )}
                 </td>
                 <td className="px-2 py-1">{item.attempt}</td>
                 <td className="px-2 py-1">{usageText(item.usage, "–")}</td>
                 <td className="space-x-2 px-2 py-1 text-right">
-                  {item.threadId === null ? null : <WorkspaceLink route={appPaths.thread(item.threadId)} className="app-link underline">{t("batches.openThread")}</WorkspaceLink>}
+                  {item.threadId === null ? null : (
+                    <WorkspaceLink route={appPaths.thread(item.threadId)} className="app-link underline">
+                      {t("batches.openThread")}
+                    </WorkspaceLink>
+                  )}
                   {isStarter && item.state === "failed" && batch.state !== "cancelled" ? (
-                    <AppButton variant="secondary" size="sm" requires={controlling} disabled={retry.state.status === "submitting"} onClick={() => { retryItem(item); }}>{t("batches.retry")}</AppButton>
+                    <AppButton
+                      variant="secondary"
+                      size="sm"
+                      requires={controlling}
+                      disabled={retry.state.status === "submitting"}
+                      onClick={() => {
+                        retryItem(item);
+                      }}
+                    >
+                      {t("batches.retry")}
+                    </AppButton>
                   ) : null}
                 </td>
               </tr>
@@ -235,7 +335,16 @@ function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch
       ) : null}
       {state.status === "loaded" ? (
         <div className="flex justify-end gap-2">
-          <AppButton variant="ghost" size="sm" disabled={pageStarts.length === 1} onClick={() => { setPageStarts(pageStarts.slice(0, -1)); }}>{t("batches.previousPage")}</AppButton>
+          <AppButton
+            variant="ghost"
+            size="sm"
+            disabled={pageStarts.length === 1}
+            onClick={() => {
+              setPageStarts(pageStarts.slice(0, -1));
+            }}
+          >
+            {t("batches.previousPage")}
+          </AppButton>
           <AppButton
             variant="ghost"
             size="sm"
@@ -254,12 +363,17 @@ function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch
 }
 
 function usageText(usage: Usage, unknown: string): string {
-  const tokens = usage.inputTokens === null && usage.outputTokens === null ? unknown : `${String(usage.inputTokens ?? 0)} → ${String(usage.outputTokens ?? 0)} tokens`;
+  const tokens =
+    usage.inputTokens === null && usage.outputTokens === null
+      ? unknown
+      : `${String(usage.inputTokens ?? 0)} → ${String(usage.outputTokens ?? 0)} tokens`;
   const costs = Object.entries(usage.cost).map(([currency, amount]) => `${amount.toFixed(4)} ${currency}`);
   return [tokens, ...costs].join(" · ");
 }
 
 function durationText(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
-  return minutes === 0 ? `${String(Math.round(seconds))} s` : `${String(minutes)} min ${String(Math.round(seconds % 60))} s`;
+  return minutes === 0
+    ? `${String(Math.round(seconds))} s`
+    : `${String(minutes)} min ${String(Math.round(seconds % 60))} s`;
 }

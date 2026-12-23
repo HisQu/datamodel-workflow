@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { putVerdict, VERDICTS, type ReadingRound, type StatementVerdict, type Verdict } from "../../../api/knowledgeData/readingRoundsApi";
+import {
+  putVerdict,
+  VERDICTS,
+  type ReadingRound,
+  type StatementVerdict,
+  type Verdict,
+} from "../../../api/knowledgeData/readingRoundsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -41,7 +47,19 @@ interface VerdictControlProps {
  * judge" folds to one line, with Change. Opening the choice and saving keep it in view below the sticky text (the
  * owner, 15 Dec: the reader stays at the card they judged).
  */
-export default function VerdictControl({ round, item, number, own, errors, offered, onSaved, part, verdicts = VERDICTS, label, marks }: VerdictControlProps) {
+export default function VerdictControl({
+  round,
+  item,
+  number,
+  own,
+  errors,
+  offered,
+  onSaved,
+  part,
+  verdicts = VERDICTS,
+  label,
+  marks,
+}: VerdictControlProps) {
   const { t } = useTranslation();
   const [verdict, setVerdict] = useState<Verdict | null>(own?.verdict ?? null);
   const [errorType, setErrorType] = useState(own?.errorType ?? "");
@@ -55,7 +73,15 @@ export default function VerdictControl({ round, item, number, own, errors, offer
     follow.current = "save";
     setChanging(false);
     submission.submit(async () => {
-      onSaved(await putVerdict(round.roundId, item, { number, verdict: chosen, errorType: chosen === "refuse" ? errorType : null, comment: chosen === "accept" ? "" : comment, part: part ?? null }));
+      onSaved(
+        await putVerdict(round.roundId, item, {
+          number,
+          verdict: chosen,
+          errorType: chosen === "refuse" ? errorType : null,
+          comment: chosen === "accept" ? "" : comment,
+          part: part ?? null,
+        }),
+      );
     });
   };
   const choose = (chosen: Verdict) => {
@@ -66,9 +92,15 @@ export default function VerdictControl({ round, item, number, own, errors, offer
       save(chosen);
     }
   };
-  const needsComment = verdict === "cannot_judge" || (verdict === "refuse" && round.commentRequiredFor.includes(errorType));
-  const complete = verdict !== null && (verdict !== "refuse" || errorType !== "") && (!needsComment || comment.trim() !== "");
-  const saved = own !== null && own.verdict === verdict && (own.errorType ?? "") === (verdict === "refuse" ? errorType : "") && own.comment === comment;
+  const needsComment =
+    verdict === "cannot_judge" || (verdict === "refuse" && round.commentRequiredFor.includes(errorType));
+  const complete =
+    verdict !== null && (verdict !== "refuse" || errorType !== "") && (!needsComment || comment.trim() !== "");
+  const saved =
+    own !== null &&
+    own.verdict === verdict &&
+    (own.errorType ?? "") === (verdict === "refuse" ? errorType : "") &&
+    own.comment === comment;
   // A saved refusal or "cannot judge" folds to one line, so a tall card's verdict and its saving stay in view.
   const folded = saved && verdict !== "accept" && !changing;
   const what = verdict === "refuse" ? labelMeaning(errors, errorType) : comment;
@@ -80,32 +112,93 @@ export default function VerdictControl({ round, item, number, own, errors, offer
     follow.current = null;
   }, [verdict, saved, changing, shown]);
   return (
-    <div ref={control} className="space-y-2 text-sm" onClick={(event) => { event.stopPropagation(); }}>
+    <div
+      ref={control}
+      className="space-y-2 text-sm"
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+    >
       {folded ? (
         <p className="flex flex-wrap items-center gap-2 text-xs" role="status">
           {label === undefined ? null : <span className="app-text-muted">{label}</span>}
-          <span>{t(`data.readingRounds.verdicts.${verdict}`)}: {what}</span>
+          <span>
+            {t(`data.readingRounds.verdicts.${verdict}`)}: {what}
+          </span>
           <span className="app-text-muted">{t("data.readingRounds.saved")}</span>
-          <AppButton size="xs" variant="ghost" onClick={() => { follow.current = "open"; setChanging(true); }}>{t("data.readingRounds.change")}</AppButton>
+          <AppButton
+            size="xs"
+            variant="ghost"
+            onClick={() => {
+              follow.current = "open";
+              setChanging(true);
+            }}
+          >
+            {t("data.readingRounds.change")}
+          </AppButton>
         </p>
       ) : (
-        <SegmentedControl label={label ?? t("data.readingRounds.verdict")} selected={verdict} onSelect={choose}
-          options={verdicts.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))} />
+        <SegmentedControl
+          label={label ?? t("data.readingRounds.verdict")}
+          selected={verdict}
+          onSelect={choose}
+          options={verdicts.map((key) => ({ key, label: t(`data.readingRounds.verdicts.${key}`) }))}
+        />
       )}
       {verdict === null || verdict === "accept" || folded ? null : (
         <>
           {verdict === "refuse" ? (
-            <LabelChoice legend={t("data.readingRounds.errorType")} labels={errors} keys={offered} chosen={errorType} onChoose={setErrorType} />
+            <LabelChoice
+              legend={t("data.readingRounds.errorType")}
+              labels={errors}
+              keys={offered}
+              chosen={errorType}
+              onChoose={setErrorType}
+            />
           ) : null}
           <Field label={t(needsComment ? "data.readingRounds.commentNeeded" : "data.readingRounds.comment")}>
-            {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />}
+            {(control) => (
+              <TextArea
+                {...control}
+                className={FORM_CONTROL_CLASS}
+                rows={2}
+                value={comment}
+                onChange={(event) => {
+                  setComment(event.target.value);
+                }}
+              />
+            )}
           </Field>
-          <AppButton size="xs" variant="primary" disabled={!complete || saved || submission.state.status === "submitting"} onClick={() => { save(verdict); }}>{t("common.settings.save")}</AppButton>
+          <AppButton
+            size="xs"
+            variant="primary"
+            disabled={!complete || saved || submission.state.status === "submitting"}
+            onClick={() => {
+              save(verdict);
+            }}
+          >
+            {t("common.settings.save")}
+          </AppButton>
         </>
       )}
-      {saved && !folded ? <p className="app-text-muted text-xs" role="status">{t("data.readingRounds.saved")}</p> : null}
+      {saved && !folded ? (
+        <p className="app-text-muted text-xs" role="status">
+          {t("data.readingRounds.saved")}
+        </p>
+      ) : null}
       {submission.state.status === "failed" ? (
-        <ErrorNotice error={submission.state.error} compact={true} title={t("data.readingRounds.notSaved")} onRetry={verdict === null ? undefined : () => { save(verdict); }} />
+        <ErrorNotice
+          error={submission.state.error}
+          compact={true}
+          title={t("data.readingRounds.notSaved")}
+          onRetry={
+            verdict === null
+              ? undefined
+              : () => {
+                  save(verdict);
+                }
+          }
+        />
       ) : null}
     </div>
   );

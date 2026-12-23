@@ -33,16 +33,36 @@ export default function AllProjectsPage() {
     <div className="max-w-2xl space-y-6 p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="app-title text-xl font-bold">{t("projects.title")}</h2>
-        <AppButton variant="primary" size="sm" requires={createDecision} onClick={() => { setCreating(true); }}>{t("projects.menu.newProject")}</AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          requires={createDecision}
+          onClick={() => {
+            setCreating(true);
+          }}
+        >
+          {t("projects.menu.newProject")}
+        </AppButton>
       </div>
       <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} />
       {projects.status === "loaded" && projects.value.length === 0 ? (
         <EmptyState>{t(emptyTextKey(listsEveryProject, isAllowed(createDecision)))}</EmptyState>
       ) : null}
       {projects.status === "loaded" && projects.value.length > 0 ? (
-        <ProjectList projects={projects.value} onChoose={(projectId) => { workspace.open(placeAddress(projectId, HOME_PATH)); }} />
+        <ProjectList
+          projects={projects.value}
+          onChoose={(projectId) => {
+            workspace.open(placeAddress(projectId, HOME_PATH));
+          }}
+        />
       ) : null}
-      {creating ? <NewProjectDialog onClose={() => { setCreating(false); }} /> : null}
+      {creating ? (
+        <NewProjectDialog
+          onClose={() => {
+            setCreating(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

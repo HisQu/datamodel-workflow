@@ -1,4 +1,4 @@
-"""Checked source evidence on normal corpus proposals and merges (ADR-0027 provisional).
+"""Checked source evidence on normal corpus proposals and merges (ADR-0027).
 
 Seed loading uploads bounded batches first. This final proposal verifies the complete
 payload against the current corpus, and records one provenance-bearing merge. A failed

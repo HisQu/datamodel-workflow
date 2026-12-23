@@ -147,8 +147,8 @@ versions stay.
 |---|---|---|---|
 | `subject_text` | the Thread's subject document or segment, at its exact version | `scope`: `document` or `{segment_type}`; `render`: `plain` or `numbered_segments` | the text; `numbered_segments` prefixes each leaf segment with its segment path (`[subentry.2] …`), so the agent can cite segments. Version 2: a unit subject (a subentry) after its context (its head), which the agent may cite too ([threads.md, segment subjects](threads.md#as-built-segment-subjects-2026-10-20)) |
 | `label_list` | one label list | `label_list`: `ItemSelector`; `include_guidelines`, `include_examples`: `all`, `matching_subject` or `none` | one block per label: key, name, description, guidelines, examples |
-| `ontology_terms` | terms of the data model version | `term_kinds` (`class`, `object_property`, `datatype_property`, `annotation_property`, `individual`), `modules`: list of `ItemSelector` (empty: all), `filter`: `all` or `labels_matching_subject`, `render`: `term_cards` or `turtle` | one card per term (IRI, labels, definition, parents, domain and range), or a Turtle slice |
-| `competency_questions` | competency questions of the data model version | `tags` (empty: all), `include_sparql` | a numbered list |
+| `ontology_terms` | terms of the content version | `term_kinds` (`class`, `object_property`, `datatype_property`, `annotation_property`, `individual`), `modules`: list of `ItemSelector` (empty: all), `filter`: `all` or `labels_matching_subject`, `render`: `term_cards` or `turtle` | one card per term (IRI, labels, definition, parents, domain and range), or a Turtle slice |
+| `competency_questions` | competency questions of the content version | `tags` (empty: all), `include_sparql` | a numbered list |
 
 `ItemSelector` names a content item in one of two explicit ways:
 
@@ -1020,7 +1020,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
 - **Web app.** A batch starts in the Run's preparation, the one start surface (F31, SB-21):
   the person picks the Workflow and its inputs as for one Run and switches on one Run for each.
   From a Run (**Run on many documents**), the preparation opens with that Run's Workflow version,
-  data model version and corpus version, and with its permission profile and tools, shown
+  content version and corpus version, and with its permission profile and tools, shown
   and kept unless the person switches them off (UC-8: vet on a few documents, then run them
   all). Without a vetted Run, the batch starts with a start's defaults. The person:
   - runs on the documents chosen above by default; folded: the whole corpus or a metadata value;
@@ -1500,11 +1500,12 @@ ordinary steps. No second scheduler: the batch runner above runs the units.
   scope), or its subject's document when it selected none. So `plan` plans exactly the vitae being vetted (WI-9.2).
   Module B's grammar holds it; module C resolves it beside `corpus: bound`; a batch's own
   scope refuses it, since a batch has no Run.
-- **R10, large batches.** A plan with more than 5 plannable vitae (`LARGE_BATCH_VITAE`,
-  provisional) runs only at a model version that passes the release gate (V14). It also
-  needs a pilot: an earlier completed batch of this project's steps at the same unit
-  Workflow and model version, with a result a curator accepted. The batch records its
-  pilot. No release registry exists yet to ask whether a version was published, so the
+- **R10, large batches.** Where the project's rule `large_batch_pilot_above` is on
+  (accounts.md ST-1; off by default, a member starts any batch alone), a plan with more
+  plannable documents than its number runs only at a content version that passes the
+  release gate (V14). It also needs a pilot: an earlier completed batch of this project's
+  steps at the same unit Workflow and content version, with a result a curator accepted.
+  The batch records its pilot. No release registry exists yet to ask whether a version was published, so the
   release gate stands in for it.
 
 ## As built: talk with the agent (F105; 2026-10-28)

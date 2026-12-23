@@ -25,7 +25,12 @@ interface RefreshFactsButtonProps {
  * again (capabilities.md, D17), then reads the route options again until its new report
  * arrives. No model is asked anything; an agent opens one session without a prompt.
  */
-export default function RefreshFactsButton({ connectorId, route, reportReceivedAt, onReload }: RefreshFactsButtonProps) {
+export default function RefreshFactsButton({
+  connectorId,
+  route,
+  reportReceivedAt,
+  onReload,
+}: RefreshFactsButtonProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   // The report the options came from when the host asked: the wait ends with a newer one.
@@ -43,7 +48,9 @@ export default function RefreshFactsButton({ connectorId, route, reportReceivedA
         setAskedAt(undefined);
       }
     }, RELOAD_INTERVAL_MILLISECONDS);
-    return () => { clearInterval(timer); };
+    return () => {
+      clearInterval(timer);
+    };
   }, [waiting, onReload]);
 
   const ask = (): void => {
@@ -55,10 +62,18 @@ export default function RefreshFactsButton({ connectorId, route, reportReceivedA
     <div className="space-y-1">
       {/* At 360 px the hint goes under the button, which keeps its one line (#234 pictures: it wrapped to five). */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <AppButton variant="secondary" size="xs" className="shrink-0 whitespace-nowrap" disabled={state.status === "submitting" || waiting} onClick={ask}>
+        <AppButton
+          variant="secondary"
+          size="xs"
+          className="shrink-0 whitespace-nowrap"
+          disabled={state.status === "submitting" || waiting}
+          onClick={ask}
+        >
           {t("threads.hosting.facts.refresh")}
         </AppButton>
-        <span className={FORM_HELP_TEXT_CLASS}>{waiting ? t("threads.hosting.facts.refreshing") : t("threads.hosting.facts.refreshHint")}</span>
+        <span className={FORM_HELP_TEXT_CLASS}>
+          {waiting ? t("threads.hosting.facts.refreshing") : t("threads.hosting.facts.refreshHint")}
+        </span>
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact /> : null}
     </div>

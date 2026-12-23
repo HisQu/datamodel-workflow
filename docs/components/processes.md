@@ -816,6 +816,14 @@ provisionally, awaiting acceptance.
 |---|---|---|---|
 | `translations` | a Workflow or any step kind | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the item's own |
 
+A label list has the same `translations`, which may also give `label_names`,
+`label_descriptions` and `label_guidelines` keyed by label key; a key the list lacks is refused.
+The item read gives each label's texts in the person's language (`label_texts`), field by field
+falling back to the source text, and the listing names the list by its translated name. A
+label's key, examples and ontology terms have no language; a worked case for readers belongs in
+its guidelines (the orchestrator, 15 Dec, on the owner's "I18n all stuff you add to ui anyways").
+An agent's prompt keeps the source text.
+
 A tool item uses the same translations in its TOML header (`[translations."de"]`); an item
 read and the item listing both name a tool by its translated name (`display_name`). A skill
 has no translations, and its `name` is the key an agent calls it by, so both name it by its
@@ -1148,7 +1156,7 @@ Three generic parts make that possible; the annual-reports seed uses them
   digest is `environment_digest` in the runtime identity of every run
   ([connector.md, As built](connector.md#as-built-the-python-tool-runtime-workspace-files-and-uploads)).
   The SDK is `dmw_tool_sdk` (`read_request`, `write_result`, `input_folder`, `input_file`,
-  `output_folder`, `file_reference`), the names `upcoming/` already uses, and
+  `output_folder`, `file_reference`), the names the library's Python tools use, and
   `report_progress(done, total)` for the step's progress bar (F67; lossy, never fails the tool).
   **The launcher's guard is defence in depth, not the boundary.** Its audit hook refuses
   what the run was not granted (connector.md, Honest limits), but native code and crafted

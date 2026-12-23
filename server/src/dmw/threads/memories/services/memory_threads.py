@@ -1,5 +1,4 @@
-"""Each memory's own small Thread (ADR-0031 D5, refined 27 Oct: "its own small thread";
-built provisionally, awaiting acceptance).
+"""Each memory's own small Thread (ADR-0031 D5, refined 27 Oct: "its own small thread").
 
 A person who keeps a memory through "Keep a memory" answers its keep step, so that run is
 the memory's Thread. A memory kept elsewhere, by an agent's `save_memory` in its turn or

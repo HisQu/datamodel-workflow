@@ -5,145 +5,97 @@ never sends a digest. Who may open a round is module A's check, at the route."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, final
+from typing import TYPE_CHECKING, final
 
 from pydantic import ValidationError
 
 from dmw.content.public.project import ancestors
-from dmw.data.knowledge.domain.facts import AgentGeneration
-from dmw.data.knowledge.domain.reading_round_export import RoundExport, RoundStatement, round_export
+from dmw.data.knowledge.domain.reading_round_changes import (
+    check_right,
+    closed,
+    deleted,
+    with_documents,
+    with_people,
+)
+from dmw.data.knowledge.domain.reading_round_export import (
+    RoundExport,
+    round_export,
+)
 from dmw.data.knowledge.domain.reading_rounds import (
     DocumentReading,
     ReadingRound,
     ReadingRoundId,
-    RoundItem,
     RoundState,
     StatementVerdict,
     Verdict,
     Visibility,
+    check_lead,
     check_missing,
     check_verdict,
     check_writable,
-    closed,
     current_verdicts,
+    invalid_round,
+    leads_it,
+    opens,
+    readable_item,
+    reads_no_longer,
     round_not_found,
-    statement_digest,
-    visibility,
+    seen_by,
+    told_everyone,
+    told_items,
 )
 from dmw.data.knowledge.domain.reading_units import (
     Offers,
-    ReadingUnit,
     judged_units,
     offers,
+    statement_triples,
     unit_counts,
 )
-from dmw.data.knowledge.graphs.ntriples import read_ntriples
+from dmw.data.knowledge.services.reading_round_documents import (
+    RoundDocuments,
+    erased_items,
+    part_read,
+)
+from dmw.data.knowledge.services.reading_round_values import (
+    ItemView,
+    RoundView,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import Iri
-from dmw.kernel.rdf_vocabularies import RDF_TYPE
-from dmw.kernel.refs import SEGMENT_SEPARATOR, ResultKey, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.content.public.project import ClassParents
-    from dmw.data.knowledge.domain.facts import (
-        ExtractionFacts,
-        InstanceDataFacts,
-        RecordedStatement,
-    )
-    from dmw.data.knowledge.domain.reading_rounds import LabelChoice, MissingItem
-    from dmw.data.knowledge.domain.reading_units import Triple, UnitShapes
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.reading_round_changes import RoundRule
+    from dmw.data.knowledge.domain.reading_rounds import MissingItem, RoundItem
     from dmw.data.knowledge.services.accepted_data import AcceptedData
     from dmw.data.knowledge.services.context import KnowledgeContext
-
-
-class UnitClasses(Protocol):
-    """What the round's error types attach to, read from the project's content (module B) by
-    the caller: each label's ontology terms in a label list version, and a data-model version's
-    class parents and what the view it binds lays out (`UnitShapes`)."""
-
-    async def label_terms(self, label_list: str) -> Mapping[str, frozenset[str]]: ...
-
-    async def class_parents(self, model: str) -> ClassParents: ...
-
-    async def unit_shapes(self, model: str) -> UnitShapes: ...
-
-
-@dataclass(frozen=True, slots=True)
-class ItemRequest:
-    """A document to read in a new round: one result (its document named or, when it has
-    one, its own), or a vita assembled from its parts' results."""
-
-    sources: tuple[str, ...]
-    document: str | None
-    assembled: bool
-
-
-@dataclass(frozen=True, slots=True)
-class RoundOpening:
-    title: str
-    annotators: tuple[str, ...]
-    items: tuple[ItemRequest, ...]
-    error_types: LabelChoice
-    comment_required_for: tuple[str, ...]
-    slot_types: LabelChoice
-    blind: bool
-
-
-@dataclass(frozen=True, slots=True)
-class RoundView:
-    """A round as one person reads it: whose verdicts they see, and each item's progress."""
-
-    reading_round: ReadingRound
-    visibility: Visibility
-    judged: dict[int, dict[str, dict[ReadingUnit, int]]]
-    """By item and annotator: units judged by kind, as far as they see; none without classes."""
-    units: dict[int, dict[ReadingUnit, int]]
-    """By item: its units of each kind now; none for an item whose result was erased."""
-    parts: dict[int, str]
-    """By item: what it reads, the segment its result's Run was about, else its document."""
-    erased: frozenset[int]
-    """The items a result of which was erased since the round opened."""
-
-
-@dataclass(frozen=True, slots=True)
-class ItemView:
-    """One item as one person reads it: the verdicts as they are now, and the readings they see."""
-
-    reading_round: ReadingRound
-    item: int
-    verdicts: tuple[StatementVerdict, ...]
-    readings: tuple[DocumentReading, ...]
-    applying: dict[int, tuple[str, ...]]
-    """By statement number: the error types that apply to it, in the list's order."""
-    parts: dict[int, dict[str, tuple[str, ...]]]
-    """By statement number: the mentions an entity's own statement holds, each judged on its own,
-    by IRI, with the error types that apply to it."""
-    units: dict[int, ReadingUnit]
-    """By statement number: what a reader judges it as; a statement without one is not judged."""
+    from dmw.data.knowledge.services.reading_round_values import (
+        ItemRequest,
+        RoundOpening,
+        UnitClasses,
+    )
+    from dmw.kernel.refs import ResultKey
 
 
 @final
 class ReadingRounds:
-    __slots__ = ("_accepted_data", "_context")
+    __slots__ = ("_context", "_documents")
 
     def __init__(self, context: KnowledgeContext, accepted_data: AcceptedData) -> None:
         self._context = context
-        self._accepted_data = accepted_data
+        self._documents = RoundDocuments(context, accepted_data)
 
     async def open(self, project_id: str, lead: str, opening: RoundOpening) -> ReadingRound:
         """A new open round; one that breaks a round's rules is `invalid_value`, with why."""
+        sources = await self._documents.sources(opening.items)
+        items = self._documents.admitted(project_id, opening.items, sources, opening.annotators)
         try:
-            sources = await self._sources(opening.items)
-            items = tuple(self._item(project_id, request, sources) for request in opening.items)
             reading_round = ReadingRound(
                 round_id=str(ReadingRoundId.generate()),
                 project_id=project_id,
                 title=opening.title,
-                lead=lead,
-                annotators=opening.annotators,
+                leads=(lead,),
                 items=items,
                 error_types=opening.error_types,
                 comment_required_for=opening.comment_required_for,
@@ -153,65 +105,138 @@ class ReadingRounds:
                 opened_at=self._context.now(),
             )
         except ValidationError as refused:
-            problems = "; ".join(str(problem["msg"]) for problem in refused.errors())
-            raise DmwError(
-                ErrorCode.INVALID_VALUE, f"The round is not valid: {problems}"
-            ) from refused
-        for item in items:
-            self._digests(project_id, item, sources)
+            raise invalid_round(refused) from refused
         await self._context.records.reading_rounds.insert(reading_round)
         return reading_round
 
-    async def of_person(self, project_id: str, person: str) -> list[ReadingRound]:
-        return await self._context.records.reading_rounds.of_person(project_id, person)
+    async def of_person(
+        self, project_id: str, person: str, *, by_right: bool = False
+    ) -> list[ReadingRound]:
+        """The rounds `person` leads or reads in; every round of the project `by_right`."""
+        records = self._context.records.reading_rounds
+        return await records.of_person(project_id, None if by_right else person)
+
+    async def project_of(self, round_id: str) -> str:
+        """The project a round belongs to, for module A's checks; a deleted one is not found."""
+        reading_round = await self._round(round_id)
+        if reading_round.state is RoundState.DELETED:
+            raise round_not_found(round_id)
+        return reading_round.project_id
 
     async def view(
-        self, round_id: str, person: str, classes: UnitClasses | None = None
+        self,
+        round_id: str,
+        person: str,
+        classes: UnitClasses | None = None,
+        *,
+        by_right: bool = False,
     ) -> RoundView:
-        reading_round, seen = await self._seen(round_id, person)
-        verdicts = await self._context.records.reading_verdicts.list_for(
-            round_id, None if seen is Visibility.ALL else person
+        """The round as `person` is told of it; `by_right` (module A's answer), known to who
+        manages it, and deletable while nobody judged."""
+        reading_round, seen = await self._seen(round_id, person, by_right=by_right)
+        lead = leads_it(reading_round, person)
+        everyone = told_everyone(reading_round, person, by_right=by_right)
+        documents = told_items(reading_round, person, by_right=by_right)
+        opened = {n: item for n, item in documents.items() if opens(reading_round, person, item)}
+        # How far the others got is a lead's to follow; verdicts are read on their document.
+        verdicts = (
+            await self._context.records.reading_verdicts.list_for(
+                round_id, None if lead else person
+            )
+            if opened
+            else []
         )
-        sources = await self._sources(reading_round.items)
-        digests, erased = self._round_digests(reading_round, sources)
+        sources = await self._documents.sources(list(documents.values()))
+        erased = erased_items(opened, sources)
+        read = {number: item for number, item in opened.items() if number not in erased}
+        digests = {
+            number: self._documents.digests(reading_round.project_id, item, sources)
+            for number, item in read.items()
+        }
         found = {
-            index: await self._offers(reading_round, item, sources, classes)
-            for index, item in enumerate(reading_round.items, start=1)
-            if classes is not None and index not in erased
+            number: await self._offers(reading_round, item, sources, classes)
+            for number, item in read.items()
+            if classes is not None
         }
         current = current_verdicts(verdicts, digests, erased)
         return RoundView(
-            reading_round=reading_round,
+            round_id=reading_round.round_id,
+            project_id=reading_round.project_id,
+            title=reading_round.title,
+            error_types=reading_round.error_types,
+            comment_required_for=reading_round.comment_required_for,
+            slot_types=reading_round.slot_types,
+            blind=reading_round.blind,
+            state=reading_round.state,
+            opened_at=reading_round.opened_at,
+            closed_at=reading_round.closed_at,
+            leads=reading_round.leads if everyone else (),
+            annotators=reading_round.annotators if everyone else (person,),
+            documents=documents,
             visibility=seen,
-            judged=judged_units(current, {index: each.units for index, each in found.items()}),
-            units={index: unit_counts(each) for index, each in found.items()},
-            parts={i: _part(item, sources) for i, item in enumerate(reading_round.items, start=1)},
+            opened=frozenset(opened),
+            judged=judged_units(current, {number: each.units for number, each in found.items()}),
+            units={number: unit_counts(each) for number, each in found.items()},
+            parts={number: part_read(item, sources) for number, item in documents.items()},
             erased=erased,
+            may_delete=by_right and not await self._judged(round_id),
+            by_right=by_right,
         )
 
-    async def item(self, round_id: str, person: str, item: int, classes: UnitClasses) -> ItemView:
-        reading_round, seen = await self._seen(round_id, person)
-        if not 1 <= item <= len(reading_round.items):
-            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "The round has no such document.")
-        selected = reading_round.items[item - 1]
-        sources = await self._sources([selected])
-        digests = self._digests(reading_round.project_id, selected, sources)
+    async def item(
+        self, round_id: str, person: str, item: int, classes: UnitClasses, *, by_right: bool = False
+    ) -> ItemView:
+        reading_round, seen = await self._seen(round_id, person, by_right=by_right)
+        selected = readable_item(reading_round, person, item)
+        sources = await self._documents.sources([selected])
+        digests = self._documents.digests(reading_round.project_id, selected, sources)
         only = None if seen is Visibility.ALL else person
         records = self._context.records
         verdicts = [
             v for v in await records.reading_verdicts.list_for(round_id, only) if v.item == item
         ]
-        readings = [r for r in await records.readings.list_for(round_id, only) if r.item == item]
+        # Another's reading without a comment says only that they opened it: nothing they gave.
+        readings = [
+            r
+            for r in await records.readings.list_for(round_id, only)
+            if r.item == item and (r.missing or r.annotator == person)
+        ]
         offered = await self._offers(reading_round, selected, sources, classes)
+        lead = leads_it(reading_round, person)
+        current = current_verdicts(verdicts, {item: digests})
+        named = {v.annotator for v in current} | {r.annotator for r in readings}
         return ItemView(
             reading_round=reading_round,
             item=item,
-            verdicts=tuple(current_verdicts(verdicts, {item: digests})),
+            verdicts=tuple(current),
             readings=tuple(readings),
+            reader_numbers={
+                reader: number
+                for number, reader in enumerate(reading_round.annotators, start=1)
+                if lead or reader in named
+            },
             applying=offered.whole,
             parts=offered.parts,
             units=offered.units,
         )
+
+    async def check_still_reads(
+        self, round_id: str, person: str, item: int, *, writing: bool = False
+    ) -> None:
+        """Refuse, with why, someone taken off a document they gave something on, before it is
+        "not found" to them; a lead still opens it, but writes on it no more. Nobody else is
+        told anything here."""
+        reading_round = await self._round(round_id)
+        numbered = dict(enumerate(reading_round.items, start=1))
+        if item not in numbered or person in numbered[item].readers:
+            return
+        if leads_it(reading_round, person) and not writing:
+            return
+        records = self._context.records
+        given = {each.item for each in await records.reading_verdicts.list_for(round_id, person)}
+        given |= {each.item for each in await records.readings.list_for(round_id, person)}
+        if item in given:
+            raise reads_no_longer()
 
     async def judge(  # noqa: PLR0913 - the annotator, the statement and the verdict's parts
         self,
@@ -228,8 +253,8 @@ class ReadingRounds:
     ) -> StatementVerdict:
         reading_round = await self._round(round_id)
         selected = check_writable(reading_round, annotator, item)
-        sources = await self._sources([selected])
-        digests = self._digests(reading_round.project_id, selected, sources)
+        sources = await self._documents.sources([selected])
+        digests = self._documents.digests(reading_round.project_id, selected, sources)
         if number not in digests:
             raise DmwError(ErrorCode.INVALID_VALUE, "The document has no such statement.")
         applying: tuple[str, ...] = ()
@@ -280,22 +305,90 @@ class ReadingRounds:
         await readings.store(reading)
         return reading
 
-    async def close(self, round_id: str, person: str) -> ReadingRound:
-        reading_round, _ = await self._seen(round_id, person)
-        done = closed(reading_round, person, self._context.now())
-        if not await self._context.records.reading_rounds.close(done):
-            # Closed meanwhile: the state machine refuses it as it is now.
-            closed(await self._round(round_id), person, done.opened_at)
-        return done
+    async def close(self, round_id: str, person: str, *, by_right: bool = False) -> ReadingRound:
+        at = self._context.now()
+        return await self._change(
+            round_id, person, lambda now: closed(now, person, at), by_right=by_right
+        )
 
-    async def export(self, round_id: str, person: str, classes: UnitClasses) -> RoundExport:
-        reading_round, _ = await self._seen(round_id, person)
-        if person != reading_round.lead:
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "Only the round's lead exports it.")
-        sources = await self._sources(reading_round.items)
-        erased = _erased(reading_round, sources)
+    async def change_people(
+        self,
+        round_id: str,
+        person: str,
+        leads: Sequence[str],
+        readers: Sequence[Sequence[str]],
+        *,
+        by_right: bool = False,
+    ) -> ReadingRound:
+        """Who holds the right sets the leads and each document's readers. A reader taken off keeps
+        their verdicts and comments in the round's record; they no longer read it there."""
+
+        def named(now: ReadingRound) -> ReadingRound:
+            return with_people(now, leads, readers, by_right=by_right)
+
+        return await self._change(round_id, person, named, by_right=by_right)
+
+    async def add_documents(
+        self,
+        round_id: str,
+        person: str,
+        requests: Sequence[ItemRequest],
+        *,
+        by_right: bool = False,
+    ) -> ReadingRound:
+        """Who holds the right adds documents to the open round, checked as at opening; one that
+        names no readers is read by everyone who reads in the round now."""
+        sources = await self._documents.sources(requests)
+
+        def added(now: ReadingRound) -> ReadingRound:
+            check_right(by_right=by_right)
+            items = self._documents.admitted(now.project_id, requests, sources, now.annotators)
+            return with_documents(now, items, by_right=by_right)
+
+        return await self._change(round_id, person, added, by_right=by_right)
+
+    async def delete(self, round_id: str, person: str, *, by_right: bool = False) -> None:
+        """Who holds the right deletes a round with no verdict and no comment; the record of who did
+        and when stays, and the round is gone for everyone."""
+        judged, at = await self._judged(round_id), self._context.now()
+
+        def gone(now: ReadingRound) -> ReadingRound:
+            return deleted(now, person, at, judged=judged, by_right=by_right)
+
+        await self._change(round_id, person, gone, by_right=by_right)
+
+    async def _change(
+        self,
+        round_id: str,
+        person: str,
+        rule: RoundRule,
+        *,
+        by_right: bool,
+    ) -> ReadingRound:
+        """`rule` applied to the round, if it is known to `person`; else it is not found."""
+
+        def known(now: ReadingRound) -> ReadingRound:
+            seen_by(now, person, by_right=by_right)
+            return rule(now)
+
+        return await self._context.records.reading_rounds.change(round_id, known)
+
+    async def _judged(self, round_id: str) -> bool:
+        """Whether the round holds anyone's verdict or comment: then it is closed, never deleted."""
+        if await self._context.records.reading_verdicts.list_for(round_id, None):
+            return True
+        readings = await self._context.records.readings.list_for(round_id, None)
+        return any(reading.missing for reading in readings)
+
+    async def export(
+        self, round_id: str, person: str, classes: UnitClasses, *, by_right: bool = False
+    ) -> RoundExport:
+        reading_round, _ = await self._seen(round_id, person, by_right=by_right)
+        check_lead(reading_round, person)
+        sources = await self._documents.sources(reading_round.items)
+        erased = erased_items(dict(enumerate(reading_round.items, start=1)), sources)
         statements = {
-            index: self._statements(
+            index: self._documents.statements(
                 reading_round.project_id,
                 item,
                 sources,
@@ -320,113 +413,11 @@ class ReadingRounds:
             raise round_not_found(round_id)
         return reading_round
 
-    async def _seen(self, round_id: str, person: str) -> tuple[ReadingRound, Visibility]:
+    async def _seen(
+        self, round_id: str, person: str, *, by_right: bool = False
+    ) -> tuple[ReadingRound, Visibility]:
         reading_round = await self._round(round_id)
-        seen = visibility(reading_round, person)
-        if seen is Visibility.NONE:
-            raise round_not_found(round_id)
-        return reading_round, seen
-
-    async def _sources(
-        self, items: Sequence[RoundItem | ItemRequest]
-    ) -> dict[ResultKey, ExtractionFacts]:
-        keys = [ResultKey.parse(source) for item in items for source in item.sources]
-        found = await self._context.records.extractions.find_many(keys)
-        return {record.facts.key: record.facts for record in found}
-
-    def _round_digests(
-        self, reading_round: ReadingRound, sources: Mapping[ResultKey, ExtractionFacts]
-    ) -> tuple[dict[int, dict[int, str]], frozenset[int]]:
-        """Every item's statement digests, and the items whose result was erased, from one read."""
-        erased = _erased(reading_round, sources)
-        digests = {
-            index: self._digests(reading_round.project_id, item, sources)
-            for index, item in enumerate(reading_round.items, start=1)
-            if index not in erased
-        }
-        return digests, erased
-
-    def _item(
-        self, project_id: str, request: ItemRequest, sources: Mapping[ResultKey, ExtractionFacts]
-    ) -> RoundItem:
-        """The item, its document checked: a result's own, or the one it has if none is named;
-        an assembled vita names its document, and its parts are checked as it is read."""
-        document = request.document
-        if request.assembled:
-            # Check before admission. Existing rounds retain their recorded export history.
-            keys = (ResultKey.parse(s) for s in request.sources)
-            self._accepted_data.check_vita_parts(
-                [self._instance(project_id, key, sources)[1] for key in keys]
-            )
-        else:
-            facts, _ = self._instance(project_id, ResultKey.parse(request.sources[0]), sources)
-            own = facts.documents or (facts.document,)
-            document = document or (own[0] if len(own) == 1 else None)
-            if document not in own:
-                raise DmwError(ErrorCode.INVALID_VALUE, "Name the result's document to read.")
-        if document is None:
-            raise DmwError(ErrorCode.INVALID_VALUE, "An assembled vita names its document.")
-        return RoundItem(document=document, sources=request.sources, assembled=request.assembled)
-
-    @staticmethod
-    def _instance(
-        project_id: str, source: ResultKey, sources: Mapping[ResultKey, ExtractionFacts]
-    ) -> tuple[ExtractionFacts, InstanceDataFacts]:
-        facts = sources.get(source)
-        if facts is None or facts.project_id != project_id or facts.instance_data is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No result of instance data in this project has this key.",
-                details={"resource_kind": "extraction", "extraction": str(source)},
-            )
-        return facts, facts.instance_data
-
-    def _digests(
-        self, project_id: str, item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]
-    ) -> dict[int, str]:
-        """Each statement's digest as its result recorded it, as the round opened on it."""
-        _, numbered = self._numbered(project_id, item, sources, named=False)
-        return {number: statement_digest(statement) for number, statement in numbered.items()}
-
-    def _numbered(
-        self,
-        project_id: str,
-        item: RoundItem,
-        sources: Mapping[ResultKey, ExtractionFacts],
-        *,
-        named: bool = True,
-    ) -> tuple[InstanceDataFacts, dict[int, RecordedStatement]]:
-        """The item's instance data, and its statements on the document numbered as its regest
-        view numbers them; `named`, with the IRIs the view shows (Q-118), a part's key."""
-        keys = (ResultKey.parse(source) for source in item.sources)
-        parts = [(key, self._instance(project_id, key, sources)[1]) for key in keys]
-        document = VersionRef.parse(item.document)
-        if item.assembled:
-            instance = self._accepted_data.vita_instance(parts, document)
-        else:
-            instance = self._accepted_data.named_result(*parts[0]) if named else parts[0][1]
-        return instance, {
-            number: statement
-            for number, statement in enumerate(instance.statements, start=1)
-            if statement.evidence_on(document)
-        }
-
-    def _statements(
-        self,
-        project_id: str,
-        item: RoundItem,
-        sources: Mapping[ResultKey, ExtractionFacts],
-        units: Mapping[int, ReadingUnit],
-    ) -> dict[int, RoundStatement]:
-        """By statement number, its digest as recorded (a verdict's key, `_digests`), the IRIs it
-        names and types as the view shows them (a part's key), its passages and its unit."""
-        _, numbered = self._numbered(project_id, item, sources)
-        digests = self._digests(project_id, item, sources)
-        document = VersionRef.parse(item.document)
-        return {
-            number: _round_statement(statement, digests[number], document, units.get(number, ""))
-            for number, statement in numbered.items()
-        }
+        return reading_round, seen_by(reading_round, person, by_right=by_right)
 
     async def _offers(
         self,
@@ -435,65 +426,13 @@ class ReadingRounds:
         sources: Mapping[ResultKey, ExtractionFacts],
         classes: UnitClasses,
     ) -> Offers:
-        instance, numbered = self._numbered(reading_round.project_id, item, sources)
+        instance, numbered = self._documents.numbered(reading_round.project_id, item, sources)
         terms = await classes.label_terms(reading_round.error_types.label_list)
         parents = await classes.class_parents(instance.model) if any(terms.values()) else {}
         return offers(
-            {number: _triples(statement) for number, statement in numbered.items()},
+            {number: statement_triples(statement) for number, statement in numbered.items()},
             terms,
             lambda kind: ancestors(kind, parents),
             await classes.unit_shapes(instance.model),
             self._context.mapping_for(reading_round.project_id).terms.assertion_class,
         )
-
-
-def _part(item: RoundItem, sources: Mapping[ResultKey, ExtractionFacts]) -> str:
-    """What the item reads: the segment of its document its one result's Run was about, as a
-    regest is read in its vita; else the whole document (an assembled vita, or no such Run)."""
-    facts = None if item.assembled else sources.get(ResultKey.parse(item.sources[0]))
-    if facts is not None and isinstance(facts.generation, AgentGeneration):
-        subject = facts.generation.subject or ""
-        document, separator, _ = subject.partition(SEGMENT_SEPARATOR)
-        if separator and document == item.document:
-            return subject
-    return item.document
-
-
-def _triples(statement: RecordedStatement) -> list[Triple]:
-    return [
-        (subject.value, predicate.value, value.value if isinstance(value, Iri) else None)
-        for subject, predicate, value in map(read_ntriples, statement.triples)
-    ]
-
-
-def _erased(
-    reading_round: ReadingRound, sources: Mapping[ResultKey, ExtractionFacts]
-) -> frozenset[int]:
-    """The items a result of which was erased since the round opened."""
-    return frozenset(
-        index
-        for index, item in enumerate(reading_round.items, start=1)
-        if any(ResultKey.parse(source) not in sources for source in item.sources)
-    )
-
-
-def _round_statement(
-    statement: RecordedStatement, digest: str, document: VersionRef, unit: str
-) -> RoundStatement:
-    names: set[str] = set()
-    kinds: dict[str, set[str]] = {}
-    for line in statement.triples:
-        subject, predicate, value = read_ntriples(line)
-        names.add(subject.value)
-        if predicate == RDF_TYPE and isinstance(value, Iri):
-            kinds.setdefault(subject.value, set()).add(value.value)
-        elif isinstance(value, Iri):
-            names.add(value.value)
-    return RoundStatement(
-        digest,
-        frozenset(names),
-        frozenset(kinds),
-        len(statement.evidence_on(document)),
-        {individual: frozenset(classes) for individual, classes in kinds.items()},
-        unit,
-    )

@@ -6,7 +6,7 @@ the target commit and the payload's digest. A repeated or overlapping call with 
 documents returns that change set, never a second one (the corpus change-set service's keyed
 proposals). A curator merges or scraps it in the app. Only that change set, merged, lets the
 load record the documents' source; a corpus that holds the documents without it is refused,
-never advanced unreviewed. Built provisionally, awaiting acceptance."""
+never advanced unreviewed."""
 
 from __future__ import annotations
 

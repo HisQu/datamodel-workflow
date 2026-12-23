@@ -1,5 +1,5 @@
 """Whose messages the agent answers next: pure functions over the uncovered messages
-(threads.md T-6, FR-THREAD-7 as amended by R2; built provisionally, awaiting acceptance).
+(threads.md T-6, FR-THREAD-7 as amended by R2).
 
 Every message is a request to the agent (F70), and runs as one turn on its sender's route
 (Q-101): one sender's messages per reply turn, never two people's in one call. The

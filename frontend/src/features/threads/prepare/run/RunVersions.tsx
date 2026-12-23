@@ -27,7 +27,10 @@ interface RunVersionsProps {
  */
 export default function RunVersions({ projectId, versions, chosen, workflow, onChoose }: RunVersionsProps) {
   const { t, i18n } = useTranslation();
-  const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: workflow === null ? versions.map((version) => version.reference) : [] });
+  const labels = useVersionLabels(projectId, {
+    itemVersions: [],
+    collectionVersions: workflow === null ? versions.map((version) => version.reference) : [],
+  });
   if (versions.length < 2) {
     return null;
   }
@@ -36,14 +39,35 @@ export default function RunVersions({ projectId, versions, chosen, workflow, onC
       <summary className="app-text-muted cursor-pointer">{t("threads.prepare.run.versions")}</summary>
       <div className="mt-2">
         {workflow !== null ? (
-          <WorkflowContentVersions projectId={projectId} workflow={workflow} chosen={chosen} onChoose={(version) => { onChoose(version.reference); }} />
+          <WorkflowContentVersions
+            projectId={projectId}
+            workflow={workflow}
+            chosen={chosen}
+            onChoose={(version) => {
+              onChoose(version.reference);
+            }}
+          />
         ) : (
           <Field label={classText(processTerm("ContentVersion"), t)} hint={t("threads.prepare.run.contentVersionHint")}>
             {(control) => (
-              <select {...control} className={FORM_SELECT_CLASS} value={chosen ?? ""} onChange={(event) => { onChoose(event.target.value); }}>
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={chosen ?? ""}
+                onChange={(event) => {
+                  onChoose(event.target.value);
+                }}
+              >
                 {versions.map((version, index) => (
                   <option key={version.reference} value={version.reference}>
-                    {versionChoiceText(t, null, labelOf(labels, version.reference), version, index === 0 ? [t("threads.prepare.run.newest")] : [], i18n.resolvedLanguage)}
+                    {versionChoiceText(
+                      t,
+                      null,
+                      labelOf(labels, version.reference),
+                      version,
+                      index === 0 ? [t("threads.prepare.run.newest")] : [],
+                      i18n.resolvedLanguage,
+                    )}
                   </option>
                 ))}
               </select>

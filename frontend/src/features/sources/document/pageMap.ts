@@ -68,7 +68,11 @@ export function pageAt(pages: readonly PageStart[], offset: number): PageStart |
 }
 
 /** The pages a span `[start, end)` covers, first and last; one page when they are the same. */
-export function pagesOfSpan(pages: readonly PageStart[], start: number, end: number): { readonly first: PageStart; readonly last: PageStart } | null {
+export function pagesOfSpan(
+  pages: readonly PageStart[],
+  start: number,
+  end: number,
+): { readonly first: PageStart; readonly last: PageStart } | null {
   const first = pageAt(pages, start);
   const last = pageAt(pages, Math.max(start, end - 1));
   return first === null || last === null ? null : { first, last };

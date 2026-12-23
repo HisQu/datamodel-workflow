@@ -99,7 +99,7 @@ def _with_lifecycle(content: ProcessContent, lifecycle: ItemLifecycle) -> Proces
 
 
 def _not_yet_proven(seed: list[ProcessItemVersion]) -> ProcessContent:
-    """A Workflow marked not yet proven (WI-2.7; O4, built provisionally): its Runs stop before
+    """A Workflow marked not yet proven (WI-2.7; O4): its Runs stop before
     agent steps by default."""
     workflow = next(
         version.content for version in seed if isinstance(version.content, WorkflowContent)

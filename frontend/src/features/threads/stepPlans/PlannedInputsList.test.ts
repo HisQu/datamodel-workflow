@@ -8,6 +8,7 @@ import type { ThreadBindings } from "../../../api/threads/liveMessages";
 import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
 import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
+import { CORE_PRESENTATIONS, served } from "../../../api/content/presentationFixtures";
 
 /**
  * Spec: the 1a taste round (T2, the product lead, 31 Oct): an input's own editor, by its kind,
@@ -39,7 +40,7 @@ const ANNOTATIONS = { type: processTerm("Annotation"), many: true, segmentType: 
 const DEFAULT_GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const missing = (name: string, accepts: PlannedInput["accepts"], takesItem: boolean): PlannedInput => ({
   name, label: name, description: "", accepts, required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null,
-  takesValue: true, takesItem, takesAnnotationSet: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN,
+  takesValue: true, takesItem, takesAnnotationSet: false, presentations: CORE_PRESENTATIONS, itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN,
 });
 
 let container: HTMLDivElement;
@@ -91,10 +92,14 @@ it("asks for a value under a field, and leaves the asking to a picker where one 
 it("picks an item of either accepted kind in the library, with no text field beside the picker", () => {
   // Spec: #230 (the orchestrator's brief, 28 Nov): a structured value is picked, never typed, once a picker serves it;
   // only a type the picker doesn't pick, such as text, keeps its field.
-  // Module B's lineage: a label list is an item version, so the library picks it.
-  const lineages = [{ type: LABEL_LIST.type, base: ITEM_VERSION.type, classes: [{ iri: LABEL_LIST.type, extends: [ITEM_VERSION.type] }, { iri: ITEM_VERSION.type, extends: [] }] }];
-  const either = { ...missing("either", [ITEM_VERSION, LABEL_LIST], true), lineages };
-  const orText = { ...missing("orText", [LABEL_LIST, TEXT], true), lineages };
+  // As module B serves it: a label list is an item version, so the library picks it; text is entered.
+  const presentations = [
+    served(ITEM_VERSION.type, { pick: "library", inspect: "item" }),
+    served(LABEL_LIST.type, { pick: "library", target: ITEM_VERSION.type, via: "base" }),
+    served(TEXT.type, { edit: "text" }),
+  ];
+  const either = { ...missing("either", [ITEM_VERSION, LABEL_LIST], true), presentations };
+  const orText = { ...missing("orText", [LABEL_LIST, TEXT], true), presentations };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [either, orText], stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project" }));
   });
@@ -105,7 +110,7 @@ it("picks an item of either accepted kind in the library, with no text field bes
   expect(fieldsIn("orText")).toBe(1);
 });
 
-// Spec: #209 3.5 (built provisionally): a card the Run fills itself says its label, its need and "From this Run",
+// Spec: #209 3.5: a card the Run fills itself says its label, its need and "From this Run",
 // without the type words a person filling it would need.
 it("leaves the type words off a card the Run fills itself", () => {
   const subject: PlannedInput = {

@@ -11,6 +11,24 @@
 
 roots = ["server/src", "connector/src", "frontend/src"]
 skip_directories = ["node_modules", "dist", "__pycache__", ".mypy_cache"]
+# The genre words below are searched in every file Git tracks under DMW's code, tests, tooling,
+# generated schema and shared library, never in a project's own seed.
+genre_roots = [
+  "server/src", "server/tests", "server/typings", "server/seed/library", "connector/src",
+  "connector/test", "connector/scripts", "frontend/src", "frontend/scripts", "schema", "scripts",
+]
+genre_skip = [
+  # Code another repository owns, pinned and tree-checked (frontend/src/vendor/README.md).
+  "frontend/src/vendor/regest-view",
+  # Released library versions, kept as they shipped; each release adds files. The live items
+  # in server/seed/library/items are counted.
+  "server/seed/library/history",
+  # This list, and the baseline that names the folders holding the words.
+  "scripts/core_boundary.toml",
+  "scripts/core_boundary_baseline.toml",
+  # The line length baseline names existing web files by their paths; a rename shortens it.
+  "scripts/line_length_baseline.toml",
+]
 
 [forbidden]
 # Matched case-insensitively anywhere in a file under the roots.
@@ -28,6 +46,31 @@ python_imports = ["embedding"]
 
 # Whole words avoid matching ordinary identifiers such as target or argument.
 patterns = ['\bfco\b', 'hisqu\.de', '\brg\b', '\bannual-reports\b', '\btext-corpus\b', '\bresearchspace-config\b']
+
+# Genre words: one project's names for its documents and their parts, which DMW's code took over
+# (DMW, not its projects). This list is the only place they are named. A form is matched whole:
+# lower case after a non-letter, Capitalised as any camelCase part, UPPER between non-letters;
+# a compound `a_b` also as ab, a-b, a b, aB and AB. Each occurrence counts: in a file's text, in
+# its name, and once for a folder's name (in its parent's row). Their uses are counted by folder
+# in core_boundary_baseline.toml, and a folder's count may not grow: a use that replaces another
+# in the same folder passes the check and is left to review. Where they are searched is
+# `genre_roots` above.
+
+[[genre]]
+forms = ["vita", "vitae", "viten", "vitas"]
+instead = "an assembled document: one document read through several part results"
+
+[[genre]]
+forms = ["regest", "regests", "regesten", "regesta"]
+instead = "a unit segment of a document, or the document view"
+
+[[genre]]
+forms = ["sub_entry", "sub_entries", "untereintrag", "untereinträge", "untereinträgen", "untereintrags"]
+instead = "a unit segment"
+
+[[genre]]
+forms = ["head_segment", "head_segments"]
+instead = "a context segment"
 
 # Security reservation retained until project wheel reservations are configuration.
 # Exact line only: this does not exempt any other code in the file.
