@@ -3,8 +3,8 @@ import {
   labelTextMembers,
   translatedLabelText,
   type LabelTextField,
+  type LabelTexts,
 } from "../../../api/content/authoring/labelTexts";
-import type { LabelTexts } from "../../../api/content/authoring/processAuthoringApi";
 import type { LabelListContent } from "../../../api/content/authoring/processContentDecoders";
 import { newItemId } from "../../../shared/references/itemIds";
 import type { FormLanguage } from "../draft/bilingualTexts";

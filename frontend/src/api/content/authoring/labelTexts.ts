@@ -1,6 +1,11 @@
 import type { ApiSchema } from "../../apiSchema";
-import type { LabelTexts } from "./processAuthoringApi";
+import { readObject, readString } from "../../http/jsonDecoding";
 import type { LabelListContent } from "./processContentDecoders";
+
+/** A label's name, description and guidelines as a person reads them. */
+export type LabelTexts = ApiSchema<"LabelTextBody">;
+/** Each label's texts by its key, in the person's language where the list has one (P-21), as the server gives them. */
+export type ServedLabelTexts = ReadonlyMap<string, LabelTexts>;
 
 /** A text a label has in more than one language; its key, examples and terms have none (processes.md P-21). */
 export type LabelTextField = keyof LabelTexts;
@@ -35,6 +40,30 @@ export function labelTextMembers(
         return text === undefined ? [] : [[label.key, text] as const];
       });
       return written.length === 0 ? [] : [[MEMBER_OF[field], Object.fromEntries(written)] as const];
+    }),
+  );
+}
+
+/** A label's texts as the person reads them: the server's, else the label's own words. */
+export function labelAsRead(label: LabelListContent["labels"][number], served: ServedLabelTexts | null): LabelTexts {
+  return served?.get(label.key) ?? label;
+}
+
+export function decodeLabelTexts(value: unknown): ServedLabelTexts | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  return new Map(
+    Object.entries(readObject(value, "label texts")).map(([key, texts]) => {
+      const label = readObject(texts, "label texts");
+      return [
+        key,
+        {
+          name: readString(label, "name"),
+          description: readString(label, "description"),
+          guidelines: readString(label, "guidelines"),
+        },
+      ];
     }),
   );
 }

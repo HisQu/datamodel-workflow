@@ -11,6 +11,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
+import { decodeLabelTexts, type ServedLabelTexts } from "./authoring/labelTexts";
 import { readStrings } from "./authoring/selectorDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 import { itemIdOf } from "./processDefinitions";
@@ -39,6 +40,8 @@ export interface ItemVersion {
   readonly environment?: ToolEnvironment | null;
   /** A tool's inputs, settings and outputs, each with its label and description in the person's language; absent or `null` for any other item. */
   readonly toolTexts?: ToolTexts | null;
+  /** A label list's texts of its labels, in the person's language; absent or `null` for any other item. */
+  readonly labelTexts?: ServedLabelTexts | null;
   /** Where it lives (F63), as the server says it: the project holding it; absent from a server without it. */
   readonly home?: ItemHolder | null;
 }
@@ -178,6 +181,7 @@ function readItemVersion(body: unknown): ItemVersion {
     question: kind === "competency_question" ? decodeQuestionContent(item["competency_question"]) : null,
     environment: decodeToolEnvironment(item["environment"]),
     toolTexts: decodeToolTexts(item["tool_texts"]),
+    labelTexts: decodeLabelTexts(item["label_texts"]),
     home: decodeHolder(item["home"]),
   };
 }

@@ -1,8 +1,8 @@
 """Spec: #287 and the design note's viewer contract (§3): module B names the viewer an item
 version's page shows it in, by the version's class and ADR-0032 D8's rule (`show`). DMW's rows:
 prompts and skills read as their Markdown, a tool as its script, an artifact as its content, an
-ontology module or shapes graph as a data model, a competency question in words (C-B5), and every
-other version as its stored text. Fictional content only."""
+ontology module or shapes graph as a data model, a competency question in words (C-B5), a label
+list as its labels (P-21), and every other version as its stored text. Fictional content only."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
         (ProjectItemKind.SHAPES, ItemViewer.DATA_MODEL),
         (ProjectItemKind.WORKFLOW, ItemViewer.STORED_TEXT),
         (ProjectItemKind.STEP, ItemViewer.STORED_TEXT),
-        (ProjectItemKind.LABEL_LIST, ItemViewer.STORED_TEXT),
+        (ProjectItemKind.LABEL_LIST, ItemViewer.LABEL_LIST),
         (ProjectItemKind.COMPETENCY_QUESTION, ItemViewer.QUESTION),
         (ProjectItemKind.FEW_SHOT_EXAMPLE, ItemViewer.STORED_TEXT),
         (ProjectItemKind.DERIVATION_RULE, ItemViewer.STORED_TEXT),

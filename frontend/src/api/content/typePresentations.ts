@@ -98,6 +98,7 @@ const ITEM_VIEWERS = enumMembers<ItemViewer>({
   artifact_content: true,
   data_model: true,
   question: true,
+  label_list: true,
 });
 
 /** The viewer module B names for an exact item version's page (#287); the page decides none. */

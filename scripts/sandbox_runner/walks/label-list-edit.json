@@ -4,6 +4,8 @@
     {
       "actions": [
         {"goto": "@labels", "wait": 4000},
+        {"selector": "h3:visible:text('Place')", "until": true, "within": 20000},
+        {"full": true, "shot": "en-00-page", "wait": 300},
         {"click": "Edit", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {"click": "By hand", "nth": 0, "role": "radio"},
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
@@ -21,6 +23,8 @@
     {
       "actions": [
         {"goto": "@labels", "wait": 4000},
+        {"selector": "h3:visible:text('Ort')", "until": true, "within": 20000},
+        {"full": true, "shot": "de-00-page", "wait": 300},
         {"click": "Bearbeiten", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {"click": "Von Hand", "nth": 0, "role": "radio"},
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},

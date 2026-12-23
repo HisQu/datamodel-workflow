@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
+import { decodeProcessItemContent } from "../../api/content/authoring/processContentDecoders";
 import { itemLifecycle } from "../../api/content/itemLifecycle";
 import { getItemVersion } from "../../api/content/itemsApi";
 import { getItemViewer } from "../../api/content/typePresentations";
@@ -29,6 +30,7 @@ import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import SourceView from "../../ui/content/source/SourceView";
 import { ItemDataModel } from "../ontology";
 import ArtifactDetails from "./artifact/ArtifactDetails";
+import LabelListView from "./labelList/LabelListView";
 import QuestionContentView from "./question/QuestionContentView";
 import ToolDetails from "./tool/ToolDetails";
 
@@ -156,6 +158,21 @@ const ITEM_VIEWERS: Record<ItemViewer, (props: ViewerProps) => ReactNode> = {
         <Fold of="storedFile" item={item} />
       </>
     ),
+  label_list: ({ item }) => {
+    const content = decodeProcessItemContent(item.kind, item.definition);
+    return content?.kind !== "label_list" ? (
+      <CannotShow why="noMarkdown" item={item} />
+    ) : (
+      <>
+        <LabelListView
+          list={content.definition}
+          description={item.description ?? content.definition.description}
+          texts={item.labelTexts ?? null}
+        />
+        <Fold of="storedFile" item={item} />
+      </>
+    );
+  },
 };
 
 function StoredText({ item }: ViewerProps) {
