@@ -8740,6 +8740,7 @@
           "access_withdrawn",
           "not_configured",
           "history_rewritten",
+          "storage_low",
           "other"
         ],
         "title": "FetchFailure",
@@ -11190,7 +11191,7 @@
             "title": "Account Limit"
           },
           "accounts": {
-            "description": "People's accounts that count against the limit: waiting for their email, waiting for approval, or active.",
+            "description": "People's accounts that count against the limit: with a proven email, waiting for approval or active.",
             "title": "Accounts",
             "type": "integer"
           },

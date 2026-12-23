@@ -12,6 +12,11 @@ A failing mirror backs off: after `n` failures in a row with the same settings, 
 waits `interval * 2^n`, at most `MAXIMUM_BACK_OFF_SECONDS`, whatever the failure: a
 repository that looks gone may be a host's passing 404, so even that is tried once a day.
 An ask always runs; a success, or settings that changed, start the count again.
+
+A fetch that the data volume has no room for is not the upstream's failure and leaves the
+count as it was. The job remembers the room the fetch lacked: until that is free, a due time
+or an ask reads the disk and fetches nothing, so no fetch fills the disk to its floor and is
+deleted again and again (PRV-186).
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import read_host_state
 from dmw.content.git_host.model import FetchFailure
+from dmw.content.git_host.upstream_fetch import FetchOutOfRoomError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
@@ -54,6 +60,7 @@ class _Ended(Enum):
 _FAILURES_BY_CODE: Final = {
     ErrorCode.PERMISSION_DENIED: FetchFailure.ACCESS_WITHDRAWN,
     ErrorCode.CONTENT_VERSION_CONFLICT: FetchFailure.HISTORY_REWRITTEN,
+    ErrorCode.STORAGE_LOW: FetchFailure.STORAGE_LOW,
 }
 MAXIMUM_BACK_OFF_SECONDS: Final = 24 * 3600
 
@@ -66,6 +73,9 @@ class _Failing:
     mirror: MirrorIn | None
     at: datetime
     times: int
+    """The upstream's own: a fetch without room isn't counted."""
+    room_bytes: int
+    """What the next fetch needs above the data volume's floor."""
 
 
 @final
@@ -145,9 +155,9 @@ class MirrorJobs:
         asked = self._queued.pop(source_id, frozenset())
         self._running.add(source_id)
         try:  # it shows as fetching until its asks are answered
-            ended = await self._fetch(source_id)
-            if isinstance(ended, FetchFailure):
-                self._failed[source_id] = self._failing(source_id, ended, mirror)
+            ended = await self._fetch(source_id, mirror)
+            if isinstance(ended, _Failing):
+                self._failed[source_id] = ended
             elif ended is _Ended.PUBLISHED:
                 self._failed.pop(source_id, None)
                 if asked:
@@ -160,13 +170,17 @@ class MirrorJobs:
         finally:
             self._running.discard(source_id)
 
-    async def _fetch(self, source_id: CollectionId) -> _Ended | FetchFailure:
+    async def _fetch(self, source_id: CollectionId, mirror: MirrorIn | None) -> _Ended | _Failing:
+        before = self._failing_with(source_id, mirror)
+        room = 0 if before is None else before.room_bytes
         try:
-            published = await self._host.fetch_mirror(source_id) is not None
+            fetched = await self._host.fetch_mirror(source_id, room_bytes=room)
         except DmwError as error:
             if error.details.get("rule") == "configured":
                 return _Ended.NO_UPSTREAM
             failure = failure_of(error)
+            if isinstance(error, FetchOutOfRoomError):
+                room = error.needed_bytes
             _logger.warning(
                 "Mirror fetch failed; trying again later",
                 extra=log_fields(
@@ -183,26 +197,27 @@ class MirrorJobs:
                 "Mirror fetch failed unexpectedly", extra=log_fields(repository=str(source_id))
             )
         else:
-            return _Ended.PUBLISHED if published else _Ended.SETTINGS_CHANGED
-        return failure
+            return _Ended.SETTINGS_CHANGED if fetched is None else _Ended.PUBLISHED
+        times = 0 if before is None else before.times
+        if failure is not FetchFailure.STORAGE_LOW:
+            times += 1
+        return _Failing(failure, mirror, at=self._now(), times=times, room_bytes=room)
 
     def _queue(self, source_id: CollectionId, asked: frozenset[str] | set[str]) -> None:
         self._queued[source_id] = self._queued.get(source_id, frozenset()) | asked
 
-    def _failing(
-        self, source_id: CollectionId, failure: FetchFailure, mirror: MirrorIn | None
-    ) -> _Failing:
-        before = self._failed.get(source_id)
-        times = 1 if before is None or before.mirror != mirror else before.times + 1
-        return _Failing(failure=failure, mirror=mirror, at=self._now(), times=times)
+    def _failing_with(self, source_id: CollectionId, mirror: MirrorIn | None) -> _Failing | None:
+        """The source's last failure, if it was with these settings."""
+        failing = self._failed.get(source_id)
+        return failing if failing is not None and failing.mirror == mirror else None
 
     def _due(self, source_id: CollectionId, state: HostState) -> bool:
         """Whether the mirror's interval has passed, backed off after failures."""
         mirror = state.mirror_in
         if mirror is None or mirror.interval_seconds is None:
             return False
-        failing = self._failed.get(source_id)
-        if failing is not None and failing.mirror == mirror:
+        failing = self._failing_with(source_id, mirror)
+        if failing is not None:
             doubled = mirror.interval_seconds << min(failing.times, 32)
             wait = min(doubled, MAXIMUM_BACK_OFF_SECONDS)
             return (self._now() - failing.at).total_seconds() >= wait

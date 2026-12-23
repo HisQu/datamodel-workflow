@@ -1,0 +1,19 @@
+[
+  {
+    "available": null,
+    "branch": "main",
+    "connection_id": "fictional-connection",
+    "corpus_id": "Letters",
+    "fetch_failure": "storage_low",
+    "host": "Ada Curator",
+    "imported": null,
+    "imported_at": null,
+    "policy": "on_demand",
+    "requests": [],
+    "source_id": "fictional-source",
+    "state": "fetch_failed",
+    "upstream": null,
+    "upstream_at": null,
+    "workflow": "fictional-workflow"
+  }
+]

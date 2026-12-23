@@ -22,6 +22,7 @@ from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
 from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
@@ -92,6 +93,7 @@ async def test_a_failed_priming_neither_fails_a_merge_nor_skips_its_import_liste
     try:
         content = build_content_module_from_parts(
             settings.content,
+            data_volume=DataVolume.of(settings.content),
             provider=version_store_provider(settings.content.repositories_root_directory),
             records=InMemoryContentRecords(),
             check_engine=check_engine,

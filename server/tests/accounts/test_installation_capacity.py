@@ -1,6 +1,5 @@
-"""The installation's two fail-safes before new accounts and projects (Johannes, 15 Dec 2026:
-"if we hit 200 users or the file system is low we can have fail safes to not overflow the
-server"): the account limit and the data volume's floor. Fictional people only."""
+"""The installation's two fail-safes before new accounts and projects (accounts.md SU-1):
+the account limit and the data volume's floor. Fictional people only."""
 
 from __future__ import annotations
 
@@ -40,7 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, GroupId, Principal
+    from dmw.accounts import AccountsModule, GroupId, Principal, User
     from tests.accounts.support import ControlledClock
 
 
@@ -113,6 +112,47 @@ async def test_at_the_account_limit_no_new_account_is_made_and_existing_ones_go_
     assert bo.state is AccountState.PENDING_APPROVAL, "a waiting account goes on"
     assert cy.state is AccountState.PENDING_APPROVAL, "the same link works once there is room"
     assert ivo.user.email == email("ivo.invited"), "the invitation too, once the limit is raised"
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_at_the_account_limit_a_seed_placeholder_is_not_claimed(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    # Spec: accounts.md SU-1: a seed's placeholder does not count until someone claims it,
+    # so claiming one asks for the limit as any acceptance does, and so does inviting it.
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        actor = await accounts.seed_accounts.resolve(
+            admin,
+            email=email("historian"),
+            display_name=DisplayName("Historical name"),
+            source_email_verified=True,
+        )
+        assert actor is not None
+        sent_before = await accounts.invitations.invite(admin, _invitation("historian"))
+        await invite_and_accept(accounts, administrator, "mo.member")
+        await _set_account_limit(accounts, admin, 2)
+
+        async def claim() -> User:
+            accepted = await accounts.invitations.accept(
+                sent_before.acceptance_token,
+                password=PASSWORD,
+                display_name=DisplayName("The real historian"),
+            )
+            return accepted.user
+
+        claimed_at_the_limit = await _refusal(claim())
+        invited_at_the_limit = await _refusal(
+            accounts.invitations.invite(admin, _invitation("historian"))
+        )
+        await _set_account_limit(accounts, admin, 3)
+        claimed = await claim()
+
+    assert claimed_at_the_limit.code is ErrorCode.ACCOUNT_LIMIT_REACHED
+    assert invited_at_the_limit.code is ErrorCode.ACCOUNT_LIMIT_REACHED
+    assert (claimed.id, claimed.state) == (actor.id, AccountState.ACTIVE)
 
 
 @pytest.mark.mongo_integration

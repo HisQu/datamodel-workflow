@@ -558,7 +558,7 @@ and companion sign-in (PRV-179), and verifies the email. Routes: `/api/accounts/
 `/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
 `users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.
 
-### SU-1 · Two fail-safes before a new account (built provisionally, awaiting acceptance)
+### SU-1 · Two fail-safes before a new account (built provisionally, awaiting acceptance, PRV-186)
 
 An installation open to anyone stops taking on new people before their number or a full
 disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCapacity`
@@ -572,17 +572,24 @@ disk harms the ones it has (intent-map, IM-PROJECTS, the guest tier). `AccountCa
   an administrator makes room by disabling, rejecting or raising the limit. At the limit, a
   sign-up, an invitation for a new email, accepting an invitation and confirming an email
   are refused with `account_limit_reached` (409); the link and the invitation stay usable.
-  Existing accounts, re-enabled ones and a seed's placeholders (an administrator's act)
-  are never refused. Checked, then written, without a lock, as `member_project_limit` is:
-  confirmations at the same moment can each pass, so a burst can go past the limit by its
-  size.
+  A password reset that would prove an email is refused in the same way and changes
+  nothing. A seed's placeholder does not count; inviting its email or claiming it is
+  refused as for a new one. Existing accounts are never refused, and an administrator may
+  always enable a disabled account, or approve one with an unproven email where the
+  server sends no mail, also past the limit. Checked, then written, without a lock, as
+  `member_project_limit` is: confirmations at the same moment can each pass, so a burst can
+  go past the limit by its size.
 - **The data volume's floor**, `content.hosting.minimum_free_disk_bytes` (2 GiB; deploy.md
   recommends 4 GiB on a host that redeploys on itself), read by `kernel/data_volume.py`
-  (`DataVolume`), the one reading of free space, when a request would grow storage; no
-  loop, no cache. Below it a sign-up and a non-administrator's invitation or project are
+  (`DataVolume`), the one reading of free space, when a request would grow storage, and
+  each second while a mirror is fetched. Bytes promised to a write in progress count as
+  used. Below it a sign-up and a non-administrator's invitation or project are
   refused with `storage_low` (507), and so are module B's uploads, Cloud imports, Git
-  pushes and people's corpus imports, an administrator's too. An administrator's invitation
-  and project, reading, reviewing, merging and a running Run's own results go on.
+  pushes and people's corpus imports, an administrator's too; a mirror fetch does not
+  begin, and one that runs is stopped (content.md, "Pull mirror"). An administrator's
+  invitation and project, reading, reviewing, merging and a running Run's own results go on.
+- They are no defence against a member who means harm: ordinary work, a Run's own output
+  and pictures go on below the floor, and there is no quota per project.
 - Refusals carry no number: only the setting's name. Administrators read both fail-safes,
   with their numbers, at `GET /api/accounts/installation-capacity`, shown on the
   installation settings page; nobody else may read it.

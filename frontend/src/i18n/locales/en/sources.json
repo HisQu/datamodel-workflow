@@ -18,6 +18,7 @@
       "not_found": "The repository’s host says it isn’t there or needs access DMW doesn’t have. Check the address and the access.",
       "other": "The fetch failed; the server’s log names the cause. Update now tries again.",
       "stalled": "The repository’s host stopped sending data. Update now tries again.",
+      "storage_low": "The server is low on disk space, so nothing was fetched. Ask an administrator to free space, then use Update now.",
       "unreachable": "The repository’s address couldn’t be reached. Check the address, or use Update now later."
     },
     "host": "Runs on the PC of",

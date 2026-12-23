@@ -274,6 +274,14 @@ decision = "A reader of a reading round is told of themselves alone, not who lea
 source = "The orchestrator's answers of 22 Dec to the round-projection design note (knowledge-data.md, What each is told of a round)"
 exit = "He or the orchestrator accepts it; undo: `told_items` and `RoundView` name the round's people to its readers"
 
+[[open]]
+id = "PRV-186"
+date = 2026-12-15
+owner = "Johannes"
+decision = "Two fail-safes keep an open installation from overflowing. An account limit (an installation setting, 200 by default) refuses whatever would make one more account count; the data volume's floor (`content.hosting.minimum_free_disk_bytes`, 2 GiB by default) refuses sign-ups, members' projects and invitations, uploads, imports and pushes, and stops mirror fetches. Administrators' projects and invitations, reading, review and running Runs go on."
+source = "His word of 15 Dec on opening DMW to guests (intent-map, IM-PROJECTS); the orchestrator's acceptance of 15 Dec and answers of 23 Dec (accounts.md SU-1)"
+exit = "Johannes accepts it, or changes a limit's default or what it refuses"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

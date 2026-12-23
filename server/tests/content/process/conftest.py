@@ -9,6 +9,7 @@ import pytest_asyncio
 
 from dmw.content import build_content_module
 from dmw.data import build_check_engine
+from dmw.kernel.data_volume import DataVolume
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.mongo_support import (
     mongo_test_connection,
@@ -33,6 +34,7 @@ async def mongo_content(tmp_path: Path) -> AsyncIterator[ContentModule]:
             module = build_content_module(
                 settings.content,
                 connection,
+                data_volume=DataVolume.of(settings.content),
                 check_engine=check_engine,
                 step_catalogue=ThreadsStepCatalogue(),
                 iri_base=settings.data.identifiers.iri_base,

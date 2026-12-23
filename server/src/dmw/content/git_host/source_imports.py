@@ -24,7 +24,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
 from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
-from dmw.content.git_host.upload_admission import DiskHeadroom, publication_bytes
+from dmw.content.git_host.upload_admission import publication_bytes
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -96,14 +96,14 @@ class SourceImports:
         self._host = host
         self._connections = connections
         self._upload_limits = upload_limits
-        self._disk = DiskHeadroom(volume)
+        self._disk = volume
 
     @property
     def upload_limits(self) -> UploadLimits:
         return self._upload_limits
 
     @property
-    def disk(self) -> DiskHeadroom:
+    def disk(self) -> DataVolume:
         """The repositories' disk, which the HTTP layer stages upload bodies on as well."""
         return self._disk
 

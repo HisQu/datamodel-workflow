@@ -67,6 +67,7 @@ if TYPE_CHECKING:
         CommitDescription,
         VersionStoreProvider,
     )
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -91,6 +92,7 @@ class GitRepositoryHost:
         "_root_directory",
         "_transfers",
         "_upstream_credentials",
+        "_volume",
     )
 
     def __init__(  # noqa: PLR0913 - every dependency is injected by keyword
@@ -103,6 +105,7 @@ class GitRepositoryHost:
         main_branch_name: str,
         now: Callable[[], datetime],
         fetch_limits: FetchLimits,
+        volume: DataVolume,
         allow_local_mirrors: bool = False,
         upstream_credentials: UpstreamCredentials | None = None,
     ) -> None:
@@ -113,6 +116,7 @@ class GitRepositoryHost:
         self._main_branch_name = main_branch_name
         self._now = now
         self._fetch_limits = fetch_limits
+        self._volume = volume
         self._allow_local_mirrors = allow_local_mirrors
         self._upstream_credentials = upstream_credentials
         self._locks: dict[CollectionId, asyncio.Lock] = {}
@@ -363,7 +367,9 @@ class GitRepositoryHost:
             )
         return branch_reference_or_invalid(self._main_branch_name)
 
-    async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult | None:
+    async def fetch_mirror(
+        self, repository_id: CollectionId, *, room_bytes: int = 0
+    ) -> MirrorFetchResult | None:
         """Fetch outside the write lock, then admit and publish under it (`upstream_fetch`;
         a private upstream through module A). `None`: the mirror's settings changed during
         the fetch, so nothing was published; a failure of a remote no longer followed is
@@ -384,6 +390,8 @@ class GitRepositoryHost:
                 project_id=record.project_id,
                 credentials=self._upstream_credentials,
                 limits=self._fetch_limits,
+                volume=self._volume,
+                room_bytes=room_bytes,
                 write_lock=self.write_lock(repository_id),
                 unchanged=lambda: self._follows(repository_id, mirror),
                 publish=lambda quarantine: self._publish_mirror(repository_id, mirror, quarantine),

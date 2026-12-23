@@ -211,11 +211,13 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             events = EventBus()
             # One vault for every module that seals secrets (dmw.kernel.secret_vault).
             vault = open_vault(settings.vault)
+            # One for both modules: each sees the bytes the other's writes are promised.
+            data_volume = DataVolume.of(settings.content)
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
                 vault=vault.vault,
-                data_volume=DataVolume.of(settings.content),
+                data_volume=data_volume,
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
@@ -228,6 +230,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             content = build_content_module(
                 settings.content,
                 connection,
+                data_volume=data_volume,
                 check_engine=data.check_engine,
                 step_catalogue=ThreadsStepCatalogue(),
                 iri_base=settings.data.identifiers.iri_base,

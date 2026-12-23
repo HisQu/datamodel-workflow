@@ -19,6 +19,7 @@ from dmw.content.public.git_host import MirrorIn
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import GitHostHarness
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 
     from dmw.content.git_host.upstream_git import FetchLimits
     from dmw.content.public.git_host import UpstreamLease
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import CollectionId
 
 pytestmark = pytest.mark.asyncio
@@ -58,6 +60,8 @@ class _Fetches:
             branches: Sequence[str],
             lease: UpstreamLease | None,
             limits: FetchLimits,
+            *,
+            volume: DataVolume,
         ) -> None:
             self.count += 1
             if self.failure is not None:
@@ -66,14 +70,19 @@ class _Fetches:
                     "A fictional failed fetch.",
                     details={"reason": self.failure.value},
                 )
-            await real(quarantine, remote, branches, lease, limits)
+            await real(quarantine, remote, branches, lease, limits, volume=volume)
 
         monkeypatch.setattr(upstream_fetch, "fetch_into", counted)
 
 
 class _Setup:
-    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.harness = GitHostHarness(tmp_path)
+    def __init__(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        volume: DataVolume = ROOMY_DATA_VOLUME,
+    ) -> None:
+        self.harness = GitHostHarness(tmp_path, volume=volume)
         self.upstream = self.harness.upstream()
         self.upstream.commit("main", {"letters/1.txt": b"Fictional letter.\n"})
         self.clock = _Clock()

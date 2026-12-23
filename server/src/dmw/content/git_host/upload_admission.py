@@ -1,6 +1,6 @@
 """Admitting a local folder upload to the repositories' disk (content.md D-18): the settings
-that bound one upload, and the free space the disk keeps while uploads are received and
-published at once. The HTTP layer stages within them; `uploads` checks the archive's shape.
+that bound one upload, and the bytes publishing it writes, which the data volume is promised
+(`DataVolume`). The HTTP layer stages within them; `uploads` checks the archive's shape.
 """
 
 from __future__ import annotations
@@ -9,11 +9,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from dmw.content.git_host.uploads import UploadManifest
     from dmw.kernel.config import HostingSettings
-    from dmw.kernel.data_volume import DataVolume
 
 _ALLOCATION_PER_FILE: Final = 8192
 """A file's loose object, rounded up to file-system blocks, and its tree entry."""
@@ -27,7 +24,7 @@ _REPOSITORY_SETUP: Final = 1024 * 1024
 class UploadLimits:
     """What bounds one local folder upload: the `content.hosting` settings of the same names
     (configuration_defaults.toml). The HTTP layer stages within the first five; `uploads`
-    checks the archive's shape and `DiskHeadroom` the disk, before any blob is written."""
+    checks the archive's shape and `DataVolume` the disk, before any blob is written."""
 
     maximum_bytes: int
     staging_bytes: int
@@ -52,36 +49,6 @@ class UploadLimits:
             maximum_folders=hosting.maximum_upload_folders,
             maximum_path_segments=hosting.maximum_upload_path_segments,
         )
-
-
-class DiskHeadroom:
-    """The repositories' disk (`DataVolume`), on which upload bodies are staged too, and the
-    bytes promised to upload writes that are not on it yet: a body being received, a commit
-    being written. A promise that would leave less than the volume's floor free is refused
-    (`storage_low`): the server is shared. One per server, so uploads at once see each
-    other's promises; claims run on its event loop, with no await between check and count."""
-
-    __slots__ = ("_promised", "_volume")
-
-    def __init__(self, volume: DataVolume) -> None:
-        self._volume = volume
-        self._promised = 0
-
-    @property
-    def directory(self) -> Path:
-        return self._volume.directory
-
-    def require_room(self, amount: int = 0) -> None:
-        """Raise `storage_low` unless `amount` more bytes, besides what is promised, leave the
-        floor free; nothing is promised."""
-        self._volume.require_room(self._promised + amount)
-
-    def claim(self, amount: int) -> None:
-        self._volume.require_room(self._promised + amount)
-        self._promised += amount
-
-    def release(self, amount: int) -> None:
-        self._promised = max(0, self._promised - amount)
 
 
 def publication_bytes(manifest: UploadManifest) -> int:

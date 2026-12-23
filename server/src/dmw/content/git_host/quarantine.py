@@ -58,6 +58,12 @@ def prepare_quarantine(directory: Path, quarantine: Path) -> None:
                 repository.free()
 
 
+def quarantine_bytes(quarantine: Path) -> int:
+    """What a fetch brought into `quarantine`: its own objects, not the borrowed ones."""
+    objects = (quarantine / "objects").rglob("*")
+    return sum(found.stat().st_size for found in objects if found.is_file())
+
+
 def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:
     """Copy what the quarantine fetched into the source and set its tracking refs; a local
     fetch, without credentials."""

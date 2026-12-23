@@ -99,7 +99,6 @@ from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgra
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.config import SearchEngine
-from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.instance_iris import InstanceIris
 
@@ -119,6 +118,7 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ContentSettings
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -129,6 +129,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     settings: ContentSettings,
     connection: DatabaseConnection,
     *,
+    data_volume: DataVolume,
     check_engine: CheckEngine,
     step_catalogue: StepCatalogue,
     iri_base: str,
@@ -147,7 +148,8 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     external connections) lets mirrors fetch private repositories, and `required_libraries`
     (A's) names the DMW library no project may unpin; `recorded_results` (D's) what
     knowledge data recorded on documents; `quote_anchoring` (C's) anchors an example's quote
-    as a submission's evidence is, for readiness (ADR-0045). Does no I/O."""
+    as a submission's evidence is, for readiness (ADR-0045). `data_volume` is the server's
+    one, module A's too. Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -158,6 +160,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     )
     return build_content_module_from_parts(
         settings,
+        data_volume=data_volume,
         provider=provider,
         ref_event_logs=logs,
         records=MongoContentRecords(connection),
@@ -194,6 +197,7 @@ def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -
 def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
     settings: ContentSettings,
     *,
+    data_volume: DataVolume,
     provider: VersionStoreProvider,
     records: ContentRecords,
     check_engine: CheckEngine,
@@ -224,7 +228,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             maximum_segment_depth=settings.maximum_segment_depth,
             maximum_boundary_pattern_length=settings.maximum_boundary_pattern_length,
         ),
-        data_volume=DataVolume.of(settings),
+        data_volume=data_volume,
         item_files=ItemFileCodec(
             rdf=RdfItemCodec(
                 syntax=OxigraphRdfSyntax(),
@@ -318,11 +322,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     impact = ImpactReportService(context, corpus_change_sets)
     impact.add_source(FewShotDependents(project_content, project_change_sets, records.change_sets))
     corpus_change_sets.check_impact_on_merge(impact.check_merge)
-    fetch_limits = FetchLimits(
-        git_executable=settings.hosting.git_executable,
-        deadline_seconds=settings.hosting.mirror_fetch_deadline_seconds,
-        stall_seconds=settings.hosting.mirror_fetch_stall_seconds,
-    )
+    fetch_limits = FetchLimits.of(settings.hosting)
     upstream_reads = UpstreamReads(
         repositories_root=settings.repositories_root_directory,
         limits=fetch_limits,
@@ -338,6 +338,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         main_branch_name=settings.main_branch_name,
         now=now,
         fetch_limits=fetch_limits,
+        volume=data_volume,
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
         upstream_credentials=upstream_credentials,
     )
@@ -464,7 +465,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             hosting,
             source_connections,
             upload_limits=UploadLimits.of(settings.hosting),
-            volume=context.data_volume,
+            volume=data_volume,
         ),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes

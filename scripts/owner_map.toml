@@ -381,6 +381,14 @@ concern = "Installation settings an administrator sets in the app"
 owner = "server/src/dmw/accounts/domain/installation_settings.py"
 
 [[concerns]]
+id = "settings.account-limit"
+group = "Settings and preferences"
+concern = "Whether one more account may count, and why sign-up is closed"
+owner = "server/src/dmw/accounts/services/account_capacity.py"
+also = ["docs/components/accounts.md"]
+kept_by = "review: every way an account comes to count asks it (accounts.md SU-1)"
+
+[[concerns]]
 id = "settings.project"
 group = "Settings and preferences"
 concern = "A project's rules and defaults (merge rules, who may do what, strictness settings)"
@@ -701,6 +709,13 @@ group = "Stored data and migrations"
 concern = "App records in MongoDB: each module owns the collections with its prefix"
 owner = "server/src/dmw/kernel/persistence"
 kept_by = "contracts mongodb-driver-behind-persistence-port, storage-behind-record-ports; the stores claims above"
+
+[[concerns]]
+id = "data.volume"
+group = "Stored data and migrations"
+concern = "The free space the installation keeps, and the bytes promised to writes"
+owner = "server/src/dmw/kernel/data_volume.py"
+kept_by = "both modules are built with the one instance; review: nothing else reads free space"
 
 [[concerns]]
 id = "data.knowledge-store"

@@ -18,6 +18,7 @@
       "not_found": "Der Anbieter sagt, das Repository gibt es nicht oder es braucht Zugriff, den DMW nicht hat. Prüfen Sie Adresse und Zugriff.",
       "other": "Der Abruf ist fehlgeschlagen; das Protokoll des Servers nennt den Grund. „Jetzt aktualisieren“ versucht es erneut.",
       "stalled": "Der Anbieter des Repositorys hat keine Daten mehr gesendet. „Jetzt aktualisieren“ versucht es erneut.",
+      "storage_low": "Der Server hat kaum noch Speicherplatz, daher wurde nichts abgerufen. Bitten Sie eine Administratorin oder einen Administrator, Platz zu schaffen, und wählen Sie dann „Jetzt aktualisieren“.",
       "unreachable": "Die Adresse des Repositorys war nicht erreichbar. Prüfen Sie die Adresse oder wählen Sie später „Jetzt aktualisieren“."
     },
     "host": "Läuft auf dem PC von",

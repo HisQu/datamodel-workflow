@@ -46,8 +46,8 @@ if TYPE_CHECKING:
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.model import Pusher
-    from dmw.content.git_host.upload_admission import DiskHeadroom
     from dmw.kernel.config import HostingSettings
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import CollectionId
 
 UPLOAD_PACK: Final = "git-upload-pack"
@@ -88,7 +88,7 @@ class GitSmartHttp:
     __slots__ = ("_disk", "_host", "_settings")
 
     def __init__(
-        self, host: GitRepositoryHost, settings: HostingSettings, disk: DiskHeadroom
+        self, host: GitRepositoryHost, settings: HostingSettings, disk: DataVolume
     ) -> None:
         self._host = host
         self._settings = settings

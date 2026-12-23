@@ -155,14 +155,15 @@ class InvitationService:
             principal, terms.account_role, membership, terms.groups
         )
         existing = await self._storage.users.find_by_email(terms.email)
-        if existing is None:
-            await self._capacity.require_new_account(principal)
         # Only an unverified pending placeholder can be claimed by accepting (`claim_invited`).
-        elif not existing.invited or existing.state is not AccountState.PENDING_VERIFICATION:
+        if existing is not None and (
+            not existing.invited or existing.state is not AccountState.PENDING_VERIFICATION
+        ):
             raise already_exists(
                 ResourceKindName.ACCOUNT,
                 "An account with this email exists. Add it to the project as a member instead.",
             )
+        await self._capacity.require_new_account(principal)
         now = self._clock.now()
         await self._store_expiry_of_pending_invitation_for(terms.email, now)
         token = SecretToken.issue(TokenPurpose.INVITATION)
@@ -372,8 +373,7 @@ class InvitationService:
         password_hash = await self._hasher.hash(password)
         existing = await self._storage.users.find_by_email(invitation.email)
         placeholder = existing if existing is not None and existing.invited else None
-        if placeholder is None:
-            await self._capacity.require_account_slot()
+        await self._capacity.require_account_slot()
         user_id = placeholder.id if placeholder is not None else UserId.generate()
         now = await self._transition(invitation, InvitationEvent.ACCEPT, accepted_user_id=user_id)
         user = User(

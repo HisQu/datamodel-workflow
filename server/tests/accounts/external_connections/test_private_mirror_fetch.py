@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import traceback
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pygit2
@@ -25,7 +26,7 @@ from dmw.content.git_host.quarantine import (
     new_quarantine,
     prepare_quarantine,
 )
-from dmw.content.git_host.upstream_git import fetch_environment, fetch_into
+from dmw.content.git_host.upstream_git import fetch_environment
 from dmw.content.public.git_host import FetchFailure, UpstreamLease
 from dmw.kernel.config import GitHubAppSettings
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -38,6 +39,7 @@ from tests.accounts.external_connections.support import (
     write_secret_files,
 )
 from tests.source_control.git_harness import TEST_FETCH_LIMITS
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     import asyncio
@@ -51,6 +53,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.asyncio
 
 TRACKED_MAIN = f"{MIRROR_TRACKING_PREFIX}main"
+fetch_into = partial(upstream_git.fetch_into, volume=ROOMY_DATA_VOLUME)
 
 
 @pytest.fixture

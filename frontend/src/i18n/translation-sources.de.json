@@ -3616,6 +3616,7 @@
   "sources.connections.fetchFailures.not_found": "68e7c9362f9794a2",
   "sources.connections.fetchFailures.other": "2c6d0d708ee34d4c",
   "sources.connections.fetchFailures.stalled": "82913bfad5cd86be",
+  "sources.connections.fetchFailures.storage_low": "64442743b86d8dde",
   "sources.connections.fetchFailures.unreachable": "b66e0b6b9f291fbb",
   "sources.connections.host": "9735d95b3cf4ccae",
   "sources.connections.loading": "47132160c19b0a52",

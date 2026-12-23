@@ -26,12 +26,14 @@ from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.ids import CollectionId, UserId
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import MAIN_BRANCH_NAME, TEST_COMMITTER
+from tests.support import ROOMY_DATA_VOLUME
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content.domain.collections import CollectionKind
     from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.data_volume import DataVolume
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import GitObjectId
 
@@ -90,7 +92,12 @@ TEST_UPLOAD_LIMITS = UploadLimits(
 
 
 class GitHostHarness:
-    def __init__(self, tmp_path: Path, fetch_limits: FetchLimits = TEST_FETCH_LIMITS) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        fetch_limits: FetchLimits = TEST_FETCH_LIMITS,
+        volume: DataVolume = ROOMY_DATA_VOLUME,
+    ) -> None:
         self._root = tmp_path / "hosted"
         self.records = InMemoryContentRecords()
         self.logs = RefEventLogs(durable=False)
@@ -103,6 +110,7 @@ class GitHostHarness:
             main_branch_name=MAIN_BRANCH_NAME,
             now=lambda: datetime.now(UTC),
             fetch_limits=fetch_limits,
+            volume=volume,
             allow_local_mirrors=True,
         )
         self.jobs: MirrorJobs

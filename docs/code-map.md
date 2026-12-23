@@ -234,7 +234,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-103 concerns: 82 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+105 concerns: 84 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -305,6 +305,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 |---|---|---|---|
 | Server configuration an operator sets, and its defaults | `server/src/dmw/kernel/config`; also `server/src/dmw/kernel/configuration_defaults.toml` | check-one-owner config-default-copy | open at the owner: SC-5 |
 | Installation settings an administrator sets in the app | `server/src/dmw/accounts/domain/installation_settings.py` | — | — |
+| Whether one more account may count, and why sign-up is closed | `server/src/dmw/accounts/services/account_capacity.py`; also `docs/components/accounts.md` | review: every way an account comes to count asks it (accounts.md SU-1) | — |
 | A project's rules and defaults (merge rules, who may do what, strictness settings) | `server/src/dmw/accounts/domain/project_settings.py`; also `server/src/dmw/accounts/services/rules_in_force.py` | — | to merge: `server/src/dmw/threads/batches/services/step_runs.py` (SRD-3): a fixed batch limit and pilot rule; becomes a project setting, off by default; open at the owner: SC-5 |
 | A person's own choices, which follow the person | `server/src/dmw/accounts/domain/preferences.py`; also `server/src/dmw/accounts/services/user_preferences.py` | — | to merge: `frontend/src/shared/storage` (WEB-9): about 25 browser-stored keys; person choices among them move to the server, device layout stays |
 | The connector's own configuration on a PC (connector.toml) | `connector/src/config`; also `connector/schema/connector-config.schema.json` | check-generated (connector/src/config/generated) | — |
@@ -373,6 +374,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Concern | Owner | Kept by | To merge or open |
 |---|---|---|---|
 | App records in MongoDB: each module owns the collections with its prefix | `server/src/dmw/kernel/persistence` | contracts mongodb-driver-behind-persistence-port, storage-behind-record-ports; the stores claims above | — |
+| The free space the installation keeps, and the bytes promised to writes | `server/src/dmw/kernel/data_volume.py` | both modules are built with the one instance; review: nothing else reads free space | — |
 | The knowledge store: extraction results' named graphs on disk | `server/src/dmw/data/knowledge/store` | contract pyoxigraph-behind-rdf-ports | — |
 | Corpus search: its language, engines and index | `server/src/dmw/content/search`; also `docs/components/content-search.md` | contracts search-language-stands-alone, sqlite-behind-corpus-search | open at the owner: SC-11 |
 | Upgrading stored data to what a release reads, and knowing what ran where | **none: gap** (SC-10, SRD-4). Target: one migration runner in the kernel with a stored ledger; each module registers its steps. | — | today: `server/src/dmw/accounts/persistence/permission_groups.py` (SC-10): accounts' own marks; `server/src/dmw/content/upgrades` (SC-10): content's upgrades, state read from merge commits; `server/src/dmw/threads/memories/upgrades` (SRD-4): memories' upgrades at every start; `server/src/dmw/threads/batches/persistence/problems_kept_whole.py` (SRD-4): a rewrite at every start; `server/src/dmw/content/services/process/import_connections_repin.py` (SC-10): temporary until live's log shows it |

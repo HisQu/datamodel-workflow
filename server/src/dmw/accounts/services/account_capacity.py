@@ -9,8 +9,9 @@
   invitation makes no account. An administrator's invitation still does.
 
 Both are checked, then written, without a lock: requests that count at the same moment can
-each pass, so a burst can go past the limit by its own size. Existing accounts, re-enabled
-ones and a seed's placeholders (an administrator's act) are never refused.
+each pass, so a burst can go past the limit by its own size. Existing accounts are never
+refused, nor what an administrator does to one: enabling it, or approving it where no mail
+can prove its email. A seed's placeholder counts once someone claims it (PRV-186).
 """
 
 from __future__ import annotations

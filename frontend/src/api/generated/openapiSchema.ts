@@ -11535,7 +11535,7 @@ export interface components {
          * @description Why a mirror fetch failed, as far as the server can tell; the web app words each.
          * @enum {string}
          */
-        FetchFailure: "deadline" | "stalled" | "unreachable" | "not_found" | "access_withdrawn" | "not_configured" | "history_rewritten" | "other";
+        FetchFailure: "deadline" | "stalled" | "unreachable" | "not_found" | "access_withdrawn" | "not_configured" | "history_rewritten" | "storage_low" | "other";
         /**
          * FewShotExampleContent
          * @description An input text and the output a step should give for it (reviews.md R-6).
@@ -13038,7 +13038,7 @@ export interface components {
             account_limit: number | null;
             /**
              * Accounts
-             * @description People's accounts that count against the limit: waiting for their email, waiting for approval, or active.
+             * @description People's accounts that count against the limit: with a proven email, waiting for approval or active.
              */
             accounts: number;
             /**

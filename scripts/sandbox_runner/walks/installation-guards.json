@@ -129,6 +129,52 @@
       ],
       "as": "member",
       "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/sources$/",
+          "with": "installation-guards/sources-one-mirror.json"
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/sources\\/[^/]+\\/connections$/",
+          "with": "installation-guards/connections-storage-low.json"
+        },
+        {"goto": "@documents", "wait": 1500},
+        {
+          "full": true,
+          "shot": "e1-source-list-storage-low-en-staged",
+          "until": "low on disk space, so nothing was fetched",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/sources$/",
+          "with": "installation-guards/sources-one-mirror.json"
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/sources\\/[^/]+\\/connections$/",
+          "with": "installation-guards/connections-storage-low.json"
+        },
+        {"goto": "@documents", "wait": 1500},
+        {
+          "full": true,
+          "shot": "e2-source-list-storage-low-de-staged",
+          "until": "daher wurde nichts abgerufen",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
     }
   ]
 }
