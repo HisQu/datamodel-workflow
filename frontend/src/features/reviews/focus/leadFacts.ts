@@ -2,7 +2,7 @@ import type { CheckResult, Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { findingUnits } from "../state/findingUnits";
 import { servedAction } from "../state/decisionRules";
-import { severityCounts } from "../checks/checkRollup";
+import { severityCounts, statusCounts } from "../checks/checkRollup";
 
 /**
  * What a review leads with (Johannes, 14 Dec 14:20 to 14:26): the facts DMW itself can state about a change, from its
@@ -58,8 +58,8 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
         : {
             total: results.length,
             failed: results.filter((result) => result.status === "fail"),
-            couldNotRun: results.filter((result) => result.status === "cannot_run").length,
-            notChecked: results.filter((result) => result.status === "not_checked").length,
+            couldNotRun: statusCounts(results).cannot_run,
+            notChecked: statusCounts(results).not_checked,
             warnings: severityCounts(results).bySeverity.warning,
           },
     merge:
