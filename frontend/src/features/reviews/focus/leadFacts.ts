@@ -12,6 +12,8 @@ import { severityCounts } from "../checks/checkRollup";
 export interface ReviewLead {
   /** The changed terms, in the outline's order: the list the review leads with. */
   readonly terms: readonly OutlineRow[];
+  /** The changed items that are no terms, such as a question or a prompt, in the outline's order. */
+  readonly items: readonly OutlineRow[];
   /** Those whose meaning may have changed: anything but their labels and notes (reviews.md R-5). */
   readonly meaningChanged: readonly OutlineRow[];
   /** The places with an open finding, a failing check or a possible duplicate (`findingUnits`), the overview excepted. */
@@ -40,6 +42,7 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
   const refusal = servedAction(review, "merge")?.refusal;
   return {
     terms,
+    items: rows.filter((row) => row.unit.kind === "item"),
     // A term no module classed counts as changed in meaning.
     meaningChanged: terms.filter((row) => {
       const changed = row.unit.term === null ? undefined : kinds.get(row.unit.term);

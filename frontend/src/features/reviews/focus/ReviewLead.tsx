@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 
 import type { MarkVerdict } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
+import { itemKindText } from "../../../api/content/processTermWords";
 import AppButton from "../../../ui/buttons/AppButton";
+import Chip from "../../../ui/feedback/Chip";
 import ListCard from "../../../ui/layout/ListCard";
 import { bulkMarkableRows, openAmong } from "../bulk/bulkSelection";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
@@ -14,19 +16,7 @@ import { allows } from "../state/decisionRules";
 import { reviewLead } from "./leadFacts";
 import { plainTermText, termFieldChanges, type FieldChange } from "./termFieldChanges";
 
-/**
- * Every changed term a review lists below its decision bar (`ReviewSummary` leads above it): before and after, one
- * column per language, with its decision, and one decision for all. What uses the terms and the checks follow it, folded
- * unless they need the person (`FocusPane`).
- */
-export default function ReviewLead({
-  review,
-  rows,
-  canMark,
-  onMarkUnit,
-  onMarkAll,
-  onOpenUnit,
-}: {
+interface ReviewLeadProps {
   review: Review;
   rows: readonly OutlineRow[];
   /** The change set takes marks at this head and the viewer curates some of its units. */
@@ -34,10 +24,34 @@ export default function ReviewLead({
   onMarkUnit: (key: string, verdict: MarkVerdict | "cleared") => void;
   onMarkAll: (keys: readonly string[]) => void;
   onOpenUnit: (key: string) => void;
-}) {
+}
+
+/**
+ * What a review changes, below its decision bar (`ReviewSummary` leads above it), so it opens on what is reviewed: the
+ * changed terms, then the changed items that are none. What uses the terms and the checks follow it, folded unless they
+ * need the person (`FocusPane`).
+ */
+export default function ReviewLead(props: ReviewLeadProps) {
+  const lead = reviewLead(props.review, props.rows);
+  return (
+    <>
+      <ChangedTerms {...props} lead={lead} />
+      <ChangedItems rows={lead.items} onOpenUnit={props.onOpenUnit} />
+    </>
+  );
+}
+
+/** Every changed term: before and after, one column per language, with its decision, and one decision for all. */
+function ChangedTerms({
+  review,
+  lead,
+  canMark,
+  onMarkUnit,
+  onMarkAll,
+  onOpenUnit,
+}: ReviewLeadProps & { lead: ReturnType<typeof reviewLead> }) {
   const { t } = useTranslation();
   const names = useReviewTermNames(review);
-  const lead = reviewLead(review, rows);
   // Marks are optional: no merge reads them (decisionRules.ts). They show where they do something: when asked for, with a
   // mark of yours at this head, or where an approval is due and would warn about unmarked terms (14 Dec image check, R1:
   // "what does each element on this page cotnribute to my focus and actionability?!").
@@ -118,6 +132,33 @@ export default function ReviewLead({
               onOpenUnit(row.key);
             }}
           />
+        ))}
+      </ul>
+    </ListCard>
+  );
+}
+
+/** The changed items that are no terms: what each is, whether it is new, and its name, which opens it. */
+function ChangedItems({ rows, onOpenUnit }: { rows: readonly OutlineRow[]; onOpenUnit: (key: string) => void }) {
+  const { t } = useTranslation();
+  if (rows.length === 0) return null;
+  return (
+    <ListCard title={t("reviews.lead.items")}>
+      <ul className="app-divide-y">
+        {rows.map((row) => (
+          <li key={row.key} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
+            <Chip>{itemKindText(row.unit.items[0]?.kind ?? "", t)}</Chip>
+            {row.unit.change === null ? null : <Chip>{t(`reviews.curation.changes.${row.unit.change}`)}</Chip>}
+            <button
+              type="button"
+              className="app-link min-w-0 text-left font-medium underline [overflow-wrap:anywhere]"
+              onClick={() => {
+                onOpenUnit(row.key);
+              }}
+            >
+              {row.name}
+            </button>
+          </li>
         ))}
       </ul>
     </ListCard>

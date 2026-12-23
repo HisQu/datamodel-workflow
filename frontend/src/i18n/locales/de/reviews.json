@@ -621,6 +621,7 @@
     "checksFailed_other": "{{failed}} von {{count}} Prüfungen fehlgeschlagen.",
     "checksPassed_one": "Die eine Prüfung ist bestanden.",
     "checksPassed_other": "Alle {{count}} Prüfungen bestanden.",
+    "items": "Geänderte Elemente",
     "label": "Was sich ändert",
     "less": "Weniger anzeigen",
     "lookFirst": "Zuerst ansehen:",

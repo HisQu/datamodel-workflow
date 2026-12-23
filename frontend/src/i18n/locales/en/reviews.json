@@ -608,6 +608,7 @@
     "checksFailed_other": "{{failed}} of {{count}} checks failed.",
     "checksPassed_one": "The one check passed.",
     "checksPassed_other": "All {{count}} checks passed.",
+    "items": "Changed items",
     "label": "What changed",
     "less": "Show less",
     "lookFirst": "Look first at:",
