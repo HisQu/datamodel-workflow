@@ -10,6 +10,14 @@
         {"click": "By hand", "nth": 0, "role": "radio"},
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
         {"full": true, "shot": "en-01-form-in-two-languages", "wait": 500},
+        {"fill": "", "label": "Description · Deutsch", "nth": 0},
+        {
+          "full": true,
+          "shot": "en-03-incomplete-language",
+          "until": "/^Write the name and the description in each language/",
+          "within": 120000
+        },
+        {"fill": "Personen und Orte.", "label": "Description · Deutsch", "nth": 0},
         {"fill": "individual", "label": "Key", "nth": 0},
         {"fill": "Einzelperson", "label": "Display name · Deutsch", "nth": 0},
         {"fill": "Ortschaft", "label": "Display name · Deutsch", "nth": 1, "wait": 4000},
@@ -25,7 +33,25 @@
           "role": "button"
         },
         {"selector": "dt:visible:text('Name · Deutsch')", "until": true, "within": 60000},
-        {"full": true, "shot": "en-02-review-shows-german-text", "wait": 500}
+        {"full": true, "shot": "en-02-review-shows-german-text", "wait": 500},
+        {"goto": "@labels", "wait": 4000},
+        {"click": "Edit", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {"click": "By hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"click": "Remove label", "nth": 0, "role": "button", "wait": 4000},
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 300000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
+        {"selector": "p:visible:text('Removed: Person')", "until": true, "within": 60000},
+        {"full": true, "shot": "en-04-removal-in-its-review", "wait": 500}
       ],
       "as": "administrator",
       "locale": "en-GB",
@@ -40,6 +66,14 @@
         {"click": "Von Hand", "nth": 0, "role": "radio"},
         {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
         {"full": true, "shot": "de-01-form-in-two-languages", "wait": 500},
+        {"fill": "", "label": "Beschreibung · Deutsch", "nth": 0},
+        {
+          "full": true,
+          "shot": "de-03-incomplete-language",
+          "until": "/^Name und Beschreibung in jeder begonnenen Sprache/",
+          "within": 120000
+        },
+        {"fill": "Personen und Orte.", "label": "Beschreibung · Deutsch", "nth": 0},
         {"fill": "individual", "label": "Schlüssel", "nth": 0},
         {"fill": "Einzelperson", "label": "Anzeigename · Deutsch", "nth": 0},
         {"fill": "Ortschaft", "label": "Anzeigename · Deutsch", "nth": 1, "wait": 4000},
