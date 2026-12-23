@@ -1,5 +1,6 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
 import { readObject, readOneOf, readString, readStringRecord, type JsonObject } from "../../http/jsonDecoding";
+import { LABEL_TEXT_MEMBERS } from "./labelTexts";
 
 /** ADR-0032 D8: keep unedited members, including explicit nulls, after checking their shape. */
 // Infer the kept members from their readers, rather than the enclosing content's return type.
@@ -88,9 +89,10 @@ export function decodeLabelListTranslations(value: unknown): Record<string, Labe
           name: readString(translation, "name"),
           description: readString(translation, "description"),
           ...keptMembers(translation, {
-            label_names: (names: unknown) => readStringRecord({ names }, "names"),
-            label_descriptions: (descriptions: unknown) => readStringRecord({ descriptions }, "descriptions"),
-            label_guidelines: (guidelines: unknown) => readStringRecord({ guidelines }, "guidelines"),
+            [LABEL_TEXT_MEMBERS.name]: (names: unknown) => readStringRecord({ names }, "names"),
+            [LABEL_TEXT_MEMBERS.description]: (descriptions: unknown) =>
+              readStringRecord({ descriptions }, "descriptions"),
+            [LABEL_TEXT_MEMBERS.guidelines]: (guidelines: unknown) => readStringRecord({ guidelines }, "guidelines"),
           } satisfies {
             readonly [K in Exclude<keyof LabelListTranslation, "name" | "description">]-?: (
               value: unknown,

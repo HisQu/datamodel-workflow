@@ -10,7 +10,14 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import { iriLocalName } from "../../../shared/references/shortReferences";
-import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type LabelField } from "./labelListDiff";
+import {
+  brokenLinks,
+  labelListDiff,
+  relinkedDefinition,
+  type BrokenLink,
+  type FieldChange,
+  type PartChange,
+} from "./labelListDiff";
 import ChangeRow from "../../../ui/content/ChangeRow";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -63,33 +70,19 @@ export default function LabelListUnit({
         <h4 id={diffHeadingId} className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.labels")}
         </h4>
-        {diff.added.length + diff.removed.length + diff.changed.length === 0 ? (
-          <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.noLabelChange")}</p>
-        ) : null}
+        {diff.parts.length === 0 ? <EmptyState>{t("reviews.collaboration.labels.noLabelChange")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
-          {diff.added.map((label) => (
-            <ChangeRow key={`added:${label.key}`} kind="added" className="py-1">
-              <span className="font-medium">{t("reviews.collaboration.labels.added", { name: label.name })}</span>{" "}
-              <span className="app-text-muted text-xs">{label.description}</span>
-            </ChangeRow>
-          ))}
-          {diff.removed.map((label) => (
-            <ChangeRow key={`removed:${label.key}`} kind="removed" className="py-1">
-              <span className="font-medium">{t("reviews.collaboration.labels.removed", { name: label.name })}</span>
-            </ChangeRow>
-          ))}
-          {diff.changed.map((change) => (
-            <ChangeRow key={`changed:${change.after.key}`} kind="changed" className="py-1">
-              <p className="font-medium">{t("reviews.collaboration.labels.changed", { name: change.after.name })}</p>
+          {diff.parts.map((change) => (
+            <ChangeRow key={`${change.kind}:${change.key ?? ""}`} kind={change.kind} className="py-1">
+              <p className="font-medium">{t(`reviews.collaboration.labels.${change.kind}`, { name: change.name })}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
                 {change.fields.map((field) => (
-                  <div key={field} className="contents">
-                    <dt className="app-text-muted">{t(`reviews.collaboration.labels.fields.${field}`)}</dt>
-                    <dd>
-                      <span className="line-through opacity-75">{show(change.before[field], field, termName)}</span>{" "}
-                      <span className="font-medium">{show(change.after[field], field, termName)}</span>
-                    </dd>
-                  </div>
+                  <FieldRow
+                    key={`${field.language ?? ""}:${field.field}`}
+                    kind={change.kind}
+                    change={field}
+                    termName={termName}
+                  />
                 ))}
               </dl>
             </ChangeRow>
@@ -140,14 +133,43 @@ export default function LabelListUnit({
   );
 }
 
+/** One field before and after; of a new or a gone part, the one side there is. A text in another language names that
+ * language in its own words. */
+function FieldRow({
+  kind,
+  change: { field, language, before, after },
+  termName,
+}: {
+  readonly kind: PartChange["kind"];
+  readonly change: FieldChange;
+  readonly termName: (iri: string) => string;
+}) {
+  const { t } = useTranslation();
+  const name = t(`reviews.collaboration.labels.fields.${field}`);
+  const said = (value: FieldChange["after"]) => show(value, field, termName);
+  return (
+    <div className="contents">
+      <dt className="app-text-muted">
+        {language === null
+          ? name
+          : t("authoring.bilingual.field", {
+              field: name,
+              language: new Intl.DisplayNames([language], { type: "language" }).of(language) ?? language,
+            })}
+      </dt>
+      <dd>
+        {kind === "added" ? null : <span className="line-through opacity-75">{said(before)}</span>}{" "}
+        {kind === "removed" ? null : <span className="font-medium">{said(after)}</span>}
+      </dd>
+    </div>
+  );
+}
+
 /** A field's value in words; linked terms by their labels, everything else as written. */
-function show(value: string | readonly string[], field: LabelField, termName: (iri: string) => string): string {
-  if (typeof value === "string") {
-    return value === "" ? "—" : value;
-  }
-  return value.length === 0
-    ? "—"
-    : value.map((entry) => (field === "ontology_terms" ? termName(entry) : entry)).join(", ");
+function show(value: FieldChange["after"], field: FieldChange["field"], termName: (iri: string) => string): string {
+  if (value === null) return "—";
+  if (typeof value === "string") return value === "" ? "“”" : value;
+  return value.map((entry) => (field === "ontology_terms" ? termName(entry) : entry)).join(", ");
 }
 
 function BrokenLinkRow({

@@ -171,7 +171,7 @@
   "bilingual": {
     "blocked": "Name und Beschreibung in jeder begonnenen Sprache schreiben oder diese Sprache leeren.",
     "field": "{{field}} · {{language}}",
-    "incomplete": "{{language}}: Name und Beschreibung beide schreiben oder beide leeren."
+    "incomplete": "{{language}}: Name und Beschreibung beide schreiben oder alle Texte dieser Sprache leeren."
   },
   "capabilities": {
     "about": "Allgemein",

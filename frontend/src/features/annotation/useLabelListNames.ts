@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { labelAsRead } from "../../api/content/authoring/labelTexts";
 import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import { createAnnotationLabelOptions, type AnnotationLabelOption } from "./annotationLabels";
@@ -34,8 +35,7 @@ export function useLabelListNames(labelList: string | null): LabelListNames | nu
         return null;
       }
       const labels = item.content?.kind === "label_list" ? item.content.definition.labels : [];
-      // The server gives each label's texts in the person's language (P-21); the definition keeps the source words.
-      const shown = (label: (typeof labels)[number]) => item.labelTexts?.get(label.key) ?? label;
+      const shown = (label: (typeof labels)[number]) => labelAsRead(label, item.labelTexts);
       return {
         listName: item.name,
         labels: new Map(labels.map((label) => [label.key, shown(label).name])),
