@@ -55,6 +55,11 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
 /** The longest title the server takes: `title.maxLength` of `ChangeSetProposalBody` (a test holds them equal). */
 export const CHANGE_SET_TITLE_MAX_LENGTH = 200;
 
+/** A title as it is proposed, and as a form shows it before: cut to the server's limit. */
+export function fitChangeSetTitle(title: string): string {
+  return firstCharacters(title, CHANGE_SET_TITLE_MAX_LENGTH);
+}
+
 /**
  * Open a change set with the edits as its first commit, unless they change nothing; its title, which may name an item
  * by a whole question, is cut to the server's limit. A new
@@ -72,7 +77,7 @@ export function proposeItemEdits(
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
     body: jsonBody({
-      title: firstCharacters(title, CHANGE_SET_TITLE_MAX_LENGTH),
+      title: fitChangeSetTitle(title),
       description: "",
       edits: [...edits],
       exact_items: false,

@@ -16,19 +16,23 @@ export function questionDraft(stored: QuestionContent): QuestionDraft {
  * without one it is not saved, and it is there again once a query is.
  */
 export function questionOf({ stored, edited }: QuestionDraft): QuestionContent {
-  const sparql = textOrNone(edited.sparql, stored.sparql);
+  // A blank query is none, so clearing one takes its answer with it; one stored blank stays until it is touched.
+  const sparql = edited.sparql !== stored.sparql && isBlank(edited.sparql) ? null : edited.sparql;
   return {
     ...stored,
     ...edited,
-    example_answer: textOrNone(edited.example_answer, stored.example_answer),
+    example_answer: isBlank(edited.example_answer) ? blankAsStored(stored.example_answer) : edited.example_answer,
     sparql,
     expected_result: sparql === null ? null : edited.expected_result,
     tags: edited.tags.filter((tag) => tag.trim() !== ""),
   };
 }
 
-/** A blank text says the question has none, in the way it was stored: a question stored with a blank one keeps that. */
-function textOrNone(typed: string | null, stored: string | null): string | null {
-  if (typed?.trim() !== "") return typed;
-  return stored?.trim() === "" ? stored : null;
+function isBlank(text: string | null): boolean {
+  return text === null || text.trim() === "";
+}
+
+/** No answer, in the way the question was stored: blank where it held a blank one, which no page tells from none. */
+function blankAsStored(stored: string | null): string | null {
+  return isBlank(stored) ? stored : null;
 }

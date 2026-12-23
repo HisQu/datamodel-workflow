@@ -187,6 +187,17 @@ it("has the exact results again after the query was cleared, another field chang
   expect(await saved()).toEqual({ ...STORED, question: "Who is named?", example_answer: "Ortwin." });
 });
 
+it("drops a query stored blank with its expected answer once it is cleared, and brings the answer back", async () => {
+  const stored = { ...STORED, sparql: " ", expected_result: { kind: "boolean", value: true } };
+  await open(stored);
+  expect(await saved()).toEqual(stored);
+  await write("Query", "");
+  expect(control("Yes").closest("fieldset")?.disabled).toBe(true);
+  expect(await saved()).toEqual({ ...stored, sparql: null, expected_result: null });
+  await write("Query", "ASK { ?s ?p ?o }");
+  expect(await saved()).toEqual({ ...stored, sparql: "ASK { ?s ?p ?o }" });
+});
+
 it("keeps an answer stored empty, and none where none was, after a text came and went", async () => {
   for (const example_answer of ["", null]) {
     await act(async () => {
