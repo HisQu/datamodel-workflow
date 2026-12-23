@@ -1,8 +1,8 @@
 """Spec: #287 and the design note's viewer contract (§3): module B names the viewer an item
 version's page shows it in, by the version's class and ADR-0032 D8's rule (`show`). DMW's rows:
 prompts and skills read as their Markdown, a tool as its script, an artifact as its content, an
-ontology module or shapes graph as a data model, and every other version as its stored text, as
-the item page showed each before. Fictional content only."""
+ontology module or shapes graph as a data model, a competency question in words (C-B5), and every
+other version as its stored text. Fictional content only."""
 
 from __future__ import annotations
 
@@ -37,20 +37,20 @@ from dmw.kernel.errors import DmwError, ErrorCode
         (ProjectItemKind.WORKFLOW, ItemViewer.STORED_TEXT),
         (ProjectItemKind.STEP, ItemViewer.STORED_TEXT),
         (ProjectItemKind.LABEL_LIST, ItemViewer.STORED_TEXT),
-        (ProjectItemKind.COMPETENCY_QUESTION, ItemViewer.STORED_TEXT),
+        (ProjectItemKind.COMPETENCY_QUESTION, ItemViewer.QUESTION),
         (ProjectItemKind.FEW_SHOT_EXAMPLE, ItemViewer.STORED_TEXT),
         (ProjectItemKind.DERIVATION_RULE, ItemViewer.STORED_TEXT),
         (ProjectItemKind.CAPABILITY_OVERRIDES, ItemViewer.STORED_TEXT),
     ],
 )
-def test_each_kind_shows_in_the_viewer_its_page_showed_it_in(
+def test_each_kind_shows_in_the_viewer_built_for_it(
     kind: ProjectItemKind, viewer: ItemViewer
 ) -> None:
     assert item_viewer(kind, None).presentation.view is viewer
 
 
 def test_a_version_with_no_viewer_of_its_own_shows_its_stored_text() -> None:
-    shown = item_viewer(ProjectItemKind.COMPETENCY_QUESTION, None)
+    shown = item_viewer(ProjectItemKind.FEW_SHOT_EXAMPLE, None)
     assert shown.presentation.target == DMWP.term("ItemVersion").value
     assert shown.via is PresentationVia.BASE
 

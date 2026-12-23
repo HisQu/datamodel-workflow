@@ -127,6 +127,13 @@ in plain TypeScript with tests, next to the existing `reviewPageState.ts`.
 | `affected` | the finding: which term changed how, and how this item uses it; open the item; comment |
 | `check` | the check's result and message; for SHACL, the focus nodes in plain language; each finding's severity (violation, warning, info), a pass with warnings in the warning tone and one with info only in the info tone, and, where findings fold away, their counts by severity (#236) |
 
+**As built, a competency question** (23 Dec): the review reads it as people do, through the one view its item page
+uses too (`features/items/question/`): its example answer, its query and how it is asked, what must come back for its
+check to pass, its tags, the questions consolidated into it, and the system and day it was imported from. Of a changed
+question, what stayed stands once and what changed before and after. The importing system's own IDs and columns stay
+in the stored file. The overview lists the changed items that are no terms below the changed terms, each opening its
+unit.
+
 "Technical details" (`t`) shows the N-Triples and Turtle of the unit, as Daniel's viewer
 does with "Technische Details" (issue #115). It stays off by default.
 

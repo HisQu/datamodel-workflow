@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BARE_QUESTION } from "../../api/content/questionFixtures";
 import i18n from "../../i18n";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 import { withWorkspace } from "../../shell/workspace/workspaceTestFixture";
@@ -48,6 +49,7 @@ vi.mock("../../api/content/itemsApi", () => ({
       textIsTurtle: false,
       definition,
       markdown: named.markdown,
+      question: { ...BARE_QUESTION, example_answer: "The register of Sonstwo." },
       environment: {
         requires_python: "==3.13.*",
         dependencies: ["dmw-fictional-converter==1.0.0"],
@@ -128,6 +130,14 @@ describe("an item's page", () => {
     const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
     expect(views.map((view) => view.dataset["language"])).toEqual(["json"]);
     expect(container.textContent).not.toContain(i18n.t("authoring.toolPage.takes"));
+  });
+
+  // Spec: C-B5 (its reading half) and P-F: a question's page reads as the question, its stored file one click away.
+  it("shows a competency question in words, with its stored file in a closed fold", async () => {
+    named.viewer = "question";
+    await openToolPage("dl");
+    expect(container.querySelector("dl")?.textContent).toContain("Example answerThe register of Sonstwo.");
+    expect(container.querySelector("details")?.open).toBe(false);
   });
 
   // Spec: S2 review B3 (the orchestrator, 21 Dec): a named viewer that cannot show says so in its own frame; the page

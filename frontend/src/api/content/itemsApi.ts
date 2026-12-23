@@ -14,6 +14,7 @@ import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readStrings } from "./authoring/selectorDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 import { itemIdOf } from "./processDefinitions";
+import { decodeQuestionContent, type QuestionContent } from "./questionContent";
 
 /**
  * One project item at one exact version (`GET /content/items/{version ref}`): an ontology
@@ -32,6 +33,8 @@ export interface ItemVersion {
   readonly definition: JsonObject | null;
   /** A prompt's text or a skill's instructions: the Markdown the item is written in, read as text; `null` for other items. */
   readonly markdown: string | null;
+  /** What a competency question holds; absent or `null` for any other item. */
+  readonly question?: QuestionContent | null;
   /** A Python tool's environment, as the server reads it from the code's script block; absent or `null` for any other item. */
   readonly environment?: ToolEnvironment | null;
   /** A tool's inputs, settings and outputs, each with its label and description in the person's language; absent or `null` for any other item. */
@@ -172,6 +175,7 @@ function readItemVersion(body: unknown): ItemVersion {
     textIsTurtle: rdf !== null,
     definition,
     markdown: typeof markdown === "string" ? markdown : null,
+    question: kind === "competency_question" ? decodeQuestionContent(item["competency_question"]) : null,
     environment: decodeToolEnvironment(item["environment"]),
     toolTexts: decodeToolTexts(item["tool_texts"]),
     home: decodeHolder(item["home"]),

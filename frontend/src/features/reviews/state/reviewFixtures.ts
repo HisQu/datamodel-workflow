@@ -70,6 +70,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       originThreadEntries: [],
       merge: null,
     },
+    diffBase: "base",
     head: "h1",
     items: [
       {

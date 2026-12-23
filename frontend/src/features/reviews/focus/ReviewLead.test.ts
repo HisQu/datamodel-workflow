@@ -151,3 +151,60 @@ it("marks every term at once, after one confirmation that names how many have so
   });
   expect(marked).toEqual([[key, `term:${EX}Abbey`]]);
 });
+
+// Spec: IM-THREAD ("It opens on what is reviewed"; F145): a change set of a question alone opened on a page that named
+// it only at the side. Every changed item that is no term is listed by what it is and its name, which opens it.
+it("lists the changed items that are no terms, each opening where it is read", () => {
+  const question: OutlineRow = {
+    ...row(null),
+    key: "item:question",
+    group: "items",
+    name: "Which fictional benefices lie in Sonstwo?",
+    unit: {
+      ...unit,
+      key: "item:question",
+      kind: "item",
+      term: null,
+      change: "added",
+      items: [{ kind: "competency_question", itemId: "question" }],
+    },
+  };
+  const opened: string[] = [];
+  const list = (rows: readonly OutlineRow[]) => {
+    act(() => {
+      root.render(
+        withWorkspace(
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(ReviewLead, {
+              review: mergeReady,
+              rows,
+              canMark: true,
+              onMarkUnit: () => undefined,
+              onMarkAll: () => undefined,
+              onOpenUnit: (key: string) => {
+                opened.push(key);
+              },
+            }),
+          ),
+        ),
+      );
+    });
+  };
+  const items = () => container.querySelector("section:last-of-type");
+
+  list([question]);
+  expect(items()?.textContent).toBe("Changed itemsCompetency questionnewWhich fictional benefices lie in Sonstwo?");
+  items()?.querySelector("button")?.click();
+  expect(opened).toEqual(["item:question"]);
+
+  // Beside terms, below them; a change set of terms alone lists no items.
+  list([row(null), question]);
+  expect([...container.querySelectorAll("h3")].map((title) => title.textContent)).toEqual([
+    "Changed terms",
+    "Changed items",
+  ]);
+  list([row(null)]);
+  expect(container.textContent).not.toContain("Changed items");
+});

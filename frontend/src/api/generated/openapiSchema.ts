@@ -13802,7 +13802,7 @@ export interface components {
          * ItemViewer
          * @enum {string}
          */
-        ItemViewer: "stored_text" | "markdown" | "tool_script" | "artifact_content" | "data_model";
+        ItemViewer: "stored_text" | "markdown" | "tool_script" | "artifact_content" | "data_model" | "question";
         /** ItemsOf */
         ItemsOf: {
             filter?: components["schemas"]["ScopeItemFilter"];

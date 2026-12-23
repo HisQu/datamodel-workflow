@@ -14,8 +14,10 @@ const warning = { ...violation, finding: { ...finding, severity: "warning" } };
 function response() {
   return {
     review: {
+      diff_base: "compared-with",
       change_set: {
         change_set_id: "cs",
+        base_commit: "opened-on",
         project_id: "p",
         title: "Fictional review",
         description: "",
@@ -204,4 +206,9 @@ describe("review conflict check dependents", () => {
       readReview({ ...response(), conflict_check: { ...check, dependents: [{ ...dependent, level: "severe" }] } }),
     ).toThrow(JsonContractError);
   });
+});
+
+// Review round 2: after an update from main the review compares with a later version than the change set was opened on.
+it("reads the version the review compares with, not the one the change set was opened on", () => {
+  expect(readReview(response()).diffBase).toBe("compared-with");
 });

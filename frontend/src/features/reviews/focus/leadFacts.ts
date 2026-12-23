@@ -12,6 +12,8 @@ import { severityCounts } from "../checks/checkRollup";
 export interface ReviewLead {
   /** The changed terms, in the outline's order: the list the review leads with. */
   readonly terms: readonly OutlineRow[];
+  /** The changed items that are no terms, such as a question or a prompt, in the outline's order. */
+  readonly items: readonly OutlineRow[];
   /** Those whose meaning may have changed: anything but their labels and notes (reviews.md R-5). */
   readonly meaningChanged: readonly OutlineRow[];
   /** The places with an open finding, a failing check or a possible duplicate (`findingUnits`), the overview excepted. */
@@ -21,6 +23,8 @@ export interface ReviewLead {
   readonly checks: {
     readonly total: number;
     readonly failed: readonly CheckResult[];
+    /** Questions with nothing to compare yet: neither passed nor failed (content.md D-10). */
+    readonly notChecked: number;
     readonly warnings: number;
   } | null;
   /** What the merge waits for: nothing, another person's approval, a block, or a state that takes no merge. */
@@ -40,6 +44,7 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
   const refusal = servedAction(review, "merge")?.refusal;
   return {
     terms,
+    items: rows.filter((row) => row.unit.kind === "item"),
     // A term no module classed counts as changed in meaning.
     meaningChanged: terms.filter((row) => {
       const changed = row.unit.term === null ? undefined : kinds.get(row.unit.term);
@@ -52,6 +57,7 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
         : {
             total: results.length,
             failed: results.filter((result) => FAILED_STATUSES.has(result.status)),
+            notChecked: results.filter((result) => result.status === "not_checked").length,
             warnings: severityCounts(results).bySeverity.warning,
           },
     merge:

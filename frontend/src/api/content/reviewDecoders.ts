@@ -227,6 +227,9 @@ export interface Review {
   readonly historicalReview?: HistoricalReview | null;
   readonly reviewSubject: ReviewSubject | null;
   readonly changeSet: ChangeSetSummary;
+  /** The version `items` compares the head with, where what the change set removes still is: not always the one it was
+   * opened on, since an update from main moves it. */
+  readonly diffBase: string;
   readonly head: string;
   readonly items: readonly ItemChange[];
   readonly checks: CheckRun | null;
@@ -416,6 +419,7 @@ export function readReview(value: unknown): Review {
     historicalReview: readHistoricalReview(body["historical_review"]),
     reviewSubject: readReviewSubject(body["review_subject"]),
     changeSet: readChangeSetSummary(view["change_set"]),
+    diffBase: readString(view, "diff_base"),
     head: readString(view, "head"),
     items: readArray(view["items"], "item changes", readItemChange),
     checks: view["checks"] === null ? null : readCheckRun(view["checks"]),

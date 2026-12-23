@@ -67,9 +67,18 @@ export default function ReviewSummary({
   const checks =
     lead.checks === null
       ? null
-      : lead.checks.failed.length === 0
-        ? t("reviews.lead.checksPassed", { count: lead.checks.total })
-        : t("reviews.lead.checksFailed", { failed: lead.checks.failed.length, count: lead.checks.total });
+      : lead.checks.failed.length > 0
+        ? t("reviews.lead.checksFailed", { failed: lead.checks.failed.length, count: lead.checks.total })
+        : lead.checks.notChecked === 0
+          ? t("reviews.lead.checksPassed", { count: lead.checks.total })
+          : t("reviews.lead.checksPassedOf", {
+              passed: lead.checks.total - lead.checks.notChecked,
+              count: lead.checks.total,
+            });
+  const notChecked =
+    lead.checks === null || lead.checks.notChecked === 0
+      ? null
+      : t("reviews.lead.checksNotChecked", { count: lead.checks.notChecked });
   // The warnings the checks list beside "passed", so the lead says what the checks' own chip says (14 Dec image check, N1).
   const warnings =
     lead.checks === null || lead.checks.warnings === 0
@@ -89,7 +98,7 @@ export default function ReviewSummary({
         : lead.merge === "blocked"
           ? t("reviews.lead.mergeBlocked")
           : null;
-  const facts = [kind, checks, warnings, users, merge].filter((fact) => fact !== null);
+  const facts = [kind, checks, warnings, notChecked, users, merge].filter((fact) => fact !== null);
   return (
     <section className="space-y-2" aria-label={t("reviews.lead.label")}>
       {headed ? null : (

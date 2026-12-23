@@ -5,6 +5,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { FIELD_DIFF_KINDS } from "../diff/definitionKinds";
 import LabelListUnit from "../labels/LabelListUnit";
 import QuestionFold from "../questions/QuestionFold";
+import QuestionUnit from "../questions/QuestionUnit";
 import { changedTextFields } from "../diff/textFields";
 import DefinitionDiff from "../page/DefinitionDiff";
 import TextFieldDiffs from "../page/TextFieldDiffs";
@@ -33,8 +34,8 @@ const NO_CHANGE = () => undefined;
 /**
  * A changed item that is not split into terms (CU-3): its triples in plain language for
  * shapes, a module's statements about no named term, and examples; the kind's own diff of
- * fields for questions, prompts, steps, Workflows, tools and skills; a label list as its
- * labels and the decisions it needs (CU-4); a question with its fold (D6). Without `edits` it
+ * fields for prompts, steps, Workflows, tools and skills; a label list as its labels and the
+ * decisions it needs (CU-4); a question as people read it (`QuestionUnit`), with its fold (D6). Without `edits` it
  * only shows, as where a step of the Run shows the change set: no fold, no label decision.
  */
 export default function ItemUnit({
@@ -83,6 +84,7 @@ export default function ItemUnit({
         </>
       ) : (
         <>
+          {item.kind === "competency_question" ? <QuestionUnit item={item} review={review} /> : null}
           {/* The fields' names are the item's file format, under the technical details (usability round 6, P1). */}
           <details className="text-sm">
             <summary className="app-text-muted cursor-pointer text-xs">{t("reviews.curation.technical")}</summary>

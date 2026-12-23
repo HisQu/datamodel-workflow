@@ -89,7 +89,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteRequests, setNoteRequests] = useState(0);
   const { requested, openDecision } = useDecisionOpeners();
-  // The overview lists every changed term: the outline starts closed (14 Dec 14:21), under a new key, as the old stored the old default.
+  // The overview lists every changed term and item: the outline starts closed (14 Dec 14:21), under a new key, as the old stored the old default.
   const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline-opened", false);
   const [storedContextOpen, setStoredContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
   // In a Run, the outline and the context go to its page's margins where it has them; the review's own page keeps them.
