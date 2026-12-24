@@ -17,12 +17,12 @@ import pytest_asyncio
 
 from dmw.content.public.corpus import SearchScoring
 from dmw.kernel.errors import DmwError
-from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.search.corpus_search_support import LIGHT, make_corpus
 from tests.content.search.search_behaviour import (
     behaviour_attached,
     behaviour_cases,
     behaviour_records,
+    behaviour_segmentation,
 )
 
 if TYPE_CHECKING:
@@ -41,7 +41,7 @@ pytestmark = [
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def behaviour_corpus(search_module: ContentModule) -> CollectionVersionRef:
-    return await make_corpus(search_module, behaviour_records(), REGISTER_SEGMENTATION)
+    return await make_corpus(search_module, behaviour_records(), behaviour_segmentation())
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -70,10 +70,11 @@ async def test_a_search_finds_what_the_case_says(
             return await search_module.corpus_search.search(
                 [behaviour_corpus],
                 case.query,
-                segment_type=None,
+                segment_type=case.segment,
                 limit=limit,
                 offset=offset,
                 unit_type=case.unit,
+                attached=case.attached,
                 scoring=None if case.scoring is SearchScoring.BM25 else case.scoring,
             )
 

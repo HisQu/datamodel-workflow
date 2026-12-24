@@ -8,61 +8,66 @@
 #
 # A case lists the keys a query must find, in any order (`hits`), or, for an order, the key
 # that must come first (`first`). With `unit`, a hit is one segment of that kind with the
-# segment that leads it as context (#218), written `<key>#<segment path>`. `refused` expects a plain refusal; `cleared` expects the
-# search to clear the screen's settings and find nothing. `red` names the engines that do
-# not mean this yet, with `red_because`; the runner expects those to fail and fails when one
-# passes.
+# segment that leads it as context (#218), written `<key>#<segment path>`; so is the part of
+# an entry that a citation names. `labels` are chosen in the filter, each anywhere (`place`)
+# or in one kind of segment (`part:place`); `segment` limits the search to one kind.
+# `refused` expects a plain refusal; `cleared` expects the search to clear the screen's
+# settings and find nothing. `red` names the engines that do not mean this yet, with
+# `red_because`; the runner expects those to fail and fails when one passes.
 
 [corpus]
-# Shaped like a register: a head, then numbered subentries. A phrase stays within one
-# head or subentry; AND spans the whole entry.
+# An entry's parts are cited by number, the head as 0: `b/1/2` is b/1's second part.
+citation = { short = "{document}/{segment}", first = 0 }
+
+# Shaped like a register: a head, then numbered parts. A phrase stays within one
+# head or part; AND spans the whole entry.
 [[corpus.entries]]
 key = "b/1"
 head = "Friedrich Erdacht, cleric of the invented diocese of Nirgendwo."
-subentries = ["Asks for a benefice in Sonstwo; granted.", "Asks for a dispensation; refused."]
+parts = ["Asks for a benefice in Sonstwo; granted.", "Asks for a dispensation; refused."]
 
 [[corpus.entries]]
 key = "b/2"
 head = "Friedhelm Beispiel, layman of Fried."
-subentries = ["Asks for a letter of protection."]
+parts = ["Asks for a letter of protection."]
 
 [[corpus.entries]]
 key = "b/3"
 head = "Gotfried Unbekannt, monk of a made-up abbey."
-subentries = ["Asks for protection.", "Benefice in Sonstwo confirmed."]
+parts = ["Asks for protection.", "Benefice in Sonstwo confirmed."]
 
 [[corpus.entries]]
 key = "b/4"
 head = "Imma Fried, abbess of a fictional convent."
-subentries = ["Asks for nothing."]
+parts = ["Asks for nothing."]
 
 [[corpus.entries]]
 key = "b/5"
 head = "Konrad Erfunden, scribe of Sonstwo."
-subentries = ["Asks for a benefice; refused."]
+parts = ["Asks for a benefice; refused."]
 
 [[corpus.entries]]
 key = "b/6"
 head = "Benefice, benefice, benefice."
-subentries = []
+parts = []
 
 [[corpus.entries]]
 key = "b/7"
 head = "Hugo Klammer, notary [sic] of Irgendwo."
-subentries = ["Asks for a seal.", "Seal [sic] granted."]
+parts = ["Asks for a seal.", "Seal [sic] granted."]
 
 [[corpus.entries]]
 key = "folder/letter"
 head = "A note kept with the others."
-subentries = []
+parts = []
 
 [[corpus.entries]]
 key = "folder/clear"
 head = "A loose leaf among the others."
-subentries = []
+parts = []
 
 # What is attached to the entries, as v1's annotations and ontology boxes: a label in the
-# head or a subentry (`in`, its segment path), with the text it marks, and the statements
+# head or a part (`in`, its segment path), with the text it marks, and the statements
 # extracted from an entry.
 # All accepted.
 [[corpus.labels]]
@@ -74,7 +79,7 @@ quote = "Friedrich Erdacht"
 [[corpus.labels]]
 key = "b/1"
 label = "place"
-in = "subentry.1"
+in = "part.1"
 quote = "Sonstwo"
 
 [[corpus.labels]]
@@ -98,7 +103,7 @@ quote = "Gotfried Unbekannt"
 [[corpus.labels]]
 key = "b/3"
 label = "place"
-in = "subentry.2"
+in = "part.2"
 quote = "Sonstwo"
 
 [[corpus.labels]]
@@ -112,6 +117,18 @@ key = "b/5"
 label = "place"
 in = "head"
 quote = "Sonstwo"
+
+[[corpus.labels]]
+key = "b/7"
+label = "office"
+in = "head"
+quote = "notary"
+
+[[corpus.labels]]
+key = "b/7"
+label = "office"
+in = "part.2"
+quote = "Seal"
 
 [[corpus.statements]]
 key = "b/5"
@@ -172,7 +189,7 @@ hits = ["b/1", "b/3"]
 
 [[cases]]
 id = "P-2"
-meaning = "A phrase stays within one head or subentry."
+meaning = "A phrase stays within one head or part."
 query = '"protection Benefice"'
 hits = []
 
@@ -289,7 +306,7 @@ hits = ["b/2", "b/5"]
 
 [[cases]]
 id = "C-6"
-meaning = "`/subentry_label:` keeps the entries with that label in a subentry; several labels are all required."
+meaning = "`/subentry_label:` keeps the entries with that label in a part; several labels are all required."
 query = "/subentry_label:[place] /header_label:[person] benefice"
 hits = ["b/1", "b/3"]
 
@@ -382,75 +399,155 @@ meaning = "A key that ends in a command (`/clear`) is found as a key; `/clear` c
 query = "folder/clear"
 hits = ["folder/clear"]
 
-# Units: one subentry with its head (#218, #167: "Paaren aus Head + Subentry X")
+# Units: one part with its head (#218, #167: "Paaren aus Head + Subentry X")
 
 [[cases]]
 id = "U-1"
-meaning = "With units, every word holds in one subentry or the head that leads it."
+meaning = "With units, every word holds in one part or the head that leads it."
 query = "Erdacht dispensation"
-unit = "subentry"
-hits = ["b/1#subentry.2"]
+unit = "part"
+hits = ["b/1#part.2"]
 
 [[cases]]
 id = "U-2"
-meaning = "With units, a phrase stays within one segment and finds only the subentry that holds it."
+meaning = "With units, a phrase stays within one segment and finds only the part that holds it."
 query = '"a dispensation"'
-unit = "subentry"
-hits = ["b/1#subentry.2"]
+unit = "part"
+hits = ["b/1#part.2"]
 
 [[cases]]
 id = "U-3"
-meaning = "With units, AND joins the head and one subentry, never two subentries."
+meaning = "With units, AND joins the head and one part, never two parts."
 query = "Nirgendwo AND refused"
-unit = "subentry"
-hits = ["b/1#subentry.2"]
+unit = "part"
+hits = ["b/1#part.2"]
 
 [[cases]]
 id = "U-4"
-meaning = "A word only in the head matches each subentry it leads."
+meaning = "A word only in the head matches each part it leads."
 query = "Erdacht"
-unit = "subentry"
-hits = ["b/1#subentry.1", "b/1#subentry.2"]
+unit = "part"
+hits = ["b/1#part.1", "b/1#part.2"]
 
 [[cases]]
 id = "U-5"
-meaning = "Words in two subentries of one entry make no unit hit, though the entry matches."
+meaning = "Words in two parts of one entry make no unit hit, though the entry matches."
 query = "granted dispensation"
-unit = "subentry"
+unit = "part"
 hits = []
 
 [[cases]]
 id = "U-6"
 meaning = "A literal bracket in a phrase is no syntax: the words around it are found."
 query = '"[sic] granted"'
-unit = "subentry"
-hits = ["b/7#subentry.2"]
+unit = "part"
+hits = ["b/7#part.2"]
 
 [[cases]]
 id = "U-7"
 meaning = "Labels alone find whole documents, so a unit search by labels alone is refused."
 query = "/header_label:person"
-unit = "subentry"
+unit = "part"
 hits = []
 refused = true
 
 [[cases]]
 id = "U-8"
-meaning = "With units, a label counts only on the unit or the head that leads it (#167, #218; built provisionally, awaiting acceptance): b/1's second subentry and b/3's first match the words, but their entries' place lies in another subentry."
+meaning = "With units, a label counts only on the unit or the head that leads it (#167, #218; PRV-188): b/1's second part and b/3's first match the words, but their entries' place lies in another part."
 query = "/subentry_label:place Asks"
-unit = "subentry"
-hits = ["b/1#subentry.1"]
+unit = "part"
+hits = ["b/1#part.1"]
 
 [[cases]]
 id = "U-9"
-meaning = "With units, a label in the head counts for every subentry it leads."
+meaning = "With units, a label in the head counts for every part it leads."
 query = "/header_label:person Asks"
-unit = "subentry"
-hits = ["b/1#subentry.1", "b/1#subentry.2", "b/2#subentry.1", "b/3#subentry.1", "b/4#subentry.1"]
+unit = "part"
+hits = ["b/1#part.1", "b/1#part.2", "b/2#part.1", "b/3#part.1", "b/4#part.1"]
 
 [[cases]]
 id = "U-10"
 meaning = "With units, a label with a value counts only where the label that holds the value lies."
 query = "/subentry_label:[place=sonstwo] Asks"
-unit = "subentry"
-hits = ["b/1#subentry.1"]
+unit = "part"
+hits = ["b/1#part.1"]
+
+[[cases]]
+id = "U-11"
+meaning = "With units, a label chosen in the filter counts as a command's does: on the unit (b/1) or on its head (b/2, b/5)."
+query = "Asks"
+labels = ["place"]
+unit = "part"
+hits = ["b/1#part.1", "b/2#part.1", "b/5#part.1"]
+
+[[cases]]
+id = "U-12"
+meaning = "With units, a label chosen for one kind of segment counts only there: a place in the head is none in a part."
+query = "Asks"
+labels = ["part:place"]
+unit = "part"
+hits = ["b/1#part.1"]
+
+[[cases]]
+id = "U-13"
+meaning = "With units, several labels must each lie on the unit or on its head, not all on the same one."
+query = "Asks"
+labels = ["person", "place"]
+unit = "part"
+hits = ["b/1#part.1", "b/2#part.1"]
+
+# A cited part takes the label rule as a unit does, whatever the hits are (#167, #218). A
+# citation's numbers and letters are also words, which match the other entries listed.
+
+[[cases]]
+id = "CP-1"
+meaning = "In a search for whole entries, a citation finds the part it names where the label lies on it."
+query = "b/1/1"
+labels = ["place"]
+hits = ["b/1#part.1", "b/2", "b/3", "b/5"]
+
+[[cases]]
+id = "CP-2"
+meaning = "In a search for whole entries, a cited part without the label is no hit; its entry stays one by its own words."
+query = "b/1/2"
+labels = ["place"]
+hits = ["b/1", "b/2", "b/3", "b/5"]
+
+[[cases]]
+id = "CP-3"
+meaning = "A label on the head counts for the part cited."
+query = "b/5/1"
+labels = ["place"]
+hits = ["b/5#part.1", "b/1", "b/2", "b/3"]
+
+[[cases]]
+id = "CP-4"
+meaning = "With units, a cited part without the label is no hit, nor is it counted."
+query = "b/1/2"
+labels = ["place"]
+unit = "part"
+hits = ["b/1#part.1", "b/2#part.1", "b/3#part.2", "b/5#part.1"]
+
+[[cases]]
+id = "CP-5"
+meaning = "An entry's own key still finds the entry, wherever in it the label lies."
+query = "b/1"
+labels = ["place"]
+unit = "part"
+hits = ["b/1", "b/1#part.1", "b/2#part.1", "b/3#part.2", "b/5#part.1"]
+
+[[cases]]
+id = "CP-6"
+meaning = "A search in one kind of segment takes the label from that kind only: b/7's first part isn't cited by the label on its head."
+query = "b/7/1"
+labels = ["office"]
+segment = "part"
+hits = ["b/7"]
+
+[[cases]]
+id = "CP-7"
+meaning = "A search in one kind of segment finds the cited part that has the label itself."
+query = "b/7/2"
+labels = ["office"]
+segment = "part"
+hits = ["b/7#part.2"]
