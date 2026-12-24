@@ -143,7 +143,8 @@ describe("label-list authoring", () => {
     expect(await build?.(null)).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: CONTENT }]);
   });
 
-  it("bases an edit on the selected change set's current item version", async () => {
+  // Spec: content.md D-17: the version the person read, so the server refuses where the change set holds another.
+  it("bases an edit on the version opened, whatever the selected change set holds", async () => {
     const headBlob = "b".repeat(40);
     vi.stubGlobal(
       "fetch",
@@ -161,10 +162,11 @@ describe("label-list authoring", () => {
     );
     const build = observed.commits?.()[0];
     expect(await build?.("c".repeat(40))).toEqual([
-      { operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT },
+      { operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: CONTENT },
     ]);
   });
 
+  // The version it saved there is named by the save (draft/savedTwice.test.ts).
   it("replaces a new item already saved in the chosen change set", async () => {
     const headBlob = "b".repeat(40);
     const { itemEditAt } = await import("../draft/itemEdits");
@@ -179,7 +181,7 @@ describe("label-list authoring", () => {
     expect(await itemEditAt("fictional-project", "c".repeat(40), { itemId: ITEM_ID, base: null }, CONTENT)).toEqual({
       operation: "replace",
       item_id: ITEM_ID,
-      based_on: headBlob,
+      based_on: null,
       content: CONTENT,
     });
   });

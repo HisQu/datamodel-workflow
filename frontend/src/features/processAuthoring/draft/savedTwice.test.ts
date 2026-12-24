@@ -61,7 +61,7 @@ const itemOnMain = () => replacingTargetOf({ itemId: "item", reference: "item@v0
 function form(target: ItemTarget, commits = 1) {
   const own = new OwnSaves();
   const build: CommitBuilder = async (head) => [await itemEditAt("project", head, target, CONTENT)];
-  return (choice: typeof NEW | typeof INTO_A) =>
+  return (choice: Parameters<typeof COMMIT_ONLY.save>[1]) =>
     COMMIT_ONLY.save("project", choice, Array<CommitBuilder>(commits).fill(build), own);
 }
 const heldInA = (itemId: string) => server.trees.get(server.heads.get("A") ?? "")?.get(itemId);
@@ -117,6 +117,23 @@ it("changes its own copy of a library's item when saved again, and refuses once 
   expect(heldInA(copy)).toBe("v2");
   await form(replacingTargetOf({ itemId: copy, reference: `${copy}@v2` }))(INTO_A);
   await expect(save(INTO_A)).rejects.toThrow("conflict: held v3");
+});
+
+it("saves its new item again on what it saved, also in a later change set, and undoes no other's", async () => {
+  const save = form({ itemId: "made", base: null });
+  await save(NEW);
+  await save(INTO_A);
+  expect(heldInA("made")).toBe("v2");
+  // Merged, and a change set opened on it: the form goes on from its own version.
+  const merged = server.heads.get("A") ?? "";
+  server.heads.set("B", merged);
+  await save({ kind: "existing", changeSetId: "B" });
+  // Another changed it since: refused, there and where the form saved first.
+  for (const changeSetId of ["A", "C"]) {
+    server.heads.set(changeSetId, merged);
+    server.commit(changeSetId, merged, [{ ...replace(null), item_id: "made" } as ItemEdit]);
+    await expect(save({ kind: "existing", changeSetId })).rejects.toThrow("conflict: held");
+  }
 });
 
 it("refuses, and loses nothing, where the answer to its own save into an open change set was lost", async () => {
