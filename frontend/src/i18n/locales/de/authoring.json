@@ -345,6 +345,7 @@
     "exact": {
       "choice": "Genau diese Ergebnisse",
       "hint": "Benennen Sie die Variablen wie in der Abfrage. Schreiben Sie eine Adresse als <https://…>, einen Text als \"Text\" oder \"Text\"@de, eine Zahl als \"8\"^^<http://www.w3.org/2001/XMLSchema#integer>.",
+      "names": "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal.",
       "noValue": "Kein Wert",
       "row": "Ergebnis",
       "unread": "Entspricht keiner der Schreibweisen oben",

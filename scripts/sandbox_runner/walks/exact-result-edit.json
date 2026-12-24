@@ -7,6 +7,13 @@
         {"click": "/^Edit$/", "nth": 0, "role": "button", "wait": 3000},
         {"click": "By hand", "nth": 0, "role": "radio"},
         {"selector": "td textarea:visible", "until": true, "within": 20000},
+        {"click": "Add: Variable", "nth": 0, "role": "button"},
+        {
+          "shot": "en-00-variable-unnamed",
+          "until": "/^Name each variable as in the query/",
+          "within": 60000
+        },
+        {"click": "Remove Variable 3", "nth": 0, "role": "button"},
         {"click": "Add: Result", "nth": 0, "role": "button"},
         {"fill": "<http://dmw.example.invalid/id/ada>", "label": "Result 2, person"},
         {"fill": "\"Ada Fictional\"", "label": "Result 2, name"},
@@ -32,6 +39,13 @@
         {"click": "Bearbeiten (neue Version)", "nth": 0, "role": "button", "wait": 3000},
         {"click": "Von Hand", "nth": 0, "role": "radio"},
         {"selector": "td textarea:visible", "until": true, "within": 20000},
+        {"click": "Hinzufügen: Variable", "nth": 0, "role": "button"},
+        {
+          "shot": "de-00-variable-unnamed",
+          "until": "/^Jede Variable wie in der Abfrage/",
+          "within": 60000
+        },
+        {"click": "Variable 3 entfernen", "nth": 0, "role": "button"},
         {"click": "Hinzufügen: Ergebnis", "nth": 0, "role": "button"},
         {"fill": "<http://dmw.example.invalid/id/ada>", "label": "Ergebnis 2, person"},
         {"fill": "\"Ada Fictional\"", "label": "Ergebnis 2, name"},

@@ -240,12 +240,12 @@ it("gives a question that expects nothing yet an exact result, and has it again 
 it("reads each cell as the question's page does, says which is no term, and saves them as they are", async () => {
   const stored = {
     ...STORED,
-    expected_result: exactly(["name"], ["<urn:x#ortwin>"], ["Ortwin"], ['"Ortwin" de'], [""]),
+    expected_result: exactly(["name"], ["<urn:x#ortwin>"], ["_:b1"], ["Ortwin"], ['"Ortwin" de'], [""]),
   };
   await open(stored);
   const read = [...host.querySelectorAll("td p")].map((shown) => shown.textContent);
   const unread = i18n.t("authoring.question.exact.unread");
-  expect(read).toEqual(["ortwin", unread, unread, unread]);
+  expect(read).toEqual(["ortwin", unread, unread, unread, unread]);
   expect(await saved()).toEqual(stored);
 });
 
@@ -272,6 +272,38 @@ it.each([STORED.test_data, PROMPT])("says that a test example the project has no
   expect(shown.selectedOptions[0]?.textContent).toBe("A test example that is not there");
   expect(await saved()).toEqual({ ...STORED, test_data: id });
 });
+
+// The problems are the server's own for a name such as "?name" or none, and for one name twice (`item_contents.py`).
+it.each([
+  [
+    "en",
+    [
+      { path: "variables.0", check: "string_pattern_mismatch" },
+      { path: "variables", check: "too_short" },
+    ],
+  ],
+  ["de", [{ path: "", check: null }]],
+])(
+  "says in one sentence, in %s, how an exact result's variables are named, and holds the save back",
+  async (language, found) => {
+    await i18n.changeLanguage(language);
+    const at = (path: string) => ["content.expected_result.solutions", path].filter((part) => part !== "").join(".");
+    saving.problems = found.map(({ path, check }) => ({
+      path: at(path),
+      check,
+      message: "English",
+      limit: 1,
+      rule: null,
+    }));
+    await open(STORED);
+    expect([...host.querySelectorAll(".app-error-text")].map((shown) => shown.textContent)).toEqual([
+      language === "en"
+        ? "Name each variable as in the query, without the “?”, and each only once."
+        : "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal.",
+    ]);
+    expect(saving.blockedBy).not.toBeNull();
+  },
+);
 
 it("shows a problem at its field and holds the save back", async () => {
   const problem = { path: "content.competency_question.question", message: "too short", check: "string_too_short" };

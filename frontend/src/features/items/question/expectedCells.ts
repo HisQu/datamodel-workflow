@@ -7,7 +7,7 @@ import { iriLocalName } from "../../../shared/references/shortReferences";
 export interface ExpectedCell {
   readonly text: string;
   readonly whole: string;
-  /** Whether the web app could read it as a term; the question's check decides. */
+  /** Whether it reads as an address or a value; a blank node has no name to expect. The question's check decides. */
   readonly isTerm: boolean;
 }
 
@@ -20,5 +20,5 @@ export function expectedCell(stored: string | null): ExpectedCell | null {
     const text = kind === null ? term.text : `${term.text} (${kind})`;
     return { text, whole: term.datatype ?? term.text, isTerm: true };
   }
-  return { text: stored, whole: stored, isTerm: term !== null };
+  return { text: stored, whole: stored, isTerm: false };
 }

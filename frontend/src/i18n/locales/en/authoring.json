@@ -341,6 +341,7 @@
     "exact": {
       "choice": "Exactly these results",
       "hint": "Name the variables as in the query. Write an address as <https://…>, a text as \"text\" or \"text\"@de, a number as \"8\"^^<http://www.w3.org/2001/XMLSchema#integer>.",
+      "names": "Name each variable as in the query, without the “?”, and each only once.",
       "noValue": "No value",
       "row": "Result",
       "unread": "Matches none of the ways to write above",
