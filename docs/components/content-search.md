@@ -298,12 +298,14 @@ segment reads with it (#104). The web app shows what it gets and keeps no copy o
 - **Index:** both engines keep one record per unit beside each document's
   (`segment_texts.indexed_units`): MongoDB Search a record with `unit_type`, `segments` and
   `context` in the same collection and index, light mode a row in `unit_texts`. Derived data:
-  a projection format (`mongo_query.PROJECTION_FORMAT`) or schema version (`_SCHEMA_VERSION`) newer than a
-  prepared version's makes it unprepared, and SG-8 prepares it again in the background.
+  a projection format (`mongo_query.PROJECTION_FORMAT`) or schema version (`_SCHEMA_VERSION`)
+  newer than a prepared version's makes it unprepared, and SG-8 prepares it again in the
+  background. A search reads records of today's format only.
 - **Labels:** a label the filter names, as a facet or a command, counts for a unit only where
-  it lies on that unit or on its context, never on a sibling unit (#167, #218; the
-  orchestrator's default, built provisionally, awaiting acceptance; U-8 to U-10). Each unit's
-  record names where it and its context lie (`unit_segments`; light mode's `unit_segment` and
+  it lies on that unit or on its context, never on a sibling unit (#167, #218; PRV-188;
+  behaviour cases U-8 to U-13). A part a citation names takes the same rule, in a search for
+  whole documents too (CP-1 to CP-7); a document's own key does not. Each unit's record names
+  where it and its context lie (`unit_segments`; light mode's `unit_segment` and
   `context_segment`), and the filter's segments, `OnlyDocuments.labelled_segments`, name where
   each label lies, its segment's parents included. Kinds and terms still count over the
   document.

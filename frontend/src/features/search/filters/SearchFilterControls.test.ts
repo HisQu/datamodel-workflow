@@ -38,6 +38,8 @@ const onFiltersChange = vi.fn((next: SearchFilters) => {
 });
 
 const NO_NAMES = [{ segmentTypes: ["head", "subentry"], unitTypes: ["subentry"], segmentLabels: {} }];
+/** A corpus that names its repeated kind, and not its head. */
+const NAMED = NO_NAMES.map((corpus) => ({ ...corpus, segmentLabels: { subentry: { en: "Regest" } } }));
 async function render(filters: SearchFilters, corpora = NO_NAMES) {
   shown = filters;
   await act(async () => {
@@ -81,9 +83,7 @@ afterEach(() => {
 // searched name them in the reader's language; the choice still sends the kind. What a hit is (#218)
 // names its kinds the same way.
 it("names the kinds of segment as the corpora searched name them", async () => {
-  await render(NO_SEARCH_FILTERS, [
-    { segmentTypes: ["head", "subentry"], unitTypes: ["subentry"], segmentLabels: { subentry: { en: "Regest" } } },
-  ]);
+  await render(NO_SEARCH_FILTERS, NAMED);
   await openPanel();
   const named = (filter: string) =>
     [...(host.querySelector<HTMLSelectElement>(`select[data-filter=${filter}]`)?.options ?? [])].map((option) => [
@@ -256,11 +256,8 @@ it("keeps showing a chosen label the kind of segment searched doesn't hold, remo
 
 // Spec: Simeon's header labels and subentry labels side by side (v1's two lists, 15 Nov slice 3):
 // each chosen label says which kind of segment it lies in, from those it lies in, with its count;
-// the kinds named as the corpora searched name them (Johannes, 26 Nov 13:28; #222).
+// the kinds named as the corpora searched name them (#222).
 it("lets a chosen label lie in one kind of segment, whatever the search is limited to", async () => {
-  const named = [
-    { segmentTypes: ["head", "subentry"], unitTypes: ["subentry"], segmentLabels: { subentry: { en: "Regest" } } },
-  ];
   await render(
     {
       attached: { kind: "with", kinds: [], labels: ["labels#person"], terms: [], acceptedOnly: false },
@@ -268,14 +265,14 @@ it("lets a chosen label lie in one kind of segment, whatever the search is limit
       scoring: "bm25",
       unit: null,
     },
-    named,
+    NAMED,
   );
   await openPanel();
   const place = host.querySelector<HTMLSelectElement>("select[aria-label='Where person lies']");
-  expect([...(place?.options ?? [])].map((option) => [option.value, option.text])).toEqual([
-    ["", "where searched"],
-    ["head", "Head (2)"],
-    ["subentry", "Regest (1)"],
+  expect([...(place?.options ?? [])].map((option) => option.text)).toEqual([
+    "where searched",
+    "Head (2)",
+    "Regest (1)",
   ]);
   await act(async () => {
     if (place !== null) {

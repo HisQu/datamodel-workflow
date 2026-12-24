@@ -282,6 +282,14 @@ decision = "Two fail-safes keep an open installation from overflowing. An accoun
 source = "His word of 15 Dec on opening DMW to guests (intent-map, IM-PROJECTS); the orchestrator's acceptance of 15 Dec and answers of 23 Dec (accounts.md SU-1)"
 exit = "Johannes accepts it, or changes a limit's default or what it refuses"
 
+[[open]]
+id = "PRV-188"
+date = 2026-11-30
+owner = "Johannes"
+decision = "Where a search hit is one unit, or a part a citation names, a label the filter names counts only on that unit or on the segment that leads it, never on a sibling; kinds and terms count over the whole document."
+source = "The orchestrator's default for #167 and #218 (docs/proposals/regest-search/design.md, RS-6; content-search.md SG-9)"
+exit = "He accepts the rule, or says that a label counts on the unit alone or anywhere in the document; undo: `restriction_of` leaves `labelled_segments` empty"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

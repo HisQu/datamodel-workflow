@@ -329,7 +329,7 @@ class OnlyDocuments:
     """For each label the filter names, the segments it lies in, their parents included
     (#167, #218). A unit hit, and the part a citation names whatever the hits are, is left
     only where, for each, it or its context is one of them: the label is on the unit or on
-    its head (built provisionally, awaiting acceptance). A whole-document hit ignores them."""
+    its head (PRV-188). A whole-document hit ignores them."""
 
     def leaves_unit(self, unit: ItemSegment, context: ItemSegment | None) -> bool:
         """Whether every label it names lies on `unit` or on its `context`: what each engine
