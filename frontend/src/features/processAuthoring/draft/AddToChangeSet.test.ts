@@ -274,9 +274,7 @@ it("saves into the change set the edit was opened for, and leads on from a refus
     expect(await saver.current?.save()).toBe(false);
   });
   expect(save.mock.calls[0]?.[1]).toEqual({ kind: "existing", changeSetId: "change-set-1" });
-  expect(decodeURIComponent(container.querySelector("a")?.getAttribute("href") ?? "")).toContain(
-    "/items/item@b/edit?into=change-set-1",
-  );
+  expect(container.textContent).toContain("authoring.changeSet.held.open");
   await act(async () => {
     root.unmount();
     await Promise.resolve();

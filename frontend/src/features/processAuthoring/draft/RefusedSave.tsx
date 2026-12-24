@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import type { UiError } from "../../../errors/uiError";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ButtonLink from "../../../ui/buttons/ButtonLink";
+import { useWorkspace } from "../../../shell/workspace";
+import AppButton from "../../../ui/buttons/AppButton";
 
 /**
  * A save the server refused. Where it refused because the open change set (`into`) holds another version of the item
@@ -11,6 +12,7 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
  */
 export default function RefusedSave({ error, into }: { readonly error: UiError; readonly into: string | null }) {
   const { t } = useTranslation();
+  const workspace = useWorkspace();
   const held =
     error.kind === "problem" && error.problem.code === "content_version_conflict"
       ? error.problem.details["current_version"]
@@ -22,9 +24,16 @@ export default function RefusedSave({ error, into }: { readonly error: UiError; 
       title={t("authoring.changeSet.held.title")}
       message={t("authoring.changeSet.held.message")}
       actions={
-        <ButtonLink to={appPaths.itemEdit(held, into)} variant="primary" size="sm">
+        // Beside the draft, which stays to copy from: in its place, the draft guard would ask to drop it first.
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            workspace.open(appPaths.itemEdit(held, into), { placement: "newTab" });
+          }}
+        >
           {t("authoring.changeSet.held.open")}
-        </ButtonLink>
+        </AppButton>
       }
     />
   );

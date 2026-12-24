@@ -214,7 +214,7 @@
     "askReviewer": "Der Änderungssatz wird in seinem Review übernommen. Wo das Projekt eine Freigabe verlangt oder eine zweite Person draufschauen soll, etwa bei Code, den andere ausführen, bitten Sie dort mit „Jemanden um Durchsicht bitten“.",
     "copyInto": "Kopie nach {{project}}",
     "held": {
-      "message": "Ihr Entwurf geht von einer anderen Version aus. Es wurde nichts gespeichert, denn das hätte diese Änderung rückgängig gemacht. Öffnen Sie die Version des Änderungssatzes und nehmen Sie Ihre Änderung dort vor.",
+      "message": "Ihr Entwurf geht von einer anderen Version aus. Es wurde nichts gespeichert, denn das hätte diese Änderung rückgängig gemacht. Öffnen Sie die Version des Änderungssatzes und nehmen Sie Ihre Änderung dort vor; dieser Entwurf bleibt offen.",
       "open": "Version des Änderungssatzes öffnen",
       "title": "Dieser Änderungssatz ändert dieses Element bereits"
     },

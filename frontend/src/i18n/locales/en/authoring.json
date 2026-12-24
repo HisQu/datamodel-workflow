@@ -210,7 +210,7 @@
     "askReviewer": "The change set is merged in its review. Where the project requires an approval, or a second person should look, such as at code others run, ask there with “Ask someone to look”.",
     "copyInto": "Copy into {{project}}",
     "held": {
-      "message": "Your draft started from another version. Nothing was saved, as it would have undone that change. Open the change set's version and make your change there.",
+      "message": "Your draft started from another version. Nothing was saved, as it would have undone that change. Open the change set's version and make your change there; this draft stays open.",
       "open": "Open the change set's version",
       "title": "This change set already changes this item"
     },

@@ -19,7 +19,7 @@
           "nth": 0,
           "role": "button"
         },
-        {"selector": "dd:visible:text('Ortschaft')", "until": true, "within": 60000},
+        {"selector": "span:visible:text('Ortschaft')", "until": true, "within": 60000},
         {"full": true, "shot": "en-01-first-edit-in-its-review", "wait": 500},
         {"goto": "@labels", "wait": 4000},
         {"click": "/^Edit$/", "nth": 0, "role": "button", "wait": 3000},
@@ -33,12 +33,12 @@
           "wait": 1000
         },
         {"click": "Add to change set", "nth": 0, "role": "button"},
-        {"role": "link", "until": "Open the change set's version", "within": 300000},
+        {"role": "button", "until": "Open the change set's version", "within": 300000},
         {"full": true, "shot": "en-02-second-edit-refused", "wait": 500},
-        {"click": "Open the change set's version", "nth": 0, "role": "link", "wait": 3000},
+        {"click": "Open the change set's version", "nth": 0, "role": "button", "wait": 3000},
         {"selector": "input:visible[value='Ortschaft']", "until": true, "within": 60000},
         {"full": true, "shot": "en-03-the-change-sets-version", "wait": 3000},
-        {"fill": "Einzelperson", "label": "Display name · Deutsch", "nth": 0, "wait": 4000},
+        {"fill": "Einzelperson", "nth": 1, "selector": "input[lang='de']:visible", "wait": 4000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
         {
           "role": "button",
@@ -50,7 +50,7 @@
           "nth": 0,
           "role": "button"
         },
-        {"selector": "dd:visible:text('Einzelperson')", "until": true, "within": 60000},
+        {"selector": "span:visible:text('Einzelperson')", "until": true, "within": 60000},
         {"full": true, "shot": "en-04-both-edits-in-the-review", "wait": 500}
       ],
       "as": "administrator",
@@ -75,7 +75,7 @@
           "nth": 0,
           "role": "button"
         },
-        {"selector": "dd:visible:text('Ortschaft')", "until": true, "within": 60000},
+        {"selector": "span:visible:text('Ortschaft')", "until": true, "within": 60000},
         {"full": true, "shot": "de-01-first-edit-in-its-review", "wait": 500},
         {"goto": "@labels", "wait": 4000},
         {"click": "Bearbeiten (neue Version)", "nth": 0, "role": "button", "wait": 3000},
@@ -94,12 +94,12 @@
           "wait": 1000
         },
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
-        {"role": "link", "until": "Version des Änderungssatzes öffnen", "within": 300000},
+        {"role": "button", "until": "Version des Änderungssatzes öffnen", "within": 300000},
         {"full": true, "shot": "de-02-second-edit-refused", "wait": 500},
-        {"click": "Version des Änderungssatzes öffnen", "nth": 0, "role": "link", "wait": 3000},
+        {"click": "Version des Änderungssatzes öffnen", "nth": 0, "role": "button", "wait": 3000},
         {"selector": "input:visible[value='Ortschaft']", "until": true, "within": 60000},
         {"full": true, "shot": "de-03-the-change-sets-version", "wait": 3000},
-        {"fill": "Einzelperson", "label": "Anzeigename · Deutsch", "nth": 0, "wait": 4000},
+        {"fill": "Einzelperson", "nth": 1, "selector": "input[lang='de']:visible", "wait": 4000},
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {
           "role": "button",
@@ -111,7 +111,7 @@
           "nth": 0,
           "role": "button"
         },
-        {"selector": "dd:visible:text('Einzelperson')", "until": true, "within": 60000},
+        {"selector": "span:visible:text('Einzelperson')", "until": true, "within": 60000},
         {"full": true, "shot": "de-04-both-edits-in-the-review", "wait": 500}
       ],
       "as": "administrator",
