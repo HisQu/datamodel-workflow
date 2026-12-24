@@ -276,7 +276,7 @@ package's scratch, not here.
 | `run-inputs.json` | Run inputs: a Start from a unit segment, a fresh pick after failed attempts | `regest_start_world` |
 | `start-surface.json` | The one start surface: a unit segment of an assembled document, three assembled documents as a batch | `start_surface_world` |
 | `regest-search.json` | Finding one unit segment among 24 by Boolean, phrase and bracket search | `regest_search_world` |
-| `search-labels.json` | A search filtered by a label: units, whole documents and a cited part keep it only on the part or its head, and the label's place is named as the corpus names it; German and English, German at 360 | `search_labels_world` |
+| `search-labels.json` | A search filtered by a label: units, whole documents and a cited part keep it only on the part or its head, and the label's place is named as the corpus names it; German and English | `search_labels_world` |
 | `regest-vita.json` | A unit segment in the review steps, an assembled document, the Documents page | `vita_world` |
 | `known-figure.json` | The annual-report starter's known figure, and each fault refused | `known_figure_world` |
 | `run-recovery.json` | Runs that must not get stuck | `run_recovery_world` |
