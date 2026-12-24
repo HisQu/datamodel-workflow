@@ -6,7 +6,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/st
 import { expectedCell } from "../../items";
 import * as exact from "./exactResult";
 
-const CELL_CLASS = `${FORM_COMPACT_CONTROL_CLASS} font-mono`;
+const CELL_CLASS = `${FORM_COMPACT_CONTROL_CLASS} font-mono [overflow-wrap:anywhere]`;
 
 interface ExactResultTableProps {
   readonly result: exact.ExactResult;

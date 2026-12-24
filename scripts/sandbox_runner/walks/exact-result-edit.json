@@ -23,8 +23,12 @@
         {"shot": "en-01-rows-edited", "wait": 3000},
         {"click": "Remove Result 3", "nth": 0, "role": "button", "wait": 4000},
         {"click": "Add to change set", "nth": 0, "role": "button"},
-        {"role": "button", "until": "/^Which persons are named/", "within": 300000},
-        {"click": "/^Which persons are named/", "nth": 0, "role": "button"},
+        {
+          "selector": "li:visible:has(.app-chip) > button.app-link",
+          "until": true,
+          "within": 300000
+        },
+        {"click": true, "nth": 0, "selector": "li:visible:has(.app-chip) > button.app-link"},
         {"selector": "td:visible:text('Ada Fictional')", "until": true, "within": 60000},
         {"full": true, "shot": "en-02-review", "wait": 500}
       ],
@@ -55,8 +59,12 @@
         {"shot": "de-01-rows-edited", "wait": 3000},
         {"click": "Ergebnis 3 entfernen", "nth": 0, "role": "button", "wait": 4000},
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
-        {"role": "button", "until": "/^Which persons are named/", "within": 300000},
-        {"click": "/^Which persons are named/", "nth": 0, "role": "button"},
+        {
+          "selector": "li:visible:has(.app-chip) > button.app-link",
+          "until": true,
+          "within": 300000
+        },
+        {"click": true, "nth": 0, "selector": "li:visible:has(.app-chip) > button.app-link"},
         {"selector": "td:visible:text('Ada Fictional')", "until": true, "within": 60000},
         {"full": true, "shot": "de-02-review", "wait": 500}
       ],
