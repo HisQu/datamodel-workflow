@@ -337,6 +337,7 @@
       "none": "No result"
     },
     "askedOf": "Asked of",
+    "editTitle": "Change question: {{name}}",
     "exampleAnswer": "Example answer",
     "expected": "Expected answer",
     "folded": "Consolidated into it",
@@ -349,7 +350,11 @@
       "none": "Only what is written counts",
       "owl_2_rl": "What follows from the data model counts too"
     },
+    "keepExact": "Exactly the results below, as they are",
     "missingTestExample": "A test example that is not there",
+    "needsQuery": "Write a query first; the answer is what it must give.",
+    "noTestExample": "None: the project's data",
+    "notChecked": "None yet: the question is not checked",
     "origin": "Origin",
     "query": "Query",
     "reasoning": "Reasoning",

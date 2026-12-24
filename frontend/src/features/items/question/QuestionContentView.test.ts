@@ -24,7 +24,7 @@ const FULL: QuestionContent = {
   },
   tags: ["people"],
   folded: [{ item_id: "folded-1", question: "Who asked for a fictional grant?" }],
-  provenance: { source_system: "CQ Manager", export_date: "2026-10-20" },
+  provenance: { source_system: "CQ Manager", export_date: "2026-10-20", original_id: "7", source_fields: {} },
 };
 
 function shown(before: QuestionContent | null, after: QuestionContent | null): HTMLElement {
@@ -133,6 +133,11 @@ describe("a change that is easy to lose", () => {
       "− Removed: No resultabbey",
       "+ Added: No resultpriory",
     ]);
+  });
+
+  it("says nothing of a change in what no page shows of its origin", () => {
+    const origin = { source_system: "CQ Manager" as const, export_date: "2026-10-20", original_id: "7" };
+    expect(rows({ provenance: origin }, { provenance: { ...origin, original_id: "8" } })).toEqual([]);
   });
 
   it("tells the text 8 from the number 8", () => {

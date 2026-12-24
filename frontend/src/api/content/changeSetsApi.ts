@@ -1,6 +1,7 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
+import { firstCharacters } from "../../shared/formatting/firstCharacters";
 import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from "./reviewDecoders";
 
 /**
@@ -51,8 +52,17 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
     ? { kind: "nothingToChange" }
     : { kind: "proposed", changeSetId: readChangeSetId(body) };
 
+/** The longest title the server takes: `title.maxLength` of `ChangeSetProposalBody` (a test holds them equal). */
+export const CHANGE_SET_TITLE_MAX_LENGTH = 200;
+
+/** A title as it is proposed, and as a form shows it before: cut to the server's limit. */
+export function fitChangeSetTitle(title: string): string {
+  return firstCharacters(title, CHANGE_SET_TITLE_MAX_LENGTH);
+}
+
 /**
- * Open a change set with the edits as its first commit, unless they change nothing. A new
+ * Open a change set with the edits as its first commit, unless they change nothing; its title, which may name an item
+ * by a whole question, is cut to the server's limit. A new
  * Workflow under a name a current one holds saves as its next version where its edit says so
  * (`intent`; `exact_items` is a seed loader's, never the app's). With `retryKey`, a proposal
  * sent again, such as after a lost response, finds the change set the first one opened.
@@ -67,7 +77,7 @@ export function proposeItemEdits(
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
     body: jsonBody({
-      title,
+      title: fitChangeSetTitle(title),
       description: "",
       edits: [...edits],
       exact_items: false,

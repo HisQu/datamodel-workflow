@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { listChangeSets } from "../../api/content/changeSetsApi";
+import { CHANGE_SET_TITLE_MAX_LENGTH, fitChangeSetTitle, listChangeSets } from "../../api/content/changeSetsApi";
 import type { ChangeSetSummary } from "../../api/content/reviewDecoders";
 import { isAllowed } from "../../api/access/decisions";
 import { servedProjectDecision, useProjects } from "../../projects/projectContext";
@@ -80,8 +80,9 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
         <input
           className={FORM_COMPACT_CONTROL_CLASS}
           aria-label={t("ontologyViewer.proposals.title")}
-          value={choice.title}
-          maxLength={200}
+          // A form's own title may name an item by a whole question: it shows as it is sent.
+          value={fitChangeSetTitle(choice.title)}
+          maxLength={CHANGE_SET_TITLE_MAX_LENGTH}
           onChange={(event) => {
             onChange({ kind: "new", title: event.target.value });
           }}
