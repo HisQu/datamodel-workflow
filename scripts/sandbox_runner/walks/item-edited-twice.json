@@ -1,0 +1,122 @@
+{
+  "seed": "staged:tests.e2e.question_answers_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@labels", "wait": 4000},
+        {"click": "/^Edit$/", "nth": 0, "role": "button", "wait": 3000},
+        {"click": "By hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"fill": "Ortschaft", "label": "Display name · Deutsch", "nth": 1, "wait": 4000},
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 300000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
+        {"selector": "dd:visible:text('Ortschaft')", "until": true, "within": 60000},
+        {"full": true, "shot": "en-01-first-edit-in-its-review", "wait": 500},
+        {"goto": "@labels", "wait": 4000},
+        {"click": "/^Edit$/", "nth": 0, "role": "button", "wait": 3000},
+        {"click": "By hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"fill": "Einzelperson", "label": "Display name · Deutsch", "nth": 0, "wait": 4000},
+        {"click": "Add to an open change set", "nth": 0, "role": "radio", "wait": 3000},
+        {
+          "select": "Change label list: Fictional register labels (Waiting for review)",
+          "selector": "select[aria-label='Add to an open change set']:visible",
+          "wait": 1000
+        },
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {"role": "link", "until": "Open the change set's version", "within": 300000},
+        {"full": true, "shot": "en-02-second-edit-refused", "wait": 500},
+        {"click": "Open the change set's version", "nth": 0, "role": "link", "wait": 3000},
+        {"selector": "input:visible[value='Ortschaft']", "until": true, "within": 60000},
+        {"full": true, "shot": "en-03-the-change-sets-version", "wait": 3000},
+        {"fill": "Einzelperson", "label": "Display name · Deutsch", "nth": 0, "wait": 4000},
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 300000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
+        {"selector": "dd:visible:text('Einzelperson')", "until": true, "within": 60000},
+        {"full": true, "shot": "en-04-both-edits-in-the-review", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@labels", "wait": 4000},
+        {"click": "Bearbeiten (neue Version)", "nth": 0, "role": "button", "wait": 3000},
+        {"click": "Von Hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"fill": "Ortschaft", "label": "Anzeigename · Deutsch", "nth": 1, "wait": 4000},
+        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 300000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
+        {"selector": "dd:visible:text('Ortschaft')", "until": true, "within": 60000},
+        {"full": true, "shot": "de-01-first-edit-in-its-review", "wait": 500},
+        {"goto": "@labels", "wait": 4000},
+        {"click": "Bearbeiten (neue Version)", "nth": 0, "role": "button", "wait": 3000},
+        {"click": "Von Hand", "nth": 0, "role": "radio"},
+        {"selector": "input:visible[value='Ort']", "until": true, "within": 20000},
+        {"fill": "Einzelperson", "label": "Anzeigename · Deutsch", "nth": 0, "wait": 4000},
+        {
+          "click": "Zu einem meiner offenen Änderungssätze hinzufügen",
+          "nth": 0,
+          "role": "radio",
+          "wait": 3000
+        },
+        {
+          "select": "Labelliste ändern: Fictional register labels (Wartet auf Review)",
+          "selector": "select[aria-label='Zu einem meiner offenen Änderungssätze hinzufügen']:visible",
+          "wait": 1000
+        },
+        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {"role": "link", "until": "Version des Änderungssatzes öffnen", "within": 300000},
+        {"full": true, "shot": "de-02-second-edit-refused", "wait": 500},
+        {"click": "Version des Änderungssatzes öffnen", "nth": 0, "role": "link", "wait": 3000},
+        {"selector": "input:visible[value='Ortschaft']", "until": true, "within": 60000},
+        {"full": true, "shot": "de-03-the-change-sets-version", "wait": 3000},
+        {"fill": "Einzelperson", "label": "Anzeigename · Deutsch", "nth": 0, "wait": 4000},
+        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "until": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "within": 300000
+        },
+        {
+          "click": "/^(Fictional register labels|Fiktive Registerlabels)$/",
+          "nth": 0,
+          "role": "button"
+        },
+        {"selector": "dd:visible:text('Einzelperson')", "until": true, "within": 60000},
+        {"full": true, "shot": "de-04-both-edits-in-the-review", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

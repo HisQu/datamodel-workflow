@@ -3,6 +3,7 @@ import { proposeItemEdits, type ItemEdit } from "../../../api/content/changeSets
 import { getReview } from "../../../api/content/reviewsApi";
 import { toUiError } from "../../../errors/uiError";
 import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
+import { OwnSaves } from "../../changeSets";
 
 /**
  * What a save did: nothing to change; the change set an edit step was answered with, or whose
@@ -23,7 +24,15 @@ export type StepSave =
  * first save starts the Thread (WA-11: opening the editor creates nothing).
  */
 export interface ChangeSetStep {
-  readonly save: (projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[]) => Promise<StepSave>;
+  readonly save: (
+    projectId: string,
+    choice: ChangeSetChoice,
+    builders: readonly CommitBuilder[],
+    /** What the form saved before, so that it can save again (`OwnSaves`). */
+    own?: OwnSaves,
+  ) => Promise<StepSave>;
+  /** The change set the edit was opened for, chosen until the person chooses another. */
+  readonly into?: string;
   /** The Thread whose page shows the step, so its review follows right here; `null` elsewhere. */
   readonly shownIn: string | null;
 }
@@ -52,12 +61,15 @@ export function answeringStep(
 ): ChangeSetStep {
   return {
     shownIn,
-    save: async (projectId, choice, builders) => {
+    save: async (projectId, choice, builders, own = new OwnSaves()) => {
       if (memory.unanswered === null && memory.lost !== null) {
         const { key, title, edits } = memory.lost;
         const recovered = await proposeItemEdits(projectId, title, edits, key);
         memory.lost = null;
-        if (recovered.kind === "proposed") memory.unanswered = recovered.changeSetId;
+        if (recovered.kind === "proposed") {
+          memory.unanswered = recovered.changeSetId;
+          own.remember(recovered.changeSetId, edits, recovered.head);
+        }
       }
       const unanswered = memory.unanswered;
       const target: ChangeSetChoice = unanswered === null ? choice : { kind: "existing", changeSetId: unanswered };
@@ -84,9 +96,10 @@ export function answeringStep(
       let outcome;
       const opened: { changeSetId: string | null } = { changeSetId: null };
       try {
-        outcome = await commitToChangeSet(projectId, target, recorded, key, (changeSetId) => {
+        const onOpened = (changeSetId: string) => {
           opened.changeSetId = changeSetId;
-        });
+        };
+        outcome = await commitToChangeSet(projectId, target, recorded, key, onOpened, own);
       } catch (caught) {
         // A later commit failed after the first opened the change set: the next save goes on in it, so a revised
         // draft replaces what stands there instead of the first proposal being replayed (Sol on 1c37973bb, P2-2).
@@ -142,8 +155,8 @@ export function proposalKey(step: AnsweredStep): string {
  */
 export const COMMIT_ONLY: ChangeSetStep = {
   shownIn: null,
-  save: async (projectId, choice, builders) => {
-    const outcome = await commitToChangeSet(projectId, choice, builders);
+  save: async (projectId, choice, builders, own) => {
+    const outcome = await commitToChangeSet(projectId, choice, builders, undefined, undefined, own);
     return outcome.kind === "proposed" ? { kind: "committed", changeSetId: outcome.changeSetId } : outcome;
   },
 };

@@ -114,6 +114,10 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
             onChange({ kind: "existing", changeSetId: event.target.value });
           }}
         >
+          {/* Chosen by an address or a save and closed since: named so, never shown as the first one. */}
+          {state.status === "loaded" && !available.some(({ changeSetId }) => changeSetId === choice.changeSetId) ? (
+            <option value={choice.changeSetId}>{t("ontologyViewer.proposals.closedChangeSet")}</option>
+          ) : null}
           <optgroup label={t("ontologyViewer.proposals.ownChangeSets")}>
             {own.map((changeSet) => (
               <option key={changeSet.changeSetId} value={changeSet.changeSetId}>

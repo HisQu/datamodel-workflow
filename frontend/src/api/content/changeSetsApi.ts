@@ -33,6 +33,9 @@ export function rdfPatchEdit(patch: RdfPatch): ApiSchema<"PatchRdfItemBody"> {
   };
 }
 
+/** The head a proposal or a commit left, as the change set view answers it. */
+const readHead = (body: unknown): string => readString(readObject(body, "change set view"), "head");
+
 const readChangeSetId = (body: unknown): string =>
   readString(readObject(readObject(body, "change set view")["change_set"], "change set"), "change_set_id");
 
@@ -43,13 +46,14 @@ export type ItemEdit = ApiSchema<"ChangeSetEditBody">;
 /** What a proposal did: opened a change set, or found that every edit would store what the
  * latest version holds, so none opened. */
 export type ProposalOutcome =
-  { readonly kind: "proposed"; readonly changeSetId: string } | { readonly kind: "nothingToChange" };
+  | { readonly kind: "proposed"; readonly changeSetId: string; readonly head: string }
+  | { readonly kind: "nothingToChange" };
 
 const readProposalOutcome = (body: unknown): ProposalOutcome =>
   readObject(body, "proposal")["outcome"] ===
   ("nothing_to_change" satisfies ApiSchema<"NothingToChangeBody">["outcome"])
     ? { kind: "nothingToChange" }
-    : { kind: "proposed", changeSetId: readChangeSetId(body) };
+    : { kind: "proposed", changeSetId: readChangeSetId(body), head: readHead(body) };
 
 /**
  * Open a change set with the edits as its first commit, unless they change nothing. A new
@@ -77,8 +81,12 @@ export function proposeItemEdits(
   });
 }
 
-/** Commit the edits on `expectedHead`; a head that moved is refused. */
-export function commitItemEdits(changeSetId: string, expectedHead: string, edits: readonly ItemEdit[]): Promise<void> {
+/** Commit the edits on `expectedHead`, and the head they left; a head that moved is refused. */
+export function commitItemEdits(
+  changeSetId: string,
+  expectedHead: string,
+  edits: readonly ItemEdit[],
+): Promise<string> {
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
@@ -87,7 +95,7 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
       edits: [...edits],
       exact_items: false,
     } satisfies ApiSchema<"ChangeSetCommitBody">),
-    decodeResponse: () => undefined,
+    decodeResponse: readHead,
   });
 }
 

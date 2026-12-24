@@ -103,7 +103,7 @@ it("recovers a proposal whose response was lost, then saves the revised draft in
       expect(await builders[0]?.("head-1")).toEqual(revised);
       return { kind: "proposed", changeSetId: choice.kind === "existing" ? choice.changeSetId : "wrong" };
     });
-  vi.mocked(proposeItemEdits).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
+  vi.mocked(proposeItemEdits).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1", head: "head-1" });
   const answer = vi.fn().mockResolvedValue("thread-1");
   const before = vi.fn().mockResolvedValue({ threadId: "thread-1", entry: 2 });
   const step = answeringStep(answer, null, before);

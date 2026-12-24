@@ -8,7 +8,8 @@ import type { AccessDecisions } from "../../../api/access/decisions";
 import { inChosenProject } from "../../../projects/projectContextFixture";
 import { commitToChangeSet } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "./AddToChangeSet";
-import { answeringStep, ChangeSetStepContext } from "./changeSetStep";
+import { UiErrorException } from "../../../errors/uiError";
+import { answeringStep, ChangeSetStepContext, type ChangeSetStep } from "./changeSetStep";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -241,4 +242,44 @@ it("says there was nothing to change and opens no change set when the draft matc
     });
     vi.unstubAllGlobals();
   }
+});
+
+// Spec: content.md D-17: an editor opened on a change set's version saves into that change set, and a refused save
+// leads to the version the change set holds, for the same change set.
+it("saves into the change set the edit was opened for, and leads on from a refusal there", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const details = { item_id: "item", based_on: "a", current_version: "item@b" };
+  const problem = { code: "content_version_conflict", status: 409, title: "", detail: "", type: "", instance: "" };
+  const refused = new UiErrorException({ kind: "problem", problem: { ...problem, requestId: "r", details } });
+  const save = vi.fn<ChangeSetStep["save"]>().mockRejectedValue(refused);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const saver = createRef<DraftSaveHandle>();
+  const form = createElement(AddToChangeSet, {
+    ref: saver,
+    projectId: "fictional-project",
+    defaultTitle: "Fictional edit",
+    commits: () => [],
+    blockedBy: null,
+  });
+  const step: ChangeSetStep = { shownIn: null, into: "change-set-1", save };
+  const element = createElement(ChangeSetStepContext.Provider, { value: step }, form);
+  const router = createMemoryRouter([{ path: "/", element }]);
+  const page = withWorkspace(createElement(RouterProvider, { router }), router);
+  await act(async () => {
+    root.render(inChosenProject(page, "fictional-project", PROPOSING));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    expect(await saver.current?.save()).toBe(false);
+  });
+  expect(save.mock.calls[0]?.[1]).toEqual({ kind: "existing", changeSetId: "change-set-1" });
+  expect(decodeURIComponent(container.querySelector("a")?.getAttribute("href") ?? "")).toContain(
+    "/items/item@b/edit?into=change-set-1",
+  );
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
+  vi.unstubAllGlobals();
 });

@@ -731,6 +731,10 @@ Turtle may use the item's prefixes; both sides are canonicalised like a stored i
 removed blank-node structure given whole matches the stored one. Removing a triple the item
 does not hold fails with `invalid_value`. The result is stored like any upload (D-9).
 
+**As built, the forms** (24 Dec): a form's save names the version it was opened on, or the one
+that form last saved itself in the chosen change set. Where the change set holds another, the
+form says so and opens that version, its save going into the same change set.
+
 `CreateItem` may carry an `item_id` the caller generated (UUIDv7, not yet in the tree), and
 `process_items.reference_for` gives the version a content will have as that item, so one
 commit can create a prompt and a step pinning it (used by save as Workflow,

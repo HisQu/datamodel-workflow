@@ -123,6 +123,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
     case "edit": {
       const carry = readOptionalString(intent, "carry");
       const within = readOptionalString(intent, "within");
+      const into = readOptionalString(intent, "into");
       return {
         ...base,
         kind,
@@ -132,6 +133,7 @@ function readIntent(value: unknown, requestKey: string): ThreadIntent {
         ...editWayOf(intent),
         ...(carry === undefined ? {} : { carry }),
         ...(within === undefined ? {} : { within }),
+        ...(into === undefined ? {} : { into }),
         ...(draft === undefined ? {} : { draft }),
         ...(intent["saveAs"] === "copy" || intent["saveAs"] === "change" ? { saveAs: intent["saveAs"] } : {}),
       };

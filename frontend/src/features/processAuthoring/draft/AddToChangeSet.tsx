@@ -1,13 +1,14 @@
 import { useId, useContext, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import type { UiError } from "../../../errors/uiError";
 import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice, CommitBuilder } from "../../changeSets/changeSetChoice";
+import { OwnSaves } from "../../changeSets";
 import { ChangeSetStepContext, type StepSave } from "./changeSetStep";
+import RefusedSave from "./RefusedSave";
 import StepSaveNotice from "./StepSaveNotice";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
@@ -29,6 +30,8 @@ interface AddToChangeSetProps {
   notice?: ReactNode;
   /** A change set to suggest, such as the one a step made in the same session went into. */
   initialChangeSetId?: string | null;
+  /** What the form saved before, from a form that outlives this panel. */
+  ownSaves?: OwnSaves;
   /** The panel's heading and its button, where they say what is saved and where (`saveWording`). */
   heading?: string;
   addLabel?: string;
@@ -53,6 +56,7 @@ export default function AddToChangeSet({
   onAdded,
   notice,
   initialChangeSetId = null,
+  ownSaves,
   heading,
   addLabel,
   refusalAction,
@@ -61,11 +65,11 @@ export default function AddToChangeSet({
   const headingId = useId();
   const step = useContext(ChangeSetStepContext);
   const proposing = servedProjectDecision(useProjects(), projectId, "propose_change") ?? undefined;
+  const suggested = initialChangeSetId ?? step.into ?? null;
   const [choice, setChoice] = useState<ChangeSetChoice>(
-    initialChangeSetId === null
-      ? { kind: "new", title: defaultTitle }
-      : { kind: "existing", changeSetId: initialChangeSetId },
+    suggested === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: suggested },
   );
+  const [panelSaves] = useState(() => new OwnSaves());
   const [saved, setSaved] = useState<StepSave | null>(null);
   const submission = useSubmission();
   const sending = submission.state.status === "submitting";
@@ -84,7 +88,7 @@ export default function AddToChangeSet({
     return new Promise((resolve) => {
       submission.submit(async () => {
         try {
-          const outcome = await step.save(projectId, shownChoice, commits());
+          const outcome = await step.save(projectId, shownChoice, commits(), ownSaves ?? panelSaves);
           setSaved(outcome);
           onSaved?.();
           if (outcome.kind === "answered" || outcome.kind === "committed") {
@@ -137,7 +141,12 @@ export default function AddToChangeSet({
           {notice}
           {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
           {/* The full notice: a refused save is reported with its request's reference (J2-09); side lists keep the short one. */}
-          {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
+          {submission.state.status === "failed" ? (
+            <RefusedSave
+              error={submission.state.error}
+              into={shownChoice.kind === "existing" ? shownChoice.changeSetId : null}
+            />
+          ) : null}
           {submission.state.status === "failed" ? refusalAction?.(submission.state.error) : null}
           {saved !== null && submission.state.status === "succeeded" ? (
             <StepSaveNotice saved={saved} shownIn={step.shownIn} />

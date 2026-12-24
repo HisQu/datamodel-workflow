@@ -51,7 +51,7 @@ async function show(names: readonly string[], mayEdit: boolean, onChanged = () =
 
 it("names the items that still run an older version and moves them on the head it read", async () => {
   const onChanged = vi.fn();
-  vi.mocked(commitItemEdits).mockResolvedValue(undefined);
+  vi.mocked(commitItemEdits).mockResolvedValue("head-moved");
   await show(["Extract the entry", "Extraction with the profile"], true, onChanged);
 
   expect(host.textContent).toContain(
