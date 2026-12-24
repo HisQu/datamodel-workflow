@@ -7,15 +7,18 @@ import { iriLocalName } from "../../../shared/references/shortReferences";
 export interface ExpectedCell {
   readonly text: string;
   readonly whole: string;
+  /** Whether the web app could read it as a term; the question's check decides. */
+  readonly isTerm: boolean;
 }
 
 export function expectedCell(stored: string | null): ExpectedCell | null {
   if (stored === null) return null;
   const term = parseNTriplesTerm(stored);
-  if (term?.kind === "iri") return { text: iriLocalName(term.iri), whole: term.iri };
+  if (term?.kind === "iri") return { text: iriLocalName(term.iri), whole: term.iri, isTerm: true };
   if (term?.kind === "literal") {
     const kind = term.language ?? (term.datatype === null ? null : iriLocalName(term.datatype));
-    return { text: kind === null ? term.text : `${term.text} (${kind})`, whole: term.datatype ?? term.text };
+    const text = kind === null ? term.text : `${term.text} (${kind})`;
+    return { text, whole: term.datatype ?? term.text, isTerm: true };
   }
-  return { text: stored, whole: stored };
+  return { text: stored, whole: stored, isTerm: term !== null };
 }

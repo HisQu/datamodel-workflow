@@ -1,0 +1,55 @@
+{
+  "seed": "staged:tests.e2e.question_answers_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@question", "wait": 4000},
+        {"click": "/^Edit$/", "nth": 0, "role": "button", "wait": 3000},
+        {"click": "By hand", "nth": 0, "role": "radio"},
+        {"selector": "td textarea:visible", "until": true, "within": 20000},
+        {"click": "Add: Result", "nth": 0, "role": "button"},
+        {"fill": "<http://dmw.example.invalid/id/ada>", "label": "Result 2, person"},
+        {"fill": "\"Ada Fictional\"", "label": "Result 2, name"},
+        {"fill": "\"Ortwin of Sonstwo\"@en", "label": "Result 1, name"},
+        {"click": "Add: Result", "nth": 0, "role": "button"},
+        {"fill": "Ortwin", "label": "Result 3, name"},
+        {"shot": "en-01-rows-edited", "wait": 3000},
+        {"click": "Remove Result 3", "nth": 0, "role": "button", "wait": 4000},
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {"role": "button", "until": "/^Which persons are named/", "within": 300000},
+        {"click": "/^Which persons are named/", "nth": 0, "role": "button"},
+        {"selector": "td:visible:text('Ada Fictional')", "until": true, "within": 60000},
+        {"full": true, "shot": "en-02-review", "wait": 500}
+      ],
+      "as": "administrator",
+      "height": 1700,
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@question", "wait": 4000},
+        {"click": "Bearbeiten (neue Version)", "nth": 0, "role": "button", "wait": 3000},
+        {"click": "Von Hand", "nth": 0, "role": "radio"},
+        {"selector": "td textarea:visible", "until": true, "within": 20000},
+        {"click": "Hinzufügen: Ergebnis", "nth": 0, "role": "button"},
+        {"fill": "<http://dmw.example.invalid/id/ada>", "label": "Ergebnis 2, person"},
+        {"fill": "\"Ada Fictional\"", "label": "Ergebnis 2, name"},
+        {"fill": "\"Ortwin of Sonstwo\"@en", "label": "Ergebnis 1, name"},
+        {"click": "Hinzufügen: Ergebnis", "nth": 0, "role": "button"},
+        {"fill": "Ortwin", "label": "Ergebnis 3, name"},
+        {"shot": "de-01-rows-edited", "wait": 3000},
+        {"click": "Ergebnis 3 entfernen", "nth": 0, "role": "button", "wait": 4000},
+        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {"role": "button", "until": "/^Which persons are named/", "within": 300000},
+        {"click": "/^Which persons are named/", "nth": 0, "role": "button"},
+        {"selector": "td:visible:text('Ada Fictional')", "until": true, "within": 60000},
+        {"full": true, "shot": "de-02-review", "wait": 500}
+      ],
+      "as": "administrator",
+      "height": 2700,
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

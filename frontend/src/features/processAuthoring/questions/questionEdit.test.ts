@@ -183,7 +183,7 @@ it("has the exact results again after the query was cleared, another field chang
   expect(await saved()).toEqual({ ...STORED, question: "Who is named?" });
   await press("At least one result");
   await write("Example answer", "Ortwin.");
-  await press("Exactly the results below, as they are");
+  await press("Exactly these results");
   expect(await saved()).toEqual({ ...STORED, question: "Who is named?", example_answer: "Ortwin." });
 });
 
@@ -196,6 +196,57 @@ it("drops a query stored blank with its expected answer once it is cleared, and 
   expect(await saved()).toEqual({ ...stored, sparql: null, expected_result: null });
   await write("Query", "ASK { ?s ?p ?o }");
   expect(await saved()).toEqual({ ...stored, sparql: "ASK { ?s ?p ?o }" });
+});
+
+// Spec: content.md D-10: an exact result is the variables and, for each row, a term per variable or none.
+const exactly = (variables: string[], ...rows: (string | null)[][]) => ({ kind: "solutions", variables, rows });
+it.each<[string, () => Promise<void>, object]>([
+  ["a cell", () => write("Result 1, name", '"Ada"'), exactly(["name"], ['"Ada"'], [null])],
+  ["a cell that has no value now", () => write("Result 1, name", " "), exactly(["name"], [null], [null])],
+  ["a cell that had none", () => write("Result 2, name", '"Ada"'), exactly(["name"], ['"Ortwin"@de'], ['"Ada"'])],
+  ["a row more", () => press("Add: Result"), exactly(["name"], ['"Ortwin"@de'], [null], [null])],
+  ["a row less", () => press("Remove Result 1"), exactly(["name"], [null])],
+  ["a variable's name", () => write("Variable 1", "person"), exactly(["person"], ['"Ortwin"@de'], [null])],
+  ["a variable more", () => press("Add: Variable"), exactly(["name", ""], ['"Ortwin"@de', null], [null, null])],
+])("changes only %s of the exact result", async (_what, edit, expected_result) => {
+  await open(STORED);
+  await edit();
+  expect(await saved()).toEqual({ ...STORED, expected_result });
+});
+
+it("takes a variable out with its value in each row, and never the last one", async () => {
+  const two = exactly(["person", "name"], ["<urn:a>", '"Ada"'], [null, '"Bo"']);
+  await open({ ...STORED, expected_result: two });
+  await press("Remove Variable 1");
+  expect(await saved()).toEqual({ ...STORED, expected_result: exactly(["name"], ['"Ada"'], ['"Bo"']) });
+  expect(host.querySelector('[aria-label="Remove Variable 1"]')).toBeNull();
+});
+
+it("gives a question that expects nothing yet an exact result, and has it again after another answer", async () => {
+  await open({ ...STORED, expected_result: null });
+  await press("Exactly these results");
+  expect(await saved()).toEqual({ ...STORED, expected_result: exactly([""]) });
+  expect(host.textContent).toContain("No result");
+  await write("Variable 1", "name");
+  await press("Add: Result");
+  await write("Result 1, name", '"Ada"');
+  await press("Yes");
+  await write("Wording", "Who is named?");
+  await press("Exactly these results");
+  const expected_result = exactly(["name"], ['"Ada"']);
+  expect(await saved()).toEqual({ ...STORED, question: "Who is named?", expected_result });
+});
+
+it("reads each cell as the question's page does, says which is no term, and saves them as they are", async () => {
+  const stored = {
+    ...STORED,
+    expected_result: exactly(["name"], ["<urn:x#ortwin>"], ["Ortwin"], ['"Ortwin" de'], [""]),
+  };
+  await open(stored);
+  const read = [...host.querySelectorAll("td p")].map((shown) => shown.textContent);
+  const unread = i18n.t("authoring.question.exact.unread");
+  expect(read).toEqual(["ortwin", unread, unread, unread]);
+  expect(await saved()).toEqual(stored);
 });
 
 it("keeps an answer stored empty, and none where none was, after a text came and went", async () => {
