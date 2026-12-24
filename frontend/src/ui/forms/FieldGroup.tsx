@@ -38,7 +38,8 @@ export default function FieldGroup({
   const explained = explanation !== undefined && typeof legend === "string";
   return (
     <fieldset
-      className={classNames("space-y-1 text-sm", className)}
+      // A browser keeps a fieldset as wide as its content, so a wide one in it, such as a table, never scrolled.
+      className={classNames("min-w-0 space-y-1 text-sm", className)}
       disabled={disabled}
       aria-labelledby={explained ? nameId : undefined}
     >
