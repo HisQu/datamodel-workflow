@@ -17,7 +17,7 @@ export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
 export { toolLanguage } from "./tool/toolFiles";
 export { settingValueText } from "./tool/settingWords";
-/** A competency question as people read it, for its review and its page. */
-export { default as QuestionContentView } from "./question/QuestionContentView";
+/** A competency question as people read it, for its review and its page; what must come back, for its form too. */
+export { default as QuestionContentView, ExpectedAnswer } from "./question/QuestionContentView";
 /** Both versions of an item change, read together, for a review that compares them. */
 export { useItemVersionPair } from "./changes/useItemVersionPair";
