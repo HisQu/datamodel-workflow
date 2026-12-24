@@ -45,7 +45,7 @@ export default function ExactResultTable({ result, onChange }: ExactResultTableP
   );
   return (
     <div className="space-y-2">
-      <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.question.exact.hint")}</p>
+      <p className={`${FORM_HELP_TEXT_CLASS} [overflow-wrap:anywhere]`}>{t("authoring.question.exact.hint")}</p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
