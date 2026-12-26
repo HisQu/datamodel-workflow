@@ -310,8 +310,12 @@ it.each([
     await open(STORED);
     expect([...host.querySelectorAll(".app-error-text")].map((shown) => shown.textContent)).toEqual([
       language === "en"
-        ? "Name each variable as in the query, without the “?”, and each only once. A name has at most 100 characters: the letters a–z and A–Z, digits and _, with no digit first. Rename any other in the query too."
-        : "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal. Ein Name hat höchstens 100 Zeichen: die Buchstaben a–z und A–Z, Ziffern und _, keine Ziffer am Anfang. Andere Namen auch in der Abfrage ändern.",
+        ? "Name each variable as in the query, without the “?”, and each only once." +
+          " A name has at most 100 characters: the letters a–z and A–Z, digits and _, with no digit first." +
+          " Rename any other in the query too."
+        : "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal." +
+          " Ein Name hat höchstens 100 Zeichen: die Buchstaben a–z und A–Z, Ziffern und _, keine Ziffer am Anfang." +
+          " Andere Namen auch in der Abfrage ändern.",
     ]);
     expect(saving.blockedBy).not.toBeNull();
   },
