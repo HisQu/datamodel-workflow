@@ -113,9 +113,26 @@ async def test_settling_a_run_waiting_for_input_writes_only_the_persons_placemen
     with pytest.raises(DmwError) as refused:
         await service.place(UserId.generate(), record, PlacementEvent.SETTLE, snoozed_until=None)
     assert refused.value.details["reason"] == "not_host"
+    with pytest.raises(DmwError) as own:
+        await service.place(host, record, PlacementEvent.HIDE, snoozed_until=None)
+    assert own.value.code is ErrorCode.INVALID_VALUE
     settled = await service.place(host, record, PlacementEvent.SETTLE, snoozed_until=None)
     assert settled.state is PlacementState.SETTLED
     assert len(stored) == 1
+
+
+@pytest.mark.parametrize("event", [PlacementEvent.PIN, PlacementEvent.SNOOZE])
+def test_a_run_of_someone_else_is_hidden_from_any_place_and_unhidden(event: PlacementEvent) -> None:
+    """R-9 (30 Nov 13:40): the person hides another's Run wherever it is in their list, also while
+    it works, and has it back in their list on unhide. A pin goes, as when settling."""
+    require_placeable(PlacementEvent.HIDE, WORKING)
+    until = LATER if event is PlacementEvent.SNOOZE else None
+    before = placed(active_placement(ThreadId.generate()), event, now=NOW, snoozed_until=until)
+    hidden = placed(before, PlacementEvent.HIDE, now=NOW, snoozed_until=None)
+    assert (hidden.state, hidden.pinned_at) == (PlacementState.SETTLED, None)
+    back = placed(hidden, PlacementEvent.UNSETTLE, now=LATER, snoozed_until=None)
+    assert (back.state, back.returned_at) == (PlacementState.ACTIVE, LATER)
+    assert PlacementEvent.HIDE in PERSON_PLACEMENT_EVENTS
 
 
 def test_a_new_person_step_brings_a_settled_thread_back_and_only_the_log_sends_it() -> None:

@@ -16026,6 +16026,7 @@
       "PlacementEvent": {
         "enum": [
           "settle",
+          "hide",
           "unsettle",
           "snooze",
           "wake",
@@ -60649,7 +60650,7 @@
     },
     "/api/threads/{thread_id}/placement": {
       "post": {
-        "description": "Settle here is the one Settle (`settle_runs`); its answer says what it did, and a\nrefused Settle is the error.",
+        "description": "Settle here is the one Settle (`settle_runs`); its answer says what it did, and a\nrefused Settle is the error. Someone else's Run is hidden instead (`hide`), which never ends\nit; `unsettle` brings either back.",
         "operationId": "place_thread_api_threads__thread_id__placement_post",
         "parameters": [
           {
@@ -60740,7 +60741,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Settle, un-settle, snooze or wake a Thread in your own list",
+        "summary": "Settle, hide, bring back, snooze, wake or pin a Thread in your own list",
         "tags": ["threads"]
       }
     },

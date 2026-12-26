@@ -5734,9 +5734,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Settle, un-settle, snooze or wake a Thread in your own list
+         * Settle, hide, bring back, snooze, wake or pin a Thread in your own list
          * @description Settle here is the one Settle (`settle_runs`); its answer says what it did, and a
-         *     refused Settle is the error.
+         *     refused Settle is the error. Someone else's Run is hidden instead (`hide`), which never ends
+         *     it; `unsettle` brings either back.
          */
         post: operations["place_thread_api_threads__thread_id__placement_post"];
         delete?: never;
@@ -16130,7 +16131,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "thread_asked" | "auto_settle";
+        PlacementEvent: "settle" | "hide" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "thread_asked" | "auto_settle";
         /**
          * PlacementState
          * @enum {string}

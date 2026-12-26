@@ -7,7 +7,7 @@ import { inboxPlace, type InboxPlace } from "./inboxPlacement";
 /**
  * The person's Thread list in sections, as T3 Code's sidebar has them (F44; Johannes, 27 Oct:
  * "sorted and being pinnable in the sidebar like in t3 code ... by category"): Pinned, Active,
- * Working, Shared, Snoozed, Settled, in that order. The one owner of which section a Thread is
+ * Working, Shared, Snoozed, Settled, Hidden, in that order. The one owner of which section a Thread is
  * in and of each section's order. Pure.
  *
  * A Thread is in the first that fits: snoozed, settled, pinned, shared (someone else hosts it;
@@ -16,7 +16,7 @@ import { inboxPlace, type InboxPlace } from "./inboxPlacement";
  * among them). Done, Ready and Closed are statuses, not sections: they show as the row's badge
  * in whichever section it is. One Run is one row, its review too (Johannes, 4 Nov 23:04).
  */
-export type ThreadSection = "pinned" | "active" | "working" | "shared" | "snoozed" | "settled";
+export type ThreadSection = "pinned" | "active" | "working" | "shared" | "snoozed" | "settled" | "hidden";
 
 export const THREAD_SECTIONS: readonly ThreadSection[] = [
   "pinned",
@@ -25,10 +25,11 @@ export const THREAD_SECTIONS: readonly ThreadSection[] = [
   "shared",
   "snoozed",
   "settled",
+  "hidden",
 ];
 
 /** Which time a row shows: the one its section orders it by. */
-type RowClock = RunsOrder | "settled";
+type RowClock = RunsOrder | "settled" | "hidden";
 
 export interface RowTime {
   readonly clock: RowClock;
@@ -43,16 +44,19 @@ export interface PlacedThread {
   /** The person may settle it: module C says so for what it does (`summary.canSettle`), and it is their own Run, as
    * module C requires (Johannes, 30 Nov 13:40: other people's Runs are hidden, not settled). */
   readonly canSettle: boolean;
+  /** Someone else's Run: the person hides it, whatever it does, and unhides it (PRV-191). */
+  readonly canHide: boolean;
   /** The time its row shows, which its section orders it by (`rowTime`). */
   readonly shown: RowTime;
 }
 
 export type ThreadSections = Readonly<Record<ThreadSection, readonly PlacedThread[]>>;
 
-function sectionOf(thread: Omit<PlacedThread, "shown">, currentUserId: string | null): ThreadSection {
-  if (thread.place === "snoozed" || thread.place === "settled") return thread.place;
+function sectionOf(thread: Omit<PlacedThread, "shown">): ThreadSection {
+  if (thread.place === "settled") return thread.canHide ? "hidden" : "settled";
+  if (thread.place === "snoozed") return "snoozed";
   if (thread.placement?.pinnedAt != null) return "pinned";
-  if (currentUserId !== null && thread.summary.host !== currentUserId) return "shared";
+  if (thread.canHide) return "shared";
   // A turn waiting for a free slot on the host's PC starts by itself, as work does (X-2).
   const status = thread.summary.projection.display_status;
   return status === "working" || status === "waiting" ? "working" : "active";
@@ -104,7 +108,7 @@ function lastActivity(
 }
 
 /**
- * The time a row shows: in Settled when it was settled, as T3 Code's settled rows; elsewhere the
+ * The time a row shows: in Settled and Hidden since when, as T3 Code's settled rows; elsewhere the
  * person's order's (Johannes, 30 Nov 13:33: "by default sorted by when a Run's first message was
  * sent, not resorted by the last comment; last activity is a sorting option and a personal preference").
  */
@@ -115,7 +119,8 @@ function rowTime(
   order: RunsOrder,
   now: number,
 ): RowTime {
-  if (section === "settled" && placement?.settledAt != null) return { clock: "settled", at: placement.settledAt };
+  if ((section === "settled" || section === "hidden") && placement?.settledAt != null)
+    return { clock: section, at: placement.settledAt };
   return { clock: order, at: order === "started" ? summary.createdAt : lastActivity(summary, placement, section, now) };
 }
 
@@ -124,7 +129,7 @@ const byShown = newestFirst((thread) => time(thread.shown.at));
 /**
  * T3 Code's orders (its `Sidebar.logic` and `threadSort`): Active, Working and Shared by the time
  * each row shows (`rowTime`); Pinned by drag order, then newest Thread; Snoozed by wake time;
- * Settled by when settled.
+ * Settled and Hidden by since when.
  */
 const ORDER: Readonly<Record<ThreadSection, (left: PlacedThread, right: PlacedThread) => number>> = {
   pinned: (left, right) => {
@@ -141,6 +146,7 @@ const ORDER: Readonly<Record<ThreadSection, (left: PlacedThread, right: PlacedTh
     time(left.placement?.snoozedUntil) - time(right.placement?.snoozedUntil) ||
     left.summary.threadId.localeCompare(right.summary.threadId),
   settled: newestFirst((thread) => time(thread.placement?.settledAt)),
+  hidden: newestFirst((thread) => time(thread.placement?.settledAt)),
 };
 
 /**
@@ -162,18 +168,19 @@ export function threadSections(
     shared: [],
     snoozed: [],
     settled: [],
+    hidden: [],
   };
   for (const summary of threads) {
     const placement = placements.get(summary.threadId);
     const canSettle = summary.canSettle && currentUserId !== null && summary.host === currentUserId;
-    const placed = { summary, placement, place: inboxPlace(placement, now), canSettle };
-    const found = sectionOf(placed, currentUserId);
+    const canHide = currentUserId !== null && summary.host !== currentUserId;
+    const placed = { summary, placement, place: inboxPlace(placement, now), canSettle, canHide };
+    const found = sectionOf(placed);
     // Shared waiting work stays with its host (Johannes, 5 Nov 15:35); a pin keeps its place, and a Run the person
-    // settled stays settled while it waits (1 Dec 13:15); other waiting Runs retain their wake-to-Active policy.
-    const section =
-      found !== "pinned" && found !== "shared" && found !== "settled" && runsWaitingForYou.has(summary.threadId)
-        ? "active"
-        : found;
+    // settled or hid stays so while it waits (1 Dec 13:15; PRV-191); other waiting Runs retain their wake-to-Active
+    // policy.
+    const wakes = found === "active" || found === "working" || found === "snoozed";
+    const section = wakes && runsWaitingForYou.has(summary.threadId) ? "active" : found;
     sections[section].push({ ...placed, shown: rowTime(summary, placement, section, order, now) });
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section]);

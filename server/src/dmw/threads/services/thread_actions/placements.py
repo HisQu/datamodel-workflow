@@ -1,8 +1,8 @@
 """Settling, snoozing and pinning Threads in one person's list (F44), as T3 Code does.
 
 A placement is the person's own: the routes check that they may read the Thread's project,
-and nothing here touches the Thread or its log. Only its host settles a Run by hand
-(`require_own_run`). A working Thread can't be settled or snoozed,
+and nothing here touches the Thread or its log. Only its host settles a Run by hand; the others
+hide it (`require_fitting_host`). A working Thread can't be settled or snoozed,
 nor one waiting for a person's input snoozed (settling it decides nothing); that is decided
 under the Thread's lock, the one work is requested under, from the folded log. The log wakes
 a snooze early (Johannes, 27 Oct): work that starts after the snooze began wakes everyone's
@@ -34,7 +34,7 @@ from dmw.threads.domain.placements import (
     listed_placements,
     pin_order_entries,
     placed,
-    require_own_run,
+    require_fitting_host,
     require_placeable,
     settles_by_inactivity,
 )
@@ -162,8 +162,7 @@ class ThreadPlacements:
             if event in ASKS_ABOUT_ACTIVITY:
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
                 require_placeable(event, activity_of(loaded.view, turn_awaits_approval=waits))
-            if event is PlacementEvent.SETTLE:
-                require_own_run(host=loaded.view.host, person=str(user_id))
+            require_fitting_host(event, host=loaded.view.host, person=str(user_id))
 
             def moved(current: ThreadPlacement) -> ThreadPlacement:
                 return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)

@@ -84,6 +84,20 @@ it("doesn't settle someone else's Run by a drop", () => {
   expect(planThreadDrop(theirs, "theirs-pinned", { section: "settled", beforeThreadId: null })).toEqual(NO_DROP);
 });
 
+// Spec: R-9 (30 Nov 13:40): a hidden Run comes back to the list by a drop on Active, as a settled one does.
+it("unhides someone else's Run dropped on Active", () => {
+  const hidden = threadSections(
+    [thread("theirs", { host: "bo" })],
+    new Map([["theirs", placement("theirs", { state: "settled", settledAt: PINNED_AT })]]),
+    NOW,
+    "ada",
+    "started",
+  );
+  expect(planThreadDrop(hidden, "theirs", { section: "active", beforeThreadId: null }).changes).toEqual([
+    { threadId: "theirs", event: "unsettle" },
+  ]);
+});
+
 // Spec: F44, T3 Code's drop planner: onto Pinned pin it at that place, onto Settled settle it, onto Active bring it back; Working stays put.
 it("plans a drop as T3 Code does", () => {
   expect(planThreadDrop(sections, "idle", { section: "pinned", beforeThreadId: "pin-2" })).toEqual({

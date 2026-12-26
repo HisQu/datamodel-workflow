@@ -1,5 +1,5 @@
-"""Where a Run sits in one person's list, over HTTP: what brings a settled Run back (T-5). Real
-path: the staged Run of `build_api_world`. Fictional data only."""
+"""Where a Run sits in one person's list, over HTTP: what brings a settled Run back (T-5), and
+hiding someone else's (R-9). Real path: the staged Run of `build_api_world`. Fictional data only."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.api.routes.threads.test_thread_gaps_routes import _ok, api_world
+from tests.api.routes.threads.test_thread_gaps_routes import _ok, _recipient, api_world
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -52,3 +52,24 @@ def test_one_reopen_brings_a_settled_and_ended_run_back_to_its_hosts_list(
     refused = world.client.post(f"{thread}/reopen", headers=world.headers)
     assert (refused.status_code, refused.json()["code"]) == (409, "illegal_state_transition")
     assert _placed(world, world.headers) == "settled"
+
+
+def test_a_member_hides_and_unhides_another_persons_run_in_their_own_list(
+    api_world: ApiWorld,
+) -> None:
+    """R-9 (30 Nov 13:40): someone else's Run is hidden, not settled. It is out of that member's
+    list alone, and nothing of the Run changes; its host settles it and cannot hide it."""
+    world = api_world
+    _, member = _recipient(world)
+    runs = f"/api/projects/{world.project_id}/threads"
+    before = _ok(world, "GET", runs, world.headers)
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+    assert _place(world, member, "hide") == "settled"
+    assert _ok(world, "GET", placements, world.headers) == []
+    assert _ok(world, "GET", runs, world.headers) == before
+    assert _place(world, member, "unsettle") == "active"
+    assert _placed(world, member) == "active"
+
+    path = f"/api/threads/{world.thread_id}/placement"
+    own = world.client.post(path, headers=world.headers, json={"event": "hide"})
+    assert (own.status_code, own.json()["code"]) == (422, "invalid_value")

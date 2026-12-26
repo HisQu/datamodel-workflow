@@ -465,6 +465,9 @@
     "placement": {
       "custom": "Another time",
       "dropToPin": "Drop here to pin",
+      "hidden": "Hidden ({{count}})",
+      "hide": "Hide",
+      "hideTitle": "Hide: out of your list until you unhide it; nothing changes for others",
       "pin": "Pin",
       "pinned": "Pinned",
       "presets": {
@@ -494,6 +497,7 @@
       "snoozeMenu": "Snooze “{{title}}”",
       "snoozed": "Snoozed ({{count}})",
       "snoozedUntil": "until {{time}}",
+      "unhide": "Unhide",
       "unpin": "Unpin",
       "unsettle": "Un-settle",
       "wake": "Wake now",
@@ -508,6 +512,7 @@
       "fromRunsHint": "Tick the Runs whose extraction results the round reads."
     },
     "time": {
+      "hidden": "Hidden {{time}}",
       "last_activity": "Last activity {{time}}",
       "settled": "Settled {{time}}",
       "started": "Started {{time}}"

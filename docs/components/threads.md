@@ -1164,7 +1164,8 @@ it; a snoozed Thread wakes with a "Woke" badge. The placement is the person's ow
 Thread, its log and the other participants' lists don't change.
 
 - **State machine.** `thread_placement` (`threads/domain/placements.py`): `active` →
-  `settle` → `settled` → `unsettle` → `active`; `active`, `snoozed` or `woke` → `snooze` (a time
+  `settle` → `settled` → `unsettle` → `active`; `hide` goes where `settle` goes, for someone
+  else's Run; `active`, `snoozed` or `woke` → `snooze` (a time
   after now) → `snoozed`; `snoozed` or `woke` → `wake` → `active`; `snoozed` or `woke` → `settle`
   → `settled`; `snoozed` → `thread_woke` → `woke`; `pin` from any state → `active`, `unpin`
   keeps the state (a settled Thread has no pin). Other moves are `illegal_state_transition`; a
@@ -1186,9 +1187,12 @@ Thread, its log and the other participants' lists don't change.
   settle them, not being able to settle them clutters the left sidebar"): it leaves only the
   person's list, nothing is decided, and its step waits on; it stays settled when the step is
   answered, and a person step asked after the settle brings it back (`thread_asked`, Sol,
-  1 Dec). Only a Run's host settles it (`require_own_run`, `permission_denied` with
+  1 Dec). Only a Run's host settles it (`require_fitting_host`, `permission_denied` with
   `details.reason` `not_host`): other people's Runs are hidden, not settled (Johannes, 30 Nov
-  13:40). The top bar's count leaves out what a settled Run decides (the orchestrator, 1 Dec;
+  13:40), by the event `hide`, which its host may not send. Hiding is open whatever the Run does,
+  a working one too, and never ends it. It leads to the state `settled` and nothing new is
+  stored, so a hidden Run follows that state's rules: a review waiting in it is set aside, a new
+  request to the person brings it back, and `unsettle` unhides it (PRV-191, provisional). The top bar's count leaves out what a settled Run decides (the orchestrator, 1 Dec;
   module C's `set_aside`, below). The service decides
   under the Thread's lock, the one turns are requested under, from the folded log, so no turn
   starts between the check and the write (Sol S4). Un-settling and waking stay open. Each list
@@ -1271,7 +1275,8 @@ Thread, its log and the other participants' lists don't change.
   T3 Code's `Sidebar.logic` and `threadSort`). The sidebar has T3 Code's sections: Pinned (with
   a divider), Active, then the shelves Working, Snoozed and Settled, each collapsed until opened
   and remembered in the browser; a collapsed shelf still shows the Thread that is open. A
-  Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke among
+  Thread is in the first that fits: snoozed, settled (one's own) or hidden (someone else's, a
+  shelf of its own, Hidden), pinned, shared, working, else active (Woke among
   them). Orders (Sol S3): Active by the latest of its start, its return, its newest turn
   requested or finished, and its wake; Working by the later of its start and what a person
   last wrote; other entries move nothing. Pinned by the person's pin order, then pins nobody

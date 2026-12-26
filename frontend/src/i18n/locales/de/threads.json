@@ -469,6 +469,9 @@
     "placement": {
       "custom": "Andere Zeit",
       "dropToPin": "Zum Anheften hier ablegen",
+      "hidden": "Ausgeblendet ({{count}})",
+      "hide": "Ausblenden",
+      "hideTitle": "Ausblenden: aus Ihrer Liste, bis Sie ihn wieder einblenden; für andere ändert sich nichts",
       "pin": "Anheften",
       "pinned": "Angeheftet",
       "presets": {
@@ -498,6 +501,7 @@
       "snoozeMenu": "„{{title}}“ zurückstellen",
       "snoozed": "Zurückgestellt ({{count}})",
       "snoozedUntil": "bis {{time}}",
+      "unhide": "Wieder einblenden",
       "unpin": "Lösen",
       "unsettle": "Zurückholen",
       "wake": "Jetzt wecken",
@@ -512,6 +516,7 @@
       "fromRunsHint": "Haken Sie die Durchläufe an, deren Extraktionsergebnisse die Runde liest."
     },
     "time": {
+      "hidden": "Ausgeblendet {{time}}",
       "last_activity": "Letzte Aktivität {{time}}",
       "settled": "Archiviert {{time}}",
       "started": "Gestartet {{time}}"
