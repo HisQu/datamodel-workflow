@@ -398,11 +398,18 @@ it("keeps a new item's open form while what it stands on is read again, whatever
   expect(nameFields()[0]?.value).toBe("Fictional offices");
   vi.mocked(listWorkflows).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
   await readAgain();
-  expect(shown("errors.retry")).toBe(true);
+  // The loader keeps the listing for a new language: nothing to retry stands over the form.
+  expect(shown("errors.retry")).toBe(false);
   expect(nameFields()[0]?.value).toBe("Fictional offices");
   const failed = { status: "failed", error: { kind: "serverUnreachable" } } as const;
   await render({ ...chosenProject("fictional-project", MAY_PROPOSE), selectedProject: failed });
   expect(nameFields()[0]?.value).toBe("Fictional offices");
+  // What the person may no longer see goes, the listing's Workflows and what was made from them.
+  const refusal = { kind: "unexpectedResponse", status: 403, reason: "notProblemDetails" } as const;
+  vi.mocked(listWorkflows).mockRejectedValueOnce(new UiErrorException(refusal));
+  await render(chosenProject("fictional-project", MAY_PROPOSE));
+  await readAgain();
+  expect(nameFields()).toHaveLength(0);
 });
 
 it("shows an edit's editor where the caller asked for no way and the agent can't propose the kind", async () => {

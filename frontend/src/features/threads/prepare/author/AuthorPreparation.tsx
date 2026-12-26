@@ -108,13 +108,13 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     [projectId, itemKind],
   );
   const { state: listing, reload } = useLoad(load);
-  // The last listing read: a later reading that runs or fails, as after a language change, closes no open form.
-  const [listed, setListed] = useState<Awaited<ReturnType<typeof makingWorkflows>> | null>(null);
+  /** Whether the ways were shown once, in a project that allows the work. */
+  const [opened, setOpened] = useState(false);
   // A form's draft brought to the agent: its form is where it came from, never a second, empty one here.
   const draftsForm = intent.kind === "author" && intent.draft !== null ? intent.returnTo : null;
   // The way shown: the person's choice, kept for this request, else what `defaultWay` said of the first listing.
   const [way, setWay] = useState<string | null>(() => readPreparedWay(requestKey));
-  const handEditorOpen = listed !== null && way === BY_HAND;
+  const handEditorOpen = opened && way === BY_HAND;
   // By hand is kept however it came: the form's draft goes to the agent under this request's address and may come back.
   useEffect(() => {
     if (way === BY_HAND) keepPreparedWay(requestKey, way);
@@ -127,7 +127,6 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const newThread = useNewThread(projectId);
-  if (newThread.status === "may" && listing.status === "loaded" && listing.value !== listed) setListed(listing.value);
   const preparation = useThreadPreparation();
   // The same work moves to the project the person names; an edit there makes that project's copy (IM-PROJECTS, 24 Nov).
   // Only the latest choice moves, and none once the view has gone: invalidated as the view leaves, before any later effect (Sol R2-4, R3-1).
@@ -182,8 +181,10 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (refused?.refusal === "dmw_core")
     return <NewThreadBlocked status="coreReadOnly" decision={refused} onChoose={startIn} actionLabel={copyTo} />;
 
-  if (listed === null)
+  // A failed reading for a new language keeps the listing (`useLoad`), and an open form with it; a refusal does not.
+  if (listing.status !== "loaded")
     return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
+  const listed = listing.value;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   const workflows = listed.workflows.filter(
     (candidate) => candidate.purpose === null && listed.making.has(candidate.reference),
@@ -207,6 +208,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const chosenWay = preferred === BY_HAND && !byHandOffered ? WITH_THE_AGENT : preferred;
   // Settled as the view opens: a listing read later offers more or less, and never swaps an open form for the agent.
   if (way === null) setWay(chosenWay);
+  if (!opened) setOpened(true);
   const workflow =
     chosenWay === WITH_THE_AGENT
       ? agentWorkflow
@@ -256,9 +258,6 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
 
   return (
     <div className="space-y-5">
-      {listing.status === "failed" ? (
-        <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />
-      ) : null}
       {intent.kind === "edit" ? (
         <p className="text-sm">
           {t("threads.prepare.author.about", { kind: t(`authoring.ask.kinds.${intent.itemKind}`) })}{" "}
