@@ -181,7 +181,7 @@ const entries = (before: readonly Entry[] | null, after: readonly Entry[] | null
 };
 
 /** What the query must give for the question's check to pass. */
-export function ExpectedAnswer({ expected }: { readonly expected: ExpectedResult }) {
+function ExpectedAnswer({ expected }: { readonly expected: ExpectedResult }) {
   const { t } = useTranslation();
   if (expected.kind === "boolean") return t(`authoring.step.human.${expected.value ? "yes" : "no"}`);
   if (expected.kind === "at_least_one_solution") return t("authoring.question.answers.atLeastOne");

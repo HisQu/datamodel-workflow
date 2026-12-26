@@ -17,8 +17,9 @@ library (`library_project.py`), with the fake connector and no LLM:
 
     python -m tests.e2e.blocked_review_step_world --sandbox-stage
 
-Ada Fictional administers the project and hosts both Runs, saved once staged. Fictional people,
-texts and terms only.
+Ada Fictional administers the project and hosts both Runs, saved once staged. Konrad
+Quellenfeld contributes to it and hosts none, so his sidebar lists both as Shared. Fictional
+people, texts and terms only.
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding import DmwApiClient
 from tests.api.draft_support import draft_text
 from tests.api.library_extraction import seed_library
 from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES, _statement
@@ -46,8 +49,17 @@ from tests.e2e.acceptance_demo import (
 )
 from tests.e2e.acceptance_script import check_report
 from tests.e2e.library_project import PinnedProject, current_connector, pinned_project
-from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
+from tests.e2e.sandbox_cast import KONRAD
+from tests.e2e.sandbox_seed import (
+    Membership,
+    Seed,
+    administrator,
+    approved_member,
+    signed_in,
+    staged_in_process,
+)
 from tests.fictional_ontologies import PREFIXES
+from tests.seeding.in_process import TestClientTransport
 from tests.support import at
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, instance_data_step
 from tests.threads.process_support import use, workflow
@@ -204,7 +216,9 @@ def stage(client: TestClient) -> BlockedReviewWorld:
         "refused-acceptance": f"/threads/{refused}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs and the review
-    seed = Seed({"administrator": ada}, pages)
+    admin = signed_in(DmwApiClient(TestClientTransport(client)), ada)
+    konrad = approved_member(admin, KONRAD, Membership(demo.project_id, ProjectRole.CONTRIBUTOR))
+    seed = Seed({"administrator": ada, "contributor": konrad}, pages)
     return BlockedReviewWorld(
         seed, project, run, proposed_change_set(demo, run), standalone_change_set, refused
     )

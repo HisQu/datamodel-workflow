@@ -1,5 +1,5 @@
-"""Settle a Run in its host's list, and end it first where their preference says so (F44,
-F69; IM-THREADS): the one settle every caller uses.
+"""Settle a Run in its host's list, and end it where their preference says so (F44, F69;
+IM-THREADS): the one settle every caller uses, and Reopen, its way back.
 
 Settle takes a Run out of the person's list and decides nothing (Johannes, 1 Dec 13:15). A
 Run that waits for their input (`waits_for_input`) also ends (Close, which Reopen undoes)
@@ -8,6 +8,9 @@ so a refused Settle has ended nothing, and a refused end leaves it settled and w
 in its outcome, never silently. The caller hands in the facts as values, with the entry they
 were read through: Close refuses once the log moved past it (a turn opened, an answer came),
 which is the `END_REFUSED` outcome.
+
+Reopen undoes both in one act: the Run is open again and back in its host's list. It reopens
+first, so a refused Reopen moves nothing.
 """
 
 from __future__ import annotations
@@ -74,3 +77,10 @@ class RunSettling:
         else:
             outcome = SettleOutcome.ENDED if refusal is None else SettleOutcome.END_REFUSED
         return Settled(outcome=outcome, placement=placement, end_refusal=refusal)
+
+    async def reopen(self, host: UserId, thread: ThreadRecord) -> None:
+        """Reopen the closed Run, and undo the settle it is under, if any, as read before: the
+        host may act elsewhere while it reopens, and that newer act stands."""
+        found = await self._placements.of_thread(host, thread.thread_id)
+        await self._hosting.reopen(thread.thread_id, host)
+        await self._placements.undo_settle(host, thread, found)

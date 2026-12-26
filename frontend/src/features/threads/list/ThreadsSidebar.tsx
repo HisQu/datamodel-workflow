@@ -283,7 +283,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
       </ul>
     ) : (
       <ul className="space-y-0.5">
-        {threads.map(({ summary, place, placement, canSettle, shown }) => (
+        {threads.map(({ summary, place, placement, canSettle, canHide, shown }) => (
           <ThreadListRow
             key={summary.threadId}
             summary={summary}
@@ -295,6 +295,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
             snoozedUntil={placement?.snoozedUntil ?? null}
             pinned={placement?.pinnedAt != null}
             canSettle={canSettle}
+            canHide={canHide}
             endsOnSettle={ending.has(summary.threadId)}
             shown={shown}
             onPlace={(event, until) => {
@@ -401,7 +402,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
 }
 
 /** T3 Code's shelves under the active list, each collapsed until opened; Shared is one (F109). */
-const SHELVES = ["working", "shared", "snoozed", "settled"] as const satisfies readonly ThreadSection[];
+const SHELVES = ["working", "shared", "snoozed", "settled", "hidden"] as const satisfies readonly ThreadSection[];
 
 interface ShelfProps {
   shelf: (typeof SHELVES)[number];
@@ -413,7 +414,7 @@ interface ShelfProps {
 }
 
 /**
- * Working, Snoozed or Settled Threads, as T3 Code's shelves: collapsed by default, kept open
+ * Working, Shared, Snoozed, Settled or Hidden Threads, as T3 Code's shelves: collapsed by default, kept open
  * or closed in this browser, and while collapsed still showing the Thread that is open.
  */
 function Shelf({ shelf, threads, selectedThreadId, dropZone, children }: ShelfProps) {

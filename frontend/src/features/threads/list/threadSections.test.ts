@@ -98,7 +98,35 @@ it("puts each Thread in the first section that fits, as T3 Code does", () => {
     shared: [],
     snoozed: ["snoozed", "pinned-snoozed"],
     settled: ["settled"],
+    hidden: [],
   });
+});
+
+// Spec: R-9 (30 Nov 13:40): others' Runs are hidden, not settled: a hidden one leaves Shared for a shelf of its own,
+// also while it works or waits for the person, and Settled keeps the person's own.
+it("lists someone else's Run under Hidden once hidden, and offers Hide on others' Runs only", () => {
+  const aside = { state: "settled", settledAt: "2026-10-27T10:00:00Z" } as const;
+  const working = { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" } as const;
+  const sections = threadSections(
+    [
+      thread("mine-settled"),
+      thread("theirs", { host: "bo", canSettle: false, projection: working }),
+      thread("theirs-hidden", { host: "bo", canSettle: false, projection: working }),
+    ],
+    new Map(
+      [placement("mine-settled", aside), placement("theirs-hidden", aside)].map((one) => [one.threadId, one] as const),
+    ),
+    NOW,
+    "ada",
+    "started",
+    new Set(["theirs-hidden"]),
+  );
+  const listed = (section: "shared" | "settled" | "hidden") =>
+    sections[section].map(({ summary, canSettle, canHide }) => ({ id: summary.threadId, canSettle, canHide }));
+  expect(listed("shared")).toEqual([{ id: "theirs", canSettle: false, canHide: true }]);
+  expect(listed("hidden")).toEqual([{ id: "theirs-hidden", canSettle: false, canHide: true }]);
+  expect(listed("settled")).toEqual([{ id: "mine-settled", canSettle: true, canHide: false }]);
+  expect(sections.hidden[0]?.shown).toEqual({ clock: "hidden", at: aside.settledAt });
 });
 
 // Spec: F44, T3 Code's orders: active by latest activity, a return or a wake counting; pins newest Thread first; snoozes soonest first; settled newest settle first.
@@ -141,6 +169,7 @@ it("orders each section as T3 Code does", () => {
     shared: [],
     snoozed: ["wakes-soon", "wakes-late"],
     settled: ["settled-last", "settled-first"],
+    hidden: [],
   });
 });
 
@@ -260,7 +289,7 @@ it("keeps Pinned in drag order, Snoozed by wake time and Settled by settle time 
 });
 
 // Spec: F109, Johannes (29 Oct): "Just because a thread was shared to us does not mean we can't do that through showing it in a category on the left. Just like settled is one."
-it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed or settled", () => {
+it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed or hidden", () => {
   expect(
     sectionsOf(
       [
@@ -271,18 +300,19 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
           projection: { revision: 2, through_entry: 1, display_status: "working", waited_on_status: "working" },
         }),
         thread("theirs-pinned", { host: "bo" }),
-        thread("theirs-settled", { host: "bo" }),
+        thread("theirs-hidden", { host: "bo" }),
       ],
       [
         placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" }),
-        placement("theirs-settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
+        placement("theirs-hidden", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
       ],
     ),
   ).toMatchObject({
     pinned: ["theirs-pinned"],
     active: ["mine"],
     shared: ["theirs", "theirs-working"],
-    settled: ["theirs-settled"],
+    settled: [],
+    hidden: ["theirs-hidden"],
   });
 });
 
@@ -421,6 +451,7 @@ it("settles only the confirmed Runs that still wait for input", () => {
     placement: undefined,
     place: "active" as const,
     canSettle: true,
+    canHide: false,
     shown: { clock: "started" as const, at: "2026-10-01T09:00:00Z" },
   });
   const split = confirmedNow(

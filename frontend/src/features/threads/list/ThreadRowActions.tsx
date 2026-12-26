@@ -3,6 +3,8 @@ import {
   ArrowUturnUpIcon,
   BellAlertIcon,
   ClockIcon,
+  EyeIcon,
+  EyeSlashIcon,
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import { useState } from "react";
@@ -25,6 +27,8 @@ interface ThreadRowActionsProps {
   pinned: boolean;
   /** From the list line, by module C's rules: settle while not working, snooze while neither working nor waiting. */
   canSettle: boolean;
+  /** Someone else's Run: Hide and Unhide stand where one's own has Settle and Un-settle. */
+  canHide: boolean;
   canSnooze: boolean;
   /** Its row says Input: settling only takes it out of the list, and the step waits on (Johannes, 1 Dec 13:15). */
   waitsForInput: boolean;
@@ -45,7 +49,7 @@ const BUTTON_CLASS = "h-5 w-5 p-0.5";
  * working Thread offers neither Settle nor Snooze (Johannes, 27 Oct; T3 Code), one waiting for
  * input no Snooze, but Settle, which leaves it waiting (1 Dec 13:15: "not being able to settle
  * them clutters the left sidebar"); Pin, Un-settle and Wake stay. Pinning a settled Thread
- * un-settles it.
+ * un-settles it. Someone else's Run is hidden and unhidden instead (Johannes, 30 Nov 13:40), whatever it does.
  * Its host renames it here too (F68).
  */
 export default function ThreadRowActions({
@@ -53,6 +57,7 @@ export default function ThreadRowActions({
   place,
   pinned,
   canSettle,
+  canHide,
   canSnooze,
   waitsForInput,
   endsOnSettle,
@@ -103,19 +108,20 @@ export default function ThreadRowActions({
   );
 
   if (place === "settled") {
+    const backLabel = t(canHide ? "threads.list.placement.unhide" : "threads.list.placement.unsettle");
     return (
       <>
         {renameButton}
         {pin}
         <IconButton
-          label={t("threads.list.placement.unsettle")}
-          title={t("threads.list.placement.unsettle")}
+          label={backLabel}
+          title={backLabel}
           onClick={() => {
             onPlace("unsettle");
           }}
           className={BUTTON_CLASS}
         >
-          <ArrowUturnUpIcon className={ICON_CLASS} />
+          {canHide ? <EyeIcon className={ICON_CLASS} /> : <ArrowUturnUpIcon className={ICON_CLASS} />}
         </IconButton>
       </>
     );
@@ -163,6 +169,18 @@ export default function ThreadRowActions({
           className={BUTTON_CLASS}
         >
           <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
+        </IconButton>
+      ) : null}
+      {canHide ? (
+        <IconButton
+          label={t("threads.list.placement.hide")}
+          title={t("threads.list.placement.hideTitle")}
+          onClick={() => {
+            onPlace("hide");
+          }}
+          className={BUTTON_CLASS}
+        >
+          <EyeSlashIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}
       {choosing ? (

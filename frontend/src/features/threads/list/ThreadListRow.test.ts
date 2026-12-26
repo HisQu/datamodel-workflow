@@ -7,6 +7,7 @@ import { readSourceDocument } from "../../../api/content/sourcesApi";
 import i18n from "../../../i18n";
 import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
 import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
+import type { InboxPlace } from "./inboxPlacement";
 import ThreadListRow from "./ThreadListRow";
 
 const loading = vi.hoisted(() => ({ load: null as ((signal: AbortSignal) => Promise<unknown>) | null }));
@@ -81,9 +82,11 @@ it("shows the pinned segment subject independently of the Thread title", async (
 
 // Spec: F44 with Johannes (27 Oct) and T3 Code: a Thread module C says is working offers neither Settle nor Snooze; one
 // waiting for input offers Settle, which leaves it waiting, and no Snooze (Johannes, 1 Dec 13:15).
-it("offers Settle and Snooze only when the list line says the Thread can take them", async () => {
+// Someone else's Run is hidden and unhidden, never settled (30 Nov 13:40), whatever it does (R-9).
+it("offers Settle and Snooze only when the Thread can take them, and Hide on others' Runs", async () => {
   await i18n.changeLanguage("en");
-  const row = (canSettle: boolean, canSnooze: boolean, display_status: "done" | "input" = "done") =>
+  const own: { place: InboxPlace; canHide: boolean } = { place: "active", canHide: false };
+  const row = (canSettle: boolean, canSnooze: boolean, display_status: "done" | "input" = "done", place = own) =>
     renderToStaticMarkup(
       withWorkspace(
         createElement(
@@ -114,7 +117,7 @@ it("offers Settle and Snooze only when the list line says the Thread can take th
               },
               hostName: null,
               selected: false,
-              place: "active",
+              ...place,
               snoozedUntil: null,
               pinned: false,
               canSettle,
@@ -133,6 +136,13 @@ it("offers Settle and Snooze only when the list line says the Thread can take th
   expect(waiting).toContain('aria-label="Settle"');
   expect(waiting).toContain("it still waits for an answer");
   expect(waiting).not.toContain("Snooze “Review”");
+  expect(row(true, true)).not.toContain('aria-label="Hide"');
+  const theirs = row(false, false, "done", { place: "active", canHide: true });
+  expect(theirs).toContain('aria-label="Hide"');
+  expect(theirs).not.toContain('aria-label="Settle"');
+  const hidden = row(false, false, "done", { place: "settled", canHide: true });
+  expect(hidden).toContain('aria-label="Unhide"');
+  expect(hidden).not.toContain('aria-label="Un-settle"');
   // Pin stays whatever the Thread does, as in T3 Code.
   expect(row(false, false)).toContain('aria-label="Pin"');
 });

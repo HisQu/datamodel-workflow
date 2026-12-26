@@ -416,7 +416,8 @@ Competency questions live in DMW (Q-23). File `dmw-competency-question/1`, canon
   decides what SPARQL it accepts, and an invalid query is reported by the check.
 - **As built, edited by hand** (23 Dec, PRV-187): Edit on its page opens "Edit an item" with a form
   for its words, example answer, tags, query, reasoning, test example and expected answer. An exact
-  result it has is shown and can be kept; editing its rows is not built. What it asks, its origin
+  result is edited row by row, each cell as the term is stored, with its reading beneath; the check,
+  not the save, says of a cell that it is no term. What it asks, its origin
   and its folded questions are saved as stored.
 - Importing the CQ Manager's export once (Q-23) produces these items through a curator-reviewed change set.
 
