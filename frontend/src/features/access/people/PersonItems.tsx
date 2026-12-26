@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { AccessList } from "../../../api/access/accessModel";
 import type { Decision } from "../../../api/access/decisions";
 import { listItemCurators, type ItemCurator } from "../../../api/access/itemCuratorsApi";
-import { listCorpora } from "../../../api/content/corporaApi";
+import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { getItemVersionById } from "../../../api/content/itemsApi";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
@@ -70,6 +70,7 @@ export default function PersonItems({
           projectId={projectId}
           list={list}
           person={person}
+          eligible={eligible}
           managingCurators={managingCurators}
           changes={changes}
         />
@@ -80,13 +81,16 @@ export default function PersonItems({
   );
 }
 
-function CuratedItems({ projectId, list, person, managingCurators, changes }: Omit<PersonItemsProps, "eligible">) {
+function CuratedItems({ projectId, list, person, eligible, managingCurators, changes }: PersonItemsProps) {
   const { t } = useTranslation();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const curators = await listItemCurators(projectId, signal);
       const own = curators.filter((curator) => curator.userId === person.userId);
-      return Promise.all(own.map(async (curator) => ({ curator, found: await foundItem(projectId, curator, signal) })));
+      const corpora = own.some((curator) => curator.itemKind === "corpus") ? await listCorpora(projectId, signal) : [];
+      return Promise.all(
+        own.map(async (curator) => ({ curator, found: await foundItem(projectId, curator, corpora, signal) })),
+      );
     },
     [projectId, person.userId],
   );
@@ -115,7 +119,7 @@ function CuratedItems({ projectId, list, person, managingCurators, changes }: Om
               disabled={changes.busy}
               requires={managingCurators}
               onClick={() => {
-                changes.run(itemCuratorTakenBack(t, projectId, item, person));
+                changes.run(itemCuratorTakenBack(t, projectId, item, person, eligible));
               }}
             >
               <XMarkIcon className="h-4 w-4" aria-hidden="true" />
@@ -131,9 +135,14 @@ function CuratedItems({ projectId, list, person, managingCurators, changes }: Om
  * as its knowledge data, by its kind; `gone` once the project no longer holds it. */
 type FoundItem = { readonly as: "named"; readonly name: string } | { readonly as: "itsKind" } | { readonly as: "gone" };
 
-async function foundItem(projectId: string, curator: ItemCurator, signal: AbortSignal): Promise<FoundItem> {
+async function foundItem(
+  projectId: string,
+  curator: ItemCurator,
+  corpora: readonly CorpusSummary[],
+  signal: AbortSignal,
+): Promise<FoundItem> {
   if (curator.itemKind === "corpus") {
-    const corpus = (await listCorpora(projectId, signal)).find((listed) => listed.corpusId === curator.itemId);
+    const corpus = corpora.find((listed) => listed.corpusId === curator.itemId);
     return corpus === undefined ? { as: "gone" } : { as: "named", name: corpus.name };
   }
   if (!ITEM_KINDS.some((kind) => kind === curator.itemKind)) return { as: "itsKind" };

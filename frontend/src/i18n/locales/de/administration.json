@@ -98,6 +98,7 @@
     "into": "zu {{project}}",
     "invited": "Eingeladen",
     "joins": "kommt in {{groups}}",
+    "notRevocable": "Zurückziehen kann sie nur, wer die Personen von {{project}} verwaltet, und nicht, solange das Projekt gelöscht ist.",
     "revoke": "Zurückziehen",
     "until": "bis {{time}}"
   },

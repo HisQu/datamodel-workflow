@@ -205,7 +205,11 @@ it("takes one item back and leaves the person's others and other people's alone"
   expect(requests).toContain("DELETE /curators/letters");
   expect(assignments).toEqual(others);
   await press((button) => button.textContent === "Undo");
-  expect(assignments).toHaveLength(3);
+  expect(assignments.map((held) => [held.user_id, held.item_kind, held.item_id])).toEqual([
+    [CLARA.userId, "workflow", GONE],
+    ["dora", "workflow", LETTERS],
+    [CLARA.userId, "workflow", LETTERS],
+  ]);
   expect(rows()).toContainEqual(expect.stringContaining("Fictional letters"));
   await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
   expect(rows()).toEqual([expect.stringContaining("No longer in the project")]);
@@ -222,9 +226,11 @@ it("says beforehand why someone who can't view the project can't curate, and sti
     (button) => button.textContent === "Make curator of an item",
   );
   expect(add?.getAttribute("aria-disabled")).toBe("true");
-  expect(describedBy(add)).toContain("Clara Muster can't view this project");
+  expect(describedBy(add)).toContain("Clara Muster must be in a group here that lets them view the project");
   await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
   expect(assignments).toEqual([]);
+  // Giving it again would be refused, so no Undo offers it.
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Undo");
 });
 
 it("names a corpus by its name and the project's knowledge data by its kind", async () => {
@@ -233,7 +239,7 @@ it("names a corpus by its name and the project's knowledge data by its kind", as
     stored("data", CLARA.userId, PROJECT, "knowledge_data"),
   ];
   await show(ALLOWED);
-  expect(rows()).toEqual([expect.stringContaining("Fictional corpus"), expect.not.stringContaining("No longer")]);
+  expect(rows()).toEqual(["Fictional corpusCorpus", "Knowledge data"]);
 });
 
 it("shows a reader the items and says what changing them needs", async () => {

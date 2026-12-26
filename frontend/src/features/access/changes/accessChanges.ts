@@ -175,19 +175,23 @@ export function itemCuratorMade(
   );
 }
 
+/** Takes one item back; Undo gives it again, only where the person can still be given one (`eligible`). */
 export function itemCuratorTakenBack(
   t: TFunction,
   projectId: string,
   item: NamedItem & { readonly assignmentId: string },
   person: { readonly userId: string; readonly name: string },
+  eligible: boolean,
 ): AccessChange {
   return withInverse(
     plain(t("access.done.itemCuratorTakenBack", { name: person.name, item: item.name }), () =>
       removeItemCurator(projectId, item.assignmentId),
     ),
-    plain(t("access.done.itemCuratorMade", { name: person.name, item: item.name }), async () => {
-      await assignItemCurator(projectId, person.userId, item);
-    }),
+    eligible
+      ? plain(t("access.done.itemCuratorMade", { name: person.name, item: item.name }), async () => {
+          await assignItemCurator(projectId, person.userId, item);
+        })
+      : null,
   );
 }
 

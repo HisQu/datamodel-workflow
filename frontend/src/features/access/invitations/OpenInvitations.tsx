@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listOpenInvitations, revokeInvitation, type OpenInvitation } from "../../../api/invitationsApi";
+import { listOpenInvitations, revokeInvitation, type ListedInvitation } from "../../../api/invitationsApi";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -33,7 +33,7 @@ export default function OpenInvitations({ projectId, namer, sent }: OpenInvitati
     setShownSent(sent);
     refresh();
   }
-  const [revoking, setRevoking] = useState<OpenInvitation | null>(null);
+  const [revoking, setRevoking] = useState<ListedInvitation | null>(null);
 
   return (
     <>
@@ -84,7 +84,7 @@ function OpenInvitationRow({
   namer,
   onRevoke,
 }: {
-  invitation: OpenInvitation;
+  invitation: ListedInvitation;
   namer: GroupNamer;
   onRevoke: () => void;
 }) {

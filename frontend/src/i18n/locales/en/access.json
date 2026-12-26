@@ -98,7 +98,7 @@
     "add": "Make curator of an item",
     "find": "Find an item to curate",
     "gone": "No longer in the project",
-    "needsView": "{{name}} can't view this project, so they can't curate an item in it. Add them to one of its groups first.",
+    "needsView": "To curate an item, {{name}} must be in a group here that lets them view the project.",
     "none": "No single item",
     "takeBack": "Take {{item}} back from {{name}}",
     "title": "Individually curated items"

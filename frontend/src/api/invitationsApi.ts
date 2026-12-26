@@ -57,8 +57,8 @@ export interface InvitationOffer {
   readonly groupNames: readonly string[];
 }
 
-/** An open invitation into a project, as its list shows it to whoever manages the project's people. */
-export interface OpenInvitation extends InvitationOffer {
+/** An invitation as the installation's list or a project's shows it to its reader. */
+export interface ListedInvitation extends InvitationOffer {
   /** The groups it names; empty for one made before groups carried them, which `groupNames` still names. */
   readonly groupIds: readonly string[];
   /** Whether the reader may revoke it, as the server decides. */
@@ -99,26 +99,24 @@ export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
   });
 }
 
-/** The installation's invitations (administrators), newest first. */
-export function listInvitations(signal?: AbortSignal): Promise<readonly InvitationOffer[]> {
-  return requestJson({
-    method: "GET",
-    path: "/accounts/invitations",
-    signal,
-    decodeResponse: (body) =>
-      readArray(body, "invitations", (item) => decodeInvitationOffer(readObject(item, "invitation"))),
-  });
+/** The installation's invitations in every state (administrators), newest first. */
+export function listInvitations(signal?: AbortSignal): Promise<readonly ListedInvitation[]> {
+  return readInvitationList(null, signal);
 }
 
 /** The invitations still open into the project, newest first, for whoever manages its people. */
-export function listOpenInvitations(projectId: string, signal?: AbortSignal): Promise<readonly OpenInvitation[]> {
+export function listOpenInvitations(projectId: string, signal?: AbortSignal): Promise<readonly ListedInvitation[]> {
+  return readInvitationList(projectId, signal);
+}
+
+function readInvitationList(projectId: string | null, signal?: AbortSignal): Promise<readonly ListedInvitation[]> {
   return requestJson({
     method: "GET",
     path: withQuery("/accounts/invitations", { project_id: projectId }),
     signal,
     decodeResponse: (body) =>
-      readArray(body, "open invitations", (item) => {
-        const invitation = readObject(item, "open invitation");
+      readArray(body, "invitations", (item) => {
+        const invitation = readObject(item, "invitation");
         return {
           ...decodeInvitationOffer(invitation),
           groupIds: readStringList(invitation, "group_ids"),

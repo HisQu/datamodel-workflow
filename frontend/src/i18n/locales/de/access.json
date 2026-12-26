@@ -98,7 +98,7 @@
     "add": "Ein Element kuratieren lassen",
     "find": "Element zum Kuratieren finden",
     "gone": "Nicht mehr im Projekt",
-    "needsView": "{{name}} kann dieses Projekt nicht ansehen und deshalb kein Element darin kuratieren. Nehmen Sie die Person zuerst in eine Gruppe des Projekts auf.",
+    "needsView": "Um ein Element zu kuratieren, muss {{name}} hier in einer Gruppe sein, die das Projekt ansehen darf.",
     "none": "Kein einzelnes Element",
     "takeBack": "{{name}} soll „{{item}}“ nicht mehr kuratieren",
     "title": "Einzeln kuratierte Elemente"
