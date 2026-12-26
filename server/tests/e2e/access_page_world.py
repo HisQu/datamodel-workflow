@@ -60,6 +60,7 @@ def _merge_prompt(administrator: DmwApiClient, author: DmwApiClient, project_id:
     prompt = {
         "kind": "prompt",
         "name": "Read a fictional charter",
+        "description": "Names each person a fictional charter mentions.",
         "text": "Name each person the charter mentions.",
     }
     proposed = author.json(

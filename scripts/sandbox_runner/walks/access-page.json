@@ -23,7 +23,7 @@
         {"goto": "@theo"},
         {"until": "Individually curated items", "within": 60000},
         {"click": "Make curator of an item", "exact": true, "role": "button"},
-        {"fill": "charter", "label": "Find an item to curate"},
+        {"fill": "charter", "selector": "input[role=combobox]"},
         {"role": "option", "shot": "en-04-find-item", "until": "/charter/", "within": 30000},
         {"click": "/Read a fictional charter/", "nth": 0, "role": "option"},
         {
@@ -70,7 +70,7 @@
         {"goto": "@theo"},
         {"until": "Einzeln kuratierte Elemente", "within": 60000},
         {"click": "Ein Element kuratieren lassen", "exact": true, "role": "button"},
-        {"fill": "charter", "label": "Element zum Kuratieren finden"},
+        {"fill": "charter", "selector": "input[role=combobox]"},
         {"role": "option", "shot": "de-360-04-find-item", "until": "/charter/", "within": 30000},
         {"click": "/Read a fictional charter/", "nth": 0, "role": "option"},
         {
