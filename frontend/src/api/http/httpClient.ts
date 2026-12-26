@@ -201,9 +201,11 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
   dropIfSessionEnded(sentIn);
   if (!response.ok) {
     const error = await uiErrorFromFailedResponse(response).catch((caught: unknown) => {
-      if (isAbortError(caught)) throw caught;
-      // The connection broke within the body: the status had arrived, and a refusal says enough by it.
-      return uiErrorFromFailedResponseBody(response.status, null, "");
+      // The connection broke within the body. A refusal (401, 403) says enough by its status. Any other status needs
+      // its body: a 429, say, may be the server's own lock, which is never tried again by itself.
+      const byStatus = uiErrorFromFailedResponseBody(response.status, null, "");
+      if (isAbortError(caught) || !isAnswerAboutTheThing(byStatus)) throw caught;
+      return byStatus;
     });
     // The session may have ended while the refusal's body was read.
     dropIfSessionEnded(sentIn);
