@@ -95,7 +95,9 @@ def model_context_graphs(
     context: ContentContext, version: CollectionVersionRef, base: GitObjectId | None
 ) -> tuple[ContextGraph, ...]:
     """The model check's context graphs (TA-2): the change context only for a change set's
-    head, compared with `base`. Synchronous."""
+    head that adds terms to align, compared with `base`. Without it a head and its merged
+    version ask the same where nothing else was merged meanwhile, so the version reads the
+    head's report while it is kept (`CheckResultCache`). Synchronous."""
     reference = reference_vocabularies_graph(bound_vocabularies(context, version))
     if base is None:
         return (reference,)
@@ -107,6 +109,8 @@ def model_context_graphs(
         base_model=read_model_graph(context, base_version),
         head_model=read_model_graph(context, version),
     )
+    if not added:
+        return (reference,)
     change = change_context_graph(added, project_trigger_properties(context, version))
     return (reference, change)
 
