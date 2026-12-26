@@ -471,7 +471,7 @@
       "dropToPin": "Zum Anheften hier ablegen",
       "hidden": "Ausgeblendet ({{count}})",
       "hide": "Ausblenden",
-      "hideTitle": "Ausblenden: aus Ihrer Liste, bis Sie ihn wieder einblenden; für andere ändert sich nichts",
+      "hideTitle": "Ausblenden: aus Ihrer Liste, bis Sie ihn wieder einblenden oder er Sie um etwas bittet; für andere ändert sich nichts",
       "pin": "Anheften",
       "pinned": "Angeheftet",
       "presets": {

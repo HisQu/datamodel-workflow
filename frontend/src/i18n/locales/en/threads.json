@@ -467,7 +467,7 @@
       "dropToPin": "Drop here to pin",
       "hidden": "Hidden ({{count}})",
       "hide": "Hide",
-      "hideTitle": "Hide: out of your list until you unhide it; nothing changes for others",
+      "hideTitle": "Hide: out of your list until you unhide it or it asks you for something; nothing changes for others",
       "pin": "Pin",
       "pinned": "Pinned",
       "presets": {
