@@ -125,24 +125,24 @@ export function useLoad<T>(
     setRequest((current) => ({ load: current.load, sequence: current.sequence + 1, asked: true }));
   }, []);
 
-  // Overtaking a request a caller asked for, it answers for that one too.
+  // Overtaking a request a caller asked for, it answers for that one too. A request sent once is not sent again.
   const poll = useCallback(() => {
+    if (once) return;
     setRequest((current) => ({
       load: current.load,
       sequence: current.sequence + 1,
       asked: current.asked && answered.current !== current,
     }));
-  }, []);
+  }, [once]);
 
   // Requests carry the person's language (`httpClient`): a new language reads the data again,
-  // showing the current value until the new one arrives; a request sent once is not sent again.
+  // showing the current value until the new one arrives.
   useEffect(() => {
-    if (once) return undefined;
     i18n.on("languageChanged", poll);
     return () => {
       i18n.off("languageChanged", poll);
     };
-  }, [poll, once]);
+  }, [poll]);
 
   return { state, reload, refresh, poll };
 }

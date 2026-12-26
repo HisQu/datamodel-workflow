@@ -4,7 +4,7 @@ import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseProblemDetails } from "../../api/http/problemDetails";
-import { isFaultOfDmw, UiErrorException, type UiError } from "../../errors/uiError";
+import { UiErrorException, type UiError } from "../../errors/uiError";
 import { useLoad, type LoadHandle } from "./useLoad";
 
 afterEach(() => {
@@ -196,14 +196,19 @@ describe("a pane read again", () => {
 
   const overBoth = <T>(cases: readonly T[]) => BY_NOBODY.flatMap((how) => cases.map((found) => [how, found] as const));
 
-  it.each(overBoth([NO_ANSWER, problem(429, "rate_limited"), problem(500, "internal_error")]))(
+  // A fault of DMW's own is reported in the console; what a person can act on is not (`reportUiError`).
+  const FAILURES = [
+    { failure: NO_ANSWER, reported: 0 },
+    { failure: problem(429, "rate_limited"), reported: 0 },
+    { failure: problem(500, "internal_error"), reported: 1 },
+  ];
+  it.each(overBoth(FAILURES))(
     "keeps its value over a failed %s, and takes the next answer",
-    async (how, failure) => {
+    async (how, { failure, reported }) => {
       const { shown, ask, logged } = await pane("shown", failure, "newer");
       await ask(how);
       expect(shown()).toBe("shown");
-      // A fault of DMW's own is reported; what a person can act on is not logged (`reportUiError`).
-      expect(logged).toHaveBeenCalledTimes(isFaultOfDmw(failure) ? 1 : 0);
+      expect(logged).toHaveBeenCalledTimes(reported);
       await ask(how);
       expect(shown()).toBe("newer");
     },
