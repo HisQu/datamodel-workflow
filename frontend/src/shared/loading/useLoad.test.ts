@@ -4,8 +4,8 @@ import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseProblemDetails } from "../../api/http/problemDetails";
-import { isFaultOfDmw, UiErrorException, type UiError } from "../../errors/uiError";
-import { useLoad } from "./useLoad";
+import { UiErrorException, type UiError } from "../../errors/uiError";
+import { useLoad, type LoadHandle } from "./useLoad";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -133,8 +133,8 @@ describe("a request sent once", () => {
   });
 });
 
-// Spec: lost unsaved work is a defect, and a pane holds forms: what the loader reads again by itself, for a new
-// language, keeps what is shown when it fails, as `PolledRead`'s does. A caller's `refresh` may follow the
+// Spec: lost unsaved work is a defect, and a pane holds forms: what nobody asked for, a clock's poll or the reading for
+// a new language, keeps what is shown when it fails, as `PolledRead`'s does. A caller's `refresh` may follow the
 // person's own save, whose result the old value would hide, so its failure shows; and what a person may no longer
 // see never stays.
 describe("a pane read again", () => {
@@ -145,6 +145,9 @@ describe("a pane read again", () => {
   };
   const NO_ANSWER: UiError = { kind: "serverUnreachable" };
   const NEVER = new Promise<string>(() => undefined);
+
+  const BY_NOBODY = ["poll", "new language"] as const;
+  type ByNobody = (typeof BY_NOBODY)[number];
 
   let root: Root;
   afterEach(() => {
@@ -164,11 +167,11 @@ describe("a pane read again", () => {
       throw new UiErrorException(answer);
     };
     let shown = "";
-    let handle: { readonly reload: () => void; readonly refresh: () => void } | null = null;
+    let handle: Omit<LoadHandle<string>, "state"> | null = null;
     function Pane() {
-      const { state, reload, refresh } = useLoad(load);
+      const { state, ...asks } = useLoad(load);
       shown = state.status === "loaded" ? state.value : state.status;
-      handle = { reload, refresh };
+      handle = asks;
       return null;
     }
     root = createRoot(document.createElement("div"));
@@ -183,35 +186,44 @@ describe("a pane read again", () => {
     return {
       shown: () => shown,
       logged,
-      ask: (how: "reload" | "refresh") => settled(() => handle?.[how]()),
-      changeLanguage: () =>
+      ask: (how: "reload" | "refresh" | ByNobody) =>
         settled(() => {
-          i18n.emit("languageChanged", "de");
+          if (how === "new language") i18n.emit("languageChanged", "de");
+          else handle?.[how]();
         }),
     };
   }
 
-  it.each([NO_ANSWER, problem(429, "rate_limited"), problem(500, "internal_error")])(
-    "keeps its value over a new language's failed reading, and takes the next answer",
-    async (failure) => {
-      const { shown, changeLanguage, logged } = await pane("shown", failure, "newer");
-      await changeLanguage();
+  const overBoth = <T>(cases: readonly T[]) => BY_NOBODY.flatMap((how) => cases.map((found) => [how, found] as const));
+
+  // A fault of DMW's own is reported in the console; what a person can act on is not (`reportUiError`).
+  const FAILURES = [
+    { failure: NO_ANSWER, reported: 0 },
+    { failure: problem(429, "rate_limited"), reported: 0 },
+    { failure: problem(500, "internal_error"), reported: 1 },
+  ];
+  it.each(overBoth(FAILURES))(
+    "keeps its value over a failed %s, and takes the next answer",
+    async (how, { failure, reported }) => {
+      const { shown, ask, logged } = await pane("shown", failure, "newer");
+      await ask(how);
       expect(shown()).toBe("shown");
-      // A fault of DMW's own is reported; what a person can act on is not logged (`reportUiError`).
-      expect(logged).toHaveBeenCalledTimes(isFaultOfDmw(failure) ? 1 : 0);
-      await changeLanguage();
+      expect(logged).toHaveBeenCalledTimes(reported);
+      await ask(how);
       expect(shown()).toBe("newer");
     },
   );
 
-  it.each([
-    problem(403, "permission_denied"),
-    problem(404, "resource_not_found"),
-    { kind: "unexpectedResponse", status: 401, reason: "notProblemDetails" } as const,
-    { kind: "unexpectedResponse", status: 403, reason: "invalidJson" } as const,
-  ])("lets its value go when the person may not see it any more", async (refusal) => {
-    const { shown, changeLanguage } = await pane("not theirs", refusal);
-    await changeLanguage();
+  it.each(
+    overBoth([
+      problem(403, "permission_denied"),
+      problem(404, "resource_not_found"),
+      { kind: "unexpectedResponse", status: 401, reason: "notProblemDetails" } as const,
+      { kind: "unexpectedResponse", status: 403, reason: "invalidJson" } as const,
+    ]),
+  )("lets its value go when a %s says the person may not see it any more", async (how, refusal) => {
+    const { shown, ask } = await pane("not theirs", refusal);
+    await ask(how);
     expect(shown()).toBe("failed");
   });
 
@@ -229,15 +241,15 @@ describe("a pane read again", () => {
     }
   });
 
-  it("shows the failure of a new language's reading only where it overtook one a caller asked for", async () => {
-    const { shown, ask, changeLanguage } = await pane("before", NEVER, NEVER, NO_ANSWER, "after", NO_ANSWER);
+  it.each(BY_NOBODY)("shows the failure of a %s only where it overtook one a caller asked for", async (how) => {
+    const { shown, ask } = await pane("before", NEVER, NEVER, NO_ANSWER, "after", NO_ANSWER);
     await ask("refresh");
-    await changeLanguage();
+    await ask(how);
     expect(shown()).toBe("before");
-    await changeLanguage();
+    await ask(how);
     expect(shown()).toBe("failed");
     await ask("refresh");
-    await changeLanguage();
+    await ask(how);
     expect(shown()).toBe("after");
   });
 });

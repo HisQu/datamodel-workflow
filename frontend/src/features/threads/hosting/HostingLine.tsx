@@ -65,7 +65,7 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
     (signal: AbortSignal) => Promise.all([listConnectors(signal), readAutomaticHost(threadId, signal)]),
     [threadId],
   );
-  const { state: loaded, refresh } = useLoad(load);
+  const { state: loaded, refresh, poll } = useLoad(load);
   // Read again when the Thread goes live or saved, or its LLM changes (Sol R1 S4), so the line
   // names the PC it runs on now and offers where it would run.
   const hosting = `${overview.state}:${overview.attachedConnector ?? ""}:${JSON.stringify(overview.settings.route)}`;
@@ -77,7 +77,8 @@ function OwnHosting({ overview, currentUserId }: { overview: ThreadOverview; cur
     }
   }, [hosting, refresh]);
   // While it doesn't run, a PC connected meanwhile shows up, as in the setup guide's idle check.
-  useRefreshWhileVisible(refresh, overview.state === "live" ? null : NOT_RUNNING_POLL_MILLISECONDS);
+  // A failed look takes no open dialog with what is typed in it.
+  useRefreshWhileVisible(poll, overview.state === "live" ? null : NOT_RUNNING_POLL_MILLISECONDS);
   const [changing, setChanging] = useState(false);
   const { state: running, submit } = useSubmission();
   if (loaded.status !== "loaded") return null;

@@ -61,9 +61,9 @@ function ProjectDataModel({ projectId }: { projectId: string }) {
   const { pathname } = useLocation();
   const { ontologyVersion } = useParams();
   const load = useCallback((signal: AbortSignal) => listModelVersions(projectId, signal), [projectId]);
-  const { state: versions, reload: reloadVersions, refresh: refreshVersions } = useLoad(load);
+  const { state: versions, reload: reloadVersions, poll: pollVersions } = useLoad(load);
   // A version merged elsewhere shows up in a tab left open, so an older version can say it is older (3 Dec, IM-DATA-MODEL).
-  useRefreshWhileVisible(refreshVersions, VERSIONS_REFRESH_MILLISECONDS);
+  useRefreshWhileVisible(pollVersions, VERSIONS_REFRESH_MILLISECONDS);
   const labels = useVersionLabels(projectId, {
     itemVersions: [],
     collectionVersions: versions.status === "loaded" ? versions.value.map((version) => version.reference) : [],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { listThreads, THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
@@ -20,7 +20,7 @@ export interface ProjectThreads {
  */
 export function useProjectThreads(projectId: string, workflow: string | null = null): ProjectThreads {
   const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal, workflow), [projectId, workflow]);
-  const { state, reload, refresh } = useLoad(load);
+  const { state, reload, refresh, poll } = useLoad(load);
   const followed = useLiveProject(projectId, THREAD_LIST_LIMIT);
   const following = followed?.delivery === "following";
 
@@ -29,12 +29,22 @@ export function useProjectThreads(projectId: string, workflow: string | null = n
       return undefined;
     }
     const unsubscribe = onThreadListChanged(refresh);
-    window.addEventListener("focus", refresh);
+    // Coming back to the window asks for nothing: a failed reading takes no open dialog of a row.
+    window.addEventListener("focus", poll);
     return () => {
       unsubscribe();
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", poll);
     };
-  }, [following, refresh]);
+  }, [following, refresh, poll]);
+
+  // The server refused the project over the socket: the list read before isn't drawn again, so it starts over while
+  // rendering, not in an effect after one more drawing.
+  const refused = followed?.delivery === "refused";
+  const [knownRefused, setKnownRefused] = useState(refused);
+  if (knownRefused !== refused) {
+    setKnownRefused(refused);
+    if (refused) reload();
+  }
 
   const read = state.status === "loaded" ? state.value : null;
   const threads =

@@ -41,7 +41,7 @@ const prepared: [string, Readonly<Record<string, string>>][] = [];
 
 function importRun(read: ImportRun["shipped"]["state"], starting: Decision = ALLOWED): ImportRun {
   return {
-    shipped: { state: read, reload: () => undefined, refresh: () => undefined },
+    shipped: { state: read, reload: () => undefined, refresh: () => undefined, poll: () => undefined },
     workflow: read.status === "loaded" ? read.value.workflow : undefined,
     starting,
     prepare: (contentVersion, inputValues) => prepared.push([contentVersion, inputValues]),

@@ -7,6 +7,7 @@ import {
 } from "../../../api/threads/liveMessages";
 import { threadSummaryOf, type EntriesPage } from "../../../api/threads/threadDecoders";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
+import { isProjectRefusal } from "../../../projects/projectBelief";
 import {
   INITIAL_LIVE_CONNECTION_STATE,
   liveConnectionWantsSocket,
@@ -314,10 +315,12 @@ export class ThreadLiveClient {
       case "thread_placements_changed":
         this.updateProject(projectId, receivedPlacementsChange(watched.list));
         return;
-      case "error":
-        reportUiError(errorOf(message.problem));
-        this.updateProject(projectId, { ...watched.list, delivery: "failed" });
+      case "error": {
+        const error = errorOf(message.problem);
+        reportUiError(error);
+        this.updateProject(projectId, { ...watched.list, delivery: isProjectRefusal(error) ? "refused" : "failed" });
         return;
+      }
     }
   }
 
