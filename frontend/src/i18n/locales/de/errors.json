@@ -426,6 +426,7 @@
         "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr DMW Connector zeigt. Wurde der DMW Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
         "entry": "Der Durchlauf hat keinen Eintrag mit dieser Nummer.",
         "host_offer": "Dieses Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie die Person, auf deren PC der Durchlauf läuft, es erneut zu senden.",
+        "membership": "Diese Person ist hier in keiner Gruppe, die das Projekt ansehen darf, und kann deshalb kein Element darin kuratieren. Nehmen Sie sie zuerst in eine solche Gruppe auf.",
         "ontology_term": "Diese Version der Ontologie enthält diesen Begriff nicht. Er wurde vielleicht später hinzugefügt oder entfernt; wählen Sie eine andere Version.",
         "role": "Ein Skill dieses Schritts braucht ein Element für eine Rolle, an die das Projekt nichts bindet. Wählen Sie eines in den Bindungen des Projekts und führen Sie den Schritt dann erneut aus.",
         "thread": "Es gibt keinen Durchlauf mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",

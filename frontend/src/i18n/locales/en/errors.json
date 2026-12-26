@@ -426,6 +426,7 @@
         "device_authorization": "No pairing has this code. Compare it with the code your DMW Connector shows. If the DMW Connector has stopped or restarted, start pairing again on the PC.",
         "entry": "The Run has no entry with this number.",
         "host_offer": "This offer does not exist, or it is not for you. Ask the person whose PC runs the Run to send it again.",
+        "membership": "This person isn't in a group here that lets them view the project, so they can't curate an item in it. Add them to such a group first.",
         "ontology_term": "This version of the ontology declares no such term. It may have been added later or removed; choose another version.",
         "role": "A skill of this step needs an item for a role the project binds nothing to. Choose one in the project's bindings, then run the step again.",
         "thread": "No Run has this ID, or you may not read it. Check the link or the reference.",

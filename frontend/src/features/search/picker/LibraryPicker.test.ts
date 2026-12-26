@@ -116,3 +116,24 @@ it("searches in DMW's syntax after a typing pause, and Down then Enter takes the
   expect(onPick).toHaveBeenCalledWith(ARTIFACTS[1]);
   expect(field()).toBeNull();
 });
+
+// Spec: accounts.md GS-8: what may not be chosen says why. A permission or a condition withdrawn
+// while the panel is open closes it, so nothing is chosen that the server would refuse.
+it("closes an open panel once choosing is no longer possible, and says why", async () => {
+  expect(field()).not.toBeNull();
+  await act(async () => {
+    root.render(
+      createElement(LibraryPicker, {
+        projectId: "project",
+        kinds: KINDS,
+        buttonLabel: "Choose…",
+        searchLabel: "Search artifacts",
+        unavailable: "Nothing can be chosen now.",
+        onPick,
+      }),
+    );
+    await Promise.resolve();
+  });
+  expect(field()).toBeNull();
+  expect(host.textContent).toContain("Nothing can be chosen now.");
+});

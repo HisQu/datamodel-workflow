@@ -50,6 +50,8 @@ const notFound = () =>
   });
 let assignments: Assignment[];
 let requests: string[];
+/** The person lost View meanwhile: the server refuses to make them a curator. */
+let lostView: boolean;
 let container: HTMLDivElement;
 let root: Root;
 
@@ -86,6 +88,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   requests = [];
   assignments = [];
+  lostView = false;
   vi.mocked(getItemVersionById).mockImplementation((_, itemId) => {
     const name = NAMES.get(itemId);
     return name === undefined
@@ -108,6 +111,19 @@ beforeEach(async () => {
       await Promise.resolve();
       const path = new URL(url, "https://dmw.example").pathname.replace(`/api/projects/${PROJECT}`, "");
       requests.push(`${init?.method ?? "GET"} ${path}`);
+      if (init?.method === "POST" && lostView) {
+        const problem = {
+          type: "urn:dmw:error:resource_not_found",
+          title: "Not found",
+          status: 404,
+          detail: "Only people who may view the project can curate.",
+          instance: path,
+          code: "resource_not_found",
+          request_id: "fictional-request",
+          details: { resource_kind: "membership" },
+        };
+        return Response.json(problem, { status: 404, headers: { "Content-Type": "application/problem+json" } });
+      }
       if (init?.method === "POST") {
         const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as Omit<Assignment, "id">;
         const made = { ...body, id: `made-${String(requests.length)}` };
@@ -213,6 +229,16 @@ it("takes one item back and leaves the person's others and other people's alone"
   expect(rows()).toContainEqual(expect.stringContaining("Fictional letters"));
   await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
   expect(rows()).toEqual([expect.stringContaining("No longer in the project")]);
+});
+
+it("says what is missing when the person lost sight of the project before an Undo", async () => {
+  assignments = [stored("letters", CLARA.userId, LETTERS)];
+  await show(ALLOWED);
+  await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
+  lostView = true;
+  await press((button) => button.textContent === "Undo");
+  expect(container.textContent).toContain("This person isn't in a group here that lets them view the project");
+  expect(container.textContent).not.toContain("Check the link");
 });
 
 /** Why a control does nothing, as a screen reader hears it. */

@@ -94,7 +94,7 @@
     "into": "to {{project}}",
     "invited": "Invited",
     "joins": "joins {{groups}}",
-    "notRevocable": "Only someone who manages the people of {{project}} can revoke this, and not while the project is deleted.",
+    "notRevocable": "{{project}} is deleted, or you don't manage its people, so this can't be revoked here.",
     "revoke": "Revoke",
     "until": "until {{time}}"
   },
