@@ -7,6 +7,7 @@ at the server's first sync. Fictional people and passwords; no key is needed for
 from __future__ import annotations
 
 import base64
+import contextlib
 import os
 import time
 from typing import TYPE_CHECKING, Final
@@ -203,31 +204,19 @@ def test_a_credential_change_ends_the_hosts_device_and_the_next_sync_pairs_it_ag
 def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sync(
     settings: DmwSettings, monkeypatch: pytest.MonkeyPatch, json_logs: JsonLogCapture
 ) -> None:
+    """The first sync is the first that finishes: a round that fails because the server's
+    database client has not found the database yet repairs nothing and is tried again."""
     original_sync = ServerKeyHosts.sync_hosts
     finished: list[None] = []
 
-    async def counted(hosts: ServerKeyHosts) -> None:
+    async def last_once_finished(hosts: ServerKeyHosts) -> None:
         await original_sync(hosts)
         finished.append(None)
-
-    monkeypatch.setattr(ServerKeyHosts, "sync_hosts", counted)
-    with TestClient(create_app(settings)) as client:
-        world = build_api_world(client)
-        _key_user(client, world.headers, world.project_id)
-        _sync(client)
-        first = _online_host(client, world.headers)
-        # The first server's start-up round is over too, so only the second server repairs.
-        deadline = time.monotonic() + ONLINE_WITHIN_SECONDS
-        while len(finished) < 2 and time.monotonic() < deadline:
-            time.sleep(0.05)
-        assert len(finished) == 2
-        revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
-        assert revoked.status_code == 200, revoked.text
-        headers = world.headers
+        monkeypatch.setattr(server_hosts, "SYNC_INTERVAL_SECONDS", 3600.0)
 
     def rounds_and_log() -> str:
-        """Why the second server's one round paired nothing: how many rounds finished (two
-        were the first server's) and what the server hosts logged, tracebacks included."""
+        """Why no host is online: how many rounds finished (two are the first server's) and
+        what the server hosts logged, tracebacks included."""
         logged = [
             compact_json_text(entry)
             for entry in json_logs.entries()
@@ -235,8 +224,32 @@ def test_a_host_revoked_by_hand_before_the_server_starts_is_back_at_its_first_sy
         ]
         return f"\nrounds finished: {len(finished)}\nserver hosts logged:\n" + "\n".join(logged)
 
+    @contextlib.contextmanager
+    def server_after_its_first_sync() -> Iterator[TestClient]:
+        """A server whose loop has finished one round, its only one: failed rounds before it
+        are tried again at once, and no request is sent before the database answers."""
+        before = len(finished)
+        monkeypatch.setattr(server_hosts, "SYNC_INTERVAL_SECONDS", 0.05)
+        with TestClient(create_app(settings)) as client:
+            deadline = time.monotonic() + ONLINE_WITHIN_SECONDS
+            while len(finished) == before and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert len(finished) == before + 1, rounds_and_log()
+            yield client
+
+    monkeypatch.setattr(ServerKeyHosts, "sync_hosts", last_once_finished)
+    # The first server's loop is over before the host exists, so only the second repairs.
+    with server_after_its_first_sync() as client:
+        world = build_api_world(client)
+        _key_user(client, world.headers, world.project_id)
+        _sync(client)
+        first = _online_host(client, world.headers)
+        revoked = client.delete(f"/api/connectors/{first}", headers=world.headers)
+        assert revoked.status_code == 200, revoked.text
+        headers = world.headers
+
     # The stored state the server meets on live: a host record whose device is revoked.
-    with TestClient(create_app(settings)) as client:
+    with server_after_its_first_sync() as client:
         second = _online_host(client, headers, evidence=rounds_and_log)
         assert second != first
         states = {at(host, "connector_id"): at(host, "state") for host in _hosts(client, headers)}
