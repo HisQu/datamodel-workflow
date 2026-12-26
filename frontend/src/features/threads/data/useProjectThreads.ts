@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { listThreads, THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
@@ -37,11 +37,14 @@ export function useProjectThreads(projectId: string, workflow: string | null = n
     };
   }, [following, refresh, poll]);
 
-  // The server refused the project over the socket: the list read before goes at once, whatever reading it again says.
+  // The server refused the project over the socket: the list read before isn't drawn again, so it starts over while
+  // rendering, not in an effect after one more drawing.
   const refused = followed?.delivery === "refused";
-  useEffect(() => {
+  const [knownRefused, setKnownRefused] = useState(refused);
+  if (knownRefused !== refused) {
+    setKnownRefused(refused);
     if (refused) reload();
-  }, [refused, reload]);
+  }
 
   const read = state.status === "loaded" ? state.value : null;
   const threads =

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useLayoutEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -68,9 +68,18 @@ const settled = (then: () => void) =>
     then();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+/** What the first drawing after each `show` said, before any effect. */
+let drawn: string[] = [];
+function Drawn({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    drawn.push(host.textContent);
+  });
+  return children;
+}
 const show = () =>
   settled(() => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadsSidebar, { toDecide: null }))));
+    const sidebar = createElement(MemoryRouter, null, createElement(ThreadsSidebar, { toDecide: null }));
+    root.render(createElement(Drawn, null, withWorkspace(sidebar)));
   });
 const title = () => document.querySelector<HTMLInputElement>("form input");
 
@@ -78,6 +87,7 @@ const title = () => document.querySelector<HTMLInputElement>("form input");
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   feed.list = undefined;
+  drawn = [];
   vi.mocked(listThreads)
     .mockReset()
     .mockResolvedValueOnce([RUN])
@@ -117,14 +127,30 @@ it("shows that the list couldn't be read after a change to it", async () => {
 });
 
 // What the person may no longer see never stays: back online, the server refuses the project over the live feed, and
-// the list kept until then goes, also while it can't be read again. Any other error of the feed takes nothing.
-it.each([
-  { delivery: "refused", shown: false },
-  { delivery: "failed", shown: true },
-] as const)("after a failed reading, a live feed that is $delivery: the Runs still shown, $shown", async (answer) => {
+// the list kept until then goes at once: it isn't drawn again, nor by the answer to an earlier reading, while the next
+// one is still out.
+it("takes the kept Runs away as soon as the live feed says the project is refused", async () => {
   await settled(() => window.dispatchEvent(new Event("focus")));
-  feed.list = { projectId: "project", threads: null, delivery: answer.delivery, placementsChanged: 0 };
+  let answerEarlier: (runs: readonly ThreadSummary[]) => void = () => undefined;
+  vi.mocked(listThreads)
+    .mockReturnValueOnce(new Promise((resolve) => (answerEarlier = resolve)))
+    .mockReturnValue(new Promise(() => undefined));
+  await settled(() => window.dispatchEvent(new Event("focus")));
+  expect(host.textContent).toContain(RUN.title);
+
+  feed.list = { projectId: "project", threads: null, delivery: "refused", placementsChanged: 0 };
   await show();
-  expect(host.textContent.includes(RUN.title)).toBe(answer.shown);
-  expect(title()?.value).toBe(answer.shown ? "Fictional deed" : undefined);
+  expect(drawn.at(-1)).not.toContain(RUN.title);
+  await settled(() => {
+    answerEarlier([RUN]);
+  });
+  expect(host.textContent).not.toContain(RUN.title);
+  expect(title()).toBeNull();
+});
+
+it("keeps the Runs and an open dialog when the live feed fails for another reason", async () => {
+  await settled(() => window.dispatchEvent(new Event("focus")));
+  feed.list = { projectId: "project", threads: null, delivery: "failed", placementsChanged: 0 };
+  await show();
+  expect(title()?.value).toBe("Fictional deed");
 });
