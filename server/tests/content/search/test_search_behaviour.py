@@ -27,7 +27,7 @@ from tests.content.search.search_behaviour import (
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.content.public.corpus import CorpusSearchResult
+    from dmw.content.public.corpus import CorpusSearchHit, CorpusSearchResult
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef
     from tests.content.search.corpus_search_support import Recorded
@@ -98,11 +98,12 @@ async def test_a_search_finds_what_the_case_says(
 
 
 def _found(result: CorpusSearchResult) -> list[str]:
-    """Each hit as the cases write it: its key, and its unit's path where it is one."""
-    return [
-        hit.document_key if hit.unit is None else f"{hit.document_key}#{hit.unit.segment_path}"
-        for hit in result.hits
-    ]
+    return [_written(hit) for hit in result.hits]
+
+
+def _written(hit: CorpusSearchHit) -> str:
+    """A hit as the cases write it: its key, and its unit's path where it is one."""
+    return hit.document_key if hit.unit is None else f"{hit.document_key}#{hit.unit.segment_path}"
 
 
 def _differences(case: BehaviourCase, result: CorpusSearchResult) -> list[str]:
@@ -111,6 +112,9 @@ def _differences(case: BehaviourCase, result: CorpusSearchResult) -> list[str]:
     differences = [] if result.cleared == case.cleared else [f"cleared: {result.cleared}"]
     if case.hits is not None and sorted(keys) != sorted(case.hits):
         differences.append(f"found {sorted(keys)}, not {sorted(case.hits)}")
+    by_key = sorted(_written(hit) for hit in result.hits if hit.by_key)
+    if by_key != sorted(case.by_key):
+        differences.append(f"found by key {by_key}, not {sorted(case.by_key)}")
     if result.total != len(keys):  # every case's hits fit on its page
         differences.append(f"total {result.total}, not {len(keys)}")
     if case.first is not None and keys[:1] != [case.first]:

@@ -39,6 +39,8 @@ class BehaviourCase:
     query: str
     hits: frozenset[str] | None
     """The keys found, in any order; `None` when the case states only which comes first."""
+    by_key: frozenset[str]
+    """Those of them that a key or a citation found."""
     first: str | None
     fuzzy: bool
     scoring: SearchScoring
@@ -68,7 +70,9 @@ def _entry_text(entry: dict[str, object]) -> str:
 def _case(raw: dict[str, object]) -> BehaviourCase:
     hits = raw.get("hits")
     red = raw.get("red", [])
+    by_key = raw.get("by_key", [])
     assert isinstance(red, list)
+    assert isinstance(by_key, list)
     assert hits is None or isinstance(hits, list)
     assert (hits is None) != ("first" not in raw), f"{raw['id']}: `hits` or `first`, not both"
     return BehaviourCase(
@@ -76,6 +80,7 @@ def _case(raw: dict[str, object]) -> BehaviourCase:
         meaning=str(raw["meaning"]),
         query=str(raw["query"]),
         hits=None if hits is None else frozenset(map(str, hits)),
+        by_key=frozenset(map(str, by_key)),
         first=None if "first" not in raw else str(raw["first"]),
         fuzzy=bool(raw.get("fuzzy", False)),
         scoring=SearchScoring(str(raw.get("scoring", SearchScoring.BM25))),

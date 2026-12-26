@@ -185,25 +185,32 @@ class LabelNamed:
     value: str | None = None
 
     def found_in(self, attachments: DocumentAttachments) -> bool:
-        return bool(self.marks_in(attachments))
+        return all(marks_of(attachments) for marks_of in self.conditions)
 
-    def marks_in(self, attachments: DocumentAttachments) -> frozenset[LabelMark]:
-        """Its marks on the document. With a value, Simeon's two stages (MongoDBAPI
-        `feature/regest_search` `d5b1e248`, `ontologies.py`): an indexed phrase over every
-        text marked in the place, so the value's words stand as whole words, folded, in one
-        of them; then an unanchored, case-blind regular expression on a text this label marks
-        there. His docs say the value matches exactly; his code is followed."""
-        placed = [
-            mark for mark in attachments.label_marks if mark.segment_types & self.segment_types
-        ]
-        named = [mark for mark in placed if mark.label.key.casefold() == self.key.casefold()]
-        if self.value is None:
-            return frozenset(named)
-        value = self.value
-        phrase = SearchQuery((AllTerms((PhraseTerm(value),)),))
-        if not text_matches(phrase, [mark.quote for mark in placed]):
-            return frozenset()
-        return frozenset(mark for mark in named if value.casefold() in mark.quote.casefold())
+    @property
+    def conditions(self) -> tuple[Callable[[DocumentAttachments], frozenset[LabelMark]], ...]:
+        """What it asks of a document, or of a unit and its context: each names the marks that
+        meet it. A value asks twice, as v1's search does: this label marks a text that contains
+        it, in any case, and a text marked in the place, by whichever label, holds its words
+        whole, folded."""
+        return (self._marks,) if self.value is None else (self._marks, self._marks_with_words)
+
+    def _marks(self, attachments: DocumentAttachments) -> frozenset[LabelMark]:
+        value = (self.value or "").casefold()
+        return frozenset(
+            mark
+            for mark in self._placed(attachments)
+            if mark.label.key.casefold() == self.key.casefold() and value in mark.quote.casefold()
+        )
+
+    def _marks_with_words(self, attachments: DocumentAttachments) -> frozenset[LabelMark]:
+        words = SearchQuery((AllTerms((PhraseTerm(self.value or ""),)),))
+        return frozenset(
+            mark for mark in self._placed(attachments) if text_matches(words, [mark.quote])
+        )
+
+    def _placed(self, attachments: DocumentAttachments) -> Iterable[LabelMark]:
+        return (mark for mark in attachments.label_marks if mark.segment_types & self.segment_types)
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,12 +391,13 @@ def restriction_of(
 def _labelled_segments(
     left: Mapping[ItemId, DocumentAttachments], wanted: AttachedWith, segment_type: str | None
 ) -> tuple[frozenset[ItemSegment], ...]:
-    """For each label `wanted` names, the segments of the documents left that it lies in; in a
-    search limited to a kind of segment, only those of that kind, as the documents are left."""
+    """For each label `wanted` names, the segments of the documents left that it lies in, and
+    for a label's value those its whole words lie in too; in a search limited to a kind of
+    segment, only those of that kind, as the documents are left."""
     conditions: list[Callable[[DocumentAttachments], Iterable[LabelMark]]] = [
         *(partial(_marks_of, label, segment_type) for label in wanted.labels),
         *(partial(_marks_of, place.label, place.segment_type) for place in wanted.placed),
-        *(named.marks_in for named in wanted.named),
+        *(condition for named in wanted.named for condition in named.conditions),
     ]
     return tuple(
         frozenset(

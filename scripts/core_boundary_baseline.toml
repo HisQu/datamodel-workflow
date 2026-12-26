@@ -357,7 +357,7 @@ reason = "Module B, project content (SRD-2): examples of segment types in docs a
 
 [[folders]]
 folder = "server/src/dmw/content/search"
-count = 19
+count = 18
 reason = "Module B, search (SRD-2): search texts and query-language examples use the genre's segment types. Wave 3 of the consolidation plan renames it; kinds come from the project."
 
 [[folders]]

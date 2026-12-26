@@ -303,12 +303,13 @@ segment reads with it (#104). The web app shows what it gets and keeps no copy o
   background. A search reads records of today's format only.
 - **Labels:** a label the filter names, as a facet or a command, counts for a unit only where
   it lies on that unit or on its context, never on a sibling unit (#167, #218; PRV-188;
-  behaviour cases U-8 to U-13). A part a citation names takes the same rule, in a search for
-  whole documents too (CP-1 to CP-7); a document's own key does not. Each unit's record names
+  behaviour cases U-8 to U-14). A part a citation names takes the same rule, in a search for
+  whole documents too (CP-1 to CP-10); a document's own key does not. Each unit's record names
   where it and its context lie (`unit_segments`; light mode's `unit_segment` and
   `context_segment`), and the filter's segments, `OnlyDocuments.labelled_segments`, name where
-  each label lies, its segment's parents included. Kinds and terms still count over the
-  document.
+  each label lies, its segment's parents included. A label's value asks its two questions of
+  the unit and its context too, so no sibling's text answers one of them (U-14). Kinds and
+  terms still count over the document.
 - **Refused:** a unit with a kind of segment, a search in statements or labels alone; those
   find documents.
 - **Highlighting:** snippets carry their matches as character spans for every caller (the

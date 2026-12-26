@@ -11,6 +11,7 @@
 # segment that leads it as context (#218), written `<key>#<segment path>`; so is the part of
 # an entry that a citation names. `labels` are chosen in the filter, each anywhere (`place`)
 # or in one kind of segment (`part:place`); `segment` limits the search to one kind.
+# `by_key` names the hits a key or a citation found, none if left out.
 # `refused` expects a plain refusal; `cleared` expects the search to clear the screen's
 # settings and find nothing. `red` names the engines that do not mean this yet, with
 # `red_because`; the runner expects those to fail and fails when one passes.
@@ -55,6 +56,11 @@ parts = []
 key = "b/7"
 head = "Hugo Klammer, notary [sic] of Irgendwo."
 parts = ["Asks for a seal.", "Seal [sic] granted."]
+
+[[corpus.entries]]
+key = "b/8"
+head = "Ortwin Fabelmann, smith of a village in no record."
+parts = ["Names his son Hans.", "Names Hansel, his nephew."]
 
 [[corpus.entries]]
 key = "folder/letter"
@@ -129,6 +135,24 @@ key = "b/7"
 label = "office"
 in = "part.2"
 quote = "Seal"
+
+[[corpus.labels]]
+key = "b/8"
+label = "kin"
+in = "part.1"
+quote = "Hans"
+
+[[corpus.labels]]
+key = "b/8"
+label = "kin"
+in = "part.2"
+quote = "Hansel"
+
+[[corpus.labels]]
+key = "b/8"
+label = "heir"
+in = "part.1"
+quote = "son"
 
 [[corpus.statements]]
 key = "b/5"
@@ -392,14 +416,16 @@ id = "K-1"
 meaning = "A key that looks like a command (`/letter`) still finds its entry; only without one is the command refused."
 query = "folder/letter"
 hits = ["folder/letter"]
+by_key = ["folder/letter"]
 
 [[cases]]
 id = "K-2"
 meaning = "A key that ends in a command (`/clear`) is found as a key; `/clear` clears only when nothing else is typed."
 query = "folder/clear"
 hits = ["folder/clear"]
+by_key = ["folder/clear"]
 
-# Units: one part with its head (#218, #167: "Paaren aus Head + Subentry X")
+# Units: one part with its head (#167, #218)
 
 [[cases]]
 id = "U-1"
@@ -496,6 +522,13 @@ labels = ["person", "place"]
 unit = "part"
 hits = ["b/1#part.1", "b/2#part.1"]
 
+[[cases]]
+id = "U-14"
+meaning = "With units, both halves of a label's value are asked of the unit or its head: Hansel in b/8's second part contains `hans`, but holds it as a whole word only in the first."
+query = "/subentry_label:[kin=hans] Names"
+unit = "part"
+hits = ["b/8#part.1"]
+
 # A cited part takes the label rule as a unit does, whatever the hits are (#167, #218). A
 # citation's numbers and letters are also words, which match the other entries listed.
 
@@ -505,6 +538,7 @@ meaning = "In a search for whole entries, a citation finds the part it names whe
 query = "b/1/1"
 labels = ["place"]
 hits = ["b/1#part.1", "b/2", "b/3", "b/5"]
+by_key = ["b/1#part.1"]
 
 [[cases]]
 id = "CP-2"
@@ -519,6 +553,7 @@ meaning = "A label on the head counts for the part cited."
 query = "b/5/1"
 labels = ["place"]
 hits = ["b/5#part.1", "b/1", "b/2", "b/3"]
+by_key = ["b/5#part.1"]
 
 [[cases]]
 id = "CP-4"
@@ -535,6 +570,7 @@ query = "b/1"
 labels = ["place"]
 unit = "part"
 hits = ["b/1", "b/1#part.1", "b/2#part.1", "b/3#part.2", "b/5#part.1"]
+by_key = ["b/1"]
 
 [[cases]]
 id = "CP-6"
@@ -551,3 +587,29 @@ query = "b/7/2"
 labels = ["office"]
 segment = "part"
 hits = ["b/7#part.2"]
+by_key = ["b/7#part.2"]
+
+[[cases]]
+id = "CP-8"
+meaning = "With units, a cited part with the label is one hit, the citation's, though its words match too."
+query = "b/1/1"
+labels = ["place"]
+unit = "part"
+hits = ["b/1#part.1", "b/2#part.1", "b/3#part.2", "b/5#part.1"]
+by_key = ["b/1#part.1"]
+
+[[cases]]
+id = "CP-9"
+meaning = "With units, a citation of a part without the label finds nothing where no words match either."
+query = "b/8/2"
+labels = ["heir"]
+unit = "part"
+hits = []
+
+[[cases]]
+id = "CP-10"
+meaning = "In a search for whole entries, an entry's own key finds it, wherever in it the label lies."
+query = "b/1"
+labels = ["place"]
+hits = ["b/1", "b/2", "b/3", "b/5"]
+by_key = ["b/1"]
