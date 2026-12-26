@@ -23350,6 +23350,7 @@
           "queued",
           "running",
           "done",
+          "checks_failed",
           "failed",
           "cancelled",
           "skipped",

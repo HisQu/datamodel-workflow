@@ -603,6 +603,11 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
   `deferred`, not `skipped` (`WorkflowOutline.takes_up_review`, by the output the acceptance
   step decides, `OutlineStep.decides`); the log still records a
   `skipped` event, so nothing stored changes.
+  A step that is done and whose current attempt recorded a check report with status `fail`
+  shows as `checks_failed` (`FoldedStep.checks_failed`), read by the one reader the declared
+  outcome uses (`check_report_status`). Its progress stays `done`, so the next step is due as
+  ever; a report that could not run or was not checked is no failure. A settled group with such
+  a step shows it too.
   Runs that skipped such a step before keep their history: the skip reads as recorded, and
   the later step still asks a person for what it lacks. The process graph states the same
   fact per placement (`dmwp:skippable`).

@@ -930,6 +930,7 @@
   },
   "stepStates": {
     "cancelled": "$t(threads.turn.outcomes.cancelled)",
+    "checksFailed": "Prüfungen fehlgeschlagen",
     "deferred": "Zurückgestellt",
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",

@@ -20716,7 +20716,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "cancelled" | "skipped" | "deferred";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "checks_failed" | "failed" | "cancelled" | "skipped" | "deferred";
         /**
          * StepDraft
          * @description The draft of the turn's step, in `turn.start`.

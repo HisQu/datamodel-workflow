@@ -48,6 +48,7 @@ const OFFERED: Readonly<Record<StepDisplayState, CurrentStepState | null>> = {
   cancelled: "failed",
   upcoming: null,
   done: null,
+  checks_failed: null,
   skipped: null,
   deferred: null,
 };

@@ -23,9 +23,17 @@ from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.entries import HumanInputPayload, OutcomeNoticePayload
+from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS, PathView, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
-from dmw.threads.domain.thread_status import folded_status, folded_steps
+from dmw.threads.domain.thread_status import (
+    SETTLED_SHOWN,
+    StepDisplayState,
+    folded_status,
+    folded_steps,
+    group_display_state,
+    step_display_state,
+)
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolValueOutput
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.domain.workflow_outcome import (
@@ -336,3 +344,51 @@ def test_a_switch_leaves_the_left_runs_evidence_behind() -> None:
     )
 
     assert _outcome(log, outline).state is OutcomeState.UNDETERMINED
+
+
+def _shown(log: LogBuilder, outline: WorkflowOutline) -> dict[str, StepDisplayState]:
+    view = _view(log, outline)
+    steps = folded_steps(view, outline, NO_PERSON_INPUTS)
+    folded = folded_status(view, steps, outline)
+    return {
+        step.step_key: step_display_state(step, folded, open_turn_state=None, waits=())
+        for step in steps
+    }
+
+
+def test_a_step_that_ran_and_whose_checks_failed_says_so_and_the_run_goes_on() -> None:
+    """T-10: the step list names a failed check, where "Done" hid it. Its progress stays done, so
+    the review after it is due as ever; a check that passed or could not run did not fail."""
+    outline = _outline()
+    for status, shown in (
+        ("fail", StepDisplayState.CHECKS_FAILED),
+        ("pass", StepDisplayState.DONE),
+        ("cannot_run", StepDisplayState.DONE),
+    ):
+        log = LogBuilder().started(workflow=True)
+        _drafted(log)
+        _checked(log, status)
+        assert _shown(log, outline) == {
+            "draft": StepDisplayState.DONE,
+            "check": shown,
+            "review": StepDisplayState.READY,
+        }
+        assert _view(log, outline).step_progress["check"].state is StepProgressState.DONE
+
+
+def test_a_check_step_run_again_shows_its_latest_run_never_an_earlier_failure() -> None:
+    """T-10 with W-22's rule that a step shows its current attempt's own evidence."""
+    log = LogBuilder().started(workflow=True)
+    _drafted(log)
+    _checked(log, "fail")
+    _checked(log, "pass")
+    assert _shown(log, _outline())["check"] is StepDisplayState.DONE
+
+
+def test_a_closed_group_names_a_failed_check_inside_it_once_its_steps_settled() -> None:
+    """T-10 with P-14: a group folded shut hides its steps' chips, so it says it for them; what
+    still runs or waits in it comes first, and the step with failed checks counts as settled."""
+    failed, done = StepDisplayState.CHECKS_FAILED, StepDisplayState.DONE
+    assert group_display_state([done, failed, done]) is failed
+    assert group_display_state([failed, StepDisplayState.INPUT]) is StepDisplayState.INPUT
+    assert failed in SETTLED_SHOWN
