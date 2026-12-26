@@ -1,10 +1,10 @@
 import i18n from "i18next";
-import { UiErrorException, type UiError } from "../../errors/uiError";
+import { isAnswerAboutTheThing, UiErrorException, type UiError } from "../../errors/uiError";
 import { servedBuildIsNewer } from "../../serverStatus/appBuild";
 import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
-import { uiErrorFromFailedResponse } from "./problemResponses";
+import { uiErrorFromFailedResponse, uiErrorFromFailedResponseBody } from "./problemResponses";
 import {
   hasSessionEnded,
   reportEndedSession,
@@ -126,9 +126,10 @@ const CONTRACT_PROBLEM_CODES: ReadonlySet<string> = new Set([
  */
 async function outOfStepChecked(error: UiError): Promise<UiErrorException> {
   // A failure without problem details came from something in between (a proxy's 429 or 502),
-  // not from the API this tab was built for: it keeps its own message.
+  // not from the API this tab was built for: it keeps its own message. So does a refusal (401, 403) whose body can't be
+  // read: it still says the person may not see the thing.
   const contractBroken =
-    (error.kind === "unexpectedResponse" && error.reason !== "notProblemDetails") ||
+    (error.kind === "unexpectedResponse" && error.reason !== "notProblemDetails" && !isAnswerAboutTheThing(error)) ||
     (error.kind === "problem" && CONTRACT_PROBLEM_CODES.has(error.problem.code));
   return new UiErrorException(contractBroken && (await servedBuildIsNewer()) ? { kind: "appOutdated" } : error);
 }
@@ -199,7 +200,13 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
 
   dropIfSessionEnded(sentIn);
   if (!response.ok) {
-    const error = await uiErrorFromFailedResponse(response);
+    const error = await uiErrorFromFailedResponse(response).catch((caught: unknown) => {
+      // The connection broke within the body. A refusal (401, 403) says enough by its status. Any other status needs
+      // its body: a 429, say, may be the server's own lock, which is never tried again by itself.
+      const byStatus = uiErrorFromFailedResponseBody(response.status, null, "");
+      if (isAbortError(caught) || !isAnswerAboutTheThing(byStatus)) throw caught;
+      return byStatus;
+    });
     // The session may have ended while the refusal's body was read.
     dropIfSessionEnded(sentIn);
     // Only a signed-in session can end; a refusal of a request sent while signed out (the session

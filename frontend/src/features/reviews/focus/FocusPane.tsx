@@ -275,7 +275,8 @@ export default function FocusPane({
                   setNote(event.target.value);
                 }}
               />
-              <AppButton size="sm" type="submit" disabled={note.trim() === ""}>
+              {/* What was written waits, kept, while the unit can't be marked. */}
+              <AppButton size="sm" type="submit" disabled={!canMark || note.trim() === ""}>
                 {t("reviews.curation.marks.sendNote")}
               </AppButton>
             </form>
