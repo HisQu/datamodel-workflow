@@ -49,8 +49,9 @@ GATE_HEAD: Final = ".gate-head"
 """The file in which the gate's snapshot names its commit (scripts/gate_runner/local_run.py)."""
 _STARTED_WITHIN_SECONDS: Final = 180.0
 _ANSWERED_WITHIN_SECONDS: Final = 600.0
-"""One answer. The slowest, a project's ontology checks, makes two check runs, each of which the
-server itself ends only after 150 s (dmw/data/module.py, `deadline_seconds`): twice that 300 s."""
+"""One answer; from the test's own limit, 3000 s (tests/time_limits.py): the slowest passed run of
+the RG-like upgrade took 2141 s (f090261be, 26 Dec), so an answer that hangs ends here first, by
+name. 60 s ran out on its ontology checks (#360), which make two check runs of up to 150 s each."""
 _STOPPED_WITHIN_SECONDS: Final = 120.0
 _LOADED_WITHIN_SECONDS: Final = 600.0
 _GIT_WITHIN_SECONDS: Final = 120.0

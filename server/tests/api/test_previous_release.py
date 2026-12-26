@@ -3,6 +3,7 @@ within its bound, saying what did not happen and after how long."""
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -42,11 +43,15 @@ def test_a_server_or_an_installation_that_hangs_fails_within_its_bound(
     (package / "entry_point.py").write_text(_STAND_IN.replace("PORT", str(port)))
     monkeypatch.setattr(previous_release, "_ANSWERED_WITHIN_SECONDS", 1.0)
 
+    asked: list[float] = []
+
     def asks() -> None:
         with previous_release.running(tmp_path, tmp_path, port, tmp_path / "log") as client:
-            with pytest.raises(AssertionError, match=r"library was not installed.* Waited 0\.5 s"):
+            asked.append(time.monotonic())
+            with pytest.raises(AssertionError, match=r"load did not end\. Waited 0\.5 s"):
                 _load_outcome(client, {}, within=0.5)
             client.get("/api/projects")
 
     with pytest.raises(AssertionError, match=r"did not answer GET /api/projects within 1 s"):
         asks()
+    assert time.monotonic() - asked[0] < 20, "it ended long after the bounds it names"

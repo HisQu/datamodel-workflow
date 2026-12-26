@@ -52,8 +52,9 @@ _BINDINGS_ID: Final = "019a0000-0000-7000-8000-0000000000b1"
 _RULES_ID: Final = "019a0000-0000-7000-8000-0000000000b2"
 _OWN_RULES_ID: Final = "019a0000-0000-7000-8000-0000000000c2"
 _INSTALLED_WITHIN_SECONDS: Final = 300.0
-"""Only stops a hang. Projects' pins of the shipped library move within it too, so it is as long
-as _RECONCILED_WITHIN_SECONDS (test_dmw_library_upgrade.py): 60 s ran out there (#360)."""
+"""Only stops a hang. Projects' pins of the shipped library move within it too: 60 s ran out there
+(#360), and _RECONCILED_WITHIN_SECONDS (test_dmw_library_upgrade.py), as long as this, held for the
+same move in all 84 passed runs of 15 to 26 Dec, the run that failed here among them."""
 _RULES: Final[dict[str, JsonValue]] = {"split": "paragraphs"}
 _TOOL: Final = Path(__file__).resolve().parents[2] / "seed/library/items/tools/merge-rankings.py"
 _TOOL_ID: Final = re.findall(r'^# item_id = "([^"]+)"$', _TOOL.read_text(), re.MULTILINE)[0]
@@ -337,7 +338,7 @@ def _wait_for[T](
     found: Callable[[], T | None],
     *,
     within: float = _INSTALLED_WITHIN_SECONDS,
-    failure: str = "The DMW library was not installed, or not pinned, in time.",
+    failure: str = "The DMW library's installation did not get to what this test waits for.",
 ) -> T:
     """What the installation, running in the background, has done once `found` sees it,
     within `within` seconds: the shipped library, with its history, takes longer than the
@@ -361,7 +362,7 @@ def _load_outcome(
         body: dict[str, JsonValue] = outcome.json()
         return None if body["state"] == "loading" else body
 
-    return _wait_for(ended, within=within)
+    return _wait_for(ended, within=within, failure="The DMW library's load did not end.")
 
 
 def _dmw_project(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue] | None:
