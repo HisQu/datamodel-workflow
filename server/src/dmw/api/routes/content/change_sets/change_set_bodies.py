@@ -469,6 +469,11 @@ class ChangeSetViewBody(_Body):
     checks: CheckRunBody | None = Field(
         description="The latest check run of this head; null if it has not been checked."
     )
+    written_head: str | None = Field(
+        description="In the answer to a commit or a proposal, the head that write left, also "
+        "where someone committed before `head` was read; null where an earlier request under "
+        "the same key made the change set, and in any other answer."
+    )
 
     @classmethod
     def of(cls, view: ChangeSetView) -> Self:
@@ -478,6 +483,7 @@ class ChangeSetViewBody(_Body):
             diff_base=str(view.diff.base),
             items=[ItemDiffBody.of(item) for item in view.diff.items],
             checks=CheckRunBody.of(view.check_run) if view.check_run is not None else None,
+            written_head=None if view.written_head is None else str(view.written_head),
         )
 
 

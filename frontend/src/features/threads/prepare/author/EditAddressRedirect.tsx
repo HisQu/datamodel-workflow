@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { readAuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import { newClientKey } from "../../../../api/threads/threadsApi";
 import { useProjects } from "../../../../projects/projectContext";
+import { EDIT_INTO_PARAMETER } from "../../../../shared/routing/appPaths";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { usePaneRedirect } from "../../../../shell/workspace";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
@@ -15,7 +16,15 @@ import { editIntent } from "./authorChoices";
  * a Workflow's `?mode=edit`), replaced by the edit's preparation with the manual way chosen
  * (ADR-0031 D2, CP-06). The preparation creates nothing until the edit is saved.
  */
-export default function EditAddressRedirect({ reference, carry = null }: { reference: string; carry?: string | null }) {
+export default function EditAddressRedirect({
+  reference,
+  carry = null,
+  into = null,
+}: {
+  reference: string;
+  carry?: string | null;
+  into?: string | null;
+}) {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   const redirect = usePaneRedirect();
@@ -25,19 +34,19 @@ export default function EditAddressRedirect({ reference, carry = null }: { refer
   const item = state.status === "loaded" ? state.value : null;
   useEffect(() => {
     if (item === null || projectId === null) return;
-    const intent = editIntent(
-      projectId,
-      { itemKind: item.kind, name: item.name, reference: item.reference },
-      null,
-      carry === null ? { way: "by_hand" } : { way: "by_hand", carry },
-    );
+    const intent = editIntent(projectId, { itemKind: item.kind, name: item.name, reference: item.reference }, null, {
+      way: "by_hand",
+      ...(carry === null ? {} : { carry }),
+      ...(into === null ? {} : { into }),
+    });
     redirect(preparationPath({ intent, requestKey }));
-  }, [item, projectId, carry, requestKey, redirect]);
+  }, [item, projectId, carry, into, requestKey, redirect]);
   return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
 }
 
-/** `/items/<item>@<version>/edit`. */
+/** `/items/<item>@<version>/edit`, with the open change set it saves into, if any. */
 export function ItemEditAddress() {
   const { itemReference = "" } = useParams();
-  return <EditAddressRedirect reference={itemReference} />;
+  const [searchParams] = useSearchParams();
+  return <EditAddressRedirect reference={itemReference} into={searchParams.get(EDIT_INTO_PARAMETER)} />;
 }

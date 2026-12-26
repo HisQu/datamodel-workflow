@@ -1,6 +1,5 @@
 import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
@@ -21,7 +20,7 @@ import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import AgentStepFields from "./AgentStepFields";
 import Section from "../../../ui/forms/Section";
 import HumanStepFields from "./HumanStepFields";
-import { newPromptEdit, NO_PROMPT, promptDraftOf, stepAsWritten, type PromptDraft } from "./promptDraft";
+import { newPromptEdit, NO_PROMPT, promptAt, promptDraftOf, stepAsWritten, type PromptDraft } from "./promptDraft";
 import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withAgentInstructions, withKind } from "./stepDefinitions";
 import ToolStepFields from "./ToolStepFields";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
@@ -119,8 +118,6 @@ export default function StepForm({
       return [async (head) => [await itemEditAt(projectId, head, target, stepContentOf(step))]];
     }
     // New prompts first, then the step that pins the versions their commit wrote.
-    const pinned = async (head: string | null, draft: PromptDraft | null, chosen: string | null) =>
-      draft?.kind === "new" ? (head === null ? null : await itemReferenceAt(projectId, head, draft.itemId)) : chosen;
     return [
       async (head) =>
         Promise.all(
@@ -128,8 +125,8 @@ export default function StepForm({
         ),
       async (head) => {
         const pinnedStep = withAgentInstructions(
-          { ...step, prompt: (await pinned(head, prompt, step.prompt)) ?? "" },
-          await pinned(head, instructions, step.agent_instructions ?? null),
+          { ...step, prompt: (await promptAt(projectId, head, prompt, step.prompt)) ?? "" },
+          await promptAt(projectId, head, instructions, step.agent_instructions ?? null),
         );
         return [await itemEditAt(projectId, head, target, stepContentOf(pinnedStep))];
       },

@@ -17,11 +17,12 @@ export interface ItemAtVersion {
   readonly reference: string;
 }
 
-/** The way the caller asks for (F116), else the person chooses it; by hand, with what to add to a Workflow's draft; the Workflow version the item is changed in. */
+/** The way the caller asks for (F116), else the person chooses it; by hand, with what to add to a Workflow's draft; the Workflow version the item is changed in; the open change set it saves into. */
 export interface EditRequest {
   readonly way?: EditWay;
   readonly carry?: string;
   readonly within?: string;
+  readonly into?: string;
 }
 
 /** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16); `request` names the way, else the person chooses it. */
@@ -45,6 +46,7 @@ export function editIntent(
     ...(request.way === undefined ? {} : { way: request.way }),
     ...(request.carry === undefined ? {} : { carry: request.carry }),
     ...(request.within === undefined ? {} : { within: request.within }),
+    ...(request.into === undefined ? {} : { into: request.into }),
   };
 }
 

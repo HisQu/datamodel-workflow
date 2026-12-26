@@ -8,6 +8,8 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import EditableAnnotationSet from "../../../annotation/EditableAnnotationSet";
 import ChangeSetPicker from "../../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice } from "../../../changeSets/changeSetChoice";
+import { OwnSaves, type CommitBuilder } from "../../../changeSets";
+import RefusedSave from "../../../processAuthoring/draft/RefusedSave";
 import { EditSessionBar, useEditSession } from "../../../editing";
 import { itemEditAt, replacingTargetOf } from "../../../processAuthoring/draft/itemEdits";
 import type { StepSave } from "../../../processAuthoring/draft/changeSetStep";
@@ -47,6 +49,7 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
   const [saved, setSaved] = useState<StepSave | null>(null);
   // What this editor last saved: the next edits start from it, so a second save keeps the first (Sol S2).
   const [baseline, setBaseline] = useState(set);
+  const [ownSaves] = useState(() => new OwnSaves());
   const session = useEditSession<AnnotationSet>(async (edits) => {
     const edited = edits.at(-1);
     if (edited === undefined) return;
@@ -54,9 +57,13 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
     if (item.content?.kind !== "artifact") throw new Error("The annotation set is no longer an artifact.");
     const artifact = { ...item.content.definition, content: annotationSetContent(edited) };
     const target = replacingTargetOf({ itemId: item.itemId, reference });
-    setSaved(
-      await step.save(projectId, choice, [async (head) => [await itemEditAt(projectId, head, target, artifact)]]),
-    );
+    const build: CommitBuilder = async (head) => [await itemEditAt(projectId, head, target, artifact)];
+    const outcome = await step.save(projectId, choice, [build], ownSaves).catch((caught: unknown) => {
+      // The picker shows where the save went (`AddToChangeSet`).
+      if (ownSaves.into !== null) setChoice({ kind: "existing", changeSetId: ownSaves.into });
+      throw caught;
+    });
+    setSaved(outcome);
     setBaseline(edited);
   });
   const shown = session.stagedOf(EDITED_SET)?.edit ?? baseline;
@@ -80,9 +87,19 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
       <EditSessionBar
         session={session}
         saveLabel={t("sources.document.added.proposeEdits")}
+        failure={(error) => <RefusedSave error={error} into={ownSaves.into} />}
         saveDisabled={refused || (choice.kind === "new" && choice.title.trim() === "")}
       >
-        <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
+        <ChangeSetPicker
+          projectId={projectId}
+          choice={choice}
+          onChange={(next) => {
+            setChoice(next);
+            session.forgetFailure();
+          }}
+          defaultTitle={defaultTitle}
+          disabled={session.saving.status === "submitting"}
+        />
       </EditSessionBar>
       {saved !== null ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
     </div>

@@ -220,7 +220,7 @@ class CorpusChangeSetService:
             )
 
         head = await commit_initial(self._context, record, commit)
-        if head is None:  # Closed meanwhile: its recovery ends at the head it was closed on.
+        if head is None:  # Made by another call, or closed meanwhile: the head it shows.
             head = await in_worker_thread(lambda: displayed_head_of(store, record))
         await complete_proposal(self._context, record, head=head)
         return await self.view(record.change_set_id)

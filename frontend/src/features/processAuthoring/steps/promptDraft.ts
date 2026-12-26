@@ -1,4 +1,4 @@
-import type { ItemEdit } from "../../../api/content/changeSetsApi";
+import { itemReferenceAt, type ItemEdit } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { stepContentOf } from "./stepDefinitions";
 
@@ -44,6 +44,11 @@ export function newPromptEdit(
       text: prompt.text,
     },
   };
+}
+
+/** The prompt version a step saved on `head` pins (`null`: on `main`): a new prompt's there, else the `chosen` one. */
+export async function promptAt(project: string, head: string | null, draft: PromptDraft | null, chosen: string | null) {
+  return draft?.kind === "new" ? itemReferenceAt(project, head, draft.itemId) : chosen;
 }
 
 /**

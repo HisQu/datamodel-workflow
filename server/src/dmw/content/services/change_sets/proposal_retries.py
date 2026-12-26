@@ -149,10 +149,10 @@ class FirstCommit:
 async def commit_initial(
     context: ContentContext, record: ChangeSetRecord, commit: FirstCommit | None
 ) -> GitObjectId | None:
-    """The branch's head once the proposal's first commit is made: `commit` on the branch
-    at its base (`None`: nothing to commit), unless an earlier call made it before a stop,
-    or a concurrent one makes it first (it holds the branch's lock meanwhile, so this tries
-    again). `None` if the branch is closed."""
+    """Make the proposal's first commit, `commit` on the branch at its base, and answer the
+    head it left. `None` where this call made none: there is nothing to commit, the branch is
+    closed, an earlier call made it before a stop, or a concurrent one makes it first (it
+    holds the branch's lock meanwhile, so this tries again)."""
     store = context.open_store(record.collection_id)
     branch = change_set_branch_reference(record.change_set_id)
 
@@ -161,9 +161,8 @@ async def commit_initial(
         first = commit if admitted else None
 
         def write() -> GitObjectId | None:
-            head = store.read_reference(branch)
-            if head != record.base_commit or first is None:
-                return head
+            if first is None or store.read_reference(branch) != record.base_commit:
+                return None
             return commit_on_branch(
                 store,
                 branch=branch,

@@ -95,15 +95,15 @@ it("recovers a proposal whose response was lost, then saves the revised draft in
     { operation: "replace", item_id: "tool-copy", content: { kind: "prompt", name: "Revised", text: "2" } },
   ];
   vi.mocked(commitToChangeSet)
-    .mockImplementationOnce(async (_project, _choice, builders: readonly CommitBuilder[]) => {
-      await builders[0]?.(null);
+    .mockImplementationOnce(async (_project, _choice, builders, _key, _opened, own) => {
+      if (own !== undefined) own.sent = (await builders[0]?.(null)) ?? null;
       throw new TypeError("Failed to fetch");
     })
     .mockImplementationOnce(async (_project, choice, builders: readonly CommitBuilder[]) => {
       expect(await builders[0]?.("head-1")).toEqual(revised);
       return { kind: "proposed", changeSetId: choice.kind === "existing" ? choice.changeSetId : "wrong" };
     });
-  vi.mocked(proposeItemEdits).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
+  vi.mocked(proposeItemEdits).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1", writtenHead: "head-1" });
   const answer = vi.fn().mockResolvedValue("thread-1");
   const before = vi.fn().mockResolvedValue({ threadId: "thread-1", entry: 2 });
   const step = answeringStep(answer, null, before);

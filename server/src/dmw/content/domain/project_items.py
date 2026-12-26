@@ -200,6 +200,9 @@ class ChangeSetView:
     diff: ChangeSetDiff
     check_run: CheckRun | None
     """The latest run on `diff.head`; `None` if the head has not been checked."""
+    written_head: GitObjectId | None = None
+    """In the answer to a commit or a proposal, the head that write left, `None` where an earlier
+    call made it. `diff.head` is read after the checks, so it may be a later commit's."""
 
 
 @dataclass(frozen=True, slots=True)

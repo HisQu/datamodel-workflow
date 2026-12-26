@@ -675,8 +675,8 @@ Documents, Threads, Workflows and Data model.
   prompts and skills don't have their step view yet.
 - **Library items (audit E3).** A change to an item the project doesn't hold, such as a DMW
   library item, becomes the project's own copy and the editor names the project: a step or
-  Workflow by `derive`, which module B records; another kind as a new item, whose later
-  saves change that copy. The source and every other pin stay as they are. From DMW's own
+  Workflow by `derive`, which module B records and continues on the copy's version a later save
+  names (`based_on`, D-17); another kind as a new item, whose later saves change that copy. The source and every other pin stay as they are. From DMW's own
   project, read-only, the same change moves to a project the person names, at the version
   that project pins.
 - **Memories (D5).** "Keep as memory" prepares "Keep a memory" beside its Thread (WA-11, no

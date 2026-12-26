@@ -27,6 +27,8 @@ export interface EditSession<Edit> {
   /** Close this editor: with unsaved edits here, the draft guard asks first, about these edits only. */
   readonly requestClose: (close: () => void) => void;
   readonly saving: SubmissionState;
+  /** Forget a refused save, once it would go elsewhere; the edits stay. */
+  readonly forgetFailure: () => void;
 }
 
 interface Opened<Edit> {
@@ -116,5 +118,6 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
       requestClose(close);
     },
     saving,
+    forgetFailure: reset,
   };
 }

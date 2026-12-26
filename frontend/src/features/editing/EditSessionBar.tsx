@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
+import type { UiError } from "../../errors/uiError";
 import AppButton from "../../ui/buttons/AppButton";
 import type { EditSession } from "./useEditSession";
 
@@ -12,6 +13,8 @@ interface EditSessionBarProps<Edit> {
   children?: ReactNode;
   /** A reason the edits can't be saved yet. */
   saveDisabled?: boolean;
+  /** How a failed save shows, where its owner knows a way on; the error's own notice otherwise. */
+  failure?: (error: UiError) => ReactNode;
 }
 
 /** While edits made in place wait: how many, and one Save or Discard for all of them (F96). */
@@ -20,6 +23,7 @@ export default function EditSessionBar<Edit>({
   saveLabel,
   children,
   saveDisabled = false,
+  failure = (error) => <ErrorNotice error={error} />,
 }: EditSessionBarProps<Edit>) {
   const { t } = useTranslation();
   const { edits, saving } = session;
@@ -48,7 +52,7 @@ export default function EditSessionBar<Edit>({
       </div>
       {session.blocked ? <p className="app-error-text text-xs">{t("editing.blocked")}</p> : null}
       {children}
-      {saving.status === "failed" ? <ErrorNotice error={saving.error} /> : null}
+      {saving.status === "failed" ? failure(saving.error) : null}
     </section>
   );
 }

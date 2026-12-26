@@ -84,12 +84,13 @@ it("replaces the project's own item where it is, unless the person chose to deri
     content: CONTENT,
     based_on: "aaa",
   });
+  // Content.md D-17: it names the version the person read, not the one the change set holds, so the server can refuse.
   held.set("head", new Map([["library-step", "library-step@ccc"]]));
   expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toEqual({
     operation: "replace",
     item_id: "library-step",
     content: CONTENT,
-    based_on: "ccc",
+    based_on: "aaa",
   });
   expect(await itemEditAt("project", null, CHOSEN, WORKFLOW)).toEqual({
     operation: "derive",
@@ -154,7 +155,7 @@ it("saves a library item of another kind as the project's own copy, and changes 
     operation: "replace",
     item_id: copy,
     content: CONTENT,
-    based_on: "ddd",
+    based_on: null,
   });
   // Saved again, as after a failed Thread answer, the copy still names its source (Sol R2-2).
   expect(await itemEditAt("project", "head", artifact, sourced)).toMatchObject({
@@ -167,6 +168,6 @@ it("saves a library item of another kind as the project's own copy, and changes 
     operation: "replace",
     item_id: copy,
     content: CONTENT,
-    based_on: "eee",
+    based_on: null,
   });
 });
