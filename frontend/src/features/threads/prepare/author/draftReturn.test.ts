@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import i18n from "i18next";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider, useLocation, type DataRouter } from "react-router";
@@ -16,6 +17,8 @@ import AuthorPreparation from "./AuthorPreparation";
  * preparations and the skill's form are the real ones; the server's answers are fictional.
  */
 
+/** Whether the project's "Improve this process" proposes skills now. */
+const agent = vi.hoisted(() => ({ proposes: true }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
 }));
@@ -29,7 +32,7 @@ vi.mock("../../../../api/content/workflowsApi", async (original) => ({
   ...(await original<object>()),
   listWorkflows: () =>
     Promise.resolve({ version: "project@model", workflows: [{ reference: "improve@1", purpose: "change_process" }] }),
-  listWorkflowsGiving: () => Promise.resolve(new Set(["improve@1"])),
+  listWorkflowsGiving: () => Promise.resolve(new Set(agent.proposes ? ["improve@1"] : [])),
   listTalkSteps: () => Promise.resolve([]),
 }));
 vi.mock("../../../../api/content/authoring/processAuthoringApi", async (original) => ({
@@ -124,6 +127,7 @@ const formIn = (id: string) =>
   }, FORM_LOADS);
 
 beforeEach(() => {
+  agent.proposes = true;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.append(container);
@@ -145,21 +149,26 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** A new skill's preparation, opened from the project's Workflows in its own work tab. */
+async function newSkill(): Promise<string> {
+  const intent = {
+    kind: "author",
+    projectId: PROJECT,
+    returnTo: "/workflows",
+    itemKind: "skill",
+    draft: null,
+    name: "",
+  };
+  const address = preparationPath({ intent: intent as ItemIntent, requestKey: "request-form" });
+  controller.workspaceOf(active(), true).open(address, { placement: "content" });
+  await showTabs();
+  return active();
+}
+
 it(
   "goes back to the open form with its draft, and by hand again where that tab was closed",
   async () => {
-    const intent = {
-      kind: "author",
-      projectId: PROJECT,
-      returnTo: "/workflows",
-      itemKind: "skill",
-      draft: null,
-      name: "",
-    };
-    const address = preparationPath({ intent: intent as ItemIntent, requestKey: "request-form" });
-    controller.workspaceOf(active(), true).open(address, { placement: "content" });
-    await showTabs();
-    const form = active();
+    const form = await newSkill();
     await press(byHand(form));
     await formIn(form);
     const name = nameField(form);
@@ -169,21 +178,45 @@ it(
       await Promise.resolve();
     });
     await press(button(form, "authoring.skill.withAgent"));
-    const agent = active();
-    expect(agent).not.toBe(form);
+    const asked = active();
+    expect(asked).not.toBe(form);
 
-    await press(byHand(agent));
-    await press(button(agent, "threads.prepare.author.openForm"));
+    await press(byHand(asked));
+    await press(button(asked, "threads.prepare.author.openForm"));
     expect(active()).toBe(form);
     expect(nameField(form)?.value).toBe("fictional-lookup");
 
     controller.close(form);
     await showTabs();
-    await press(button(agent, "threads.prepare.author.openForm"));
+    await press(button(asked, "threads.prepare.author.openForm"));
     const again = active();
-    expect([form, agent]).not.toContain(again);
+    expect([form, asked]).not.toContain(again);
     await formIn(again);
     expect(byHand(again)?.checked).toBe(true);
+  },
+  2 * FORM_LOADS,
+);
+
+// Review round 2, B2a: the form shown by default is by hand too, whatever the agent has come to offer since.
+it(
+  "is by hand again after the tab of a form that had opened by itself was closed",
+  async () => {
+    agent.proposes = false;
+    const form = await newSkill();
+    await formIn(form);
+    agent.proposes = true;
+    await act(async () => {
+      i18n.emit("languageChanged", "de");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await press(button(form, "authoring.skill.withAgent"));
+    const asked = active();
+    controller.close(form);
+    await showTabs();
+    await press(byHand(asked));
+    await press(button(asked, "threads.prepare.author.openForm"));
+    await formIn(active());
+    expect(byHand(active())?.checked).toBe(true);
   },
   2 * FORM_LOADS,
 );

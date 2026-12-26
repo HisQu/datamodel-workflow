@@ -115,6 +115,10 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   // The way shown: the person's choice, kept for this request, else what `defaultWay` said of the first listing.
   const [way, setWay] = useState<string | null>(() => readPreparedWay(requestKey));
   const handEditorOpen = listed !== null && way === BY_HAND;
+  // By hand is kept however it came: the form's draft goes to the agent under this request's address and may come back.
+  useEffect(() => {
+    if (way === BY_HAND) keepPreparedWay(requestKey, way);
+  }, [way, requestKey]);
   const { requestClose } = useContext(DraftGuardContext);
   const [message, setMessage] = useEntryState(
     "author.message",
