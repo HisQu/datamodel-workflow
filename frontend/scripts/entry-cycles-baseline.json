@@ -1,9 +1,5 @@
 [
   {
-    "features": ["knowledgeData", "processAuthoring", "reviews", "threads"],
-    "reason": "Found when the check started (28 Nov); sources left it on 3 Dec, when the regest view moved below features (vendor/regest-view, M4 P7). knowledgeData's DocumentViewField imports processAuthoring's entry, whose tool form leads through threads' entry back to knowledgeData's (`npm run check:entry-cycles -- --list`). Shrink it from that edge: give DocumentViewField what it needs from processAuthoring through its host."
-  },
-  {
     "features": ["workflows"],
     "reason": "Found when the check started (28 Nov). workflows' entry exports the editor pages; the editor's StepForm (processAuthoring/steps) imports stepKindText from workflows' entry again. Shrink it by moving stepKindText below the entry's pages, or giving it to StepForm from its host."
   }

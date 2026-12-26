@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useProjects } from "../../../projects/projectContext";
 import AuthoringPage from "../AuthoringPage";
-import ToolForm from "./ToolForm";
+import NewItemForm from "../NewItemForm";
 
 /** `/workflows/new/tool`: a new tool written by hand, as its file (P-2). */
 export default function NewToolPage() {
@@ -10,7 +10,7 @@ export default function NewToolPage() {
   const project = selectedProject?.status === "loaded" ? selectedProject.value.project.name : "";
   return (
     <AuthoringPage title={t("authoring.tool.newTitle")} intro={t("authoring.tool.intro", { project })}>
-      {(projectId) => <ToolForm projectId={projectId} base={null} />}
+      {(projectId, options) => <NewItemForm item={{ kind: "tool" }} projectId={projectId} options={options} />}
     </AuthoringPage>
   );
 }

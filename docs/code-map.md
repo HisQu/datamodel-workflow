@@ -444,7 +444,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `connector/layers.json` | 1 |
 | `frontend/.prettierignore` | 30 |
 | `frontend/layers.json` | 374 |
-| `frontend/scripts/entry-cycles-baseline.json` | 2 |
+| `frontend/scripts/entry-cycles-baseline.json` | 1 |
 | `frontend/scripts/model-wording-baseline.json` | 104 |
 | `frontend/scripts/permission-gates-baseline.json` | 15 |
 | `frontend/scripts/project-routes-baseline.json` | 31 |
@@ -452,7 +452,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/ui-boundary-baseline.json` | 3 |
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 207 |
-| `scripts/core_boundary_baseline.toml` | 2991 |
+| `scripts/core_boundary_baseline.toml` | 2989 |
 | `scripts/file_size_baseline.toml` | 3 |
 | `scripts/line_length_baseline.toml` | 2536 |
 | `scripts/one_owner_baseline.toml` | 134 |
