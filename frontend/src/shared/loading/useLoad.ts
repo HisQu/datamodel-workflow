@@ -17,6 +17,11 @@ export interface LoadHandle<T> {
    * stand behind this, and the old value would hide it.
    */
   readonly refresh: () => void;
+  /**
+   * Load again, asked for by nobody: what a clock does to keep the pane current (`useRefreshWhileVisible`). A failure
+   * keeps the value shown, and what a person is typing in the pane, and is reported.
+   */
+  readonly poll: () => void;
 }
 
 export interface LoadPolicy {
@@ -33,7 +38,7 @@ export interface LoadPolicy {
 interface Request<T> {
   readonly load: (signal: AbortSignal) => Promise<T>;
   readonly sequence: number;
-  /** Whether a caller asked for it (`refresh`), so its failure must show; a language change asks for nobody. */
+  /** Whether a caller asked for it (`refresh`), so its failure must show; nobody asks for a poll or a new language. */
   readonly asked: boolean;
 }
 
@@ -42,9 +47,9 @@ interface Request<T> {
  * `useCallback` with the values it reads, so it changes exactly when they do. The previous
  * request is aborted, and its result ignored, when a new one starts or the pane unmounts.
  *
- * What the loader reads again by itself, for a new language, leaves the value shown when it fails and reports that, as
- * `PolledRead` does, so a form in the pane keeps what was typed. An answer about the thing itself, such as a permission
- * taken away, replaces the value all the same.
+ * What nobody asked for, a poll or the reading for a new language, leaves the value shown when it fails and reports
+ * that, as `PolledRead` does, so a form in the pane keeps what was typed. An answer about the thing itself, such as a
+ * permission taken away, replaces the value all the same.
  */
 export function useLoad<T>(
   load: (signal: AbortSignal) => Promise<T>,
@@ -120,23 +125,24 @@ export function useLoad<T>(
     setRequest((current) => ({ load: current.load, sequence: current.sequence + 1, asked: true }));
   }, []);
 
+  // Overtaking a request a caller asked for, it answers for that one too.
+  const poll = useCallback(() => {
+    setRequest((current) => ({
+      load: current.load,
+      sequence: current.sequence + 1,
+      asked: current.asked && answered.current !== current,
+    }));
+  }, []);
+
   // Requests carry the person's language (`httpClient`): a new language reads the data again,
-  // showing the current value until the new one arrives; a request sent once is not sent again. Overtaking a request a
-  // caller asked for, it answers for that one too.
+  // showing the current value until the new one arrives; a request sent once is not sent again.
   useEffect(() => {
     if (once) return undefined;
-    const readInNewLanguage = () => {
-      setRequest((current) => ({
-        load: current.load,
-        sequence: current.sequence + 1,
-        asked: current.asked && answered.current !== current,
-      }));
-    };
-    i18n.on("languageChanged", readInNewLanguage);
+    i18n.on("languageChanged", poll);
     return () => {
-      i18n.off("languageChanged", readInNewLanguage);
+      i18n.off("languageChanged", poll);
     };
-  }, [once]);
+  }, [poll, once]);
 
-  return { state, reload, refresh };
+  return { state, reload, refresh, poll };
 }

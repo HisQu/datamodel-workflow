@@ -20,7 +20,7 @@ export interface ProjectThreads {
  */
 export function useProjectThreads(projectId: string, workflow: string | null = null): ProjectThreads {
   const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal, workflow), [projectId, workflow]);
-  const { state, reload, refresh } = useLoad(load);
+  const { state, reload, refresh, poll } = useLoad(load);
   const followed = useLiveProject(projectId, THREAD_LIST_LIMIT);
   const following = followed?.delivery === "following";
 
@@ -29,12 +29,13 @@ export function useProjectThreads(projectId: string, workflow: string | null = n
       return undefined;
     }
     const unsubscribe = onThreadListChanged(refresh);
-    window.addEventListener("focus", refresh);
+    // Coming back to the window asks for nothing: a failed reading takes no open dialog of a row.
+    window.addEventListener("focus", poll);
     return () => {
       unsubscribe();
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", poll);
     };
-  }, [following, refresh]);
+  }, [following, refresh, poll]);
 
   const read = state.status === "loaded" ? state.value : null;
   const threads =

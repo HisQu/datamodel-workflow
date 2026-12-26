@@ -1,16 +1,21 @@
 // @vitest-environment happy-dom
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commitItemEdits, proposeItemEdits } from "../../../api/content/changeSetsApi";
 import { answerHumanStep } from "../../../api/threads/threadsApi";
 import { startEdit } from "../../threads/prepare/startCommands";
 import { allowing } from "../../../api/access/decisionFixtures";
 import type { OntologyModule, TermDetails } from "../../../api/content/ontologyApi";
+import type { ContentVersion } from "../../../api/content/workflowsApi";
 import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
+import { UiErrorException } from "../../../errors/uiError";
+import { listModelVersions } from "../modelVersions";
+import OntologyPage from "../OntologyPage";
+import TermsPage from "../page/TermsPage";
 import { TermDetailsView } from "./TermDetailCard";
 
 vi.mock("../../../shell/workspace", async (original) => ({
@@ -35,6 +40,14 @@ vi.mock("../../threads/prepare/startCommands", () => ({
 }));
 vi.mock("../../threads/prepare/shippedWorkflow", () => ({
   readShippedWorkflow: vi.fn(() => Promise.resolve({ workflow: { reference: "edit@1" }, contentVersion: "project@1" })),
+}));
+
+// The Data model page round the term reads its versions itself and shows this one term; its header's readings wait.
+vi.mock("../modelVersions", async (original) => ({ ...(await original<object>()), listModelVersions: vi.fn() }));
+vi.mock("../OntologyVersionView", () => ({ default: () => termView() }));
+vi.mock("../../../api/http/httpClient", async (original) => ({
+  ...(await original<object>()),
+  requestJson: () => new Promise(() => undefined),
 }));
 
 const TERM = "https://example.invalid/fictional#Letter";
@@ -88,16 +101,10 @@ const PROJECTS = {
   refreshSelectedProject: () => undefined,
 } as const satisfies ProjectContextValue;
 
-let container: HTMLDivElement;
-let root: Root;
-beforeEach(async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  await i18n.changeLanguage("en");
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
+/** The one term with its details, as its own card shows it. */
+function termView() {
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
-  const view = createElement(TermDetailsView, {
+  return createElement(TermDetailsView, {
     projectId: "fictional",
     details: DETAILS,
     canPropose: true,
@@ -106,6 +113,9 @@ beforeEach(async () => {
     lookup,
     editStep: "beforeThread",
   });
+}
+
+async function show(view: ReactNode) {
   await act(async () => {
     root.render(
       withWorkspace(
@@ -114,6 +124,17 @@ beforeEach(async () => {
     );
     await Promise.resolve();
   });
+}
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await show(termView());
 });
 afterEach(async () => {
   await act(async () => {
@@ -289,4 +310,27 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
       expect(container.querySelector("ins")).toBeNull();
     }
   });
+});
+
+// Spec: lost unsaved work is a defect. The page reads its versions again every minute, asked for by nobody: when that
+// reading fails, the edits not yet saved stay.
+it("keeps a term's unsaved label edit when the page's look for newer versions fails", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    const version = { reference: `fictional@${"a".repeat(40)}`, commit: "a".repeat(40), message: "First" };
+    vi.mocked(listModelVersions)
+      .mockResolvedValueOnce([version as ContentVersion])
+      .mockRejectedValue(new UiErrorException({ kind: "serverUnreachable" }));
+    const terms = createElement(Route, { index: true, element: createElement(TermsPage) });
+    await show(
+      createElement(Routes, null, createElement(Route, { path: "/", element: createElement(OntologyPage) }, terms)),
+    );
+    await editTwice();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(listModelVersions).toHaveBeenCalledTimes(2);
+    expect(container.querySelector("ins")?.textContent).toContain("Charter");
+    expect(container.textContent).toContain(i18n.t("editing.unsaved", { count: 2 }));
+  } finally {
+    vi.useRealTimers();
+  }
 });
