@@ -156,3 +156,40 @@ async def test_a_placement_changed_twice_meanwhile_is_a_conflict() -> None:
         )
     assert conflict.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert saves == 2
+
+
+@pytest.mark.asyncio
+async def test_a_reopened_run_leaves_settled_and_keeps_any_other_place_its_host_gave_it() -> None:
+    """T-5: Reopen takes the Run out of Settled only. One its host pinned or snoozed meanwhile, or
+    that a new request brought back already, stays as it is, with nothing written."""
+    person, thread = UserId.generate(), ThreadId.generate()
+    record = cast("ThreadRecord", SimpleNamespace(thread_id=thread, project_id=PROJECT))
+    active = active_placement(thread)
+    settled = placed(active, PlacementEvent.SETTLE, now=NOW, snoozed_until=None)
+    for before, after in (
+        (settled, [PlacementState.ACTIVE]),
+        (_pinned_and_snoozed(thread), []),
+        (active, []),
+    ):
+        written: list[PlacementState] = []
+
+        async def find(
+            user_id: UserId, thread_id: ThreadId, found: ThreadPlacement = before
+        ) -> ThreadPlacement:
+            assert (user_id, thread_id) == (person, thread)
+            return found
+
+        async def save(
+            user_id: UserId,
+            project_id: ProjectId,
+            placement: ThreadPlacement,
+            *,
+            replacing: ThreadPlacement,
+            into: list[PlacementState] = written,
+        ) -> bool:
+            del user_id, project_id, replacing
+            into.append(placement.state)
+            return True
+
+        await _service(SimpleNamespace(find=find, save=save)).bring_back(person, record)
+        assert written == after

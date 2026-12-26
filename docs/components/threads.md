@@ -1230,7 +1230,9 @@ Thread, its log and the other participants' lists don't change.
   dialog's wording); Close is refused once the log moved past the entry that decision read.
   Each inbox entry also names the Run it waits in (`run`). Each Run's
   outcome says what it did: `settled`, `ended`, `end_refused` (settled and waiting on, with
-  the problem) or `refused` (nothing done).
+  the problem) or `refused` (nothing done). Reopen undoes both in one act
+  (`RunSettling.reopen`): it reopens the Run, then takes it out of its host's Settled. A
+  refused Reopen moves nothing, and a Run that is pinned, snoozed or active keeps its place.
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due

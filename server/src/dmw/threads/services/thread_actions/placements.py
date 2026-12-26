@@ -29,6 +29,7 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     ASKS_ABOUT_ACTIVITY,
     PlacementEvent,
+    PlacementState,
     activity_of,
     listed_placements,
     pin_order_entries,
@@ -172,6 +173,26 @@ class ThreadPlacements:
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
         return written.placement
+
+    async def bring_back(self, user_id: UserId, thread: ThreadRecord) -> None:
+        """Take the Thread out of the person's Settled, if it is there: one snoozed, pinned or
+        active meanwhile keeps its place, decided on the row as the write reads it."""
+
+        def back(current: ThreadPlacement) -> ThreadPlacement | None:
+            if current.state is not PlacementState.SETTLED:
+                return None
+            return placed(
+                current, PlacementEvent.UNSETTLE, now=self._context.now(), snoozed_until=None
+            )
+
+        try:
+            written = await self._write(user_id, thread, back)
+        except PlacementChangedError:
+            return  # changed twice meanwhile: the person's or the Thread's writes stand
+        if written is not None:
+            await self._events.publish(
+                ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
+            )
 
     async def settle_inactive(self) -> None:
         """Settle, in each person's own list, the Threads their auto-settle time has passed
