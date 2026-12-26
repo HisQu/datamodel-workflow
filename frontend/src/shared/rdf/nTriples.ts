@@ -40,8 +40,9 @@ export function parseNTriple(line: string): RdfTriple | null {
 
 /** One term in N-Triples syntax, such as a cell of a query's expected results; `null` if it is none. */
 export function parseNTriplesTerm(text: string): RdfTerm | null {
-  const match = TERM.exec(text.trim());
-  return match === null ? null : termOf(match);
+  const whole = text.trim();
+  const match = TERM.exec(whole);
+  return match === null || match[0].length < whole.length ? null : termOf(match);
 }
 
 function termOf(match: RegExpExecArray): RdfTerm {

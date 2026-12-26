@@ -113,6 +113,7 @@ const SAME_IN_GERMAN = new Set([
   "Text",
   "Tokens",
   "TriG",
+  "Variable",
   "Version",
   "Zoom",
   "comment",

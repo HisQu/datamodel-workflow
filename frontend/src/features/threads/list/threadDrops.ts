@@ -81,6 +81,7 @@ function backToActive(
     case "pinned":
       return [{ threadId, event: "unpin" }];
     case "settled":
+    case "hidden":
       return [{ threadId, event: "unsettle" }];
     case "snoozed":
       return [{ threadId, event: "wake" }, ...(pinned ? [{ threadId, event: "unpin" as const }] : [])];

@@ -36,7 +36,33 @@ class _World:
 
     close_refused: bool = False
     settle_refused: bool = False
+    reopen_refused: bool = False
     calls: list[str] = field(default_factory=list)
+
+    async def reopen(self) -> None:
+        async def reopen(thread_id: ThreadId, actor: UserId) -> None:
+            assert (thread_id, actor) == (RUN, ADA)
+            self.calls.append("reopen")
+            if self.reopen_refused:
+                raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "The fictional Run is open.")
+
+        found = ThreadPlacement(thread_id=RUN, state=PlacementState.SETTLED)
+
+        async def of_thread(person: UserId, thread_id: ThreadId) -> ThreadPlacement:
+            assert (person, thread_id) == (ADA, RUN)
+            return found
+
+        async def undo_settle(
+            person: UserId, thread: ThreadRecord, settled: ThreadPlacement
+        ) -> None:
+            assert (person, thread.thread_id, settled) == (ADA, RUN, found)
+            self.calls.append("undo settle")
+
+        settling = RunSettling(
+            cast("Hosting", SimpleNamespace(reopen=reopen)),
+            cast("ThreadPlacements", SimpleNamespace(of_thread=of_thread, undo_settle=undo_settle)),
+        )
+        await settling.reopen(ADA, cast("ThreadRecord", SimpleNamespace(thread_id=RUN)))
 
     async def settle(self, *, waits_for_input: bool, ends_waiting: bool = True) -> SettleOutcome:
         async def close(
@@ -103,3 +129,15 @@ async def test_a_refused_settle_ends_nothing_even_for_a_waiting_run() -> None:
     with pytest.raises(DmwError):
         await refused.settle(waits_for_input=True)
     assert refused.calls == ["settle"]
+
+
+async def test_reopen_is_the_one_act_that_brings_a_settled_and_ended_run_back() -> None:
+    """T-5: Settle did two things to the Run, so its undo does both. It reopens first: a Run
+    whose Reopen is refused stays where its host put it."""
+    world = _World()
+    await world.reopen()
+    assert world.calls == ["reopen", "undo settle"]
+    refused = _World(reopen_refused=True)
+    with pytest.raises(DmwError):
+        await refused.reopen()
+    assert refused.calls == ["reopen"]

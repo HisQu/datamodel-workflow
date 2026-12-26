@@ -21,7 +21,7 @@ import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { changeSetName } from "../draft/saveWording";
-import { useDefinitionCheck } from "../draft/useDefinitionCheck";
+import { problemAt, useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import { FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import StringValues from "../shared/StringValues";
@@ -165,7 +165,10 @@ export default function QuestionForm({ projectId, options, base }: QuestionFormP
               change({ expected_result });
             }}
           />
-          <FieldProblems check={check} path="expected_result" />
+          {/* The variables' names are all that can be wrong here: the table keeps the rows to them. */}
+          {problemAt(check, "expected_result") ? (
+            <p className="app-error-text text-xs">{t("authoring.question.exact.names")}</p>
+          ) : null}
         </Section>
       </div>
       <div className="space-y-4">

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
@@ -21,6 +21,7 @@ from dmw.threads.domain.placements import (
 )
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
+from dmw.threads.services.thread_actions.settling import RunSettling
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.services.thread_actions.placement_support import (
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.placements import PlacementRepository
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.thread_control import Hosting
 
 WAKE_AT = NOW + timedelta(minutes=30)
 
@@ -156,3 +158,66 @@ async def test_a_placement_changed_twice_meanwhile_is_a_conflict() -> None:
         )
     assert conflict.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert saves == 2
+
+
+_RUN: Final = ThreadId.generate()
+_ACTIVE: Final = active_placement(_RUN)
+_SETTLED: Final = placed(_ACTIVE, PlacementEvent.SETTLE, now=NOW, snoozed_until=None)
+_SETTLED_AGAIN: Final = placed(_ACTIVE, PlacementEvent.SETTLE, now=LATER, snoozed_until=None)
+_PINNED: Final = placed(_SETTLED, PlacementEvent.PIN, now=LATER, snoozed_until=None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("before", "meanwhile", "stays"),
+    [
+        pytest.param(_SETTLED, None, None, id="settled: it comes back"),
+        pytest.param(_SETTLED, _SETTLED_AGAIN, _SETTLED_AGAIN, id="settled anew meanwhile"),
+        pytest.param(_SETTLED, _PINNED, _PINNED, id="pinned meanwhile"),
+        pytest.param(_ACTIVE, _SETTLED, _SETTLED, id="settled only meanwhile"),
+        pytest.param(_ACTIVE, None, _ACTIVE, id="never settled"),
+    ],
+)
+async def test_reopen_undoes_the_settle_it_found_and_nothing_its_host_did_meanwhile(
+    before: ThreadPlacement, meanwhile: ThreadPlacement | None, stays: ThreadPlacement | None
+) -> None:
+    """T-5: Reopen takes the Run out of the Settled it was in when the host pressed it. Between
+    its log entry and that write the host may act elsewhere, and settle it again: that newer
+    act stands (review of 26 Dec, I1). `stays`: the row it leaves; `None`, back in the list."""
+    person = UserId.generate()
+    row = before
+
+    async def find(user_id: UserId, thread_id: ThreadId) -> ThreadPlacement:
+        assert (user_id, thread_id) == (person, _RUN)
+        return row
+
+    async def save(
+        user_id: UserId,
+        project_id: ProjectId,
+        placement: ThreadPlacement,
+        *,
+        replacing: ThreadPlacement,
+    ) -> bool:
+        nonlocal row
+        assert (user_id, project_id) == (person, PROJECT)
+        if replacing != row:
+            return False
+        row = placement
+        return True
+
+    async def reopen(thread_id: ThreadId, actor: UserId) -> None:
+        nonlocal row
+        assert (thread_id, actor) == (_RUN, person)
+        row = meanwhile or row
+
+    settling = RunSettling(
+        cast("Hosting", SimpleNamespace(reopen=reopen)),
+        _service(SimpleNamespace(find=find, save=save)),
+    )
+    await settling.reopen(
+        person, cast("ThreadRecord", SimpleNamespace(thread_id=_RUN, project_id=PROJECT))
+    )
+    if stays is None:
+        assert (row.state, row.settled_at) == (PlacementState.ACTIVE, None)
+    else:
+        assert row == stays

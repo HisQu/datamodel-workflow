@@ -342,6 +342,15 @@
     },
     "askedOf": "Gestellt an",
     "editTitle": "Frage ändern: {{name}}",
+    "exact": {
+      "choice": "Genau diese Ergebnisse",
+      "hint": "Benennen Sie die Variablen wie in der Abfrage. Schreiben Sie eine Adresse als <https://…>, einen Text als \"Text\" oder \"Text\"@de, eine Zahl als \"8\"^^<http://www.w3.org/2001/XMLSchema#integer>. Die Zeile unter einem Wert ist nur eine Vorschau: Ob der Wert gültig ist, entscheidet die Prüfung der Frage im Review.",
+      "names": "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal. Ein Name hat höchstens 100 Zeichen: die Buchstaben a–z und A–Z, Ziffern und _, keine Ziffer am Anfang. Andere Namen auch in der Abfrage ändern.",
+      "noValue": "Kein Wert",
+      "row": "Ergebnis",
+      "unread": "Entspricht keiner der Schreibweisen oben",
+      "variable": "Variable"
+    },
     "exampleAnswer": "Beispielantwort",
     "expected": "Erwartete Antwort",
     "folded": "Darin zusammengefasst",
@@ -354,7 +363,6 @@
       "none": "Nur was geschrieben steht, zählt",
       "owl_2_rl": "Auch was aus dem Datenmodell folgt, zählt"
     },
-    "keepExact": "Genau die Ergebnisse unten, wie sie sind",
     "missingTestExample": "Ein Testbeispiel, das es nicht gibt",
     "needsQuery": "Schreiben Sie zuerst eine Abfrage; die Antwort ist, was sie ergeben muss.",
     "noTestExample": "Keines: Projektdaten",

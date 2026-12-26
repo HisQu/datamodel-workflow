@@ -183,7 +183,7 @@ it("has the exact results again after the query was cleared, another field chang
   expect(await saved()).toEqual({ ...STORED, question: "Who is named?" });
   await press("At least one result");
   await write("Example answer", "Ortwin.");
-  await press("Exactly the results below, as they are");
+  await press("Exactly these results");
   expect(await saved()).toEqual({ ...STORED, question: "Who is named?", example_answer: "Ortwin." });
 });
 
@@ -196,6 +196,69 @@ it("drops a query stored blank with its expected answer once it is cleared, and 
   expect(await saved()).toEqual({ ...stored, sparql: null, expected_result: null });
   await write("Query", "ASK { ?s ?p ?o }");
   expect(await saved()).toEqual({ ...stored, sparql: "ASK { ?s ?p ?o }" });
+});
+
+// Spec: content.md D-10: an exact result is the variables and, for each row, a term per variable or none.
+const exactly = (variables: string[], ...rows: (string | null)[][]) => ({ kind: "solutions", variables, rows });
+it.each<[string, () => Promise<void>, object]>([
+  ["a cell", () => write("Result 1, name", '"Ada"'), exactly(["name"], ['"Ada"'], [null])],
+  ["a cell that has no value now", () => write("Result 1, name", " "), exactly(["name"], [null], [null])],
+  ["a cell that had none", () => write("Result 2, name", '"Ada"'), exactly(["name"], ['"Ortwin"@de'], ['"Ada"'])],
+  ["a row more", () => press("Add: Result"), exactly(["name"], ['"Ortwin"@de'], [null], [null])],
+  ["a row less", () => press("Remove Result 1"), exactly(["name"], [null])],
+  ["a variable's name", () => write("Variable 1", "person"), exactly(["person"], ['"Ortwin"@de'], [null])],
+  ["a variable more", () => press("Add: Variable"), exactly(["name", ""], ['"Ortwin"@de', null], [null, null])],
+])("changes only %s of the exact result", async (_what, edit, expected_result) => {
+  await open(STORED);
+  await edit();
+  expect(await saved()).toEqual({ ...STORED, expected_result });
+});
+
+it("takes a variable out with its value in each row, and never the last one", async () => {
+  const two = exactly(["person", "name"], ["<urn:a>", '"Ada"'], [null, '"Bo"']);
+  await open({ ...STORED, expected_result: two });
+  await press("Remove Variable 1");
+  expect(await saved()).toEqual({ ...STORED, expected_result: exactly(["name"], ['"Ada"'], ['"Bo"']) });
+  expect(host.querySelector('[aria-label="Remove Variable 1"]')).toBeNull();
+});
+
+it("leads to a new variable's field, and calls its cells by their place until its name is its own", async () => {
+  await open(STORED);
+  await press("Add: Variable");
+  expect(document.activeElement).toBe(control("Variable 2"));
+  expect(control("Result 1, Variable 2")).not.toBeNull();
+  await write("Variable 2", "name");
+  expect(control("Result 1, Variable 1")).not.toBe(control("Result 1, Variable 2"));
+  await write("Variable 2", "person");
+  expect(control("Result 1, name")).not.toBe(control("Result 1, person"));
+});
+
+it("gives a question that expects nothing yet an exact result, and has it again after another answer", async () => {
+  await open({ ...STORED, expected_result: null });
+  await press("Exactly these results");
+  expect(await saved()).toEqual({ ...STORED, expected_result: exactly([""]) });
+  expect(host.textContent).toContain("No result");
+  await write("Variable 1", "name");
+  await press("Add: Result");
+  await write("Result 1, name", '"Ada"');
+  await press("Yes");
+  await write("Wording", "Who is named?");
+  await press("Exactly these results");
+  const expected_result = exactly(["name"], ['"Ada"']);
+  expect(await saved()).toEqual({ ...STORED, question: "Who is named?", expected_result });
+});
+
+it("reads each cell as the question's page does, says which is no term, and saves them as they are", async () => {
+  const stored = {
+    ...STORED,
+    expected_result: exactly(["name"], ["<urn:x#ortwin>"], ["_:b1"], ["Ortwin"], ['"Ortwin" de'], [""]),
+  };
+  await open(stored);
+  const read = [...host.querySelectorAll("td p")].map((shown) => shown.textContent);
+  const unread = i18n.t("authoring.question.exact.unread");
+  expect(read).toEqual(["ortwin", unread, unread, unread, unread]);
+  expect(control("Result 5, name").getAttribute("placeholder")).toBeNull();
+  expect(await saved()).toEqual(stored);
 });
 
 it("keeps an answer stored empty, and none where none was, after a text came and went", async () => {
@@ -221,6 +284,42 @@ it.each([STORED.test_data, PROMPT])("says that a test example the project has no
   expect(shown.selectedOptions[0]?.textContent).toBe("A test example that is not there");
   expect(await saved()).toEqual({ ...STORED, test_data: id });
 });
+
+// The problems are the server's own for a name such as "?name" or none, and for one name twice (`item_contents.py`).
+it.each([
+  [
+    "en",
+    [
+      { path: "variables.0", check: "string_pattern_mismatch" },
+      { path: "variables", check: "too_short" },
+    ],
+  ],
+  ["de", [{ path: "", check: null }]],
+])(
+  "says in one sentence, in %s, how an exact result's variables are named, and holds the save back",
+  async (language, found) => {
+    await i18n.changeLanguage(language);
+    const at = (path: string) => ["content.expected_result.solutions", path].filter((part) => part !== "").join(".");
+    saving.problems = found.map(({ path, check }) => ({
+      path: at(path),
+      check,
+      message: "English",
+      limit: 1,
+      rule: null,
+    }));
+    await open(STORED);
+    expect([...host.querySelectorAll(".app-error-text")].map((shown) => shown.textContent)).toEqual([
+      language === "en"
+        ? "Name each variable as in the query, without the “?”, and each only once." +
+          " A name has at most 100 characters: the letters a–z and A–Z, digits and _, with no digit first." +
+          " Rename any other in the query too."
+        : "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal." +
+          " Ein Name hat höchstens 100 Zeichen: die Buchstaben a–z und A–Z, Ziffern und _, keine Ziffer am Anfang." +
+          " Andere Namen auch in der Abfrage ändern.",
+    ]);
+    expect(saving.blockedBy).not.toBeNull();
+  },
+);
 
 it("shows a problem at its field and holds the save back", async () => {
   const problem = { path: "content.competency_question.question", message: "too short", check: "string_too_short" };

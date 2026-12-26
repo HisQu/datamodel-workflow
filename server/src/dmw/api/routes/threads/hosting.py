@@ -96,7 +96,7 @@ async def close_thread(thread_id: str, caller: Caller) -> ThreadBody:
 )
 async def reopen_thread(thread_id: str, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
-    await caller.threads.hosting.reopen(thread.thread_id, caller.principal.user_id)
+    await caller.threads.settling.reopen(caller.principal.user_id, thread)
     return await overview_body(caller, thread.thread_id)
 
 

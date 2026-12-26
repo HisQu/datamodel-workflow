@@ -30,6 +30,8 @@ interface ThreadListRowProps {
   pinned: boolean;
   /** The viewer may settle it: their own Run that isn't working (`PlacedThread.canSettle`). */
   canSettle: boolean;
+  /** Someone else's Run, which the viewer hides instead (`PlacedThread.canHide`). */
+  canHide?: boolean;
   /** Settle also ends it: it waits for its host's input and their preference says so (module C's Settle). */
   endsOnSettle?: boolean;
   /** The time it shows, which its section orders it by. */
@@ -71,6 +73,7 @@ export default function ThreadListRow({
   snoozedUntil,
   pinned,
   canSettle,
+  canHide = false,
   endsOnSettle = false,
   shown,
   onPlace,
@@ -191,6 +194,7 @@ export default function ThreadListRow({
           place={place}
           pinned={pinned}
           canSettle={canSettle}
+          canHide={canHide}
           canSnooze={summary.canSnooze}
           waitsForInput={status === "input"}
           endsOnSettle={endsOnSettle}

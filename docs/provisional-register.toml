@@ -298,6 +298,14 @@ decision = "Where a search hit is one unit, or a part a citation names, a label 
 source = "The orchestrator's default for #167 and #218 (docs/proposals/regest-search/design.md, RS-6; content-search.md SG-9)"
 exit = "He accepts the rule, or says that a label counts on the unit alone or anywhere in the document; undo: `restriction_of` leaves `labelled_segments` empty"
 
+[[open]]
+id = "PRV-191"
+date = 2026-12-26
+owner = "orchestrator"
+decision = "Hide takes someone else's Run out of the person's own list, working or not, until they unhide it. It is an event of its own on the placement state `settled`, so nothing new is stored and a hidden Run follows that state's rules: a review waiting in it leaves the person's count, and a new request to them brings it back. The sidebar lists hidden Runs in a shelf of their own."
+source = "IM-THREADS (others' Runs are hidden, not settled); threads.md, As built: settling and snoozing Threads"
+exit = "He or the orchestrator accepts it; undo: the event `hide`, the shelf Hidden and their texts go, and the stored rows read as settled"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

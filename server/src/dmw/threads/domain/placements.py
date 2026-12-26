@@ -26,6 +26,10 @@ Code's server refuses to settle a running Thread alike. Unlike T3 Code, a Thread
 person's input may be settled (Johannes, 1 Dec 13:15: "I at least want to be able to settle
 them, not being able to settle them clutters the left sidebar"): settling only takes it out of
 the person's list; nothing is decided, and its step waits on for whoever answers it.
+
+Someone else's Run is hidden, not settled: the same state, out of this person's list until they
+bring it back, reached by an event of its own, as their list is all it changes, whatever the Run
+does (PRV-191).
 """
 
 from __future__ import annotations
@@ -56,7 +60,10 @@ class PlacementState(StrEnum):
 
 class PlacementEvent(StrEnum):
     SETTLE = "settle"
+    HIDE = "hide"
+    """Settle's counterpart for someone else's Run (`require_fitting_host`), working or not."""
     UNSETTLE = "unsettle"
+    """Brings back what the person settled or hid."""
     SNOOZE = "snooze"
     WAKE = "wake"
     """Ends a snooze early, or dismisses the Woke badge once it has ended."""
@@ -77,6 +84,7 @@ class PlacementEvent(StrEnum):
 PERSON_PLACEMENT_EVENTS: Final = frozenset(
     {
         PlacementEvent.SETTLE,
+        PlacementEvent.HIDE,
         PlacementEvent.UNSETTLE,
         PlacementEvent.SNOOZE,
         PlacementEvent.WAKE,
@@ -94,6 +102,9 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
         Transition(PlacementState.ACTIVE, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.WOKE, PlacementEvent.SETTLE, PlacementState.SETTLED),
+        Transition(PlacementState.ACTIVE, PlacementEvent.HIDE, PlacementState.SETTLED),
+        Transition(PlacementState.SNOOZED, PlacementEvent.HIDE, PlacementState.SETTLED),
+        Transition(PlacementState.WOKE, PlacementEvent.HIDE, PlacementState.SETTLED),
         # Auto-settle leaves snoozed and woken Threads where the person put them.
         Transition(PlacementState.ACTIVE, PlacementEvent.AUTO_SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SETTLED, PlacementEvent.UNSETTLE, PlacementState.ACTIVE),
@@ -156,7 +167,10 @@ class ThreadActivity:
 
 
 ASKS_ABOUT_ACTIVITY: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
-"""Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
+"""Un-settling, waking and pinning take a Thread back to the list, so they stay open; hiding
+someone else's Run is open whatever it does (PRV-191)."""
+ASKS_WHOSE_RUN: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.HIDE})
+"""Settling is for one's own Run, hiding for someone else's (`require_fitting_host`)."""
 
 
 def thread_activity(
@@ -216,13 +230,19 @@ def require_placeable(event: PlacementEvent, activity: ThreadActivity) -> None:
         )
 
 
-def require_own_run(*, host: str, person: str) -> None:
+def require_fitting_host(event: PlacementEvent, *, host: str, person: str) -> None:
     """Only a Run's host settles it: other people's Runs are hidden, not settled (Johannes,
     30 Nov 13:40: "we don'T want to settle them we can hide them and unhide them sure"; the
     orchestrator, 1 Dec). The Thread list is the same for everyone and carries `host`, so the
-    web app offers Settle on the person's own Runs only, as it offers Rename. Un-settling
-    stays open, for what was settled before."""
-    if host != person:
+    web app offers Settle on the person's own Runs and Hide on the others. Un-settling brings
+    either back."""
+    if event is PlacementEvent.HIDE and host == person:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Your own Run is settled, not hidden.",
+            details={"field": "event", "event": event.value},
+        )
+    if event is PlacementEvent.SETTLE and host != person:
         raise DmwError(
             ErrorCode.PERMISSION_DENIED,
             "Only the Run's host settles it. Someone else's Run is hidden, not settled.",
@@ -396,11 +416,12 @@ def placed(
 
 
 def _pinned_at(current: ThreadPlacement, event: PlacementEvent, now: datetime) -> datetime | None:
-    """Pinning keeps the first pin time; unpinning and settling drop it; the rest keep it."""
+    """Pinning keeps the first pin time; unpinning, settling and hiding drop it; the rest keep
+    it."""
     match event:
         case PlacementEvent.PIN:
             return current.pinned_at or now
-        case PlacementEvent.UNPIN | PlacementEvent.SETTLE:
+        case PlacementEvent.UNPIN | PlacementEvent.SETTLE | PlacementEvent.HIDE:
             return None
         case _:
             return current.pinned_at

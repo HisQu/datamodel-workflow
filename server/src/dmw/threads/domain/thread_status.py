@@ -14,16 +14,18 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.checks import CheckStatus
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
-from dmw.threads.domain.workflow_outcome import workflow_outcome
+from dmw.threads.domain.workflow_outcome import check_report_status, workflow_outcome
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
     from datetime import datetime
 
     from dmw.threads.domain.path_types import (
         OpenHumanStep,
+        PartOutput,
         PathView,
         PersonInputs,
         WorkflowOutline,
@@ -80,6 +82,8 @@ class StepDisplayState(StrEnum):
     """Its turn is requested and not yet sent on."""
     RUNNING = "running"
     DONE = "done"
+    CHECKS_FAILED = "checks_failed"
+    """Done, and the checks it ran failed: the step did its job, and the Run goes on."""
     FAILED = "failed"
     CANCELLED = "cancelled"
     """Failed because a person cancelled its turn: its turn's ending says so in the same word."""
@@ -104,6 +108,9 @@ class FoldedStep:
     """Skipped, and a later step takes its review up (`WorkflowOutline.takes_up_review`)."""
     cancelled: bool = False
     """Failed because a person cancelled its turn (`StepProgress.cancelled`)."""
+    checks_failed: bool = False
+    """Done, and a check report its current attempt recorded says `fail`. Never on a list line,
+    which carries the current step only: a done step is not one."""
 
     @property
     def lacks_input(self) -> bool:
@@ -170,6 +177,7 @@ def folded_steps(
     `person_inputs`, as the runner decides with them."""
     if outline is None:
         return ()
+    made = view.attempts_outputs()
     return tuple(
         FoldedStep(
             step_key=step.key,
@@ -180,10 +188,16 @@ def folded_steps(
             deferred=progress.state is StepProgressState.SKIPPED
             and outline.takes_up_review(step.key),
             cancelled=progress.cancelled,
+            checks_failed=progress.state is StepProgressState.DONE
+            and _reports_a_failed_check(made.get(step.key, {}).values()),
         )
         for step in outline.steps
         if (progress := view.step_progress.get(step.key)) is not None
     )
+
+
+def _reports_a_failed_check(outputs: Iterable[PartOutput]) -> bool:
+    return any(check_report_status(output) == CheckStatus.FAILED for output in outputs)
 
 
 def folded_status(
@@ -355,6 +369,18 @@ def turn_display_state(
     return StepDisplayState.QUEUED if queued else StepDisplayState.RUNNING
 
 
+def _settled_state(step: FoldedStep) -> StepDisplayState | None:
+    """What a step no longer due or in progress shows: its progress, or the split of it a fact
+    on the step names; `None` while it is due or in progress."""
+    if step.deferred:
+        return StepDisplayState.DEFERRED
+    if step.cancelled:
+        return StepDisplayState.CANCELLED
+    if step.checks_failed:
+        return StepDisplayState.CHECKS_FAILED
+    return _SETTLED.get(step.progress)
+
+
 def step_display_state(
     step: FoldedStep,
     folded: FoldedStatus,
@@ -366,9 +392,7 @@ def step_display_state(
     """A step in progress reads its own turns (`FoldedStatus.step_of`) by the one turn rule
     (`turn_display_state`): its open turn's record and what they wait for; else its person's
     answer. `open_turn_on_server`, as for `display_status`."""
-    if step.deferred:
-        return StepDisplayState.DEFERRED
-    settled = StepDisplayState.CANCELLED if step.cancelled else _SETTLED.get(step.progress)
+    settled = _settled_state(step)
     if settled is not None:
         return settled
     if step.progress is StepProgressState.DUE:
@@ -390,7 +414,12 @@ def step_display_state(
 
 
 SETTLED_SHOWN: Final = frozenset(
-    {StepDisplayState.DONE, StepDisplayState.SKIPPED, StepDisplayState.DEFERRED}
+    {
+        StepDisplayState.DONE,
+        StepDisplayState.CHECKS_FAILED,
+        StepDisplayState.SKIPPED,
+        StepDisplayState.DEFERRED,
+    }
 )
 
 
@@ -398,13 +427,15 @@ def group_display_state(inner: Sequence[StepDisplayState]) -> StepDisplayState:
     """A sub-workflow's steps taken together (P-14), in the Workflow's order: the group shows
     what its first step not yet settled shows, so a closed group says whether it runs,
     waits or failed, and one that stopped part way reads upcoming, never running (X08);
-    `ProjectedGroup.settled_steps` says how far it got. Once all settled it is done, or,
+    `ProjectedGroup.settled_steps` says how far it got. Once all settled it says so when
+    a step's checks failed, as its own chip is folded away; else it is done, or,
     when every step was passed over, deferred if each was deferred and skipped otherwise.
     `inner` is never empty."""
     first = next((state for state in inner if state not in SETTLED_SHOWN), None)
     if first is not None:
         return first
-    if StepDisplayState.DONE in inner:
-        return StepDisplayState.DONE
+    for ran in (StepDisplayState.CHECKS_FAILED, StepDisplayState.DONE):
+        if ran in inner:
+            return ran
     deferred = all(state is StepDisplayState.DEFERRED for state in inner)
     return StepDisplayState.DEFERRED if deferred else StepDisplayState.SKIPPED
