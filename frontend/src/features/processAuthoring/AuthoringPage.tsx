@@ -31,13 +31,20 @@ export default function AuthoringPage({ title, intro, children }: AuthoringPageP
           {t("projects.needed.title")}
         </Link>
       ) : (
-        <WithOptions projectId={projectId}>{children}</WithOptions>
+        <WithAuthoringOptions projectId={projectId}>{children}</WithAuthoringOptions>
       )}
     </div>
   );
 }
 
-function WithOptions({ projectId, children }: { projectId: string; children: AuthoringPageProps["children"] }) {
+/** The form once the project's items and the step catalogue are read, on its page or in a preparation. */
+export function WithAuthoringOptions({
+  projectId,
+  children,
+}: {
+  projectId: string;
+  children: AuthoringPageProps["children"];
+}) {
   const { t } = useTranslation();
   const { state, reload } = useAuthoringOptions(projectId);
   if (state.status !== "loaded")

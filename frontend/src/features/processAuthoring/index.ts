@@ -6,7 +6,12 @@ export { useUnsavedDraft } from "./draft/useUnsavedDraft";
 export { default as AddToChangeSet } from "./draft/AddToChangeSet";
 export { itemEditAt } from "./draft/itemEdits";
 /** The frame of every authoring form, which the graph editor's new Workflow shares. */
-export { default as AuthoringPage } from "./AuthoringPage";
+export { default as AuthoringPage, WithAuthoringOptions } from "./AuthoringPage";
+export type { AuthoringOptions } from "./draft/authoringOptions";
+/** A new item's form by hand (F37). */
+export { default as NewItemForm } from "./NewItemForm";
+/** Each kind's texts, and which kinds that form makes. */
+export { EDIT_FORMS, hasNewForm } from "./itemEditForms";
 /** A new tool, written by hand as its file (P-2). */
 export { default as NewToolPage } from "./tools/NewToolPage";
 export type { ItemTarget } from "./draft/itemEdits";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import AuthoringPage from "../AuthoringPage";
-import CapabilityOverridesForm from "./CapabilityOverridesForm";
+import NewItemForm from "../NewItemForm";
 import { draftOfQuery } from "./overrideDrafts";
 
 /**
@@ -15,7 +15,9 @@ export default function NewCapabilityOverridesPage() {
   const [initial] = useState(() => draftOfQuery(searchParams));
   return (
     <AuthoringPage title={t("authoring.capabilities.newTitle")} intro={t("authoring.capabilities.intro")}>
-      {(projectId) => <CapabilityOverridesForm projectId={projectId} base={null} initial={initial} />}
+      {(projectId, options) => (
+        <NewItemForm item={{ kind: "capability_overrides", initial }} projectId={projectId} options={options} />
+      )}
     </AuthoringPage>
   );
 }
