@@ -28,7 +28,8 @@ interface NewItemFormProps {
 
 /**
  * The form a new item is made in by hand (F37), beside `ItemEditForm` for a stored one: the one switch for the
- * `/workflows/new/…` pages and the preparation of "New …". A Workflow is made in its graph editor (`NewWorkflowEditor`).
+ * `/workflows/new/…` pages and the preparation of "New …". A Workflow is made in its graph editor
+ * (`NewWorkflowEditor`).
  */
 export default function NewItemForm(props: NewItemFormProps) {
   const { t } = useTranslation();
