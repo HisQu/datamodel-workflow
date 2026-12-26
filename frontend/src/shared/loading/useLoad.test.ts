@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import i18n from "i18next";
 import { act, createElement, StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseProblemDetails } from "../../api/http/problemDetails";
+import { UiErrorException, type UiError } from "../../errors/uiError";
 import { useLoad } from "./useLoad";
 
 afterEach(() => {
@@ -128,5 +130,97 @@ describe("a request sent once", () => {
       root.unmount();
       await ticks();
     });
+  });
+});
+
+// Spec: lost unsaved work is a defect, and a pane holds forms: reading again keeps what is shown when it fails, as
+// `PolledRead`'s does; an answer that the person may not see the thing any more replaces it.
+describe("a pane read again", () => {
+  const problem = (status: number, code: string): UiError => {
+    const read = parseProblemDetails({ status, code });
+    if (read === null) throw new Error("no problem details");
+    return { kind: "problem", problem: read };
+  };
+  const NO_ANSWER: UiError = { kind: "serverUnreachable" };
+
+  let root: Root;
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  /** Shows a pane whose readings are answered in turn, an error as a failure; what it gives back asks and tells. */
+  async function pane(...answers: readonly (string | UiError)[]) {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const left = [...answers];
+    const load = async () => {
+      const answer = left.shift() ?? NO_ANSWER;
+      if (typeof answer === "string") return Promise.resolve(answer);
+      throw new UiErrorException(answer);
+    };
+    let shown = "";
+    let again: { readonly reload: () => void; readonly refresh: () => void } | null = null;
+    function Pane() {
+      const { state, reload, refresh } = useLoad(load);
+      shown = state.status === "loaded" ? state.value : state.status;
+      again = { reload, refresh };
+      return null;
+    }
+    root = createRoot(document.createElement("div"));
+    const settled = (ask: () => void) =>
+      act(async () => {
+        ask();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    await settled(() => {
+      root.render(createElement(Pane));
+    });
+    return {
+      shown: () => shown,
+      logged,
+      ask: (how: "reload" | "refresh") => settled(() => again?.[how]()),
+    };
+  }
+
+  it.each([
+    ["no answer", NO_ANSWER],
+    ["no answer in time", { kind: "serverTimedOut" } as const],
+    ["a limit on how often to ask", problem(429, "rate_limited")],
+  ])("keeps its value over %s, and takes the next answer", async (_name, failure) => {
+    const { shown, ask } = await pane("typed over", failure, failure, "newer");
+    await ask("refresh");
+    expect(shown()).toBe("typed over");
+    await ask("refresh");
+    expect(shown()).toBe("typed over");
+    await ask("refresh");
+    expect(shown()).toBe("newer");
+  });
+
+  it("keeps its value over the server's own fault, and reports it", async () => {
+    const { shown, ask, logged } = await pane("typed over", problem(500, "internal_error"));
+    await ask("refresh");
+    expect(shown()).toBe("typed over");
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("internal_error"));
+  });
+
+  it.each([
+    [401, "authentication_required"],
+    [403, "permission_denied"],
+    [404, "resource_not_found"],
+  ])("lets its value go when the server answers %i", async (status, code) => {
+    const { shown, ask } = await pane("not theirs any more", problem(status, code));
+    await ask("refresh");
+    expect(shown()).toBe("failed");
+  });
+
+  it("shows the failure of its first reading and of a reload", async () => {
+    const { shown, ask } = await pane(NO_ANSWER, "shown", NO_ANSWER);
+    expect(shown()).toBe("failed");
+    await ask("reload");
+    expect(shown()).toBe("shown");
+    await ask("reload");
+    expect(shown()).toBe("failed");
   });
 });

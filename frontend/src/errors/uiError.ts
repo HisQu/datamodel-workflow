@@ -81,6 +81,15 @@ export function isFaultOfDmw(error: UiError): boolean {
 }
 
 /**
+ * Whether the server answered about the thing asked for: the person is signed out, may not see it or it is gone. Any
+ * other failure (no answer, the server's own fault, a limit on how often to ask) says nothing of the thing.
+ */
+export function isAnswerAboutTheThing(error: UiError): boolean {
+  return error.kind === "problem" && error.problem.status < 500 && error.problem.status !== TOO_MANY_REQUESTS;
+}
+const TOO_MANY_REQUESTS = 429;
+
+/**
  * Log what the user cannot act on, so nothing is swallowed: the faults of DMW (`isFaultOfDmw`).
  * Expected states, such as a rejected request, are only shown in the UI.
  */

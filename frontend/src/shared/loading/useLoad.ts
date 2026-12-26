@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAbortError } from "../../api/http/httpClient";
-import { reportUiError, toUiError, type UiError } from "../../errors/uiError";
+import { isAnswerAboutTheThing, reportUiError, toUiError, type UiError } from "../../errors/uiError";
 
 /** The state of one pane's data. Each pane loads, shows and fails on its own. */
 export type LoadState<T> =
@@ -12,7 +12,7 @@ export type LoadState<T> =
 export interface LoadHandle<T> {
   readonly state: LoadState<T>;
   readonly reload: () => void;
-  /** Load again, but keep showing the current value until the new one arrives. */
+  /** Load again, but keep showing the current value until the new one arrives, also when this request fails. */
   readonly refresh: () => void;
 }
 
@@ -36,6 +36,9 @@ interface Request<T> {
  * Run `load` when the pane mounts, whenever `load` changes, and on `reload`. Wrap `load` in
  * `useCallback` with the values it reads, so it changes exactly when they do. The previous
  * request is aborted, and its result ignored, when a new one starts or the pane unmounts.
+ *
+ * A `refresh` that fails is reported and leaves the value shown, as `PolledRead` does, so a form in the pane keeps what
+ * was typed. Only the server's answer about the thing itself, such as a permission taken away, replaces the value.
  */
 export function useLoad<T>(
   load: (signal: AbortSignal) => Promise<T>,
@@ -87,7 +90,10 @@ export function useLoad<T>(
         }
         const error = toUiError(caught);
         reportUiError(error);
-        setState({ status: "failed", error });
+        // Still loaded means a refresh: a first load, a reload and a new load set `loading` before they ask.
+        setState((shown) =>
+          shown.status === "loaded" && !isAnswerAboutTheThing(error) ? shown : { status: "failed", error },
+        );
       },
     );
     return () => {
