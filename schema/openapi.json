@@ -13338,6 +13338,77 @@
         "title": "ListedGroupBody",
         "type": "object"
       },
+      "ListedInvitationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_role": {"$ref": "#/components/schemas/AccountRole"},
+          "email": {"title": "Email", "type": "string"},
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "finished_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Finished At"
+          },
+          "group_ids": {
+            "description": "The groups the person joins on accepting (GS-7).",
+            "items": {"type": "string"},
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "group_names": {
+            "items": {"type": "string"},
+            "title": "Group Names",
+            "type": "array"
+          },
+          "id": {"title": "Id", "type": "string"},
+          "invited_at": {"format": "date-time", "title": "Invited At", "type": "string"},
+          "invited_by": {"title": "Invited By", "type": "string"},
+          "invited_by_name": {
+            "description": "Empty if the inviter's account is gone.",
+            "title": "Invited By Name",
+            "type": "string"
+          },
+          "membership": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/InvitedMembershipResponseBody"},
+              {"type": "null"}
+            ]
+          },
+          "project_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Project Name"
+          },
+          "revocable": {
+            "description": "It is open and the caller may revoke it.",
+            "title": "Revocable",
+            "type": "boolean"
+          },
+          "state": {"$ref": "#/components/schemas/InvitationState"}
+        },
+        "required": [
+          "id",
+          "email",
+          "account_role",
+          "membership",
+          "state",
+          "invited_by",
+          "invited_at",
+          "expires_at",
+          "finished_at",
+          "group_ids",
+          "invited_by_name",
+          "project_name",
+          "group_names",
+          "revocable"
+        ],
+        "title": "ListedInvitationBody",
+        "type": "object"
+      },
       "ListedPersonBody": {
         "additionalProperties": false,
         "properties": {
@@ -32062,7 +32133,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/InvitationOfferBody"},
+                  "items": {"$ref": "#/components/schemas/ListedInvitationBody"},
                   "title": "Response List Invitations Api Accounts Invitations Get",
                   "type": "array"
                 }
@@ -32106,7 +32177,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Invitations into a project, or all invitations (administrators)",
+        "summary": "The open invitations into a project, or all invitations (administrators)",
         "tags": ["accounts"]
       },
       "post": {

@@ -418,7 +418,8 @@ async def test_the_server_takes_up_a_database_of_records_from_before_by_itself(
             data_volume=ROOMY_DATA_VOLUME,
         )
         await started.ensure_storage_ready()
-        (offer,) = await started.invitations.list_invitations(admin, None)
+        (listed,) = await started.invitations.list_invitations(admin, None)
+        offer = listed.offer
         settings = await _installed(started, admin)
 
     with MongoClient[dict[str, object]](disposable_mongo_url()) as client:

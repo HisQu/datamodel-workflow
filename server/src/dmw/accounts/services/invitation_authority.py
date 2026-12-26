@@ -62,6 +62,19 @@ class InvitationAuthority:
                 principal, Action.MANAGE_MEMBERS, ProjectResource(membership.project_id)
             )
 
+    async def may_revoke(self, principal: Principal, invitation: Invitation) -> bool:
+        """Whether revoking the invitation passes `require_may_manage`, for the lists that offer
+        it: one that also carries an installation group needs managing accounts (GS-7)."""
+        try:
+            await self.require_may_manage(
+                principal, invitation.account_role, invitation.membership, invitation.group_ids
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.PERMISSION_DENIED:
+                raise
+            return False
+        return True
+
     async def require_may_give(
         self,
         principal: Principal,

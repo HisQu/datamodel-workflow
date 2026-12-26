@@ -33,6 +33,7 @@ from dmw.accounts.domain.invitations import (
     InvitationPreview,
     InvitationState,
     InvitedMembership,
+    ListedInvitation,
 )
 from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE, SystemGroup
 from dmw.accounts.domain.permissions import (
@@ -45,6 +46,7 @@ from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, U
 from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.invitation_authority import InvitationAuthority, gives_only_givable
+from dmw.accounts.services.invitation_offers import InvitationOffers
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -104,6 +106,7 @@ class InvitationService:
         "_hasher",
         "_history",
         "_lifetime",
+        "_offers",
         "_onboarding",
         "_policy",
         "_reader",
@@ -132,6 +135,7 @@ class InvitationService:
         self._reader = reader
         self._authority = InvitationAuthority(storage=storage, reader=reader, access=access)
         self._starter = starter
+        self._offers = InvitationOffers(storage=storage, starter=starter)
         self._onboarding = onboarding
         self._registration = registration
         self._history = history
@@ -190,16 +194,27 @@ class InvitationService:
 
     async def list_invitations(
         self, principal: Principal, project_id: ProjectId | None
-    ) -> list[InvitationOffer]:
-        """The invitations into a project, or, for administrators, all of them, each with
-        what it offers."""
+    ) -> list[ListedInvitation]:
+        """The open invitations into a project, or, for administrators, all of them in any
+        state, each with what it offers and whether `principal` may revoke it."""
         if project_id is None:
             await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
         else:
             await self._access.require(
                 principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
             )
-        return await self._offers(await self._storage.invitations.list_for(project_id))
+        stored = await self._storage.invitations.list_for(project_id)
+        now = self._clock.now()
+        pending = {i.id for i in stored if i.observed_state(now) is InvitationState.PENDING}
+        shown = stored if project_id is None else [i for i in stored if i.id in pending]
+        return [
+            ListedInvitation(
+                offer=offer,
+                revocable=offer.invitation.id in pending
+                and await self._authority.may_revoke(principal, offer.invitation),
+            )
+            for offer in await self._offers.of(shown)
+        ]
 
     async def offerable_groups(
         self, principal: Principal, project_id: ProjectId | None
@@ -261,8 +276,8 @@ class InvitationService:
         state = invitation.observed_state(self._clock.now())
         if state is not InvitationState.PENDING:
             return state
-        (offer,) = await self._offers([invitation])
-        starter = await self._carried_groups(invitation) - invitation.group_ids
+        (offer,) = await self._offers.of([invitation])
+        starter = await self._offers.carried_groups(invitation) - invitation.group_ids
         joins = [
             *await self._onboarding.groups_to_join(invitation),
             *(await self._storage.groups.list_by_ids(starter) if starter else []),
@@ -294,61 +309,9 @@ class InvitationService:
         ]
         return {
             offer.invitation.accepted_user_id: offer
-            for offer in await self._offers(accepted)
+            for offer in await self._offers.of(accepted)
             if offer.invitation.accepted_user_id is not None
         }
-
-    async def _carried_groups(self, invitation: Invitation) -> frozenset[GroupId]:
-        """The groups accepting joins (GS-7): those it names and, for an invitation made before
-        groups carried them, its role's starter group (GS-5)."""
-        membership = invitation.membership
-        if membership is None or membership.role is None:
-            return invitation.group_ids
-        starter = await self._starter.group_of(
-            membership.project_id, STARTER_GROUP_OF_ROLE[membership.role]
-        )
-        return invitation.group_ids | ({starter} if starter is not None else frozenset())
-
-    async def _offers(self, invitations: list[Invitation]) -> list[InvitationOffer]:
-        """The invitations with the names of their inviters, projects and groups."""
-        inviters = await self._storage.users.find_by_ids(
-            invitation.invited_by for invitation in invitations
-        )
-        projects = {
-            project.id: project
-            for project in await self._storage.projects.list_by_ids(
-                {inv.membership.project_id for inv in invitations if inv.membership is not None}
-            )
-        }
-        carried = {
-            invitation.id: await self._carried_groups(invitation) for invitation in invitations
-        }
-        groups = {
-            group.id: group
-            for group in await self._storage.groups.list_by_ids(
-                {group_id for group_ids in carried.values() for group_id in group_ids}
-            )
-        }
-        return [
-            InvitationOffer(
-                invitation=invitation,
-                invited_by=str(inviter.display_name)
-                if (inviter := inviters.get(invitation.invited_by)) is not None
-                else "",
-                project_name=str(project.name)
-                if invitation.membership is not None
-                and (project := projects.get(invitation.membership.project_id)) is not None
-                else None,
-                group_names=tuple(
-                    sorted(
-                        groups[group_id].name.text
-                        for group_id in carried[invitation.id]
-                        if group_id in groups
-                    )
-                ),
-            )
-            for invitation in invitations
-        ]
 
     async def revoke(self, principal: Principal, invitation_id: InvitationId) -> Invitation:
         invitation = await self._existing_invitation(invitation_id)

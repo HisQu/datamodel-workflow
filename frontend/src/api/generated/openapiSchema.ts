@@ -466,7 +466,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Invitations into a project, or all invitations (administrators) */
+        /** The open invitations into a project, or all invitations (administrators) */
         get: operations["list_invitations_api_accounts_invitations_get"];
         put?: never;
         /** Invite someone by email; the acceptance token comes back once */
@@ -14414,6 +14414,49 @@ export interface components {
             /** @description Which of DMW's own groups it is, if any. */
             system: components["schemas"]["SystemGroup"] | null;
         };
+        /** ListedInvitationBody */
+        ListedInvitationBody: {
+            account_role: components["schemas"]["AccountRole"];
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Group Ids
+             * @description The groups the person joins on accepting (GS-7).
+             */
+            group_ids: string[];
+            /** Group Names */
+            group_names: string[];
+            /** Id */
+            id: string;
+            /**
+             * Invited At
+             * Format: date-time
+             */
+            invited_at: string;
+            /** Invited By */
+            invited_by: string;
+            /**
+             * Invited By Name
+             * @description Empty if the inviter's account is gone.
+             */
+            invited_by_name: string;
+            membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
+            /** Project Name */
+            project_name: string | null;
+            /**
+             * Revocable
+             * @description It is open and the caller may revoke it.
+             */
+            revocable: boolean;
+            state: components["schemas"]["InvitationState"];
+        };
         /** ListedPersonBody */
         ListedPersonBody: {
             /**
@@ -26714,7 +26757,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationOfferBody"][];
+                    "application/json": components["schemas"]["ListedInvitationBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */
