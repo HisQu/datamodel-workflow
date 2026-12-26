@@ -79,6 +79,8 @@ class RunSettling:
         return Settled(outcome=outcome, placement=placement, end_refusal=refusal)
 
     async def reopen(self, host: UserId, thread: ThreadRecord) -> None:
-        """Reopen the closed Run, and take it out of its host's Settled if it is there."""
+        """Reopen the closed Run, and undo the settle it is under, if any, as read before: the
+        host may act elsewhere while it reopens, and that newer act stands."""
+        found = await self._placements.of_thread(host, thread.thread_id)
         await self._hosting.reopen(thread.thread_id, host)
-        await self._placements.bring_back(host, thread)
+        await self._placements.undo_settle(host, thread, found)

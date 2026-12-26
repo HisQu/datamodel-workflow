@@ -46,13 +46,21 @@ class _World:
             if self.reopen_refused:
                 raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "The fictional Run is open.")
 
-        async def bring_back(person: UserId, thread: ThreadRecord) -> None:
-            assert (person, thread.thread_id) == (ADA, RUN)
-            self.calls.append("bring back")
+        found = ThreadPlacement(thread_id=RUN, state=PlacementState.SETTLED)
+
+        async def of_thread(person: UserId, thread_id: ThreadId) -> ThreadPlacement:
+            assert (person, thread_id) == (ADA, RUN)
+            return found
+
+        async def undo_settle(
+            person: UserId, thread: ThreadRecord, settled: ThreadPlacement
+        ) -> None:
+            assert (person, thread.thread_id, settled) == (ADA, RUN, found)
+            self.calls.append("undo settle")
 
         settling = RunSettling(
             cast("Hosting", SimpleNamespace(reopen=reopen)),
-            cast("ThreadPlacements", SimpleNamespace(bring_back=bring_back)),
+            cast("ThreadPlacements", SimpleNamespace(of_thread=of_thread, undo_settle=undo_settle)),
         )
         await settling.reopen(ADA, cast("ThreadRecord", SimpleNamespace(thread_id=RUN)))
 
@@ -128,7 +136,7 @@ async def test_reopen_is_the_one_act_that_brings_a_settled_and_ended_run_back() 
     whose Reopen is refused stays where its host put it."""
     world = _World()
     await world.reopen()
-    assert world.calls == ["reopen", "bring back"]
+    assert world.calls == ["reopen", "undo settle"]
     refused = _World(reopen_refused=True)
     with pytest.raises(DmwError):
         await refused.reopen()

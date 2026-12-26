@@ -175,12 +175,17 @@ class ThreadPlacements:
         )
         return written.placement
 
-    async def bring_back(self, user_id: UserId, thread: ThreadRecord) -> None:
-        """Take the Thread out of the person's Settled, if it is there: one snoozed, pinned or
-        active meanwhile keeps its place, decided on the row as the write reads it."""
+    async def of_thread(self, user_id: UserId, thread_id: ThreadId) -> ThreadPlacement:
+        return await self._context.storage.placements.find(user_id, thread_id)
+
+    async def undo_settle(
+        self, user_id: UserId, thread: ThreadRecord, settled: ThreadPlacement
+    ) -> None:
+        """Take the Thread out of the person's Settled while it is there by the settle `settled`
+        was read with: whatever they or the Thread did since, a newer settle too, stands."""
 
         def back(current: ThreadPlacement) -> ThreadPlacement | None:
-            if current.state is not PlacementState.SETTLED:
+            if current.state is not PlacementState.SETTLED or current != settled:
                 return None
             return placed(
                 current, PlacementEvent.UNSETTLE, now=self._context.now(), snoozed_until=None
