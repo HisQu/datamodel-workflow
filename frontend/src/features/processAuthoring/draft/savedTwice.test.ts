@@ -64,8 +64,7 @@ const INTO_A = { kind: "existing", changeSetId: "A" } as const;
 const itemOnMain = () => replacingTargetOf({ itemId: "item", reference: "item@v0" });
 
 /** A form of `target`: each call saves its draft once more. */
-function form(target: ItemTarget, step = COMMIT_ONLY) {
-  const own = new OwnSaves();
+function form(target: ItemTarget, step = COMMIT_ONLY, own = new OwnSaves()) {
   const build: CommitBuilder = async (head) => [await itemEditAt("project", head, target, CONTENT)];
   return (choice: Parameters<typeof COMMIT_ONLY.save>[1]) => step.save("project", choice, [build], own);
 }
@@ -97,6 +96,26 @@ it("refuses a second tab of one waiting step, each time it saves, and leaves the
   const second = form(itemOnMain(), step());
   for (let time = 0; time < 2; time += 1) await expect(second(NEW)).rejects.toThrow("conflict: held v1");
   expect(heldInA("item")).toBe("v1");
+});
+
+it("says where a save went: to the change set its step opened before, whatever is chosen since", async () => {
+  const own = new OwnSaves();
+  const answer = vi.fn().mockRejectedValue(new Error("no Run answers"));
+  const before = vi.fn().mockResolvedValue({ threadId: "run", entry: 1 });
+  const save = form(itemOnMain(), answeringStep(answer, null, before), own);
+  server.state.loseAnswer = true;
+  await expect(save(NEW)).rejects.toThrow("Failed to fetch");
+  expect(own.into).toBeNull();
+  server.state.loseAnswer = false;
+  await expect(save({ kind: "existing", changeSetId: "B" })).rejects.toThrow("conflict: held v1");
+  expect(own.into).toBe("A");
+  // Opened, and its step not answered: it stands there. One that fails before it is sent went nowhere.
+  const other = form({ itemId: "made", base: null }, answeringStep(answer, null, before), own);
+  await expect(other({ kind: "new", title: "C" })).rejects.toThrow("no Run answers");
+  expect(own.into).toBe("C");
+  before.mockRejectedValue(new Error("no Run starts"));
+  await expect(form(itemOnMain(), answeringStep(answer, null, before), own)(NEW)).rejects.toThrow("no Run starts");
+  expect(own.into).toBeNull();
 });
 
 const COPIED = replacingTargetOf({ itemId: "library-item", reference: "library-item@l0" });

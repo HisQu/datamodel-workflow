@@ -11,7 +11,7 @@ import { parseDocumentVersionRef } from "../../shared/references/contentReferenc
 export class OwnSaves {
   /** By item, the head the form's last save of it left in each change set. */
   readonly #heads = new Map<string, ReadonlyMap<string, string>>();
-  /** The open change set the last save went to, where its refusal leads; `null` for a new one. */
+  /** The change set the last save went to, where its refusal leads; `null` while it has reached none. */
   into: string | null = null;
   /** The edits the last save sent last, for a proposal whose answer was lost. */
   sent: readonly ItemEdit[] | null = null;

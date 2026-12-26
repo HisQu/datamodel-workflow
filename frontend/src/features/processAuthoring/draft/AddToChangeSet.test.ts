@@ -7,14 +7,19 @@ import { expect, it, vi } from "vitest";
 import type { AccessDecisions } from "../../../api/access/decisions";
 import { inChosenProject } from "../../../projects/projectContextFixture";
 import { commitToChangeSet } from "../../changeSets/changeSetChoice";
+import type ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import AddToChangeSet from "./AddToChangeSet";
 import { UiErrorException } from "../../../errors/uiError";
 import { answeringStep, ChangeSetStepContext, type ChangeSetStep } from "./changeSetStep";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
+type PickerProps = Parameters<typeof ChangeSetPicker>[0];
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../changeSets/ChangeSetPicker", () => ({
-  default: ({ disabled }: { disabled: boolean }) => createElement("fieldset", { disabled }),
+  default: ({ choice, onChange, disabled }: PickerProps) => {
+    const onClick = onChange.bind(null, { kind: "existing", changeSetId: "another" });
+    return createElement("button", { title: "changeSetId" in choice ? choice.changeSetId : "", disabled, onClick });
+  },
 }));
 vi.mock("../../changeSets/changeSetChoice", () => ({
   commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "fictional-change-set" }),
@@ -256,6 +261,7 @@ it("saves into the change set the edit was opened for, and leads on from a refus
   let answer = (): void => undefined;
   const save = vi.fn<ChangeSetStep["save"]>((_project, _choice, _commits, own) => {
     if (own !== undefined) own.into = "change-set-1";
+    if (save.mock.calls.length > 1) return Promise.reject(refused);
     return new Promise((_resolve, reject) => {
       answer = reject.bind(null, refused);
     });
@@ -283,7 +289,7 @@ it("saves into the change set the edit was opened for, and leads on from a refus
     saved = saver.current?.save();
     await Promise.resolve();
   });
-  const picker = container.querySelector("fieldset");
+  const picker = container.querySelector<HTMLButtonElement>("button[title]");
   expect(picker?.disabled).toBe(true);
   await act(async () => {
     answer();
@@ -292,4 +298,11 @@ it("saves into the change set the edit was opened for, and leads on from a refus
   expect(picker?.disabled).toBe(false);
   expect(save.mock.calls[0]?.[1]).toEqual({ kind: "existing", changeSetId: "change-set-1" });
   expect(container.textContent).toContain("authoring.changeSet.held.open");
+  // Another is chosen, and the step's own takes the save all the same: the picker names the one that refused.
+  act(() => picker?.click());
+  expect(picker?.title).toBe("another");
+  await act(async () => {
+    expect(await saver.current?.save()).toBe(false);
+  });
+  expect(picker?.title).toBe("change-set-1");
 });

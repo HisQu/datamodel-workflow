@@ -62,6 +62,7 @@ export function answeringStep(
   return {
     shownIn,
     save: async (projectId, choice, builders, own = new OwnSaves()) => {
+      own.into = null;
       if (memory.unanswered === null && memory.lost !== null) {
         const { key, title, edits } = memory.lost;
         const recovered = await proposeItemEdits(projectId, title, edits, key);

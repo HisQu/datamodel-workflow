@@ -10,9 +10,12 @@ import { allowing } from "../../../../api/access/decisionFixtures";
 import { inChosenProject } from "../../../../projects/projectContextFixture";
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { withLabel } from "../../../annotation/annotationEditing";
+import type { OwnSaves } from "../../../changeSets";
+import type ChangeSetPicker from "../../../changeSets/ChangeSetPicker";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 
+type PickerProps = Parameters<typeof ChangeSetPicker>[0];
 const save = vi.fn();
 const onClose = vi.fn();
 const requestClose = vi.fn();
@@ -27,9 +30,9 @@ vi.mock("../../../../api/content/itemsApi", async (original) => ({
   readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["project"], ownProjectId: "project" }),
 }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({
-  default: ({ onChange, disabled }: { onChange: (choice: object) => void; disabled: boolean }) => {
+  default: ({ choice, onChange, disabled }: PickerProps) => {
     const onClick = onChange.bind(null, { kind: "existing", changeSetId: "b" });
-    return createElement("button", { type: "button", disabled, onClick }, "another change set");
+    return createElement("button", { title: JSON.stringify(choice), disabled, onClick }, "another change set");
   },
 }));
 // The span editor's own interaction is the annotation feature's; here one button relabels each span.
@@ -205,6 +208,13 @@ it("keeps a saved edit in the next save", async () => {
   expect(host.querySelector('[role="alert"]')).not.toBeNull();
   await click("another change set");
   expect(host.querySelector('[role="alert"]')).toBeNull();
+  // The step's own change set takes the save all the same: the picker names the one that refused.
+  save.mockImplementationOnce((_project, _choice, _builders, own: OwnSaves) => {
+    own.into = "a";
+    return Promise.reject(new Error("Refused"));
+  });
+  await click("Propose the changes");
+  expect(picker?.title).toContain('"a"');
   save.mockClear();
   await click("Propose the changes");
   await click("label 1:");

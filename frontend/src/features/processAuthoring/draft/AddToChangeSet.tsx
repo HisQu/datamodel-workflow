@@ -98,6 +98,8 @@ export default function AddToChangeSet({
           }
           resolve(true);
         } catch (error) {
+          // A step's lost proposal takes the save, whatever was chosen since: the picker shows where it went.
+          if (saves.into !== null) setChoice({ kind: "existing", changeSetId: saves.into });
           resolve(false);
           throw error;
         }

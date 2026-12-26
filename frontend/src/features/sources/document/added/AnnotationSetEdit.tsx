@@ -8,7 +8,7 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import EditableAnnotationSet from "../../../annotation/EditableAnnotationSet";
 import ChangeSetPicker from "../../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice } from "../../../changeSets/changeSetChoice";
-import { OwnSaves } from "../../../changeSets";
+import { OwnSaves, type CommitBuilder } from "../../../changeSets";
 import RefusedSave from "../../../processAuthoring/draft/RefusedSave";
 import { EditSessionBar, useEditSession } from "../../../editing";
 import { itemEditAt, replacingTargetOf } from "../../../processAuthoring/draft/itemEdits";
@@ -57,14 +57,13 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
     if (item.content?.kind !== "artifact") throw new Error("The annotation set is no longer an artifact.");
     const artifact = { ...item.content.definition, content: annotationSetContent(edited) };
     const target = replacingTargetOf({ itemId: item.itemId, reference });
-    setSaved(
-      await step.save(
-        projectId,
-        choice,
-        [async (head) => [await itemEditAt(projectId, head, target, artifact)]],
-        ownSaves,
-      ),
-    );
+    const build: CommitBuilder = async (head) => [await itemEditAt(projectId, head, target, artifact)];
+    const outcome = await step.save(projectId, choice, [build], ownSaves).catch((caught: unknown) => {
+      // The picker shows where the save went (`AddToChangeSet`).
+      if (ownSaves.into !== null) setChoice({ kind: "existing", changeSetId: ownSaves.into });
+      throw caught;
+    });
+    setSaved(outcome);
     setBaseline(edited);
   });
   const shown = session.stagedOf(EDITED_SET)?.edit ?? baseline;
