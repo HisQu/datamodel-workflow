@@ -15,6 +15,7 @@ import { itemKindClass, requireProcessTerms } from "../../../../api/content/proc
 import { getItemVersionById } from "../../../../api/content/itemsApi";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
 import { refusalOfProblem } from "../../../../api/access/decisions";
+import { isAnswerAboutTheThing } from "../../../../errors/uiError";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { useProjects } from "../../../../projects/projectContext";
@@ -108,7 +109,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     [projectId, itemKind],
   );
   const { state: listing, reload } = useLoad(load);
-  /** Whether the ways were shown once, in a project that allows the work. */
+  /** Whether what was opened here, in a project that allowed the work, still stands. */
   const [opened, setOpened] = useState(false);
   // A form's draft brought to the agent: its form is where it came from, never a second, empty one here.
   const draftsForm = intent.kind === "author" && intent.draft !== null ? intent.returnTo : null;
@@ -161,6 +162,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       ? refusalOfProblem(submission.error.problem.details, null)
       : null;
 
+  // It ends with a refusal of the project, and once the listing's own takes the form away: nothing opens anew unasked.
+  const projectRefused = selectedProject?.status === "failed" && isAnswerAboutTheThing(selectedProject.error);
+  if (opened && (projectRefused || listing.status !== "loaded")) setOpened(false);
   // An open form stays while the project is read again: its own save says what is refused.
   if (newThread.status === "checking" && !handEditorOpen)
     return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
