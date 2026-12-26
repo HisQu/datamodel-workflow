@@ -5,7 +5,7 @@ import type { ArtifactContent } from "../../../api/content/authoring/processCont
 import { MODELLING_ISSUE_SCHEMA } from "../../../api/content/workItemsApi";
 import { ISSUE_QUOTE_PARAMETER, ISSUE_STATEMENT_PARAMETER } from "../../../shared/routing/appPaths";
 import AuthoringPage from "../AuthoringPage";
-import ArtifactForm from "./ArtifactForm";
+import NewItemForm from "../NewItemForm";
 
 /** `/workflows/new/artifact`: the artifact form for a new artifact (AU-5); with `?statement=`, a modelling issue seen in that statement (J-XD1). */
 export default function NewArtifactPage() {
@@ -33,7 +33,7 @@ export default function NewArtifactPage() {
       intro={t(statement === null ? "authoring.artifact.intro" : "authoring.artifact.issue.intro")}
     >
       {(projectId, options) => (
-        <ArtifactForm key={statement} projectId={projectId} options={options} base={null} initial={initial} />
+        <NewItemForm key={statement} item={{ kind: "artifact", initial }} projectId={projectId} options={options} />
       )}
     </AuthoringPage>
   );

@@ -1,19 +1,34 @@
 import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
-import { askFromForm, editIntent, newItemFormPath, preparedMessage } from "./authorChoices";
+import { askFromForm, defaultWay, editIntent, preparedMessage } from "./authorChoices";
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   `${key}${values === undefined ? "" : JSON.stringify(values)}`) as unknown as TFunction;
 const base = { projectId: "fictional-project", returnTo: "/workflows/new/step" };
 
-it("makes a new item by hand in its form, and a form's draft goes back to its form", () => {
-  expect(newItemFormPath({ ...base, kind: "author", itemKind: "skill", draft: null, name: "" })).toBe(
-    "/workflows/new/skill",
+// Spec: F37 offers a new item by agent or by hand; the way chosen first is one that can work here (R-15, T-14).
+it("makes a new item with the agent where it can propose the kind, else by hand where there is a form", () => {
+  const made = { ...base, kind: "author", itemKind: "workflow", draft: null, name: "" } as const;
+  expect(defaultWay(made, true, true)).toBe("with_the_agent");
+  expect(defaultWay(made, false, true)).toBe("by_hand");
+  expect(defaultWay({ ...made, itemKind: "prompt" }, false, false)).toBe("with_the_agent");
+});
+
+it("changes an item by hand where the caller asks for no way and the agent can't propose its kind", () => {
+  const item = { itemKind: "capability_overrides", reference: "overrides-1@a", name: "Fictional" } as const;
+  expect(defaultWay(editIntent("fictional-project", item, null), false, true)).toBe("by_hand");
+  expect(defaultWay(editIntent("fictional-project", item, null), true, true)).toBe("with_the_agent");
+});
+
+it("keeps the way the caller asked for, a form's draft being brought to the agent", () => {
+  const item = { itemKind: "step", reference: "step-1@a", name: "Fictional" } as const;
+  expect(defaultWay(editIntent("fictional-project", item, null, { way: "with_the_agent" }), false, true)).toBe(
+    "with_the_agent",
   );
-  expect(newItemFormPath({ ...base, kind: "author", itemKind: "step", draft: { name: "Draft" }, name: "Draft" })).toBe(
-    "/workflows/new/step",
-  );
-  expect(newItemFormPath({ ...base, kind: "author", itemKind: "prompt", draft: null, name: "" })).toBeNull();
+  expect(defaultWay(editIntent("fictional-project", item, null, { way: "by_hand" }), true, true)).toBe("by_hand");
+  expect(
+    defaultWay({ ...base, kind: "author", itemKind: "step", draft: { name: "Draft" }, name: "Draft" }, false, true),
+  ).toBe("with_the_agent");
 });
 
 it("opens an old form address as the edit by hand, with what it adds to a Workflow", () => {

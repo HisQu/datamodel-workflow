@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ItemKind } from "../../../../api/content/reviewDecoders";
 import { readableJsonText } from "../../../../shared/formatting/readableJson";
-import { appPaths } from "../../../../shared/routing/appPaths";
 import type { AppPath } from "../../../../shell/workspace";
 import type { AuthorIntent, EditIntent, EditWay } from "../threadIntent";
 import type { EditedItem } from "./editedItem";
@@ -81,25 +80,13 @@ export function editedItemOfIntent(intent: EditIntent): EditedItem {
     : { kind: "item", reference: intent.item, within: intent.within };
 }
 
-const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
-  workflow: appPaths.newWorkflow,
-  step: appPaths.newStep,
-  tool: appPaths.newTool,
-  artifact: appPaths.newArtifact,
-  skill: appPaths.newSkill,
-  label_list: appPaths.newLabelList,
-  capability_overrides: () => appPaths.newCapabilityOverrides(null),
-};
-
 /**
- * Where a new item is made by hand, if it has a form (F37: "a manual Workflow can make the same
- * item"; ADR-0031 D3's Workflow for it is not built yet): a Workflow in the graph editor, a tool
- * as its file. A form's own draft goes back to that form. An edit by hand needs no address: the
- * preparation shows the "Edit an item" step's view.
+ * The way an item is made or edited until the person chooses one: the way the caller asked for, a form's draft being
+ * brought to the agent; else the agent where it can propose the kind, else by hand where there is a form.
  */
-export function newItemFormPath(intent: AuthorIntent): AppPath | null {
-  if (intent.draft !== null) return intent.returnTo;
-  return NEW_ITEM_FORMS[intent.itemKind]?.() ?? null;
+export function defaultWay(intent: ItemIntent, agentProposes: boolean, byHandOffered: boolean): EditWay {
+  const asked = intent.kind === "edit" ? intent.way : intent.draft === null ? undefined : "with_the_agent";
+  return asked ?? (agentProposes || !byHandOffered ? "with_the_agent" : "by_hand");
 }
 
 /**

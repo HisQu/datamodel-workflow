@@ -7,7 +7,7 @@
 
 [[folders]]
 folder = "frontend/scripts"
-count = 14
+count = 12
 reason = "Web app checks and the reader fixture's tests (WEB-2): they name the document view and its segment types. Wave 3 of the consolidation plan renames it with the view; fixtures become fictional."
 
 [[folders]]

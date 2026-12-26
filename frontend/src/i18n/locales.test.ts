@@ -28,6 +28,7 @@ import { SELECTOR_KINDS, VALUE_KINDS } from "../api/content/authoring/selectorDe
 import { ITEM_KINDS } from "../api/content/reviewDecoders";
 import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions";
 import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs";
+import { EDIT_FORMS } from "../features/processAuthoring/itemEditForms";
 import { NEW_ITEMS } from "../features/workflows/library/newItems";
 import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts";
 import { WORKFLOW_EVENT_KINDS, WORKFLOW_EVENT_VARIANTS } from "../features/threads/entries/workflowEventWords";
@@ -161,6 +162,11 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
   "authoring.library.tabs": LIBRARY_TABS,
   "authoring.library.new": NEW_ITEMS.map((item) => item.key),
+  ...Object.fromEntries(
+    Object.values(EDIT_FORMS)
+      .filter(({ texts }) => texts !== "authoring.question")
+      .map(({ texts }) => [texts, ["newTitle", "intro"]]),
+  ),
   "authoring.step.kindHints": STEP_FORM_KINDS,
   "authoring.step.parameter.problems": PARAMETER_PROBLEMS,
   "authoring.selector.kinds": SELECTOR_KINDS,

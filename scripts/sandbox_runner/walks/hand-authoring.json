@@ -16,7 +16,6 @@
         {"click": "New tool", "role": "menuitem"},
         {"shot": "en-02-new-tool-ways", "until": "By hand", "wait": 1000, "within": 60000},
         {"click": "By hand", "wait": 500},
-        {"click": "Open the form", "role": "button", "wait": 1000},
         {"until": "Tool file", "within": 60000},
         {"shot": "en-03-new-tool-form", "until": "No problems", "wait": 1500, "within": 60000},
         {"click": "Add the new item to a change set", "role": "button"},
