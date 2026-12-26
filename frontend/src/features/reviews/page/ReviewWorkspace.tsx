@@ -130,8 +130,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   }, [review, discussion, units, candidates, requests]);
 
   const unitsValue = units.state.status === "loaded" ? units.state.value : null;
-  // The bulk offer and its submit belong to one head: while the units and the review name different heads, the
-  // offer waits and both are read again, once for each pair of heads.
+  // Marking, one unit or in bulk, belongs to one head: while the units and the review name different heads, it
+  // waits and both are read again, once for each pair of heads.
   const unitsHead = unitsValue?.head ?? null;
   const { refresh: refreshReview } = review;
   const { refresh: refreshUnits } = units;
@@ -161,7 +161,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const presentAt = useCallback((key: string) => othersAt(presence.present, key, people.currentUserId, people.nameOf), [presence.present, people]);
   const covered = new Set(loaded?.summary.callerCurates.map((item) => item.itemId) ?? []);
   // A unit of no item of its own, such as the overview, is decided as the change set is: by the curators of its items.
-  const canMark = row !== undefined && changeSetOpen && (row.unit.items.length === 0 ? covered.size > 0 : row.unit.items.some((item) => covered.has(item.itemId)));
+  const canMark = unitsHead === head && row !== undefined && changeSetOpen && (row.unit.items.length === 0 ? covered.size > 0 : row.unit.items.some((item) => covered.has(item.itemId)));
   const mine = rows.filter((entry) => entry.unit.items.some((item) => covered.has(item.itemId)));
   const unmarked = mine.filter((entry) => entry.myMark !== "ok").length;
   const prefill = (unitsValue?.marks ?? [])

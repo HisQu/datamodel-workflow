@@ -4,6 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { markUnit } from "../../../api/content/curationApi";
 import type { ReviewActionName, ReviewRefusal } from "../../../api/content/reviewActions";
 import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
 import { RunMarginsContext, type RunMargins } from "../../threads";
@@ -117,12 +118,13 @@ vi.mock("../outline/OutlinePane", () => ({ default: () => "outline" }));
 vi.mock("../focus/FocusPane", async () => {
   const { useEffect } = await import("react");
   return {
-    default: function FocusPane({ canEdit, canMarkInBulk }: { canEdit: boolean; canMarkInBulk: boolean }) {
+    default: function FocusPane(pane: { canEdit: boolean; canMark: boolean; canMarkInBulk: boolean }) {
       // Counts its mounts: a remount would lose what the person is typing in it.
       useEffect(() => {
         focusMounts.count += 1;
       }, []);
-      return `${canEdit ? "focus:edit" : "focus:read"} ${canMarkInBulk ? "bulk:offered" : "bulk:withheld"}`;
+      const bulk = pane.canMarkInBulk ? "bulk:offered" : "bulk:withheld";
+      return `${pane.canEdit ? "focus:edit" : "focus:read"} ${bulk} ${pane.canMark ? "one:offered" : "one:withheld"}`;
     },
   };
 });
@@ -289,16 +291,23 @@ it("offers editing and review requests by the change set's own project, not the 
   expect(container.textContent).toContain("bulk:offered");
 });
 
-// Spec: SOT-02 slice 1c: the bulk offer and its submit belong to one head; units read at another head than the review
-// offer nothing until both are read again.
-it("withholds the bulk offer while the units and the review name different heads", async () => {
-  review.subject = null;
-  review.units = true;
-  review.unitsHead = "h0";
+// Spec: SOT-02 slice 1c: a mark belongs to one head; units read at another head than the review offer none, one unit's
+// or in bulk, by button or key, until both are read again: nobody marks a change they have not seen.
+it.each([
+  ["h1", "bulk:offered one:offered", 1],
+  ["h0", "bulk:withheld one:withheld", 0],
+])("offers marking only while the units (%s) and the review name one head", async (head, offer, marks) => {
+  vi.mocked(markUnit).mockResolvedValue({ head, units: [], marks: [] } as never);
+  Object.assign(review, { subject: null, units: true, unitsHead: head });
   await show({ kind: "address" });
-  review.units = false;
-  review.unitsHead = "h1";
-  expect(container.textContent).toContain("bulk:withheld");
+  Object.assign(review, { units: false, unitsHead: "h1" });
+  expect(container.textContent).toContain(offer);
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "o" }));
+    await Promise.resolve();
+  });
+  expect(markUnit).toHaveBeenCalledTimes(marks);
+  vi.mocked(markUnit).mockReset();
 });
 
 // Spec: Johannes, 4 Nov: in a Run, "the two parts that are outside of the main thread go to its sides next to the thread
