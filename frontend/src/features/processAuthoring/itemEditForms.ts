@@ -9,6 +9,7 @@ export const EDIT_FORMS = {
   capability_overrides: { texts: "authoring.capabilities" },
   tool: { texts: "authoring.tool" },
   skill: { texts: "authoring.skill" },
+  competency_question: { texts: "authoring.question" },
 } as const;
 
 export type EditFormKind = keyof typeof EDIT_FORMS;

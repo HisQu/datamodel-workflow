@@ -3,7 +3,7 @@ import {
   validateDefinition,
   type DefinitionProblem,
   type DefinitionValidation,
-  type ProcessContentBody,
+  type ItemContentBody,
 } from "../../../api/content/authoring/processAuthoringApi";
 import type { ShapeViolations } from "../../../api/content/mergeBlockDecoders";
 import { isAbortError } from "../../../api/http/httpClient";
@@ -41,7 +41,7 @@ export type DefinitionCheck =
  */
 export function useDefinitionCheck(
   projectId: string,
-  content: ProcessContentBody,
+  content: ItemContentBody,
   itemId: string | null,
 ): DefinitionCheck {
   const key = useMemo(() => readableJsonText({ content, itemId }), [content, itemId]);
@@ -115,7 +115,7 @@ export function useDefinitionCheck(
 }
 
 /** The tags of tagged unions in the server's paths: the item kind, then the step kind. */
-const ITEM_KIND_TAG = /^(?:prompt|label_list|step|workflow|tool|skill|artifact)\./;
+const ITEM_KIND_TAG = /^(?:competency_question|prompt|label_list|step|workflow|tool|skill|artifact)\./;
 const STEP_KIND_TAG = /^(?:agent|human|tool)\./;
 
 /**

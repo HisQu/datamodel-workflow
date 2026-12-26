@@ -341,6 +341,7 @@
       "none": "Kein Ergebnis"
     },
     "askedOf": "Gestellt an",
+    "editTitle": "Frage ändern: {{name}}",
     "exampleAnswer": "Beispielantwort",
     "expected": "Erwartete Antwort",
     "folded": "Darin zusammengefasst",
@@ -353,7 +354,11 @@
       "none": "Nur was geschrieben steht, zählt",
       "owl_2_rl": "Auch was aus dem Datenmodell folgt, zählt"
     },
+    "keepExact": "Genau die Ergebnisse unten, wie sie sind",
     "missingTestExample": "Ein Testbeispiel, das es nicht gibt",
+    "needsQuery": "Schreiben Sie zuerst eine Abfrage; die Antwort ist, was sie ergeben muss.",
+    "noTestExample": "Keines: Projektdaten",
+    "notChecked": "Noch keine: Die Frage wird nicht geprüft",
     "origin": "Herkunft",
     "query": "Abfrage",
     "reasoning": "Schlussfolgern",
