@@ -51,7 +51,9 @@ pytestmark = pytest.mark.mongo_integration
 _BINDINGS_ID: Final = "019a0000-0000-7000-8000-0000000000b1"
 _RULES_ID: Final = "019a0000-0000-7000-8000-0000000000b2"
 _OWN_RULES_ID: Final = "019a0000-0000-7000-8000-0000000000c2"
-_INSTALLED_WITHIN_SECONDS: Final = 60.0
+_INSTALLED_WITHIN_SECONDS: Final = 300.0
+"""Only stops a hang. Projects' pins of the shipped library move within it too, so it is as long
+as _RECONCILED_WITHIN_SECONDS (test_dmw_library_upgrade.py): 60 s ran out there (#360)."""
 _RULES: Final[dict[str, JsonValue]] = {"split": "paragraphs"}
 _TOOL: Final = Path(__file__).resolve().parents[2] / "seed/library/items/tools/merge-rankings.py"
 _TOOL_ID: Final = re.findall(r'^# item_id = "([^"]+)"$', _TOOL.read_text(), re.MULTILINE)[0]
@@ -335,14 +337,14 @@ def _wait_for[T](
     found: Callable[[], T | None],
     *,
     within: float = _INSTALLED_WITHIN_SECONDS,
-    failure: str = "The DMW library was not installed in time.",
+    failure: str = "The DMW library was not installed, or not pinned, in time.",
 ) -> T:
     """What the installation, running in the background, has done once `found` sees it,
     within `within` seconds: the shipped library, with its history, takes longer than the
     fictional one. `failure` says what did not happen in time."""
     deadline = time.monotonic() + within
     while (result := found()) is None or result == []:
-        assert time.monotonic() < deadline, failure
+        assert time.monotonic() < deadline, f"{failure} Waited {within:g} s."
         time.sleep(0.2)
     return result
 

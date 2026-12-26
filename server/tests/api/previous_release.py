@@ -48,6 +48,9 @@ _THIS_CHECKOUT: Final = Path(__file__).resolve().parents[3]
 GATE_HEAD: Final = ".gate-head"
 """The file in which the gate's snapshot names its commit (scripts/gate_runner/local_run.py)."""
 _STARTED_WITHIN_SECONDS: Final = 180.0
+_ANSWERED_WITHIN_SECONDS: Final = 600.0
+"""One answer. The slowest, a project's ontology checks, makes two check runs, each of which the
+server itself ends only after 150 s (dmw/data/module.py, `deadline_seconds`): twice that 300 s."""
 _STOPPED_WITHIN_SECONDS: Final = 120.0
 _LOADED_WITHIN_SECONDS: Final = 600.0
 _GIT_WITHIN_SECONDS: Final = 120.0
@@ -187,13 +190,22 @@ def running(
             stderr=subprocess.STDOUT,
         )
     try:
-        with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=60.0) as client:
+        with httpx2.Client(
+            base_url=f"http://127.0.0.1:{port}", timeout=_ANSWERED_WITHIN_SECONDS
+        ) as client:
             _wait_for(
                 partial(_live, process, client, log),
                 within=_STARTED_WITHIN_SECONDS,
                 failure=f"The previous release did not start in time; see {log}.",
             )
-            yield client
+            try:
+                yield client
+            except httpx2.ReadTimeout as error:
+                message = (
+                    f"The previous release did not answer {error.request.method} "
+                    f"{error.request.url.path} within {_ANSWERED_WITHIN_SECONDS:g} s:\n{_tail(log)}"
+                )
+                raise AssertionError(message) from error
     finally:
         process.terminate()
         try:
@@ -253,9 +265,10 @@ def _live(process: subprocess.Popen[bytes], client: httpx2.Client, log: Path) ->
     """True once the server answers; fails at once when its process has stopped."""
     assert process.poll() is None, f"The previous release stopped:\n{_tail(log)}"
     try:
-        return True if client.get("/api/health/live").status_code == 200 else None
+        live = client.get("/api/health/live", timeout=_STARTED_WITHIN_SECONDS)
     except httpx2.TransportError:
         return None
+    return True if live.status_code == 200 else None
 
 
 def _tail(log: Path) -> str:
