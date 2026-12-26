@@ -4,7 +4,7 @@ import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseProblemDetails } from "../../api/http/problemDetails";
-import { UiErrorException, type UiError } from "../../errors/uiError";
+import { isFaultOfDmw, UiErrorException, type UiError } from "../../errors/uiError";
 import { useLoad } from "./useLoad";
 
 afterEach(() => {
@@ -133,8 +133,9 @@ describe("a request sent once", () => {
   });
 });
 
-// Spec: lost unsaved work is a defect, and a pane holds forms: reading again keeps what is shown when it fails, as
-// `PolledRead`'s does; an answer that the person may not see the thing any more replaces it.
+// Spec: lost unsaved work is a defect, and a pane holds forms: what the loader reads again by itself, for a new
+// language, keeps what is shown when it fails, as `PolledRead`'s does. A caller's `refresh` may follow the person's own save, whose
+// result the old value would hide, so its failure shows; and what a person may no longer see never stays.
 describe("a pane read again", () => {
   const problem = (status: number, code: string): UiError => {
     const read = parseProblemDetails({ status, code });
@@ -142,6 +143,7 @@ describe("a pane read again", () => {
     return { kind: "problem", problem: read };
   };
   const NO_ANSWER: UiError = { kind: "serverUnreachable" };
+  const NEVER = new Promise<string>(() => undefined);
 
   let root: Root;
   afterEach(() => {
@@ -151,21 +153,21 @@ describe("a pane read again", () => {
   });
 
   /** Shows a pane whose readings are answered in turn, an error as a failure; what it gives back asks and tells. */
-  async function pane(...answers: readonly (string | UiError)[]) {
+  async function pane(...answers: readonly (string | UiError | Promise<string>)[]) {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const left = [...answers];
     const load = async () => {
       const answer = left.shift() ?? NO_ANSWER;
-      if (typeof answer === "string") return Promise.resolve(answer);
+      if (typeof answer === "string" || answer instanceof Promise) return answer;
       throw new UiErrorException(answer);
     };
     let shown = "";
-    let again: { readonly reload: () => void; readonly refresh: () => void } | null = null;
+    let handle: { readonly reload: () => void; readonly refresh: () => void } | null = null;
     function Pane() {
       const { state, reload, refresh } = useLoad(load);
       shown = state.status === "loaded" ? state.value : state.status;
-      again = { reload, refresh };
+      handle = { reload, refresh };
       return null;
     }
     root = createRoot(document.createElement("div"));
@@ -180,47 +182,61 @@ describe("a pane read again", () => {
     return {
       shown: () => shown,
       logged,
-      ask: (how: "reload" | "refresh") => settled(() => again?.[how]()),
+      ask: (how: "reload" | "refresh") => settled(() => handle?.[how]()),
+      changeLanguage: () =>
+        settled(() => {
+          i18n.emit("languageChanged", "de");
+        }),
     };
   }
 
-  it.each([
-    ["no answer", NO_ANSWER],
-    ["no answer in time", { kind: "serverTimedOut" } as const],
-    ["a limit on how often to ask", problem(429, "rate_limited")],
-  ])("keeps its value over %s, and takes the next answer", async (_name, failure) => {
-    const { shown, ask } = await pane("typed over", failure, failure, "newer");
-    await ask("refresh");
-    expect(shown()).toBe("typed over");
-    await ask("refresh");
-    expect(shown()).toBe("typed over");
-    await ask("refresh");
-    expect(shown()).toBe("newer");
-  });
-
-  it("keeps its value over the server's own fault, and reports it", async () => {
-    const { shown, ask, logged } = await pane("typed over", problem(500, "internal_error"));
-    await ask("refresh");
-    expect(shown()).toBe("typed over");
-    expect(logged).toHaveBeenCalledWith(expect.stringContaining("internal_error"));
-  });
+  it.each([NO_ANSWER, problem(429, "rate_limited"), problem(500, "internal_error")])(
+    "keeps its value over a new language's failed reading, and takes the next answer",
+    async (failure) => {
+      const { shown, changeLanguage, logged } = await pane("shown", failure, "newer");
+      await changeLanguage();
+      expect(shown()).toBe("shown");
+      // A fault of DMW's own is reported; what a person can act on is not logged (`reportUiError`).
+      expect(logged).toHaveBeenCalledTimes(isFaultOfDmw(failure) ? 1 : 0);
+      await changeLanguage();
+      expect(shown()).toBe("newer");
+    },
+  );
 
   it.each([
-    [401, "authentication_required"],
-    [403, "permission_denied"],
-    [404, "resource_not_found"],
-  ])("lets its value go when the server answers %i", async (status, code) => {
-    const { shown, ask } = await pane("not theirs any more", problem(status, code));
-    await ask("refresh");
+    problem(403, "permission_denied"),
+    problem(404, "resource_not_found"),
+    { kind: "unexpectedResponse", status: 401, reason: "notProblemDetails" } as const,
+    { kind: "unexpectedResponse", status: 403, reason: "invalidJson" } as const,
+  ])("lets its value go when the person may not see it any more", async (refusal) => {
+    const { shown, changeLanguage } = await pane("not theirs", refusal);
+    await changeLanguage();
     expect(shown()).toBe("failed");
   });
 
-  it("shows the failure of its first reading and of a reload", async () => {
-    const { shown, ask } = await pane(NO_ANSWER, "shown", NO_ANSWER);
+  it("shows the failure of its first reading, of a reload and of a refresh a caller asks for", async () => {
+    const { shown, ask } = await pane(NO_ANSWER, "shown", NO_ANSWER, "again", NO_ANSWER);
     expect(shown()).toBe("failed");
-    await ask("reload");
-    expect(shown()).toBe("shown");
-    await ask("reload");
+    for (const [how, then] of [
+      ["reload", "shown"],
+      ["refresh", "failed"],
+      ["refresh", "again"],
+      ["reload", "failed"],
+    ] as const) {
+      await ask(how);
+      expect(shown()).toBe(then);
+    }
+  });
+
+  it("shows the failure of a new language's reading only where it overtook one a caller asked for", async () => {
+    const { shown, ask, changeLanguage } = await pane("before", NEVER, NEVER, NO_ANSWER, "after", NO_ANSWER);
+    await ask("refresh");
+    await changeLanguage();
+    expect(shown()).toBe("before");
+    await changeLanguage();
     expect(shown()).toBe("failed");
+    await ask("refresh");
+    await changeLanguage();
+    expect(shown()).toBe("after");
   });
 });

@@ -81,12 +81,16 @@ export function isFaultOfDmw(error: UiError): boolean {
 }
 
 /**
- * Whether the server answered about the thing asked for: the person is signed out, may not see it or it is gone. Any
- * other failure (no answer, the server's own fault, a limit on how often to ask) says nothing of the thing.
+ * Whether the answer was about the thing asked for: the person is signed out, may not see it or it is gone; a proxy
+ * says the first two without problem details. Any other failure (no answer, the server's own fault, a limit on how
+ * often to ask) says nothing of the thing.
  */
 export function isAnswerAboutTheThing(error: UiError): boolean {
+  if (error.kind === "unexpectedResponse") return error.status === UNAUTHORIZED || error.status === FORBIDDEN;
   return error.kind === "problem" && error.problem.status < 500 && error.problem.status !== TOO_MANY_REQUESTS;
 }
+const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
 const TOO_MANY_REQUESTS = 429;
 
 /**
