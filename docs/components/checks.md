@@ -312,7 +312,9 @@ name them:
 | `urn:dmw:check-graph:reference-vocabularies` | every vocabulary the project binds by role (TA-1), merged, and `?p a dmwt:TriggerProperty` for each of their trigger properties |
 | `urn:dmw:check-graph:change-context` | `?t a dmwt:NewTerm` for each class, object property and datatype property declared at the change set's head but not at its base, and `?p a dmwt:TriggerProperty` for each property the project's term properties (`term_properties` role) list under `trigger` |
 
-A run with no change set (a base the conflict check compares with) gets no change context;
+A run with no change set (a base the conflict check compares with) gets no change context,
+and neither does a change set's head that adds no `dmwt:NewTerm` (as built 2026-12-26, #363):
+it then asks what its merged version asks, which reads its report instead of checking again;
 a project that binds no reference vocabulary gets an empty reference graph. Both graphs are
 derived per run, never stored.
 
