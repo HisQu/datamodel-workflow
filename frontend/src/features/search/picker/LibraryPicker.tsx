@@ -57,8 +57,9 @@ export default function LibraryPicker({
 }: LibraryPickerProps) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"below" | "above">("below");
-  // What it needs may be withdrawn while the panel is open: then nothing is chosen from it any more.
-  const shown = open && unavailable === undefined && (requires === undefined || requires.refusal === null);
+  // What it needs may be withdrawn while the panel is open: it closes, and only the person opens it again.
+  const possible = unavailable === undefined && (requires === undefined || requires.refusal === null);
+  if (open && !possible) setOpen(false);
   const panelId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -80,8 +81,8 @@ export default function LibraryPicker({
       <AppButton
         variant="secondary"
         size="xs"
-        aria-expanded={shown}
-        aria-controls={shown ? panelId : undefined}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         aria-label={buttonAccessibleName}
         disabled={disabled}
         requires={requires}
@@ -94,7 +95,7 @@ export default function LibraryPicker({
       >
         {buttonLabel}
       </AppButton>
-      <DropdownPopover open={shown} align={align} width="lg" side={side}>
+      <DropdownPopover open={open} align={align} width="lg" side={side}>
         <div id={panelId} role="group" aria-label={searchLabel} className="space-y-2 p-2">
           <PickerPanel
             projectId={projectId}

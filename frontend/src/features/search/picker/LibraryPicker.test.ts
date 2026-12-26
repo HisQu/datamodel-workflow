@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { refused } from "../../../api/access/decisionFixtures";
 import i18n from "../../../i18n";
 import { searchLibrary, type LibrarySearchItem } from "../../../api/content/searchApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
@@ -118,22 +119,22 @@ it("searches in DMW's syntax after a typing pause, and Down then Enter takes the
 });
 
 // Spec: accounts.md GS-8: what may not be chosen says why. A permission or a condition withdrawn
-// while the panel is open closes it, so nothing is chosen that the server would refuse.
-it("closes an open panel once choosing is no longer possible, and says why", async () => {
+// while the panel is open closes it, so nothing is chosen that the server would refuse; it opens
+// again only when the person opens it.
+it.each([
+  ["a condition", { unavailable: "Nothing can be chosen now." }],
+  ["a permission", { requires: refused() }],
+])("closes an open panel for good once %s it needs is withdrawn", async (_, withdrawn) => {
+  const props = { projectId: "project", kinds: KINDS, buttonLabel: "Choose…", searchLabel: "Search artifacts", onPick };
+  const renderWith = (more: Partial<Parameters<typeof LibraryPicker>[0]>) =>
+    act(async () => {
+      root.render(createElement(LibraryPicker, { ...props, ...more }));
+      await Promise.resolve();
+    });
   expect(field()).not.toBeNull();
-  await act(async () => {
-    root.render(
-      createElement(LibraryPicker, {
-        projectId: "project",
-        kinds: KINDS,
-        buttonLabel: "Choose…",
-        searchLabel: "Search artifacts",
-        unavailable: "Nothing can be chosen now.",
-        onPick,
-      }),
-    );
-    await Promise.resolve();
-  });
+  await renderWith(withdrawn);
   expect(field()).toBeNull();
-  expect(host.textContent).toContain("Nothing can be chosen now.");
+  expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBe("true");
+  await renderWith({});
+  expect(field()).toBeNull();
 });
