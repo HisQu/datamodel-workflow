@@ -130,7 +130,10 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     }
     const move = ++latestMove.current;
     void versionShownIn(target, intent.item).then((item) => {
-      if (move === latestMove.current) preparation.prepare({ ...intent, projectId: target, item }, { inPlace: true });
+      if (move !== latestMove.current) return;
+      // The change set it was to go into is this project's.
+      const { into: _into, ...moved } = intent;
+      preparation.prepare({ ...moved, projectId: target, item }, { inPlace: true });
     });
   };
   const { selectedProject } = useProjects();
@@ -383,13 +386,14 @@ function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: Ed
   const step = useMemo<ChangeSetStep>(
     () => ({
       shownIn: beforeThread.shownIn,
-      save: async (projectId, choice, builders) => {
-        const saved = await beforeThread.save(projectId, choice, builders);
+      save: async (projectId, choice, builders, own) => {
+        const saved = await beforeThread.save(projectId, choice, builders, own);
         if (saved.kind === "answered") setOpened(saved.threadId);
         return saved;
       },
+      ...(intent.into === undefined ? {} : { into: intent.into }),
     }),
-    [beforeThread],
+    [beforeThread, intent.into],
   );
   // Once per Thread: the page's own `onStarted` is new on each of its renders.
   const open = useEffectEvent((threadId: string) => {

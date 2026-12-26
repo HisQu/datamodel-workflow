@@ -370,7 +370,8 @@ def test_proposal_client_key_returns_the_same_persisted_change_set(client: TestC
     assert first.status_code == 201, first.text
     again = client.post(path, headers=administrator, json=payload)
     assert again.status_code == 201, again.text
-    assert again.json() == first.json(), "the persisted head, generated IDs and checks are reused"
+    # The persisted head, generated IDs and checks are reused; the repeat itself wrote nothing.
+    assert again.json() == {**first.json(), "written_head": None}
     listed = client.get(path, headers=administrator)
     assert len(listed.json()) == 1
     refused = client.post(path, headers=reader, json=payload)

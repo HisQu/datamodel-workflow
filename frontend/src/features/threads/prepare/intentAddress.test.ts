@@ -78,6 +78,7 @@ const INTENTS: readonly ThreadIntent[] = [
     item: "wf-1@a",
     name: "Annotate",
     within: "root-1@b",
+    into: "change-set-1",
   },
   {
     kind: "run",

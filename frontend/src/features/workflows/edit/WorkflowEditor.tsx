@@ -15,6 +15,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
+import { OwnSaves } from "../../changeSets";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
@@ -203,6 +204,8 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
 
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
+  // The save panel is made anew once a step's save chose its change set; what this draft saved stays its own.
+  const [ownSaves] = useState(() => new OwnSaves());
   const [target] = useState<ItemTarget>(() => (base.reference === null ? { itemId: base.itemId, base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, base.reference) }));
   // A copy, as the save makes it (`itemEditAt`): of a Workflow this project doesn't hold, or the one the person chose to
   // derive. An edit of the project's own Workflow is its next version, never titled a copy (review of E3 round 2, P3).
@@ -326,6 +329,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           onSaved={markSaved}
           onAdded={workflowAdded}
           initialChangeSetId={stepChangeSetId}
+          ownSaves={ownSaves}
           notice={
             <>
               <p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>

@@ -77,8 +77,9 @@ export function derivationOf(chosenWithin: string | null, otherwiseWithin: strin
 /**
  * The edit that saves `content` as `target`, for a commit on `head` (`null`: the first
  * commit of a new change set, made on `main`). An existing item is replaced on the version
- * it has at that head, so earlier edits of the same change set stay; if the change set
- * removed it, the version the user started from is named and the server says why. A draft
+ * the user started from (content.md D-17): where the change set or `main` holds another, the
+ * server refuses it, so no edit the user did not see is undone, and says why where the change
+ * set removed the item. A form's own earlier save is no such edit (`OwnSaves`). A draft
  * the target derives is derived: where the person chose it, or where the project holds the
  * item neither at that head nor on `main`. Saved again, as after a save whose answer failed,
  * it is derived again under the same copy ID, which the server continues (ADR-0037 D7).
@@ -100,8 +101,8 @@ export async function itemEditAt(
   }
   const heldNowhere = async () => atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null;
   if (target.base !== null && target.derivation !== null && (target.derivation.chosen || (await heldNowhere()))) {
-    // Saved again into the change set that holds its copy, the derivation continues that copy, and says so (review of E3 round 3).
-    const copySaved = head !== null && (await itemReferenceAt(projectId, head, target.derivation.itemId)) !== null;
+    // Saved again where its copy is held, the derivation continues that copy, and says so (review of E3 round 3).
+    const copySaved = (await itemReferenceAt(projectId, head, target.derivation.itemId)) !== null;
     return {
       operation: "derive",
       source: target.base,
@@ -120,20 +121,20 @@ export async function itemEditAt(
   ) {
     // Saved again, the copy is the change set's or, once merged, main's: its next version.
     const copy =
-      (head === null ? null : await itemReferenceAt(projectId, head, target.copyAs)) ??
+      (await itemReferenceAt(projectId, head, target.copyAs)) ??
       (await itemReferenceAt(projectId, null, target.copyAs));
     if (copy !== null)
       return {
         operation: "replace",
         item_id: target.copyAs,
         content: copiedFrom(content, target.base),
-        based_on: parseDocumentVersionRef(copy)?.version ?? null,
+        // The form has read no version of its own copy: `OwnSaves` names the one it wrote.
+        based_on: null,
       };
     return { operation: "create", item_id: target.copyAs, intent: "new", content: copiedFrom(content, target.base) };
   }
-  const shown = target.base === null ? null : (parseDocumentVersionRef(target.base)?.version ?? null);
-  const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shown;
-  return { operation: "replace", item_id: target.itemId, content, based_on: basedOn };
+  const read = target.base === null ? null : (parseDocumentVersionRef(target.base)?.version ?? null);
+  return { operation: "replace", item_id: target.itemId, content, based_on: read };
 }
 
 /**

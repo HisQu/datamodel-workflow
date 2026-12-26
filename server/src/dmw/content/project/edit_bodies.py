@@ -38,7 +38,8 @@ _INTENT_DESCRIPTION = (
     "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as "
     "that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with "
     "`definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds "
-    "ignore it."
+    "ignore it, but for `derive`: a copy saved as `new` that is held already is refused with "
+    "`content_version_conflict`, unless `based_on` names its version."
 )
 
 
@@ -143,6 +144,9 @@ class DeriveItemBody(_Body):
         "must be new. Omit it to get a generated one.",
     )
     intent: SaveIntent = Field(default=SaveIntent.CONTINUE, description=_INTENT_DESCRIPTION)
+    based_on: GitObjectIdText | None = Field(
+        default=None, description=f"Of the copy, saved again. {_BASED_ON_DESCRIPTION}"
+    )
 
     def to_edit(self) -> DeriveItem:
         return DeriveItem(
@@ -151,6 +155,7 @@ class DeriveItemBody(_Body):
             within=VersionRef.parse(self.within) if self.within is not None else None,
             item_id=ItemId.parse(self.item_id) if self.item_id is not None else None,
             intent=self.intent,
+            based_on=_blob(self.based_on),
         )
 
 

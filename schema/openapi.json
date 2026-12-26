@@ -3803,9 +3803,17 @@
             "items": {"$ref": "#/components/schemas/ItemDiffBody"},
             "title": "Items",
             "type": "array"
+          },
+          "written_head": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "In the answer to a commit or a proposal, the head that write left, also where someone committed before `head` was read; null where an earlier request under the same key made the change set, and in any other answer.",
+            "title": "Written Head"
           }
         },
-        "required": ["change_set", "head", "diff_base", "items", "checks"],
+        "required": ["change_set", "head", "diff_base", "items", "checks", "written_head"],
         "title": "ChangeSetViewBody",
         "type": "object"
       },
@@ -6119,7 +6127,7 @@
           "intent": {
             "$ref": "#/components/schemas/SaveIntent",
             "default": "continue",
-            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it."
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it, but for `derive`: a copy saved as `new` that is held already is refused with `content_version_conflict`, unless `based_on` names its version."
           },
           "item_id": {
             "anyOf": [
@@ -7129,6 +7137,14 @@
         "additionalProperties": false,
         "description": "A changed copy of an item version this project runs but does not hold, such as a\nlibrary's: DMW makes the copy and moves each Workflow on the way to `within` to it, and\nthe project's `workflows` to the new root (ADR-0037 D7).",
         "properties": {
+          "based_on": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Of the copy, saved again. The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "title": "Based On"
+          },
           "content": {
             "$ref": "#/components/schemas/ItemContent",
             "description": "The changed item, of the source's kind."
@@ -7136,7 +7152,7 @@
           "intent": {
             "$ref": "#/components/schemas/SaveIntent",
             "default": "continue",
-            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it."
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it, but for `derive`: a copy saved as `new` that is held already is refused with `content_version_conflict`, unless `based_on` names its version."
           },
           "item_id": {
             "anyOf": [

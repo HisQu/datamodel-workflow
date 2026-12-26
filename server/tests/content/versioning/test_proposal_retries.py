@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, Mock
@@ -56,7 +57,7 @@ async def test_retry_returns_the_original_even_after_closing(
     edits = [CreateItem(PromptContent(kind="prompt", name="First", text="Fictional"))]
     first = await propose(edits=edits)
     again = await propose(edits=edits)
-    assert again == first
+    assert again == replace(first, written_head=None), "the repeat itself wrote nothing"
     await content_module.change_sets.scrap_change_set(
         first.record.change_set_id, actor=actor, reason="Fictional close"
     )

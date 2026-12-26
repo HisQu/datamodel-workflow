@@ -52,7 +52,7 @@ from dmw.content.project.edit_operations import (
     ReplaceItem,
     SaveIntent,
 )
-from dmw.content.project.item_edits import stored_item_file
+from dmw.content.project.item_edits import stored_item_file, version_conflict
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.named_versions import names_held
 from dmw.content.project.project_repository import derived_versions, item_version_from
@@ -226,7 +226,7 @@ class _Derivation:
 
     def copy_edit(self) -> ItemEdit:
         """The changed item under its new ID, recording its source; its next version where the
-        tree already holds this derivation's copy."""
+        tree already holds this derivation's copy, on the version the edit names."""
         edit = self._derive()
         source = self._read(edit.source, "source")
         if edit.content.item_kind is not source.item_kind:
@@ -238,6 +238,8 @@ class _Derivation:
         item_id = edit.item_id or self.context.new_item_id()
         content = _with_source(edit.content, edit.source)
         held = self._held_copy(item_id, content)
+        if held is None and edit.based_on is not None:
+            raise version_conflict(item_id, edit.based_on, None)
         if held is None:
             self._walked = edit.source
             self._moved[edit.source] = self._version(item_id, content)
@@ -247,9 +249,11 @@ class _Derivation:
             # says so (review of E3 round 3).
             listed = ListedWorkflow(reference=held, name=self._read_name(held))
             raise names_held([(f"{self.at}.content.name", listed)])
+        if edit.intent is SaveIntent.NEW and edit.based_on is None:
+            raise version_conflict(item_id, None, held)
         self._walked = held
         self._moved[held] = self._version(item_id, content)
-        return ReplaceItem(item_id, content, based_on=held.version)
+        return ReplaceItem(item_id, content, based_on=edit.based_on or held.version)
 
     def _read_name(self, version: VersionRef) -> str:
         stored = self._read(version, "item_id")

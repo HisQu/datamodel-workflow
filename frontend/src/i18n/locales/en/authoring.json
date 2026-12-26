@@ -209,6 +209,11 @@
     "adding": "Adding…",
     "askReviewer": "The change set is merged in its review. Where the project requires an approval, or a second person should look, such as at code others run, ask there with “Ask someone to look”.",
     "copyInto": "Copy into {{project}}",
+    "held": {
+      "message": "This item was not saved, as that could undo changes your draft does not have. Open the change set's version and make your change there; this draft stays open.",
+      "open": "Open the change set's version",
+      "title": "The change set holds another version of this item"
+    },
     "hint": "Nothing is written to the project until the change set is merged.",
     "newIn": "New in {{project}}",
     "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
