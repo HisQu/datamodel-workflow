@@ -148,8 +148,9 @@ async def test_an_answer_names_the_head_its_write_left_though_another_commit_cam
         )
     else:
         answer = await propose()
-    assert [answer.written_head] == own_heads
-    assert answer.diff.head != answer.written_head
+    # Under its key again, a proposal writes nothing: the change set may be another tab's.
+    assert answer.written_head == (None if write == "repeated proposal" else own_heads[0])
+    assert answer.diff.head != own_heads[0]
     assert (await service.change_set_view(answer.record.change_set_id)).written_head is None
 
 

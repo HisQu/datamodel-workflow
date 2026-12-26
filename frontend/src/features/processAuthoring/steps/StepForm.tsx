@@ -118,9 +118,9 @@ export default function StepForm({
     if (step.kind !== "agent" || created.length === 0) {
       return [async (head) => [await itemEditAt(projectId, head, target, stepContentOf(step))]];
     }
-    // New prompts first, then the step that pins the versions their commit wrote.
+    // New prompts first, then the step that pins the versions their commit wrote, or `main` holds already.
     const pinned = async (head: string | null, draft: PromptDraft | null, chosen: string | null) =>
-      draft?.kind === "new" ? (head === null ? null : await itemReferenceAt(projectId, head, draft.itemId)) : chosen;
+      draft?.kind === "new" ? await itemReferenceAt(projectId, head, draft.itemId) : chosen;
     return [
       async (head) =>
         Promise.all(

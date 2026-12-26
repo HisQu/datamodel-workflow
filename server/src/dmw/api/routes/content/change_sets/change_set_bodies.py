@@ -471,7 +471,8 @@ class ChangeSetViewBody(_Body):
     )
     written_head: str | None = Field(
         description="In the answer to a commit or a proposal, the head that write left, also "
-        "where someone committed before `head` was read; null in any other answer."
+        "where someone committed before `head` was read; null where an earlier request under "
+        "the same key made the change set, and in any other answer."
     )
 
     @classmethod

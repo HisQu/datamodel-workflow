@@ -40,7 +40,8 @@ async function editableChangeSets(
   const all = [...open, ...sentBack];
   if (given !== null && !all.some(({ changeSetId }) => changeSetId === given)) {
     const read = await readChangeSet(given, signal).catch((caught: unknown) => {
-      if (toUiError(caught).kind === "problem") return null;
+      const error = toUiError(caught);
+      if (error.kind === "problem" && [403, 404].includes(error.problem.status)) return null;
       throw caught;
     });
     if (read?.projectId === projectId && (read.state === "open" || read.state === "sent_back")) all.push(read);

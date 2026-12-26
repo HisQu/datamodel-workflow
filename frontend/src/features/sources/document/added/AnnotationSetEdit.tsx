@@ -91,7 +91,15 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
         failure={(error) => <RefusedSave error={error} into={ownSaves.into} />}
         saveDisabled={refused || (choice.kind === "new" && choice.title.trim() === "")}
       >
-        <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
+        <ChangeSetPicker
+          projectId={projectId}
+          choice={choice}
+          onChange={(next) => {
+            setChoice(next);
+            session.forgetFailure();
+          }}
+          defaultTitle={defaultTitle}
+        />
       </EditSessionBar>
       {saved !== null ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
     </div>

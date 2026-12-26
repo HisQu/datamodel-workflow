@@ -38,12 +38,13 @@ export async function commitToChangeSet(
       const edits = await own.onOwn(projectId, null, await build(null));
       own.sent = edits;
       const proposed = edits.length === 0 ? null : await proposeItemEdits(projectId, choice.title, edits, retryKey);
-      changeSetId = proposed?.kind === "proposed" ? proposed.changeSetId : null;
-      if (proposed?.kind === "proposed") {
-        own.remember(proposed.changeSetId, edits, proposed.writtenHead);
-        onOpened?.(proposed.changeSetId);
-      }
-      continue;
+      if (proposed?.kind !== "proposed") continue;
+      changeSetId = proposed.changeSetId;
+      own.remember(changeSetId, edits, proposed.writtenHead);
+      onOpened?.(changeSetId);
+      if (proposed.writtenHead !== null) continue;
+      // An earlier proposal of this step, such as another tab's, opened it: these edits are not in it yet.
+      own.into = changeSetId;
     }
     if (changeSetId === null) {
       throw new Error("A change set to commit to is missing.");
