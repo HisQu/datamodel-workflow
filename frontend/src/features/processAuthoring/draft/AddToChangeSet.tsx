@@ -134,6 +134,7 @@ export default function AddToChangeSet({
             projectId={projectId}
             choice={shownChoice}
             defaultTitle={defaultTitle}
+            disabled={sending}
             onChange={(next) => {
               setTitleEdited(next.kind === "new" && next.title !== defaultTitle);
               setChoice(next);

@@ -13,7 +13,9 @@ import { answeringStep, ChangeSetStepContext, type ChangeSetStep } from "./chang
 import type { DraftSaveHandle } from "./draftGuardContext";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
+vi.mock("../../changeSets/ChangeSetPicker", () => ({
+  default: ({ disabled }: { disabled: boolean }) => createElement("fieldset", { disabled }),
+}));
 vi.mock("../../changeSets/changeSetChoice", () => ({
   commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "fictional-change-set" }),
 }));
@@ -245,15 +247,18 @@ it("says there was nothing to change and opens no change set when the draft matc
 });
 
 // Spec: content.md D-17: an editor opened on a change set's version saves into that change set, and a refused save
-// leads to the version the change set holds, for the same change set.
+// leads to the version the change set holds, for the same change set: none is chosen while the save is being sent.
 it("saves into the change set the edit was opened for, and leads on from a refusal there", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const details = { item_id: "item", based_on: "a", current_version: "item@b" };
   const problem = { code: "content_version_conflict", status: 409, title: "", detail: "", type: "", instance: "" };
   const refused = new UiErrorException({ kind: "problem", problem: { ...problem, requestId: "r", details } });
+  let answer = (): void => undefined;
   const save = vi.fn<ChangeSetStep["save"]>((_project, _choice, _commits, own) => {
     if (own !== undefined) own.into = "change-set-1";
-    return Promise.reject(refused);
+    return new Promise((_resolve, reject) => {
+      answer = reject.bind(null, refused);
+    });
   });
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -273,9 +278,18 @@ it("saves into the change set the edit was opened for, and leads on from a refus
     root.render(inChosenProject(page, "fictional-project", PROPOSING));
     await Promise.resolve();
   });
+  let saved: Promise<boolean> | undefined;
   await act(async () => {
-    expect(await saver.current?.save()).toBe(false);
+    saved = saver.current?.save();
+    await Promise.resolve();
   });
+  const picker = container.querySelector("fieldset");
+  expect(picker?.disabled).toBe(true);
+  await act(async () => {
+    answer();
+    expect(await saved).toBe(false);
+  });
+  expect(picker?.disabled).toBe(false);
   expect(save.mock.calls[0]?.[1]).toEqual({ kind: "existing", changeSetId: "change-set-1" });
   expect(container.textContent).toContain("authoring.changeSet.held.open");
 });

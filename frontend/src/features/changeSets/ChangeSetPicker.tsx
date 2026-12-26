@@ -58,12 +58,14 @@ interface ChangeSetPickerProps {
   onChange: (choice: ChangeSetChoice) => void;
   /** The title a new change set gets unless the user changes it. */
   defaultTitle: string;
+  /** While a save is being sent: what it answers belongs to the choice it was sent with. */
+  disabled?: boolean;
 }
 
 /** Where a proposal goes: a new change set, the user's open one, or (for a curator)
  * someone else's open one. Opening one and committing to one both need `propose_change`
  * (`change_sets.py`): where the project refuses it, the picker says why in their place (GS-8). */
-export default function ChangeSetPicker({ projectId, choice, onChange, defaultTitle }: ChangeSetPickerProps) {
+export default function ChangeSetPicker({ projectId, choice, onChange, defaultTitle, disabled }: ChangeSetPickerProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const projects = useProjects();
@@ -82,7 +84,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
 
   if (proposing !== null && !mayPropose) return <BlockedState decision={proposing} />;
   return (
-    <FieldGroup legend={t("ontologyViewer.proposals.target")} className="space-y-2">
+    <FieldGroup legend={t("ontologyViewer.proposals.target")} disabled={disabled} className="space-y-2">
       <OptionLabel>
         <input
           type="radio"

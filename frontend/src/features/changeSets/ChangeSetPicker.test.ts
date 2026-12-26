@@ -3,6 +3,7 @@
 // past it is named as the others are, and one that takes no change here is never shown as open. Fictional.
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { readChangeSet } from "../../api/content/changeSetsApi";
 import { parseProblemDetails } from "../../api/http/problemDetails";
@@ -19,6 +20,18 @@ vi.mock("../../api/content/changeSetsApi", async (original) => ({
   listChangeSets: () => Promise.resolve([]),
   readChangeSet: vi.fn(),
 }));
+
+it("takes no other choice while a save is being sent", () => {
+  const sent = {
+    projectId: "project",
+    choice: { kind: "new", title: "" },
+    defaultTitle: "",
+    onChange: vi.fn(),
+  } as const;
+  const page = document.createElement("div");
+  page.innerHTML = renderToStaticMarkup(createElement(ChangeSetPicker, { ...sent, disabled: true }));
+  expect(page.querySelector("fieldset")?.disabled).toBe(true);
+});
 
 const NOT_OPEN = "ontologyViewer.proposals.closedChangeSet";
 it.each([

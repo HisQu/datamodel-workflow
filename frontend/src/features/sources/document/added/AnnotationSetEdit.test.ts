@@ -27,12 +27,10 @@ vi.mock("../../../../api/content/itemsApi", async (original) => ({
   readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["project"], ownProjectId: "project" }),
 }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({
-  default: ({ onChange }: { onChange: (choice: object) => void }) =>
-    createElement(
-      "button",
-      { onClick: onChange.bind(null, { kind: "existing", changeSetId: "b" }) },
-      "another change set",
-    ),
+  default: ({ onChange, disabled }: { onChange: (choice: object) => void; disabled: boolean }) => {
+    const onClick = onChange.bind(null, { kind: "existing", changeSetId: "b" });
+    return createElement("button", { type: "button", disabled, onClick }, "another change set");
+  },
 }));
 // The span editor's own interaction is the annotation feature's; here one button relabels each span.
 vi.mock("../../../annotation/EditableAnnotationSet", () => ({
@@ -192,10 +190,18 @@ it("keeps a saved edit in the next save", async () => {
       await Promise.resolve();
     });
   };
-  // A refusal belongs to where the save went: it goes once another change set is chosen, and the edits stay.
-  save.mockRejectedValueOnce(new Error("Fictional refusal"));
+  // A refusal belongs to where the save went: none is chosen while it is being sent, the refusal goes once another
+  // change set is, and the edits stay.
+  let answer = (): void => undefined;
+  save.mockReturnValueOnce(new Promise((_resolve, reject) => (answer = reject.bind(null, new Error("Refused")))));
   await click("label 0:");
   await click("Propose the changes");
+  const picker = [...host.querySelectorAll("button")].find((each) => each.textContent === "another change set");
+  expect(picker?.disabled).toBe(true);
+  await act(async () => {
+    answer();
+    await new Promise((resolve) => setTimeout(resolve));
+  });
   expect(host.querySelector('[role="alert"]')).not.toBeNull();
   await click("another change set");
   expect(host.querySelector('[role="alert"]')).toBeNull();

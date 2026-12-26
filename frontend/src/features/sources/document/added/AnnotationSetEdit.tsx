@@ -99,6 +99,7 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
             session.forgetFailure();
           }}
           defaultTitle={defaultTitle}
+          disabled={session.saving.status === "submitting"}
         />
       </EditSessionBar>
       {saved !== null ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
