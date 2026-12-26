@@ -28,6 +28,7 @@ from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     ASKS_ABOUT_ACTIVITY,
+    ASKS_WHOSE_RUN,
     PlacementEvent,
     PlacementState,
     activity_of,
@@ -162,7 +163,8 @@ class ThreadPlacements:
             if event in ASKS_ABOUT_ACTIVITY:
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
                 require_placeable(event, activity_of(loaded.view, turn_awaits_approval=waits))
-            require_fitting_host(event, host=loaded.view.host, person=str(user_id))
+            if event in ASKS_WHOSE_RUN:
+                require_fitting_host(event, host=loaded.view.host, person=str(user_id))
 
             def moved(current: ThreadPlacement) -> ThreadPlacement:
                 return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)

@@ -169,6 +169,8 @@ class ThreadActivity:
 ASKS_ABOUT_ACTIVITY: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
 """Un-settling, waking and pinning take a Thread back to the list, so they stay open; hiding
 someone else's Run is open whatever it does (PRV-191)."""
+ASKS_WHOSE_RUN: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.HIDE})
+"""Settling is for one's own Run, hiding for someone else's (`require_fitting_host`)."""
 
 
 def thread_activity(
