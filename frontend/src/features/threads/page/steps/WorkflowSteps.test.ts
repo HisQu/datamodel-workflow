@@ -121,13 +121,19 @@ it("folds the steps before the current one, and lists the later ones each with R
 });
 
 // Spec: T-10: a person scanning the steps sees that one ran and its checks failed, also while the fold hides its row.
-it("names a failed check on the line the steps before the current one fold into, and on the step's own row", async () => {
-  const steps = [{ step_key: "draft", display_state: "done" }, { step_key: "check", display_state: "checks_failed" }];
+it("names a failed check on the line the earlier steps fold into, and on the step's own row", async () => {
+  const mark = "threads.stepStates.checksFailed";
+  const steps = [
+    { step_key: "draft", display_state: "done" },
+    { step_key: "check", display_state: "checks_failed" },
+  ];
   const failed = { ...overview, detail: { run_skips: {}, steps } } as unknown as ThreadOverview;
-  await show({ draft: "done", check: "done", review: "in_progress" }, { stepKey: "review", position: 3, state: "waitingForYou", shown: "input" }, null, undefined, undefined, failed);
-  expect(container.querySelector("details summary")?.textContent).toBe("threads.steps.before threads.stepStates.checksFailed");
-  const rows = [...container.querySelectorAll("details li")].map((row) => row.querySelector("summary")?.textContent ?? "");
-  expect(rows.map((row) => row.includes("threads.stepStates.checksFailed"))).toEqual([false, true]);
+  const review = { stepKey: "review", position: 3, state: "waitingForYou", shown: "input" } as const;
+  const progress = { draft: "done", check: "done", review: "in_progress" } as const;
+  await show(progress, review, null, undefined, undefined, failed);
+  expect(container.querySelector("details summary")?.textContent).toBe(`threads.steps.before ${mark}`);
+  const rows = [...container.querySelectorAll("details li > details > summary")];
+  expect(rows.map((row) => row.textContent.includes(mark))).toEqual([false, true]);
 });
 
 it("opens the step its address names, as a Run graph card links it, also among the folded earlier steps (#192)", async () => {

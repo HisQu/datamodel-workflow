@@ -83,7 +83,7 @@ it("shows the pinned segment subject independently of the Thread title", async (
 // Spec: F44 with Johannes (27 Oct) and T3 Code: a Thread module C says is working offers neither Settle nor Snooze; one
 // waiting for input offers Settle, which leaves it waiting, and no Snooze (Johannes, 1 Dec 13:15).
 // Someone else's Run is hidden and unhidden, never settled (30 Nov 13:40), whatever it does (R-9).
-it("offers Settle and Snooze only when the list line says the Thread can take them, and Hide on others' Runs", async () => {
+it("offers Settle and Snooze only when the Thread can take them, and Hide on others' Runs", async () => {
   await i18n.changeLanguage("en");
   const own: { place: InboxPlace; canHide: boolean } = { place: "active", canHide: false };
   const row = (canSettle: boolean, canSnooze: boolean, display_status: "done" | "input" = "done", place = own) =>
