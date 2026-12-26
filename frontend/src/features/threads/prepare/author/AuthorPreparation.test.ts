@@ -263,6 +263,17 @@ describe("a new item, by agent or by hand", () => {
     await import("./NewItemByHand");
     await import("../../../processAuthoring/labelLists/LabelListForm");
   }, 60_000);
+const NOT_ALLOWED = new Map([
+  [
+    "propose_change",
+    {
+      refusal: "missing_permission",
+      concern: "viewer",
+      remedy: { needs: "propose", holders: [], deciders: [], canRequest: false },
+      projectId: "fictional-project",
+    },
+  ],
+] as const);
 const NEW_LIST: AuthorIntent = {
   kind: "author",
   projectId: "fictional-project",
@@ -324,6 +335,12 @@ const formLoaded = () =>
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(nameFields()).toHaveLength(2);
+  });
+/** A new language: every reading is made again. */
+const readAgain = () =>
+  act(async () => {
+    i18n.emit("languageChanged", "de");
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 async function typeName(): Promise<void> {
   const name = nameFields()[0];
@@ -387,22 +404,45 @@ it("keeps a new item's open form while what it stands on is read again, whatever
   const render = await show(NEW_LIST, false);
   await formLoaded();
   await typeName();
-  const readAgain = () =>
-    act(async () => {
-      i18n.emit("languageChanged", "de");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
   vi.mocked(listWorkflowsGiving).mockResolvedValue(new Set(["improve@1"]));
   await readAgain();
   expect(way("agent")?.checked).toBe(false);
   expect(nameFields()[0]?.value).toBe("Fictional offices");
   vi.mocked(listWorkflows).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
   await readAgain();
-  expect(shown("errors.retry")).toBe(true);
+  // The loader keeps the listing for a new language: nothing to retry stands over the form.
+  expect(shown("errors.retry")).toBe(false);
   expect(nameFields()[0]?.value).toBe("Fictional offices");
   const failed = { status: "failed", error: { kind: "serverUnreachable" } } as const;
   await render({ ...chosenProject("fictional-project", MAY_PROPOSE), selectedProject: failed });
   expect(nameFields()[0]?.value).toBe("Fictional offices");
+  // What the person may no longer see goes, the listing's Workflows and what was made from them.
+  const refusal = { kind: "unexpectedResponse", status: 403, reason: "notProblemDetails" } as const;
+  vi.mocked(listWorkflows).mockRejectedValueOnce(new UiErrorException(refusal));
+  await render(chosenProject("fictional-project", MAY_PROPOSE));
+  await readAgain();
+  expect(nameFields()).toHaveLength(0);
+});
+
+// Spec: once the app learns that the person is refused, what they had goes (the loader's threat model), and a form that
+// went opens again only where the project allows the work (review round 5).
+it("takes an open form away when the project refuses, and opens none where the work is not allowed", async () => {
+  const refusal = { kind: "unexpectedResponse", status: 403, reason: "notProblemDetails" } as const;
+  const allowed = chosenProject("fictional-project", MAY_PROPOSE);
+  const render = await show(NEW_LIST, false);
+  await formLoaded();
+  await typeName();
+  await render({ ...allowed, selectedProject: { status: "failed", error: refusal } });
+  expect(nameFields()).toHaveLength(0);
+  await render(allowed);
+  await formLoaded();
+  expect(nameFields()[0]?.value).toBe("");
+  vi.mocked(listWorkflows).mockRejectedValueOnce(new UiErrorException(refusal));
+  await readAgain();
+  expect(nameFields()).toHaveLength(0);
+  await render(chosenProject("fictional-project", NOT_ALLOWED));
+  await readAgain();
+  expect(nameFields()).toHaveLength(0);
 });
 
 it("shows an edit's editor where the caller asked for no way and the agent can't propose the kind", async () => {
