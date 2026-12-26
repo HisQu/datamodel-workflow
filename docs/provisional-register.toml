@@ -290,6 +290,14 @@ decision = "Edit on a competency question opens \"Edit an item\" with a form for
 source = "ADR-0031 D1 and D2; FR-MODEL-3 (questions are created in a Thread or by hand); FR-VERSION-1 (editing one creates a new version); the orchestrator's answer of 23 Dec to the edit-forms design note"
 exit = "The owner's acceptance, or an amendment of D2's sentence; undo: `OFFERS_EDIT` and `EDIT_FORMS` lose the kind"
 
+[[open]]
+id = "PRV-191"
+date = 2026-12-26
+owner = "orchestrator"
+decision = "Hide takes someone else's Run out of the person's own list, working or not, until they unhide it. It is an event of its own on the placement state `settled`, so nothing new is stored and a hidden Run follows that state's rules: a review waiting in it leaves the person's count, and a new request to them brings it back. The sidebar lists hidden Runs in a shelf of their own."
+source = "IM-THREADS (others' Runs are hidden, not settled); threads.md, As built: settling and snoozing Threads"
+exit = "He or the orchestrator accepts it; undo: the event `hide`, the shelf Hidden and their texts go, and the stored rows read as settled"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

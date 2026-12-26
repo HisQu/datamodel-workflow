@@ -79,8 +79,8 @@ const openViewer = (stepKeys: readonly string[]): ThreadViewer => ({
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow, viewer?: ThreadViewer): Promise<void> {
-  const shown = { ...overview, viewer: viewer ?? openViewer(Object.keys(progress)) };
+async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null, followed?: ProjectedWorkflow, viewer?: ThreadViewer, of: ThreadOverview = overview): Promise<void> {
+  const shown = { ...of, viewer: viewer ?? openViewer(Object.keys(progress)) };
   const value = { ...context, overview: followed === undefined ? shown : { ...shown, projection: { ...overview.projection, workflow: followed } } };
   // Every step starts by itself here.
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
@@ -118,6 +118,22 @@ it("folds the steps before the current one, and lists the later ones each with R
   await click(button("threads.steps.runToHere")[0]);
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "plan", {});
   expect(runner.run).not.toHaveBeenCalled();
+});
+
+// Spec: T-10: a person scanning the steps sees that one ran and its checks failed, also while the fold hides its row.
+it("names a failed check on the line the earlier steps fold into, and on the step's own row", async () => {
+  const mark = "threads.stepStates.checksFailed";
+  const steps = [
+    { step_key: "draft", display_state: "done" },
+    { step_key: "check", display_state: "checks_failed" },
+  ];
+  const failed = { ...overview, detail: { run_skips: {}, steps } } as unknown as ThreadOverview;
+  const review = { stepKey: "review", position: 3, state: "waitingForYou", shown: "input" } as const;
+  const progress = { draft: "done", check: "done", review: "in_progress" } as const;
+  await show(progress, review, null, undefined, undefined, failed);
+  expect(container.querySelector("details summary")?.textContent).toBe(`threads.steps.before ${mark}`);
+  const rows = [...container.querySelectorAll("details li > details > summary")];
+  expect(rows.map((row) => row.textContent.includes(mark))).toEqual([false, true]);
 });
 
 it("opens the step its address names, as a Run graph card links it, also among the folded earlier steps (#192)", async () => {

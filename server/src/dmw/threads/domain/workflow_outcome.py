@@ -18,7 +18,13 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import ChangeSetMerged, CheckPasses, ChoiceMade, OutcomeCondition
+from dmw.content.public.process import (
+    ChangeSetMerged,
+    CheckPasses,
+    ChoiceMade,
+    OutcomeCondition,
+    ValueKind,
+)
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.checks import CheckStatus
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -105,15 +111,9 @@ def _condition_outcome(resolved: ResolvedOutcome, view: PathView) -> ConditionOu
     evidence = output.entry
     match condition:
         case CheckPasses():
-            report = output.structured
-            status = (
-                report.value.get("status")
-                if isinstance(report, ToolValueOutput) and isinstance(report.value, dict)
-                else None
-            )
-            if isinstance(status, str):
-                found = status
-                state = _CHECK_STATES.get(status, ConditionState.UNDETERMINED)
+            found = check_report_status(output)
+            if found is not None:
+                state = _CHECK_STATES.get(found, ConditionState.UNDETERMINED)
         case ChangeSetMerged():
             change_set = output.structured
             noticed = (
@@ -133,6 +133,20 @@ def _condition_outcome(resolved: ResolvedOutcome, view: PathView) -> ConditionOu
                 else ConditionState.UNSATISFIED
             )
     return ConditionOutcome(condition=condition, state=state, found=found, evidence_entry=evidence)
+
+
+def check_report_status(output: PartOutput) -> str | None:
+    """The status a check report says, as module D wrote it (`CheckStatus`); `None` for an output
+    that is no check report. The one reader of it, for the declared outcome and a step's state."""
+    report = output.structured
+    if (
+        output.kind is not ValueKind.CHECK_REPORT
+        or not isinstance(report, ToolValueOutput)
+        or not isinstance(report.value, dict)
+    ):
+        return None
+    status = report.value.get("status")
+    return status if isinstance(status, str) else None
 
 
 def _current_output(view: PathView, step: str, part: str) -> PartOutput | None:

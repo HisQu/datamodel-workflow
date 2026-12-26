@@ -9,6 +9,7 @@ import { usePaneQuery } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import { jumpTo } from "../../../../ui/navigation/jumpTarget";
+import { StepStateChip } from "../../../workflows/graph/NodeControls";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { useThreadContext } from "../threadPageContext";
 import { useRunRefusalText } from "../useRunRefusal";
@@ -334,6 +335,13 @@ export default function WorkflowSteps({
         <details>
           <summary className="app-text-muted cursor-pointer text-xs">
             {t("threads.steps.before", { count: before.length })}
+            {/* Folded away, a step whose checks failed is still seen (T-10). */}
+            {before.some((stepKey) => shown[stepKey] === "checks_failed") ? (
+              <>
+                {" "}
+                <StepStateChip state="checks_failed" />
+              </>
+            ) : null}
           </summary>
           <ol className="mt-1 space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
         </details>

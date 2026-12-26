@@ -178,19 +178,20 @@ def _problem(request: Request, error: DmwError | None) -> ProblemDetails | None:
 
 @placements_router.post(
     "/threads/{thread_id}/placement",
-    summary="Settle, un-settle, snooze or wake a Thread in your own list",
+    summary="Settle, hide, bring back, snooze, wake or pin a Thread in your own list",
     responses=THREAD_WRITE_RESPONSES,
 )
 async def place_thread(
     thread_id: str, body: PlaceThreadBody, caller: Caller, request: Request
 ) -> ThreadPlacementBody:
     """Settle here is the one Settle (`settle_runs`); its answer says what it did, and a
-    refused Settle is the error."""
+    refused Settle is the error. Someone else's Run is hidden instead (`hide`), which never ends
+    it; `unsettle` brings either back."""
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     if body.event not in PERSON_PLACEMENT_EVENTS:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
-            "Settle, un-settle, snooze or wake; the Thread itself wakes a snooze early.",
+            "Settle, hide, un-settle, snooze or wake; the Thread itself wakes a snooze early.",
             details={"field": "event"},
         )
     if body.event is PlacementEvent.SETTLE:

@@ -156,6 +156,7 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
 const RAN: ReadonlySet<string> = new Set([
   "running",
   "done",
+  "checks_failed",
   "skipped",
   "deferred",
   "queued",

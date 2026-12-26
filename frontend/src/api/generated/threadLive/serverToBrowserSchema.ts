@@ -2381,6 +2381,7 @@ export const serverToBrowserSchema: object = {
         "queued",
         "running",
         "done",
+        "checks_failed",
         "failed",
         "cancelled",
         "skipped",

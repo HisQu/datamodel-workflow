@@ -1,8 +1,8 @@
 """Settling, snoozing and pinning Threads in one person's list (F44), as T3 Code does.
 
 A placement is the person's own: the routes check that they may read the Thread's project,
-and nothing here touches the Thread or its log. Only its host settles a Run by hand
-(`require_own_run`). A working Thread can't be settled or snoozed,
+and nothing here touches the Thread or its log. Only its host settles a Run by hand; the others
+hide it (`require_fitting_host`). A working Thread can't be settled or snoozed,
 nor one waiting for a person's input snoozed (settling it decides nothing); that is decided
 under the Thread's lock, the one work is requested under, from the folded log. The log wakes
 a snooze early (Johannes, 27 Oct): work that starts after the snooze began wakes everyone's
@@ -28,12 +28,14 @@ from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     ASKS_ABOUT_ACTIVITY,
+    ASKS_WHOSE_RUN,
     PlacementEvent,
+    PlacementState,
     activity_of,
     listed_placements,
     pin_order_entries,
     placed,
-    require_own_run,
+    require_fitting_host,
     require_placeable,
     settles_by_inactivity,
 )
@@ -161,8 +163,8 @@ class ThreadPlacements:
             if event in ASKS_ABOUT_ACTIVITY:
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
                 require_placeable(event, activity_of(loaded.view, turn_awaits_approval=waits))
-            if event is PlacementEvent.SETTLE:
-                require_own_run(host=loaded.view.host, person=str(user_id))
+            if event in ASKS_WHOSE_RUN:
+                require_fitting_host(event, host=loaded.view.host, person=str(user_id))
 
             def moved(current: ThreadPlacement) -> ThreadPlacement:
                 return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
@@ -172,6 +174,31 @@ class ThreadPlacements:
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
         return written.placement
+
+    async def of_thread(self, user_id: UserId, thread_id: ThreadId) -> ThreadPlacement:
+        return await self._context.storage.placements.find(user_id, thread_id)
+
+    async def undo_settle(
+        self, user_id: UserId, thread: ThreadRecord, settled: ThreadPlacement
+    ) -> None:
+        """Take the Thread out of the person's Settled while it is there by the settle `settled`
+        was read with: whatever they or the Thread did since, a newer settle too, stands."""
+
+        def back(current: ThreadPlacement) -> ThreadPlacement | None:
+            if current.state is not PlacementState.SETTLED or current != settled:
+                return None
+            return placed(
+                current, PlacementEvent.UNSETTLE, now=self._context.now(), snoozed_until=None
+            )
+
+        try:
+            written = await self._write(user_id, thread, back)
+        except PlacementChangedError:
+            return  # changed twice meanwhile: the person's or the Thread's writes stand
+        if written is not None:
+            await self._events.publish(
+                ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
+            )
 
     async def settle_inactive(self) -> None:
         """Settle, in each person's own list, the Threads their auto-settle time has passed
