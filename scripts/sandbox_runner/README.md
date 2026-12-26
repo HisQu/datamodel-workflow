@@ -257,6 +257,7 @@ package's scratch, not here.
 | `run-box-agent.json` | The Run's message box with a real agent | `acceptance_world` |
 | `affected-work.json`, `model-update-impact.json` | A data-model update's review: what the conflict check tells and which accepted results it affects | `model_update_world` |
 | `question-review.json` | A new, a changed and two imported competency questions as their review, their Run and their page show them; 1280 English, 360 German | `review_findings_world` |
+| `exact-result-edit.json` | A competency question's exact result edited row by row: a cell changed, a row added, one removed, a variable left unnamed, and the review showing the change; 1280 English, 360 German | `question_answers_world` |
 | `question-edit.json` | A competency question corrected by hand: its page, its form, its words and expected answer in the review; 1280 English, 360 German | `question_answers_world` |
 | `label-list-edit.json` | A translated label list on its page and edited by hand: both languages side by side, a renamed key and a removed label saved with their German texts, a changed German text in the review, a language left incomplete; 1280 English, 360 German | `question_answers_world` |
 | `check-findings.json` | A review's check findings: what each concerns and whether the change brought it | `check_findings_world` |

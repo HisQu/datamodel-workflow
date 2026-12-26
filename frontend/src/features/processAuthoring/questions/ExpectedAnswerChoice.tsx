@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ExpectedResult } from "../../../api/content/questionContent";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { ExpectedAnswer } from "../../items";
+import { NEW_EXACT_RESULT, type ExactResult } from "./exactResult";
+import ExactResultTable from "./ExactResultTable";
 
 const ANSWERS: readonly { readonly text: string; readonly result: ExpectedResult | null }[] = [
   { text: "authoring.question.notChecked", result: null },
@@ -19,13 +20,13 @@ interface ExpectedAnswerChoiceProps {
   readonly onChange: (result: ExpectedResult | null) => void;
 }
 
-/** What the query must give for the question's check to pass. The exact results a question has are shown and can be
- * kept; they are not edited here. Without a query there is nothing to expect of it. */
+/** What the query must give for the question's check to pass. The exact result is as it was last edited when another
+ * answer was chosen in between. Without a query there is nothing to expect of it. */
 export default function ExpectedAnswerChoice({ stored, value, hasQuery, onChange }: ExpectedAnswerChoiceProps) {
   const { t } = useTranslation();
   const name = useId();
-  const exact = stored?.kind === "solutions" ? stored : null;
-  const answers = exact === null ? ANSWERS : [...ANSWERS, { text: "authoring.question.keepExact", result: exact }];
+  const [exact, setExact] = useState<ExactResult>(stored?.kind === "solutions" ? stored : NEW_EXACT_RESULT);
+  const answers = [...ANSWERS, { text: "authoring.question.exact.choice", result: exact }];
   return (
     <FieldGroup
       legend={t("authoring.question.expected")}
@@ -45,7 +46,15 @@ export default function ExpectedAnswerChoice({ stored, value, hasQuery, onChange
           <span>{t(text)}</span>
         </OptionLabel>
       ))}
-      {exact === null ? null : <ExpectedAnswer expected={exact} />}
+      {value?.kind === "solutions" ? (
+        <ExactResultTable
+          result={value}
+          onChange={(result) => {
+            setExact(result);
+            onChange(result);
+          }}
+        />
+      ) : null}
     </FieldGroup>
   );
 }

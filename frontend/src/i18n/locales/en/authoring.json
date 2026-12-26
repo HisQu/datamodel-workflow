@@ -338,6 +338,15 @@
     },
     "askedOf": "Asked of",
     "editTitle": "Change question: {{name}}",
+    "exact": {
+      "choice": "Exactly these results",
+      "hint": "Name the variables as in the query. Write an address as <https://…>, a text as \"text\" or \"text\"@de, a number as \"8\"^^<http://www.w3.org/2001/XMLSchema#integer>. The line under a value is only a preview: the question's check in the review decides whether the value is valid.",
+      "names": "Name each variable as in the query, without the “?”, and each only once. A name has at most 100 characters: the letters a–z and A–Z, digits and _, with no digit first. Rename any other in the query too.",
+      "noValue": "No value",
+      "row": "Result",
+      "unread": "Matches none of the ways to write above",
+      "variable": "Variable"
+    },
     "exampleAnswer": "Example answer",
     "expected": "Expected answer",
     "folded": "Consolidated into it",
@@ -350,7 +359,6 @@
       "none": "Only what is written counts",
       "owl_2_rl": "What follows from the data model counts too"
     },
-    "keepExact": "Exactly the results below, as they are",
     "missingTestExample": "A test example that is not there",
     "needsQuery": "Write a query first; the answer is what it must give.",
     "noTestExample": "None: the project's data",
