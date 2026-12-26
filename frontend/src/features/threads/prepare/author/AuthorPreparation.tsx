@@ -1,4 +1,15 @@
-import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { getItemVersionById } from "../../../../api/content/itemsApi";
@@ -12,13 +23,14 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import { WorkspaceLink, useEntryState, useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
+import LoadingIndicator from "../../../../ui/feedback/LoadingIndicator";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
-import { hasHandEditor } from "../../../processAuthoring/itemEditForms";
+import { hasHandEditor, hasNewEditor } from "../../../processAuthoring/itemEditForms";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import NewThreadBlocked from "../../list/NewThreadBlocked";
 import EditedItemEditor from "../../page/currentStep/EditedItemEditor";
@@ -28,9 +40,12 @@ import { startAuthoring } from "../startCommands";
 import { useNewThread } from "../useNewThread";
 import { useThreadPreparation } from "../useThreadPreparation";
 import type { EditIntent } from "../threadIntent";
-import { authoringTitle, editedItemOfIntent, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
+import { authoringTitle, defaultWay, editedItemOfIntent, preparedMessage, type ItemIntent } from "./authorChoices";
 import { useStepBeforeThread } from "./editStep";
 import TextArea from "../../../../ui/forms/TextArea";
+
+// Every item form and the graph editor load once by hand is the way, not with each preparation.
+const NewItemByHand = lazy(() => import("./NewItemByHand"));
 
 /**
  * The ways to make the item: by hand in its form, the agent in the library's "Improve this
@@ -92,20 +107,11 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     [projectId, itemKind],
   );
   const { state: listing, reload } = useLoad(load);
-  const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
-  const [way, setWay] = useEntryState(
-    "author.way",
-    intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT,
-  );
-  // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
+  // A form's draft brought to the agent: its form is where it came from, never a second, empty one here.
+  const draftsForm = intent.kind === "author" && intent.draft !== null ? intent.returnTo : null;
+  /** The way the person chose; `null` until then, where `defaultWay` says. */
+  const [way, setWay] = useEntryState<string | null>("author.way", null);
   const { requestClose } = useContext(DraftGuardContext);
-  const choose = (next: string) => {
-    if (way === BY_HAND && next !== BY_HAND)
-      requestClose(() => {
-        setWay(next);
-      });
-    else setWay(next);
-  };
   const [message, setMessage] = useEntryState(
     "author.message",
     () => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t),
@@ -177,15 +183,29 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   // every project pins (ADR-0037 D6), for a kind with an editor; a new item by hand opens its form.
   const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
   const byHandOffered =
-    intent.kind === "edit" ? editWorkflow !== null && hasHandEditor(intent.itemKind) : handPath !== null;
+    intent.kind === "edit"
+      ? editWorkflow !== null && hasHandEditor(intent.itemKind)
+      : intent.draft === null
+        ? hasNewEditor(itemKind)
+        : draftsForm !== null;
   // A pinned DMW basis without it says so and offers the agent and the basis update (audit E3: a recovery, not a dead end).
   const editWorkflowMissing = intent.kind === "edit" && editWorkflow === null && hasHandEditor(intent.itemKind);
-  const chosenWay = way === BY_HAND && !byHandOffered ? WITH_THE_AGENT : way;
+  const preferred =
+    way ?? (defaultWay(intent, agentWorkflow !== null, byHandOffered) === "by_hand" ? BY_HAND : WITH_THE_AGENT);
+  const chosenWay = preferred === BY_HAND && !byHandOffered ? WITH_THE_AGENT : preferred;
   const workflow =
     chosenWay === WITH_THE_AGENT
       ? agentWorkflow
       : (workflows.find((candidate) => candidate.reference === chosenWay) ?? null);
   const byHand = chosenWay === BY_HAND;
+  // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
+  const choose = (next: string) => {
+    if (byHand && next !== BY_HAND)
+      requestClose(() => {
+        setWay(next);
+      });
+    else setWay(next);
+  };
   // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
   if (intent.kind === "edit" && intent.way === "by_hand" && byHandOffered) {
     return (
@@ -200,8 +220,8 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   }
 
   const start = () => {
-    if (byHand && handPath !== null) {
-      workspace.open(handPath);
+    if (byHand && draftsForm !== null) {
+      workspace.open(draftsForm);
       return;
     }
     if (workflow === null) return;
@@ -234,7 +254,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           update={basis?.updateChangeSetId ?? null}
         />
       ) : null}
-      {chosenWay === WITH_THE_AGENT && agentWorkflow === null ? (
+      {agentWorkflow === null ? (
         <BasisLacks
           text={t("threads.prepare.author.noAgentWorkflow", { kind: t(`authoring.ask.kinds.${itemKind}`) })}
           update={basis?.updateChangeSetId ?? null}
@@ -288,6 +308,11 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           onStarted={onStarted}
         />
       ) : null}
+      {byHand && intent.kind === "author" && draftsForm === null ? (
+        <Suspense fallback={<LoadingIndicator label={t("common.loading")} />}>
+          <NewItemByHand itemKind={itemKind} projectId={projectId} />
+        </Suspense>
+      ) : null}
       {byHand ? null : (
         <Field label={t("threads.prepare.author.message")} hint={t("threads.prepare.author.answerHint")}>
           {(control) => (
@@ -310,7 +335,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
             {t("threads.prepare.author.byHandThread", { workflow: editWorkflow.name })}
           </p>
         )
-      ) : (
+      ) : byHand && draftsForm === null ? null : (
         <>
           <p className={FORM_HELP_TEXT_CLASS}>
             {byHand

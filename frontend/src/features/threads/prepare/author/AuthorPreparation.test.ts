@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { act, createElement, useState } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AddToChangeSet from "../../../processAuthoring/draft/AddToChangeSet";
 import UnsavedDraftGuard from "../../../processAuthoring/draft/UnsavedDraftGuard";
 import { useUnsavedDraft } from "../../../processAuthoring/draft/useUnsavedDraft";
@@ -12,14 +12,18 @@ import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
 import { UiErrorException } from "../../../../errors/uiError";
 import { listedWorkflow } from "../../../workflows/list/workflowListFixtures";
+import type { AuthorIntent, EditIntent } from "../threadIntent";
 import AuthorPreparation from "./AuthorPreparation";
 import { inChosenProject } from "../../../../projects/projectContextFixture";
 
 /** The tab's project, where the person may propose changes: a Thread can start. */
 const MAY_PROPOSE = new Map([["propose_change", { refusal: null, concern: null, remedy: null, projectId: "fictional-project" }]] as const);
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ open: vi.fn() }) }));
+const { opened } = vi.hoisted(() => ({ opened: vi.fn() }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
+}));
+vi.mock("../../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ open: opened }) }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
 vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
@@ -59,6 +63,20 @@ vi.mock("../../page/currentStep/EditedItemEditor", () => ({
       createElement(AddToChangeSet, { ref: connectSaver, projectId: "fictional-project", defaultTitle: "Edit", commits: () => [], blockedBy: null, onSaved: markSaved }));
   },
 }));
+
+// What every new item's form reads first, and the server's check of its draft.
+vi.mock("../../../processAuthoring/draft/authoringOptions", async (original) => ({
+  ...await original(),
+  useAuthoringOptions: () => ({
+    state: { status: "loaded", value: { projectId: "fictional-project", items: [], catalogue: { status: "loading" } } },
+    reload: vi.fn(),
+  }),
+}));
+vi.mock("../../../processAuthoring/draft/useDefinitionCheck", async (original) => ({
+  ...await original(),
+  useDefinitionCheck: () => ({ status: "checking" }),
+}));
+vi.mock("../../../processAuthoring/similar/SimilarItemsPanel", () => ({ default: () => null }));
 
 const button = (container: HTMLElement, label: string) => {
   const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
@@ -230,4 +248,154 @@ it("offers no agent where no process change Workflow proposes the kind, and says
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
   }
+});
+
+/**
+ * Spec: F37 and ADR-0031 D3: "New …" opens the Thread view, where the item is made by agent or by hand. By hand is the
+ * item's form right there; where the agent can't propose the kind, it is the way chosen and the view says why (R-15,
+ * T-14). An explicit ask for the agent stays one. Fictional data only.
+ */
+describe("a new item, by agent or by hand", () => {
+const NEW_LIST: AuthorIntent = {
+  kind: "author",
+  projectId: "fictional-project",
+  returnTo: "/workflows",
+  itemKind: "label_list",
+  draft: null,
+  name: "",
+};
+const EDIT: EditIntent = {
+  kind: "edit",
+  projectId: "fictional-project",
+  returnTo: null,
+  itemKind: "label_list",
+  item: "list-1@a",
+  name: "Fictional labels",
+};
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  opened.mockClear();
+});
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function show(intent: AuthorIntent | EditIntent, agentProposes: boolean): Promise<void> {
+  vi.mocked(listWorkflowsGiving).mockResolvedValue(new Set(agentProposes ? ["improve@1"] : []));
+  const preparation = createElement(AuthorPreparation, { intent, requestKey: "request-1", onStarted: () => undefined });
+  const router = createMemoryRouter(
+    [{ path: "/prepare", element: createElement(UnsavedDraftGuard, null, preparation) }],
+    { initialEntries: ["/prepare"] },
+  );
+  await act(async () => {
+    root.render(
+      inChosenProject(
+        withWorkspace(createElement(RouterProvider, { router }), router),
+        "fictional-project",
+        MAY_PROPOSE,
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** The form's code loads with its first use. */
+const formLoaded = () =>
+  vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(nameFields()).toHaveLength(2);
+  }, 20_000);
+const shown = (text: string) => container.textContent.includes(text);
+const way = (key: string) =>
+  [...container.querySelectorAll("label")]
+    .find((label) => label.textContent.includes(`threads.prepare.author.${key}`))
+    ?.querySelector("input");
+const nameFields = () => container.querySelectorAll<HTMLInputElement>("input[lang]");
+const WHY = "threads.prepare.author.noAgentWorkflow";
+
+it("shows a new item's form at once where the agent can't propose the kind, and says why", async () => {
+  await show(NEW_LIST, false);
+  await formLoaded();
+  expect(way("byHand")?.checked).toBe(true);
+  expect(shown("authoring.labelList.newTitle")).toBe(true);
+  expect(nameFields()).toHaveLength(2);
+  expect(shown(WHY)).toBe(true);
+  expect(shown("threads.prepare.author.openForm")).toBe(false);
+});
+
+it("keeps the agent chosen where it can propose the kind, with the form one choice away", async () => {
+  await show(NEW_LIST, true);
+  expect(way("agent")?.checked).toBe(true);
+  expect(nameFields()).toHaveLength(0);
+  expect(shown(WHY)).toBe(false);
+  await act(async () => {
+    way("byHand")?.click();
+    await Promise.resolve();
+  });
+  await formLoaded();
+  expect(nameFields()).toHaveLength(2);
+  expect(opened).not.toHaveBeenCalled();
+});
+
+it("asks before the agent's way closes a new item's form with something in it", async () => {
+  await show(NEW_LIST, true);
+  await act(async () => {
+    way("byHand")?.click();
+    await Promise.resolve();
+  });
+  await formLoaded();
+  const name = nameFields()[0];
+  if (name === undefined) throw new Error("no name field");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, "Fictional offices");
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    way("agent")?.click();
+    await Promise.resolve();
+  });
+  expect(document.body.textContent).toContain("authoring.unsaved.title");
+  expect(nameFields()[0]?.value).toBe("Fictional offices");
+});
+
+it("shows an edit's editor where the caller asked for no way and the agent can't propose the kind", async () => {
+  await show(EDIT, false);
+  expect(way("byHand")?.checked).toBe(true);
+  expect(button(container, "type")).toBeTruthy();
+  expect(shown(WHY)).toBe(true);
+});
+
+it("keeps a form's draft with the agent it was brought to, and by hand goes back to that form", async () => {
+  const draft = { ...NEW_LIST, returnTo: "/workflows/new/label-list", draft: { name: "Fictional offices" } };
+  await show(draft, false);
+  expect(way("byHand")?.checked).toBe(false);
+  expect(shown("threads.prepare.author.message")).toBe(true);
+  await act(async () => {
+    way("byHand")?.click();
+    await Promise.resolve();
+  });
+  // Its form is where it came from: a second, empty one here would lose the draft.
+  expect(nameFields()).toHaveLength(0);
+  await act(async () => {
+    [...container.querySelectorAll("button")]
+      .find((button) => button.textContent === "threads.prepare.author.openForm")
+      ?.click();
+    await Promise.resolve();
+  });
+  expect(opened).toHaveBeenCalledWith("/workflows/new/label-list");
+});
 });

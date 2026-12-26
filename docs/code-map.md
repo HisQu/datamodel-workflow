@@ -444,7 +444,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `connector/layers.json` | 1 |
 | `frontend/.prettierignore` | 30 |
 | `frontend/layers.json` | 374 |
-| `frontend/scripts/entry-cycles-baseline.json` | 2 |
+| `frontend/scripts/entry-cycles-baseline.json` | 1 |
 | `frontend/scripts/model-wording-baseline.json` | 104 |
 | `frontend/scripts/permission-gates-baseline.json` | 15 |
 | `frontend/scripts/project-routes-baseline.json` | 31 |
