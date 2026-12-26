@@ -4,14 +4,13 @@ import { parseDocumentVersionRef } from "../../shared/references/contentReferenc
 
 /**
  * What one form's own saves wrote. An edit names the version its form read (content.md D-17), so the server refuses it
- * where the change set or `main` holds another. A form that saves again has not read what it saved before, it wrote it:
- * where exactly that version is held, the edit names it. It lives as long as the form; another form of the same item,
- * in this tab or not, has its own.
+ * where another is held. A form that saves again has not read what it saved before, it wrote it: where exactly that
+ * version is held, the edit names it. It lives as long as the form; another form, in this tab or not, has its own.
  */
 export class OwnSaves {
   /** By item, the head the form's last save of it left in each change set. */
   readonly #heads = new Map<string, ReadonlyMap<string, string>>();
-  /** Where the last save went, so its refusal leads there: the open change set, or `null` for a new one. */
+  /** The open change set the last save went to, where its refusal leads; `null` for a new one. */
   into: string | null = null;
   /** The edits the last save sent last, for a proposal whose answer was lost. */
   sent: readonly ItemEdit[] | null = null;
@@ -26,27 +25,25 @@ export class OwnSaves {
 
   /**
    * `edits` for a commit on `head` (`null`: on `main`), each on the version held there if the form wrote exactly that
-   * one. Of an item the form made itself, a copy it derived too, it has no other version to name, and the server
-   * compares nothing without one: the form refuses for it (PRV-189).
+   * one. Else an edit names the version it read, or, of an item the form made itself, a copy it derived too, the one it
+   * wrote last, and the server refuses. With neither, the server would compare nothing: the form refuses (PRV-189).
    */
   onOwn(projectId: string, head: string | null, edits: readonly ItemEdit[]): Promise<ItemEdit[]> {
     return Promise.all(
       edits.map(async (edit) => {
         const inner = innerEdit(edit);
-        const continues = inner.operation === "derive" && inner.intent === "continue";
-        if ((inner.operation !== "replace" && !continues) || !inner.item_id) return edit;
+        if ((inner.operation !== "replace" && inner.operation !== "derive") || !inner.item_id) return edit;
         const itemId = inner.item_id;
-        const unnamed = continues || (inner.operation === "replace" && !inner.based_on);
-        const own = [...(this.#heads.get(itemId)?.values() ?? [])];
-        const held = own.length > 0 || unnamed ? await itemReferenceAt(projectId, head, itemId) : null;
-        if (held === null) return edit;
-        const wrote = await Promise.all(own.map((left) => itemReferenceAt(projectId, left, itemId)));
-        if (!wrote.includes(held)) {
-          if (unnamed) throw heldByAnother(itemId, held);
-          return edit;
-        }
-        if (inner.operation !== "replace") return edit;
-        const named = { ...inner, based_on: parseDocumentVersionRef(held)?.version ?? null };
+        const heads = this.#heads.get(itemId) ?? new Map<string, string>();
+        // A derivation is new where this form saved none; where its copy is gone from there, the server refuses.
+        const goesOn = inner.operation === "replace" || inner.intent === "continue" || heads.has(this.into ?? "");
+        if (!goesOn || (heads.size === 0 && inner.based_on)) return edit;
+        const held = await itemReferenceAt(projectId, head, itemId);
+        const wrote = await Promise.all([...heads.values()].map((left) => itemReferenceAt(projectId, left, itemId)));
+        if (inner.based_on && !wrote.includes(held)) return edit;
+        const own = wrote.includes(held) ? held : (wrote.at(-1) ?? null);
+        if (own === null && held !== null) throw heldByAnother(itemId, held);
+        const named = { ...inner, based_on: own === null ? null : (parseDocumentVersionRef(own)?.version ?? null) };
         return edit.operation === "carry" ? { ...edit, edit: named } : named;
       }),
     );

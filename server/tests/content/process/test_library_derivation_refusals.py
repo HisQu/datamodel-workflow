@@ -5,12 +5,20 @@ content only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
+from dmw.content.public.project import (
+    CreateItem,
+    DeriveItem,
+    ProjectItemKind,
+    RemoveItem,
+    ReplaceItem,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.library_derivation_support import (
@@ -113,6 +121,36 @@ async def test_a_project_workflow_pinned_at_an_older_version_is_a_conflict(
         )
 
     assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+
+
+@pytest.mark.asyncio
+async def test_a_derivation_goes_on_only_from_the_version_of_its_copy_it_names(
+    content_module: ContentModule,
+) -> None:
+    """Spec: content.md D-17: `based_on` is the version the editor read, for a derivation's copy
+    as for any item: another one there, or none any more, is a conflict, never a new copy."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(content_module, library, version, runs=())
+    content = await changed_step(content_module, library.step)
+    first = DeriveItem(library.step, content, within=None, item_id=ItemId.generate())
+    copy = (await merged(content_module, project, [first])).diff.items[0].new
+    assert copy is not None
+    renamed = content.definition.model_copy(update={"name": "Annotate places"})
+    again = content.model_copy(update={"definition": renamed})
+    view = await merged(
+        content_module, project, [replace(first, content=again, based_on=copy.version)]
+    )
+    now = view.diff.items[0].new
+    assert now is not None
+    assert now.item_id == copy.item_id
+
+    for based_on, current in ((copy, str(now)), (now, None)):
+        if current is None:
+            await merged(content_module, project, [RemoveItem(ProjectItemKind.STEP, now.item_id)])
+        with pytest.raises(DmwError) as refused:
+            await proposed(content_module, project, [replace(first, based_on=based_on.version)])
+        assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+        assert refused.value.details["current_version"] == current
 
 
 @pytest.mark.asyncio

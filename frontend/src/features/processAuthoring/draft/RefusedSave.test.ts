@@ -4,7 +4,7 @@
 // server's own (`item_edits.py`: `current_version` is the item at its version). Fictional.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { parseProblemDetails } from "../../../api/http/problemDetails";
 import type { UiError } from "../../../errors/uiError";
 import i18n from "../../../i18n";
@@ -28,13 +28,6 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   page = document.createElement("div");
   root = createRoot(page);
-});
-afterEach(async () => {
-  await act(async () => {
-    root.unmount();
-    await Promise.resolve();
-  });
-  vi.unstubAllGlobals();
 });
 async function show(error: UiError, into: string | null): Promise<void> {
   await act(async () => {

@@ -7137,6 +7137,14 @@
         "additionalProperties": false,
         "description": "A changed copy of an item version this project runs but does not hold, such as a\nlibrary's: DMW makes the copy and moves each Workflow on the way to `within` to it, and\nthe project's `workflows` to the new root (ADR-0037 D7).",
         "properties": {
+          "based_on": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Of the copy, saved again. The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "title": "Based On"
+          },
           "content": {
             "$ref": "#/components/schemas/ItemContent",
             "description": "The changed item, of the source's kind."

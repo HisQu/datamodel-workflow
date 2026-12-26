@@ -317,16 +317,23 @@ def _existing(
             details={"resource_kind": "item", "item_kind": kind.value, "item_id": str(item_id)},
         )
     if based_on is not None and based_on != stored.blob:
-        raise DmwError(
-            ErrorCode.CONTENT_VERSION_CONFLICT,
-            "The item has another version than the one the edit is based on; read it again.",
-            details={
-                "item_id": str(item_id),
-                "based_on": str(based_on),
-                "current_version": str(VersionRef(item_id=item_id, version=stored.blob)),
-            },
-        )
+        raise version_conflict(item_id, based_on, VersionRef(item_id=item_id, version=stored.blob))
     return stored
+
+
+def version_conflict(
+    item_id: ItemId, based_on: GitObjectId, current: VersionRef | None
+) -> DmwError:
+    """The refusal of an edit made on another version than the tree holds (`None`: no more)."""
+    return DmwError(
+        ErrorCode.CONTENT_VERSION_CONFLICT,
+        "The item has another version than the one the edit is based on; read it again.",
+        details={
+            "item_id": str(item_id),
+            "based_on": str(based_on),
+            "current_version": None if current is None else str(current),
+        },
+    )
 
 
 def stored_item_file(

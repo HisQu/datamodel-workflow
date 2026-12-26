@@ -10503,6 +10503,11 @@ export interface components {
          *     the project's `workflows` to the new root (ADR-0037 D7).
          */
         DeriveItemBody: {
+            /**
+             * Based On
+             * @description Of the copy, saved again. The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             */
+            based_on?: string | null;
             /** @description The changed item, of the source's kind. */
             content: components["schemas"]["ItemContent"];
             /**

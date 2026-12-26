@@ -100,6 +100,8 @@ class DeriveItem:
     """The copy's ID, if the caller generated one, as `CreateItem` takes it."""
     intent: SaveIntent = SaveIntent.CONTINUE
     """The copy's, as `CreateItem` takes it; the Workflows a derivation moves continue."""
+    based_on: GitObjectId | None = None
+    """The copy's version a derivation saved again goes on from, as `ReplaceItem` takes it."""
 
 
 @dataclass(frozen=True, slots=True)

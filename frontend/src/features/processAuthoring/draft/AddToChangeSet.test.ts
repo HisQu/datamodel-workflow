@@ -278,5 +278,4 @@ it("saves into the change set the edit was opened for, and leads on from a refus
   });
   expect(save.mock.calls[0]?.[1]).toEqual({ kind: "existing", changeSetId: "change-set-1" });
   expect(container.textContent).toContain("authoring.changeSet.held.open");
-  vi.unstubAllGlobals();
 });

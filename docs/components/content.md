@@ -739,9 +739,10 @@ does not hold fails with `invalid_value`. The result is stored like any upload (
 only if that form wrote exactly that version; else it names the version it was opened on, and
 the server refuses. Which head a save left, the answer to a commit or a proposal says as
 `written_head`; its `head` is read after the checks and may be a later commit's. Of an item the
-form made itself, a derived copy too, it has no other version to name, so the form refuses
-(PRV-189). Where a change set holds another version, the form says so and opens that version,
-its save going into the same change set.
+form made itself, a copy too, it names the version it wrote last; `derive` takes a `based_on`
+for its copy like the other edits, and refuses also where the copy is gone. With no version
+to name, as after a lost answer, the form refuses (PRV-189). Where a change set holds another
+version, the form says so and opens that version, its save going into the same change set.
 
 `CreateItem` may carry an `item_id` the caller generated (UUIDv7, not yet in the tree), and
 `process_items.reference_for` gives the version a content will have as that item, so one
