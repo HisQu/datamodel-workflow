@@ -1,4 +1,5 @@
 import { itemReferenceAt, type ItemEdit } from "../../api/content/changeSetsApi";
+import { parseProblemDetails } from "../../api/http/problemDetails";
 import { UiErrorException } from "../../errors/uiError";
 import { parseDocumentVersionRef } from "../../shared/references/contentReferences";
 
@@ -25,25 +26,30 @@ export class OwnSaves {
 
   /**
    * `edits` for a commit on `head` (`null`: on `main`), each on the version held there if the form wrote exactly that
-   * one. Else an edit names the version it read, or, of an item the form made itself, a copy it derived too, the one it
-   * wrote last, and the server refuses. With neither, the server would compare nothing: the form refuses (PRV-189).
+   * one. Else an edit names the version it read, or, of an item the form made itself, the one it wrote last, and the
+   * server refuses. With neither, the server would compare nothing: the form refuses (PRV-189).
    */
   onOwn(projectId: string, head: string | null, edits: readonly ItemEdit[]): Promise<ItemEdit[]> {
     return Promise.all(
       edits.map(async (edit) => {
         const inner = innerEdit(edit);
-        if ((inner.operation !== "replace" && inner.operation !== "derive") || !inner.item_id) return edit;
-        const itemId = inner.item_id;
+        const { operation, item_id: itemId } = inner;
+        if ((operation !== "create" && operation !== "replace" && operation !== "derive") || !itemId) return edit;
         const heads = this.#heads.get(itemId) ?? new Map<string, string>();
-        // A derivation is new where this form saved none; where its copy is gone from there, the server refuses.
-        const goesOn = inner.operation === "replace" || inner.intent === "continue" || heads.has(this.into ?? "");
-        if (!goesOn || (heads.size === 0 && inner.based_on)) return edit;
+        const read = operation === "replace" && inner.based_on;
+        const isNew = operation === "create" || (operation === "derive" && inner.intent !== "continue");
+        if (heads.size === 0 && (isNew || read)) return edit;
         const held = await itemReferenceAt(projectId, head, itemId);
+        // Not there yet; but where a derived copy this form saved there is gone, the server refuses.
+        if (held === null && isNew && (operation === "create" || !heads.has(this.into ?? ""))) return edit;
         const wrote = await Promise.all([...heads.values()].map((left) => itemReferenceAt(projectId, left, itemId)));
-        if (inner.based_on && !wrote.includes(held)) return edit;
+        if (read && !wrote.includes(held)) return edit;
         const own = wrote.includes(held) ? held : (wrote.at(-1) ?? null);
         if (own === null && held !== null) throw heldByAnother(itemId, held);
-        const named = { ...inner, based_on: own === null ? null : (parseDocumentVersionRef(own)?.version ?? null) };
+        const based_on = own === null ? null : (parseDocumentVersionRef(own)?.version ?? null);
+        if (inner.operation === "create")
+          return { operation: "replace", item_id: itemId, content: inner.content, based_on };
+        const named = { ...inner, based_on };
         return edit.operation === "carry" ? { ...edit, edit: named } : named;
       }),
     );
@@ -54,17 +60,9 @@ export class OwnSaves {
 const innerEdit = (edit: ItemEdit) => (edit.operation === "carry" ? edit.edit : edit);
 
 /** The server's own refusal of an edit based on another version than the one held (`item_edits.py`). */
-const heldByAnother = (itemId: string, held: string) =>
-  new UiErrorException({
-    kind: "problem",
-    problem: {
-      type: "urn:dmw:error:content_version_conflict",
-      title: "",
-      status: 409,
-      detail: "The item is held in a version this form neither read nor saved.",
-      instance: "",
-      code: "content_version_conflict",
-      requestId: "",
-      details: { item_id: itemId, current_version: held },
-    },
-  });
+function heldByAnother(itemId: string, held: string): UiErrorException {
+  const detail = "The item is held in a version this form neither read nor saved.";
+  const details = { item_id: itemId, current_version: held };
+  const problem = parseProblemDetails({ code: "content_version_conflict", status: 409, detail, details });
+  return new UiErrorException(problem === null ? { kind: "unexpected", cause: detail } : { kind: "problem", problem });
+}

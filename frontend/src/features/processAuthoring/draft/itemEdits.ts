@@ -95,8 +95,7 @@ export async function itemEditAt(
   target: ItemTarget,
   content: ApiSchema<"ItemContent">,
 ): Promise<ItemEdit> {
-  // Of a new change set, only the form's own new item is looked for on `main`: an earlier save of it may be merged.
-  const atHead = head === null && target.base !== null ? null : await itemReferenceAt(projectId, head, target.itemId);
+  const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
   if (target.base === null && atHead === null) {
     return { operation: "create", item_id: target.itemId, intent: "new", content };
   }
