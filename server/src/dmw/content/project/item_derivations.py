@@ -249,6 +249,8 @@ class _Derivation:
             # says so (review of E3 round 3).
             listed = ListedWorkflow(reference=held, name=self._read_name(held))
             raise names_held([(f"{self.at}.content.name", listed)])
+        if edit.intent is SaveIntent.NEW and edit.based_on is None:
+            raise version_conflict(item_id, None, held)
         self._walked = held
         self._moved[held] = self._version(item_id, content)
         return ReplaceItem(item_id, content, based_on=edit.based_on or held.version)

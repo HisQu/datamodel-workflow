@@ -322,15 +322,16 @@ def _existing(
 
 
 def version_conflict(
-    item_id: ItemId, based_on: GitObjectId, current: VersionRef | None
+    item_id: ItemId, based_on: GitObjectId | None, current: VersionRef | None
 ) -> DmwError:
-    """The refusal of an edit made on another version than the tree holds (`None`: no more)."""
+    """The refusal of an edit made on another version than the tree holds; `None` for no version:
+    a new derivation's `based_on`, or the `current` one of an item that is gone."""
     return DmwError(
         ErrorCode.CONTENT_VERSION_CONFLICT,
         "The item has another version than the one the edit is based on; read it again.",
         details={
             "item_id": str(item_id),
-            "based_on": str(based_on),
+            "based_on": None if based_on is None else str(based_on),
             "current_version": None if current is None else str(current),
         },
     )

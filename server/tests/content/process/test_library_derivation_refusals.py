@@ -16,6 +16,7 @@ from dmw.content.public.project import (
     ProjectItemKind,
     RemoveItem,
     ReplaceItem,
+    SaveIntent,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -128,7 +129,10 @@ async def test_a_derivation_goes_on_only_from_the_version_of_its_copy_it_names(
     content_module: ContentModule,
 ) -> None:
     """Spec: content.md D-17: `based_on` is the version the editor read, for a derivation's copy
-    as for any item: another one there, or none any more, is a conflict, never a new copy."""
+    as for any item: another one there, or none any more, is a conflict, never a new copy.
+    So is a held copy saved as `new`. The form says `new` where it saw none: after a lost
+    answer, one another person changed may be merged by then. An agent that says `new` of its
+    own earlier copy is refused too; what it says by default, `continue`, goes on."""
     library, version = await library_with_root(content_module)
     project = await pinning_project(content_module, library, version, runs=())
     content = await changed_step(content_module, library.step)
@@ -144,11 +148,15 @@ async def test_a_derivation_goes_on_only_from_the_version_of_its_copy_it_names(
     assert now is not None
     assert now.item_id == copy.item_id
 
-    for based_on, current in ((copy, str(now)), (now, None)):
+    for stale, current in (
+        (replace(first, based_on=copy.version), str(now)),
+        (replace(first, intent=SaveIntent.NEW), str(now)),
+        (replace(first, based_on=now.version), None),
+    ):
         if current is None:
             await merged(content_module, project, [RemoveItem(ProjectItemKind.STEP, now.item_id)])
         with pytest.raises(DmwError) as refused:
-            await proposed(content_module, project, [replace(first, based_on=based_on.version)])
+            await proposed(content_module, project, [stale])
         assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
         assert refused.value.details["current_version"] == current
 

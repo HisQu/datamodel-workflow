@@ -9811,7 +9811,7 @@ export interface components {
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
             /**
-             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it, but for `derive`: a copy saved as `new` that is held already is refused with `content_version_conflict`, unless `based_on` names its version.
              * @default continue
              */
             intent: components["schemas"]["SaveIntent"];
@@ -10511,7 +10511,7 @@ export interface components {
             /** @description The changed item, of the source's kind. */
             content: components["schemas"]["ItemContent"];
             /**
-             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it, but for `derive`: a copy saved as `new` that is held already is refused with `content_version_conflict`, unless `based_on` names its version.
              * @default continue
              */
             intent: components["schemas"]["SaveIntent"];
