@@ -222,6 +222,17 @@ it("takes a variable out with its value in each row, and never the last one", as
   expect(host.querySelector('[aria-label="Remove Variable 1"]')).toBeNull();
 });
 
+it("leads to a new variable's field, and calls its cells by their place until its name is its own", async () => {
+  await open(STORED);
+  await press("Add: Variable");
+  expect(document.activeElement).toBe(control("Variable 2"));
+  expect(control("Result 1, Variable 2")).not.toBeNull();
+  await write("Variable 2", "name");
+  expect(control("Result 1, Variable 1")).not.toBe(control("Result 1, Variable 2"));
+  await write("Variable 2", "person");
+  expect(control("Result 1, name")).not.toBe(control("Result 1, person"));
+});
+
 it("gives a question that expects nothing yet an exact result, and has it again after another answer", async () => {
   await open({ ...STORED, expected_result: null });
   await press("Exactly these results");
@@ -246,6 +257,7 @@ it("reads each cell as the question's page does, says which is no term, and save
   const read = [...host.querySelectorAll("td p")].map((shown) => shown.textContent);
   const unread = i18n.t("authoring.question.exact.unread");
   expect(read).toEqual(["ortwin", unread, unread, unread, unread]);
+  expect(control("Result 5, name").getAttribute("placeholder")).toBeNull();
   expect(await saved()).toEqual(stored);
 });
 
@@ -298,8 +310,8 @@ it.each([
     await open(STORED);
     expect([...host.querySelectorAll(".app-error-text")].map((shown) => shown.textContent)).toEqual([
       language === "en"
-        ? "Name each variable as in the query, without the “?”, and each only once."
-        : "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal.",
+        ? "Name each variable as in the query, without the “?”, and each only once. A name has at most 100 characters: the letters a–z and A–Z, digits and _, with no digit first. Rename any other in the query too."
+        : "Jede Variable wie in der Abfrage benennen, ohne „?“ und jede nur einmal. Ein Name hat höchstens 100 Zeichen: die Buchstaben a–z und A–Z, Ziffern und _, keine Ziffer am Anfang. Andere Namen auch in der Abfrage ändern.",
     ]);
     expect(saving.blockedBy).not.toBeNull();
   },

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -19,41 +20,43 @@ interface ExactResultTableProps {
  */
 export default function ExactResultTable({ result, onChange }: ExactResultTableProps) {
   const { t } = useTranslation();
+  const [widened, setWidened] = useState(false);
   const [variable, row] = [t("authoring.question.exact.variable"), t("authoring.question.exact.row")];
-  const add = (name: string, next: exact.ExactResult) => (
+  // A variable without a name of its own yet goes by its place, so no two cells of a row are called the same.
+  const called = (name: string, column: number) =>
+    name.trim() === "" || result.variables.filter((other) => other.trim() === name.trim()).length > 1
+      ? `${variable} ${column + 1}`
+      : name;
+  const button = (label: string, next: exact.ExactResult, named?: string) => (
     <AppButton
-      variant="secondary"
+      variant={named === undefined ? "secondary" : "ghost"}
       size="xs"
+      aria-label={named}
       onClick={() => {
+        setWidened(next.variables.length > result.variables.length);
         onChange(next);
       }}
     >
-      {t("authoring.labelList.addValue", { name })}
+      {label}
     </AppButton>
   );
-  const remove = (name: string, position: number, next: exact.ExactResult) => (
-    <AppButton
-      variant="ghost"
-      size="xs"
-      aria-label={t("authoring.labelList.removeValue", { name, position })}
-      onClick={() => {
-        onChange(next);
-      }}
-    >
-      {t("authoring.labelList.remove")}
-    </AppButton>
-  );
+  const add = (name: string, next: exact.ExactResult) => button(t("authoring.labelList.addValue", { name }), next);
+  const remove = (name: string, position: number, next: exact.ExactResult) =>
+    button(t("authoring.labelList.remove"), next, t("authoring.labelList.removeValue", { name, position }));
   return (
     <div className="space-y-2">
       <p className={`${FORM_HELP_TEXT_CLASS} [overflow-wrap:anywhere]`}>{t("authoring.question.exact.hint")}</p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
+          <caption className="sr-only">{t("authoring.question.exact.choice")}</caption>
           <thead>
             <tr className="text-left align-top">
               {result.variables.map((name, column) => (
                 <th key={column} scope="col" className="min-w-40 space-y-1 px-1 py-1 font-normal">
                   <input
                     className={CELL_CLASS}
+                    // A new variable may lie outside a narrow screen: its field comes into view with the focus.
+                    autoFocus={widened && column === result.variables.length - 1}
                     aria-label={`${variable} ${column + 1}`}
                     placeholder={variable}
                     value={name}
@@ -66,6 +69,9 @@ export default function ExactResultTable({ result, onChange }: ExactResultTableP
                     : remove(variable, column + 1, exact.withoutVariable(result, column))}
                 </th>
               ))}
+              <th>
+                <span className="sr-only">{t("authoring.artifact.rowActions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -79,8 +85,8 @@ export default function ExactResultTable({ result, onChange }: ExactResultTableP
                         className={CELL_CLASS}
                         rows={1}
                         singleLine
-                        aria-label={`${row} ${index + 1}, ${result.variables[column] || variable}`}
-                        placeholder={t("authoring.question.exact.noValue")}
+                        aria-label={`${row} ${index + 1}, ${called(result.variables[column] ?? "", column)}`}
+                        placeholder={cell === null ? t("authoring.question.exact.noValue") : undefined}
                         value={cell ?? ""}
                         onChange={(event) => {
                           onChange(exact.withCell(result, index, column, event.target.value));
