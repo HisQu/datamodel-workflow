@@ -4,7 +4,7 @@ import { servedBuildIsNewer } from "../../serverStatus/appBuild";
 import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
-import { uiErrorFromFailedResponse } from "./problemResponses";
+import { uiErrorFromFailedResponse, uiErrorFromFailedResponseBody } from "./problemResponses";
 import {
   hasSessionEnded,
   reportEndedSession,
@@ -200,7 +200,11 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
 
   dropIfSessionEnded(sentIn);
   if (!response.ok) {
-    const error = await uiErrorFromFailedResponse(response);
+    const error = await uiErrorFromFailedResponse(response).catch((caught: unknown) => {
+      if (isAbortError(caught)) throw caught;
+      // The connection broke within the body: the status had arrived, and a refusal says enough by it.
+      return uiErrorFromFailedResponseBody(response.status, null, "");
+    });
     // The session may have ended while the refusal's body was read.
     dropIfSessionEnded(sentIn);
     // Only a signed-in session can end; a refusal of a request sent while signed out (the session
