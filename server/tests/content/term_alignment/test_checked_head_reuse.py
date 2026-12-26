@@ -87,6 +87,7 @@ async def test_a_head_with_new_terms_never_shares_a_report_with_a_version(
     checked = await change_sets.run_checks(head.record.change_set_id)
     assert checked is not None
     (result,) = (r for r in checked.report.results if r.kind is CheckKind.SHAPES)
+    assert result.status is CheckStatus.FAILED
     assert [finding.focus for finding in result.findings] == [f"<{MODEL}Feast>"]
 
     await content_module.change_sets.merge_change_set(
