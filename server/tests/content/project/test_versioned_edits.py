@@ -4,10 +4,12 @@ nothing."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.process import PromptContent
 from dmw.content.public.project import (
     CreateItem,
     OntologyModuleContent,
@@ -26,8 +28,9 @@ from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.content.public.project import ChangeSetView
-    from dmw.kernel.refs import VersionRef
+    from dmw.content.public.project import ChangeSetView, CheckRun
+    from dmw.kernel.ids import ChangeSetId
+    from dmw.kernel.refs import GitObjectId, VersionRef
 
 EDITOR: Final = UserId.generate()
 EX: Final = FICTIONAL_NAMESPACE
@@ -98,6 +101,56 @@ async def test_replacing_on_a_stale_version_is_a_conflict_naming_the_current_one
             )
         assert conflict.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
         assert conflict.value.details["current_version"] == str(current)
+
+
+@pytest.mark.parametrize("write", ["commit", "proposal", "repeated proposal"])
+async def test_an_answer_names_the_head_its_write_left_though_another_commit_came_before_it(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch, write: str
+) -> None:
+    """Spec: content.md D-17: a form takes only what it wrote itself for its own, so the
+    answer says which head that is, also where the head shown is someone else's by then."""
+    service = content_module.project_change_sets
+    original = type(service).run_checks
+    commit = partial(service.commit_item_edits, actor=EDITOR, admit_pins=admit_any_pins)
+    own_heads: list[GitObjectId | None] = []
+
+    def prompt(name: str) -> CreateItem:
+        return CreateItem(PromptContent(kind="prompt", name=name, text="Fictional"))
+
+    async def someone_commits(change_set_id: ChangeSetId) -> None:
+        head = await content_module.change_sets.change_set_head(change_set_id)
+        assert head is not None
+        own_heads.append(head)
+        await commit(change_set_id, expected_head=head, edits=[prompt("Other")], run_checks=False)
+
+    async def checks(_service: object, change_set_id: ChangeSetId) -> CheckRun | None:
+        if not own_heads:
+            await someone_commits(change_set_id)
+        return await original(service, change_set_id)
+
+    propose = partial(
+        service.propose_change_set,
+        project_id=ProjectId.generate(),
+        title="Fictional",
+        edits=[prompt("Own")],
+        actor=EDITOR,
+        client_key="again" if write == "repeated proposal" else None,
+        admit_pins=admit_any_pins,
+    )
+    before = None if write == "proposal" else await propose()
+    if before is not None and write == "repeated proposal":
+        await someone_commits(before.record.change_set_id)
+    monkeypatch.setattr(type(service), "run_checks", checks)
+    if before is not None and write == "commit":
+        edits = [prompt("Own, too")]
+        answer = await commit(
+            before.record.change_set_id, expected_head=before.diff.head, edits=edits
+        )
+    else:
+        answer = await propose()
+    assert [answer.written_head] == own_heads
+    assert answer.diff.head != answer.written_head
+    assert (await service.change_set_view(answer.record.change_set_id)).written_head is None
 
 
 async def test_triple_patch_adds_and_removes_exactly_its_triples(

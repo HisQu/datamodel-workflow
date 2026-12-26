@@ -251,7 +251,10 @@ it("saves into the change set the edit was opened for, and leads on from a refus
   const details = { item_id: "item", based_on: "a", current_version: "item@b" };
   const problem = { code: "content_version_conflict", status: 409, title: "", detail: "", type: "", instance: "" };
   const refused = new UiErrorException({ kind: "problem", problem: { ...problem, requestId: "r", details } });
-  const save = vi.fn<ChangeSetStep["save"]>().mockRejectedValue(refused);
+  const save = vi.fn<ChangeSetStep["save"]>((_project, _choice, _commits, own) => {
+    if (own !== undefined) own.into = "change-set-1";
+    return Promise.reject(refused);
+  });
   const container = document.createElement("div");
   const root = createRoot(container);
   const saver = createRef<DraftSaveHandle>();
@@ -275,9 +278,5 @@ it("saves into the change set the edit was opened for, and leads on from a refus
   });
   expect(save.mock.calls[0]?.[1]).toEqual({ kind: "existing", changeSetId: "change-set-1" });
   expect(container.textContent).toContain("authoring.changeSet.held.open");
-  await act(async () => {
-    root.unmount();
-    await Promise.resolve();
-  });
   vi.unstubAllGlobals();
 });

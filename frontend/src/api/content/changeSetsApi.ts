@@ -34,8 +34,9 @@ export function rdfPatchEdit(patch: RdfPatch): ApiSchema<"PatchRdfItemBody"> {
   };
 }
 
-/** The head a proposal or a commit left, as the change set view answers it. */
-const readHead = (body: unknown): string => readString(readObject(body, "change set view"), "head");
+/** The head the answered write itself left: the view's `head` is read after its checks and may be a later commit's. */
+const readWrittenHead = (body: unknown): string | null =>
+  readNullableString(readObject(body, "change set view"), "written_head");
 
 const readChangeSetId = (body: unknown): string =>
   readString(readObject(readObject(body, "change set view")["change_set"], "change set"), "change_set_id");
@@ -47,14 +48,14 @@ export type ItemEdit = ApiSchema<"ChangeSetEditBody">;
 /** What a proposal did: opened a change set, or found that every edit would store what the
  * latest version holds, so none opened. */
 export type ProposalOutcome =
-  | { readonly kind: "proposed"; readonly changeSetId: string; readonly head: string }
+  | { readonly kind: "proposed"; readonly changeSetId: string; readonly writtenHead: string | null }
   | { readonly kind: "nothingToChange" };
 
 const readProposalOutcome = (body: unknown): ProposalOutcome =>
   readObject(body, "proposal")["outcome"] ===
   ("nothing_to_change" satisfies ApiSchema<"NothingToChangeBody">["outcome"])
     ? { kind: "nothingToChange" }
-    : { kind: "proposed", changeSetId: readChangeSetId(body), head: readHead(body) };
+    : { kind: "proposed", changeSetId: readChangeSetId(body), writtenHead: readWrittenHead(body) };
 
 /** The longest title the server takes: `title.maxLength` of `ChangeSetProposalBody` (a test holds them equal). */
 export const CHANGE_SET_TITLE_MAX_LENGTH = 200;
@@ -91,12 +92,12 @@ export function proposeItemEdits(
   });
 }
 
-/** Commit the edits on `expectedHead`, and the head they left; a head that moved is refused. */
+/** Commit the edits on `expectedHead`, and the head this commit left; a head that moved is refused. */
 export function commitItemEdits(
   changeSetId: string,
   expectedHead: string,
   edits: readonly ItemEdit[],
-): Promise<string> {
+): Promise<string | null> {
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
@@ -105,7 +106,7 @@ export function commitItemEdits(
       edits: [...edits],
       exact_items: false,
     } satisfies ApiSchema<"ChangeSetCommitBody">),
-    decodeResponse: readHead,
+    decodeResponse: readWrittenHead,
   });
 }
 
@@ -155,6 +156,16 @@ export function readChangeSetHead(changeSetId: string, signal?: AbortSignal): Pr
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}`,
     signal,
     decodeResponse: (body) => readString(readObject(body, "change set view"), "head"),
+  });
+}
+
+/** One change set by its ID, in whatever state and project it is. */
+export function readChangeSet(changeSetId: string, signal?: AbortSignal): Promise<ChangeSetSummary> {
+  return requestJson({
+    method: "GET",
+    path: `/content/change-sets/${encodeURIComponent(changeSetId)}`,
+    signal,
+    decodeResponse: (body) => readChangeSetSummary(readObject(body, "change set view")["change_set"]),
   });
 }
 

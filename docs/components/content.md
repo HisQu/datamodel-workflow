@@ -735,9 +735,13 @@ Turtle may use the item's prefixes; both sides are canonicalised like a stored i
 removed blank-node structure given whole matches the stored one. Removing a triple the item
 does not hold fails with `invalid_value`. The result is stored like any upload (D-9).
 
-**As built, the forms** (24 Dec): a form's save names the version it was opened on, or the one
-that form last saved itself in the chosen change set. Where the change set holds another, the
-form says so and opens that version, its save going into the same change set.
+**As built, the forms** (26 Dec): a form's save names the version the change set or `main` holds
+only if that form wrote exactly that version; else it names the version it was opened on, and
+the server refuses. Which head a save left, the answer to a commit or a proposal says as
+`written_head`; its `head` is read after the checks and may be a later commit's. Of an item the
+form made itself, a derived copy too, it has no other version to name, so the form refuses
+(PRV-189). Where a change set holds another version, the form says so and opens that version,
+its save going into the same change set.
 
 `CreateItem` may carry an `item_id` the caller generated (UUIDv7, not yet in the tree), and
 `process_items.reference_for` gives the version a content will have as that item, so one
@@ -966,8 +970,8 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `collection_versions.list_versions` · `resolve_version` · `diff_versions` | collection, limit or commits | `CollectionVersion`s, newest first; `ItemChange`s | not found | yes |
 | `change_sets.*` (M1) | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
 | `project_content.find_project_content` · `project_content` · `latest_version` · `list_items` · `open_item` · `collection_of_item` | project, version, reference or item | record, `CollectionVersionRef`, `ProjectItemListing`, `ProjectItemVersion` | not found | yes |
-| `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor, `client_key?` | `ChangeSetView` (record, head, diff, check run) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
-| `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView` | as above, `content_version_conflict` | yes for equal edits (no new commit) |
+| `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor, `client_key?` | `ChangeSetView` (record, head, diff, check run, `written_head`) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
+| `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView`, with the `written_head` this commit left | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
 | `project_change_sets.run_checks` | change set, start (`CheckStart`) | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |

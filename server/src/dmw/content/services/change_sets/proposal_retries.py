@@ -202,10 +202,10 @@ async def _tried_while_locked[ResultT](work: Callable[[], Awaitable[ResultT]]) -
 
 async def complete_proposal(
     context: ContentContext, record: ChangeSetRecord, *, head: GitObjectId
-) -> None:
-    """Mark the proposal ready. Its key's first keyed write is the first commit after the
-    base on `head`'s line, whichever call made it, never a head someone committed since;
-    the base if none changed anything."""
+) -> GitObjectId:
+    """Mark the proposal ready, unless it is, and answer the head its own write left: the
+    first commit after the base on `head`'s line, whichever call made it, never a head
+    someone committed since; the base if none changed anything."""
     own_head = await in_worker_thread(
         lambda: first_commit_after(
             context.open_store(record.collection_id), base=record.base_commit, head=head
@@ -225,6 +225,7 @@ async def complete_proposal(
             else replace(current, proposal_ready=True, last_keyed_commit=keyed)
         ),
     )
+    return own_head
 
 
 async def scrap_unchanged(

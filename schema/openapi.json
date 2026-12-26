@@ -3803,9 +3803,17 @@
             "items": {"$ref": "#/components/schemas/ItemDiffBody"},
             "title": "Items",
             "type": "array"
+          },
+          "written_head": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "In the answer to a commit or a proposal, the head that write left, also where someone committed before `head` was read; null in any other answer.",
+            "title": "Written Head"
           }
         },
-        "required": ["change_set", "head", "diff_base", "items", "checks"],
+        "required": ["change_set", "head", "diff_base", "items", "checks", "written_head"],
         "title": "ChangeSetViewBody",
         "type": "object"
       },

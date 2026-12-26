@@ -172,14 +172,14 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         )
         if record.base_commit != main_head.commit:
             plan = await planning(collection.collection_id, record.base_commit, edits)
-        if await self._commit_plan(record, record.base_commit, plan, actor) is None:
+        if (head := await self._commit_plan(record, record.base_commit, plan, actor)) is None:
             if not await scrap_unchanged(self._change_sets, record, actor):
                 return await self.change_set_view(record.change_set_id)
             return NothingToChange(
                 version=CollectionVersionRef(record.collection_id, record.base_commit)
             )
         await self.run_checks(record.change_set_id)
-        return await self.change_set_view(record.change_set_id)
+        return await self.change_set_view(record.change_set_id, written=head)
 
     async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
         self,
@@ -222,9 +222,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         planning: _Planning,
     ) -> ChangeSetView:
         view = await self.change_set_view(record.change_set_id)
-        if view.record.proposal_ready:
-            return view
-        if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
+        pending = not view.record.proposal_ready
+        if pending and record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
             plan = await planning(record.collection_id, record.base_commit, edits)
             # Locations first: every committed item can be found by its bare reference (D-3).
             await self._context.records.item_locations.register(
@@ -234,10 +233,10 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             first = FirstCommit(plan.changes, description) if plan.changes else None
             await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
-        if view.diff.head != record.base_commit:
+        if pending and view.diff.head != record.base_commit:
             await self.run_checks(record.change_set_id, checks.CheckStart.RESUME)
-        await complete_proposal(self._context, view.record, head=view.diff.head)
-        return await self.change_set_view(record.change_set_id)
+        written = await complete_proposal(self._context, view.record, head=view.diff.head)
+        return await self.change_set_view(record.change_set_id, written=written)
 
     async def commit_item_edits(  # noqa: PLR0913 - one commit, by keyword
         self,
@@ -279,7 +278,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         await record_keyed_commit(self._context, record, client_key, head or expected_head, actor)
         if head is not None and run_checks:
             await self.run_checks(change_set_id)
-        return await self.change_set_view(change_set_id)
+        return await self.change_set_view(change_set_id, written=head or expected_head)
 
     async def update_from_main(
         self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId

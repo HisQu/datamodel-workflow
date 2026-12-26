@@ -5,6 +5,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { parseProblemDetails } from "../../../api/http/problemDetails";
 import type { UiError } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import RefusedSave from "./RefusedSave";
@@ -14,20 +15,11 @@ vi.mock("../../../shell/workspace", async (original) => ({ ...(await original())
 
 const ITEM = "0192f0e2-aaaa-7000-8000-000000000001";
 const HELD = `${ITEM}@${"b".repeat(40)}`;
-const conflict = (details: object): UiError =>
+const conflict = (details: object) =>
   ({
     kind: "problem",
-    problem: {
-      type: "urn:dmw:error:content_version_conflict",
-      title: "Conflict",
-      status: 409,
-      detail: "The item has another version than the one the edit is based on; read it again.",
-      instance: "",
-      code: "content_version_conflict",
-      requestId: "request-1",
-      details,
-    },
-  }) as unknown as UiError;
+    problem: parseProblemDetails({ code: "content_version_conflict", status: 409, details }),
+  }) as UiError;
 let root: Root;
 let page: HTMLElement;
 beforeEach(async () => {
@@ -51,9 +43,9 @@ async function show(error: UiError, into: string | null): Promise<void> {
   });
 }
 
-it("says that the change set already changes the item, and opens its version beside the draft", async () => {
+it("says that the change set holds another version, and opens its version beside the draft", async () => {
   await show(conflict({ item_id: ITEM, based_on: "a".repeat(40), current_version: HELD }), "change-set-1");
-  expect(page.textContent).toContain("This change set already changes this item");
+  expect(page.textContent).toContain("The change set holds another version of this item");
   expect(page.textContent).not.toContain("Someone changed this");
   const way = [...page.querySelectorAll("button")].find(
     (button) => button.textContent === "Open the change set's version",

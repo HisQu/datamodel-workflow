@@ -20,7 +20,7 @@ export type CommitBuilder = (head: string | null) => Promise<readonly ItemEdit[]
  * something; until then each builder builds on `main`. If none does, none opens: nothing to
  * change. A commit tells the lists of change sets, here and in the other pane. `onOpened` hears
  * of the change set a new one opened as soon as it stands, so a caller whose later commit fails
- * can go on in it. `own` keeps what the form saved, so that its next save builds on that.
+ * can go on in it. `own` keeps what the form saved and where, so that its next save builds on that.
  */
 export async function commitToChangeSet(
   projectId: string,
@@ -31,13 +31,16 @@ export async function commitToChangeSet(
   own: OwnSaves = new OwnSaves(),
 ): Promise<{ readonly kind: "proposed"; readonly changeSetId: string } | { readonly kind: "nothingToChange" }> {
   let changeSetId: string | null = choice.kind === "existing" ? choice.changeSetId : null;
+  own.sent = null;
   for (const build of builders) {
+    own.into = changeSetId;
     if (changeSetId === null && choice.kind === "new") {
-      const edits = await build(null);
+      const edits = await own.onOwn(projectId, null, await build(null));
+      own.sent = edits;
       const proposed = edits.length === 0 ? null : await proposeItemEdits(projectId, choice.title, edits, retryKey);
       changeSetId = proposed?.kind === "proposed" ? proposed.changeSetId : null;
       if (proposed?.kind === "proposed") {
-        own.remember(proposed.changeSetId, edits, proposed.head);
+        own.remember(proposed.changeSetId, edits, proposed.writtenHead);
         onOpened?.(proposed.changeSetId);
       }
       continue;
@@ -46,11 +49,8 @@ export async function commitToChangeSet(
       throw new Error("A change set to commit to is missing.");
     }
     const head = await readChangeSetHead(changeSetId);
-    const edits = await build(head);
-    if (edits.length > 0) {
-      const left = await commitItemEdits(changeSetId, head, await own.onOwn(projectId, changeSetId, edits));
-      own.remember(changeSetId, edits, left);
-    }
+    const edits = await own.onOwn(projectId, head, await build(head));
+    if (edits.length > 0) own.remember(changeSetId, edits, await commitItemEdits(changeSetId, head, edits));
   }
   if (changeSetId === null) return { kind: "nothingToChange" };
   notifyChangeSetsChanged();

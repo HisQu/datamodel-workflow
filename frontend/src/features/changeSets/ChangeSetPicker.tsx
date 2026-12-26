@@ -1,8 +1,14 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CHANGE_SET_TITLE_MAX_LENGTH, fitChangeSetTitle, listChangeSets } from "../../api/content/changeSetsApi";
+import {
+  CHANGE_SET_TITLE_MAX_LENGTH,
+  fitChangeSetTitle,
+  listChangeSets,
+  readChangeSet,
+} from "../../api/content/changeSetsApi";
 import type { ChangeSetSummary } from "../../api/content/reviewDecoders";
 import { isAllowed } from "../../api/access/decisions";
+import { toUiError } from "../../errors/uiError";
 import { servedProjectDecision, useProjects } from "../../projects/projectContext";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -17,12 +23,14 @@ import LoadStatus from "../../ui/feedback/LoadStatus";
 /**
  * Change sets that still take commits: open, or sent back. The user's own come first; a
  * curator with `propose_change` may also commit to someone else's, as the server allows
- * (v1's reviewer edits; curation-ui.md, curator edits).
+ * (v1's reviewer edits; curation-ui.md, curator edits). The lists end at the server's page: the
+ * one an address chose (`given`) is read by itself where they do not hold it.
  */
 async function editableChangeSets(
   projectId: string,
   userId: string | null,
   includeOthers: boolean,
+  given: string | null,
   signal: AbortSignal,
 ): Promise<{ readonly own: readonly ChangeSetSummary[]; readonly others: readonly ChangeSetSummary[] }> {
   const [open, sentBack] = await Promise.all([
@@ -30,6 +38,13 @@ async function editableChangeSets(
     listChangeSets(projectId, "sent_back", signal),
   ]);
   const all = [...open, ...sentBack];
+  if (given !== null && !all.some(({ changeSetId }) => changeSetId === given)) {
+    const read = await readChangeSet(given, signal).catch((caught: unknown) => {
+      if (toUiError(caught).kind === "problem") return null;
+      throw caught;
+    });
+    if (read?.projectId === projectId && (read.state === "open" || read.state === "sent_back")) all.push(read);
+  }
   return {
     own: all.filter((changeSet) => changeSet.openedBy === userId),
     others: includeOthers ? all.filter((changeSet) => changeSet.openedBy !== userId) : [],
@@ -54,9 +69,10 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const proposing = servedProjectDecision(projects, projectId, "propose_change");
   const mayPropose = proposing !== null && isAllowed(proposing);
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
+  const [given] = useState(choice.kind === "existing" ? choice.changeSetId : null);
   const load = useCallback(
-    (signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, signal),
-    [projectId, userId, mayPropose],
+    (signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, given, signal),
+    [projectId, userId, mayPropose, given],
   );
   const { state, reload } = useLoad(load);
   const own = state.status === "loaded" ? state.value.own : [];
@@ -115,7 +131,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
             onChange({ kind: "existing", changeSetId: event.target.value });
           }}
         >
-          {/* Chosen by an address or a save and closed since: named so, never shown as the first one. */}
+          {/* Chosen by an address or a save, and not open here: named so, never shown as the first one. */}
           {state.status === "loaded" && !available.some(({ changeSetId }) => changeSetId === choice.changeSetId) ? (
             <option value={choice.changeSetId}>{t("ontologyViewer.proposals.closedChangeSet")}</option>
           ) : null}

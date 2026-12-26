@@ -95,14 +95,15 @@ export async function itemEditAt(
   target: ItemTarget,
   content: ApiSchema<"ItemContent">,
 ): Promise<ItemEdit> {
-  const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
+  // Of a new change set, only the form's own new item is looked for on `main`: an earlier save of it may be merged.
+  const atHead = head === null && target.base !== null ? null : await itemReferenceAt(projectId, head, target.itemId);
   if (target.base === null && atHead === null) {
     return { operation: "create", item_id: target.itemId, intent: "new", content };
   }
   const heldNowhere = async () => atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null;
   if (target.base !== null && target.derivation !== null && (target.derivation.chosen || (await heldNowhere()))) {
-    // Saved again into the change set that holds its copy, the derivation continues that copy, and says so (review of E3 round 3).
-    const copySaved = head !== null && (await itemReferenceAt(projectId, head, target.derivation.itemId)) !== null;
+    // Saved again where its copy is held, the derivation continues that copy, and says so (review of E3 round 3).
+    const copySaved = (await itemReferenceAt(projectId, head, target.derivation.itemId)) !== null;
     return {
       operation: "derive",
       source: target.base,
@@ -121,14 +122,14 @@ export async function itemEditAt(
   ) {
     // Saved again, the copy is the change set's or, once merged, main's: its next version.
     const copy =
-      (head === null ? null : await itemReferenceAt(projectId, head, target.copyAs)) ??
+      (await itemReferenceAt(projectId, head, target.copyAs)) ??
       (await itemReferenceAt(projectId, null, target.copyAs));
     if (copy !== null)
       return {
         operation: "replace",
         item_id: target.copyAs,
         content: copiedFrom(content, target.base),
-        // The form has read no version of its own copy.
+        // The form has read no version of its own copy: `OwnSaves` names the one it wrote.
         based_on: null,
       };
     return { operation: "create", item_id: target.copyAs, intent: "new", content: copiedFrom(content, target.base) };

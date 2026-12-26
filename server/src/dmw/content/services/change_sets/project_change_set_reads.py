@@ -75,7 +75,10 @@ class ProjectChangeSetReads:
             lambda: displayed_head_of(self._context.open_store(collection.collection_id), record)
         )
 
-    async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
+    async def change_set_view(
+        self, change_set_id: ChangeSetId, *, written: GitObjectId | None = None
+    ) -> ChangeSetView:
+        """The change set as it stands; `written` is the head the write it answers left."""
         record, collection = await self.project_change_set(change_set_id)
 
         def compute_diff() -> ChangeSetDiff:
@@ -101,7 +104,11 @@ class ProjectChangeSetReads:
         diff = await in_worker_thread(compute_diff)
         check_run = await self._context.records.check_runs.latest_for(change_set_id, diff.head)
         return ChangeSetView(
-            record=record, project_id=collection.project_id, diff=diff, check_run=check_run
+            record=record,
+            project_id=collection.project_id,
+            diff=diff,
+            check_run=check_run,
+            written_head=written,
         )
 
     async def list_change_sets(

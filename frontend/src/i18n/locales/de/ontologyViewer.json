@@ -145,7 +145,7 @@
     "addDefinition": "Definition hinzufügen",
     "addLabel": "Bezeichnung hinzufügen",
     "addSubclass": "Unterklasse hinzufügen",
-    "closedChangeSet": "Ein Änderungssatz, der nicht mehr offen ist",
+    "closedChangeSet": "Ein Änderungssatz, der in diesem Projekt nicht für Änderungen offen ist",
     "definitionText": "Definition",
     "existingChangeSet": "Zu einem meiner offenen Änderungssätze hinzufügen",
     "labelText": "Bezeichnung",

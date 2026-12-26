@@ -88,7 +88,7 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
       <EditSessionBar
         session={session}
         saveLabel={t("sources.document.added.proposeEdits")}
-        failure={(error) => <RefusedSave error={error} into={choice.kind === "existing" ? choice.changeSetId : null} />}
+        failure={(error) => <RefusedSave error={error} into={ownSaves.into} />}
         saveDisabled={refused || (choice.kind === "new" && choice.title.trim() === "")}
       >
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />

@@ -1,18 +1,19 @@
 // Spec: content.md D-17 and `edit_operations.py`: `based_on` is the version the editor read, so nobody overwrites a
 // change they did not see. So a form's save names the version it was opened on, or the one it last saved itself. The
-// edits, the save and what a form remembers are the real ones; the server is a double that applies D-17's one rule
-// (`item_edits.py`, tested in the server's own tests).
+// edits, the save and what a form remembers are the real ones; the server is a double that applies D-17's one rule and
+// takes a created item once (`item_edits.py`), and says the head each write left (tested in the server's own tests).
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ApiSchema } from "../../../api/apiSchema";
 import type { ItemEdit } from "../../../api/content/changeSetsApi";
+import { toUiError } from "../../../errors/uiError";
 import { OwnSaves, type CommitBuilder } from "../../changeSets";
 import { COMMIT_ONLY } from "./changeSetStep";
-import { itemEditAt, replacingTargetOf, type ItemTarget } from "./itemEdits";
+import { derivingTargetOf, itemEditAt, replacingTargetOf, type ItemTarget } from "./itemEdits";
 
 const server = vi.hoisted(() => {
   const trees = new Map<string, ReadonlyMap<string, string>>();
   const heads = new Map<string, string>();
-  const state = { loseAnswer: false, count: 0 };
+  const state = { loseAnswer: false, meanwhile: "", count: 0 };
   /** The head the edits leave on `head`, each item with a new version; refused where one names another than is held. */
   const commit = (changeSetId: string, head: string, edits: readonly ItemEdit[]): string => {
     const tree = new Map(trees.get(head));
@@ -22,12 +23,16 @@ const server = vi.hoisted(() => {
       const named = "based_on" in rest ? (rest.based_on ?? null) : null;
       if (named !== null && named !== tree.get(itemId ?? ""))
         throw new Error(`conflict: held ${tree.get(itemId ?? "")}`);
+      if (rest.operation === "create" && tree.has(itemId ?? "")) throw new Error("A created item needs a new item ID.");
       tree.set(itemId ?? "", `v${String(state.count)}`);
     }
     const left = `head-${String(state.count)}`;
     trees.set(left, tree);
     heads.set(changeSetId, left);
     if (state.loseAnswer) throw new TypeError("Failed to fetch");
+    const itemId = state.meanwhile;
+    state.meanwhile = "";
+    if (itemId !== "") commit(changeSetId, left, [{ operation: "replace", item_id: itemId } as unknown as ItemEdit]);
     return left;
   };
   return { trees, heads, state, commit };
@@ -37,7 +42,7 @@ vi.mock("../../../api/content/changeSetsApi", () => ({
     Promise.resolve().then(() => ({
       kind: "proposed",
       changeSetId: title,
-      head: server.commit(title, "main", edits),
+      writtenHead: server.commit(title, "main", edits),
     })),
   commitItemEdits: (changeSetId: string, head: string, edits: readonly ItemEdit[]) =>
     Promise.resolve().then(() => server.commit(changeSetId, head, edits)),
@@ -64,21 +69,17 @@ function form(target: ItemTarget, commits = 1) {
   return (choice: Parameters<typeof COMMIT_ONLY.save>[1]) =>
     COMMIT_ONLY.save("project", choice, Array<CommitBuilder>(commits).fill(build), own);
 }
+const by = (itemId: string) =>
+  ({ operation: "replace", item_id: itemId, content: CONTENT, based_on: null }) as ItemEdit;
+const another = (changeSetId: string, itemId: string) =>
+  server.commit(changeSetId, server.heads.get(changeSetId) ?? "", [by(itemId)]);
 const heldInA = (itemId: string) => server.trees.get(server.heads.get("A") ?? "")?.get(itemId);
 
 beforeEach(() => {
   server.trees.clear();
   server.heads.clear();
-  Object.assign(server.state, { loseAnswer: false, count: 0 });
+  Object.assign(server.state, { loseAnswer: false, meanwhile: "", count: 0 });
   server.trees.set("main", new Map([["item", "v0"]]));
-});
-
-it("saves again from the same form, on what it saved before", async () => {
-  const save = form(itemOnMain());
-  await save(NEW);
-  await save(INTO_A);
-  await save(INTO_A);
-  expect(heldInA("item")).toBe("v3");
 });
 
 it("refuses a second form opened on the current version, and leaves the first edit as it was", async () => {
@@ -90,50 +91,55 @@ it("refuses a second form opened on the current version, and leaves the first ed
   expect(heldInA("item")).toBe("v3");
 });
 
-it("refuses the first form's next save once another changed the item there", async () => {
-  const save = form(itemOnMain());
-  await save(NEW);
-  await form(replacingTargetOf({ itemId: "item", reference: "item@v1" }))(INTO_A);
-  await expect(save(INTO_A)).rejects.toThrow("conflict: held v2");
-});
-
 it("saves in two commits, as a Workflow's retirement does", async () => {
   await form(itemOnMain(), 2)(NEW);
   expect(heldInA("item")).toBe("v2");
 });
 
-it("proposes a draft saved in one change set in a new one too, on the version the project holds", async () => {
-  const save = form(itemOnMain());
-  await save(NEW);
-  await expect(save(NEW)).resolves.toMatchObject({ kind: "committed" });
-});
-
-it("changes its own copy of a library's item when saved again, and refuses once another changed the copy", async () => {
-  const target = replacingTargetOf({ itemId: "library-item", reference: "library-item@l0" });
-  const copy = target.base === null ? "" : (target.copyAs ?? "");
+const COPIED = replacingTargetOf({ itemId: "library-item", reference: "library-item@l0" });
+const DERIVED = derivingTargetOf({ itemId: "library-step", reference: "library-step@s0" }, null);
+it.each<[string, ItemTarget, string]>([
+  ["the project's own item", itemOnMain(), "item"],
+  ["its copy of a library's item", COPIED, (COPIED.base === null ? null : COPIED.copyAs) ?? ""],
+  ["its new item", { itemId: "made", base: null }, "made"],
+  ["a step it derived", DERIVED, (DERIVED.base === null ? null : DERIVED.derivation?.itemId) ?? ""],
+])("saves %s again on what it wrote, also once merged, and undoes no other's change", async (_what, target, itemId) => {
   const save = form(target);
   await save(NEW);
   await save(INTO_A);
-  expect(heldInA(copy)).toBe("v2");
-  await form(replacingTargetOf({ itemId: copy, reference: `${copy}@v2` }))(INTO_A);
-  await expect(save(INTO_A)).rejects.toThrow("conflict: held v3");
+  expect(heldInA(itemId)).toBe("v2");
+  // Into a new change set before that is merged: on what `main` holds.
+  await save({ kind: "new", title: "B" });
+  // Merged: the next proposal goes on from the version it wrote, which `main` holds now.
+  server.trees.set("main", server.trees.get(server.heads.get("A") ?? "") ?? new Map());
+  await save(NEW);
+  expect(heldInA(itemId)).toBe("v4");
+  // Another changed it since, in the change set and on `main`: refused in both.
+  another("A", itemId);
+  server.trees.set("main", server.trees.get(server.heads.get("A") ?? "") ?? new Map());
+  for (const choice of [INTO_A, NEW]) await expect(save(choice)).rejects.toThrow(/^conflict|^UI error: problem$/);
+  expect(heldInA(itemId)).toBe("v5");
 });
 
-it("saves its new item again on what it saved, also in a later change set, and undoes no other's", async () => {
+it.each([NEW, INTO_A])("takes no change made before its save was answered for its own: %o", async (choice) => {
+  if (choice === INTO_A) await form({ itemId: "other", base: null })(NEW);
+  const save = form(itemOnMain());
+  server.state.meanwhile = "item";
+  await save(choice);
+  await expect(save(INTO_A)).rejects.toThrow("conflict: held");
+});
+
+it("refuses its new item where its first save's answer was lost and another changed it since", async () => {
+  await form(itemOnMain())(NEW);
   const save = form({ itemId: "made", base: null });
-  await save(NEW);
-  await save(INTO_A);
-  expect(heldInA("made")).toBe("v2");
-  // Merged, and a change set opened on it: the form goes on from its own version.
-  const merged = server.heads.get("A") ?? "";
-  server.heads.set("B", merged);
-  await save({ kind: "existing", changeSetId: "B" });
-  // Another changed it since: refused, there and where the form saved first.
-  for (const changeSetId of ["A", "C"]) {
-    server.heads.set(changeSetId, merged);
-    server.commit(changeSetId, merged, [{ ...replace(null), item_id: "made" } as ItemEdit]);
-    await expect(save({ kind: "existing", changeSetId })).rejects.toThrow("conflict: held");
-  }
+  server.state.loseAnswer = true;
+  await expect(save(INTO_A)).rejects.toThrow("Failed to fetch");
+  server.state.loseAnswer = false;
+  another("A", "made");
+  const refused = toUiError(await save(INTO_A).catch((caught: unknown) => caught));
+  expect(refused).toMatchObject({
+    problem: { code: "content_version_conflict", details: { item_id: "made", current_version: "made@v3" } },
+  });
 });
 
 it("refuses, and loses nothing, where the answer to its own save into an open change set was lost", async () => {
@@ -147,25 +153,11 @@ it("refuses, and loses nothing, where the answer to its own save into an open ch
   expect(heldInA("item")).toBe("v1");
 });
 
-const replace = (basedOn: string | null): ItemEdit => ({
-  operation: "replace",
-  item_id: "item",
-  content: CONTENT,
-  based_on: basedOn,
-});
-const carry = (basedOn: string): ItemEdit =>
-  ({ operation: "carry", edit: replace(basedOn), copies: [] }) as unknown as ItemEdit;
-it.each<[string, ItemEdit | null, ItemEdit, string | null]>([
-  ["no earlier save", null, replace("v0"), "v0"],
-  ["an earlier save, from the same version", replace("v0"), replace("v0"), "v1"],
-  ["an earlier save, and the change set read again since", replace("v0"), replace("v5"), "v5"],
-  ["a Workflow's edit with the copies it carries", carry("v0"), carry("v0"), "v1"],
-])("names the right version after %s", async (_what, before, edit, named) => {
+it("names the version it wrote in a Workflow's edit with the copies it carries", async () => {
   const own = new OwnSaves();
+  const carry = (basedOn: string) => ({ operation: "carry", edit: { ...by("item"), based_on: basedOn }, copies: [] });
   server.trees.set("head-own", new Map([["item", "v1"]]));
-  if (before !== null) own.remember("A", [before], "head-own");
-  const [built] = await own.onOwn("project", "A", [edit]);
-  const inner = built?.operation === "carry" ? built.edit : built;
-  expect(inner).toMatchObject({ based_on: named });
-  expect(built?.operation).toBe(edit.operation);
+  own.remember("A", [carry("v0") as unknown as ItemEdit], "head-own");
+  const [built] = await own.onOwn("project", "head-own", [carry("v0") as unknown as ItemEdit]);
+  expect(built).toEqual(carry("v1"));
 });

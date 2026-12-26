@@ -70,6 +70,7 @@ export default function AddToChangeSet({
     suggested === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: suggested },
   );
   const [panelSaves] = useState(() => new OwnSaves());
+  const saves = ownSaves ?? panelSaves;
   const [saved, setSaved] = useState<StepSave | null>(null);
   const submission = useSubmission();
   const sending = submission.state.status === "submitting";
@@ -88,7 +89,7 @@ export default function AddToChangeSet({
     return new Promise((resolve) => {
       submission.submit(async () => {
         try {
-          const outcome = await step.save(projectId, shownChoice, commits(), ownSaves ?? panelSaves);
+          const outcome = await step.save(projectId, shownChoice, commits(), saves);
           setSaved(outcome);
           onSaved?.();
           if (outcome.kind === "answered" || outcome.kind === "committed") {
@@ -136,16 +137,14 @@ export default function AddToChangeSet({
             onChange={(next) => {
               setTitleEdited(next.kind === "new" && next.title !== defaultTitle);
               setChoice(next);
+              submission.reset();
             }}
           />
           {notice}
           {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
           {/* The full notice: a refused save is reported with its request's reference (J2-09); side lists keep the short one. */}
           {submission.state.status === "failed" ? (
-            <RefusedSave
-              error={submission.state.error}
-              into={shownChoice.kind === "existing" ? shownChoice.changeSetId : null}
-            />
+            <RefusedSave error={submission.state.error} into={saves.into} />
           ) : null}
           {submission.state.status === "failed" ? refusalAction?.(submission.state.error) : null}
           {saved !== null && submission.state.status === "succeeded" ? (

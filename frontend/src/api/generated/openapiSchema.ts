@@ -8374,6 +8374,11 @@ export interface components {
             head: string;
             /** Items */
             items: components["schemas"]["ItemDiffBody"][];
+            /**
+             * Written Head
+             * @description In the answer to a commit or a proposal, the head that write left, also where someone committed before `head` was read; null in any other answer.
+             */
+            written_head: string | null;
         };
         /** ChangeSettingsBody */
         ChangeSettingsBody: {
