@@ -213,6 +213,11 @@
     "adding": "Wird hinzugefügt…",
     "askReviewer": "Der Änderungssatz wird in seinem Review übernommen. Wo das Projekt eine Freigabe verlangt oder eine zweite Person draufschauen soll, etwa bei Code, den andere ausführen, bitten Sie dort mit „Jemanden um Durchsicht bitten“.",
     "copyInto": "Kopie nach {{project}}",
+    "held": {
+      "message": "Dieses Element wurde nicht gespeichert, denn das könnte Änderungen rückgängig machen, die Ihr Entwurf nicht enthält. Öffnen Sie die Version des Änderungssatzes und nehmen Sie Ihre Änderung dort vor; dieser Entwurf bleibt offen.",
+      "open": "Version des Änderungssatzes öffnen",
+      "title": "Der Änderungssatz enthält dieses Element in einer anderen Version"
+    },
     "hint": "Ins Projekt wird erst geschrieben, wenn der Änderungssatz übernommen wird.",
     "newIn": "Neu in {{project}}",
     "nothingToChange": "Nichts zu ändern: Die neueste Version enthält das schon, darum wurde kein Änderungssatz geöffnet.",

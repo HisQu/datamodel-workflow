@@ -1,4 +1,15 @@
-import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { getItemVersionById } from "../../../../api/content/itemsApi";
@@ -12,25 +23,30 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import { WorkspaceLink, useEntryState, useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
+import LoadingIndicator from "../../../../ui/feedback/LoadingIndicator";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
-import { hasHandEditor } from "../../../processAuthoring/itemEditForms";
+import { hasHandEditor, hasNewEditor } from "../../../processAuthoring/itemEditForms";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import NewThreadBlocked from "../../list/NewThreadBlocked";
 import EditedItemEditor from "../../page/currentStep/EditedItemEditor";
 import type { PreparationViewProps } from "../preparationView";
+import { keepPreparedWay, readPreparedWay } from "../preparedAnswer";
 import { shippedWorkflowOf } from "../shippedWorkflow";
 import { startAuthoring } from "../startCommands";
 import { useNewThread } from "../useNewThread";
 import { useThreadPreparation } from "../useThreadPreparation";
 import type { EditIntent } from "../threadIntent";
-import { authoringTitle, editedItemOfIntent, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
+import { authoringTitle, defaultWay, editedItemOfIntent, preparedMessage, type ItemIntent } from "./authorChoices";
 import { useStepBeforeThread } from "./editStep";
 import TextArea from "../../../../ui/forms/TextArea";
+
+// Every item form and the graph editor load once by hand is the way, not with each preparation.
+const NewItemByHand = lazy(() => import("./NewItemByHand"));
 
 /**
  * The ways to make the item: by hand in its form, the agent in the library's "Improve this
@@ -92,20 +108,18 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     [projectId, itemKind],
   );
   const { state: listing, reload } = useLoad(load);
-  const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
-  const [way, setWay] = useEntryState(
-    "author.way",
-    intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT,
-  );
-  // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
+  // The last listing read: a later reading that runs or fails, as after a language change, closes no open form.
+  const [listed, setListed] = useState<Awaited<ReturnType<typeof makingWorkflows>> | null>(null);
+  // A form's draft brought to the agent: its form is where it came from, never a second, empty one here.
+  const draftsForm = intent.kind === "author" && intent.draft !== null ? intent.returnTo : null;
+  // The way shown: the person's choice, kept for this request, else what `defaultWay` said of the first listing.
+  const [way, setWay] = useState<string | null>(() => readPreparedWay(requestKey));
+  const handEditorOpen = listed !== null && way === BY_HAND;
+  // By hand is kept however it came: the form's draft goes to the agent under this request's address and may come back.
+  useEffect(() => {
+    if (way === BY_HAND) keepPreparedWay(requestKey, way);
+  }, [way, requestKey]);
   const { requestClose } = useContext(DraftGuardContext);
-  const choose = (next: string) => {
-    if (way === BY_HAND && next !== BY_HAND)
-      requestClose(() => {
-        setWay(next);
-      });
-    else setWay(next);
-  };
   const [message, setMessage] = useEntryState(
     "author.message",
     () => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t),
@@ -113,6 +127,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const newThread = useNewThread(projectId);
+  if (newThread.status === "may" && listing.status === "loaded" && listing.value !== listed) setListed(listing.value);
   const preparation = useThreadPreparation();
   // The same work moves to the project the person names; an edit there makes that project's copy (IM-PROJECTS, 24 Nov).
   // Only the latest choice moves, and none once the view has gone: invalidated as the view leaves, before any later effect (Sol R2-4, R3-1).
@@ -130,7 +145,10 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     }
     const move = ++latestMove.current;
     void versionShownIn(target, intent.item).then((item) => {
-      if (move === latestMove.current) preparation.prepare({ ...intent, projectId: target, item }, { inPlace: true });
+      if (move !== latestMove.current) return;
+      // The change set it was to go into is this project's.
+      const { into: _into, ...moved } = intent;
+      preparation.prepare({ ...moved, projectId: target, item }, { inPlace: true });
     });
   };
   const { selectedProject } = useProjects();
@@ -144,14 +162,15 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       ? refusalOfProblem(submission.error.problem.details, null)
       : null;
 
-  if (newThread.status === "checking")
+  // An open form stays while the project is read again: its own save says what is refused.
+  if (newThread.status === "checking" && !handEditorOpen)
     return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
   // An edit moved out of DMW's own project becomes the chosen project's copy: each row says so (visual review E3-V1).
   const copyTo =
     intent.kind === "edit"
       ? (project: { readonly name: string }) => t("threads.prepare.author.copyTo", { project: project.name })
       : undefined;
-  if (newThread.status !== "may")
+  if (newThread.status !== "may" && newThread.status !== "checking" && !handEditorOpen)
     return (
       <NewThreadBlocked
         status={newThread.status}
@@ -163,36 +182,52 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (refused?.refusal === "dmw_core")
     return <NewThreadBlocked status="coreReadOnly" decision={refused} onChoose={startIn} actionLabel={copyTo} />;
 
-  if (listing.status !== "loaded")
+  if (listed === null)
     return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
-  const workflows = listing.value.workflows.filter(
-    (candidate) => candidate.purpose === null && listing.value.making.has(candidate.reference),
+  const workflows = listed.workflows.filter(
+    (candidate) => candidate.purpose === null && listed.making.has(candidate.reference),
   );
   // The agent's way, where it can propose this kind (its proposal step's declared output, ADR-0031 D3).
-  const changeWorkflow = shippedWorkflowOf(listing.value.workflows, "change_process");
-  const agentWorkflow =
-    changeWorkflow !== null && listing.value.making.has(changeWorkflow.reference) ? changeWorkflow : null;
+  const changeWorkflow = shippedWorkflowOf(listed.workflows, "change_process");
+  const agentWorkflow = changeWorkflow !== null && listed.making.has(changeWorkflow.reference) ? changeWorkflow : null;
   // An edit by hand is always a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which
   // every project pins (ADR-0037 D6), for a kind with an editor; a new item by hand opens its form.
-  const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
+  const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listed.workflows, "edit_item") : null;
   const byHandOffered =
-    intent.kind === "edit" ? editWorkflow !== null && hasHandEditor(intent.itemKind) : handPath !== null;
+    intent.kind === "edit"
+      ? editWorkflow !== null && hasHandEditor(intent.itemKind)
+      : intent.draft === null
+        ? hasNewEditor(itemKind)
+        : draftsForm !== null;
   // A pinned DMW basis without it says so and offers the agent and the basis update (audit E3: a recovery, not a dead end).
   const editWorkflowMissing = intent.kind === "edit" && editWorkflow === null && hasHandEditor(intent.itemKind);
-  const chosenWay = way === BY_HAND && !byHandOffered ? WITH_THE_AGENT : way;
+  const preferred =
+    way ?? (defaultWay(intent, agentWorkflow !== null, byHandOffered) === "by_hand" ? BY_HAND : WITH_THE_AGENT);
+  const chosenWay = preferred === BY_HAND && !byHandOffered ? WITH_THE_AGENT : preferred;
+  // Settled as the view opens: a listing read later offers more or less, and never swaps an open form for the agent.
+  if (way === null) setWay(chosenWay);
   const workflow =
     chosenWay === WITH_THE_AGENT
       ? agentWorkflow
       : (workflows.find((candidate) => candidate.reference === chosenWay) ?? null);
   const byHand = chosenWay === BY_HAND;
+  // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
+  const choose = (next: string) => {
+    const take = () => {
+      setWay(next);
+      keepPreparedWay(requestKey, next);
+    };
+    if (byHand && next !== BY_HAND) requestClose(take);
+    else take();
+  };
   // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
   if (intent.kind === "edit" && intent.way === "by_hand" && byHandOffered) {
     return (
       <EditByHand
         intent={intent}
         title={authoringTitle(intent, t)}
-        contentVersion={listing.value.version}
+        contentVersion={listed.version}
         requestKey={requestKey}
         onStarted={onStarted}
       />
@@ -200,8 +235,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   }
 
   const start = () => {
-    if (byHand && handPath !== null) {
-      workspace.open(handPath);
+    if (byHand && draftsForm !== null) {
+      // The tab still open on that form holds the draft: content placement focuses it, else opens it again.
+      workspace.open(draftsForm, { placement: "content" });
       return;
     }
     if (workflow === null) return;
@@ -210,7 +246,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         projectId,
         title: authoringTitle(intent, t),
         workflow: workflow.reference,
-        contentVersion: listing.value.version,
+        contentVersion: listed.version,
         message,
         requestKey,
       });
@@ -220,6 +256,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
 
   return (
     <div className="space-y-5">
+      {listing.status === "failed" ? (
+        <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />
+      ) : null}
       {intent.kind === "edit" ? (
         <p className="text-sm">
           {t("threads.prepare.author.about", { kind: t(`authoring.ask.kinds.${intent.itemKind}`) })}{" "}
@@ -234,7 +273,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           update={basis?.updateChangeSetId ?? null}
         />
       ) : null}
-      {chosenWay === WITH_THE_AGENT && agentWorkflow === null ? (
+      {agentWorkflow === null ? (
         <BasisLacks
           text={t("threads.prepare.author.noAgentWorkflow", { kind: t(`authoring.ask.kinds.${itemKind}`) })}
           update={basis?.updateChangeSetId ?? null}
@@ -283,10 +322,15 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         <EditByHand
           intent={intent}
           title={authoringTitle(intent, t)}
-          contentVersion={listing.value.version}
+          contentVersion={listed.version}
           requestKey={requestKey}
           onStarted={onStarted}
         />
+      ) : null}
+      {byHand && intent.kind === "author" && draftsForm === null ? (
+        <Suspense fallback={<LoadingIndicator label={t("common.loading")} />}>
+          <NewItemByHand itemKind={itemKind} projectId={projectId} />
+        </Suspense>
       ) : null}
       {byHand ? null : (
         <Field label={t("threads.prepare.author.message")} hint={t("threads.prepare.author.answerHint")}>
@@ -310,7 +354,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
             {t("threads.prepare.author.byHandThread", { workflow: editWorkflow.name })}
           </p>
         )
-      ) : (
+      ) : byHand && draftsForm === null ? null : (
         <>
           <p className={FORM_HELP_TEXT_CLASS}>
             {byHand
@@ -383,13 +427,14 @@ function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: Ed
   const step = useMemo<ChangeSetStep>(
     () => ({
       shownIn: beforeThread.shownIn,
-      save: async (projectId, choice, builders) => {
-        const saved = await beforeThread.save(projectId, choice, builders);
+      save: async (projectId, choice, builders, own) => {
+        const saved = await beforeThread.save(projectId, choice, builders, own);
         if (saved.kind === "answered") setOpened(saved.threadId);
         return saved;
       },
+      ...(intent.into === undefined ? {} : { into: intent.into }),
     }),
-    [beforeThread],
+    [beforeThread, intent.into],
   );
   // Once per Thread: the page's own `onStarted` is new on each of its renders.
   const open = useEffectEvent((threadId: string) => {

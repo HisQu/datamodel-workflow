@@ -299,6 +299,14 @@ source = "The orchestrator's default for #167 and #218 (docs/proposals/regest-se
 exit = "He accepts the rule, or says that a label counts on the unit alone or anywhere in the document; undo: `restriction_of` leaves `labelled_segments` empty"
 
 [[open]]
+id = "PRV-189"
+date = 2026-12-26
+owner = "orchestrator"
+decision = "Where a form saves an item it made itself, or its own copy, again, finds a version there, and knows none of its own to name, as after an answer that got lost, the web app refuses the save, with the refusal the server gives for any other item."
+source = "content.md D-17 (nobody overwrites a change they did not see); the orchestrator's answer of 26 Dec to the review of one item edited twice"
+exit = "The server takes \"no version of this item expected here\" as a replacement's base too, as a derivation saved as `new` says it, and refuses by itself; `OwnSaves` then loses its refusal"
+
+[[open]]
 id = "PRV-191"
 date = 2026-12-26
 owner = "orchestrator"

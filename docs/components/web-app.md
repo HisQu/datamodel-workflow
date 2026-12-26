@@ -673,10 +673,17 @@ Documents, Threads, Workflows and Data model.
   written as its stored file, header and code, in the shared code view; module B reads the
   text (`POST …/content/tool-files/read`) and a new tool starts from its starter file. Terms,
   prompts and skills don't have their step view yet.
+- **New items (D3, F37).** "New …" offers the agent, "by hand" and the Workflows that make the
+  kind. The agent is chosen first where its Workflow can propose the kind; where it can't, "by
+  hand" is, and the view says why, with the waiting DMW basis update linked. By hand shows the
+  item's form in the preparation (`NewItemForm`, shared with the `/workflows/new/…` pages; a
+  Workflow's graph editor). Its save opens a change set and links the review; it makes no Run
+  yet. A prompt has no form of its own. A form's draft brought to the agent stays with the
+  agent, and "by hand" goes back to that form.
 - **Library items (audit E3).** A change to an item the project doesn't hold, such as a DMW
   library item, becomes the project's own copy and the editor names the project: a step or
-  Workflow by `derive`, which module B records; another kind as a new item, whose later
-  saves change that copy. The source and every other pin stay as they are. From DMW's own
+  Workflow by `derive`, which module B records and continues on the copy's version a later save
+  names (`based_on`, D-17); another kind as a new item, whose later saves change that copy. The source and every other pin stay as they are. From DMW's own
   project, read-only, the same change moves to a project the person names, at the version
   that project pins.
 - **Memories (D5).** "Keep as memory" prepares "Keep a memory" beside its Thread (WA-11, no

@@ -145,6 +145,7 @@
     "addDefinition": "Add definition",
     "addLabel": "Add label",
     "addSubclass": "Add subclass",
+    "closedChangeSet": "A change set not open for changes in this project",
     "definitionText": "Definition",
     "existingChangeSet": "Add to an open change set",
     "labelText": "Label",

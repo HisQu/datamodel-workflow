@@ -10,9 +10,12 @@ import { allowing } from "../../../../api/access/decisionFixtures";
 import { inChosenProject } from "../../../../projects/projectContextFixture";
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { withLabel } from "../../../annotation/annotationEditing";
+import type { OwnSaves } from "../../../changeSets";
+import type ChangeSetPicker from "../../../changeSets/ChangeSetPicker";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 
+type PickerProps = Parameters<typeof ChangeSetPicker>[0];
 const save = vi.fn();
 const onClose = vi.fn();
 const requestClose = vi.fn();
@@ -26,7 +29,12 @@ vi.mock("../../../../api/content/itemsApi", async (original) => ({
   ...(await original()),
   readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["project"], ownProjectId: "project" }),
 }));
-vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
+vi.mock("../../../changeSets/ChangeSetPicker", () => ({
+  default: ({ choice, onChange, disabled }: PickerProps) => {
+    const onClick = onChange.bind(null, { kind: "existing", changeSetId: "b" });
+    return createElement("button", { title: JSON.stringify(choice), disabled, onClick }, "another change set");
+  },
+}));
 // The span editor's own interaction is the annotation feature's; here one button relabels each span.
 vi.mock("../../../annotation/EditableAnnotationSet", () => ({
   default: ({ set, onChange }: { set: AnnotationSet; onChange: (next: AnnotationSet) => void }) =>
@@ -185,7 +193,29 @@ it("keeps a saved edit in the next save", async () => {
       await Promise.resolve();
     });
   };
+  // A refusal belongs to where the save went: none is chosen while it is being sent, the refusal goes once another
+  // change set is, and the edits stay.
+  let answer = (): void => undefined;
+  save.mockReturnValueOnce(new Promise((_resolve, reject) => (answer = reject.bind(null, new Error("Refused")))));
   await click("label 0:");
+  await click("Propose the changes");
+  const picker = [...host.querySelectorAll("button")].find((each) => each.textContent === "another change set");
+  expect(picker?.disabled).toBe(true);
+  await act(async () => {
+    answer();
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  await click("another change set");
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  // The step's own change set takes the save all the same: the picker names the one that refused.
+  save.mockImplementationOnce((_project, _choice, _builders, own: OwnSaves) => {
+    own.into = "a";
+    return Promise.reject(new Error("Refused"));
+  });
+  await click("Propose the changes");
+  expect(picker?.title).toContain('"a"');
+  save.mockClear();
   await click("Propose the changes");
   await click("label 1:");
   await click("Propose the changes");

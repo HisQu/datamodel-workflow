@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { newPromptEdit, promptDraftOf, stepAsWritten } from "./promptDraft";
+import { describe, expect, it, vi } from "vitest";
+import { newPromptEdit, promptAt, promptDraftOf, stepAsWritten } from "./promptDraft";
 import { newStepDefinition } from "./stepDefinitions";
 
 // Spec: reviews.md R-3, B6. An empty description is no description: the server's shapes say
@@ -23,6 +23,17 @@ describe("newPromptEdit", () => {
       content: { description: "Reads one fictional document." },
     });
   });
+});
+
+// Spec: AU-4: a step pins its new prompt's version; saved again once both are merged, the one `main` (`null`) holds.
+vi.mock("../../../api/content/changeSetsApi", () => ({
+  itemReferenceAt: (_project: string, head: string | null, itemId: string) => `${itemId}@${head ?? "main"}`,
+}));
+it("pins a new prompt's version on the change set or main, and a chosen one as chosen", async () => {
+  const prompt = { kind: "new", itemId: "new", name: "", description: "", text: "" } as const;
+  expect(await promptAt("project", "head", prompt, "chosen@a")).toBe("new@head");
+  expect(await promptAt("project", null, prompt, null)).toBe("new@main");
+  expect(await promptAt("project", null, promptDraftOf("chosen@a"), "chosen@a")).toBe("chosen@a");
 });
 
 // Spec: "Ask the agent" carries what the person is editing now, unsaved edits included (the 25 Nov brief; Sol R1 S3):

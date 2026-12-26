@@ -8375,6 +8375,11 @@ export interface components {
             head: string;
             /** Items */
             items: components["schemas"]["ItemDiffBody"][];
+            /**
+             * Written Head
+             * @description In the answer to a commit or a proposal, the head that write left, also where someone committed before `head` was read; null where an earlier request under the same key made the change set, and in any other answer.
+             */
+            written_head: string | null;
         };
         /** ChangeSettingsBody */
         ChangeSettingsBody: {
@@ -9807,7 +9812,7 @@ export interface components {
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
             /**
-             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it, but for `derive`: a copy saved as `new` that is held already is refused with `content_version_conflict`, unless `based_on` names its version.
              * @default continue
              */
             intent: components["schemas"]["SaveIntent"];
@@ -10499,10 +10504,15 @@ export interface components {
          *     the project's `workflows` to the new root (ADR-0037 D7).
          */
         DeriveItemBody: {
+            /**
+             * Based On
+             * @description Of the copy, saved again. The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             */
+            based_on?: string | null;
             /** @description The changed item, of the source's kind. */
             content: components["schemas"]["ItemContent"];
             /**
-             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it, but for `derive`: a copy saved as `new` that is held already is refused with `content_version_conflict`, unless `based_on` names its version.
              * @default continue
              */
             intent: components["schemas"]["SaveIntent"];

@@ -127,7 +127,7 @@ async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
 ) -> None:
     # Spec (#281, F2): a version whose data model's check inputs equal another's reads that
     # report and does not run it again: the merge commit of a change set's head, which the
-    # Data model page checked before the merge. The process graph's check runs again: its
+    # change set's own check read before the merge. The process graph's check runs again: its
     # change context names the version it checks (`change_context`), so no two commits
     # share it.
     content = content_module
@@ -152,7 +152,7 @@ async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
     )
     collection = (await content.project_content.latest_version(project)).collection_id
     head = CollectionVersionRef(collection_id=collection, commit=view.diff.head)
-    at_head = await content.project_change_sets.model_version_checks(head)
+    assert view.check_run is not None
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Asked."
     )
@@ -164,7 +164,8 @@ async def test_the_merge_of_a_checked_head_reads_the_heads_reports(
 
     (ran_again,) = runs.requests[before:]  # one run: the process graph's
     assert CHANGE_CONTEXT_SOURCE in {source.name for source in ran_again.data}
-    assert at_merge.model.results == at_head.model.results
+    assert at_merge.model.results == view.check_run.report.results
+    at_head = await content.project_change_sets.model_version_checks(head)
     assert at_merge.process.results == at_head.process.results
 
 

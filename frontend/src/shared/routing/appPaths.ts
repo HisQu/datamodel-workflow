@@ -145,6 +145,8 @@ export const HOME_PATH = ROUTE_PATTERNS.sources;
 
 /** An exact item version to add to the Workflow editor's draft, on edit mode's old address (`?mode=edit&add=`), which opens the edit's preparation. */
 export const WORKFLOW_ADD_PARAMETER = "add";
+/** The open change set an edit saves into unless the person chooses another, on its editor's address. */
+export const EDIT_INTO_PARAMETER = "into";
 /** The Workflow view's old address of a Run's graph (F103), which now opens the run graph (WD-4). */
 export const WORKFLOW_THREAD_PARAMETER = "thread";
 /** A new modelling issue's first occurrence on the artifact form's address: the statement and its words (J-XD1). */
@@ -384,6 +386,9 @@ export const appPaths = {
   importProposal: (changeSetId: string) => `/import-proposals/${encodePathSegment(changeSetId)}`,
   /** Any project item at one exact version: `<item id>@<version>`. */
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
+  /** An item's editor on that version, saving into the open change set `into`. */
+  itemEdit: (reference: string, into: string) =>
+    `/items/${encodePathSegment(reference)}/edit?${EDIT_INTO_PARAMETER}=${encodeURIComponent(into)}`,
   /** "Report a problem", with the reference of the error it is about. */
   issueReport: (reference: string | null) =>
     reference === null

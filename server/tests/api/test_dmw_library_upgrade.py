@@ -80,7 +80,11 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
             shipped = _latest(client, headers, library)
             assert shipped != shipped_before, "the next release ships another library version"
             assert _change_sets(client, headers, library, "open") == []
-            _wait_for(partial(_pinned_at, client, headers, project, {library: shipped}))
+            _wait_for(
+                partial(_pinned_at, client, headers, project, {library: shipped}),
+                within=_RECONCILED_WITHIN_SECONDS,
+                failure=f"Fictional letters did not pin {shipped}.",
+            )
             assert _open_offers(client, headers, project) == []
             for moved in (library, project):  # to the process ontology it ships (V21)
                 assert _process_ontology(client, moved) in {None, UpgradeState.CURRENT}

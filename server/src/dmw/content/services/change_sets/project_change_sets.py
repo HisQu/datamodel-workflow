@@ -172,14 +172,12 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         )
         if record.base_commit != main_head.commit:
             plan = await planning(collection.collection_id, record.base_commit, edits)
-        if await self._commit_plan(record, record.base_commit, plan, actor) is None:
+        if (head := await self._commit_plan(record, record.base_commit, plan, actor)) is None:
             if not await scrap_unchanged(self._change_sets, record, actor):
                 return await self.change_set_view(record.change_set_id)
-            return NothingToChange(
-                version=CollectionVersionRef(record.collection_id, record.base_commit)
-            )
+            return NothingToChange(CollectionVersionRef(record.collection_id, record.base_commit))
         await self.run_checks(record.change_set_id)
-        return await self.change_set_view(record.change_set_id)
+        return await self.change_set_view(record.change_set_id, written=head)
 
     async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
         self,
@@ -221,6 +219,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         actor: UserId,
         planning: _Planning,
     ) -> ChangeSetView:
+        written = None
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
             return view
@@ -232,12 +231,12 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             )
             description = CommitDescription(message=plan.message, author=actor)
             first = FirstCommit(plan.changes, description) if plan.changes else None
-            await commit_initial(self._context, record, first)
+            written = await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
         if view.diff.head != record.base_commit:
             await self.run_checks(record.change_set_id, checks.CheckStart.RESUME)
         await complete_proposal(self._context, view.record, head=view.diff.head)
-        return await self.change_set_view(record.change_set_id)
+        return await self.change_set_view(record.change_set_id, written=written)
 
     async def commit_item_edits(  # noqa: PLR0913 - one commit, by keyword
         self,
@@ -255,14 +254,14 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         exact_items: bool = False,
         revision: bool = True,
     ) -> ChangeSetView:
-        """Commit `edits` on `expected_head` and check the new head. Edits that change
-        nothing make no commit and no new check run. Without `run_checks` the caller runs
-        them once it has recorded what the commit was for (a candidate resolution). The
-        record keeps a `client_key` with the head this write left. `admit_pins` is asked
-        about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
-        the kinds they write. `rebuilt`: the maintained items the edits rebuild, given only
-        by `MaintainedItemService.commit_rebuilt` (ADR-0044). `message` says what the commit
-        is for; by default, what the edits do. `exact_items`: as `propose` takes it."""
+        """Commit `edits` on `expected_head` and check the new head. Edits that change nothing make
+        no commit and no check run. Without `run_checks` the caller runs them once it has recorded
+        what the commit was for (a candidate resolution). The record keeps a `client_key` with the
+        head this write left. `admit_pins` is asked about the pins the edits write anew on
+        `expected_head` (JD-2), `admit_kinds` about the kinds they write. `rebuilt`: the maintained
+        items the edits rebuild, given only by `MaintainedItemService.commit_rebuilt` (ADR-0044).
+        `message` says what the commit is for; by default, what the edits do. `exact_items`: as
+        `propose` takes it."""
         record, _ = await self.project_change_set(change_set_id)
         await self.require_head(record, expected_head)
         plan = await self._planned(
@@ -279,7 +278,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         await record_keyed_commit(self._context, record, client_key, head or expected_head, actor)
         if head is not None and run_checks:
             await self.run_checks(change_set_id)
-        return await self.change_set_view(change_set_id)
+        return await self.change_set_view(change_set_id, written=head or expected_head)
 
     async def update_from_main(
         self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
