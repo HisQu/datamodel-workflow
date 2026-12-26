@@ -289,7 +289,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
             dispatch={dispatch}
             onEditStep={(reference) => { openStepForm(selectedKey, reference); }}
             onCopyStep={(reference) => { openStepCopy(reference); }}
-            onAskAgent={(reference, name, kind) => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, here)); }}
+            onAskAgent={(reference, name, kind) => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, here, { way: "with_the_agent" })); }}
           />
         )}
         <div className="space-y-3">

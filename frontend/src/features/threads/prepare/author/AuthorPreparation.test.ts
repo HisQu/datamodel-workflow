@@ -3,7 +3,7 @@ import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture"
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import AddToChangeSet from "../../../processAuthoring/draft/AddToChangeSet";
 import UnsavedDraftGuard from "../../../processAuthoring/draft/UnsavedDraftGuard";
 import { useUnsavedDraft } from "../../../processAuthoring/draft/useUnsavedDraft";
@@ -256,6 +256,11 @@ it("offers no agent where no process change Workflow proposes the kind, and says
  * T-14). An explicit ask for the agent stays one. Fictional data only.
  */
 describe("a new item, by agent or by hand", () => {
+  // The forms' code loads on first use, which a busy host makes slow: it is loaded before the clock of a test runs.
+  beforeAll(async () => {
+    await import("./NewItemByHand");
+    await import("../../../processAuthoring/labelLists/LabelListForm");
+  }, 60_000);
 const NEW_LIST: AuthorIntent = {
   kind: "author",
   projectId: "fictional-project",
@@ -310,14 +315,14 @@ async function show(intent: AuthorIntent | EditIntent, agentProposes: boolean): 
   });
 }
 
-/** The form's code loads with its first use. */
+/** The form shows once its already loaded code is handed over. */
 const formLoaded = () =>
   vi.waitFor(async () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(nameFields()).toHaveLength(2);
-  }, 20_000);
+  });
 const shown = (text: string) => container.textContent.includes(text);
 const way = (key: string) =>
   [...container.querySelectorAll("label")]
