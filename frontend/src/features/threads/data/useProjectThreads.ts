@@ -37,6 +37,12 @@ export function useProjectThreads(projectId: string, workflow: string | null = n
     };
   }, [following, refresh, poll]);
 
+  // A feed the server refused, or failed, doesn't say here why: the list read over HTTP, shown instead, is asked.
+  const feedFailed = followed?.delivery === "failed";
+  useEffect(() => {
+    if (feedFailed) poll();
+  }, [feedFailed, poll]);
+
   const read = state.status === "loaded" ? state.value : null;
   const threads =
     workflow === null ? shownThreads(read, followed) : shownRunsOfWorkflow(read, followed, workflow, THREAD_LIST_LIMIT);
