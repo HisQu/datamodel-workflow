@@ -118,6 +118,18 @@ it("says where a save went: to the change set its step opened before, whatever i
   expect(own.into).toBeNull();
 });
 
+it("goes on, outside a step, in the change set its first commit opened, where its second failed", async () => {
+  const own = new OwnSaves();
+  const build =
+    (edit: ItemEdit): CommitBuilder =>
+    () =>
+      Promise.resolve([edit]);
+  const commits = [build(by("made")), build({ ...by("item"), based_on: "stale" } as ItemEdit)];
+  await expect(COMMIT_ONLY.save("project", NEW, commits, own)).rejects.toThrow("conflict: held v0");
+  // What the form chooses for its next save (`AddToChangeSet`).
+  expect(own.into).toBe("A");
+});
+
 const COPIED = replacingTargetOf({ itemId: "library-item", reference: "library-item@l0" });
 const DERIVED = derivingTargetOf({ itemId: "library-step", reference: "library-step@s0" }, null);
 it.each<[string, ItemTarget, string]>([

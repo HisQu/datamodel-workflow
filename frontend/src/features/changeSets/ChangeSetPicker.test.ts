@@ -49,14 +49,19 @@ it.each([
       ? Promise.resolve({ changeSetId: "a", projectId, title: "Older", state } as ChangeSetSummary)
       : Promise.reject(new UiErrorException({ kind: "problem", problem } as UiError)),
   );
-  const page = document.createElement("div");
-  const choice = { kind: "existing", changeSetId: "a" } as const;
-  await act(async () => {
-    createRoot(page).render(
-      createElement(ChangeSetPicker, { projectId: "project", choice, defaultTitle: "", onChange: vi.fn() }),
-    );
-    await new Promise((resolve) => setTimeout(resolve));
-  });
-  expect(page.querySelector("select")?.selectedOptions[0]?.textContent).toBe(shown);
-  expect(page.textContent.includes("common.loading")).toBe(false);
+  const chosen = { kind: "existing", changeSetId: "a" } as const;
+  // Chosen from the start, by an address, or once the lists were read, as one that a failed save opened since.
+  for (const first of [chosen, { kind: "new", title: "" } as const]) {
+    const page = document.createElement("div");
+    const root = createRoot(page);
+    for (const choice of [first, chosen])
+      await act(async () => {
+        root.render(
+          createElement(ChangeSetPicker, { projectId: "project", choice, defaultTitle: "", onChange: vi.fn() }),
+        );
+        await new Promise((resolve) => setTimeout(resolve));
+      });
+    expect(page.querySelector("select")?.selectedOptions[0]?.textContent).toBe(shown);
+    expect(page.textContent.includes("common.loading")).toBe(false);
+  }
 });

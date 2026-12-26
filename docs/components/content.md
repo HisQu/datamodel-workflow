@@ -737,15 +737,17 @@ Turtle may use the item's prefixes; both sides are canonicalised like a stored i
 removed blank-node structure given whole matches the stored one. Removing a triple the item
 does not hold fails with `invalid_value`. The result is stored like any upload (D-9).
 
-**As built, the forms** (26 Dec): a form's save names the version the change set or `main` holds
-only if that form wrote exactly that version; else it names the version it was opened on, and
-the server refuses. Which head a save left, the answer to a commit or a proposal says as
+**As built, the forms** (26 Dec): a form's save names the version the change set or `main`
+holds only if that form wrote exactly that version; else it names the version it was opened on,
+and the server refuses. Which head a save left, the answer to a commit or a proposal says as
 `written_head`; its `head` is read after the checks and may be a later commit's. Of an item the
 form made itself, a copy too, it names the version it wrote last; `derive` takes a `based_on`
 for its copy like the other edits, and refuses also where the copy is gone, or where one saved
-as `new` is held already. With no version
-to name, as after a lost answer, the form refuses (PRV-189). Where a change set holds another
-version, the form says so and opens that version, its save going into the same change set.
+as `new` is held already. With no version to name, as after a lost answer, the form refuses
+(PRV-189). Where a change set holds another version, the form says so and opens that version,
+its save going into the same change set. After a failed save the form shows the change set the
+save went to: where a save of several commits opened one and a later commit failed, the next
+save goes on there unless the person chooses another.
 
 `CreateItem` may carry an `item_id` the caller generated (UUIDv7, not yet in the tree), and
 `process_items.reference_for` gives the version a content will have as that item, so one

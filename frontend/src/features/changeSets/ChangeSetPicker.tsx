@@ -72,7 +72,8 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const proposing = servedProjectDecision(projects, projectId, "propose_change");
   const mayPropose = proposing !== null && isAllowed(proposing);
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
-  const [given] = useState(choice.kind === "existing" ? choice.changeSetId : null);
+  const chosen = choice.kind === "existing" ? choice.changeSetId : null;
+  const [given, setGiven] = useState(chosen);
   const load = useCallback(
     (signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, given, signal),
     [projectId, userId, mayPropose, given],
@@ -81,6 +82,9 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const own = state.status === "loaded" ? state.value.own : [];
   const others = state.status === "loaded" ? state.value.others : [];
   const available = [...own, ...others];
+  // One opened since the lists were read, as by a save that failed after it: they are read again, with it.
+  const unread = state.status === "loaded" && chosen !== null && !available.some((set) => set.changeSetId === chosen);
+  if (unread && chosen !== given) setGiven(chosen);
 
   if (proposing !== null && !mayPropose) return <BlockedState decision={proposing} />;
   return (
