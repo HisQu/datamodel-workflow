@@ -105,3 +105,30 @@ it("looks for a newer build when a live message breaks this build's schema", () 
   live.dispose();
   quiet.mockRestore();
 });
+
+// Spec: what the person may no longer see never stays, so the list of a project the server refuses is told apart from
+// one it could not follow for another reason, such as too many subscriptions on the connection.
+it.each([
+  { code: "resource_not_found", status: 404, delivery: "refused" },
+  { code: "content_limit_exceeded", status: 413, delivery: "failed" },
+])("says that following a project's Runs is $delivery on $code", ({ code, status, delivery }) => {
+  const { made, createSocket } = sockets();
+  const live = client(createSocket, () => undefined);
+  live.watchProject("project", 50);
+  made[0]?.fire("open");
+  const problem = {
+    type: `urn:dmw:error:${code}`,
+    title: "Fictional",
+    status,
+    detail: "",
+    instance: "",
+    code,
+    request_id: "",
+    details: {},
+  };
+  made[0]?.fire("message", {
+    data: JSON.stringify({ type: "error", thread_id: null, project_id: "project", problem }),
+  });
+  expect(live.project("project")?.delivery).toBe(delivery);
+  live.dispose();
+});

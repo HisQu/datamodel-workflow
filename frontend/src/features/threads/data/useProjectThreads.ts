@@ -37,11 +37,11 @@ export function useProjectThreads(projectId: string, workflow: string | null = n
     };
   }, [following, refresh, poll]);
 
-  // A feed the server refused, or failed, doesn't say here why: the list read over HTTP, shown instead, is asked.
-  const feedFailed = followed?.delivery === "failed";
+  // The server refused the project over the socket: the list read before goes at once, whatever reading it again says.
+  const refused = followed?.delivery === "refused";
   useEffect(() => {
-    if (feedFailed) poll();
-  }, [feedFailed, poll]);
+    if (refused) reload();
+  }, [refused, reload]);
 
   const read = state.status === "loaded" ? state.value : null;
   const threads =

@@ -11,8 +11,11 @@ export interface ProjectThreadList {
   readonly projectId: string;
   /** `null` until the first list arrived. */
   readonly threads: readonly ThreadSummary[] | null;
-  /** `following` once the list arrived on the open socket; `subscribing` while waiting. */
-  readonly delivery: "subscribing" | "following" | "failed";
+  /**
+   * `following` once the list arrived on the open socket; `subscribing` while waiting; `refused` when the project is
+   * gone or not the person's any more, `failed` for any other error.
+   */
+  readonly delivery: "subscribing" | "following" | "failed" | "refused";
   /**
    * Counts the times the person's own placements may have changed (F44): each
    * `thread_placements_changed`, and each list on (re)subscribing, as a reconnect may have

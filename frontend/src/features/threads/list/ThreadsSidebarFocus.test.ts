@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { listThreads } from "../../../api/threads/threadsApi";
-import { parseProblemDetails } from "../../../api/http/problemDetails";
 import { UiErrorException } from "../../../errors/uiError";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { notifyThreadListChanged } from "../data/threadListEvents";
@@ -117,19 +116,15 @@ it("shows that the list couldn't be read after a change to it", async () => {
   expect(host.textContent).toContain("errors.retry");
 });
 
-// What the person may no longer see never stays: back online, the live feed fails, and the list kept until then is read
-// again. A refused project takes it away; a fault that passes does not.
+// What the person may no longer see never stays: back online, the server refuses the project over the live feed, and
+// the list kept until then goes, also while it can't be read again. Any other error of the feed takes nothing.
 it.each([
-  { status: 404, code: "resource_not_found", shown: false },
-  { status: 503, code: "service_unavailable", shown: true },
-])("asks for the kept list again when the live feed fails ($status)", async ({ status, code, shown }) => {
+  { delivery: "refused", shown: false },
+  { delivery: "failed", shown: true },
+] as const)("after a failed reading, a live feed that is $delivery: the Runs still shown, $shown", async (answer) => {
   await settled(() => window.dispatchEvent(new Event("focus")));
-  const problem = parseProblemDetails({ status, code });
-  if (problem === null) throw new Error("no problem details");
-  vi.mocked(listThreads).mockRejectedValue(new UiErrorException({ kind: "problem", problem }));
-  feed.list = { projectId: "project", threads: null, delivery: "failed", placementsChanged: 0 };
+  feed.list = { projectId: "project", threads: null, delivery: answer.delivery, placementsChanged: 0 };
   await show();
-  expect(listThreads).toHaveBeenCalledTimes(3);
-  expect(host.textContent.includes(RUN.title)).toBe(shown);
-  expect(title()?.value).toBe(shown ? "Fictional deed" : undefined);
+  expect(host.textContent.includes(RUN.title)).toBe(answer.shown);
+  expect(title()?.value).toBe(answer.shown ? "Fictional deed" : undefined);
 });
