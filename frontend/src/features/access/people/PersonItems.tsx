@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { AccessList } from "../../../api/access/accessModel";
 import type { Decision } from "../../../api/access/decisions";
 import { listItemCurators, type ItemCurator } from "../../../api/access/itemCuratorsApi";
+import { listCorpora } from "../../../api/content/corporaApi";
 import { getItemVersionById } from "../../../api/content/itemsApi";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
@@ -22,6 +23,8 @@ interface PersonItemsProps {
   /** The project's list; a newer one means the person's items may have changed. */
   list: AccessList;
   person: { readonly userId: string; readonly name: string };
+  /** Whether the server would make this person the curator of an item here. */
+  eligible: boolean;
   /** The server's decision on managing curators here: refused, each change says what it needs. */
   managingCurators: Decision;
   changes: AccessChanges;
@@ -32,7 +35,14 @@ interface PersonItemsProps {
  * item curators). Whoever may manage curators makes them the curator of one more item of the
  * project's library, or takes one back; each change applies at once, with Undo.
  */
-export default function PersonItems({ projectId, list, person, managingCurators, changes }: PersonItemsProps) {
+export default function PersonItems({
+  projectId,
+  list,
+  person,
+  eligible,
+  managingCurators,
+  changes,
+}: PersonItemsProps) {
   const { t } = useTranslation();
   const curates = list.people.some((listed) => listed.userId === person.userId && listed.itemCurations.length > 0);
   const kinds = useMemo(() => ITEM_KINDS.filter((kind) => list.itemKinds.includes(kind)), [list.itemKinds]);
@@ -48,6 +58,7 @@ export default function PersonItems({ projectId, list, person, managingCurators,
           align="right"
           disabled={changes.busy}
           requires={managingCurators}
+          unavailable={eligible ? undefined : t("access.items.needsView", { name: person.name })}
           onPick={(item) => {
             const picked = { itemKind: item.kind, itemId: itemIdOf(item.reference), name: item.name };
             changes.run(itemCuratorMade(t, projectId, picked, person));
@@ -69,15 +80,13 @@ export default function PersonItems({ projectId, list, person, managingCurators,
   );
 }
 
-function CuratedItems({ projectId, list, person, managingCurators, changes }: PersonItemsProps) {
+function CuratedItems({ projectId, list, person, managingCurators, changes }: Omit<PersonItemsProps, "eligible">) {
   const { t } = useTranslation();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const curators = await listItemCurators(projectId, signal);
       const own = curators.filter((curator) => curator.userId === person.userId);
-      return Promise.all(
-        own.map(async (curator) => ({ curator, name: await currentName(projectId, curator, signal) })),
-      );
+      return Promise.all(own.map(async (curator) => ({ curator, found: await foundItem(projectId, curator, signal) })));
     },
     [projectId, person.userId],
   );
@@ -91,12 +100,14 @@ function CuratedItems({ projectId, list, person, managingCurators, changes }: Pe
     return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
   return (
     <ul className="space-y-1 text-sm">
-      {state.value.map(({ curator, name }) => {
-        const item = { ...curator, name: name ?? t("access.items.gone") };
+      {state.value.map(({ curator, found }) => {
+        const kind = itemKindText(curator.itemKind, t);
+        const name = found.as === "named" ? found.name : found.as === "itsKind" ? kind : t("access.items.gone");
+        const item = { ...curator, name };
         return (
           <li key={curator.assignmentId} className="flex items-center gap-2">
             <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
-            <Chip size="compact">{itemKindText(curator.itemKind, t)}</Chip>
+            {found.as === "itsKind" ? null : <Chip size="compact">{kind}</Chip>}
             <AppButton
               variant="ghost"
               size="sm"
@@ -116,12 +127,20 @@ function CuratedItems({ projectId, list, person, managingCurators, changes }: Pe
   );
 }
 
-/** The item's name in the project's latest content; `null` once it is no longer there. */
-async function currentName(projectId: string, curator: ItemCurator, signal: AbortSignal): Promise<string | null> {
+/** What an assignment names: an item or corpus by its name, or what the project has only one of, such
+ * as its knowledge data, by its kind; `gone` once the project no longer holds it. */
+type FoundItem = { readonly as: "named"; readonly name: string } | { readonly as: "itsKind" } | { readonly as: "gone" };
+
+async function foundItem(projectId: string, curator: ItemCurator, signal: AbortSignal): Promise<FoundItem> {
+  if (curator.itemKind === "corpus") {
+    const corpus = (await listCorpora(projectId, signal)).find((listed) => listed.corpusId === curator.itemId);
+    return corpus === undefined ? { as: "gone" } : { as: "named", name: corpus.name };
+  }
+  if (!ITEM_KINDS.some((kind) => kind === curator.itemKind)) return { as: "itsKind" };
   try {
-    return (await getItemVersionById(projectId, curator.itemId, null, signal)).name;
+    return { as: "named", name: (await getItemVersionById(projectId, curator.itemId, null, signal)).name };
   } catch (error) {
-    if (isProblemWithCode(toUiError(error), "resource_not_found")) return null;
+    if (isProblemWithCode(toUiError(error), "resource_not_found")) return { as: "gone" };
     throw error;
   }
 }

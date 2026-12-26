@@ -30,6 +30,8 @@ interface LibraryPickerProps {
   disabled?: boolean;
   /** The served decision choosing needs, as `AppButton` takes it: refused, the button says why instead of opening. */
   requires?: Decision;
+  /** Why nothing can be chosen now, shown instead of opening, as `AppButton` does. */
+  unavailable?: string | undefined;
   align?: "left" | "right";
 }
 
@@ -50,6 +52,7 @@ export default function LibraryPicker({
   onPick,
   disabled = false,
   requires,
+  unavailable,
   align = "left",
 }: LibraryPickerProps) {
   const [open, setOpen] = useState(false);
@@ -80,6 +83,7 @@ export default function LibraryPicker({
         aria-label={buttonAccessibleName}
         disabled={disabled}
         requires={requires}
+        unavailable={unavailable}
         onClick={() => {
           const box = anchor.current?.getBoundingClientRect();
           setSide(box === undefined ? "below" : sideWithRoom(box.top, box.bottom, window.innerHeight));

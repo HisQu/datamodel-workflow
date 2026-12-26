@@ -16010,6 +16010,11 @@ export interface components {
              * @description The people in those groups, which rank above the person's: who may change their access here.
              */
             managers: components["schemas"]["PersonBody"][];
+            /**
+             * May Curate Items
+             * @description They can be made the curator of single items here: their groups let them view the project.
+             */
+            may_curate_items: boolean;
             /** Named Groups */
             named_groups: components["schemas"]["GroupNameBody"][];
             person: components["schemas"]["AccessPersonBody"];

@@ -9,10 +9,10 @@ import OpenInvitations from "./OpenInvitations";
 // a project's people sees the invitations still open into it and revokes one. What is listed and
 // which one the reader may revoke is the server's answer; the page shows it.
 
-const served = (id: string, email: string, revocable: boolean) => ({
+const served = (id: string, email: string, revocable: boolean, accountRole = "member") => ({
   id,
   email,
-  account_role: "member",
+  account_role: accountRole,
   membership: { project_id: "fictional-project", role: null },
   state: "pending",
   invited_by: "fictional-lead",
@@ -33,6 +33,7 @@ const NAMER = {
 
 let open: ReturnType<typeof served>[];
 let refuses: boolean;
+let listFails: boolean;
 let requests: string[];
 let container: HTMLDivElement;
 let root: Root;
@@ -42,6 +43,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   open = [served("ida", "ida@example.org", true), served("sam", "sam@example.org", false)];
   refuses = false;
+  listFails = false;
   requests = [];
   vi.stubGlobal(
     "fetch",
@@ -49,7 +51,10 @@ beforeEach(async () => {
       await Promise.resolve();
       const { pathname, search } = new URL(url, "https://dmw.example");
       requests.push(`${init?.method ?? "GET"} ${pathname}${search}`);
-      if (!pathname.endsWith("/revoke")) return Response.json(open);
+      if (!pathname.endsWith("/revoke")) {
+        if (listFails) throw new TypeError("Fictional network failure");
+        return Response.json(open);
+      }
       open = open.filter((invitation) => !pathname.includes(`/${invitation.id}/`));
       if (!refuses) return Response.json({});
       const problem = {
@@ -92,6 +97,9 @@ const press = (label: string, within: ParentNode | undefined) =>
   });
 const REVOKE = "Revoke";
 const dialog = () => document.querySelector("[role=dialog]") ?? undefined;
+/** The first line of what the open dialog says went wrong. */
+const refusal = () => dialog()?.querySelector("[role=alert] p")?.textContent;
+const REFUSED = "This step is not possible right now";
 
 it("lists who is invited, into which group, by whom, and revokes one after asking", async () => {
   await show();
@@ -123,9 +131,29 @@ it("keeps the dialog with the refusal when it was accepted meanwhile, and lists 
   await show();
   await press(REVOKE, row("ida@example.org"));
   await press(REVOKE, dialog());
-  expect(dialog()?.querySelector("[role=alert]")).not.toBeNull();
+  expect(refusal()).toBe(REFUSED);
   expect(requests.at(-1)).toBe(LIST_REQUEST);
   expect(row("ida@example.org")).toBeUndefined();
+});
+
+it("keeps the refusal readable while the list can't be read again, and asks nothing anew after a retry", async () => {
+  refuses = true;
+  await show();
+  await press(REVOKE, row("ida@example.org"));
+  listFails = true;
+  await press(REVOKE, dialog());
+  expect(refusal()).toBe(REFUSED);
+  await press("Cancel", dialog());
+  listFails = false;
+  await press("Try again", container);
+  expect(dialog()).toBeUndefined();
+  expect(row("sam@example.org")).toBeDefined();
+});
+
+it("names the installation's Administrators in an administrator's invitation", async () => {
+  open = [served("ada", "ada@example.org", false, "administrator")];
+  await show();
+  expect(row("ada@example.org")?.textContent).toContain("joins Administrators, Lesende ·");
 });
 
 it("shows nothing while none is open, and reads again once one was sent from the page", async () => {

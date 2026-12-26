@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.accounts import Action, GroupName, ProjectResource
+from dmw.accounts import Action, CurationScope, GroupName, ProjectResource
 from dmw.accounts.domain.permission_sets import (
     Grant,
     Override,
@@ -19,6 +19,8 @@ from dmw.accounts.domain.permission_sets import (
     curating,
     grants_of,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     create_project,
@@ -136,3 +138,14 @@ async def test_an_included_installation_group_with_view_off_here_does_not_open_t
 
     assert await _reach(accounts, emil, project) == (False, False)
     assert await _reach(accounts, olga, project) == (False, False)
+
+    # Who may not view it can be made curator of no single item: the panel says so beforehand.
+    cleo = await invite_and_accept(accounts, ada, "cleo.contributor", project=project)
+    for person, eligible in ((emil, False), (cleo, True)):
+        panel = await accounts.access_lists.person_panel(admin, project.id, person.id)
+        assert panel.may_curate_items is eligible
+    with pytest.raises(DmwError) as refused:
+        await accounts.curators.assign(
+            admin, project.id, emil.id, CurationScope(kind, ItemId.generate())
+        )
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND

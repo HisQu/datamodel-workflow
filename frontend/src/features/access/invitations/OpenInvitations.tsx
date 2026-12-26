@@ -8,6 +8,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import type { GroupNamer } from "../model/groupNames";
+import { joinedGroups } from "./joinedGroups";
 
 interface OpenInvitationsProps {
   projectId: string;
@@ -20,7 +21,8 @@ interface OpenInvitationsProps {
  * Project › Access, for whoever manages its people (accounts.md GS-7): the invitations still open
  * into this project, newest first, each with the groups it joins, who sent it and until when it
  * holds. One is revoked after asking, since its link can't be brought back; one the reader may not
- * revoke, as the server says, says who can. Nothing shows while none is open.
+ * revoke, as the server says, says who can. Nothing shows while none is open. The question stands
+ * apart from the list, so a refusal stays readable while the list is read again.
  */
 export default function OpenInvitations({ projectId, namer, sent }: OpenInvitationsProps) {
   const { t } = useTranslation();
@@ -33,23 +35,26 @@ export default function OpenInvitations({ projectId, namer, sent }: OpenInvitati
   }
   const [revoking, setRevoking] = useState<OpenInvitation | null>(null);
 
-  if (state.status !== "loaded")
-    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />;
-  if (state.value.length === 0 && revoking === null) return null;
   return (
-    <Section title={t("access.openInvitations.title")}>
-      <ul className="app-divide-y text-sm">
-        {state.value.map((invitation) => (
-          <OpenInvitationRow
-            key={invitation.invitationId}
-            invitation={invitation}
-            namer={namer}
-            onRevoke={() => {
-              setRevoking(invitation);
-            }}
-          />
-        ))}
-      </ul>
+    <>
+      {state.status !== "loaded" ? (
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
+      ) : state.value.length === 0 ? null : (
+        <Section title={t("access.openInvitations.title")}>
+          <ul className="app-divide-y text-sm">
+            {state.value.map((invitation) => (
+              <OpenInvitationRow
+                key={invitation.invitationId}
+                invitation={invitation}
+                namer={namer}
+                onRevoke={() => {
+                  setRevoking(invitation);
+                }}
+              />
+            ))}
+          </ul>
+        </Section>
+      )}
       {revoking === null ? null : (
         <ConfirmAction
           title={t("access.openInvitations.revokeTitle", { email: revoking.email })}
@@ -70,7 +75,7 @@ export default function OpenInvitations({ projectId, namer, sent }: OpenInvitati
           <p>{t("access.openInvitations.revokeExplained")}</p>
         </ConfirmAction>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -84,12 +89,10 @@ function OpenInvitationRow({
   onRevoke: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const groups =
-    invitation.groupIds.length === 0
-      ? invitation.groupNames
-      : invitation.groupIds.map((groupId) => namer.name(groupId));
+  const carried = invitation.groupIds.map((groupId) => namer.name(groupId));
+  const groups = joinedGroups(t, invitation, carried.length === 0 ? invitation.groupNames : carried);
   const lines = [
-    t("administration.invitations.joins", { groups: groups.join(", ") }),
+    groups.length === 0 ? null : t("administration.invitations.joins", { groups: groups.join(", ") }),
     invitation.invitedBy === "" ? null : t("administration.invitations.by", { name: invitation.invitedBy }),
     t("administration.invitations.until", { time: formatDateTime(invitation.expiresAt, i18n.language) }),
   ].filter((line) => line !== null);

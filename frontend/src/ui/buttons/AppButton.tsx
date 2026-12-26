@@ -39,6 +39,8 @@ function RefusedAppButton({
   size = "md",
   fullWidth = false,
   className,
+  // The refusal says why first.
+  unavailable: _unavailable,
   ...props
 }: Omit<AppButtonProps, "requires"> & { decision: Decision }) {
   const { t } = useTranslation();

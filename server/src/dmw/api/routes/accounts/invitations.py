@@ -118,8 +118,7 @@ async def list_invitations(
     invitations = await accounts.invitations.list_invitations(
         principal, ProjectId.parse(project_id) if project_id is not None else None
     )
-    now = accounts.clock.now()
-    return [ListedInvitationBody.of_listed(listed, now=now) for listed in invitations]
+    return [ListedInvitationBody.of_listed(listed) for listed in invitations]
 
 
 @invitations_router.get(

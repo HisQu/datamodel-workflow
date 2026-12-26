@@ -15818,6 +15818,11 @@
             "title": "Managers",
             "type": "array"
           },
+          "may_curate_items": {
+            "description": "They can be made the curator of single items here: their groups let them view the project.",
+            "title": "May Curate Items",
+            "type": "boolean"
+          },
           "named_groups": {
             "items": {"$ref": "#/components/schemas/GroupNameBody"},
             "title": "Named Groups",
@@ -15831,6 +15836,7 @@
           "group_changes",
           "manager_group_ids",
           "managers",
+          "may_curate_items",
           "named_groups"
         ],
         "title": "PersonPanelBody",

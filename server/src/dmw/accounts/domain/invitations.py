@@ -110,8 +110,10 @@ class ListedInvitation:
     """An invitation as a list of them shows it to whoever reads the list."""
 
     offer: InvitationOffer
+    observed_at: datetime
+    """When the list was read: the one time its rows' states are told at."""
     revocable: bool
-    """It is open and the reader may revoke it, as revoking checks."""
+    """It was open then and the reader may revoke it, as revoking checks."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -40,7 +40,14 @@ const panel = (
   managers: Panel["managers"],
   groupChanges: PersonGroupChanges = NO_CHANGES,
   lines: readonly PanelLine[] = [],
-): Panel => ({ person: CLARA, lines, managers, namedGroups: new Map(), groupChanges });
+): Panel => ({
+  person: CLARA,
+  lines,
+  managers,
+  namedGroups: new Map(),
+  groupChanges,
+  mayCurateItems: true,
+});
 const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
 
 let container: HTMLDivElement;

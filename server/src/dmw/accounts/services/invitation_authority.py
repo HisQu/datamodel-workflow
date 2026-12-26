@@ -20,14 +20,16 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
 
-    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.identifiers import GroupId, InvitationId
     from dmw.accounts.domain.invitations import Invitation, InvitedMembership
     from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_reader import PermissionReader
+
+type _Need = tuple[Action, InstallationResource | ProjectResource]
 
 
 @final
@@ -51,29 +53,39 @@ class InvitationAuthority:
         """Inviting into a project needs managing its people (`manage_members`, which nobody
         holds in DMW's own project, ADR-0037 D5); inviting an administrator, into no project,
         or into an installation group needs managing accounts (GS-7)."""
-        named = list(group_ids)
-        installation = any(
-            group.project_id is None for group in await self._storage.groups.list_by_ids(named)
-        )
-        if account_role is AccountRole.ADMINISTRATOR or membership is None or installation:
-            await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
-        if membership is not None:
-            await self._access.require(
-                principal, Action.MANAGE_MEMBERS, ProjectResource(membership.project_id)
-            )
+        carries_installation_group = bool(await self._installation_groups(group_ids))
+        for action, resource in _needed(
+            account_role, membership, carries_installation_group=carries_installation_group
+        ):
+            await self._access.require(principal, action, resource)
 
-    async def may_revoke(self, principal: Principal, invitation: Invitation) -> bool:
-        """Whether revoking the invitation passes `require_may_manage`, for the lists that offer
-        it: one that also carries an installation group needs managing accounts (GS-7)."""
-        try:
-            await self.require_may_manage(
-                principal, invitation.account_role, invitation.membership, invitation.group_ids
+    async def revocable(
+        self, principal: Principal, invitations: Collection[Invitation]
+    ) -> frozenset[InvitationId]:
+        """Which of these open invitations `principal` may revoke, by the rule
+        `require_may_manage` revokes by, for the lists that offer it. Each permission is asked
+        once, however many invitations need it; none into a deleted project may be (F121)."""
+        installation = await self._installation_groups(
+            {group_id for invitation in invitations for group_id in invitation.group_ids}
+        )
+        held: dict[_Need, bool] = {}
+        revocable = set()
+        for invitation in invitations:
+            needed = _needed(
+                invitation.account_role,
+                invitation.membership,
+                carries_installation_group=not installation.isdisjoint(invitation.group_ids),
             )
-        except DmwError as error:
-            if error.code is not ErrorCode.PERMISSION_DENIED:
-                raise
-            return False
-        return True
+            for need in needed:
+                if need not in held:
+                    held[need] = await self._access.can(principal, *need)
+            if all(held[need] for need in needed):
+                revocable.add(invitation.id)
+        return frozenset(revocable)
+
+    async def _installation_groups(self, group_ids: Iterable[GroupId]) -> frozenset[GroupId]:
+        groups = await self._storage.groups.list_by_ids(list(group_ids))
+        return frozenset(group.id for group in groups if group.project_id is None)
 
     async def require_may_give(
         self,
@@ -121,6 +133,27 @@ class InvitationAuthority:
             if error.code is not ErrorCode.PERMISSION_DENIED:
                 raise
             raise _inviter_may_no_longer_give() from error
+
+
+def _needed(
+    account_role: AccountRole,
+    membership: InvitedMembership | None,
+    *,
+    carries_installation_group: bool,
+) -> tuple[_Need, ...]:
+    """What sending or revoking such an invitation needs (GS-7)."""
+    accounts: tuple[_Need, ...] = ((Action.MANAGE_ACCOUNTS, InstallationResource()),)
+    people: tuple[_Need, ...] = (
+        ()
+        if membership is None
+        else ((Action.MANAGE_MEMBERS, ProjectResource(membership.project_id)),)
+    )
+    administrators_only = (
+        account_role is AccountRole.ADMINISTRATOR
+        or membership is None
+        or carries_installation_group
+    )
+    return (accounts if administrators_only else ()) + people
 
 
 def gives_only_givable(state: PermissionState, principal: Principal, group_id: GroupId) -> bool:

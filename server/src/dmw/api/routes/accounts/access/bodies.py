@@ -293,6 +293,10 @@ class PersonPanelBody(ResponseBody):
         description="The people in those groups, which rank above the person's: who may "
         "change their access here."
     )
+    may_curate_items: bool = Field(
+        description="They can be made the curator of single items here: their groups let them "
+        "view the project."
+    )
     named_groups: list[GroupNameBody]
 
     @classmethod
@@ -336,6 +340,7 @@ class PersonPanelBody(ResponseBody):
                 PersonBody(user_id=str(manager.id), display_name=manager.display_name.text)
                 for manager in sorted(view.managers, key=lambda manager: manager.display_name.text)
             ],
+            may_curate_items=view.may_curate_items,
             named_groups=[
                 GroupNameBody.of(group)
                 for group_id in sorted(named, key=str)

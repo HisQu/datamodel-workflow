@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessList } from "../../../api/access/accessModel";
 import { ALLOWED, refused } from "../../../api/access/decisionFixtures";
 import type { Decision } from "../../../api/access/decisions";
+import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { getItemVersionById, type ItemVersion } from "../../../api/content/itemsApi";
 import { searchLibrary } from "../../../api/content/searchApi";
 import { UiErrorException } from "../../../errors/uiError";
@@ -17,12 +18,14 @@ import PersonItems from "./PersonItems";
 // the project sees it, and what a change needs (GS-8). These tests stand on the server's routes.
 
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...(await original()), getItemVersionById: vi.fn() }));
+vi.mock("../../../api/content/corporaApi", async (original) => ({ ...(await original()), listCorpora: vi.fn() }));
 vi.mock("../../../api/content/searchApi", async (original) => ({ ...(await original()), searchLibrary: vi.fn() }));
 
 const PROJECT = "fictional-project";
 const CLARA = { userId: "clara", name: "Clara Muster" };
 const LETTERS = "11111111-1111-4111-8111-111111111111";
 const GONE = "22222222-2222-4222-8222-222222222222";
+const CORPUS = "33333333-3333-4333-8333-333333333333";
 const NAMES = new Map([[LETTERS, "Fictional letters"]]);
 
 interface Assignment {
@@ -50,10 +53,10 @@ let requests: string[];
 let container: HTMLDivElement;
 let root: Root;
 
-const stored = (id: string, userId: string, itemId: string): Assignment => ({
+const stored = (id: string, userId: string, itemId: string, kind = "workflow"): Assignment => ({
   id,
   user_id: userId,
-  item_kind: "workflow",
+  item_kind: kind,
   item_id: itemId,
 });
 /** The project's list as the server serves it now. */
@@ -89,6 +92,7 @@ beforeEach(async () => {
       ? Promise.reject(notFound())
       : Promise.resolve({ itemId, name, kind: "workflow" } as ItemVersion);
   });
+  vi.mocked(listCorpora).mockResolvedValue([{ corpusId: CORPUS, name: "Fictional corpus" } as CorpusSummary]);
   vi.mocked(searchLibrary).mockResolvedValue([
     {
       kind: "workflow",
@@ -132,7 +136,7 @@ afterEach(async () => {
 });
 
 /** The part as the Access page hosts it: each change reads the project's list again. */
-function Host({ managingCurators }: { managingCurators: Decision }) {
+function Host({ managingCurators, eligible }: { managingCurators: Decision; eligible: boolean }) {
   const [list, setList] = useState(servedList);
   const changes = useAccessChanges(() => {
     setList(servedList());
@@ -140,7 +144,7 @@ function Host({ managingCurators }: { managingCurators: Decision }) {
   return createElement(
     Fragment,
     null,
-    createElement(PersonItems, { projectId: PROJECT, list, person: CLARA, managingCurators, changes }),
+    createElement(PersonItems, { projectId: PROJECT, list, person: CLARA, eligible, managingCurators, changes }),
     changes.feedback,
   );
 }
@@ -148,9 +152,9 @@ const settle = () =>
   act(async () => {
     for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
   });
-const show = async (managingCurators: Decision) => {
+const show = async (managingCurators: Decision, eligible = true) => {
   await act(async () => {
-    root.render(createElement(Host, { managingCurators }));
+    root.render(createElement(Host, { managingCurators, eligible }));
     await Promise.resolve();
   });
   await settle();
@@ -200,16 +204,46 @@ it("takes one item back and leaves the person's others and other people's alone"
   await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
   expect(requests).toContain("DELETE /curators/letters");
   expect(assignments).toEqual(others);
+  await press((button) => button.textContent === "Undo");
+  expect(assignments).toHaveLength(3);
+  expect(rows()).toContainEqual(expect.stringContaining("Fictional letters"));
+  await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
   expect(rows()).toEqual([expect.stringContaining("No longer in the project")]);
+});
+
+/** Why a control does nothing, as a screen reader hears it. */
+const describedBy = (button: Element | undefined) =>
+  document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent;
+
+it("says beforehand why someone who can't view the project can't curate, and still takes one back", async () => {
+  assignments = [stored("letters", CLARA.userId, LETTERS)];
+  await show(ALLOWED, false);
+  const add = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "Make curator of an item",
+  );
+  expect(add?.getAttribute("aria-disabled")).toBe("true");
+  expect(describedBy(add)).toContain("Clara Muster can't view this project");
+  await press((button) => button.getAttribute("aria-label") === "Take Fictional letters back from Clara Muster");
+  expect(assignments).toEqual([]);
+});
+
+it("names a corpus by its name and the project's knowledge data by its kind", async () => {
+  assignments = [
+    stored("corpus", CLARA.userId, CORPUS, "corpus"),
+    stored("data", CLARA.userId, PROJECT, "knowledge_data"),
+  ];
+  await show(ALLOWED);
+  expect(rows()).toEqual([expect.stringContaining("Fictional corpus"), expect.not.stringContaining("No longer")]);
 });
 
 it("shows a reader the items and says what changing them needs", async () => {
   assignments = [stored("letters", CLARA.userId, LETTERS)];
-  await show(refused());
+  await show(refused({ needs: "manage_people", holders: [], deciders: [], canRequest: false }));
   expect(rows()).toEqual([expect.stringContaining("Fictional letters")]);
   const changes = [...container.querySelectorAll("button")];
   expect(changes.map((button) => button.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
   for (const button of changes) {
+    expect(describedBy(button)).toBe("You need “Manage people and groups below your highest group”");
     await act(async () => {
       button.click();
       await Promise.resolve();

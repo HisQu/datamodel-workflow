@@ -21,7 +21,7 @@
         },
         {"until": "clara.muster@example.invalid", "within": 1000},
         {"goto": "@theo"},
-        {"until": "Items curated one by one", "within": 60000},
+        {"until": "Individually curated items", "within": 60000},
         {"click": "Make curator of an item", "exact": true, "role": "button"},
         {"fill": "charter", "label": "Find an item to curate"},
         {"role": "option", "shot": "en-04-find-item", "until": "/charter/", "within": 30000},

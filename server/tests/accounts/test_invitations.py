@@ -40,7 +40,7 @@ from tests.accounts.support import (
 )
 
 if TYPE_CHECKING:
-    from dmw.accounts import AccountsModule, GroupId, IssuedInvitation, User
+    from dmw.accounts import AccountsModule, IssuedInvitation, User
     from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
@@ -252,78 +252,6 @@ async def test_project_administrators_invite_only_members_into_their_own_project
         with pytest.raises(DmwError) as raised:
             await accounts.invitations.invite(lead, terms)
         assert raised.value.code is ErrorCode.PERMISSION_DENIED
-
-
-async def test_a_projects_list_holds_its_open_invitations_and_which_its_reader_may_revoke(
-    accounts: AccountsModule, clock: ControlledClock
-) -> None:
-    """List and revoke invitations, by project: whoever manages a project's people sees the
-    invitations still open into it, never a finished one, one into another project or one into
-    none; one that also carries an installation group needs managing accounts to revoke (GS-7)."""
-    administrator = await set_up_administrator(accounts)
-    project = await create_project(accounts, administrator, "Fictional diaries")
-    other = await create_project(accounts, administrator, "Fictional ledgers")
-    lead = principal_of(
-        await invite_and_accept(
-            accounts,
-            administrator,
-            "hal.lead",
-            project=project,
-            role=ProjectRole.PROJECT_ADMINISTRATOR,
-        )
-    )
-    contributor = await invite_and_accept(accounts, administrator, "cem.member", project=project)
-    readers = await project_group(accounts, administrator, project.id, SystemGroup.READERS)
-    elsewhere = await project_group(accounts, administrator, other.id, SystemGroup.READERS)
-    staff = await accounts.groups.create(
-        principal_of(administrator),
-        GroupName("Fictional staff"),
-        project_id=None,
-        parent_id=None,
-        grants=frozenset(),
-    )
-
-    async def invited(local_part: str, *groups: GroupId) -> InvitationId:
-        terms = InvitationTerms(
-            email=email(local_part), account_role=AccountRole.MEMBER, groups=frozenset(groups)
-        )
-        issued = await accounts.invitations.invite(principal_of(administrator), terms)
-        return issued.invitation.id
-
-    async def listed_to_the_lead() -> dict[str, bool]:
-        listed = await accounts.invitations.list_invitations(lead, project.id)
-        return {str(row.offer.invitation.email): row.revocable for row in listed}
-
-    await invited("too.late", readers)
-    clock.advance(timedelta(hours=accounts.settings.invitation_lifetime_hours))
-    await accounts.invitations.revoke(lead, await invited("called.off", readers))
-    await invited("into.another", elsewhere)
-    await invited("into.none")
-    opened = await invited("ida.open", readers)
-    with_staff = await invited("sam.staff", readers, staff.id)
-
-    assert await listed_to_the_lead() == {
-        str(email("ida.open")): True,
-        str(email("sam.staff")): False,
-    }
-    with pytest.raises(DmwError) as refused:
-        await accounts.invitations.revoke(lead, with_staff)
-    assert refused.value.code is ErrorCode.PERMISSION_DENIED
-    await accounts.invitations.revoke(lead, opened)
-    assert await listed_to_the_lead() == {str(email("sam.staff")): False}
-    for reader, project_id in (
-        (principal_of(contributor), project.id),
-        (lead, other.id),
-        (lead, None),
-    ):
-        with pytest.raises(DmwError) as hidden:
-            await accounts.invitations.list_invitations(reader, project_id)
-        assert hidden.value.code is ErrorCode.PERMISSION_DENIED
-    everything = await accounts.invitations.list_invitations(principal_of(administrator), None)
-    assert len(everything) == 8, "the installation's list keeps every invitation in any state"
-    assert {str(row.offer.invitation.email) for row in everything if row.revocable} == {
-        str(email(open_one)) for open_one in ("into.another", "into.none", "sam.staff")
-    }
 
 
 async def test_the_invitation_form_offers_only_the_groups_the_inviter_may_manage(

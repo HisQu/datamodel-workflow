@@ -205,15 +205,13 @@ class InvitationService:
             )
         stored = await self._storage.invitations.list_for(project_id)
         now = self._clock.now()
-        pending = {i.id for i in stored if i.observed_state(now) is InvitationState.PENDING}
-        shown = stored if project_id is None else [i for i in stored if i.id in pending]
+        pending = [i for i in stored if i.observed_state(now) is InvitationState.PENDING]
+        revocable = await self._authority.revocable(principal, pending)
         return [
             ListedInvitation(
-                offer=offer,
-                revocable=offer.invitation.id in pending
-                and await self._authority.may_revoke(principal, offer.invitation),
+                offer=offer, observed_at=now, revocable=offer.invitation.id in revocable
             )
-            for offer in await self._offers.of(shown)
+            for offer in await self._offers.of(stored if project_id is None else pending)
         ]
 
     async def offerable_groups(

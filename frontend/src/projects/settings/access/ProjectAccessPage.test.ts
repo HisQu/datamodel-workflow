@@ -3,13 +3,14 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { readAccessList } from "../../../api/access/accessApi";
+import { readAccessList, suggestGroupMembers } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
 import type { Decision } from "../../../api/access/decisions";
 import { listGivers, listInvitationGroups } from "../../../api/groupsApi";
-import { listOpenInvitations } from "../../../api/invitationsApi";
+import { invite, listOpenInvitations } from "../../../api/invitationsApi";
 import type { PermittedAction } from "../../../api/permittedActions";
 import i18n from "../../../i18n";
+import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
 import ProjectAccessPage from "./ProjectAccessPage";
 
 const LIST: AccessList = {
@@ -29,6 +30,7 @@ const LIST: AccessList = {
 vi.mock("../../../api/access/accessApi", () => ({
   readAccessList: vi.fn(() => Promise.resolve(LIST)),
   readPersonPanel: vi.fn(() => new Promise(() => undefined)),
+  suggestGroupMembers: vi.fn(),
 }));
 vi.mock("../../../api/groupsApi", () => ({
   listInvitationGroups: vi.fn(() => Promise.resolve([])),
@@ -37,6 +39,7 @@ vi.mock("../../../api/groupsApi", () => ({
 vi.mock("../../../api/invitationsApi", async (original) => ({
   ...(await original()),
   listOpenInvitations: vi.fn(() => Promise.resolve([])),
+  invite: vi.fn(),
 }));
 vi.mock("../../../api/joinLinksApi", async (original) => ({
   ...(await original()),
@@ -386,4 +389,47 @@ it.each([
   expect(container.querySelector("select")?.selectedOptions[0]?.textContent).toBe("Fictional helpers");
   expect(container.querySelector("form input")).not.toBeNull();
   expect(container.textContent).toContain(i18n.t("projects.members.add.help"));
+});
+
+// Spec: accounts.md, "List / revoke invitations": an invitation sent from the page shows among the
+// project's open ones at once.
+it("lists an invitation as open once it was sent from the page", async () => {
+  const groups = [group("readers", "Readers", "fictional-project", true, "readers")];
+  vi.mocked(readAccessList).mockResolvedValueOnce({ ...servedWith(groups), givable: new Set(["view"]) });
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups));
+  vi.mocked(suggestGroupMembers).mockResolvedValue([]);
+  vi.mocked(invite).mockImplementation((request) => {
+    const sent = { invitationId: "new", email: request.email, expiresAt: "2026-12-30T09:00:00Z" };
+    vi.mocked(listOpenInvitations).mockResolvedValue([
+      {
+        ...sent,
+        accountRole: "member",
+        state: "pending",
+        invitedBy: "Hal Fiktiv",
+        projectName: "Fictional register",
+        groupIds: request.groups,
+        groupNames: ["Readers"],
+        revocable: true,
+      },
+    ]);
+    return Promise.resolve({ ...sent, acceptanceToken: "fictional-token" });
+  });
+  await open("/access");
+  expect(container.textContent).not.toContain("Open invitations");
+  await openAddPeople();
+  const field = container.querySelector<HTMLInputElement>("form input[role=combobox]");
+  vi.useFakeTimers();
+  await act(async () => {
+    if (field !== null)
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "bo@example.org");
+    field?.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+  });
+  await act(async () => {
+    field?.form?.requestSubmit();
+    await vi.runAllTimersAsync();
+  });
+  vi.useRealTimers();
+  const listed = [...container.querySelectorAll("li")].find((row) => row.textContent.includes("bo@example.org"));
+  expect(listed?.textContent).toContain("joins Readers · Invited by Hal Fiktiv");
 });

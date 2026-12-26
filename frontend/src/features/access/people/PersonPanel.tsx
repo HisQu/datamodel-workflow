@@ -84,6 +84,7 @@ export default function PersonPanel({ projectId, userId, list, changes, managing
                 projectId={projectId}
                 list={list}
                 person={{ userId, name: state.value.person.displayName }}
+                eligible={state.value.mayCurateItems}
                 managingCurators={managingCurators}
                 changes={changes}
               />

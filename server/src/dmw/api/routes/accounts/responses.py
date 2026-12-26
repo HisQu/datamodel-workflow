@@ -229,8 +229,8 @@ class ListedInvitationBody(InvitationOfferBody):
     revocable: bool = Field(description="It is open and the caller may revoke it.")
 
     @classmethod
-    def of_listed(cls, listed: ListedInvitation, *, now: datetime) -> ListedInvitationBody:
-        offer = InvitationOfferBody.of_offer(listed.offer, now=now)
+    def of_listed(cls, listed: ListedInvitation) -> ListedInvitationBody:
+        offer = InvitationOfferBody.of_offer(listed.offer, now=listed.observed_at)
         return cls(**offer.model_dump(), revocable=listed.revocable)
 
 

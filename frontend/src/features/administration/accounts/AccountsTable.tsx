@@ -13,7 +13,7 @@ import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi
 import type { ListedGroup } from "../../../api/access/accessModel";
 import { revokeInvitation, type InvitationOffer } from "../../../api/invitationsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { systemGroupName, type GroupNamer } from "../../access";
+import { joinedGroups, type GroupNamer } from "../../access";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -173,10 +173,7 @@ export default function AccountsTable({
 function InvitationRow({ invitation, onRevoked }: { invitation: InvitationOffer; onRevoked: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
-  const carried = [
-    ...(invitation.accountRole === "administrator" ? [systemGroupName(t, "administrators")] : []),
-    ...invitation.groupNames,
-  ];
+  const carried = joinedGroups(t, invitation);
   const sent = [
     invitation.invitedBy === "" ? null : t("administration.invitations.by", { name: invitation.invitedBy }),
     t("administration.invitations.until", { time: formatDateTime(invitation.expiresAt, i18n.language) }),
