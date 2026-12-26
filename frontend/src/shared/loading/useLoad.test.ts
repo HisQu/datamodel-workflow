@@ -134,8 +134,9 @@ describe("a request sent once", () => {
 });
 
 // Spec: lost unsaved work is a defect, and a pane holds forms: what the loader reads again by itself, for a new
-// language, keeps what is shown when it fails, as `PolledRead`'s does. A caller's `refresh` may follow the person's own save, whose
-// result the old value would hide, so its failure shows; and what a person may no longer see never stays.
+// language, keeps what is shown when it fails, as `PolledRead`'s does. A caller's `refresh` may follow the
+// person's own save, whose result the old value would hide, so its failure shows; and what a person may no longer
+// see never stays.
 describe("a pane read again", () => {
   const problem = (status: number, code: string): UiError => {
     const read = parseProblemDetails({ status, code });
