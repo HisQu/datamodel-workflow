@@ -50,6 +50,8 @@
     "grantOn": "{{group}} can now: {{permission}}.",
     "grants": "Changed what {{group}} allows.",
     "included": "{{group}} is included here.",
+    "itemCuratorMade": "{{name}} curates {{item}}.",
+    "itemCuratorTakenBack": "{{name}} no longer curates {{item}}.",
     "memberAdded": "{{name}} is in {{group}}.",
     "memberRemoved": "{{name}} is no longer in {{group}}.",
     "moved": "Moved {{group}}.",
@@ -92,6 +94,14 @@
   },
   "itemCurator_one": "Curates {{count}} item",
   "itemCurator_other": "Curates {{count}} items",
+  "items": {
+    "add": "Make curator of an item",
+    "find": "Find an item to curate",
+    "gone": "No longer in the project",
+    "none": "No single item",
+    "takeBack": "Take {{item}} back from {{name}}",
+    "title": "Items curated one by one"
+  },
   "joinLinks": {
     "address": "Join link",
     "admits": "Admits up to",
@@ -151,6 +161,12 @@
   },
   "noMembers": "Nobody yet.",
   "nobody": "Nobody found.",
+  "openInvitations": {
+    "needsAccounts": "Only someone who manages accounts can revoke this one.",
+    "revokeExplained": "The link stops working. To invite this person again, send a new invitation.",
+    "revokeTitle": "Revoke the invitation to {{email}}?",
+    "title": "Open invitations"
+  },
   "panel": {
     "addToGroup": "Add to group",
     "close": "Close",

@@ -9,7 +9,8 @@ import {
   reorderGroups,
   setGroupGrants,
 } from "../../../api/access/accessApi";
-import type { Grant, GrantOverride, Permission } from "../../../api/access/accessModel";
+import type { Grant, GrantOverride, ItemCuration, Permission } from "../../../api/access/accessModel";
+import { assignItemCurator, removeItemCurator } from "../../../api/access/itemCuratorsApi";
 import { grantedHere, permissionsOf, switchesOnServerKeys } from "../model/grantSets";
 import { restoredPosition } from "../model/groupOrder";
 import type { AccessChange } from "./useAccessChanges";
@@ -148,6 +149,45 @@ export function memberRemoved(
     plain(t("access.done.memberAdded", { name: person.name, group: group.name }), () =>
       addGroupMember(group.groupId, person.userId),
     ),
+  );
+}
+
+/** One item a person curates or may, as the screen names it. */
+interface NamedItem extends ItemCuration {
+  readonly name: string;
+}
+
+/** Makes the person the curator of one item; Undo takes that back. */
+export function itemCuratorMade(
+  t: TFunction,
+  projectId: string,
+  item: NamedItem,
+  person: { readonly userId: string; readonly name: string },
+): AccessChange {
+  let assignmentId = "";
+  return withInverse(
+    plain(t("access.done.itemCuratorMade", { name: person.name, item: item.name }), async () => {
+      ({ assignmentId } = await assignItemCurator(projectId, person.userId, item));
+    }),
+    plain(t("access.done.itemCuratorTakenBack", { name: person.name, item: item.name }), () =>
+      removeItemCurator(projectId, assignmentId),
+    ),
+  );
+}
+
+export function itemCuratorTakenBack(
+  t: TFunction,
+  projectId: string,
+  item: NamedItem & { readonly assignmentId: string },
+  person: { readonly userId: string; readonly name: string },
+): AccessChange {
+  return withInverse(
+    plain(t("access.done.itemCuratorTakenBack", { name: person.name, item: item.name }), () =>
+      removeItemCurator(projectId, item.assignmentId),
+    ),
+    plain(t("access.done.itemCuratorMade", { name: person.name, item: item.name }), async () => {
+      await assignItemCurator(projectId, person.userId, item);
+    }),
   );
 }
 

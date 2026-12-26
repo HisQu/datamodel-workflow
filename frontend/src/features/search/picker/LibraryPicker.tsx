@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibrarySearchItem } from "../../../api/content/searchApi";
+import type { Decision } from "../../../api/access/decisions";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -27,6 +28,8 @@ interface LibraryPickerProps {
   searchLabel: string;
   onPick: (item: LibrarySearchItem) => void;
   disabled?: boolean;
+  /** The served decision choosing needs, as `AppButton` takes it: refused, the button says why instead of opening. */
+  requires?: Decision;
   align?: "left" | "right";
 }
 
@@ -46,6 +49,7 @@ export default function LibraryPicker({
   searchLabel,
   onPick,
   disabled = false,
+  requires,
   align = "left",
 }: LibraryPickerProps) {
   const [open, setOpen] = useState(false);
@@ -75,6 +79,7 @@ export default function LibraryPicker({
         aria-controls={open ? panelId : undefined}
         aria-label={buttonAccessibleName}
         disabled={disabled}
+        requires={requires}
         onClick={() => {
           const box = anchor.current?.getBoundingClientRect();
           setSide(box === undefined ? "below" : sideWithRoom(box.top, box.bottom, window.innerHeight));

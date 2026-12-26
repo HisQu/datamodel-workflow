@@ -3,8 +3,16 @@ import { ACCOUNT_ROLES, type AccountRole } from "./accountsApi";
 import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
-import { jsonBody, requestJson } from "./http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { jsonBody, requestJson, withQuery } from "./http/httpClient";
+import {
+  readArray,
+  readBoolean,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "./http/jsonDecoding";
 import { appPaths } from "../shared/routing/appPaths";
 
 /**
@@ -49,6 +57,14 @@ export interface InvitationOffer {
   readonly groupNames: readonly string[];
 }
 
+/** An open invitation into a project, as its list shows it to whoever manages the project's people. */
+export interface OpenInvitation extends InvitationOffer {
+  /** The groups it names; empty for one made before groups carried them, which `groupNames` still names. */
+  readonly groupIds: readonly string[];
+  /** Whether the reader may revoke it, as the server decides. */
+  readonly revocable: boolean;
+}
+
 /** What someone gets in a project once in some groups, as the server works it out (F133): an
  * invitation's offer, and a join link's. */
 export interface OfferedHolding {
@@ -91,6 +107,24 @@ export function listInvitations(signal?: AbortSignal): Promise<readonly Invitati
     signal,
     decodeResponse: (body) =>
       readArray(body, "invitations", (item) => decodeInvitationOffer(readObject(item, "invitation"))),
+  });
+}
+
+/** The invitations still open into the project, newest first, for whoever manages its people. */
+export function listOpenInvitations(projectId: string, signal?: AbortSignal): Promise<readonly OpenInvitation[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery("/accounts/invitations", { project_id: projectId }),
+    signal,
+    decodeResponse: (body) =>
+      readArray(body, "open invitations", (item) => {
+        const invitation = readObject(item, "open invitation");
+        return {
+          ...decodeInvitationOffer(invitation),
+          groupIds: readStringList(invitation, "group_ids"),
+          revocable: readBoolean(invitation, "revocable"),
+        };
+      }),
   });
 }
 

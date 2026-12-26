@@ -7,6 +7,7 @@ import { readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
 import type { Decision } from "../../../api/access/decisions";
 import { listGivers, listInvitationGroups } from "../../../api/groupsApi";
+import { listOpenInvitations } from "../../../api/invitationsApi";
 import type { PermittedAction } from "../../../api/permittedActions";
 import i18n from "../../../i18n";
 import ProjectAccessPage from "./ProjectAccessPage";
@@ -32,6 +33,14 @@ vi.mock("../../../api/access/accessApi", () => ({
 vi.mock("../../../api/groupsApi", () => ({
   listInvitationGroups: vi.fn(() => Promise.resolve([])),
   listGivers: vi.fn(() => Promise.resolve([])),
+}));
+vi.mock("../../../api/invitationsApi", async (original) => ({
+  ...(await original()),
+  listOpenInvitations: vi.fn(() => Promise.resolve([])),
+}));
+vi.mock("../../../api/joinLinksApi", async (original) => ({
+  ...(await original()),
+  listJoinLinks: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({
   listRequestsToDecide: vi.fn(() => Promise.resolve([])),
@@ -105,6 +114,22 @@ it("opens on People with the person's panel when the address names a person", as
 it("opens on Groups without a person", async () => {
   await open("/access");
   expect(pressed()).toEqual([i18n.t("access.groups")]);
+});
+
+// Spec: accounts.md, "List / revoke invitations | project or installation": the project's open
+// invitations are for whoever manages its people, as its list says; nobody else's page asks for them.
+it("asks for the project's open invitations only for someone who manages its people", async () => {
+  await open("/access");
+  expect(listOpenInvitations).not.toHaveBeenCalled();
+  vi.mocked(readAccessList).mockResolvedValueOnce({ ...LIST, revision: 2, givable: new Set(["view"]) });
+  vi.mocked(listOpenInvitations).mockResolvedValue([]);
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
+  root = createRoot(container);
+  await open("/access");
+  expect(listOpenInvitations).toHaveBeenCalledWith("fictional-project", expect.any(AbortSignal));
 });
 
 const group = (
