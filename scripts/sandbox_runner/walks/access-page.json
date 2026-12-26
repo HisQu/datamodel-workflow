@@ -1,0 +1,97 @@
+{
+  "seed": "staged-over-api:tests.e2e.access_page_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"until": "Open invitations", "within": 60000},
+        {"until": "clara.muster@example.invalid", "within": 5000},
+        {"gone": true, "until": "konrad.quellenfeld@example.invalid", "within": 1000},
+        {"gone": true, "until": "no.project@example.invalid", "within": 1000},
+        {"full": true, "shot": "en-01-open-invitations", "wait": 500},
+        {"click": true, "selector": "li:has-text('bruno.beispiel@example.invalid') button"},
+        {"shot": "en-02-revoke-asked", "until": "Revoke the invitation to", "within": 5000},
+        {"click": true, "selector": "[role=dialog] button:text-is('Revoke')"},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "en-03-revoked",
+          "until": "bruno.beispiel@example.invalid",
+          "within": 30000
+        },
+        {"until": "clara.muster@example.invalid", "within": 1000},
+        {"goto": "@theo"},
+        {"until": "Items curated one by one", "within": 60000},
+        {"click": "Make curator of an item", "exact": true, "role": "button"},
+        {"fill": "charter", "label": "Find an item to curate"},
+        {"role": "option", "shot": "en-04-find-item", "until": "/charter/", "within": 30000},
+        {"click": "/Read a fictional charter/", "nth": 0, "role": "option"},
+        {
+          "full": true,
+          "shot": "en-05-curator-made",
+          "until": "Theo Textkritik curates Read a fictional charter.",
+          "within": 30000
+        },
+        {
+          "click": "Take Read a fictional charter back from Theo Textkritik",
+          "exact": true,
+          "role": "button"
+        },
+        {
+          "full": true,
+          "shot": "en-06-taken-back",
+          "until": "Theo Textkritik no longer curates Read a fictional charter.",
+          "within": 30000
+        }
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"until": "Offene Einladungen", "within": 60000},
+        {"gone": true, "until": "bruno.beispiel@example.invalid", "within": 1000},
+        {"full": true, "shot": "de-360-01-open-invitations", "wait": 500},
+        {"click": true, "selector": "li:has-text('clara.muster@example.invalid') button"},
+        {
+          "shot": "de-360-02-revoke-asked",
+          "until": "/Einladung an .* zurückziehen/",
+          "within": 5000
+        },
+        {"click": true, "selector": "[role=dialog] button:text-is('Zurückziehen')"},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "de-360-03-none-open",
+          "until": "Offene Einladungen",
+          "within": 30000
+        },
+        {"goto": "@theo"},
+        {"until": "Einzeln kuratierte Elemente", "within": 60000},
+        {"click": "Ein Element kuratieren lassen", "exact": true, "role": "button"},
+        {"fill": "charter", "label": "Element zum Kuratieren finden"},
+        {"role": "option", "shot": "de-360-04-find-item", "until": "/charter/", "within": 30000},
+        {"click": "/Read a fictional charter/", "nth": 0, "role": "option"},
+        {
+          "full": true,
+          "shot": "de-360-05-curator-made",
+          "until": "Theo Textkritik kuratiert „Read a fictional charter“.",
+          "within": 30000
+        },
+        {"click": "Rückgängig", "exact": true, "role": "button"},
+        {
+          "full": true,
+          "gone": true,
+          "shot": "de-360-06-undone",
+          "until": "Theo Textkritik kuratiert „Read a fictional charter“.",
+          "within": 30000
+        },
+        {"until": "Kein einzelnes Element", "within": 30000}
+      ],
+      "as": "lead",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}
