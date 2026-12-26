@@ -35,6 +35,7 @@ import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardCon
 import NewThreadBlocked from "../../list/NewThreadBlocked";
 import EditedItemEditor from "../../page/currentStep/EditedItemEditor";
 import type { PreparationViewProps } from "../preparationView";
+import { keepPreparedWay, readPreparedWay } from "../preparedAnswer";
 import { shippedWorkflowOf } from "../shippedWorkflow";
 import { startAuthoring } from "../startCommands";
 import { useNewThread } from "../useNewThread";
@@ -107,10 +108,13 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     [projectId, itemKind],
   );
   const { state: listing, reload } = useLoad(load);
+  // The last listing read: a later reading that runs or fails, as after a language change, closes no open form.
+  const [listed, setListed] = useState<Awaited<ReturnType<typeof makingWorkflows>> | null>(null);
   // A form's draft brought to the agent: its form is where it came from, never a second, empty one here.
   const draftsForm = intent.kind === "author" && intent.draft !== null ? intent.returnTo : null;
-  /** The way the person chose; `null` until then, where `defaultWay` says. */
-  const [way, setWay] = useEntryState<string | null>("author.way", null);
+  // The way shown: the person's choice, kept for this request, else what `defaultWay` said of the first listing.
+  const [way, setWay] = useState<string | null>(() => readPreparedWay(requestKey));
+  const handEditorOpen = listed !== null && way === BY_HAND;
   const { requestClose } = useContext(DraftGuardContext);
   const [message, setMessage] = useEntryState(
     "author.message",
@@ -119,6 +123,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const newThread = useNewThread(projectId);
+  if (newThread.status === "may" && listing.status === "loaded" && listing.value !== listed) setListed(listing.value);
   const preparation = useThreadPreparation();
   // The same work moves to the project the person names; an edit there makes that project's copy (IM-PROJECTS, 24 Nov).
   // Only the latest choice moves, and none once the view has gone: invalidated as the view leaves, before any later effect (Sol R2-4, R3-1).
@@ -150,14 +155,15 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       ? refusalOfProblem(submission.error.problem.details, null)
       : null;
 
-  if (newThread.status === "checking")
+  // An open form stays while the project is read again: its own save says what is refused.
+  if (newThread.status === "checking" && !handEditorOpen)
     return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
   // An edit moved out of DMW's own project becomes the chosen project's copy: each row says so (visual review E3-V1).
   const copyTo =
     intent.kind === "edit"
       ? (project: { readonly name: string }) => t("threads.prepare.author.copyTo", { project: project.name })
       : undefined;
-  if (newThread.status !== "may")
+  if (newThread.status !== "may" && newThread.status !== "checking" && !handEditorOpen)
     return (
       <NewThreadBlocked
         status={newThread.status}
@@ -169,19 +175,18 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (refused?.refusal === "dmw_core")
     return <NewThreadBlocked status="coreReadOnly" decision={refused} onChoose={startIn} actionLabel={copyTo} />;
 
-  if (listing.status !== "loaded")
+  if (listed === null)
     return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
-  const workflows = listing.value.workflows.filter(
-    (candidate) => candidate.purpose === null && listing.value.making.has(candidate.reference),
+  const workflows = listed.workflows.filter(
+    (candidate) => candidate.purpose === null && listed.making.has(candidate.reference),
   );
   // The agent's way, where it can propose this kind (its proposal step's declared output, ADR-0031 D3).
-  const changeWorkflow = shippedWorkflowOf(listing.value.workflows, "change_process");
-  const agentWorkflow =
-    changeWorkflow !== null && listing.value.making.has(changeWorkflow.reference) ? changeWorkflow : null;
+  const changeWorkflow = shippedWorkflowOf(listed.workflows, "change_process");
+  const agentWorkflow = changeWorkflow !== null && listed.making.has(changeWorkflow.reference) ? changeWorkflow : null;
   // An edit by hand is always a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which
   // every project pins (ADR-0037 D6), for a kind with an editor; a new item by hand opens its form.
-  const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
+  const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listed.workflows, "edit_item") : null;
   const byHandOffered =
     intent.kind === "edit"
       ? editWorkflow !== null && hasHandEditor(intent.itemKind)
@@ -193,6 +198,8 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const preferred =
     way ?? (defaultWay(intent, agentWorkflow !== null, byHandOffered) === "by_hand" ? BY_HAND : WITH_THE_AGENT);
   const chosenWay = preferred === BY_HAND && !byHandOffered ? WITH_THE_AGENT : preferred;
+  // Settled as the view opens: a listing read later offers more or less, and never swaps an open form for the agent.
+  if (way === null) setWay(chosenWay);
   const workflow =
     chosenWay === WITH_THE_AGENT
       ? agentWorkflow
@@ -200,11 +207,12 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const byHand = chosenWay === BY_HAND;
   // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
   const choose = (next: string) => {
-    if (byHand && next !== BY_HAND)
-      requestClose(() => {
-        setWay(next);
-      });
-    else setWay(next);
+    const take = () => {
+      setWay(next);
+      keepPreparedWay(requestKey, next);
+    };
+    if (byHand && next !== BY_HAND) requestClose(take);
+    else take();
   };
   // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
   if (intent.kind === "edit" && intent.way === "by_hand" && byHandOffered) {
@@ -212,7 +220,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       <EditByHand
         intent={intent}
         title={authoringTitle(intent, t)}
-        contentVersion={listing.value.version}
+        contentVersion={listed.version}
         requestKey={requestKey}
         onStarted={onStarted}
       />
@@ -221,7 +229,8 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
 
   const start = () => {
     if (byHand && draftsForm !== null) {
-      workspace.open(draftsForm);
+      // The tab still open on that form holds the draft: content placement focuses it, else opens it again.
+      workspace.open(draftsForm, { placement: "content" });
       return;
     }
     if (workflow === null) return;
@@ -230,7 +239,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         projectId,
         title: authoringTitle(intent, t),
         workflow: workflow.reference,
-        contentVersion: listing.value.version,
+        contentVersion: listed.version,
         message,
         requestKey,
       });
@@ -240,6 +249,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
 
   return (
     <div className="space-y-5">
+      {listing.status === "failed" ? (
+        <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />
+      ) : null}
       {intent.kind === "edit" ? (
         <p className="text-sm">
           {t("threads.prepare.author.about", { kind: t(`authoring.ask.kinds.${intent.itemKind}`) })}{" "}
@@ -303,7 +315,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         <EditByHand
           intent={intent}
           title={authoringTitle(intent, t)}
-          contentVersion={listing.value.version}
+          contentVersion={listed.version}
           requestKey={requestKey}
           onStarted={onStarted}
         />

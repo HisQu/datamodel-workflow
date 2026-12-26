@@ -21,9 +21,9 @@ export default function NewItemByHand({ itemKind, projectId }: NewItemByHandProp
   return (
     <section className="space-y-3">
       <header className="space-y-1">
-        <h3 className="app-title font-semibold">
+        <h2 className="app-title font-semibold">
           {texts === null ? t("workflows.edit.newTitle") : t(`${texts}.newTitle`)}
-        </h3>
+        </h2>
         <p className="app-text-muted text-sm">
           {texts === null ? t("workflows.edit.newIntro", { project }) : t(`${texts}.intro`, { project })}
         </p>

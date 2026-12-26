@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
+import i18n from "i18next";
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -14,7 +15,8 @@ import { UiErrorException } from "../../../../errors/uiError";
 import { listedWorkflow } from "../../../workflows/list/workflowListFixtures";
 import type { AuthorIntent, EditIntent } from "../threadIntent";
 import AuthorPreparation from "./AuthorPreparation";
-import { inChosenProject } from "../../../../projects/projectContextFixture";
+import type { ProjectContextValue } from "../../../../projects/projectContext";
+import { chosenProject, inChosenProject, inProjects } from "../../../../projects/projectContextFixture";
 
 /** The tab's project, where the person may propose changes: a Thread can start. */
 const MAY_PROPOSE = new Map([["propose_change", { refusal: null, concern: null, remedy: null, projectId: "fictional-project" }]] as const);
@@ -293,26 +295,26 @@ afterEach(async () => {
     await Promise.resolve();
   });
   container.remove();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
-async function show(intent: AuthorIntent | EditIntent, agentProposes: boolean): Promise<void> {
+/** Shows the preparation; what it gives back shows it again where the projects' reading has changed. */
+async function show(intent: AuthorIntent | EditIntent, agentProposes: boolean) {
   vi.mocked(listWorkflowsGiving).mockResolvedValue(new Set(agentProposes ? ["improve@1"] : []));
   const preparation = createElement(AuthorPreparation, { intent, requestKey: "request-1", onStarted: () => undefined });
   const router = createMemoryRouter(
     [{ path: "/prepare", element: createElement(UnsavedDraftGuard, null, preparation) }],
     { initialEntries: ["/prepare"] },
   );
-  await act(async () => {
-    root.render(
-      inChosenProject(
-        withWorkspace(createElement(RouterProvider, { router }), router),
-        "fictional-project",
-        MAY_PROPOSE,
-      ),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
+  const page = withWorkspace(createElement(RouterProvider, { router }), router);
+  const render = (projects: ProjectContextValue) =>
+    act(async () => {
+      root.render(inProjects(page, projects));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  await render(chosenProject("fictional-project", MAY_PROPOSE));
+  return render;
 }
 
 /** The form shows once its already loaded code is handed over. */
@@ -323,6 +325,15 @@ const formLoaded = () =>
     });
     expect(nameFields()).toHaveLength(2);
   });
+async function typeName(): Promise<void> {
+  const name = nameFields()[0];
+  if (name === undefined) throw new Error("no name field");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, "Fictional offices");
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
 const shown = (text: string) => container.textContent.includes(text);
 const way = (key: string) =>
   [...container.querySelectorAll("label")]
@@ -362,18 +373,35 @@ it("asks before the agent's way closes a new item's form with something in it", 
     await Promise.resolve();
   });
   await formLoaded();
-  const name = nameFields()[0];
-  if (name === undefined) throw new Error("no name field");
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, "Fictional offices");
-    name.dispatchEvent(new Event("input", { bubbles: true }));
-    await Promise.resolve();
-  });
+  await typeName();
   await act(async () => {
     way("agent")?.click();
     await Promise.resolve();
   });
   expect(document.body.textContent).toContain("authoring.unsaved.title");
+  expect(nameFields()[0]?.value).toBe("Fictional offices");
+});
+
+// Spec: AU-1's draft is the person's until saved or dropped: what the view reads again closes no form (review B1).
+it("keeps a new item's open form while what it stands on is read again, whatever that reading says", async () => {
+  const render = await show(NEW_LIST, false);
+  await formLoaded();
+  await typeName();
+  const readAgain = () =>
+    act(async () => {
+      i18n.emit("languageChanged", "de");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  vi.mocked(listWorkflowsGiving).mockResolvedValue(new Set(["improve@1"]));
+  await readAgain();
+  expect(way("agent")?.checked).toBe(false);
+  expect(nameFields()[0]?.value).toBe("Fictional offices");
+  vi.mocked(listWorkflows).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  await readAgain();
+  expect(shown("errors.retry")).toBe(true);
+  expect(nameFields()[0]?.value).toBe("Fictional offices");
+  const failed = { status: "failed", error: { kind: "serverUnreachable" } } as const;
+  await render({ ...chosenProject("fictional-project", MAY_PROPOSE), selectedProject: failed });
   expect(nameFields()[0]?.value).toBe("Fictional offices");
 });
 
@@ -401,6 +429,6 @@ it("keeps a form's draft with the agent it was brought to, and by hand goes back
       ?.click();
     await Promise.resolve();
   });
-  expect(opened).toHaveBeenCalledWith("/workflows/new/label-list");
+  expect(opened).toHaveBeenCalledWith("/workflows/new/label-list", { placement: "content" });
 });
 });
