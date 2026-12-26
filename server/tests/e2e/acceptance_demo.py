@@ -36,7 +36,11 @@ if TYPE_CHECKING:
     from tests.api.threads_setup import ApiWorld
 
 PROJECT: Final = "Fictional demo"
-SETTLE_SECONDS: Final = 30
+SETTLE_SECONDS: Final = 400
+"""One wait, which ends as soon as something arrives. Above the slowest passed run of a whole test
+of test_library_authoring_runs.py, 354 s on a loaded gate host (bff2da56, 19 Dec 2026; median 36 s
+of 2674 runs), and below the gate's 1500 s for a test, so a wait for nothing ends here first, by
+name. 30 s ran out on two tests' built-in steps (a564294b, 26 Dec 2026)."""
 ENTRY: Final = "V12/0001"
 """Ortwin Fabelmann's entry, whose own words name his diocese."""
 
