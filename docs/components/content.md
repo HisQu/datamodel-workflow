@@ -489,7 +489,8 @@ A proposal may carry a `client_key` (1 to 200 characters), also accepted by
 The key is unique within the project and caller. Persist it before the first attempt and
 retry with the same payload and actor. Omitting it keeps the existing new-proposal behavior.
 Keys remain reserved after merge or scrap; a completed retry returns the current view of
-the original change set, without adding edits or rerunning checks.
+the original change set, without adding edits or rerunning checks; its `written_head` is
+null, as the repeat wrote nothing (D-17).
 
 The change set keeps its last keyed write as `last_keyed_commit`: the key, the head the
 write left and its author. A key is anyone's to give, so a caller resuming its own writes
