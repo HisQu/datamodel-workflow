@@ -122,9 +122,9 @@ it("searches in DMW's syntax after a typing pause, and Down then Enter takes the
 // while the panel is open closes it, so nothing is chosen that the server would refuse; it opens
 // again only when the person opens it.
 it.each([
-  ["a condition", { unavailable: "Nothing can be chosen now." }],
-  ["a permission", { requires: refused() }],
-])("closes an open panel for good once %s it needs is withdrawn", async (_, withdrawn) => {
+  ["a condition", { unavailable: "Nothing can be chosen now." }, "Nothing can be chosen now."],
+  ["a permission", { requires: refused() }, "You don't have the permission this needs."],
+])("closes an open panel for good once %s it needs is withdrawn", async (_, withdrawn, why) => {
   const props = { projectId: "project", kinds: KINDS, buttonLabel: "Choose…", searchLabel: "Search artifacts", onPick };
   const renderWith = (more: Partial<Parameters<typeof LibraryPicker>[0]>) =>
     act(async () => {
@@ -135,6 +135,7 @@ it.each([
   await renderWith(withdrawn);
   expect(field()).toBeNull();
   expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBe("true");
+  expect(host.textContent).toContain(why);
   await renderWith({});
   expect(field()).toBeNull();
 });
