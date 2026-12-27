@@ -1,0 +1,123 @@
+{
+  "seed": "staged-over-api:tests.e2e.lost_feed_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@chronicle-runs"},
+        {"until": "Date the charters", "within": 60000},
+        {"goto": "@workshop-runs"},
+        {"shot": "en-1280-1-other-project", "until": "Sort the seals", "within": 60000},
+        {"click": true, "nth": 0, "selector": ".flexlayout__tab_button"},
+        {"shot": "en-1280-2-both-followed", "until": "Date the charters", "within": 30000}
+      ],
+      "as": "member",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-runs"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
+        {"until": "Date the charters", "within": 60000},
+        {"goto": "@workshop-runs"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
+        {"until": "Sort the seals", "within": 60000},
+        {"click": true, "selector": ".app-topbar-view-button:visible"},
+        {"click": true, "nth": 0, "selector": "[role=menu]:visible [role=menuitem]"},
+        {"shot": "de-360-1-both-followed", "until": "Date the charters", "within": 30000},
+        {
+          "note": "Opening the pages may make the window ask for its projects, and it asks at most once in 15 s (reachQuestion.ts). The person is taken out only after that, so what tells the window of the loss is the live feed. If the 15 s change, change this wait.",
+          "wait": 20000
+        }
+      ],
+      "as": "member",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"click": "Clara Muster", "nth": 0},
+        {"click": "Take Clara Muster out of Contributors", "exact": true, "role": "button"},
+        {"until": "Clara Muster is no longer in Contributors.", "within": 30000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "note": "Nobody touches this window. The server checks what a window follows every 60 s (session_recheck_seconds).",
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-3-lost",
+          "until": true,
+          "within": 90000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        },
+        {"click": true, "nth": 1, "selector": ".flexlayout__tab_button"},
+        {"until": "Sort the seals", "within": 10000}
+      ],
+      "as": "member",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"drop": "/\\/api\\/projects$/", "first": "@start-first", "method": "GET"},
+        {"goto": "@workshop-runs"}
+      ],
+      "as": "member",
+      "locale": "en-GB",
+      "width": 1000
+    },
+    {
+      "actions": [
+        {"shot": "en-1280-4-other-still-live", "until": "Weigh the seals", "within": 15000}
+      ],
+      "as": "member",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
+          "shot": "de-360-2-lost",
+          "until": true,
+          "within": 90000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        },
+        {"click": true, "selector": ".app-topbar-view-button:visible"},
+        {"click": true, "nth": 1, "selector": "[role=menu]:visible [role=menuitem]"},
+        {"until": "Weigh the seals", "within": 10000}
+      ],
+      "as": "member",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"drop": "/\\/api\\/projects$/", "first": "@start-second", "method": "GET"},
+        {"goto": "@workshop-runs"}
+      ],
+      "as": "member",
+      "locale": "en-GB",
+      "width": 1000
+    },
+    {
+      "actions": [
+        {"shot": "de-360-3-other-still-live", "until": "Draw the seals", "within": 15000}
+      ],
+      "as": "member",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}
