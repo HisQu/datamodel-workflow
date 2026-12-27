@@ -55,9 +55,10 @@ export class PacedRead {
     this.next();
   }
 
-  /** What was wanted is there, from this read or another: how one still on its way ends says nothing anymore. */
+  /** What was wanted is there, from this read or another: one still on its way is stopped, so two never run at once. */
   satisfied(): void {
     this.wanted = false;
+    this.reading?.abort();
     this.reading = null;
     this.next();
   }

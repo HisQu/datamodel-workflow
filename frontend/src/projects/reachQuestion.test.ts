@@ -166,6 +166,8 @@ it("is answered by any list sent after the refusal, and by none sent before it",
   expect(lists).toHaveLength(2);
   refuse();
   question.listAnswered((sent += 1)); // Another list, sent after that refusal, answers first.
+  // The question's own is stopped, so it never runs beside the next one.
+  expect(list(1).signal.aborted).toBe(true);
   list(1).fail();
   await pass(120);
   expect(lists).toHaveLength(2);

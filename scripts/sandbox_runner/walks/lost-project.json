@@ -52,8 +52,18 @@
       "actions": [
         {"drop": "/\\/api\\/projects\\/[^\\/?]+$/", "method": "GET"},
         {"click": "Undo", "exact": true, "role": "button"},
-        {"shot": "en-1280-3-undo-refused", "until": "You can't open this project", "within": 30000},
-        {"gone": true, "until": "Fictional chronicle", "within": 5000}
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-3-undo-refused",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        }
       ],
       "as": "lead",
       "locale": "en-GB"
@@ -62,14 +72,30 @@
       "actions": [
         {"click": true, "nth": 0, "selector": "a[href*='/workflows/']:not([href*='/new']):visible"},
         {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
           "shot": "en-1280-4-one-more-thing",
-          "until": "You can't open this project",
+          "until": true,
           "within": 30000
         },
-        {"gone": true, "until": "Fictional chronicle", "within": 5000},
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        },
         {"click": true, "nth": 0, "selector": ".flexlayout__tab_button"},
-        {"shot": "en-1280-5-first-tab", "until": "You can't open this project", "within": 5000},
-        {"gone": true, "until": "Fictional chronicle", "within": 1000}
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-5-first-tab",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 1000
+        }
       ],
       "as": "reader",
       "locale": "en-GB"
@@ -128,11 +154,17 @@
         {"drop": "/\\/api\\/projects\\/[^\\/?]+$/", "method": "GET"},
         {"click": "Rückgängig", "exact": true, "role": "button"},
         {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
           "shot": "de-360-3-undo-refused",
-          "until": "Dieses Projekt können Sie nicht öffnen",
+          "until": true,
           "within": 30000
         },
-        {"gone": true, "until": "Fictional chronicle", "within": 5000}
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        }
       ],
       "as": "second-lead",
       "height": 780,
@@ -142,11 +174,17 @@
       "actions": [
         {"click": true, "nth": 0, "selector": "a[href*='/workflows/']:not([href*='/new']):visible"},
         {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
           "shot": "de-360-4-one-more-thing",
-          "until": "Dieses Projekt können Sie nicht öffnen",
+          "until": true,
           "within": 30000
         },
-        {"gone": true, "until": "Fictional chronicle", "within": 5000}
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        }
       ],
       "as": "second-reader",
       "height": 780,
