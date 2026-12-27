@@ -96,7 +96,11 @@
           "within": 5000
         },
         {"click": true, "selector": ".app-topbar-view-button:visible"},
-        {"click": true, "nth": 1, "selector": "[role=menu]:visible [role=menuitem]"},
+        {
+          "click": true,
+          "nth": 1,
+          "selector": "[role=menu]:visible [role=menuitem]:not([aria-label])"
+        },
         {"until": "Weigh the seals", "within": 10000}
       ],
       "as": "member",
