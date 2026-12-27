@@ -17,6 +17,9 @@ Every term has its own web address (IRI). The data model is kept in ontology mod
 the project's own, then what it inherits, such as the DMW basis, which you can open but not
 change.
 
+Beside the modules stand the **reference vocabularies** the project consults without importing
+them. Each opens on its own page, which holds its whole text; search that text to find a term.
+
 ## Propose a change {#propose}
 
 Changes to the data model can be proposed directly in the data model with the **Edit**

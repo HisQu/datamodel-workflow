@@ -17,6 +17,10 @@ Jeder Begriff hat eine eigene Webadresse (IRI). Das Datenmodell ist in Ontologie
 die eigenen des Projekts, dann was es erbt, etwa die DMW-Basis, die Sie öffnen, aber nicht
 ändern können.
 
+Neben den Modulen stehen die **Referenzvokabulare**, die das Projekt heranzieht, ohne sie zu
+importieren. Jedes öffnet sich auf einer eigenen Seite mit seinem ganzen Text; durchsuchen Sie
+diesen Text, um einen Begriff zu finden.
+
 ## Eine Änderung vorschlagen {#propose}
 
 Änderungen am Datenmodell können direkt im Datenmodell über die Option **Bearbeiten**

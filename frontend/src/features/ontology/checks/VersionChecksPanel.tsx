@@ -47,7 +47,10 @@ export default function VersionChecksPanel({
       ) : (
         <>
           {state.value.mayRunAgain ? <CheckAgainButton quiet className="self-start" onClick={onCheckAgain} /> : null}
-          <CheckResultList results={state.value.results} />
+          <section className="space-y-2" aria-label={t("ontologyViewer.checks.dataModel")}>
+            <h4 className="app-label text-xs">{t("ontologyViewer.checks.dataModel")}</h4>
+            <CheckResultList results={state.value.results} />
+          </section>
           <section className="space-y-2" aria-label={t("ontologyViewer.checks.readiness")}>
             <h4 className="app-label text-xs">{t("ontologyViewer.checks.readiness")}</h4>
             <p className="flex flex-wrap items-start gap-2 text-sm">

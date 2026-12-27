@@ -15,6 +15,9 @@ import { readOntologyView } from "./ontologySelection";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 vi.mock("../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn(), searchOntologyTerms: vi.fn() }));
+vi.mock("./browse/ReferenceVocabularies", () => ({
+  default: ({ commit }: { commit: string }) => createElement("p", { "data-vocabularies": commit }),
+}));
 vi.mock("../threads", () => ({
   NewThreadButton: ({ projectId }: { projectId: string }) =>
     createElement("button", { type: "button", "data-project": projectId }, "new run"),
@@ -89,4 +92,6 @@ it.each([
 
   expect(container.textContent).toContain("ontologyViewer.empty.title");
   expect(container.querySelector(`button[data-project="${PROJECT}"]`)).not.toBeNull();
+  // What the project consults does not depend on a data model of its own (C-B12).
+  expect(container.querySelector(`[data-vocabularies="${"a".repeat(40)}"]`)).not.toBeNull();
 });
