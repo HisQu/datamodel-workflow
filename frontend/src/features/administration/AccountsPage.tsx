@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next";
 import { listAccounts, listPendingAccounts } from "../../api/accountAdministrationApi";
 import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
-import { groupNamer, RequestsToDecide } from "../access";
+import { groupNamer, RequestsToDecide, useAccessChanges } from "../access";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import type { ListedAccount } from "../../api/accountAdministrationApi";
 import AccountsTable from "./accounts/AccountsTable";
+import AddToProject from "./accounts/AddToProject";
 import InvitePeopleDialog from "./accounts/InvitePeopleDialog";
 
 /**
@@ -20,6 +22,16 @@ export default function AccountsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
   const [inviting, setInviting] = useState(false);
+  // The latest adding of an account to a project; closed, its outcome and Undo stay until the next.
+  const [adding, setAdding] = useState<{ account: ListedAccount; opening: number; open: boolean } | null>(null);
+  // Nothing on this page follows a project's groups: a change of them is read back once it is written.
+  const [readBack, setReadBack] = useState({});
+  const projectChanges = useAccessChanges(
+    useCallback(() => {
+      setReadBack({});
+    }, []),
+    readBack,
+  );
   const loadPending = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
   const { state: pending, reload: reloadPending, refresh: refreshPending } = useLoad(loadPending);
   const loadInvitations = useCallback((signal: AbortSignal) => listInvitations(signal), []);
@@ -54,6 +66,17 @@ export default function AccountsPage() {
           }}
         />
       ) : null}
+      {adding === null ? null : (
+        <AddToProject
+          key={adding.opening}
+          person={{ userId: adding.account.userId, name: adding.account.displayName }}
+          changes={projectChanges}
+          open={adding.open}
+          onClose={() => {
+            setAdding({ ...adding, open: false });
+          }}
+        />
+      )}
       {groups.status === "loaded" ? (
         <RequestsToDecide
           projectId={null}
@@ -81,6 +104,11 @@ export default function AccountsPage() {
           viewerId={session.status === "signedIn" ? session.session.account.userId : null}
           onChanged={changed}
           onRevoked={refreshInvitations}
+          projectChanging={projectChanges.busy}
+          onAddToProject={(account) => {
+            projectChanges.clear();
+            setAdding({ account, opening: (adding?.opening ?? 0) + 1, open: true });
+          }}
         />
       ) : null}
     </div>

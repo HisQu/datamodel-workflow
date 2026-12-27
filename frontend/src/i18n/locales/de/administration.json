@@ -2,6 +2,10 @@
   "accounts": {
     "actions": "Aktionen",
     "addToGroup": "In Gruppe aufnehmen …",
+    "addToProject": "In Projekt aufnehmen …",
+    "addToProjectTitle": "{{name}} in ein Projekt aufnehmen",
+    "alreadyIn": "{{name}} ist hier schon in {{groups}}.",
+    "cannotSignIn": "{{name}} kann sich zurzeit nicht anmelden und deshalb in kein Projekt aufgenommen werden.",
     "disable": "Deaktivieren",
     "disableMessage": "{{name}} wird überall abgemeldet und kann sich erst wieder anmelden, wenn das Konto aktiviert ist.",
     "disableTitle": "{{name}} deaktivieren?",
@@ -15,6 +19,8 @@
       "invited": "Eingeladen {{n}}"
     },
     "historyOnly": "Nur Historie",
+    "inEveryGroup": "{{name}} ist schon in jeder Gruppe dieses Projekts.",
+    "noProjects": "Es gibt kein Projekt, das Sie öffnen können.",
     "putIn": "{{name}} in eine Gruppe aufnehmen",
     "shown": "Anzeigen",
     "state": "Status",
@@ -25,7 +31,12 @@
       "pending_verification": "E-Mail nicht bestätigt",
       "rejected": "Abgelehnt"
     },
-    "takeOut": "Aus {{group}} herausnehmen"
+    "takeOut": "Aus {{group}} herausnehmen",
+    "untold": {
+      "done": "Die Änderung für {{name}} ist gespeichert. Sie können das Projekt nicht mehr öffnen.",
+      "refused": "Die Änderung für {{name}} wurde abgelehnt, es hat sich nichts geändert. Sie können das Projekt nicht mehr öffnen.",
+      "unknown": "Ob die Änderung für {{name}} gespeichert wurde, ist nicht bekannt. Sie können das Projekt nicht mehr öffnen."
+    }
   },
   "deletedProjects": {
     "deleted": "Gelöscht am {{time}} von {{name}}",

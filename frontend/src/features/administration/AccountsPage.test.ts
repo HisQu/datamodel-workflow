@@ -11,11 +11,28 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ApiSchema } from "../../api/apiSchema";
 import i18n from "../../i18n";
+import { UiErrorException } from "../../errors/uiError";
+import type { AccessChanges } from "../access";
 import AccountsPage from "./AccountsPage";
 
 // The viewer is Zoe, an administrator (`manage_accounts`, which the page itself needs).
 vi.mock("../../session/sessionContext", () => ({
   useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-z", displayName: "Zoe" } } } }),
+}));
+
+// The dialog has its own spec; here it is a button that runs one change through the page, as adding does.
+let undoRefused: Promise<void>;
+interface StandInProps { person: { name: string }; changes: AccessChanges; open: boolean; onClose: () => void }
+vi.mock("./accounts/AddToProject", () => ({
+  default: ({ person, changes, open, onClose }: StandInProps) => {
+    if (!open) return changes.feedback;
+    const plain = { needsReason: false, reasonTitle: "" };
+    const inverse = { ...plain, done: "Taken back.", apply: () => undoRefused, inverse: null };
+    const apply = () => { onClose(); return Promise.resolve(); };
+    const onClick = () => { changes.run({ ...plain, done: `${person.name} added.`, apply, inverse }); };
+    const button = createElement("button", { onClick }, `Stand-in for ${person.name}`);
+    return createElement("div", null, changes.feedback, button);
+  },
 }));
 
 type User = ApiSchema<"AccountBody">;
@@ -328,6 +345,36 @@ it("lists open invitations with what they give, and revokes one", async () => {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
   expect(requests).toContain("POST /api/accounts/invitations/fictional-i/revoke");
   expect(rows()).not.toContain("gus@example.org");
+});
+
+// Spec: F127, adding people to a project is findable by an administrator: on each account that may
+// join one, an active one, and on no other.
+it("offers adding to a project on active accounts only", async () => {
+  await render();
+  const offering = accountRows().filter((row) => button("Add to project…", row) !== undefined);
+  expect(offering.map((row) => row.querySelector("p")?.textContent)).toEqual(["Zoe"]);
+});
+
+// Spec: accounts.md GS-8: a refusal is said. An Undo still being written holds the next opening back, so
+// its refusal has its place on the page; opening the dialog again starts without it.
+it("shows a refused Undo of adding to a project, and offers no other adding until it is answered", async () => {
+  let refuse: (error: Error) => void = () => undefined;
+  undoRefused = new Promise((_, reject) => { refuse = reject; });
+  const settled = async (work: () => void) => {
+    await act(async () => { work(); await Promise.resolve(); await Promise.resolve(); });
+  };
+  const press = (name: string) => settled(() => { button(name)?.click(); });
+  await render();
+  await press("Add to project…");
+  await press("Stand-in for Zoe");
+  expect(container.textContent).toContain("Zoe added.");
+  await press("Undo");
+  expect(button("Add to project…")?.disabled).toBe(true);
+  await settled(() => { refuse(new UiErrorException({ kind: "serverUnreachable" })); });
+  expect(container.querySelector("[role=alert]")).not.toBeNull();
+  await press("Add to project…");
+  expect(button("Stand-in for Zoe")).toBeDefined();
+  expect(container.querySelector("[role=alert]")).toBeNull();
 });
 
 // Spec: accounts.md, "List / revoke invitations": the list says which its reader may revoke, as
