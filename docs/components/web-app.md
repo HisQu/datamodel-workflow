@@ -641,7 +641,7 @@ The server decides who can open a project. The window keeps the server's newest 
 tab, title, chooser and menu follows it. Two reads say it: the list of projects (listed: open; not listed: refused)
 and a project's overview. A refusal stands from the moment it arrives, and only a read sent after that opens the project
 again: of two reads on their way together, the server may have judged either last. If such a pair contradicts each
-other, the window asks again (PRV-194).
+other, the window asks for its projects again (PRV-194).
 
 After a refused answer to any other request, the window asks the server for its projects again:
 

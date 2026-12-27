@@ -12,13 +12,12 @@ import { ProjectListContext, type ProjectListValue } from "./projectContext";
 import {
   believed,
   flipped,
+  inDoubt,
   isProjectRefusal,
   listAnswer,
   listInDoubt,
   NOTHING_KNOWN,
   openedSinceList,
-  overviewInDoubt,
-  refusedByList,
   shownProjects,
   withList,
   withOverview,
@@ -44,8 +43,7 @@ const OVERVIEWS = 16;
  * - The list again after a refused answer to any request of the window (`reachQuestion`): the refusal itself changes
  *   no belief. A project the list then lacks is refused as by any list.
  * - The list again after a refusal and an "open" of one project that were on their way together: either may be the
- *   newer, so the refusal stands until that list answers. Not where a list refuses what an overview alone opened: the
- *   project's scopes read it again, below, and that settles it, or the list does if that read says nothing.
+ *   newer, so the refusal stands until that list answers.
  * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: a refusal counts,
  *   a success unless a refusal stands; a shared or kept answer keeps the number of the read that fetched it.
  * - The belief turned between open and refused: every scope of the project reads it again (a revision bump).
@@ -55,11 +53,11 @@ const OVERVIEWS = 16;
  *   the belief carries it to the others.
  * - An overview opened a project the newest list lacks: the list is read again, once per visit to that project (a
  *   scope opening it), spent when its row lacks the list's; the window's own reads never earn another list.
- * None of them loops: each read again is sent after the answer that caused it, so it is newer; it can be in doubt
- * again only with another read on its way, and those come from the person (a list, a tab opened, a language). A server
- * whose list and overview disagree about one project (the DMW core for anyone but an administrator) costs one overview
- * read per list read, and one more list where the two were on their way together, then is quiet. Whatever a server
- * answers, the window asks for its list at most every 15 seconds.
+ * They come to rest: each read again is sent after the answer that caused it, so it is newer and settles it. A project
+ * that is listed while its read is refused, the DMW core for anyone but an administrator, costs one overview read per
+ * list read, and one more list where the two were on their way together. The server disagrees with itself about no
+ * other (a unique index: `accounts/persistence/projects.py:34`); on one that did, slow answers could keep meeting, at
+ * one list every 15 seconds at most (`reachQuestion`).
  */
 export default function ProjectProvider({
   workedIn,
@@ -138,7 +136,7 @@ export default function ProjectProvider({
         async (read) => {
           const sentAt = numberRead();
           const told = (answer: ProjectAnswer) => {
-            const doubt = overviewInDoubt(beliefNow.current, projectId, sentAt, answer.kind);
+            const doubt = inDoubt(believed(beliefNow.current, projectId), sentAt, answer.kind);
             learn((current) => withOverview(current, projectId, answer), { projectId, answer });
             if (doubt) question.ask(readsSent());
           };
@@ -149,8 +147,6 @@ export default function ProjectProvider({
           } catch (caught) {
             const error = toUiError(caught);
             if (isProjectRefusal(error)) told({ kind: "refused", arrivedAfter: readsSent(), error });
-            // The read that was to settle a list's refusal failed, or its page closed: the list settles it.
-            else if (refusedByList(beliefNow.current, projectId)) question.ask(readsSent());
             throw caught;
           }
         },

@@ -100,29 +100,14 @@ function saidBy({ sentAt, arrivedAfter, byId }: ListAnswer, projectId: string): 
 }
 
 /** Whether it is open which was judged last: `known`, or an answer of the other kind that was on its way with it. */
-function inDoubt(known: ProjectAnswer | null, sentAt: number, kind: ProjectAnswer["kind"]): boolean {
+export function inDoubt(known: ProjectAnswer | null, sentAt: number, kind: ProjectAnswer["kind"]): boolean {
   return known !== null && known.kind !== kind && !judgedAfter(known, sentAt);
 }
 
-/**
- * Whether an answer leaves in doubt what only another list settles. Where a list refuses a project that an overview
- * alone opened, whichever arrives first, the project's page reads it again (`ProjectProvider`): a list asked for
- * beside that read would leave the next doubt, for good where the two always disagree.
- */
+/** The same of a list, about any project that it or the belief names. */
 export function listInDoubt(belief: WindowBelief, list: ListAnswer): boolean {
-  const named = [...belief.answers.keys()].filter((id) => belief.list?.byId.has(id));
-  return [...named, ...list.byId.keys()].some((id) =>
-    inDoubt(believed(belief, id), list.sentAt, saidBy(list, id).kind),
-  );
-}
-export function overviewInDoubt(belief: WindowBelief, projectId: string, sentAt: number, kind: ProjectAnswer["kind"]) {
-  return !refusedByList(belief, projectId) && inDoubt(believed(belief, projectId), sentAt, kind);
-}
-
-/** Whether a list refused the project: its page reads it again, for what would open it or to settle a doubt. */
-export function refusedByList(belief: WindowBelief, projectId: string): boolean {
-  const known = believed(belief, projectId);
-  return known?.kind === "refused" && known.error === null;
+  const named = new Set([...belief.answers.keys(), ...list.byId.keys()]);
+  return [...named].some((id) => inDoubt(believed(belief, id), list.sentAt, saidBy(list, id).kind));
 }
 
 /**

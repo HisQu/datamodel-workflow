@@ -395,11 +395,12 @@ it("rests when every list lacks another project that its read opens", async () =
     );
   });
   for (let turn = 0; turn < 20; turn += 1) await STEPS.wait();
-  // The first list, and one more for each of the two visits; then no fourth, however long the window stays open.
-  expect(lists).toBe(3);
+  // The first list, one more for each of the two visits, and one for the reads that were on their way with a list
+  // (PRV-194: every such pair asks for the list); then no fifth, however long the window stays open.
+  expect(lists).toBe(4);
   await act(() => vi.advanceTimersByTimeAsync(3_600_000));
   await settle();
-  expect(lists).toBe(3);
+  expect(lists).toBe(4);
 });
 
 // R1-2 and R3-1 of this package's review: coming back to a project only an overview shows, from a kept overview

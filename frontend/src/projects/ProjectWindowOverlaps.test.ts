@@ -9,7 +9,7 @@ import { listProjects, readProject } from "../api/projectsApi";
 import { useProjectList } from "./projectContext";
 import ProjectProvider from "./ProjectProvider";
 import ProjectScopeProvider from "./ProjectScopeProvider";
-import { CHRONICLE, ChronicleServer, settle } from "./windowReachServer";
+import { CHRONICLE, ChronicleServer, settle, WORKSHOP } from "./windowReachServer";
 
 /**
  * Spec: web-app.md WA-15 and PRV-194: two reads of a project on their way together, whose access changes between the
@@ -30,24 +30,27 @@ function Names() {
   const { projects } = useProjectList();
   return projects.status === "loaded" ? projects.value.map(({ name }) => name).join(",") : projects.status;
 }
+function render(tab: boolean) {
+  root.render(
+    createElement(ProjectProvider, {
+      workedIn: null,
+      children: [
+        createElement("ul", { key: "names" }, createElement(Names)),
+        tab
+          ? createElement(ProjectScopeProvider, {
+              key: "tab",
+              projectId: CHRONICLE.projectId,
+              outOfReach: () => "out of reach",
+              children: "the page",
+            })
+          : null,
+      ],
+    }),
+  );
+}
 function draw(tab: boolean) {
   act(() => {
-    root.render(
-      createElement(ProjectProvider, {
-        workedIn: null,
-        children: [
-          createElement("ul", { key: "names" }, createElement(Names)),
-          tab
-            ? createElement(ProjectScopeProvider, {
-                key: "tab",
-                projectId: CHRONICLE.projectId,
-                outOfReach: () => "out of reach",
-                children: "the page",
-              })
-            : null,
-        ],
-      }),
-    );
+    render(tab);
   });
 }
 
@@ -84,7 +87,9 @@ async function send(read: Read): Promise<number> {
 async function rest() {
   do {
     for (const index of server.pending()) await server.arrive(index);
-    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    // As long as the window may wait before it asks: 30 s after a question that failed.
+    for (let second = 0; second < 31 && server.pending().length === 0; second += 1)
+      await act(() => vi.advanceTimersByTimeAsync(1000));
   } while (server.pending().length > 0);
 }
 const lists = () => server.sent.filter(({ kind }) => kind === "list").length;
@@ -179,72 +184,105 @@ it.each(PAIRS)("asks for no list more where two answers on their way together ag
   expect(named()).toBe(true);
 });
 
-it.each([
-  ["fails", "unreachable"],
-  ["is stopped, its page closed", "closed"],
-])("asks for the list where the page's read that would settle it %s", async (_name, ending) => {
-  // The page's read finds the project just given; the window's first list was judged before that.
-  server.judgesAtOnce = false;
-  draw(true);
-  await settle();
-  const [opening = -1, refusing = -1] = server.pending();
-  server.judge(refusing);
-  server.set(true);
-  await server.arrive(refusing);
-  server.unreachable = ending === "unreachable";
-  await server.arrive(opening);
-  server.unreachable = false;
-  const [again = -1] = server.pending();
-  if (ending === "closed") draw(false);
-  else await server.arrive(again);
-  await settle();
-  await rest();
-  expect(named()).toBe(true);
-  expect(host.textContent).not.toContain("out of reach");
-});
-
-// The DMW core for anyone but an administrator, listed while its read is refused; and the other way round.
-it.each([
-  ["listed, its read refused", true],
-  ["not listed, its read answered", false],
-])(
-  "comes to rest where list and overview disagree for good, however slowly each answers (%s)",
-  async (_name, listed) => {
-    for (const [listSeconds, overviewSeconds] of [
-      [0, 0],
-      [0, 16],
-      [2, 14],
-      [8, 5],
-      [14, 1],
-    ] as const) {
-      server = new ChronicleServer();
-      server.listed = listed;
-      server.readable = !listed;
-      vi.mocked(listProjects).mockImplementation(server.listProjects);
-      vi.mocked(readProject).mockImplementation(server.readProject);
-      act(() => {
-        root.unmount();
-      });
-      root = createRoot(host);
-      draw(true);
-      const sentIn: number[] = [];
-      const live = async (from: number, to: number) => {
-        for (let second = from; second < to; second += 1) {
-          for (const index of server.pending()) {
-            const sentAt = (sentIn[index] ??= second);
-            const takes = server.sent[index]?.kind === "list" ? listSeconds : overviewSeconds;
-            if (second - sentAt >= takes) await server.arrive(index);
-          }
-          await act(() => vi.advanceTimersByTimeAsync(1000));
-        }
-      };
-      await live(0, 180);
-      const sent = server.sent.length;
-      await live(180, 300);
-      expect(server.sent.length, `lists in ${String(listSeconds)} s, overviews in ${String(overviewSeconds)} s`).toBe(
-        sent,
-      );
-      expect(server.pending()).toEqual([]);
-    }
+// Someone just put in, whom the list still refuses while the project's page finds it open: the window asks for its
+// list, whatever becomes of the page.
+const PAGES = ["stays", "fails to read it again", "closes while it reads again", "closes before it reads again"];
+it.each(PAGES.flatMap((page) => [[page, "the list"] as const, [page, "the page"] as const]))(
+  "opens a project for a person just put in, whose page %s, with %s answered last",
+  async (page, last) => {
+    server.judgesAtOnce = false;
+    draw(true);
+    await settle();
+    const [opening = -1, refusing = -1] = server.pending();
+    server.judge(refusing);
+    server.set(true);
+    const [first, second] = last === "the list" ? [opening, refusing] : [refusing, opening];
+    await server.arrive(first);
+    server.unreachable = page.startsWith("fails");
+    await act(async () => {
+      server.sent[second]?.arrive();
+      for (let turn = 0; turn < 30; turn += 1) await Promise.resolve();
+      // In the same step, before React has let the page read again.
+      if (page === "closes before it reads again") render(false);
+    });
+    await settle();
+    server.unreachable = false;
+    expect(named()).toBe(false);
+    if (page === "closes while it reads again") draw(false);
+    await settle();
+    await rest();
+    expect(named()).toBe(true);
+    expect(host.textContent).not.toContain("out of reach");
   },
 );
+
+/** How many seconds a read takes to answer, by its kind and its place among the reads sent. */
+type Takes = (kind: "list" | "overview", index: number) => number;
+/** `seconds` pass while each read answers after what it takes. */
+async function live(seconds: number, takes: Takes) {
+  const sentIn: number[] = [];
+  for (let second = 0; second < seconds; second += 1) {
+    for (const index of server.pending())
+      if (second - (sentIn[index] ??= second) >= takes(server.sent[index]?.kind ?? "list", index))
+        await server.arrive(index);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+  }
+}
+
+it("comes to rest where a project is listed for good while its read is refused, at any speed", async () => {
+  for (const [list, overview] of [
+    [0, 0],
+    [0, 16],
+    [2, 14],
+    [8, 5],
+    [14, 1],
+  ] as const) {
+    server = new ChronicleServer();
+    server.listed = true;
+    vi.mocked(listProjects).mockImplementation(server.listProjects);
+    vi.mocked(readProject).mockImplementation(server.readProject);
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(host);
+    draw(true);
+    const takes: Takes = (kind) => (kind === "list" ? list : overview);
+    await live(180, takes);
+    const sent = server.sent.length;
+    await live(120, takes);
+    expect(server.sent.length, `lists in ${String(list)} s, overviews in ${String(overview)} s`).toBe(sent);
+    expect(server.pending()).toEqual([]);
+  }
+});
+
+// No DMW server answers so (`ProjectProvider`). Every such pair asks for the list too (PRV-194), so the reads need not
+// rest here, and the question's pace bounds them.
+it.each([
+  ["a list lacks for good what its read opens", false, [CHRONICLE]],
+  ["two projects are listed for good while their reads are refused", true, [CHRONICLE, WORKSHOP]],
+] as const)("asks for a list at most every 15 s where %s", async (_name, listed, projects) => {
+  server.listed = listed;
+  server.readable = !listed;
+  const asked: number[] = [];
+  vi.mocked(listProjects).mockImplementation((signal) => {
+    asked.push(performance.now());
+    return server.listProjects(signal);
+  });
+  vi.mocked(readProject).mockImplementation((_projectId, signal) => server.readProject(CHRONICLE.projectId, signal));
+  act(() => {
+    root.render(
+      createElement(ProjectProvider, {
+        workedIn: null,
+        children: projects.map(({ projectId }) =>
+          createElement(ProjectScopeProvider, { key: projectId, projectId, outOfReach: null, children: null }),
+        ),
+      }),
+    );
+  });
+  // The pages' first reads answer apart; every later one is slower than the question's pace.
+  await live(300, (kind, index) => (kind === "list" ? 1 : ([2, 4][index] ?? 16)));
+  // The first list is the page's own.
+  const gaps = asked.slice(2).map((at, index) => at - (asked[index + 1] ?? 0));
+  expect(gaps.length).toBeGreaterThan(5);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(15_000);
+});
