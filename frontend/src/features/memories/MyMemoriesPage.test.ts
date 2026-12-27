@@ -71,13 +71,13 @@ let reloadProjects: () => void = () => undefined;
 /** Another page of the window reads the chronicle's overview. */
 let readChronicle: () => void = () => undefined;
 function Reloader() {
-  const list = useProjectList();
+  const { reloadProjects: reload, readOverview } = useProjectList();
   useEffect(() => {
-    reloadProjects = list.reloadProjects;
+    reloadProjects = reload;
     readChronicle = () => {
-      list.readOverview("chronicle", 1, new AbortController().signal).catch(() => undefined);
+      readOverview("chronicle", 1, new AbortController().signal).catch(() => undefined);
     };
-  }, [list.reloadProjects, list.readOverview]);
+  }, [reload, readOverview]);
   return null;
 }
 /** The page in the real window's project list, `open` its projects, and in no project. */
