@@ -1,0 +1,86 @@
+{
+  "seed": "staged:tests.e2e.reference_vocabularies_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@process-fails", "wait": 4000},
+        {"until": "Process checks: 1 fails", "within": 90000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-1280-1-process-fails",
+          "until": "/Fictional taxonomy · 1 term/",
+          "within": 30000
+        },
+        {"click": "Process checks: 1 fails", "role": "button", "wait": 1500},
+        {"full": true, "shot": "en-1280-2-panel", "until": "Data model checks", "within": 20000},
+        {"goto": "@both-fail", "wait": 4000},
+        {
+          "full": true,
+          "shot": "en-1280-3-both-fail",
+          "until": "Data model checks: 1 fails · process: 1 fails",
+          "within": 90000
+        },
+        {"click": "/^Fictional taxonomy/", "role": "link", "wait": 3000},
+        {
+          "full": true,
+          "shot": "en-1280-4-vocabulary-page",
+          "until": "/skos:prefLabel/",
+          "within": 30000
+        },
+        {"goto": "@unreadable", "wait": 4000},
+        {"until": "Fictional thesaurus: can't be read", "within": 30000},
+        {
+          "full": true,
+          "shot": "en-1280-5-unreadable",
+          "until": "/^Data model checks: not run/",
+          "within": 90000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@process-fails", "wait": 4000},
+        {"until": "Prozessprüfungen: 1 schlägt fehl", "within": 90000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-360-1-process-fails",
+          "until": "/Fictional taxonomy · 1 Begriff/",
+          "within": 30000
+        },
+        {"click": "Prozessprüfungen: 1 schlägt fehl", "role": "button", "wait": 1500},
+        {"full": true, "shot": "de-360-2-panel", "until": "Datenmodell-Prüfungen", "within": 20000},
+        {"goto": "@both-fail", "wait": 4000},
+        {
+          "full": true,
+          "shot": "de-360-3-both-fail",
+          "until": "Datenmodell-Prüfungen: 1 schlägt fehl · Prozess: 1 schlägt fehl",
+          "within": 90000
+        },
+        {"click": "/^Fictional taxonomy/", "role": "link", "wait": 3000},
+        {
+          "full": true,
+          "shot": "de-360-4-vocabulary-page",
+          "until": "/skos:prefLabel/",
+          "within": 30000
+        },
+        {"goto": "@unreadable", "wait": 4000},
+        {"until": "Fictional thesaurus: nicht lesbar", "within": 30000},
+        {
+          "full": true,
+          "shot": "de-360-5-unreadable",
+          "until": "/^Datenmodell-Prüfungen: nicht gelaufen/",
+          "within": 90000
+        }
+      ],
+      "as": "administrator",
+      "height": 900,
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
