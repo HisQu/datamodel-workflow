@@ -4,6 +4,7 @@ people and texts only."""
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast, override
 
@@ -39,14 +40,14 @@ that is no fork (a fork's passage also reads the Runs it came from)."""
 
 
 class _CommandCount(monitoring.CommandListener):
-    """How many commands the app has sent to MongoDB."""
+    """The commands the app has sent to MongoDB since it was last cleared, by name and collection."""
 
     def __init__(self) -> None:
-        self.commands = 0
+        self.commands: Counter[str] = Counter()
 
     @override
     def started(self, event: monitoring.CommandStartedEvent) -> None:
-        self.commands += 1
+        self.commands[f"{event.command_name} {event.command.get(event.command_name)}"] += 1
 
     @override
     def succeeded(self, event: monitoring.CommandSucceededEvent) -> None:
@@ -205,12 +206,16 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
     at most `QUERIES_PER_PROJECT` commands, and a second memory there only its passage's."""
     world = api_world
 
-    def commands() -> int:
-        before = _SENT.commands
-        assert world.client.get("/api/memories", headers=world.headers).status_code == 200
-        return _SENT.commands - before
+    def commands() -> Counter[str]:
+        """What one read sends. The app's work beside it only adds commands, so the lower of two
+        reads in a row bounds the read's own."""
+        reads: list[Counter[str]] = []
+        for _ in range(2):
+            _SENT.commands.clear()
+            assert world.client.get("/api/memories", headers=world.headers).status_code == 200
+            reads.append(_SENT.commands.copy())
+        return min(reads, key=Counter.total)
 
-    commands()
     without = commands()
     places = [
         _project_with_a_passage(world, f"Fictional project {number}") for number in range(PROJECTS)
@@ -223,7 +228,8 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
     two_each = commands()
 
     assert len(_own(world, world.headers)) == 2 * PROJECTS
-    assert without > 0, "the listener counts the app's commands"
+    assert without.total() > 0, "the listener counts the app's commands"
     # Besides the projects' own: the Runs' titles, read together.
-    assert one_each - without <= PROJECTS * QUERIES_PER_PROJECT + 1, (without, one_each)
-    assert two_each - one_each == PROJECTS, (one_each, two_each)
+    added = one_each.total() - without.total()
+    assert added <= PROJECTS * QUERIES_PER_PROJECT + 1, one_each - without
+    assert two_each.total() - one_each.total() == PROJECTS, two_each - one_each
