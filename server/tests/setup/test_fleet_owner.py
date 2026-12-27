@@ -62,7 +62,7 @@ def test_a_sandbox_job_names_its_owner_as_a_gate_job_does(
 
     specs = [
         sandbox_job.spec([walk], sources, None),
-        sandbox_job.held_spec("empty", sources, 18080, 18081, key="fictional", minutes=30),
+        sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=30),
     ]
 
     for spec in specs:
@@ -114,11 +114,9 @@ def test_a_held_stack_that_decides_a_deploy_ranks_as_a_deciding_walk_does(
     decides = "deploy batch 72 (a review loop)"
     rank = ("kind", "priority_class", "priority_reason")
 
-    held = sandbox_job.held_spec(
-        "empty", sources, 18080, 18081, key="fictional", minutes=30, decides=decides
-    )
+    held = sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=30, decides=decides)
     walked = sandbox_job.spec([walk], sources, decides)
-    ordinary = sandbox_job.held_spec("empty", sources, 18080, 18081, key="fictional", minutes=30)
+    ordinary = sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=30)
 
     assert [held.get(key) for key in rank] == [walked.get(key) for key in rank]
     assert held["priority_class"] == "deploy-check"
@@ -138,9 +136,7 @@ def test_a_held_stack_is_one_step_that_declares_its_containers_and_names_no_host
     sources = sandbox_job.Sources(Path("/checkout"), FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
     walk = walks_module.Walk(name="sample-walk", seed="empty", text="{}")
 
-    held = sandbox_job.held_spec(
-        "empty", sources, 18080, 18081, key="fictional-key", minutes=90, decides=decides
-    )
+    held = sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=90, decides=decides)
     walked = sandbox_job.spec([walk], sources, decides)
 
     assert "hosts" not in held["requires"]
@@ -154,9 +150,6 @@ def test_a_held_stack_is_one_step_that_declares_its_containers_and_names_no_host
     (step,) = held["steps"]
     limits = [int(step[step.index(name) + 1]) for name in ("--deadline", "--minutes")]
     assert limits == [30, 90]
-    # Another account of the host can read a job's id and arguments, never its environment.
-    assert "fictional-key" not in f"{held['id']} {step}"
-    assert "fictional-key" in held["env"].values()
 
 
 # Spec: the same item: the deploy rehearsal shares that resolver too; its hold is its owner's to

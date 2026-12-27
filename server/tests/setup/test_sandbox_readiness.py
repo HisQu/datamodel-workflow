@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib
-import os
 from contextlib import nullcontext
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -74,11 +73,11 @@ def test_the_remote_held_app_can_finish_its_first_install(
     folder.mkdir()
     monkeypatch.setenv("FLEET_OUT", str(tmp_path / "results"))
     monkeypatch.setenv("FLEET_JOB", "fictional-held")
-    monkeypatch.setenv(held.CONTROL_KEY_VARIABLE, "fictional-key")
+    monkeypatch.setattr(held, "taken", lambda _port: nullcontext(None))
     monkeypatch.setattr(held, "ROOT", tmp_path / "checkout")
     monkeypatch.setattr(held, "seed_stack", lambda *_args, **_kwargs: {})
-    limits: list[int] = []
-    monkeypatch.setattr(held, "stop_at", limits.append)
+    limits: list[tuple[int, float]] = []
+    monkeypatch.setattr(held, "stop_at", lambda minutes: limits.append((minutes, clock.seconds)))
     monkeypatch.setattr(held, "new_summary", lambda _commit: {})
     monkeypatch.setattr(held, "prepared_app", lambda *_args, **_kwargs: nullcontext(tmp_path))
     monkeypatch.setattr(held, "run_step", lambda _path, _summary, _minutes, body: body())
@@ -102,9 +101,8 @@ def test_the_remote_held_app_can_finish_its_first_install(
         )
         assert held.run_held(job, 30) == "held"
         assert clock.seconds == 600
-        # The hold's own minutes count from here, and what the step starts never sees the key.
-        assert limits == [90]
-        assert held.CONTROL_KEY_VARIABLE not in os.environ
+        # The hold's own minutes count from when it serves, not from the step's start.
+        assert limits == [(90, 600)]
     else:
         ordinary = stack.Stack(tmp_path, folder, tmp_path, "fictional", {})
         with pytest.raises(stack.SandboxError, match="within 240 s"):

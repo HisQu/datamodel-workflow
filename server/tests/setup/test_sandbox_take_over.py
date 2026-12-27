@@ -6,8 +6,11 @@ from __future__ import annotations
 
 import importlib
 import subprocess
+import threading
+import time
 from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -15,7 +18,6 @@ import pytest
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
-    import threading
     from pathlib import Path
     from types import ModuleType
 
@@ -60,6 +62,7 @@ class FakeFleet:
     serves: bool = True
     answers_submit: bool = True
     reachable: bool = True
+    answers: bool = True
 
     def submit(self, _cli: str, spec: dict[str, object]) -> str:
         self.specs.append(spec)
@@ -68,8 +71,10 @@ class FakeFleet:
             raise SystemExit
         return str(spec["id"])
 
-    def capture(self, argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+    def call(self, *argv: str, timeout: float) -> subprocess.CompletedProcess[str]:
         verb, job_id = argv[1], argv[2]
+        if not self.answers:
+            raise subprocess.TimeoutExpired(argv, timeout)
         if not self.reachable:
             return subprocess.CompletedProcess(argv, 4, "", "the coordinator does not answer")
         if job_id not in self.jobs:
@@ -85,12 +90,12 @@ class FakeFleet:
 
     def serve(self) -> None:
         """The last submitted job's control port, as its step opens it."""
-        steps, environment = self.specs[-1]["steps"], self.specs[-1]["env"]
+        steps = self.specs[-1]["steps"]
         assert isinstance(steps, list)
-        assert isinstance(environment, dict)
-        port = int(steps[0][steps[0].index("--control-port") + 1])
-        key = environment[job.CONTROL_KEY_VARIABLE]
-        self.hold_ended = self.exits.enter_context(held.control_requests(port, key, SEEDED))
+        control = held.taken(int(steps[0][steps[0].index("--control-port") + 1]))
+        self.hold_ended = self.exits.enter_context(
+            held.control_requests(control, str(self.specs[-1]["id"]), SEEDED)
+        )
 
     def wait(self, _cli: str, job_id: str, _deadline: float) -> dict[str, str]:
         if self.hold_ended is not None and self.hold_ended.is_set():
@@ -108,7 +113,7 @@ class FakeFleet:
 def fleet(monkeypatch: pytest.MonkeyPatch) -> object:
     with ExitStack() as exits:
         fake = FakeFleet(exits)
-        monkeypatch.setattr(session, "capture", fake.capture)
+        monkeypatch.setattr(session.fleet, "call", fake.call)
         monkeypatch.setattr(session.fleet, "submit", fake.submit)
         monkeypatch.setattr(session.fleet, "wait", fake.wait)
         monkeypatch.setattr(session, "Service", fake.forward)
@@ -131,7 +136,7 @@ def asked_for(tmp_path: Path) -> object:
 
 def killed_after_submitting(fleet: FakeFleet, asked_for: object) -> str:
     """A first `up` killed outright once its job was submitted: nothing of it ran on."""
-    started = session.Started(*session.held_ports(), key="first-key")
+    started = session.Started(*session.held_ports())
     session.submitted("fleet", asked_for, started)
     return str(fleet.specs[-1]["id"])
 
@@ -165,25 +170,20 @@ def test_a_second_up_takes_over_the_job_the_first_left(
     assert run.state()["origin"].endswith(str(run.state()["port"]))
     assert all(forward.argv[-1] == "75" for forward in fleet.forwards)
     assert (fleet.cancelled, fleet.jobs[job_id]) == ([], "done")
-    # The key is a secret of the run while it lives: the end forgets it.
-    assert (run.state()["phase"], run.state()["key"]) == ("down", None)
+    assert run.state()["phase"] == "down"
 
 
 # Spec: the orchestrator, 27 Dec 2026: `up`'s own --deadline is its asker's "I stop waiting": the
 # job still queued then is cancelled, so none starts later with nobody driving it, and the message
-# says so. No output names the run's key.
+# says so.
 def test_a_job_still_queued_at_the_askers_deadline_is_cancelled(
-    fleet: FakeFleet, asked_for: object, capsys: pytest.CaptureFixture[str]
+    fleet: FakeFleet, asked_for: object
 ) -> None:
-    with pytest.raises(sandbox_runner.SandboxError, match="so it is cancelled") as stopped:
+    with pytest.raises(sandbox_runner.SandboxError, match="so it is cancelled"):
         session.up("fleet", asked_for, 0)
 
     ((job_id, state),) = fleet.jobs.items()
     assert (fleet.cancelled, state) == ([job_id], "cancelled")
-    environment = fleet.specs[0]["env"]
-    assert isinstance(environment, dict)
-    said = "".join(capsys.readouterr())
-    assert environment[job.CONTROL_KEY_VARIABLE] not in f"{said}{stopped.value}"
 
 
 # Spec: the same: a stack that serves already is taken over as well.
@@ -199,9 +199,9 @@ def test_a_second_up_takes_over_a_serving_stack(fleet: FakeFleet, asked_for: obj
 # Spec: the held stack's threat model, 1 (27 Dec 2026): a job is never left with nobody able to end
 # it. A take-over that can't be carried out touches nothing: no second job hides the first in the
 # run's state, and the first is not cancelled; `down` still ends it.
-@pytest.mark.parametrize("reason", ["seed", "commit", "port", "older", "unreachable"])
+@pytest.mark.parametrize("reason", ["seed", "commit", "owner", "port", "older", "unreachable"])
 def test_a_refused_take_over_leaves_the_job_and_down_still_ends_it(
-    fleet: FakeFleet, asked_for: object, reason: str
+    fleet: FakeFleet, asked_for: object, monkeypatch: pytest.MonkeyPatch, reason: str
 ) -> None:
     job_id = killed_after_submitting(fleet, asked_for)
     run = asked_for.run  # type: ignore[attr-defined]
@@ -213,11 +213,13 @@ def test_a_refused_take_over_leaves_the_job_and_down_still_ends_it(
             case "commit":
                 other = job.Sources(run.folder, COMMIT, "b" * 40, None)
                 again = replace(asked_for, sources=other)  # type: ignore[type-var]
+            case "owner":  # the fleet forwards a job's ports to its owner only
+                monkeypatch.setenv("FLEET_OWNER", "t3:another-thread")
             case "port":
                 address = ("127.0.0.1", run.state()["port"])
                 exits.enter_context(session.socket.create_server(address))
             case "older":
-                state = {key: value for key, value in run.state().items() if key != "key"}
+                state = {key: value for key, value in run.state().items() if key != "control_port"}
                 (run.folder / "state.json").write_text(compact_json_text(state))
             case _:
                 fleet.reachable = False
@@ -228,6 +230,74 @@ def test_a_refused_take_over_leaves_the_job_and_down_still_ends_it(
     fleet.reachable = True
     assert session.down("fleet", run) == 0
     assert fleet.cancelled == [job_id]
+
+
+# Spec: the same: `down` succeeds only once the fleet confirms the end. Until then the run keeps its
+# job, so `down` can be asked again and an `up` takes the job over instead of starting a second. A
+# fleet that takes the cancel and never answers is no different: the call ends at its own limit.
+@pytest.mark.parametrize("fault", ["reachable", "answers"])
+def test_a_down_the_fleet_does_not_confirm_fails_and_keeps_the_job(
+    fleet: FakeFleet, asked_for: object, fault: str
+) -> None:
+    job_id = killed_after_submitting(fleet, asked_for)
+    run = asked_for.run  # type: ignore[attr-defined]
+    setattr(fleet, fault, False)
+
+    with pytest.raises(sandbox_runner.SandboxError, match=r"did not confirm.*down.*asks again"):
+        session.down("fleet", run)
+
+    assert (run.state()["job"], run.state()["phase"]) == (job_id, "queued")
+    setattr(fleet, fault, True)
+    fleet.looks = ["queued", "running"]
+    assert session.up("fleet", asked_for, 60) == 0
+    assert len(fleet.specs) == 1
+
+
+# Spec: the same: a `down` that comes as a new `up` of an ended run begins ends that new one; it
+# never takes the last session's end for this one's.
+def test_down_ends_an_up_that_has_just_begun(
+    fleet: FakeFleet, asked_for: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = asked_for.run  # type: ignore[attr-defined]
+    run.update(phase="down", job_state="done", job="dmw-sandbox-held-last")
+    waits, answers = threading.Event(), []
+    downs = threading.Thread(target=lambda: answers.append(session.down("fleet", run)))
+    answer, pause = fleet.call, threading.Event()
+
+    def look(*argv: str, timeout: float) -> subprocess.CompletedProcess[str]:
+        if not downs.ident:  # `up` holds the run and has written nothing of its job yet
+            downs.start()
+            waits.wait(5)
+        return answer(*argv, timeout=timeout)
+
+    def sleep(_seconds: float) -> None:
+        waits.set()
+        pause.wait(0.01)
+
+    monkeypatch.setattr(session.fleet, "call", look)
+    monkeypatch.setattr(session, "time", SimpleNamespace(monotonic=time.monotonic, sleep=sleep))
+
+    assert session.up("fleet", asked_for, 60) == 0
+    downs.join(10)
+
+    assert answers == [0]
+    assert list(fleet.jobs.values()) == ["cancelled"]
+
+
+# Spec: the same: a `down` asked while the connectors pair ends the session before it says READY.
+def test_a_down_during_the_last_steps_is_seen_before_ready(
+    fleet: FakeFleet,
+    asked_for: object,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fleet.looks = ["running"]
+    monkeypatch.setattr(session, "connected", lambda asked, _: asked.run.stop_file.touch())
+
+    assert session.up("fleet", asked_for, 60) == 0
+
+    assert "READY" not in capsys.readouterr().out
+    assert list(fleet.jobs.values()) == ["done"]
 
 
 # Spec: the same: a run whose job has ended, or whose submission never reached the fleet, starts a
@@ -262,9 +332,9 @@ def test_the_wait_goes_on_until_the_stack_serves(
     fleet.serves = False  # it runs, and does not listen yet
     fleet.looks = ["running", "queued", "running", "running"]
     looked = 0
-    answer = fleet.capture
+    answer = fleet.call
 
-    def look(argv: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+    def look(*argv: str, timeout: float) -> subprocess.CompletedProcess[str]:
         nonlocal looked
         looked += 1
         fleet.reachable = looked != 2
@@ -272,9 +342,9 @@ def test_the_wait_goes_on_until_the_stack_serves(
             fleet.forwards[-1].stop()
         if looked == 5:
             fleet.serve()
-        return answer(argv, **options)
+        return answer(*argv, timeout=timeout)
 
-    monkeypatch.setattr(session, "capture", look)
+    monkeypatch.setattr(session.fleet, "call", look)
     seed = session.serving("fleet", asked_for, started, session.time.monotonic() + 60)
 
     assert (seed, looked, len(fleet.forwards)) == (SEEDED, 5, 2)
@@ -297,3 +367,20 @@ def test_down_ends_the_job_of_a_session_that_goes_meanwhile(
     assert session.down("fleet", run) == 0
 
     assert fleet.cancelled == [job_id]
+
+
+# Spec: the same: `down` and the walk helpers read the state while the session writes it. Windows
+# refuses the write in that instant; the session waits it out, since failing there would leave its
+# job running (seen when a `down` met a starting `up`, 27 Dec 2026).
+def test_the_state_is_written_though_another_command_reads_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = run_folder.Run(tmp_path)
+    run.update(phase="queued")
+    reader = (tmp_path / "state.json").open(encoding="utf-8")
+    monkeypatch.setattr(run_folder, "time", SimpleNamespace(sleep=lambda _: reader.close()))
+
+    run.update(phase="ready")
+
+    reader.close()
+    assert run.state() == {"phase": "ready"}

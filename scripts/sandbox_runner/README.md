@@ -207,7 +207,9 @@ run without a pause, so `up` refuses more; split a longer round.
 by its caller's own two-hour limit or a restart, the job goes on. The same `up --run <run>`, with
 the same `--seed` and `--commit`, then takes it over, queued or serving, and the hold keeps the
 minutes it was asked for. It refuses, and leaves the job as it is, when it asks for another seed or
-commit, or when a port of the job is still in use on this PC. A serving stack that nobody takes
+commit, when another owner asked for the job (`FLEET_OWNER`, else the T3 thread: the fleet lets
+only that one reach it), or when a port of the job is still in use on this PC. `down` works for
+anyone. A serving stack that nobody takes
 over ends when its minutes are over. One gap is known: an `up` killed while its submission is on
 its way, and asked again before the fleet has the job, starts a second one, and the first ends by
 its own limits only. `up` cancels the job itself on Ctrl-C, and when its `--deadline` passes with
@@ -218,7 +220,8 @@ the step to end itself on its control port. The fleet then fetches the step's ou
 `job/<id>/` holds `held.json` and the server log through the hold's end. A step that can't be
 asked, or doesn't end within three minutes, is cancelled, and a cancelled step's outputs are
 released unfetched; so are those of a stack whose `up` was killed and that `down` ends without a
-take-over.
+take-over. When the fleet does not confirm the job's end, `down` fails and says so, and the run
+keeps the job: ask again.
 
 ## How it works
 
@@ -231,9 +234,8 @@ take-over.
 - **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
   the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
   stops itself at its deadline and on `fleet cancel`. A held step listens on its host's loopback
-  once it serves: a line with the run's random key gets the seed's accounts, or ends the hold. The
-  key is a secret: it lives in the job's environment and the run's `state.json` alone, no output
-  names it, and `down` forgets it.
+  once it serves: a line that names the job gets the seed's accounts, or ends the hold, so no stray
+  connection does either. It is no defence against someone on that host who means to end a stack.
 - **The browser** ([browser_namespace.py](../browser_namespace.py), shared with the visible-ids
   check): in a network namespace of its own (`unshare`, no
   privileges), so other jobs' Docker networks and containers coming and going on the host can't

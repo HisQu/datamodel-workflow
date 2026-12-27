@@ -69,9 +69,6 @@ MOST_STEP_MINUTES: Final = 120
 # 70 held jobs, the longest of 33 holds 90 (27 Dec 2026).
 HELD_UP_MINUTES: Final = 30
 MOST_HELD_MINUTES: Final = MOST_STEP_MINUTES - HELD_UP_MINUTES
-# The run's key for a held job's control port, in its environment: a host's other accounts can read
-# a job's id and arguments, not that.
-CONTROL_KEY_VARIABLE: Final = "SANDBOX_CONTROL_KEY"
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,14 +131,13 @@ def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
     port: int,
     control_port: int,
     *,
-    key: str,
     minutes: int,
     decides: str | None = None,
 ) -> dict[str, object]:
     """A held stack's job, one step (held.py): it gets up within HELD_UP_MINUTES, then serves on
     the forwarded `port` for `minutes`. Its session learns that it serves, and ends it early, on
-    the forwarded `control_port` with the run's `key`. A deploy check when it `decides` something,
-    as a walk is (common)."""
+    the forwarded `control_port`. A deploy check when it `decides` something, as a walk is
+    (common)."""
     argv = [
         "scripts/sandbox.py", "job-held",
         "--seed", seed, "--app-commit", sources.app_commit, "--tool-commit", sources.tool_commit,
@@ -149,10 +145,9 @@ def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
         "--deadline", str(HELD_UP_MINUTES), "--minutes", str(minutes),
     ]  # fmt: skip
     return {
-        "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(4)}",
         **common(sources, decides),
         "est_min": EST_MIN + minutes,
-        "env": {CONTROL_KEY_VARIABLE: key},
         "steps": [step(argv)],
     }
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib
 import signal
 import socket
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -31,7 +32,6 @@ common: ModuleType = importlib.import_module("gate_runner.common")
 run_folder: ModuleType = importlib.import_module("sandbox_runner.run_folder")
 
 JOB: Final = "dmw-sandbox-held-aaaaaaaa-0001"
-KEY: Final = "fictional-key"
 SEEDED: Final = {"accounts.json": '{"lead": {}}', "pages.json": "{}"}
 
 
@@ -52,7 +52,6 @@ def started_with(port: int, control: FakeService | None = None) -> object:
     return session.Started(
         port=1,
         control_port=port,
-        key=KEY,
         job_id=JOB,
         forward=FakeService(),
         control=control or FakeService(),
@@ -62,7 +61,13 @@ def started_with(port: int, control: FakeService | None = None) -> object:
 def fleet_calls(monkeypatch: pytest.MonkeyPatch, wait: object) -> list[list[str]]:
     """The fleet CLI calls the teardown makes (`cancel`, `results`), recorded; `wait` as given."""
     calls: list[list[str]] = []
-    monkeypatch.setattr(session, "capture", lambda argv, **_: calls.append(list(argv)))
+
+    def call(*argv: str, timeout: float) -> subprocess.CompletedProcess[str]:
+        assert timeout > 0
+        calls.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, '{"state": "running"}', "")
+
+    monkeypatch.setattr(session.fleet, "call", call)
     monkeypatch.setattr(session.fleet, "wait", wait)
     return calls
 
@@ -76,7 +81,7 @@ def test_down_asks_the_hold_step_to_end_itself_and_fetches_its_results(
 ) -> None:
     run = run_folder.Run(tmp_path)
     port = stack.free_port()
-    with held.control_requests(port, KEY, SEEDED) as ended:
+    with held.control_requests(held.taken(port), JOB, SEEDED) as ended:
 
         def wait(_cli: str, job_id: str, _deadline: float) -> dict[str, str]:
             assert job_id == JOB
@@ -127,7 +132,7 @@ def test_a_hold_step_that_does_not_end_in_time_is_cancelled(
             raise answer
         return answer
 
-    with held.control_requests(port, KEY, SEEDED):
+    with held.control_requests(held.taken(port), JOB, SEEDED):
         calls = fleet_calls(monkeypatch, wait)
         session.ended("fleet", run, started_with(port))
 
@@ -154,7 +159,7 @@ def test_the_hold_answers_ending_only_once_its_end_is_set() -> None:
     ended = threading.Event()
     connection = RecordedReplies(ended)
 
-    held.answer_request(connection, f"{KEY} end\n".encode(), KEY, SEEDED, ended)
+    held.answer_request(connection, f"{JOB} end\n".encode(), JOB, SEEDED, ended)
 
     assert connection.sent == [(sandbox_runner.ENDING, True)]
 
@@ -166,27 +171,24 @@ class GoneReplies:
         raise ConnectionResetError(data)
 
 
-# Spec: the race fix's invariant 2 (4 Nov): a request with the run's key ends the hold even if its
+# Spec: the race fix's invariant 2 (4 Nov): a request naming the job ends the hold even if its
 # answer can't be sent; the session, getting no answer, cancels as before.
-def test_a_request_with_the_key_ends_the_hold_even_if_the_answer_fails() -> None:
+def test_a_request_naming_the_job_ends_the_hold_even_if_the_answer_fails() -> None:
     ended = threading.Event()
 
     with pytest.raises(ConnectionResetError):
-        held.answer_request(GoneReplies(), f"{KEY} end\n".encode(), KEY, SEEDED, ended)
+        held.answer_request(GoneReplies(), f"{JOB} end\n".encode(), JOB, SEEDED, ended)
 
     assert ended.is_set()
 
 
 # Spec: the design note's attack A3 and the held stack's threat model (27 Dec 2026): the control
-# port obeys and tells only the job's own session. A line without the run's key, the job's id
-# included, which others can read, gets no answer and ends nothing; the listener is gone once the
-# hold ends.
-@pytest.mark.parametrize(
-    "line", ["someone-else end", f"{JOB} end", f"{JOB} seed", "end", " seed", ""]
-)
-def test_the_control_port_answers_only_the_runs_key(line: str) -> None:
+# port acts only on a line that names its own job, so no stray connection ends a stack or is told
+# of it; the listener is gone once the hold ends.
+@pytest.mark.parametrize("line", ["GET / HTTP/1.1", "someone-else end", JOB, "end", " seed", ""])
+def test_the_control_port_acts_only_on_a_line_that_names_its_job(line: str) -> None:
     port = stack.free_port()
-    with held.control_requests(port, KEY, SEEDED) as ended:
+    with held.control_requests(held.taken(port), JOB, SEEDED) as ended:
         with socket.create_connection(("127.0.0.1", port), timeout=5) as stray:
             stray.sendall(f"{line}\n".encode())
             assert stray.recv(64) == b""
@@ -203,7 +205,7 @@ def test_the_control_port_answers_only_the_runs_key(line: str) -> None:
 def test_the_cli_takes_down_and_the_held_step_it_submits() -> None:
     assert cli.parser().parse_args(["down", "--run", "r1"]).run == "r1"
     sources = job.Sources(Path(), "a" * 40, "a" * 40, None)
-    spec = job.held_spec("rg-texts", sources, 18080, 18081, key="fictional", minutes=30)
+    spec = job.held_spec("rg-texts", sources, 18080, 18081, minutes=30)
     (step,) = spec["steps"]
     options = cli.parser().parse_args(step[step.index("scripts/sandbox.py") + 1 :])
     assert (options.port, options.control_port, options.minutes) == (18080, 18081, 30)
@@ -263,13 +265,38 @@ def test_down_waits_through_the_longest_teardown(
 
 
 # Spec: the held stack as one step (27 Dec 2026): the session learns only on the control port that
-# the stack serves, so a host that has taken the port fails the step, which then tears down,
-# instead of holding a stack nobody can reach.
-def test_a_taken_control_port_fails_the_step() -> None:
-    with socket.create_server(("127.0.0.1", 0)) as taken:
-        port = int(taken.getsockname()[1])
-        with (
-            pytest.raises(sandbox_runner.SandboxError, match="is taken"),
-            held.control_requests(port, KEY, SEEDED),
-        ):
-            pytest.fail("the hold began without its control port")
+# the stack serves. So the step takes the port as it begins, where one another program has fails it
+# before it seeds, and refuses every connection there until it serves.
+def test_a_taken_control_port_fails_the_step_and_a_free_one_is_silent_until_it_serves() -> None:
+    with (
+        socket.create_server(("127.0.0.1", 0)) as other,
+        pytest.raises(sandbox_runner.SandboxError, match="is taken"),
+    ):
+        held.taken(int(other.getsockname()[1]))
+
+    port = stack.free_port()
+    with held.taken(port) as control:
+        assert session.seed_answered(started_with(port)) is None
+        with held.control_requests(control, JOB, SEEDED):
+            assert session.seed_answered(started_with(port)) == SEEDED
+
+
+# Spec: the same threat model: an answer that is not the job's own in its one form, as another
+# program's on that port, is no answer; the session neither takes it for the stack nor fails on it.
+@pytest.mark.parametrize(
+    "answer",
+    [
+        b"",
+        b"HTTP/1.1 400 Bad Request\r\n",
+        b"\xff\xfe\n",
+        b"[]\n",
+        b'{"job": "another", "seed": {}}\n',
+        f'{{"job": "{JOB}", "seed": 1}}\n'.encode(),
+    ],
+)
+def test_another_programs_answer_is_no_answer(
+    monkeypatch: pytest.MonkeyPatch, answer: bytes
+) -> None:
+    monkeypatch.setattr(session, "asked", lambda *_: answer)
+
+    assert session.seed_answered(started_with(1)) is None

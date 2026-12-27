@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -13,6 +14,7 @@ from worktree_guards import worktree_root
 from . import connectors
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from . import job
@@ -20,6 +22,20 @@ if TYPE_CHECKING:
     from .connectors import Role
 
 RUNS_FOLDER: Final = "sandbox.runs"
+# Windows refuses to replace a file another process reads, and to read one being replaced: each
+# lasts an instant, so the state's file is asked again, for a second at most.
+BUSY_TRIES: Final = 20
+BUSY_SECONDS: Final = 0.05
+
+
+def when_free[T](use: Callable[[], T]) -> T:
+    """`use` of the state's file, once no other command has it."""
+    for _ in range(BUSY_TRIES):
+        try:
+            return use()
+        except PermissionError:
+            time.sleep(BUSY_SECONDS)
+    return use()
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,13 +56,15 @@ class Run:
 
     def state(self) -> dict[str, object]:
         file = self.folder / "state.json"
-        return dict(json.loads(file.read_text(encoding="utf-8"))) if file.is_file() else {}
+        if not file.is_file():
+            return {}
+        return dict(json.loads(when_free(lambda: file.read_text(encoding="utf-8"))))
 
     def update(self, **values: object) -> None:
         text = json.dumps(self.state() | values, indent=2)  # noqa: TID251 - read by the helpers
         temporary = self.folder / "state.json.tmp"
         temporary.write_text(text, encoding="utf-8")
-        temporary.replace(self.folder / "state.json")
+        when_free(lambda: temporary.replace(self.folder / "state.json"))
 
     def connector(self, role: Role, account: Account) -> connectors.Connector:
         return connectors.Connector(

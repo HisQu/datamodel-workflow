@@ -11,9 +11,9 @@ fleet fetches its outputs, and the job is cancelled only when it can't be asked 
 in time (a cancelled step's outputs are released unfetched). The job's logs then come back into
 the run folder, its server.log through the hold's end among them.
 
-The job outlives an `up` that was killed: the run's state names the job, its ports and its key from
-before it is submitted, so a later `up --run NAME` takes it over, waiting or serving, and `down`
-ends it. An `up` whose `--deadline` passes while the job is still queued cancels it.
+The job outlives an `up` that was killed: the run's state names the job and its ports from before
+it is submitted, so a later `up --run NAME` takes it over, waiting or serving, and `down` ends it.
+An `up` whose `--deadline` passes while the job is still queued cancels it.
 
 The run folder, `.local/sandbox.runs/<run>/` beside the shared checkout, has the layout the walk
 helpers read: state.json (origin, worktree, connector_exe, phase, job), accounts.json,
@@ -32,7 +32,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
-from gate_runner.common import ROOT, GateError, capture, run, tool
+from gate_runner.common import COORDINATOR_UNREACHABLE, ROOT, GateError, run, tool
 from gate_runner.snapshot import try_lock
 from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
@@ -49,7 +49,9 @@ if TYPE_CHECKING:
 
 RELEASES_FOLDER: Final = "connector-releases"
 JOB_POLL_SECONDS: Final = 15
-STATUS_SECONDS: Final = 60
+# A fleet call's own bounds: a question or a cancel, and the fetch of a job's results.
+CALL_SECONDS: Final = 60
+RESULTS_SECONDS: Final = 300
 # A job's states that are its end (`fleet status`).
 ENDED_STATES: Final = frozenset({"done", "failed", "cancelled"})
 # What the fleet answers about a job it never got, with exit 1.
@@ -88,6 +90,8 @@ def up(cli: str, session: Session, queue_minutes: int) -> int:
         )
         raise SandboxError(message)
     with supervisor:
+        # First, so a `down` that comes now waits for this session, not for the last one's end.
+        run.update(phase="starting")
         run.stop_file.unlink(missing_ok=True)
         (run.folder / "OWNER.txt").write_text(
             "A held sandbox session (scripts/sandbox_runner/README.md): fictional accounts and "
@@ -113,8 +117,6 @@ class Started:
 
     port: int
     control_port: int
-    # What the held step answers to on its control port (held.answer_request); in no output.
-    key: str = field(repr=False)
     job_id: str | None = None
     forward: Service | None = None
     # The forward to the control port, on which the step says that it serves and is asked to end.
@@ -153,18 +155,20 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
         session = replace(session, minutes=int(str(run.state()["minutes"])))
         print(f"Taking over {started.job_id}, held for {session.minutes} minutes.", flush=True)
     else:
-        started = Started(*held_ports(), key=secrets.token_hex(16))
+        started = Started(*held_ports())
     try:
         if started.job_id is None:
             submitted(cli, session, started)
         run.update(worktree=str(session.browser_checkout))
         seed = serving(cli, session, started, queue_deadline)
+        stop_if_asked(run)
         for name in seeds.SEED_FILES:
             if name in seed:
                 (run.folder / name).write_bytes(seed[name].encode())
         started.forward = forwarded(cli, str(started.job_id), started.port, session, "forward.log")
         answered(started.origin, started.forward, run)
         connected(session, started)
+        stop_if_asked(run)
         run.update(phase="ready")
         print(f"READY {started.origin} (run folder {run.folder})", flush=True)
         supervise(run, started)
@@ -183,15 +187,14 @@ def submitted(cli: str, session: Session, started: Started) -> None:
         session.sources,
         started.port,
         started.control_port,
-        key=started.key,
         minutes=session.minutes,
         decides=session.decides,
     )
     started.job_id = str(spec["id"])
     session.run.update(
         phase="submitting", job=started.job_id, origin=started.origin, port=started.port,
-        control_port=started.control_port, key=started.key, minutes=session.minutes,
-        commit=session.sources.app_commit, seed=session.seed,
+        control_port=started.control_port, minutes=session.minutes, seed=session.seed,
+        commit=session.sources.app_commit, owner=fleet.owner(),
     )  # fmt: skip
     if (job_id := fleet.submit(cli, spec)) is None:
         message = "the fleet's coordinator can't be reached; nothing runs here instead"
@@ -203,40 +206,54 @@ def submitted(cli: str, session: Session, started: Started) -> None:
 
 def taken_over(cli: str, session: Session) -> Started | None:
     """The run's job, when an earlier `up` left one that has not ended; None when a new one is to
-    be submitted. Refused, with the job left as it is, when this command asks for another stack,
-    or when a port of the job is in use here, as by a forward the earlier `up` left behind."""
-    run, state = session.run, session.run.state()
-    name, job_id = run.folder.name, state.get("job")
+    be submitted. Refused, with the job left as it is, when something is in the way (obstacle)."""
+    name, state = session.run.folder.name, session.run.state()
+    job_id = state.get("job")
     if not isinstance(job_id, str) or fleet_state(cli, job_id) in {None, *ENDED_STATES}:
         return None
-    end_it = f"or end it with `just sandbox down --run {name}`"
-    if not state.get("key"):
-        message = f"run {name} holds {job_id}, whose control key it doesn't have; end it with "
-        message += f"`just sandbox down --run {name}`"
+    if (why := obstacle(session, state)) is not None:
+        message = f"run {name} holds {job_id}, {why}; `just sandbox down --run {name}` ends it"
         raise SandboxError(message)
+    return Started(int(str(state["port"])), int(str(state["control_port"])), job_id=job_id)
+
+
+def obstacle(session: Session, state: dict[str, object]) -> str | None:
+    """What keeps `session` from taking over the job `state` names: another stack asked for, another
+    owner (the fleet forwards a job's ports to its owner only), or a port of it in use here."""
+    if "control_port" not in state:
+        return "an older version's"
     if (state["seed"], state["commit"]) != (session.seed, session.sources.app_commit):
-        message = f"run {name} holds {job_id}, another stack: take it over with "
-        message += f"`--seed {state['seed']} --commit {state['commit']}`, {end_it}"
-        raise SandboxError(message)
-    port, control_port = int(str(state["port"])), int(str(state["control_port"]))
-    for each in (port, control_port):
+        return f"another stack: `--seed {state['seed']} --commit {state['commit']}` takes it over"
+    if state["owner"] != fleet.owner():
+        return f"which {state['owner']} asked for, and only its owner can take it over"
+    for port in (state["port"], state["control_port"]):
         try:
-            free_port(each)
-        except OSError as error:
-            message = f"{job_id}'s port {each} is in use on this PC, perhaps by a forward the "
-            message += f"earlier `up` left running: stop that and ask again, {end_it}"
-            raise SandboxError(message) from error
-    return Started(port, control_port, key=str(state["key"]), job_id=job_id)
+            free_port(int(str(port)))
+        except OSError:
+            left = "perhaps by a forward the earlier `up` left running: stop that and ask again"
+            return f"whose port {port} is in use on this PC, {left}"
+    return None
+
+
+def fleet_call(
+    cli: str, *arguments: str, seconds: float = CALL_SECONDS
+) -> subprocess.CompletedProcess[str]:
+    """One bounded fleet call; without an answer in time it ends as an unreachable coordinator's."""
+    try:
+        return fleet.call(cli, *arguments, timeout=seconds)
+    except subprocess.TimeoutExpired:
+        said = f"no answer within {seconds:g} s"
+        return subprocess.CompletedProcess(arguments, COORDINATOR_UNREACHABLE, "", said)
 
 
 def fleet_state(cli: str, job_id: str) -> str | None:
     """The job's state; None when the fleet has no such job, as when its submission never
     arrived. An answer that can't be read is an error, never "no job"."""
+    answer = fleet_call(cli, "status", job_id, "--json")
     try:
-        answer = capture([cli, "status", job_id, "--json"], timeout=STATUS_SECONDS)
         if answer.returncode == 0:
             return str(json.loads(answer.stdout)["state"])
-    except (subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as error:
+    except (ValueError, KeyError, TypeError) as error:
         message = f"`fleet status {job_id}` gave no answer to read ({type(error).__name__})"
         raise SandboxError(message) from error
     said = (answer.stderr or answer.stdout).strip()
@@ -277,7 +294,8 @@ def connected(session: Session, started: Started) -> None:
 
 def ended(cli: str, run: Run, started: Started) -> None:
     """The connectors stopped and made to forget the stack, the forward stopped, the job
-    cancelled and its results fetched."""
+    cancelled and its results fetched. The run is down only once the fleet confirms the job's end;
+    until then its state keeps the job, for the next `down` or `up`."""
     run.update(phase="stopping")
     for service in started.running.values():
         service.stop()
@@ -290,12 +308,14 @@ def ended(cli: str, run: Run, started: Started) -> None:
     if started.forward is not None:
         started.forward.stop()
     job_state = "not submitted"
-    if started.job_id is not None:
-        job_state = held_ended(cli, started.job_id, started)
-        copy_results(cli, started.job_id, run)
-    if started.control is not None:
-        started.control.stop()
-    run.update(phase="down", job_state=job_state, key=None)
+    try:
+        if started.job_id is not None:
+            job_state = held_ended(cli, started.job_id, started)
+            copy_results(cli, started.job_id, run)
+    finally:
+        if started.control is not None:
+            started.control.stop()
+    run.update(phase="down", job_state=job_state)
     run.stop_file.unlink(missing_ok=True)
 
 
@@ -328,10 +348,23 @@ def asked(started: Started, word: bytes) -> bytes:
     control forward; empty when nothing listens there yet, or any more."""
     try:
         with socket.create_connection(("127.0.0.1", started.control_port), timeout=10) as asking:
-            asking.sendall(started.key.encode() + b" " + word + b"\n")
+            asking.sendall(f"{started.job_id} ".encode() + word + b"\n")
             return asking.makefile("rb").readline(ANSWER_BYTES)
     except OSError:
         return b""
+
+
+def seed_answered(started: Started) -> dict[str, str] | None:
+    """The seed's files by name from the held step's answer to SEED; None for no answer and for any
+    that is not this job's in its one form (held.answer_request), as another program's would be."""
+    try:
+        said = json.loads(asked(started, SEED))
+    except ValueError:
+        return None
+    if not isinstance(said, dict) or said.get("job") != started.job_id:
+        return None
+    seed = said.get("seed")
+    return {str(k): str(v) for k, v in seed.items()} if isinstance(seed, dict) else None
 
 
 def serving(cli: str, session: Session, started: Started, queue_deadline: float) -> dict[str, str]:
@@ -355,8 +388,8 @@ def serving(cli: str, session: Session, started: Started, queue_deadline: float)
             if started.control is None or not started.control.running():
                 port = started.control_port
                 started.control = forwarded(cli, job_id, port, session, "control-forward.log")
-            if (answer := asked(started, SEED)).endswith(b"\n"):
-                return dict(json.loads(answer))
+            if (seed := seed_answered(started)) is not None:
+                return seed
             if time.monotonic() > up_deadline:
                 message = f"{job_id} runs but did not serve within {job.HELD_UP_MINUTES} minutes"
                 raise SandboxError(message)
@@ -399,16 +432,23 @@ def supervise(run: Run, started: Started) -> None:
 
 
 def ended_job(cli: str, job_id: str) -> str:
-    """The job cancelled, if it still runs, and its end state once it has ended."""
-    capture([cli, "cancel", job_id])
+    """The job cancelled, if it still runs, and its end state, once the fleet confirms its end."""
+    fleet_call(cli, "cancel", job_id)
     try:
+        if fleet_state(cli, job_id) is None:
+            return "never submitted"
         return fleet.wait(cli, job_id, time.monotonic() + DOWN_SECONDS)["state"]
-    except GateError as error:
-        return f"not ended: {error}"
+    except (SandboxError, GateError) as error:
+        message = f"the fleet did not confirm that {job_id} ended ({error}): it may still wait or "
+        message += "run; `just sandbox down` with this run asks again"
+        raise SandboxError(message) from error
 
 
 def copy_results(cli: str, job_id: str, run: Run) -> None:
-    capture([cli, "results", job_id, "--to", str(run.folder / "job")])
+    to = str(run.folder / "job")
+    answer = fleet_call(cli, "results", job_id, "--to", to, seconds=RESULTS_SECONDS)
+    if answer.returncode != 0:
+        print(f"{job_id}'s results were not copied: {answer.stderr.strip()}", flush=True)
 
 
 def people(run: Run) -> dict[Role, Account]:
@@ -431,9 +471,10 @@ def down(cli: str, run: Run) -> int:
     is killed meanwhile leaves its job to this command too."""
     if ended_without_session(cli, run):
         return 0
-    run.stop_file.write_text("stop", encoding="utf-8")
     deadline = time.monotonic() + TEARDOWN_SECONDS
     while run.state().get("phase") != "down":
+        # Each time: a session that just started clears what an earlier one was asked.
+        run.stop_file.write_text("stop", encoding="utf-8")
         if time.monotonic() > deadline:
             message = f"the session did not end within {TEARDOWN_SECONDS} s; see {run.folder}"
             raise SandboxError(message)
@@ -451,6 +492,6 @@ def ended_without_session(cli: str, run: Run) -> bool:
         return False
     with supervisor:
         if isinstance(job_id := run.state().get("job"), str):
-            run.update(phase="down", job_state=ended_job(cli, job_id), key=None)
+            run.update(phase="down", job_state=ended_job(cli, job_id))
             print(f"No session holds {run.folder.name}; its job: {run.state()['job_state']}")
     return True
