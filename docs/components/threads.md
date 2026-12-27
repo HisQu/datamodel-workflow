@@ -743,8 +743,9 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
   number seen.
 - A page of another origin gets HTTP 403 in place of the socket. From an open socket, 4403 means that something it
   follows can no longer be read, or that the check failed. The browser connects again by itself after 5 seconds
-  at the earliest, sooner when the person or the network asks for it, and follows what it still may. Each refused
-  subscription and each 4403 makes the window ask for its projects
+  at the earliest and follows what it still may. It connects sooner when the person or the network asks for it, and
+  when nothing is followed any more and a page then opens that follows something. Each refused subscription and
+  each 4403 makes the window ask for its projects
   ([WA-15](web-app.md#wa-15--what-the-window-believes-about-each-project)).
 - Also pushed: `thread_state` (state, host, connector online, open turn, Workflow
   progress) and the ephemeral `turn_progress` and `turn_snapshot` (text so far, tool call
