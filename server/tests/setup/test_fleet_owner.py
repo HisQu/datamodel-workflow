@@ -123,6 +123,28 @@ def test_a_held_stack_that_decides_a_deploy_ranks_as_a_deciding_walk_does(
     assert (ordinary["kind"], ordinary.get("priority_class")) == ("dmw.sandbox", None)
 
 
+# Spec: the fleet owner, 27 Dec 2026: the fleet refuses a job with undeclared containers that a
+# shared host could take, whatever host it would have gone to. A held stack declares none, so it
+# names khaleesi-wsl alone and says why, deciding a deploy or not. A walk job declares its own and
+# names no host, so shared hosts can take it.
+@pytest.mark.parametrize("decides", [None, "deploy batch 72 (a review loop)"])
+def test_a_held_stack_names_the_one_host_that_takes_undeclared_containers(
+    sandbox_job: ModuleType, decides: str | None
+) -> None:
+    walks_module = importlib.import_module("sandbox_runner.walks")
+    sources = sandbox_job.Sources(Path("/checkout"), FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
+    walk = walks_module.Walk(name="sample-walk", seed="empty", text="{}")
+
+    held = sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=30, decides=decides)
+    walked = sandbox_job.spec([walk], sources, decides)
+
+    assert held["requires"].get("hosts") == ["khaleesi-wsl"]
+    assert "containers" not in held
+    assert "declares no containers" in held["pin_reason"]
+    assert "hosts" not in walked["requires"]
+    assert [each["name"] for each in walked["containers"]] == ["mongod", "mongot"]
+
+
 # Spec: the same item: the deploy rehearsal shares that resolver too; its hold is its owner's to
 # end, so it refuses to submit without one.
 @OWNERS

@@ -208,11 +208,13 @@ outputs are released unfetched.
 
 - **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and its one git input:
   the tool's commit, carrying the app's and RG_data's when it needs them
-  ([checkout_commit.py](../gate_runner/checkout_commit.py)); nothing names a host. Its step starts
-  containers itself, so the fleet places it only where it sweeps Docker. A walk job declares them (the fleet's F61):
-  MongoDB and mongot with the caps `stack.STACK_PROFILE` starts them with, their memory added to
-  its ask. A held stack doesn't yet: the fleet removes a declared job's own containers when a
-  step ends, and it keeps its databases from `up` to `hold`.
+  ([checkout_commit.py](../gate_runner/checkout_commit.py)); only a held stack and a
+  walk with a real agent name a host. Its step starts containers itself, so the fleet places it
+  only where it sweeps Docker. A walk job declares them (the fleet's F61): MongoDB and
+  mongot with the caps `stack.STACK_PROFILE` starts them with, their memory added to its ask. A
+  held stack doesn't yet: the fleet removes a declared job's own containers when a step ends, and
+  it keeps its databases from `up` to `hold`. Shared hosts refuse undeclared containers, so it
+  names khaleesi-wsl alone (`HELD_HOST`).
 - **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
   the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
   stops itself at its deadline and on `fleet cancel`.

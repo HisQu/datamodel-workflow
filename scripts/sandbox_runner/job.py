@@ -1,4 +1,5 @@
-"""The sandbox's fleet job: its kind, its asks and its git input; nothing about where it runs.
+"""The sandbox's fleet job: its kind, its asks and its git input; where it runs only for a held
+stack (HELD_HOST) and a walk with a real agent (`--on`).
 
 Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
 (the fleet owner's config); a walk job declares them, MongoDB and mongot with their caps (F61). The
@@ -64,6 +65,14 @@ PIN_REASON: Final = (
 )
 # A held stack's longest hold: the fleet's checkpoint policy allows two hours between pauses.
 MOST_HELD_MINUTES: Final = 120
+# The fleet refuses a job with undeclared containers that a shared host could take (the fleet
+# owner, 27 Dec 2026), so a held stack names the one host that takes it. Both go once the held
+# stack is one step that declares its containers.
+HELD_HOST: Final = "khaleesi-wsl"
+HELD_PIN_REASON: Final = (
+    "a held stack declares no containers yet, and shared hosts refuse undeclared ones; the pin "
+    "goes when a held stack is one step with declared containers"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +143,7 @@ def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
     something, as a walk is (common). The job keeps its host between the two, so nothing takes
     the slot its databases hold. It declares no containers: the fleet removes a declared job's
     own containers when a step ends, and this one keeps its databases from `up` to `hold` (asked
-    of the fleet owner, 31 Oct)."""
+    of the fleet owner, 31 Oct). So it names HELD_HOST, the host that takes undeclared ones."""
     shared = [
         "--seed", seed, "--app-commit", sources.app_commit, "--tool-commit", sources.tool_commit,
         "--port", str(port), "--control-port", str(control_port),
@@ -143,7 +152,8 @@ def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
     hold = ["scripts/sandbox.py", "job-hold", *shared, "--deadline", str(minutes)]
     return {
         "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources, decides, declare=False),
+        **common(sources, decides, declare=False, on=HELD_HOST),
+        "pin_reason": HELD_PIN_REASON,
         "est_min": EST_MIN + minutes,
         "hold_between_steps": True,
         "steps": [step(up), step(hold)],
