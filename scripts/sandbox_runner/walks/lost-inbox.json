@@ -94,7 +94,6 @@
           "within": 1000
         },
         {"press": "Back"},
-        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
         {"until": "1 Anfrage in Fictional workshop", "within": 10000},
         {
           "gone": true,
