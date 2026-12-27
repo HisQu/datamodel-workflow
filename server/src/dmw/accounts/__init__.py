@@ -78,6 +78,7 @@ from dmw.accounts.domain.invitations import (
     InvitationState,
     InvitationTerms,
     InvitedMembership,
+    ListedInvitation,
 )
 from dmw.accounts.domain.join_links import (
     MAXIMUM_JOIN_LINK_USES,
@@ -324,6 +325,7 @@ __all__ = [
     "JoinLinkTerms",
     "KeptMember",
     "ListedGroup",
+    "ListedInvitation",
     "ListedJoinLink",
     "MembershipGrant",
     "MergeRule",

@@ -17,6 +17,8 @@ interface AddMemberFieldProps {
   defaultGroupId: string;
   /** Puts the chosen account into the group; the change applies at once, with Undo. */
   onAddToGroup: (groupId: string, person: AccountSuggestion) => void;
+  /** An invitation went out, for a list of them to read again. */
+  onInvited?: () => void;
 }
 
 /**
@@ -28,7 +30,7 @@ interface AddMemberFieldProps {
  * with none preset, the select says so and the name field waits for a group, so no lookup asks
  * for an empty one; choosing any group, the only one too, sets it.
  */
-export default function AddMemberField({ groups, defaultGroupId, onAddToGroup }: AddMemberFieldProps) {
+export default function AddMemberField({ groups, defaultGroupId, onAddToGroup, onInvited }: AddMemberFieldProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   const [chosen, setChosen] = useState<AccountSuggestion | null>(null);
@@ -72,6 +74,7 @@ export default function AddMemberField({ groups, defaultGroupId, onAddToGroup }:
     if (!mayInvite) return;
     submit(async () => {
       setIssued(await invite({ email: typed.text, accountRole: "member", groups: [target] }));
+      onInvited?.();
       setChosen(null);
       setResets(resets + 1);
     });

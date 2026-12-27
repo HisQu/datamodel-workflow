@@ -30,11 +30,17 @@ const GROUPS = [
 let container: HTMLDivElement;
 let root: Root;
 const onAddToGroup = vi.fn();
+const onInvited = vi.fn();
 const render = () =>
   act(async () => {
     await Promise.resolve();
     root.render(
-      createElement(AddMemberField, { groups: GROUPS, defaultGroupId: "fictional-contributors", onAddToGroup }),
+      createElement(AddMemberField, {
+        groups: GROUPS,
+        defaultGroupId: "fictional-contributors",
+        onAddToGroup,
+        onInvited,
+      }),
     );
   });
 const field = () => container.querySelector<HTMLInputElement>('input[role="combobox"]');
@@ -130,6 +136,7 @@ describe("AddMemberField", () => {
       accountRole: "member",
       groups: ["fictional-reviewers"],
     });
+    expect(onInvited).toHaveBeenCalledOnce();
     expect(onAddToGroup).not.toHaveBeenCalled();
     expect(
       container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value,

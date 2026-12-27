@@ -170,6 +170,8 @@ export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, n
 export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = [
   "device_authorization",
   "connector",
+  // Someone to be made curator of an item who may not view the project (any more).
+  "membership",
   "thread",
   "entry",
   "turn",

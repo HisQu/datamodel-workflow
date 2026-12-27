@@ -3,8 +3,16 @@ import { ACCOUNT_ROLES, type AccountRole } from "./accountsApi";
 import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { readStringList } from "./content/contentDecoders";
-import { jsonBody, requestJson } from "./http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { jsonBody, requestJson, withQuery } from "./http/httpClient";
+import {
+  readArray,
+  readBoolean,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  type JsonObject,
+} from "./http/jsonDecoding";
 import { appPaths } from "../shared/routing/appPaths";
 
 /**
@@ -49,6 +57,14 @@ export interface InvitationOffer {
   readonly groupNames: readonly string[];
 }
 
+/** An invitation as the installation's list or a project's shows it to its reader. */
+export interface ListedInvitation extends InvitationOffer {
+  /** The groups it names; empty for one made before groups carried them, which `groupNames` still names. */
+  readonly groupIds: readonly string[];
+  /** Whether the reader may revoke it, as the server decides. */
+  readonly revocable: boolean;
+}
+
 /** What someone gets in a project once in some groups, as the server works it out (F133): an
  * invitation's offer, and a join link's. */
 export interface OfferedHolding {
@@ -83,14 +99,30 @@ export function invite(request: InvitationRequest): Promise<IssuedInvitation> {
   });
 }
 
-/** The installation's invitations (administrators), newest first. */
-export function listInvitations(signal?: AbortSignal): Promise<readonly InvitationOffer[]> {
+/** The installation's invitations in every state (administrators), newest first. */
+export function listInvitations(signal?: AbortSignal): Promise<readonly ListedInvitation[]> {
+  return readInvitationList(null, signal);
+}
+
+/** The invitations still open into the project, newest first, for whoever manages its people. */
+export function listOpenInvitations(projectId: string, signal?: AbortSignal): Promise<readonly ListedInvitation[]> {
+  return readInvitationList(projectId, signal);
+}
+
+function readInvitationList(projectId: string | null, signal?: AbortSignal): Promise<readonly ListedInvitation[]> {
   return requestJson({
     method: "GET",
-    path: "/accounts/invitations",
+    path: withQuery("/accounts/invitations", { project_id: projectId }),
     signal,
     decodeResponse: (body) =>
-      readArray(body, "invitations", (item) => decodeInvitationOffer(readObject(item, "invitation"))),
+      readArray(body, "invitations", (item) => {
+        const invitation = readObject(item, "invitation");
+        return {
+          ...decodeInvitationOffer(invitation),
+          groupIds: readStringList(invitation, "group_ids"),
+          revocable: readBoolean(invitation, "revocable"),
+        };
+      }),
   });
 }
 

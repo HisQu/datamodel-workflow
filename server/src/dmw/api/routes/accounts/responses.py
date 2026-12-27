@@ -35,6 +35,7 @@ if TYPE_CHECKING:
         Invitation,
         InvitationOffer,
         IssuedInvitation,
+        ListedInvitation,
         Project,
         ProjectOverview,
         SecretToken,
@@ -222,6 +223,15 @@ class InvitationOfferBody(InvitationResponseBody):
             project_name=offer.project_name,
             group_names=list(offer.group_names),
         )
+
+
+class ListedInvitationBody(InvitationOfferBody):
+    revocable: bool = Field(description="It is open and the caller may revoke it.")
+
+    @classmethod
+    def of_listed(cls, listed: ListedInvitation) -> ListedInvitationBody:
+        offer = InvitationOfferBody.of_offer(listed.offer, now=listed.observed_at)
+        return cls(**offer.model_dump(), revocable=listed.revocable)
 
 
 class IssuedInvitationBody(ResponseBody):

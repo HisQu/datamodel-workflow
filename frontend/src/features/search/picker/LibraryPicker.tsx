@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibrarySearchItem } from "../../../api/content/searchApi";
+import type { Decision } from "../../../api/access/decisions";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -27,6 +28,10 @@ interface LibraryPickerProps {
   searchLabel: string;
   onPick: (item: LibrarySearchItem) => void;
   disabled?: boolean;
+  /** The served decision choosing needs, as `AppButton` takes it: refused, the button says why instead of opening. */
+  requires?: Decision;
+  /** Why nothing can be chosen now, shown instead of opening, as `AppButton` does. */
+  unavailable?: string | undefined;
   align?: "left" | "right";
 }
 
@@ -46,10 +51,15 @@ export default function LibraryPicker({
   searchLabel,
   onPick,
   disabled = false,
+  requires,
+  unavailable,
   align = "left",
 }: LibraryPickerProps) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"below" | "above">("below");
+  // What it needs may be withdrawn while the panel is open: it closes, and only the person opens it again.
+  const possible = unavailable === undefined && (requires === undefined || requires.refusal === null);
+  if (open && !possible) setOpen(false);
   const panelId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -75,6 +85,8 @@ export default function LibraryPicker({
         aria-controls={open ? panelId : undefined}
         aria-label={buttonAccessibleName}
         disabled={disabled}
+        requires={requires}
+        unavailable={unavailable}
         onClick={() => {
           const box = anchor.current?.getBoundingClientRect();
           setSide(box === undefined ? "below" : sideWithRoom(box.top, box.bottom, window.innerHeight));

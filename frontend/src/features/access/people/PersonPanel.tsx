@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readPersonPanel } from "../../../api/access/accessApi";
 import type { AccessList } from "../../../api/access/accessModel";
+import type { Decision } from "../../../api/access/decisions";
 import { useLoad } from "../../../shared/loading/useLoad";
 import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
@@ -13,6 +14,7 @@ import type { AccessChanges } from "../changes/useAccessChanges";
 import { groupNamer, type GroupNamer } from "../model/groupNames";
 import { panelRows, type PanelRow } from "./panelRows";
 import PersonGroups from "./PersonGroups";
+import PersonItems from "./PersonItems";
 
 interface PersonPanelProps {
   projectId: string;
@@ -21,16 +23,19 @@ interface PersonPanelProps {
   list: AccessList;
   /** Puts the person into groups and takes them out. */
   changes: AccessChanges;
+  /** The server's decision on managing curators here. */
+  managingCurators: Decision;
   onClose: () => void;
 }
 
 /**
  * One person's access in a project, in one answer (redesign R3-2 "The access panel", GS-6):
- * their groups, which the viewer changes here; each permission ✓ with the groups and paths that
- * give it, or – with the groups that have it; Curate with its kinds; and who can change this
- * person's access. Every answer is the server's `assess`; nothing is worked out here.
+ * their groups and the single items they curate, which the viewer changes here; each permission ✓
+ * with the groups and paths that give it, or – with the groups that have it; Curate with its kinds;
+ * and who can change this person's access. Every answer is the server's `assess`; nothing is
+ * worked out here.
  */
-export default function PersonPanel({ projectId, userId, list, changes, onClose }: PersonPanelProps) {
+export default function PersonPanel({ projectId, userId, list, changes, managingCurators, onClose }: PersonPanelProps) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readPersonPanel(projectId, userId, signal), [projectId, userId]);
   const { state, reload, refresh } = useLoad(load);
@@ -73,6 +78,14 @@ export default function PersonPanel({ projectId, userId, list, changes, onClose 
                 person={{ userId, name: state.value.person.displayName }}
                 namer={namer}
                 offers={state.value.groupChanges}
+                changes={changes}
+              />
+              <PersonItems
+                projectId={projectId}
+                list={list}
+                person={{ userId, name: state.value.person.displayName }}
+                eligible={state.value.mayCurateItems}
+                managingCurators={managingCurators}
                 changes={changes}
               />
               <div className="space-y-1">

@@ -197,6 +197,8 @@ export interface PersonPanel {
   readonly person: AccessPerson;
   readonly lines: readonly PanelLine[];
   readonly groupChanges: PersonGroupChanges;
+  /** Whether they can be made the curator of single items here, as the server checks assigning it. */
+  readonly mayCurateItems: boolean;
   /** Who may change this person's access here, by name (Sol critique C12); `null` for an account gone since. */
   readonly managers: readonly (string | null)[];
   readonly namedGroups: ReadonlyMap<string, NamedGroup>;
@@ -230,6 +232,7 @@ export function decodePersonPanel(body: unknown): PersonPanel {
     person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
     groupChanges: decodeGroupChanges(readObject(panel["group_changes"], "group changes")),
+    mayCurateItems: readBoolean(panel, "may_curate_items"),
     managers: readArray(panel["managers"], "managers", (item) =>
       readNullableString(readObject(item, "manager"), "display_name"),
     ),
