@@ -8,7 +8,9 @@ import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import type { ListedAccount } from "../../api/accountAdministrationApi";
 import AccountsTable from "./accounts/AccountsTable";
+import AddToProject from "./accounts/AddToProject";
 import InvitePeopleDialog from "./accounts/InvitePeopleDialog";
 
 /**
@@ -20,6 +22,8 @@ export default function AccountsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
   const [inviting, setInviting] = useState(false);
+  // Each opening is its own: its Undo stays until the next, and no refusal outlives it.
+  const [adding, setAdding] = useState<{ readonly account: ListedAccount; readonly opening: number } | null>(null);
   const loadPending = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
   const { state: pending, reload: reloadPending, refresh: refreshPending } = useLoad(loadPending);
   const loadInvitations = useCallback((signal: AbortSignal) => listInvitations(signal), []);
@@ -54,6 +58,15 @@ export default function AccountsPage() {
           }}
         />
       ) : null}
+      {adding === null ? null : (
+        <AddToProject
+          key={adding.opening}
+          person={{ userId: adding.account.userId, name: adding.account.displayName }}
+          onCancel={() => {
+            setAdding(null);
+          }}
+        />
+      )}
       {groups.status === "loaded" ? (
         <RequestsToDecide
           projectId={null}
@@ -81,6 +94,9 @@ export default function AccountsPage() {
           viewerId={session.status === "signedIn" ? session.session.account.userId : null}
           onChanged={changed}
           onRevoked={refreshInvitations}
+          onAddToProject={(account) => {
+            setAdding({ account, opening: (adding?.opening ?? 0) + 1 });
+          }}
         />
       ) : null}
     </div>

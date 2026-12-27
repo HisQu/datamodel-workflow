@@ -42,6 +42,8 @@ interface AccountsTableProps {
   viewerId: string | null;
   onChanged: () => void;
   onRevoked: () => void;
+  /** Opens adding an active account to a project. */
+  onAddToProject: (account: ListedAccount) => void;
 }
 
 /**
@@ -49,7 +51,7 @@ interface AccountsTableProps {
  * redesign R3-3 `admin-accounts`), as GitHub's organisation people list: status filters with
  * their counts, and each row's own actions: approving or rejecting an account that waits for
  * that, revoking an invitation, putting an active account into a group or taking it out
- * (F133), disabling an active account, asked first, and enabling a disabled one. Waiting accounts come first; the rest by name. History-only actors show as such.
+ * (F133), or into a project's group (F127), disabling an active account, asked first, and enabling a disabled one. Waiting accounts come first; the rest by name. History-only actors show as such.
  */
 export default function AccountsTable({
   accounts,
@@ -60,6 +62,7 @@ export default function AccountsTable({
   viewerId,
   onChanged,
   onRevoked,
+  onAddToProject,
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState("");
@@ -144,6 +147,7 @@ export default function AccountsTable({
                   namer={namer}
                   viewerId={viewerId}
                   onChanged={onChanged}
+                  onAddToProject={onAddToProject}
                 />
               ))}
             {invited.map((invitation) => (
@@ -160,6 +164,7 @@ export default function AccountsTable({
                   namer={namer}
                   viewerId={viewerId}
                   onChanged={onChanged}
+                  onAddToProject={onAddToProject}
                 />
               ))}
           </tbody>
@@ -231,9 +236,10 @@ interface AccountRowProps {
   /** The signed-in administrator: their own account offers no Disable. */
   viewerId: string | null;
   onChanged: () => void;
+  onAddToProject: (account: ListedAccount) => void;
 }
 
-function AccountRow({ account, waiting, groups, namer, viewerId, onChanged }: AccountRowProps) {
+function AccountRow({ account, waiting, groups, namer, viewerId, onChanged, onAddToProject }: AccountRowProps) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [adding, setAdding] = useState("");
@@ -320,6 +326,17 @@ function AccountRow({ account, waiting, groups, namer, viewerId, onChanged }: Ac
                 </select>
               )}
             </Field>
+          ) : null}
+          {active ? (
+            <AppButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                onAddToProject(account);
+              }}
+            >
+              {t("administration.accounts.addToProject")}
+            </AppButton>
           ) : null}
         </div>
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}

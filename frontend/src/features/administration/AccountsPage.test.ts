@@ -330,6 +330,14 @@ it("lists open invitations with what they give, and revokes one", async () => {
   expect(rows()).not.toContain("gus@example.org");
 });
 
+// Spec: F127, adding people to a project is findable by an administrator: on each account that may
+// join one, an active one, and on no other.
+it("offers adding to a project on active accounts only", async () => {
+  await render();
+  const offering = accountRows().filter((row) => button("Add to project…", row) !== undefined);
+  expect(offering.map((row) => row.querySelector("p")?.textContent)).toEqual(["Zoe"]);
+});
+
 // Spec: accounts.md, "List / revoke invitations": the list says which its reader may revoke, as
 // revoking answers; an open one into a deleted project (F121) is not.
 it("offers no Revoke where the server says the invitation can't be revoked, and says why", async () => {

@@ -2,6 +2,11 @@
   "accounts": {
     "actions": "Actions",
     "addToGroup": "Add to group…",
+    "addToProject": "Add to project…",
+    "addToProjectTitle": "Add {{name}} to a project",
+    "alreadyIn": "{{name}} is already in {{groups}} here.",
+    "cannotSignIn": "{{name}} can't sign in at the moment, so they can't be added to a project.",
+    "chooseProject": "Choose a project",
     "disable": "Disable",
     "disableMessage": "{{name}} is signed out everywhere and can't sign in until the account is enabled again.",
     "disableTitle": "Disable {{name}}?",
@@ -15,6 +20,9 @@
       "invited": "Invited {{n}}"
     },
     "historyOnly": "History only",
+    "inEveryGroup": "{{name}} is in every group of this project already.",
+    "noProjects": "There is no project yet.",
+    "project": "Project",
     "putIn": "Put {{name}} into a group",
     "shown": "Show",
     "state": "State",

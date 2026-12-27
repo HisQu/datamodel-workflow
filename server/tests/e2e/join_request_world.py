@@ -10,7 +10,8 @@ accounts and are in no project; Theo Textkritik reads the chronicle, in its Read
 Bruno and Clara open the chronicle's address, which someone gave them, and ask to join there; Rita
 grants on the project's Access page; they open the address again in the same window. Rita then takes
 Theo out of the Readers while his window shows the chronicle, and the window names it no longer.
-Pages: `projects`, `chronicle` (its documents) and `chronicle-access`. Fictional people only.
+Pages: `projects`, `chronicle` (its documents), `chronicle-access` and `accounts`, from where Ada
+puts people in no project into it (F127). Fictional people only.
 """
 
 from __future__ import annotations
@@ -58,6 +59,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
             "projects": "/projects",
             "chronicle": f"/p/{chronicle}/documents",
             "chronicle-access": f"/p/{chronicle}/settings/access",
+            "accounts": "/administration/accounts",
         },
     )
 
