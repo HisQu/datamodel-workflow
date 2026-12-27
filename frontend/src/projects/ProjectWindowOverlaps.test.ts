@@ -178,3 +178,49 @@ it.each(PAIRS)("asks for no list more where two answers on their way together ag
   expect(lists()).toBe(before);
   expect(named()).toBe(true);
 });
+
+// The DMW core for anyone but an administrator, listed while its read is refused; and the other way round.
+it.each([
+  ["listed, its read refused", true],
+  ["not listed, its read answered", false],
+])(
+  "comes to rest where list and overview disagree for good, however slowly each answers (%s)",
+  async (_name, listed) => {
+    for (const [listSeconds, overviewSeconds] of [
+      [0, 0],
+      [0, 16],
+      [2, 14],
+      [8, 5],
+      [14, 1],
+    ] as const) {
+      server = new ChronicleServer();
+      server.listed = listed;
+      server.readable = !listed;
+      vi.mocked(listProjects).mockImplementation(server.listProjects);
+      vi.mocked(readProject).mockImplementation(server.readProject);
+      act(() => {
+        root.unmount();
+      });
+      root = createRoot(host);
+      draw(true);
+      const sentIn: number[] = [];
+      const live = async (from: number, to: number) => {
+        for (let second = from; second < to; second += 1) {
+          for (const index of server.pending()) {
+            const sentAt = (sentIn[index] ??= second);
+            const takes = server.sent[index]?.kind === "list" ? listSeconds : overviewSeconds;
+            if (second - sentAt >= takes) await server.arrive(index);
+          }
+          await act(() => vi.advanceTimersByTimeAsync(1000));
+        }
+      };
+      await live(0, 180);
+      const sent = server.sent.length;
+      await live(180, 300);
+      expect(server.sent.length, `lists in ${String(listSeconds)} s, overviews in ${String(overviewSeconds)} s`).toBe(
+        sent,
+      );
+      expect(server.pending()).toEqual([]);
+    }
+  },
+);

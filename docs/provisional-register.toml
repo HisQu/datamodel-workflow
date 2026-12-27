@@ -318,7 +318,7 @@ exit = "He or the orchestrator accepts it; undo: the event `hide`, the shelf Hid
 id = "PRV-194"
 date = 2026-12-27
 owner = "orchestrator"
-decision = "Where a refusal of a project and an answer that opens it were on their way together, the web app keeps the project closed and asks for the list again. A person whose access changed at that moment is shut out for one round trip, up to 15 seconds more after a recent question, up to 30 after a failed one, and for as long as the server can't be reached."
+decision = "Where a refusal of a project and an answer that opens it were on their way together, the web app keeps the project closed and asks again: for the list, or for the project where only its page had opened it. A person whose access changed at that moment is shut out for one round trip, up to 15 seconds more after a recent question, up to 30 after a failed one, and for as long as the server can't be reached; if they close that page before it answers, until the next list or until they open the project again."
 source = "web-app.md WA-15; the orchestrator's approval of the rule, 27 Dec"
 exit = "He or the orchestrator accepts it; undo: in `projectBelief.ts`, of two such answers the one sent last counts again, and the window asks nothing"
 

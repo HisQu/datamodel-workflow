@@ -12,12 +12,12 @@ import { ProjectListContext, type ProjectListValue } from "./projectContext";
 import {
   believed,
   flipped,
-  inDoubt,
   isProjectRefusal,
   listAnswer,
   listInDoubt,
   NOTHING_KNOWN,
   openedSinceList,
+  overviewInDoubt,
   shownProjects,
   withList,
   withOverview,
@@ -43,7 +43,8 @@ const OVERVIEWS = 16;
  * - The list again after a refused answer to any request of the window (`reachQuestion`): the refusal itself changes
  *   no belief. A project the list then lacks is refused as by any list.
  * - The list again after a refusal and an "open" of one project that were on their way together: either may be the
- *   newer, so the refusal stands until that list answers.
+ *   newer, so the refusal stands until that list answers. Not where a list refuses what an overview alone opened: the
+ *   project's scopes read it again, below, and that settles it.
  * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: a refusal counts,
  *   a success unless a refusal stands; a shared or kept answer keeps the number of the read that fetched it.
  * - The belief turned between open and refused: every scope of the project reads it again (a revision bump).
@@ -135,7 +136,7 @@ export default function ProjectProvider({
         async (read) => {
           const sentAt = numberRead();
           const told = (answer: ProjectAnswer) => {
-            const doubt = inDoubt(believed(beliefNow.current, projectId), sentAt, answer.kind);
+            const doubt = overviewInDoubt(beliefNow.current, projectId, sentAt, answer.kind);
             learn((current) => withOverview(current, projectId, answer), { projectId, answer });
             if (doubt) question.ask(readsSent());
           };

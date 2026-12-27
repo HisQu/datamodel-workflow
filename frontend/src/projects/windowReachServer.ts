@@ -53,6 +53,8 @@ interface Sent {
   /** What the server found, and its place among the judgements; `null` until it looked. */
   judged: { readonly open: boolean; readonly turn: number } | null;
   state: "pending" | "arrived" | "dropped";
+  /** How many reads had been sent when it arrived. */
+  arrivedAfter: number;
   readonly judge: () => void;
   readonly arrive: () => void;
 }
@@ -126,10 +128,25 @@ export class ChronicleServer {
 
   /** What the server found last, among the answers that arrived; `null` while none did. */
   judgedLast(): "open" | "refused" | null {
-    let last: Sent["judged"] = null;
-    for (const { state, answers, judged } of this.sent)
-      if (state === "arrived" && answers && judged !== null && judged.turn > (last?.turn ?? 0)) last = judged;
-    return last === null ? null : last.open ? "open" : "refused";
+    const last = this.lastJudged();
+    return last === null ? null : last.judged?.open === true ? "open" : "refused";
+  }
+
+  /** Whether that answer was sent after every refusal had arrived, so the window can tell it is the newest. */
+  tellsItIsNewest(): boolean {
+    const last = this.sent.findIndex((read) => read === this.lastJudged());
+    return this.told().every((read) => read.judged?.open === true || read.arrivedAfter <= last);
+  }
+
+  private told(): Sent[] {
+    return this.sent.filter(({ state, answers }) => state === "arrived" && answers);
+  }
+
+  private lastJudged(): Sent | null {
+    return this.told().reduce<Sent | null>(
+      (last, read) => ((read.judged?.turn ?? 0) > (last?.judged?.turn ?? 0) ? read : last),
+      null,
+    );
   }
 
   private hold<T>(
@@ -146,6 +163,7 @@ export class ChronicleServer {
         answers,
         judged: null,
         state: "pending",
+        arrivedAfter: 0,
         judge: () => {
           if (read.judged !== null) return;
           const found = look();
@@ -156,6 +174,7 @@ export class ChronicleServer {
           if (read.state !== "pending") return;
           read.judge();
           read.state = "arrived";
+          read.arrivedAfter = this.sent.length;
           answer?.(resolve, reject);
         },
       };
