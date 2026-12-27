@@ -1,0 +1,153 @@
+{
+  "seed": "staged-over-api:tests.e2e.lost_project_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@skill"},
+        {"until": "Fictional chronicle", "within": 60000},
+        {"click": "New tab", "exact": true, "role": "button"},
+        {"click": true, "selector": ".max-w-lg a:has-text('Workflows')"},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
+          "shot": "en-1280-1-reader-open"
+        }
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"until": "Clara Muster", "within": 60000}
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"click": "Theo Textkritik", "nth": 0},
+        {"click": "Take Theo Textkritik out of Readers", "exact": true, "role": "button"},
+        {
+          "shot": "en-1280-2-reader-taken-out",
+          "until": "Theo Textkritik is no longer in Readers.",
+          "within": 30000
+        }
+      ],
+      "as": "second-lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": "Clara Muster", "nth": 0},
+        {"click": "Take Clara Muster out of Administrators", "exact": true, "role": "button"},
+        {"until": "Clara Muster is no longer in Administrators.", "within": 30000}
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": "Undo", "exact": true, "role": "button"},
+        {"shot": "en-1280-3-undo-refused", "until": "You can't open this project", "within": 30000},
+        {"gone": true, "until": "Fictional chronicle", "within": 5000}
+      ],
+      "as": "second-lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": true, "nth": 0, "selector": "a[href*='/workflows/']:not([href*='/new']):visible"},
+        {
+          "shot": "en-1280-4-one-more-thing",
+          "until": "You can't open this project",
+          "within": 30000
+        },
+        {"gone": true, "until": "Fictional chronicle", "within": 5000},
+        {"click": true, "nth": 0, "selector": ".flexlayout__tab_button"},
+        {"shot": "en-1280-5-first-tab", "until": "You can't open this project", "within": 5000},
+        {"gone": true, "until": "Fictional chronicle", "within": 1000}
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@workflows"},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
+          "shot": "de-360-1-reader-open"
+        }
+      ],
+      "as": "second-reader",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"until": "Konrad Quellenfeld", "within": 60000}
+      ],
+      "as": "lead"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"click": "Bruno Beispiel", "nth": 0},
+        {"click": "Bruno Beispiel aus „Lesende“ nehmen", "exact": true, "role": "button"},
+        {
+          "shot": "de-360-2-reader-taken-out",
+          "until": "Bruno Beispiel ist nicht mehr in „Lesende“.",
+          "within": 30000
+        }
+      ],
+      "as": "third-lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"click": "Konrad Quellenfeld", "nth": 0},
+        {
+          "click": "Konrad Quellenfeld aus „Administrierende“ nehmen",
+          "exact": true,
+          "role": "button"
+        },
+        {"until": "Konrad Quellenfeld ist nicht mehr in „Administrierende“.", "within": 30000}
+      ],
+      "as": "lead"
+    },
+    {
+      "actions": [
+        {"click": "Rückgängig", "exact": true, "role": "button"},
+        {
+          "shot": "de-360-3-undo-refused",
+          "until": "Dieses Projekt können Sie nicht öffnen",
+          "within": 30000
+        },
+        {"gone": true, "until": "Fictional chronicle", "within": 5000}
+      ],
+      "as": "third-lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"click": true, "nth": 0, "selector": "a[href*='/workflows/']:not([href*='/new']):visible"},
+        {
+          "shot": "de-360-4-one-more-thing",
+          "until": "Dieses Projekt können Sie nicht öffnen",
+          "within": 30000
+        },
+        {"gone": true, "until": "Fictional chronicle", "within": 5000}
+      ],
+      "as": "second-reader",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}

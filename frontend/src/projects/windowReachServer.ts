@@ -65,6 +65,8 @@ export class ChronicleServer {
   readable = false;
   /** Lists sent now fail on the way back, as when the server can't be reached. */
   unreachable = false;
+  /** Reads sent now answer even after they were stopped, as an answer already on its way does. */
+  deaf = false;
   readonly sent: Sent[] = [];
 
   /** Grant or end View: list and read agree, as for any project but the DMW core. */
@@ -125,6 +127,7 @@ export class ChronicleServer {
     answer: (resolve: (value: T) => void, reject: (error: unknown) => void) => void,
     answers = true,
   ): Promise<T> {
+    const deaf = this.deaf;
     return new Promise<T>((resolve, reject) => {
       const read: Sent = {
         kind,
@@ -139,7 +142,7 @@ export class ChronicleServer {
       };
       this.sent.push(read);
       signal?.addEventListener("abort", () => {
-        if (read.state !== "pending") return;
+        if (deaf || read.state !== "pending") return;
         read.state = "dropped";
         reject(new DOMException("The read was aborted.", "AbortError"));
       });

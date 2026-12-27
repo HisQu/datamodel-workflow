@@ -17,7 +17,11 @@ from starlette.websockets import WebSocketDisconnect
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
-from tests.api.project_groups import join_project_group, project_group_id
+from tests.api.project_groups import (
+    join_project_group,
+    leave_project_group,
+    project_group_id,
+)
 from tests.api.threads_setup import (
     PASSWORD,
     SERVER_ORIGIN,
@@ -332,6 +336,33 @@ def test_a_live_list_closes_once_its_reader_stops_seeing_others_runs(world: ApiW
         with pytest.raises(WebSocketDisconnect) as closed:
             _receive_until_closed(live)
         assert closed.value.code == 4403
+
+
+def test_someone_out_of_the_project_is_refused_for_view_or_told_not_found(world: ApiWorld) -> None:
+    """What the web app's window asks its projects again for (web-app.md WA-15): a write names the
+    missing View before the permission the write needs, a Run answers as if it didn't exist, and
+    the project list, which the window then reads, lacks the project."""
+    client, project_id = world.client, world.project_id
+    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    readers = project_group_id(client, world.headers, project_id, SystemGroup.READERS)
+    listed = client.get("/api/projects", headers=bea.headers)
+    assert project_id in {str(at(project, "id")) for project in each(listed.json())}
+    leave_project_group(client, world.headers, project_id, SystemGroup.CONTRIBUTORS, bea.user_id)
+
+    written = client.delete(
+        f"/api/accounts/groups/{readers}/members/{bea.user_id}", headers=bea.headers
+    )
+    assert written.status_code == 403, written.text
+    assert at(written.json(), "code") == "permission_denied"
+    assert at(written.json(), "details", "remedy", "needs") == "view"
+
+    run = client.get(f"/api/threads/{world.thread_id}", headers=bea.headers)
+    assert run.status_code == 404, run.text
+    assert at(run.json(), "code") == "resource_not_found"
+    assert at(run.json(), "details", "resource_kind") == "thread"
+
+    listed = client.get("/api/projects", headers=bea.headers)
+    assert project_id not in {str(at(project, "id")) for project in each(listed.json())}
 
 
 def _receive_until_closed(live: WebSocketTestSession) -> None:

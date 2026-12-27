@@ -5,6 +5,7 @@ import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
 import { uiErrorFromFailedResponse, uiErrorFromFailedResponseBody } from "./problemResponses";
+import { reportRefusedRequest, type ReachRead } from "./refusedRequests";
 import {
   hasSessionEnded,
   reportEndedSession,
@@ -32,6 +33,8 @@ export interface ApiRequest {
   readonly signal?: AbortSignal;
   /** Sent even if the page unloads meanwhile, as a page's last save is (the browser allows at most 64 KiB of such bodies). */
   readonly keepalive?: boolean;
+  /** Set by the two reads whose answers say which projects the person can open (`refusedRequests`). */
+  readonly decidesReach?: ReachRead;
 }
 
 export interface JsonRequest<TResponse> extends ApiRequest {
@@ -217,6 +220,9 @@ async function send(request: ApiRequest, sentIn: SentInSession = sessionNow()): 
       if (error.problem.details["reason"] === SESSION_TAG_REQUIRED) reportEndedSession("untagged");
       else if (error.problem.code === "authentication_required") reportEndedSession("ended");
     }
+    // Told here, where every answer passes, whatever the caller makes of it; an ended session has nothing to ask.
+    if (sentIn.signedIn && !hasSessionEnded(sentIn))
+      reportRefusedRequest({ error, decidesReach: request.decidesReach ?? null });
     throw await outOfStepChecked(error);
   }
   return response;

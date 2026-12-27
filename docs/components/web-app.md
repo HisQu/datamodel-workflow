@@ -632,6 +632,33 @@ same behaviour as t3 code!" (HisQu/datamodel-workflow#204). The reference is T3 
 | T11 | An error shows in a banner pinned above the timeline; nothing scrolls (`chat/ChatBannerLane.tsx:14-17`). | Provisional (#209 4.2): a following reader is brought to a recorded problem's explanation, not scrolled past it; a reader elsewhere is not moved, and the button reads "What went wrong" and leads to it. |
 | T12 | A thread opens at its end, or where it was left (`chat/useTimelineFollow.ts:181-192`). | Opens at its end, unless an address or a step waiting for you leads; no remembered spot. |
 
+## WA-15 · What the window believes about each project
+
+Status: as built. Owner: `frontend/src/projects/` (`ProjectProvider.tsx`, `projectBelief.ts`, `reachQuestion.ts`);
+the question's pace is `shared/loading/pacedRead.ts`.
+
+The server decides who can open a project. The window keeps the server's newest answer about each project, and every
+tab, title, chooser and menu follows it. Two reads say it: the list of projects (listed: open; not listed: refused)
+and a project's overview. "Newest" is the order in which the reads were sent, not the order of their answers.
+
+After a refused answer to any other request, the window asks the server for its projects again:
+
+- The HTTP client tells the window of every failed answer of the signed-in session, also of one its caller drops or
+  joins with others (`api/http/refusedRequests.ts`). It decides nothing.
+- **A refusal is a reason to ask, never a verdict.** It doesn't name the project it is about, and a thing in a project
+  one can't open answers "not found". Only the list's answer, or an overview's, changes what the window believes. So a
+  proxy's passing refusal closes no tab and costs no unsaved text.
+- What asks: a refusal, unless it names another permission than View; "not found", unless it says that the project has
+  no content yet; a 401 or 403 without the server's own body. What doesn't: a value to correct, a server error, no
+  answer, and an ended session, which signs out.
+- **At most one question every 15 seconds**, 30 after one that failed, however many answers are refused. A question
+  has 15 seconds; a hidden window waits until it is shown; focus and coming back online shorten the 30 to 15.
+- Only a list sent after the last refusal answers the question. A failed one leaves it open, and what is on screen
+  stays until the server answers.
+
+This is no access control: the server checks every request. The window only stops showing what the server no longer
+gives.
+
 ## As built: work in Threads, the web side (ADR-0031 D2, D4, D5; memories-threads, 2026-10-27)
 
 Johannes accepted ADR-0031 and WA-10 to WA-13 on 27 Oct. The top bar keeps F19's four pages:
