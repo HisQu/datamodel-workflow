@@ -1,4 +1,4 @@
-import { isAppPath } from "./workspaceAddress";
+import { canonicalAddress, isAppPath } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
 export interface ClosedTab {
@@ -22,7 +22,10 @@ export function takeClosed(
   return [tab, tab === undefined ? tabs : tabs.filter((_, entry) => entry !== index)];
 }
 
-/** Reads this concern from the saved layout; an older or unreadable layout has no closed tabs. */
+/**
+ * Reads this concern from the saved layout, its addresses as `restoredLayout` reads the tabs'; an older or
+ * unreadable layout has no closed tabs.
+ */
 export function readRecentlyClosed(saved: string | null): readonly ClosedTab[] {
   if (saved === null) return [];
   try {
@@ -42,6 +45,7 @@ export function readRecentlyClosed(saved: string | null): readonly ClosedTab[] {
               typeof entry.name === "string",
           )
           .slice(0, RECENTLY_CLOSED_LIMIT)
+          .map((entry) => ({ ...entry, route: canonicalAddress(entry.route) }))
       : [];
   } catch {
     return [];

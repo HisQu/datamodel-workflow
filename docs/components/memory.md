@@ -308,8 +308,8 @@ stateDiagram-v2
   discarded memory is not edited (`illegal_state_transition`).
 - **Delete** removes the record at once from any state, for its owner only (MEM-2).
   Project administration grants no access to another person's memory. Thread entries are
-  untouched; a turn that used the memory still names it. The web asks first and names Retire,
-  which can be taken back.
+  untouched; a turn that used the memory still names it. The web asks first; where the
+  memory can be retired, the question names Retire, which can be taken back.
 
 ### MEM-6 · Cleanup is a Workflow
 

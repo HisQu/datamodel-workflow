@@ -51,7 +51,7 @@ def _project(api: DmwApiClient, name: str) -> tuple[str, str]:
             "subject": None,
         },
         "settings": None,
-        "client_request_id": "notes",
+        "client_request_id": f"notes-{project}",
     }
     thread = text_at(api.json("POST", f"/projects/{project}/threads", json_body=start), "thread_id")
     message: JsonValue = {"text": PASSAGES[name], "client_message_id": "notes"}

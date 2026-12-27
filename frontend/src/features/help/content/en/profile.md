@@ -38,7 +38,7 @@ came from.
 **Connect this PC** lists the PCs paired with your account; see
 [Connect your own PC](/help/connectors). **Connections** on the account page links your
 account to services such as GitHub; see [Connect GitHub](/help/github). **My memories** lists your personal
-memories in the chosen project; see [Memories](/help/memories#manage).
+memories from every project you can open; see [Memories](/help/memories#manage).
 
 ## Report a problem {#report}
 

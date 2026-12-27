@@ -30,22 +30,23 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-PASSAGE = "Dates before 1582 follow the Julian calendar in this fictional register."
-QUOTE = "follow the Julian calendar"
+Place = tuple[str, str, str]
+"""A project, an entry in it, and words of that entry no other project has."""
 PROJECTS = 20
 QUERIES_PER_PROJECT = 7
-"""At most: six to decide whether the caller may read it, one for its memory's passage."""
+"""At most: six to decide whether the caller may read it, one for its memory's passage in a Run
+that is no fork (a fork's passage also reads the Runs it came from)."""
 
 
 class _CommandCount(monitoring.CommandListener):
-    """Every command the app sends to MongoDB while it counts."""
+    """How many commands the app has sent to MongoDB."""
 
     def __init__(self) -> None:
-        self.commands: list[str] = []
+        self.commands = 0
 
     @override
     def started(self, event: monitoring.CommandStartedEvent) -> None:
-        self.commands.append(event.command_name)
+        self.commands += 1
 
     @override
     def succeeded(self, event: monitoring.CommandSucceededEvent) -> None:
@@ -75,8 +76,8 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
         release_test_database(settings)
 
 
-def _project_with_a_passage(world: ApiWorld, name: str) -> tuple[str, str]:
-    """A project of the administrator's with one free Run, and the entry of its one message."""
+def _project_with_a_passage(world: ApiWorld, name: str) -> Place:
+    """A project of the administrator's with one free Run and its one message."""
     client, headers = world.client, world.headers
     project = str(
         _ok(client.post("/api/projects", json={"name": name}, headers=headers), 201)["id"]
@@ -95,7 +96,7 @@ def _project_with_a_passage(world: ApiWorld, name: str) -> tuple[str, str]:
                     "subject": None,
                 },
                 "settings": None,
-                "client_request_id": "calendar",
+                "client_request_id": f"calendar-{project}",
             },
         ),
         201,
@@ -103,17 +104,21 @@ def _project_with_a_passage(world: ApiWorld, name: str) -> tuple[str, str]:
     posted = _ok(
         client.post(
             f"/api/threads/{thread['thread_id']}/messages",
-            json={"text": PASSAGE, "client_message_id": "julian-dates"},
+            json={"text": f"Remember: {_quote(name)}.", "client_message_id": "dates"},
             headers=headers,
         ),
         201,
     )
-    return project, f"{thread['thread_id']}#{posted['number']}"
+    return project, f"{thread['thread_id']}#{posted['number']}", _quote(name)
 
 
-def _keep(world: ApiWorld, headers: dict[str, str], place: tuple[str, str], title: str) -> str:
-    project, entry = place
-    body = {"title": title, "note": None, "sources": [{"entry": entry, "quote": QUOTE}]}
+def _quote(name: str) -> str:
+    return f"the {name} follows the Julian calendar"
+
+
+def _keep(world: ApiWorld, headers: dict[str, str], place: Place, title: str) -> str:
+    project, entry, quote = place
+    body = {"title": title, "note": None, "sources": [{"entry": entry, "quote": quote}]}
     kept = world.client.post(f"/api/projects/{project}/memories", headers=headers, json=body)
     return str(_ok(kept, 201)["memory_id"])
 
@@ -134,7 +139,7 @@ def test_a_persons_memories_come_from_every_project_and_never_another_persons(
     chronicle = _project_with_a_passage(world, "Fictional chronicle")
     ledger = _project_with_a_passage(world, "Fictional ledger")
     bo, bo_id = member(world, "bo.reader@example.invalid", None)
-    for project, _ in (chronicle, ledger):
+    for project, *_ in (chronicle, ledger):
         join_project_group(world.client, world.headers, project, SystemGroup.READERS, bo_id)
     _keep(world, bo, chronicle, "Bo on the chronicle")
     retired = _keep(world, bo, ledger, "Bo on the ledger")
@@ -146,7 +151,7 @@ def test_a_persons_memories_come_from_every_project_and_never_another_persons(
     ]
     assert _own(world, world.headers) == [(ledger[0], "Ada on the ledger")]
     passages = world.client.get("/api/memories", headers=bo).json()
-    assert [at(memory, "sources", 0, "text") for memory in passages] == [QUOTE, QUOTE]
+    assert [at(memory, "sources", 0, "text") for memory in passages] == [ledger[2], chronicle[2]]
 
     path = f"/api/projects/{ledger[0]}/memories/{retired}"
     _ok(world.client.post(f"{path}/retire", headers=bo))
@@ -165,7 +170,7 @@ def test_a_project_the_caller_may_not_read_contributes_nothing(api_world: ApiWor
     ledger = _project_with_a_passage(world, "Fictional ledger")
     bo, bo_id = member(world, "bo.reader@example.invalid", None)
     cy, cy_id = member(world, "cy.outsider@example.invalid", None)
-    for project, _ in (chronicle, ledger):
+    for project, *_ in (chronicle, ledger):
         join_project_group(world.client, world.headers, project, SystemGroup.READERS, bo_id)
     _keep(world, bo, chronicle, "Bo on the chronicle")
     kept = _keep(world, bo, ledger, "Bo on the ledger")
@@ -201,9 +206,9 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
     world = api_world
 
     def commands() -> int:
-        before = len(_SENT.commands)
+        before = _SENT.commands
         assert world.client.get("/api/memories", headers=world.headers).status_code == 200
-        return len(_SENT.commands) - before
+        return _SENT.commands - before
 
     commands()
     without = commands()

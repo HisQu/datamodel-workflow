@@ -96,6 +96,24 @@ describe("tabs in projects (Q-37)", () => {
     expect(restored.address()).toBe("/threads/run-1#4");
   });
 
+  // Spec: A-B18 and review round 1: My memories left the projects, so a tab saved on it in one is the one tab on it,
+  // also for someone who can no longer open that project.
+  it.each(["/profile/memories", "/p/project-a/profile/memories"])(
+    "brings a saved tab of a page that left the projects back without its project, opened on %s",
+    async (address) => {
+      const before = start("/p/project-a/documents");
+      await settle();
+      before.detach();
+      const saved = (localStorage.getItem(STORAGE_KEY) ?? "").replaceAll("/documents", "/profile/memories");
+      const closed = [{ route: "/p/project-a/profile/memories", name: "My memories" }];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...(JSON.parse(saved) as object), recentlyClosed: closed }));
+
+      const { controller } = start(address);
+      expect(controller.getSnapshot().openRoutes).toEqual(["/profile/memories"]);
+      expect(controller.getSnapshot().recentlyClosed).toEqual([{ route: "/profile/memories", name: "My memories" }]);
+    },
+  );
+
   // Spec: the orchestrator's answer of 19 Nov: the top bar's project menu names the active tab's project, and
   // choosing another moves only that tab.
   it("names the active tab's project, and moves only that tab to another project, on the same section", async () => {

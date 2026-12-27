@@ -38,7 +38,7 @@ Sie kamen.
 **Diesen PC verbinden** listet die mit Ihrem Konto gekoppelten PCs; siehe
 [Den eigenen PC verbinden](/help/connectors). **Verbindungen** auf der Kontoseite verknüpft Ihr
 Konto mit Diensten wie GitHub; siehe [GitHub verbinden](/help/github). **Meine Erinnerungen** listet Ihre persönlichen
-Erinnerungen im gewählten Projekt; siehe [Erinnerungen](/help/memories#manage).
+Erinnerungen aus jedem Projekt, das Sie öffnen können; siehe [Erinnerungen](/help/memories#manage).
 
 ## Ein Problem melden {#report}
 
