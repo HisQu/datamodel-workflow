@@ -9,7 +9,7 @@ just sandbox walk <walk.json>... [--commit REV] [--deadline MINUTES] [--results 
 just sandbox up --run NAME [--commit REV] [--seed NAME] [--for MINUTES] [--deadline MINUTES]
     a held stack for walkers and connectors on this PC (session.py); stays until `down`
 just sandbox down --run NAME
-scripts/sandbox.py job | job-up | job-hold ...
+scripts/sandbox.py job | job-held ...
     the jobs' steps on their host, as job.py builds them"""
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from gate_runner.common import ROOT, GateError, capture, run, tool
 from worktree_guards import Refused, worktree_root
 
 from . import SandboxError, held, job, job_body, session
+from .run_folder import Run, Session
 from .seeds import SeedRecipe, recipe, rg_data_commit
 from .walks import Walk, read_walk, walk_of
 
@@ -54,7 +55,11 @@ def decision(text: str) -> str:
 def held_minutes(text: str) -> int:
     minutes = int(text)
     if not 1 <= minutes <= job.MOST_HELD_MINUTES:
-        message = f"a stack is held 1 to {job.MOST_HELD_MINUTES} minutes; split a longer round"
+        message = (
+            f"a stack is held 1 to {job.MOST_HELD_MINUTES} minutes: with the {job.HELD_UP_MINUTES} "
+            f"it may take to get up, a job's step runs {job.MOST_STEP_MINUTES} at most; split a "
+            "longer round"
+        )
         raise argparse.ArgumentTypeError(message)
     return minutes
 
@@ -132,11 +137,11 @@ def parser() -> argparse.ArgumentParser:
     # The jobs' steps, as job.py builds them.
     step = commands.add_parser("job")
     step.add_argument("--walk", nargs=2, action="append", required=True, metavar=("NAME", "TEXT"))
-    for name in ("job-up", "job-hold"):
-        held_step = commands.add_parser(name)
-        held_step.add_argument("--port", type=int, required=True)
-        held_step.add_argument("--control-port", type=int, required=True)
-    for name in ("job", "job-up", "job-hold"):
+    held_step = commands.add_parser("job-held")
+    held_step.add_argument("--port", type=int, required=True)
+    held_step.add_argument("--control-port", type=int, required=True)
+    held_step.add_argument("--minutes", type=int, required=True, help="the hold, once it serves")
+    for name in ("job", "job-held"):
         steps = commands.choices[name]
         steps.add_argument("--seed", required=True, type=seed_recipe)
         steps.add_argument("--app-commit", required=True)
@@ -158,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
             case "up":
                 return up(options)
             case _:
-                return session.down(fleet_cli(), session.Run.named(options.run))
+                return session.down(fleet_cli(), Run.named(options.run))
     except (SandboxError, GateError, Refused) as error:
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
         return 1
@@ -173,11 +178,14 @@ def job_step(options: argparse.Namespace) -> int:
             walk_job = job_body.WalkJob(walks, seed, options.app_commit, options.tool_commit)
             return job_body.run_walk_job(walk_job, options.deadline)
         held_job = held.HeldJob(
-            seed, options.app_commit, options.tool_commit, options.port, options.control_port
+            recipe=seed,
+            app_commit=options.app_commit,
+            tool_commit=options.tool_commit,
+            port=options.port,
+            control_port=options.control_port,
+            minutes=options.minutes,
         )
-        if options.command == "job-up":
-            return held.run_up(held_job, options.deadline)
-        return held.run_hold(held_job, options.deadline)
+        return held.run_held(held_job, options.deadline)
 
 
 def fleet_cli() -> str:
@@ -195,8 +203,8 @@ def sources(app_revision: str, seed: SeedRecipe) -> job.Sources:
 
 
 def up(options: argparse.Namespace) -> int:
-    held_session = session.Session(
-        run=session.Run.named(options.run),
+    held_session = Session(
+        run=Run.named(options.run),
         seed=options.seed.name,
         sources=sources(options.commit, options.seed),
         minutes=options.minutes,

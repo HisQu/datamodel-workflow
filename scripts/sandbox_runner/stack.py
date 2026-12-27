@@ -108,11 +108,7 @@ class Service:
 
 
 class Stack:
-    """The databases from `with`; the server and web app from `start_app` to `stop_app`.
-
-    A held stack spans two steps of one job: the first keeps its databases (`keep_databases`)
-    and the second attaches to them by their name and URL (`started_url`), on the same scratch
-    folder and web port, and removes them when it ends."""
+    """The databases from `with`; the server and web app from `start_app` to `stop_app`."""
 
     def __init__(  # noqa: PLR0913
         self,
@@ -123,7 +119,6 @@ class Stack:
         labels: Mapping[str, str],
         *,
         web_port: int | None = None,
-        started_url: str | None = None,
     ) -> None:
         self.files = files
         self.scratch = scratch
@@ -137,24 +132,20 @@ class Stack:
         self.docker = tool("docker")
         self.configuration = scratch / "dmw.server.toml"
         self.provenance_mapping: Path | None = None
-        self.mongo_url = started_url or ""
-        self._kept = False
+        self.mongo_url = ""
         self._services: list[Service] = []
 
     def __enter__(self) -> Self:
         """The databases, and the server's configuration for them. A start that fails or is
         stopped part way removes what it made: `__exit__` runs only after this returns."""
         try:
-            if not self.mongo_url:
-                self.mongo_url = mongo_search.start_disposable(
-                    self.docker,
-                    self.search,
-                    self.labels,
-                    STACK_PROFILE,
-                    self.files,
-                )
-            else:
-                self.attached()
+            self.mongo_url = mongo_search.start_disposable(
+                self.docker,
+                self.search,
+                self.labels,
+                STACK_PROFILE,
+                self.files,
+            )
             self.configuration.write_text(self.server_configuration(), encoding="utf-8")
         except SearchStackError as error:
             mongo_search.remove_disposable(self.docker, self.search)
@@ -163,21 +154,6 @@ class Stack:
             mongo_search.remove_disposable(self.docker, self.search)
             raise
         return self
-
-    def attached(self) -> None:
-        """The databases a job's earlier step kept, still running. A stop between the job's
-        steps (an eviction) lets the fleet's sweep take them."""
-        containers = [self.search.mongo, self.search.mongot]
-        inspected = run_docker(
-            [self.docker, "container", "inspect", "--format", "{{.State.Running}}", *containers]
-        )
-        if inspected.returncode != 0 or inspected.stdout.split() != ["true", "true"]:
-            message = f"the databases the job's up step kept ({self.search.mongo}) are gone"
-            raise SandboxError(message)
-
-    def keep_databases(self) -> None:
-        """Leave the databases to the job's next step, if this block ends without an error."""
-        self._kept = True
 
     def __exit__(
         self,
@@ -188,9 +164,7 @@ class Stack:
         try:
             self.stop_app()
         finally:
-            if not (self._kept and error is None) and (
-                remaining := mongo_search.remove_disposable(self.docker, self.search)
-            ):
+            if remaining := mongo_search.remove_disposable(self.docker, self.search):
                 message = f"could not remove or check {', '.join(remaining)}"
                 raise SandboxError(message) from error
 

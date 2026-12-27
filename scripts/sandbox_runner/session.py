@@ -1,30 +1,34 @@
 # ruff: noqa: T201
 """A held stack's session on the asking PC: `just sandbox up` and `down`.
 
-`up` submits a held job (held.py) on a free port of this PC, waits until its up step has
-ended, fetches the seed's accounts, forwards that port to the job's host (`fleet forward`, which
-ends with the job), pairs and runs the walkers' connectors (connectors.py), and keeps them
-running until `down`, the job's end or the forward's. Run it as a background task: it stays in
-the foreground until then. Whatever ended it, the connectors forget the stack, the forward
-stops, the hold step is asked to end itself through a second forward (its control port), so the
+`up` submits a held job (held.py) on a free port of this PC and waits until the job answers on
+its control port, which says that the stack serves and brings the seed's accounts. It forwards the
+web port too (`fleet forward`, which ends with the job), pairs and runs the walkers' connectors
+(connectors.py), and keeps them running until `down`, the job's end or the forward's. Run it as a
+background task: it stays in the foreground until then. Whatever ended it, the connectors forget
+the stack, the forward stops, the held step is asked to end itself on its control port, so the
 fleet fetches its outputs, and the job is cancelled only when it can't be asked or doesn't end
 in time (a cancelled step's outputs are released unfetched). The job's logs then come back into
 the run folder, its server.log through the hold's end among them.
 
+The job outlives an `up` that was killed: the run's state names the job, its ports and its key from
+before it is submitted, so a later `up --run NAME` takes it over, waiting or serving, and `down`
+ends it. An `up` whose `--deadline` passes while the job is still queued cancels it.
+
 The run folder, `.local/sandbox.runs/<run>/` beside the shared checkout, has the layout the walk
 helpers read: state.json (origin, worktree, connector_exe, phase, job), accounts.json,
 connectors/<role>/, logs/ (connector-<role>.log, forward.log, control-forward.log), and job/<id>/
-(the job's results at the end: up.json, hold.json, logs/server.log and web.log)."""
+(the job's results at the end: held.json, logs/server.log and web.log)."""
 
 from __future__ import annotations
 
 import json
 import os
 import secrets
-import shutil
 import socket
+import subprocess
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
@@ -32,7 +36,7 @@ from gate_runner.common import ROOT, GateError, capture, run, tool
 from gate_runner.snapshot import try_lock
 from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
-from . import ENDING, SandboxError, connectors, job, seeds
+from . import END, ENDING, SEED, SandboxError, connectors, job, seeds
 from .connectors import ROLES
 from .stack import HELD_READY_SECONDS, Service, free_port, ready
 
@@ -41,10 +45,17 @@ if TYPE_CHECKING:
 
     from .accounts import Account
     from .connectors import Role
+    from .run_folder import Run, Session
 
-RUNS_FOLDER: Final = "sandbox.runs"
 RELEASES_FOLDER: Final = "connector-releases"
-STEP_POLL_SECONDS: Final = 15
+JOB_POLL_SECONDS: Final = 15
+STATUS_SECONDS: Final = 60
+# A job's states that are its end (`fleet status`).
+ENDED_STATES: Final = frozenset({"done", "failed", "cancelled"})
+# What the fleet answers about a job it never got, with exit 1.
+UNKNOWN_JOB: Final = "no job "
+# The seed's files, as one line of the control port's answer: accounts and page addresses.
+ANSWER_BYTES: Final = 1 << 20
 # Below the Windows dynamic ports reserved for WSL and Linux's ephemeral ports.
 HELD_PORTS: Final = range(20_000, 30_000)
 # An asked hold's own end: its stack's teardown, the fleet's next look, and its outputs' fetch.
@@ -56,59 +67,6 @@ DOWN_SECONDS: Final = 300
 TEARDOWN_SECONDS: Final = END_SECONDS + DOWN_SECONDS + 120
 # A connector that stopped is started again, at most this often.
 RESTART_SECONDS: Final = 15
-
-
-@dataclass(frozen=True, slots=True)
-class Run:
-    folder: Path
-
-    @classmethod
-    def named(cls, name: str) -> Run:
-        return cls(worktree_root(ROOT).parent / RUNS_FOLDER / name)
-
-    @property
-    def logs(self) -> Path:
-        return self.folder / "logs"
-
-    @property
-    def stop_file(self) -> Path:
-        return self.folder / "stop"
-
-    def state(self) -> dict[str, object]:
-        file = self.folder / "state.json"
-        return dict(json.loads(file.read_text(encoding="utf-8"))) if file.is_file() else {}
-
-    def update(self, **values: object) -> None:
-        text = json.dumps(self.state() | values, indent=2)  # noqa: TID251 - read by the helpers
-        temporary = self.folder / "state.json.tmp"
-        temporary.write_text(text, encoding="utf-8")
-        temporary.replace(self.folder / "state.json")
-
-    def connector(self, role: Role, account: Account) -> connectors.Connector:
-        return connectors.Connector(
-            connectors.label_of(account),
-            self.connector_folder(role),
-            self.logs / f"connector-{role}.log",
-        )
-
-    def connector_folder(self, role: Role) -> Path:
-        return self.folder / "connectors" / role
-
-
-@dataclass(frozen=True, slots=True)
-class Session:
-    """What `up` was asked for."""
-
-    run: Run
-    seed: str
-    sources: job.Sources
-    minutes: int
-    connector_version: str
-    browser_checkout: Path
-    decides: str | None = None
-    connector_build: Path | None = None
-    """A checkout whose connector is built and run with Node, as a walk job's is (job_body.paired),
-    instead of the published release: a candidate's own LLMs and agent programs."""
 
 
 def releases() -> Path:
@@ -153,17 +111,23 @@ def stop_if_asked(run: Run) -> None:
 class Started:
     """What a session has started so far, which its teardown ends whatever stopped it."""
 
-    origin: str
+    port: int
+    control_port: int
+    # What the held step answers to on its control port (held.answer_request); in no output.
+    key: str = field(repr=False)
     job_id: str | None = None
     forward: Service | None = None
-    # The forward to the hold step's control port, which `ended` asks the hold to end on.
+    # The forward to the control port, on which the step says that it serves and is asked to end.
     control: Service | None = None
-    control_port: int | None = None
     # How the connectors start: the published executable, or Node with a build's entry point.
     command: list[str] | None = None
     # Every connector that tried to pair, paired or not, so none keeps a key for the stack.
     attempted: dict[Role, connectors.Connector] = field(default_factory=dict)
     running: dict[Role, Service] = field(default_factory=dict)
+
+    @property
+    def origin(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
 
 
 def held_ports() -> tuple[int, int]:
@@ -181,39 +145,24 @@ def held_ports() -> tuple[int, int]:
 
 
 def held(cli: str, session: Session, queue_deadline: float) -> int:
-    """Submit the held job, then everything up to `down` inside the teardown's protection, so a
-    stop at any point (`down`, Ctrl-C, a failure) ends what was started so far."""
+    """The run's held job, an earlier `up`'s or a new one, then everything up to `down` inside the
+    teardown's protection, so a stop at any point (`down`, Ctrl-C, a failure, `queue_deadline` with
+    the job still queued) ends what was started so far."""
     run = session.run
-    port, control_port = held_ports()
-    started = Started(origin=f"http://127.0.0.1:{port}", control_port=control_port)
+    if (started := taken_over(cli, session)) is not None:
+        session = replace(session, minutes=int(str(run.state()["minutes"])))
+        print(f"Taking over {started.job_id}, held for {session.minutes} minutes.", flush=True)
+    else:
+        started = Started(*held_ports(), key=secrets.token_hex(16))
     try:
-        spec = job.held_spec(
-            session.seed,
-            session.sources,
-            port,
-            control_port,
-            minutes=session.minutes,
-            decides=session.decides,
-        )
-        # The spec names the job, so a stop while it is submitted, or an answer that can't be
-        # read, still cancels it.
-        started.job_id = str(spec["id"])
-        if (job_id := fleet.submit(cli, spec)) is None:
-            message = "the fleet's coordinator can't be reached; nothing runs here instead"
-            raise SandboxError(message)
-        started.job_id = job_id
-        run.update(
-            phase="queued", job=job_id, origin=started.origin, commit=session.sources.app_commit,
-            worktree=str(session.browser_checkout), seed=session.seed,
-        )  # fmt: skip
-        print(f"Submitted {job_id}; `fleet why {job_id}` says what it waits for.", flush=True)
-        holding(cli, job_id, queue_deadline, run)
-        copy_results(cli, job_id, run)
-        for seed_file in seeds.SEED_FILES:
-            if (run.folder / "job" / job_id / seed_file).is_file():
-                shutil.copyfile(run.folder / "job" / job_id / seed_file, run.folder / seed_file)
-        started.forward = forwarded(cli, job_id, port, session, "forward.log")
-        started.control = forwarded(cli, job_id, control_port, session, "control-forward.log")
+        if started.job_id is None:
+            submitted(cli, session, started)
+        run.update(worktree=str(session.browser_checkout))
+        seed = serving(cli, session, started, queue_deadline)
+        for name in seeds.SEED_FILES:
+            if name in seed:
+                (run.folder / name).write_bytes(seed[name].encode())
+        started.forward = forwarded(cli, str(started.job_id), started.port, session, "forward.log")
         answered(started.origin, started.forward, run)
         connected(session, started)
         run.update(phase="ready")
@@ -224,6 +173,77 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
     finally:
         ended(cli, run, started)
     return 0
+
+
+def submitted(cli: str, session: Session, started: Started) -> None:
+    """The held job, submitted. The run's state names it first, with all a later `up` or `down`
+    needs, so no end of this command, however sudden, leaves a job that nobody can reach."""
+    spec = job.held_spec(
+        session.seed,
+        session.sources,
+        started.port,
+        started.control_port,
+        key=started.key,
+        minutes=session.minutes,
+        decides=session.decides,
+    )
+    started.job_id = str(spec["id"])
+    session.run.update(
+        phase="submitting", job=started.job_id, origin=started.origin, port=started.port,
+        control_port=started.control_port, key=started.key, minutes=session.minutes,
+        commit=session.sources.app_commit, seed=session.seed,
+    )  # fmt: skip
+    if (job_id := fleet.submit(cli, spec)) is None:
+        message = "the fleet's coordinator can't be reached; nothing runs here instead"
+        raise SandboxError(message)
+    started.job_id = job_id
+    session.run.update(phase="queued", job=job_id)
+    print(f"Submitted {job_id}; `fleet why {job_id}` says what it waits for.", flush=True)
+
+
+def taken_over(cli: str, session: Session) -> Started | None:
+    """The run's job, when an earlier `up` left one that has not ended; None when a new one is to
+    be submitted. Refused, with the job left as it is, when this command asks for another stack,
+    or when a port of the job is in use here, as by a forward the earlier `up` left behind."""
+    run, state = session.run, session.run.state()
+    name, job_id = run.folder.name, state.get("job")
+    if not isinstance(job_id, str) or fleet_state(cli, job_id) in {None, *ENDED_STATES}:
+        return None
+    end_it = f"or end it with `just sandbox down --run {name}`"
+    if not state.get("key"):
+        message = f"run {name} holds {job_id}, whose control key it doesn't have; end it with "
+        message += f"`just sandbox down --run {name}`"
+        raise SandboxError(message)
+    if (state["seed"], state["commit"]) != (session.seed, session.sources.app_commit):
+        message = f"run {name} holds {job_id}, another stack: take it over with "
+        message += f"`--seed {state['seed']} --commit {state['commit']}`, {end_it}"
+        raise SandboxError(message)
+    port, control_port = int(str(state["port"])), int(str(state["control_port"]))
+    for each in (port, control_port):
+        try:
+            free_port(each)
+        except OSError as error:
+            message = f"{job_id}'s port {each} is in use on this PC, perhaps by a forward the "
+            message += f"earlier `up` left running: stop that and ask again, {end_it}"
+            raise SandboxError(message) from error
+    return Started(port, control_port, key=str(state["key"]), job_id=job_id)
+
+
+def fleet_state(cli: str, job_id: str) -> str | None:
+    """The job's state; None when the fleet has no such job, as when its submission never
+    arrived. An answer that can't be read is an error, never "no job"."""
+    try:
+        answer = capture([cli, "status", job_id, "--json"], timeout=STATUS_SECONDS)
+        if answer.returncode == 0:
+            return str(json.loads(answer.stdout)["state"])
+    except (subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as error:
+        message = f"`fleet status {job_id}` gave no answer to read ({type(error).__name__})"
+        raise SandboxError(message) from error
+    said = (answer.stderr or answer.stdout).strip()
+    if answer.returncode == 1 and said.startswith(UNKNOWN_JOB):
+        return None
+    message = f"`fleet status {job_id}` failed (exit {answer.returncode}): {said}"
+    raise SandboxError(message)
 
 
 def connected(session: Session, started: Started) -> None:
@@ -275,14 +295,14 @@ def ended(cli: str, run: Run, started: Started) -> None:
         copy_results(cli, started.job_id, run)
     if started.control is not None:
         started.control.stop()
-    run.update(phase="down", job_state=job_state)
+    run.update(phase="down", job_state=job_state, key=None)
     run.stop_file.unlink(missing_ok=True)
 
 
 def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> Service:
-    """This PC's `port` forwarded to the same port on the job's host, until the job's end or the
-    session's minutes; its output into the run's `logs/<log>`."""
-    deadline = str(session.minutes)
+    """This PC's `port` forwarded to the same port on the job's host, until the job's end, at
+    most as long as its step may run; its output into the run's `logs/<log>`."""
+    deadline = str(job.HELD_UP_MINUTES + session.minutes)
     argv = [cli, "forward", job_id, str(port), "--local", str(port), "--deadline", deadline]
     environment = dict(os.environ)
     if owner := fleet.owner():
@@ -291,12 +311,11 @@ def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> S
 
 
 def held_ended(cli: str, job_id: str, started: Started) -> str:
-    """The job's end state: the hold step asked to end itself, so the fleet fetches its outputs
+    """The job's end state: the held step asked to end itself, so the fleet fetches its outputs
     as its step lands, then waited for; cancelled (ended_job) when it can't be asked or hasn't
     ended within END_SECONDS."""
-    control, port = started.control, started.control_port
-    reachable = control is not None and control.running()
-    if reachable and port is not None and asked_to_end(port, job_id):
+    reachable = started.control is not None and started.control.running()
+    if reachable and asked(started, END) == ENDING:
         try:
             return fleet.wait(cli, job_id, time.monotonic() + END_SECONDS)["state"]
         except GateError as error:
@@ -304,33 +323,50 @@ def held_ended(cli: str, job_id: str, started: Started) -> str:
     return ended_job(cli, job_id)
 
 
-def asked_to_end(port: int, job_id: str) -> bool:
-    """Whether the hold step behind this PC's `port` answered the request to end, naming its job
-    (held.end_requests)."""
+def asked(started: Started, word: bytes) -> bytes:
+    """The held step's answer to `word` on its control port (held.answer_request), through the
+    control forward; empty when nothing listens there yet, or any more."""
     try:
-        with socket.create_connection(("127.0.0.1", port), timeout=10) as connection:
-            connection.sendall(f"{job_id}\n".encode())
-            return connection.makefile("rb").readline(len(ENDING)) == ENDING
+        with socket.create_connection(("127.0.0.1", started.control_port), timeout=10) as asking:
+            asking.sendall(started.key.encode() + b" " + word + b"\n")
+            return asking.makefile("rb").readline(ANSWER_BYTES)
     except OSError:
-        return False
+        return b""
 
 
-def holding(cli: str, job_id: str, deadline: float, run: Run) -> None:
-    """Until the job's up step has ended and its hold step runs."""
-    while time.monotonic() < deadline:
+def serving(cli: str, session: Session, started: Started, queue_deadline: float) -> dict[str, str]:
+    """The seed's files by name, once the held step serves: until then its control port gives no
+    answer. The control forward is opened as the job runs, and again when it ended or the job was
+    queued again."""
+    run, job_id, up_deadline = session.run, str(started.job_id), None
+    while True:
         stop_if_asked(run)
-        status = json.loads(capture([cli, "status", job_id, "--json"]).stdout or "{}")
-        state, step = status.get("state"), status.get("step")
-        if state in {"done", "failed", "cancelled"}:
-            message = f"{job_id} ended ({state}) before it held; see its up.json in the run folder"
+        try:
+            state = fleet_state(cli, job_id)
+        except SandboxError as error:  # the coordinator may be back at the next look
+            print(f"  {error}", flush=True)
+            state = "unread"
+        if state is None or state in ENDED_STATES:
+            message = f"{job_id} ended ({state or 'the fleet has no such job'}) before it served; "
+            message += "see its held.json in the run folder"
             raise SandboxError(message)
-        if state == "running" and isinstance(step, int) and step >= 2:
-            return
-        time.sleep(STEP_POLL_SECONDS)
-    message = (
-        f"{job_id} did not reach its hold step in time; it keeps its place (`fleet why {job_id}`)"
-    )
-    raise SandboxError(message)
+        if state == "running":
+            up_deadline = up_deadline or time.monotonic() + job.HELD_UP_MINUTES * 60 + END_SECONDS
+            if started.control is None or not started.control.running():
+                port = started.control_port
+                started.control = forwarded(cli, job_id, port, session, "control-forward.log")
+            if (answer := asked(started, SEED)).endswith(b"\n"):
+                return dict(json.loads(answer))
+            if time.monotonic() > up_deadline:
+                message = f"{job_id} runs but did not serve within {job.HELD_UP_MINUTES} minutes"
+                raise SandboxError(message)
+        else:
+            up_deadline = None
+            if time.monotonic() > queue_deadline:
+                message = f"{job_id} did not run within this command's --deadline, so it is "
+                message += "cancelled; ask again with a longer one"
+                raise SandboxError(message)
+        time.sleep(JOB_POLL_SECONDS)
 
 
 def answered(origin: str, forward: Service, run: Run) -> None:
@@ -391,14 +427,10 @@ def shared_checkout() -> Path:
 
 
 def down(cli: str, run: Run) -> int:
-    """Ask the session to end, and wait until it has; without one, cancel its job."""
-    state = run.state()
-    supervisor = try_lock(run.folder / "supervisor.lock")
-    if supervisor is not None:
-        with supervisor:
-            if isinstance(job_id := state.get("job"), str):
-                print(f"No session holds {run.folder.name}; its job: {ended_job(cli, job_id)}")
-            return 0
+    """Ask the session to end, and wait until it has; without one, cancel its job. A session that
+    is killed meanwhile leaves its job to this command too."""
+    if ended_without_session(cli, run):
+        return 0
     run.stop_file.write_text("stop", encoding="utf-8")
     deadline = time.monotonic() + TEARDOWN_SECONDS
     while run.state().get("phase") != "down":
@@ -406,5 +438,19 @@ def down(cli: str, run: Run) -> int:
             message = f"the session did not end within {TEARDOWN_SECONDS} s; see {run.folder}"
             raise SandboxError(message)
         time.sleep(2)
+        if run.state().get("phase") != "down" and ended_without_session(cli, run):
+            return 0
     print(f"Down: {run.state().get('job_state')}; the job's logs are in {run.folder / 'job'}")
     return 0
+
+
+def ended_without_session(cli: str, run: Run) -> bool:
+    """Whether no session holds the run; its job, if it has one, is cancelled then."""
+    supervisor = try_lock(run.folder / "supervisor.lock")
+    if supervisor is None:
+        return False
+    with supervisor:
+        if isinstance(job_id := run.state().get("job"), str):
+            run.update(phase="down", job_state=ended_job(cli, job_id), key=None)
+            print(f"No session holds {run.folder.name}; its job: {run.state()['job_state']}")
+    return True

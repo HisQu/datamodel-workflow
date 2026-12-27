@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 session = importlib.import_module("sandbox_runner.session")
 stack = importlib.import_module("sandbox_runner.stack")
+run_folder = importlib.import_module("sandbox_runner.run_folder")
 
 
 # Spec: fleet-owner guidance (5 Nov 2026): both held ports are distinct free picks in
@@ -64,7 +65,9 @@ def test_held_ports_are_free_and_below_the_dynamic_range(
     monkeypatch.setattr(session.fleet, "submit", submit)
     monkeypatch.setattr(session, "ended", lambda *_args: None)
     sources = session.job.Sources(tmp_path, "a" * 40, "a" * 40, None)
-    request = session.Session(session.Run(tmp_path), "empty", sources, 15, "fixture", tmp_path)
+    request = run_folder.Session(
+        run_folder.Run(tmp_path), "empty", sources, 15, "fixture", tmp_path
+    )
     if availability == "exhausted":
         with pytest.raises(session.SandboxError):
             session.held("fleet", request, 0)

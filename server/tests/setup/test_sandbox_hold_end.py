@@ -1,6 +1,6 @@
-"""A held stack's end (scripts/sandbox_runner/session.py `ended`, held.py `end_requests`): `down`
-asks the hold step to end itself, so its outputs, its server log among them, land through the
-fleet's fetch after a step. A cancelled step's outputs are released unfetched (fleet steps.rs,
+"""A held stack's end (scripts/sandbox_runner/session.py `ended`, held.py `control_requests`):
+`down` asks the held step to end itself, so its outputs, its server log among them, land through
+the fleet's fetch after a step. A cancelled step's outputs are released unfetched (fleet steps.rs,
 tick.rs), which lost the hold's server log of b88's trial 2. A step that can't be asked, or doesn't
 end in time, is cancelled as before."""
 
@@ -28,8 +28,11 @@ stack: ModuleType = importlib.import_module("sandbox_runner.stack")
 job: ModuleType = importlib.import_module("sandbox_runner.job")
 cli: ModuleType = importlib.import_module("sandbox_runner.cli")
 common: ModuleType = importlib.import_module("gate_runner.common")
+run_folder: ModuleType = importlib.import_module("sandbox_runner.run_folder")
 
 JOB: Final = "dmw-sandbox-held-aaaaaaaa-0001"
+KEY: Final = "fictional-key"
+SEEDED: Final = {"accounts.json": '{"lead": {}}', "pages.json": "{}"}
 
 
 class FakeService:
@@ -47,11 +50,12 @@ class FakeService:
 
 def started_with(port: int, control: FakeService | None = None) -> object:
     return session.Started(
-        origin="http://127.0.0.1:1",
+        port=1,
+        control_port=port,
+        key=KEY,
         job_id=JOB,
         forward=FakeService(),
         control=control or FakeService(),
-        control_port=port,
     )
 
 
@@ -70,9 +74,9 @@ def fleet_calls(monkeypatch: pytest.MonkeyPatch, wait: object) -> list[list[str]
 def test_down_asks_the_hold_step_to_end_itself_and_fetches_its_results(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    run = session.Run(tmp_path)
+    run = run_folder.Run(tmp_path)
     port = stack.free_port()
-    with held.end_requests(port, JOB) as ended:
+    with held.control_requests(port, KEY, SEEDED) as ended:
 
         def wait(_cli: str, job_id: str, _deadline: float) -> dict[str, str]:
             assert job_id == JOB
@@ -97,7 +101,7 @@ def test_down_asks_the_hold_step_to_end_itself_and_fetches_its_results(
 def test_a_hold_step_that_does_not_answer_is_cancelled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    run = session.Run(tmp_path)
+    run = run_folder.Run(tmp_path)
     calls = fleet_calls(monkeypatch, lambda *_: {"state": "cancelled"})
 
     session.ended("fleet", run, started_with(stack.free_port()))
@@ -112,7 +116,7 @@ def test_a_hold_step_that_does_not_answer_is_cancelled(
 def test_a_hold_step_that_does_not_end_in_time_is_cancelled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    run = session.Run(tmp_path)
+    run = run_folder.Run(tmp_path)
     port = stack.free_port()
     timed_out: Exception = common.GateError("did not end before the deadline")
     answers: Iterator[Exception | dict[str, str]] = iter([timed_out, {"state": "cancelled"}])
@@ -123,7 +127,7 @@ def test_a_hold_step_that_does_not_end_in_time_is_cancelled(
             raise answer
         return answer
 
-    with held.end_requests(port, JOB):
+    with held.control_requests(port, KEY, SEEDED):
         calls = fleet_calls(monkeypatch, wait)
         session.ended("fleet", run, started_with(port))
 
@@ -150,7 +154,7 @@ def test_the_hold_answers_ending_only_once_its_end_is_set() -> None:
     ended = threading.Event()
     connection = RecordedReplies(ended)
 
-    held.answer_request(connection, f"{JOB}\n".encode(), JOB, ended)
+    held.answer_request(connection, f"{KEY} end\n".encode(), KEY, SEEDED, ended)
 
     assert connection.sent == [(sandbox_runner.ENDING, True)]
 
@@ -162,42 +166,60 @@ class GoneReplies:
         raise ConnectionResetError(data)
 
 
-# Spec: the race fix's invariant 2 (4 Nov): a request naming the job ends the hold even if its
+# Spec: the race fix's invariant 2 (4 Nov): a request with the run's key ends the hold even if its
 # answer can't be sent; the session, getting no answer, cancels as before.
-def test_a_request_naming_the_job_ends_the_hold_even_if_the_answer_fails() -> None:
+def test_a_request_with_the_key_ends_the_hold_even_if_the_answer_fails() -> None:
     ended = threading.Event()
 
     with pytest.raises(ConnectionResetError):
-        held.answer_request(GoneReplies(), f"{JOB}\n".encode(), JOB, ended)
+        held.answer_request(GoneReplies(), f"{KEY} end\n".encode(), KEY, SEEDED, ended)
 
     assert ended.is_set()
 
 
-# Spec: the design note's attack A3: nothing but a request naming the job ends a hold early, and
-# the listener is gone once the hold ends.
-def test_only_a_request_naming_the_job_ends_the_hold() -> None:
+# Spec: the design note's attack A3 and the held stack's threat model (27 Dec 2026): the control
+# port obeys and tells only the job's own session. A line without the run's key, the job's id
+# included, which others can read, gets no answer and ends nothing; the listener is gone once the
+# hold ends.
+@pytest.mark.parametrize(
+    "line", ["someone-else end", f"{JOB} end", f"{JOB} seed", "end", " seed", ""]
+)
+def test_the_control_port_answers_only_the_runs_key(line: str) -> None:
     port = stack.free_port()
-    with held.end_requests(port, JOB) as ended:
+    with held.control_requests(port, KEY, SEEDED) as ended:
         with socket.create_connection(("127.0.0.1", port), timeout=5) as stray:
-            stray.sendall(b"someone-else\n")
+            stray.sendall(f"{line}\n".encode())
             assert stray.recv(64) == b""
         assert not ended.is_set()
-        assert session.asked_to_end(port, JOB)
+        assert session.asked(started_with(port), sandbox_runner.END) == sandbox_runner.ENDING
         assert ended.wait(5)
     with pytest.raises(ConnectionRefusedError):
         socket.create_connection(("127.0.0.1", port), timeout=10).close()
 
 
-# Spec: `just sandbox down --run NAME` and the held job's two steps, as held_spec writes them, are
+# Spec: `just sandbox down --run NAME` and the held job's step, as held_spec writes it, are
 # commands the sandbox CLI takes (Sol r1 S1: a step parser overwrote the CLI's own, and every
 # command failed to parse).
-def test_the_cli_takes_down_and_the_held_steps_it_submits() -> None:
+def test_the_cli_takes_down_and_the_held_step_it_submits() -> None:
     assert cli.parser().parse_args(["down", "--run", "r1"]).run == "r1"
     sources = job.Sources(Path(), "a" * 40, "a" * 40, None)
-    spec = job.held_spec("rg-texts", sources, 18080, 18081, minutes=30)
-    for step in spec["steps"]:
-        options = cli.parser().parse_args(step[step.index("scripts/sandbox.py") + 1 :])
-        assert (options.port, options.control_port) == (18080, 18081)
+    spec = job.held_spec("rg-texts", sources, 18080, 18081, key="fictional", minutes=30)
+    (step,) = spec["steps"]
+    options = cli.parser().parse_args(step[step.index("scripts/sandbox.py") + 1 :])
+    assert (options.port, options.control_port, options.minutes) == (18080, 18081, 30)
+
+
+# Spec: the orchestrator, 27 Dec 2026: a stack is held at most 90 minutes, which with the 30 it may
+# take to get up are the 120 the fleet lets a step run; `up` refuses more and says why.
+def test_up_refuses_a_hold_past_ninety_minutes_and_says_why(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.parser().parse_args(["up", "--run", "r1", "--for", "90"]).minutes == 90
+    with pytest.raises(SystemExit):
+        cli.parser().parse_args(["up", "--run", "r1", "--for", "91"])
+    said = " ".join(capsys.readouterr().err.split())
+    assert "1 to 90 minutes" in said
+    assert "120 at most" in said
 
 
 # Spec: job_body.stop_job: the first stop unwinds the step and every later one is ignored, so its
@@ -220,7 +242,7 @@ def test_a_hold_that_down_ended_ignores_later_stops_through_its_teardown() -> No
 def test_down_waits_through_the_longest_teardown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    run = session.Run(tmp_path)
+    run = run_folder.Run(tmp_path)
     run.update(phase="stopping")
     longest = session.END_SECONDS + session.DOWN_SECONDS
     clock = [0.0]
@@ -240,10 +262,14 @@ def test_down_waits_through_the_longest_teardown(
     assert session.down("fleet", run) == 0
 
 
-# Spec: the design note's attack A2: a control port the host has taken leaves the hold holding;
-# `down` then cancels it, as before.
-def test_a_taken_control_port_leaves_the_hold_holding() -> None:
+# Spec: the held stack as one step (27 Dec 2026): the session learns only on the control port that
+# the stack serves, so a host that has taken the port fails the step, which then tears down,
+# instead of holding a stack nobody can reach.
+def test_a_taken_control_port_fails_the_step() -> None:
     with socket.create_server(("127.0.0.1", 0)) as taken:
         port = int(taken.getsockname()[1])
-        with held.end_requests(port, JOB) as ended:
-            assert not ended.is_set()
+        with (
+            pytest.raises(sandbox_runner.SandboxError, match="is taken"),
+            held.control_requests(port, KEY, SEEDED),
+        ):
+            pytest.fail("the hold began without its control port")

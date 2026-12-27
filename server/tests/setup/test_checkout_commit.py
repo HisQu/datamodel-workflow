@@ -106,7 +106,7 @@ def test_a_sandbox_job_checks_out_the_tool_carrying_the_app_and_rg_data(
 
     for spec in (
         job.spec([walk], sources, None),
-        job.held_spec("rg-texts", sources, 18080, 18081, minutes=30),
+        job.held_spec("rg-texts", sources, 18080, 18081, key="fictional", minutes=30),
     ):
         (checkout,) = spec["inputs"]
         assert checkout["source"]["git"] == shared.as_posix()

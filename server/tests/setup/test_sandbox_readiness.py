@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import os
 from contextlib import nullcontext
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
 session = importlib.import_module("sandbox_runner.session")
 held = importlib.import_module("sandbox_runner.held")
 stack = importlib.import_module("sandbox_runner.stack")
+run_folder = importlib.import_module("sandbox_runner.run_folder")
 
 
 @pytest.fixture
@@ -38,7 +40,7 @@ def test_the_held_session_wait_is_long_enough_but_bounded(
     clock: SimpleNamespace,
     outcome: str,
 ) -> None:
-    run = session.Run(tmp_path)
+    run = run_folder.Run(tmp_path)
     if outcome == "down":
         run.stop_file.touch()
     monkeypatch.setattr(
@@ -70,16 +72,18 @@ def test_the_remote_held_app_can_finish_its_first_install(
 ) -> None:
     folder = tmp_path / "held"
     folder.mkdir()
-    (folder / held.STATE_FILE).write_text('{"stack":"fictional","mongo_url":"unused"}')
     monkeypatch.setenv("FLEET_OUT", str(tmp_path / "results"))
     monkeypatch.setenv("FLEET_JOB", "fictional-held")
-    monkeypatch.setattr(held, "HELD_FOLDER", folder)
+    monkeypatch.setenv(held.CONTROL_KEY_VARIABLE, "fictional-key")
+    monkeypatch.setattr(held, "ROOT", tmp_path / "checkout")
+    monkeypatch.setattr(held, "seed_stack", lambda *_args, **_kwargs: {})
+    limits: list[int] = []
+    monkeypatch.setattr(held, "stop_at", limits.append)
     monkeypatch.setattr(held, "new_summary", lambda _commit: {})
     monkeypatch.setattr(held, "prepared_app", lambda *_args, **_kwargs: nullcontext(tmp_path))
     monkeypatch.setattr(held, "run_step", lambda _path, _summary, _minutes, body: body())
-    monkeypatch.setattr(held, "end_requests", lambda *_args: nullcontext(None))
+    monkeypatch.setattr(held, "control_requests", lambda *_args: nullcontext(None))
     monkeypatch.setattr(held, "held_until", lambda _ended: "down")
-    monkeypatch.setattr(held, "configure_provenance", lambda _stack, _recipe: None)
     monkeypatch.setattr(stack, "tool", lambda name: name)
     monkeypatch.setattr(stack, "free_port", lambda: 12345)
     monkeypatch.setattr(stack, "Service", lambda *_args: SimpleNamespace(running=lambda: True))
@@ -94,9 +98,13 @@ def test_the_remote_held_app_can_finish_its_first_install(
             tool_commit="fictional",
             port=12345,
             control_port=12346,
+            minutes=90,
         )
-        assert held.run_hold(job, 120) == "held"
+        assert held.run_held(job, 30) == "held"
         assert clock.seconds == 600
+        # The hold's own minutes count from here, and what the step starts never sees the key.
+        assert limits == [90]
+        assert held.CONTROL_KEY_VARIABLE not in os.environ
     else:
         ordinary = stack.Stack(tmp_path, folder, tmp_path, "fictional", {})
         with pytest.raises(stack.SandboxError, match="within 240 s"):
