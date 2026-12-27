@@ -250,8 +250,8 @@ keeps the job: ask again.
   --archive`, the data folder, the seed files) in `~/fleet/cache/dmw-sandbox/seeds/`; later jobs
   restore it in seconds. Its key covers the code that writes it, RG_data's commit and the MongoDB
   image; it lasts a day (worlds hold what times out); a host keeps the three most recently used.
-- **This PC** ([cli.py](cli.py), [session.py](session.py), [run_folder.py](run_folder.py),
-  [connectors.py](connectors.py)): submits, waits, collects; for a held stack, the forwards, the
+- **This PC** ([cli.py](cli.py), [session.py](session.py), [held_fleet.py](held_fleet.py),
+  [run_folder.py](run_folder.py), [connectors.py](connectors.py)): submits, waits, collects; for a held stack, the forwards, the
   run's state and the connectors.
 
 ## Extend
