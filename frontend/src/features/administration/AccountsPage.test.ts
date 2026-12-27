@@ -22,13 +22,15 @@ vi.mock("../../session/sessionContext", () => ({
 
 // The dialog has its own spec; here it is a button that runs one change through the page, as adding does.
 let undoRefused: Promise<void>;
+interface StandInProps { person: { name: string }; changes: AccessChanges; onClose: () => void }
 vi.mock("./accounts/AddToProject", () => ({
-  default: ({ person, changes, onClose }: { person: { name: string }; changes: AccessChanges; onClose: () => void }) =>
-    createElement("div", null, changes.feedback, createElement("button", { onClick: () => {
-      const inverse = { done: "Taken back.", needsReason: false, reasonTitle: "", apply: () => undoRefused, inverse: null };
-      const apply = () => { onClose(); return Promise.resolve(); };
-      changes.run({ done: `${person.name} added.`, needsReason: false, reasonTitle: "", apply, inverse });
-    } }, `Stand-in for ${person.name}`)),
+  default: ({ person, changes, onClose }: StandInProps) => {
+    const plain = { needsReason: false, reasonTitle: "" };
+    const inverse = { ...plain, done: "Taken back.", apply: () => undoRefused, inverse: null };
+    const apply = () => { onClose(); return Promise.resolve(); };
+    const onClick = () => { changes.run({ ...plain, done: `${person.name} added.`, apply, inverse }); };
+    return createElement("div", null, changes.feedback, createElement("button", { onClick }, `Stand-in for ${person.name}`));
+  },
 }));
 
 type User = ApiSchema<"AccountBody">;
@@ -356,14 +358,17 @@ it("offers adding to a project on active accounts only", async () => {
 it("shows a refused Undo of adding to a project, and offers no other adding until it is answered", async () => {
   let refuse: (error: Error) => void = () => undefined;
   undoRefused = new Promise((_, reject) => { refuse = reject; });
-  const press = (name: string) => act(async () => { button(name)?.click(); await Promise.resolve(); await Promise.resolve(); });
+  const settled = async (work: () => void) => {
+    await act(async () => { work(); await Promise.resolve(); await Promise.resolve(); });
+  };
+  const press = (name: string) => settled(() => { button(name)?.click(); });
   await render();
   await press("Add to project…");
   await press("Stand-in for Zoe");
   expect(container.textContent).toContain("Zoe added.");
   await press("Undo");
   expect(button("Add to project…")?.disabled).toBe(true);
-  await act(async () => { refuse(new UiErrorException({ kind: "serverUnreachable" })); await Promise.resolve(); await Promise.resolve(); });
+  await settled(() => { refuse(new UiErrorException({ kind: "serverUnreachable" })); });
   expect(container.querySelector("[role=alert]")).not.toBeNull();
   await press("Add to project…");
   expect(button("Stand-in for Zoe")).toBeDefined();
