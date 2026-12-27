@@ -50,6 +50,8 @@
     "grantOn": "„{{group}}“ darf jetzt: {{permission}}.",
     "grants": "Geändert, was „{{group}}“ erlaubt.",
     "included": "„{{group}}“ ist hier aufgenommen.",
+    "itemCuratorMade": "{{name}} kuratiert „{{item}}“.",
+    "itemCuratorTakenBack": "{{name}} kuratiert „{{item}}“ nicht mehr.",
     "memberAdded": "{{name}} ist in „{{group}}“.",
     "memberRemoved": "{{name}} ist nicht mehr in „{{group}}“.",
     "moved": "„{{group}}“ verschoben.",
@@ -92,6 +94,15 @@
   },
   "itemCurator_one": "Kuratiert {{count}} Element",
   "itemCurator_other": "Kuratiert {{count}} Elemente",
+  "items": {
+    "add": "Ein Element kuratieren lassen",
+    "find": "Element zum Kuratieren finden",
+    "gone": "Nicht mehr im Projekt",
+    "needsView": "Um ein Element zu kuratieren, muss {{name}} hier in einer Gruppe sein, die das Projekt ansehen darf.",
+    "none": "Kein einzelnes Element",
+    "takeBack": "{{name}} soll „{{item}}“ nicht mehr kuratieren",
+    "title": "Einzeln kuratierte Elemente"
+  },
   "joinLinks": {
     "address": "Beitrittslink",
     "admits": "Lässt höchstens zu",
@@ -151,6 +162,12 @@
   },
   "noMembers": "Noch niemand.",
   "nobody": "Niemand gefunden.",
+  "openInvitations": {
+    "needsAccounts": "Diese Einladung kann nur zurückziehen, wer Konten verwaltet.",
+    "revokeExplained": "Der Link funktioniert dann nicht mehr. Für eine neue Einladung senden Sie einen neuen Link.",
+    "revokeTitle": "Einladung an {{email}} zurückziehen?",
+    "title": "Offene Einladungen"
+  },
   "panel": {
     "addToGroup": "Zu Gruppe hinzufügen",
     "close": "Schließen",

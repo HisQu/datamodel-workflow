@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.identifiers import CuratorAssignmentId
-from dmw.accounts.domain.permission_sets import Grant, Permission
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.projects import CuratorAssignment
 from dmw.accounts.domain.values import invalid_value
@@ -84,7 +83,7 @@ class CuratorService:
                 rule="item_curator",
                 message="A whole kind is curated through a group, such as Curators.",
             )
-        if user_id not in await self._reader.holders_in(project_id, Grant(Permission.VIEW)):
+        if not await self._reader.may_curate_items(project_id, user_id):
             raise not_found(
                 ResourceKindName.MEMBERSHIP, "Only people who may view the project can curate."
             )

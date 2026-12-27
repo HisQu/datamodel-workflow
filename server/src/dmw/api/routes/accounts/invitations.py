@@ -37,6 +37,7 @@ from dmw.api.routes.accounts.responses import (
     InvitationOfferBody,
     InvitationResponseBody,
     IssuedInvitationBody,
+    ListedInvitationBody,
     ResponseBody,
 )
 from dmw.kernel.ids import ProjectId
@@ -108,17 +109,16 @@ async def invite(
 
 @invitations_router.get(
     "",
-    summary="Invitations into a project, or all invitations (administrators)",
+    summary="The open invitations into a project, or all invitations (administrators)",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
 async def list_invitations(
     principal: CurrentPrincipal, accounts: Accounts, project_id: str | None = None
-) -> list[InvitationOfferBody]:
-    offers = await accounts.invitations.list_invitations(
+) -> list[ListedInvitationBody]:
+    invitations = await accounts.invitations.list_invitations(
         principal, ProjectId.parse(project_id) if project_id is not None else None
     )
-    now = accounts.clock.now()
-    return [InvitationOfferBody.of_offer(offer, now=now) for offer in offers]
+    return [ListedInvitationBody.of_listed(listed) for listed in invitations]
 
 
 @invitations_router.get(

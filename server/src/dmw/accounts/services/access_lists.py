@@ -67,6 +67,8 @@ class PersonPanelView:
     managers: tuple[User, ...]
     """The active people in the panel's manager groups, which rank above the person's own: who
     may change their access here (C12)."""
+    may_curate_items: bool
+    """They can be made the curator of single items here, as assigning checks."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -161,6 +163,7 @@ class AccessListService:
                 for account in await self._storage.users.list_joinable()
                 if account.id in reached
             ),
+            may_curate_items=await self._reader.may_curate_items(project_id, user.id, state=state),
         )
 
     async def reviewers(

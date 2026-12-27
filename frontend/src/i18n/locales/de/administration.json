@@ -98,6 +98,7 @@
     "into": "zu {{project}}",
     "invited": "Eingeladen",
     "joins": "kommt in {{groups}}",
+    "notRevocable": "{{project}} ist gelöscht, oder Sie verwalten dort keine Personen. Daher lässt sich diese Einladung hier nicht zurückziehen.",
     "revoke": "Zurückziehen",
     "until": "bis {{time}}"
   },

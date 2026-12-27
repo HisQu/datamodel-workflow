@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { refused } from "../../../api/access/decisionFixtures";
 import i18n from "../../../i18n";
 import { searchLibrary, type LibrarySearchItem } from "../../../api/content/searchApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
@@ -114,5 +115,27 @@ it("searches in DMW's syntax after a typing pause, and Down then Enter takes the
     await Promise.resolve();
   });
   expect(onPick).toHaveBeenCalledWith(ARTIFACTS[1]);
+  expect(field()).toBeNull();
+});
+
+// Spec: accounts.md GS-8: what may not be chosen says why. A permission or a condition withdrawn
+// while the panel is open closes it, so nothing is chosen that the server would refuse; it opens
+// again only when the person opens it.
+it.each([
+  ["a condition", { unavailable: "Nothing can be chosen now." }, "Nothing can be chosen now."],
+  ["a permission", { requires: refused() }, "You don't have the permission this needs."],
+])("closes an open panel for good once %s it needs is withdrawn", async (_, withdrawn, why) => {
+  const props = { projectId: "project", kinds: KINDS, buttonLabel: "Choose…", searchLabel: "Search artifacts", onPick };
+  const renderWith = (more: Partial<Parameters<typeof LibraryPicker>[0]>) =>
+    act(async () => {
+      root.render(createElement(LibraryPicker, { ...props, ...more }));
+      await Promise.resolve();
+    });
+  expect(field()).not.toBeNull();
+  await renderWith(withdrawn);
+  expect(field()).toBeNull();
+  expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBe("true");
+  expect(host.textContent).toContain(why);
+  await renderWith({});
   expect(field()).toBeNull();
 });

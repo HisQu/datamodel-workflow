@@ -12,6 +12,7 @@ import {
   JoinLinks,
   memberAdded,
   NewGroupDialog,
+  OpenInvitations,
   PeopleList,
   PersonPanel,
   RequestsToDecide,
@@ -42,9 +43,9 @@ import NewMemberGroupSetting from "./NewMemberGroupSetting";
 
 /**
  * Project › Access (redesign R3-3 `access`, accounts.md GS-1 to GS-8): the requests one may
- * grant on top, the group new members join (GS-5) and the project's join links, then the
- * project's groups in their order beside its people; one click on a person opens their access
- * panel. On a narrow screen a Groups / People switch keeps both in one column (PV3-7).
+ * grant on top, the group new members join (GS-5), the project's join links and the invitations
+ * still open into it, then the project's groups in their order beside its people; one click on a
+ * person opens their access panel. On a narrow screen a Groups / People switch keeps both in one column (PV3-7).
  */
 export default function ProjectAccessPage() {
   const { t } = useTranslation();
@@ -69,6 +70,7 @@ export default function ProjectAccessPage() {
   }
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [invitationsSent, setInvitationsSent] = useState(0);
   const [deleting, setDeleting] = useState<ListedGroup | null>(null);
   // Who may give which group, asked once for Add people and a new join link (walk 6 of 17 Nov).
   const loaded = state.status === "loaded" ? state.value : null;
@@ -122,6 +124,7 @@ export default function ProjectAccessPage() {
           unavailable={givesNone ? noGroupLine : undefined}
         />
       ) : null}
+      {mayManage ? <OpenInvitations projectId={projectId} namer={namer} sent={invitationsSent} /> : null}
       {/* Said once, on the page, for both unavailable buttons (walk 7 of 18 Nov: only their hover said it). */}
       {mayManage && givesNone ? <RefusalWords need={noGroup.need} who={noGroup.who} /> : null}
       <SegmentedControl<"groups" | "people">
@@ -199,6 +202,9 @@ export default function ProjectAccessPage() {
                     namer={namer}
                     addable={addable}
                     preset={preset}
+                    onInvited={() => {
+                      setInvitationsSent((count) => count + 1);
+                    }}
                     onAdd={(groupId, person) => {
                       changes.run(
                         memberAdded(
@@ -219,6 +225,7 @@ export default function ProjectAccessPage() {
               userId={personId}
               list={list}
               changes={changes}
+              managingCurators={overviewDecision(overview, "manage_curators")}
               onClose={() => {
                 openPerson(null);
               }}
@@ -270,6 +277,7 @@ interface AddPeopleFieldProps {
   /** The project's new-member group. */
   preset: string | undefined;
   onAdd: (groupId: string, person: AccountSuggestion) => void;
+  onInvited: () => void;
 }
 
 /**
@@ -281,7 +289,7 @@ interface AddPeopleFieldProps {
  * groups are offered by rank with nothing preset. Where there is none, the button says why
  * instead of opening this. The server checks each addition.
  */
-function AddPeopleField({ givable, namer, addable, preset, onAdd }: AddPeopleFieldProps) {
+function AddPeopleField({ givable, namer, addable, preset, onAdd, onInvited }: AddPeopleFieldProps) {
   if (givable.status === "loading") return null;
   const offered = givable.status === "loaded" ? givable.value.filter((group) => group.membersManageable) : [];
   const own = givable.status === "loaded" ? offered : addable.filter((group) => group.projectId !== null);
@@ -296,6 +304,7 @@ function AddPeopleField({ givable, namer, addable, preset, onAdd }: AddPeopleFie
         }))}
         defaultGroupId={defaultGroupForNewMembers(offered, preset)?.groupId ?? ""}
         onAddToGroup={onAdd}
+        onInvited={onInvited}
       />
       <StartsElsewhere asked={preset} offered={offered} namer={namer} />
     </>
