@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { WorkspaceLink } from "../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import { changeMemory, deleteMemory, type Memory, type MemoryAction } from "../../api/threads/memoriesApi";
-import { appPaths } from "../../shared/routing/appPaths";
+import { appPaths, placeAddress } from "../../shared/routing/appPaths";
 import { parseThreadEntryRef } from "../../shared/references/threadReferences";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
+import ConfirmAction from "../../ui/overlays/ConfirmAction";
 import { memoryActions, passagePreview } from "./memoryActions";
 import { notifyMemoriesChanged } from "./memoryEvents";
 import MemoryWording from "./steps/MemoryWording";
@@ -16,6 +18,8 @@ import MemoryWording from "./steps/MemoryWording";
  * Thread, and what the reader may do. In a Thread's memories and in "My memories".
  * `underReview`: its review step decides, beside it or in its own Thread; the card only shows
  * it and links to that Thread (OW-07).
+ * Deleting asks first, since nothing brings a deleted memory back (MEM-5); its links name the
+ * memory's project, which the page around it may not be in.
  */
 export default function MemoryRow({
   projectId,
@@ -30,7 +34,9 @@ export default function MemoryRow({
 }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
+  const [askingDelete, setAskingDelete] = useState(false);
   const busy = state.status === "submitting";
+  const actions = memoryActions(memory);
   const act = (action: MemoryAction) => {
     submit(async () => {
       await changeMemory(projectId, memory.memoryId, action);
@@ -38,12 +44,10 @@ export default function MemoryRow({
       notifyMemoriesChanged();
     });
   };
-  const remove = () => {
-    submit(async () => {
-      await deleteMemory(projectId, memory.memoryId);
-      onChanged();
-      notifyMemoriesChanged();
-    });
+  const remove = async () => {
+    await deleteMemory(projectId, memory.memoryId);
+    onChanged();
+    notifyMemoriesChanged();
   };
   const lastUsed =
     memory.lastUsedAt === null
@@ -59,7 +63,10 @@ export default function MemoryRow({
         {memory.keptIn === null ? null : (
           <>
             {" · "}
-            <WorkspaceLink route={appPaths.thread(memory.keptIn)} className="app-link underline">
+            <WorkspaceLink
+              route={placeAddress(projectId, appPaths.thread(memory.keptIn))}
+              className="app-link underline"
+            >
               {t("memories.openThread")}
             </WorkspaceLink>
           </>
@@ -73,7 +80,10 @@ export default function MemoryRow({
           <li key={`${source.entry}:${source.text}`} className="text-sm">
             <q>{passagePreview(source.text)}</q>{" "}
             <WorkspaceLink
-              route={appPaths.thread(parseThreadEntryRef(source.entry)?.threadId ?? source.entry)}
+              route={placeAddress(
+                projectId,
+                appPaths.thread(parseThreadEntryRef(source.entry)?.threadId ?? source.entry),
+              )}
               className="app-link text-xs underline"
             >
               {source.threadTitle}
@@ -83,7 +93,7 @@ export default function MemoryRow({
       </ul>
       {underReview ? null : (
         <div className="flex flex-wrap gap-2">
-          {memoryActions(memory).map((action) => (
+          {actions.map((action) => (
             <AppButton
               key={action}
               size="sm"
@@ -97,13 +107,34 @@ export default function MemoryRow({
             </AppButton>
           ))}
           {memory.mayChange ? (
-            <AppButton size="sm" variant="ghost" disabled={busy} onClick={remove}>
+            <AppButton
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setAskingDelete(true);
+              }}
+            >
               {t("memories.action.delete")}
             </AppButton>
           ) : null}
         </div>
       )}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+      {askingDelete ? (
+        <ConfirmAction
+          title={t("memories.delete.title", { title: memory.title })}
+          confirmLabel={t("memories.action.delete")}
+          tone="dangerSolid"
+          onConfirm={remove}
+          onClose={() => {
+            setAskingDelete(false);
+          }}
+        >
+          <p>{t("memories.delete.final")}</p>
+          {actions.includes("retire") ? <p>{t("memories.delete.retireInstead")}</p> : null}
+        </ConfirmAction>
+      ) : null}
     </li>
   );
 }

@@ -1,0 +1,103 @@
+{
+  "seed": "staged-over-api:tests.e2e.my_memories_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@my-memories"},
+        {"until": "Fictional ledger", "within": 60000},
+        {
+          "full": true,
+          "shot": "en-01-two-projects",
+          "until": "Fictional chronicle",
+          "within": 5000
+        },
+        {"gone": true, "until": "Rita's own reminder", "within": 1000},
+        {"click": true, "selector": "li:has-text('Julian dates') button:text-is('Delete')"},
+        {"shot": "en-02-asked", "until": "Julian dates", "within": 5000},
+        {"click": true, "selector": "[role=dialog] button:text-is('Cancel')", "wait": 500},
+        {"shot": "en-03-cancelled", "until": "Julian dates", "within": 5000},
+        {"click": true, "selector": "li:has-text('Julian dates') button:text-is('Delete')"},
+        {"click": true, "selector": "[role=dialog] button:text-is('Delete')", "wait": 1500},
+        {"gone": true, "shot": "en-04-deleted", "until": "Julian dates", "within": 10000},
+        {"goto": "@english-run"},
+        {"until": "The memory this Run keeps", "within": 60000},
+        {
+          "click": true,
+          "selector": "section[aria-label='The memory this Run keeps'] button:text-is('Delete')"
+        },
+        {"shot": "en-05-run-asked", "until": "The memory this Run keeps", "within": 5000},
+        {"click": true, "selector": "[role=dialog] button:text-is('Cancel')", "wait": 500},
+        {"shot": "en-06-run-cancelled", "until": "The memory this Run keeps", "within": 5000},
+        {
+          "click": true,
+          "selector": "section[aria-label='The memory this Run keeps'] button:text-is('Delete')"
+        },
+        {"click": true, "selector": "[role=dialog] button:text-is('Delete')", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "en-07-run-deleted",
+          "until": "The memory this Run keeps",
+          "within": 10000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@my-memories"},
+        {"until": "Fictional ledger", "within": 60000},
+        {
+          "full": true,
+          "shot": "de-360-01-two-projects",
+          "until": "Fictional chronicle",
+          "within": 5000
+        },
+        {"gone": true, "until": "Rita's own reminder", "within": 1000},
+        {"click": true, "selector": "li:has-text('Pence and shillings') button:text-is('Löschen')"},
+        {"shot": "de-360-02-asked", "until": "Pence and shillings", "within": 5000},
+        {"click": true, "selector": "[role=dialog] button:text-is('Abbrechen')", "wait": 500},
+        {"shot": "de-360-03-cancelled", "until": "Pence and shillings", "within": 5000},
+        {"click": true, "selector": "li:has-text('Pence and shillings') button:text-is('Löschen')"},
+        {"click": true, "selector": "[role=dialog] button:text-is('Löschen')", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-360-04-deleted",
+          "until": "Pence and shillings",
+          "within": 10000
+        },
+        {"goto": "@german-run"},
+        {"until": "Die Erinnerung, die dieser Durchlauf behält", "within": 60000},
+        {
+          "click": true,
+          "selector": "section[aria-label='Die Erinnerung, die dieser Durchlauf behält'] button:text-is('Löschen')"
+        },
+        {
+          "shot": "de-360-05-run-asked",
+          "until": "Die Erinnerung, die dieser Durchlauf behält",
+          "within": 5000
+        },
+        {"click": true, "selector": "[role=dialog] button:text-is('Abbrechen')", "wait": 500},
+        {
+          "shot": "de-360-06-run-cancelled",
+          "until": "Die Erinnerung, die dieser Durchlauf behält",
+          "within": 5000
+        },
+        {
+          "click": true,
+          "selector": "section[aria-label='Die Erinnerung, die dieser Durchlauf behält'] button:text-is('Löschen')"
+        },
+        {"click": true, "selector": "[role=dialog] button:text-is('Löschen')", "wait": 1500},
+        {
+          "gone": true,
+          "shot": "de-360-07-run-deleted",
+          "until": "Die Erinnerung, die dieser Durchlauf behält",
+          "within": 10000
+        }
+      ],
+      "as": "administrator",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}

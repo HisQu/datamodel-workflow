@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from dmw.accounts import Action, ProjectResource
+from dmw.accounts import Action
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.threads.bodies import (
@@ -246,14 +246,8 @@ async def list_thread_host_offers(thread_id: str, caller: Caller) -> list[HostOf
 async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBody]:
     """Offers in projects you can no longer read are left out (Q-60)."""
     open_offers = await caller.threads.offers.open_offers_to(caller.principal.user_id)
-    readable: dict[ProjectId, bool] = {}
-    for open_offer in open_offers:
-        project_id = open_offer.thread.project_id
-        if project_id not in readable:
-            readable[project_id] = await caller.accounts.access.can(
-                caller.principal, Action.READ_PROJECT, ProjectResource(project_id)
-            )
-    shown = [offer for offer in open_offers if readable[offer.thread.project_id]]
+    readable = await caller.readable_projects({offer.thread.project_id for offer in open_offers})
+    shown = [offer for offer in open_offers if offer.thread.project_id in readable]
     found = await caller.accounts.users.display_names(
         {UserId(user) for offer in shown for user in (offer.offer.from_user, offer.offer.to_user)}
     )

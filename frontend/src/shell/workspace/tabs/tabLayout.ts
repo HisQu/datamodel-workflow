@@ -11,7 +11,14 @@ import {
 import { PREPARATION_REQUEST_PARAMETER, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
-import { isAppPath, pathnameOf, placeIn, placePathnameOf, projectOfAddress } from "../workspaceAddress";
+import {
+  canonicalAddress,
+  isAppPath,
+  pathnameOf,
+  placeIn,
+  placePathnameOf,
+  projectOfAddress,
+} from "../workspaceAddress";
 import type { AppPath, TabId } from "../workspaceTypes";
 
 /**
@@ -71,7 +78,11 @@ export function freshLayout(route: AppPath): Model {
   });
 }
 
-/** A saved layout from its JSON, or `null` when there is none or it can't be read: then the app starts fresh, never blocked. */
+/**
+ * A saved layout from its JSON, or `null` when there is none or it can't be read: then the app starts fresh, never
+ * blocked. A page that has left the projects since it was saved loses the project its address named
+ * (`canonicalAddress`), so it is the one tab on that page, whoever may still open that project.
+ */
 export function restoredLayout(saved: string | null): Model | null {
   if (saved === null) return null;
   try {
@@ -79,6 +90,10 @@ export function restoredLayout(saved: string | null): Model | null {
     const places = tabsOf(model).map(tabPlace);
     if (places.length === 0 || places.some((place) => place === null)) return null;
     for (const place of places) lastOpened = Math.max(lastOpened, place?.opened ?? 0);
+    for (const tab of tabsOf(model)) {
+      const route = tabPlace(tab)?.route ?? "";
+      if (canonicalAddress(route) !== route) model.doAction(movedTo(tab, canonicalAddress(route)));
+    }
     return model;
   } catch {
     return null;

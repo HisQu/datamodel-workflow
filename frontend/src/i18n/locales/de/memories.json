@@ -7,6 +7,11 @@
     "restore": "Wiederherstellen",
     "retire": "Zurückziehen"
   },
+  "delete": {
+    "final": "Sie ist dann endgültig weg und lässt sich nicht zurückholen. Die zitierten Passagen bleiben in ihren Durchläufen.",
+    "retireInstead": "Ziehen Sie sie stattdessen zurück, wenn Sie sie noch brauchen könnten: Ihre Agenten lesen sie nicht mehr, und Sie können sie wiederherstellen.",
+    "title": "„{{title}}“ löschen?"
+  },
   "empty": "Hier sind keine Erinnerungen.",
   "inThread": {
     "keptHere": "Die Erinnerung, die dieser Durchlauf behält",
@@ -25,8 +30,7 @@
   "keepAction": "Als Erinnerung behalten",
   "lastUsed": "genutzt {{at}}",
   "mine": {
-    "explanation": "Erinnerungen, die nur Sie und Ihre Agenten lesen können. Wählen Sie ein Projekt, um dessen persönliche Erinnerungen zu sehen.",
-    "explanationInProject": "Ihre persönlichen Erinnerungen für {{project}}. Nur Sie und Ihre Agenten können sie lesen.",
+    "explanation": "Erinnerungen, die nur Sie und Ihre Agenten lesen können, aus jedem Projekt, das Sie öffnen können.",
     "title": "Meine Erinnerungen"
   },
   "neverUsed": "nie genutzt",

@@ -308,7 +308,8 @@ stateDiagram-v2
   discarded memory is not edited (`illegal_state_transition`).
 - **Delete** removes the record at once from any state, for its owner only (MEM-2).
   Project administration grants no access to another person's memory. Thread entries are
-  untouched; a turn that used the memory still names it.
+  untouched; a turn that used the memory still names it. The web asks first; where the
+  memory can be retired, the question names Retire, which can be taken back.
 
 ### MEM-6 · Cleanup is a Workflow
 
@@ -362,13 +363,17 @@ Threads.
   Thread. Editing the title or note (`PATCH …/memories/{memory_id}`) and retiring,
   restoring or deleting work from either view, under MEM-2's rules.
 - **A person's own memories** stay listed in the profile (**My memories**, WA-8), with
-  their own setting for what their agents save for them (`personal_memory_policy`).
+  their own setting for what their agents save for them (`personal_memory_policy`). The page
+  stands outside every project and shows the memories of every project the person can open,
+  grouped by project, the one last worked in first (`GET /memories`). The server takes the owner
+  from the session and leaves out each project the caller may not read at that moment, before it
+  reads any passage; the page shows only projects the window's list holds.
 - The project's settings hold nothing about memories (J-01 (a)).
 - The catalogue below remains the HTTP list the web app reads; the page goes.
 
 Before ADR-0031, the **Memories** page (`/memories`, a section in the top bar, no sidebar)
 showed the chosen project's catalogue; the profile page **My memories**
-(`/profile/memories`) shows only the reader's personal memories in the chosen project:
+(`/profile/memories`) showed only the reader's personal memories in the chosen project:
 
 ```text
 ┌ Memories · RG project ─────────── [Search…] [Agent memories ▾] [Run cleanup now] ┐

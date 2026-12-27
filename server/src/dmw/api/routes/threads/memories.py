@@ -84,6 +84,24 @@ async def list_memories(
     return [_body(reading, caller) for reading in readings]
 
 
+@memories_router.get(
+    "/memories",
+    summary="Your own memories in every project you may read now, newest change first",
+    responses=THREAD_RESPONSES,
+)
+async def list_own_memories(
+    caller: Caller, state: Annotated[list[MemoryState] | None, Query()] = None
+) -> list[MemoryBody]:
+    """Whose they are is the signed-in account, never a parameter. Memories in projects you
+    can no longer read are left out."""
+    readings = await caller.threads.memories.memories.catalogue_of_every_project(
+        caller.principal.user_id,
+        states=state or DEFAULT_STATES,
+        readable=caller.readable_projects,
+    )
+    return [_body(reading, caller) for reading in readings]
+
+
 @memories_router.post(
     "/projects/{project_id}/memories",
     summary="Keep a memory outside a Thread (API clients): it gets its own small Thread",

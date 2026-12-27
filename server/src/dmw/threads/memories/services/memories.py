@@ -37,7 +37,7 @@ from dmw.threads.memories.domain.states import (
 from dmw.threads.memories.services.memory_rules import check_text, denied, not_found
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Awaitable, Callable, Collection, Sequence
     from datetime import datetime
 
     from dmw.kernel.config import MemorySettings
@@ -335,7 +335,30 @@ class Memories:
         memories = await self._storage.memories.list_visible(
             project_id, reader, states=states, attached_to=attached_to, kept_in=kept_in
         )
-        return [await self.reading(memory) for memory in memories]
+        return await self._readings(memories)
+
+    async def catalogue_of_every_project(
+        self,
+        reader: UserId,
+        *,
+        states: Sequence[MemoryState],
+        readable: Callable[[Collection[ProjectId]], Awaitable[Collection[ProjectId]]],
+    ) -> list[MemoryReading]:
+        """`reader`'s own memories in every project they may read now, with their passages.
+        `readable`: which of these projects they may, as module A decides it; asked before any
+        passage is read, so a project they lost contributes nothing."""
+        owned = await self._storage.memories.list_owned(reader, states=states)
+        open_to_reader = await readable({memory.project_id for memory in owned})
+        return await self._readings(
+            [memory for memory in owned if memory.project_id in open_to_reader]
+        )
+
+    async def _readings(self, memories: Sequence[Memory]) -> list[MemoryReading]:
+        passages = await self._sources.read_each(memories)
+        return [
+            MemoryReading(memory, sources)
+            for memory, sources in zip(memories, passages, strict=True)
+        ]
 
     async def reading(self, memory: Memory) -> MemoryReading:
         """The memory with its passages' exact text."""

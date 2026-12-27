@@ -39,6 +39,7 @@ export interface MemorySource {
 
 export interface Memory {
   readonly memoryId: string;
+  readonly projectId: string;
   readonly ownerUserId: string;
   readonly title: string;
   readonly note: string | null;
@@ -71,6 +72,7 @@ export function decodeMemory(value: unknown): Memory {
   const object = readObject(value, "memory");
   return {
     memoryId: readString(object, "memory_id"),
+    projectId: readString(object, "project_id"),
     ownerUserId: readString(object, "owner_user_id"),
     title: readString(object, "title"),
     note: readNullableString(object, "note"),
@@ -116,6 +118,16 @@ export function listMemories(
       attached_to: thread.attachedTo ?? null,
       kept_in: thread.keptIn ?? null,
     }),
+    signal,
+    decodeResponse: (body) => readArray(body, "memories", decodeMemory),
+  });
+}
+
+/** The person's own memories in `state`, in every project they may read now, newest change first. */
+export function listOwnMemories(state: MemoryState, signal?: AbortSignal): Promise<readonly Memory[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery("/memories", { state }),
     signal,
     decodeResponse: (body) => readArray(body, "memories", decodeMemory),
   });

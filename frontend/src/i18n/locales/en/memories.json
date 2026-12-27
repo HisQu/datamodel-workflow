@@ -7,6 +7,11 @@
     "restore": "Restore",
     "retire": "Retire"
   },
+  "delete": {
+    "final": "It is gone for good and cannot be brought back. The Run passages it quotes stay.",
+    "retireInstead": "Retire it instead if you may want it again: your agents stop reading it, and you can restore it.",
+    "title": "Delete “{{title}}”?"
+  },
   "empty": "No memories here.",
   "inThread": {
     "keptHere": "The memory this Run keeps",
@@ -25,8 +30,7 @@
   "keepAction": "Keep as memory",
   "lastUsed": "used {{at}}",
   "mine": {
-    "explanation": "Memories only you and your agents can read. Choose a project to see its personal memories.",
-    "explanationInProject": "Your personal memories for {{project}}. Only you and your agents can read them.",
+    "explanation": "Memories only you and your agents can read, from every project you can open.",
     "title": "My memories"
   },
   "neverUsed": "never used",
