@@ -12,10 +12,11 @@ import { listIncomingHostOffers } from "../../../api/threads/threadHostingApi";
 import { RequestsWaitingCard } from "../../access";
 import { ReviewInboxBadge } from "../../reviews";
 import HostOfferInbox from "./HostOfferInbox";
+import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import ProjectProvider from "../../../projects/ProjectProvider";
 import ProjectScopeProvider from "../../../projects/ProjectScopeProvider";
-import { CHRONICLE, ChronicleServer, settle, WORKSHOP } from "../../../projects/windowReachServer";
+import { CHRONICLE, CHRONICLE_LISTED, ChronicleServer, settle, WORKSHOP } from "../../../projects/windowReachServer";
 import ToDecideBadge from "../../../shell/ToDecideBadge";
 
 /**
@@ -85,7 +86,7 @@ function serves(...projects: ProjectSummary[]) {
   vi.mocked(listIncomingHostOffers).mockReset().mockResolvedValue(projects.map(offer));
 }
 /** The window: the sidebar's two cards, the top bar's two counts, whose scope is the chronicle's if `inChronicle`. */
-async function open(inChronicle: boolean) {
+function render(inChronicle: boolean) {
   act(() => {
     root.render(
       createElement(ProjectProvider, {
@@ -103,6 +104,9 @@ async function open(inChronicle: boolean) {
       }),
     );
   });
+}
+async function open(inChronicle: boolean) {
+  render(inChronicle);
   await answerAll();
 }
 async function answerAll() {
@@ -234,6 +238,64 @@ it("keeps a lost project's requests and offers out when a list judged before the
   expectChronicle(false);
   await server.arrive(opening);
   expectChronicle(false);
+});
+
+// The DMW core for anyone but an administrator: listed, while its overview and its reviews are refused (F62).
+it("comes to rest with the review badge in a project that is listed and may not be opened", async () => {
+  vi.useFakeTimers();
+  try {
+    const block = new UiErrorException({
+      kind: "problem",
+      problem: {
+        type: "",
+        title: "",
+        status: 403,
+        detail: "",
+        instance: "",
+        code: "permission_denied",
+        requestId: "",
+        details: { remedy: null },
+      },
+    });
+    server.listed = true;
+    vi.mocked(listProjects).mockImplementation(async (signal) =>
+      (await server.listProjects(signal)).map((project) => ({
+        ...project,
+        installationOwned: project === CHRONICLE_LISTED,
+      })),
+    );
+    const reviewReads: (() => void)[] = [];
+    vi.mocked(getInbox).mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          reviewReads.push(() => {
+            // As the HTTP client does before the caller sees it.
+            reportRefusedRequest({ error: block.uiError, decidesReach: null });
+            reject(block);
+          });
+        }),
+    );
+    // Reviews answer first, the overview next, the list last, each some steps of 200 ms after it was sent.
+    const sentIn: number[] = [];
+    const live = async (from: number, to: number) => {
+      for (let step = from; step < to; step += 1) {
+        for (const answer of reviewReads.splice(0)) answer();
+        for (const index of server.pending()) {
+          const takes = server.sent[index]?.kind === "list" ? 5 : 3;
+          if (step - (sentIn[index] ??= step) >= takes) server.sent[index]?.arrive();
+        }
+        await act(() => vi.advanceTimersByTimeAsync(200));
+      }
+    };
+    render(true);
+    await live(0, 300);
+    const [sent, read] = [server.sent.length, vi.mocked(getInbox).mock.calls.length];
+    await live(300, 600);
+    expect([server.sent.length, vi.mocked(getInbox).mock.calls.length]).toEqual([sent, read]);
+    expect(reviews()).toBe("");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("reads no reviews of a project believed refused, and reads them anew once it is open again", async () => {
