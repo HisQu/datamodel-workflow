@@ -104,6 +104,8 @@ let addable: string[];
 let signsIn: boolean;
 let newMemberGroup: string | null;
 let refusesWrite: boolean;
+/** What a refused write says, as the server's problem details carry it. */
+let refusalDetails: Record<string, unknown>;
 let writes: string[];
 let container: HTMLDivElement;
 let root: Root;
@@ -136,6 +138,7 @@ function Page() {
     person: BRUNO,
     changes,
     onClose: () => {
+      changes.clear();
       setAdding(false);
     },
   });
@@ -160,6 +163,7 @@ beforeEach(async () => {
   signsIn = true;
   newMemberGroup = null;
   refusesWrite = false;
+  refusalDetails = { reason: "rank" };
   writes = [];
   vi.mocked(readAccessList).mockImplementation(() => Promise.resolve(list()));
   vi.mocked(readPersonPanel).mockImplementation(() =>
@@ -191,7 +195,7 @@ beforeEach(async () => {
         instance: path,
         code: "permission_denied",
         request_id: "fictional-request",
-        details: { reason: "rank" },
+        details: refusalDetails,
       };
       return Response.json(problem, { status: 403, headers: { "Content-Type": "application/problem+json" } });
     }),
@@ -305,6 +309,8 @@ describe("AddToProject", () => {
     await open();
     await choose(fields()[0], "dmw");
     expect(dialog()?.textContent).toContain(why);
+    // In no form of the dialog's: a refusal may bring its own, to ask for access.
+    expect(dialog()?.querySelector("form")).toBeNull();
     expect(fields()).toHaveLength(1);
     expect(button("Add")?.disabled).toBe(true);
     expect(readAccessList).not.toHaveBeenCalled();
@@ -410,5 +416,84 @@ describe("AddToProject", () => {
     await choose(fields()[0], "chronicle");
     expect(dialog()?.textContent).toContain("You need “Manage people and groups below your highest group”");
     expect(fields()).toHaveLength(1);
+  });
+
+  // An answer counts only for the moment it was asked at: while the next is awaited, nothing older is offered or said.
+  it("offers nothing and names nobody from an older answer while a project is asked again", async () => {
+    decision = refused({
+      needs: "manage_people",
+      holders: [{ name: "Fictional keepers", system: null }],
+      deciders: ["Rita Lesefeld"],
+      canRequest: false,
+    });
+    await open();
+    await choose(fields()[0], "chronicle");
+    expect(dialog()?.textContent).toContain("Rita Lesefeld");
+    decision = ALLOWED;
+    await choose(fields()[0], "ledger");
+    vi.mocked(readProject).mockImplementation(() => new Promise(() => undefined));
+    await choose(fields()[0], "chronicle");
+    expect(dialog()?.textContent).not.toMatch(/Rita Lesefeld|Fictional keepers/);
+    expect(fields()).toHaveLength(1);
+    expect(button("Add")?.disabled).toBe(true);
+  });
+
+  it("doesn't offer the group just refused until the server has answered anew", async () => {
+    await open();
+    await choose(fields()[0], "chronicle");
+    refusesWrite = true;
+    vi.mocked(readPersonPanel).mockImplementation(() => new Promise(() => undefined));
+    await press("Add");
+    expect(dialog()?.querySelector("[role=alert]")).not.toBeNull();
+    expect(fields()).toHaveLength(1);
+    expect(button("Add")?.disabled).toBe(true);
+  });
+
+  it.each([
+    [
+      "goes out of reach",
+      async () => {
+        served = [LEDGER, DMW];
+        await act(async () => {
+          window_.reloadProjects();
+          await Promise.resolve();
+        });
+        await settle();
+      },
+    ],
+    ["is left for another", () => choose(fields()[0], "ledger")],
+  ])("lets go of a refusal, and whom it names, once its project %s", async (_, leave) => {
+    await open();
+    await choose(fields()[0], "chronicle");
+    refusesWrite = true;
+    refusalDetails = {
+      action: "manage_members",
+      refusal: "missing_permission",
+      concern: "viewer",
+      remedy: {
+        needs: "manage_people",
+        holders: ["Fictional keepers"],
+        holder_groups: [{ name: "Fictional keepers", system: null }],
+        deciders: ["Rita Lesefeld"],
+        can_request: false,
+      },
+    };
+    await press("Add");
+    expect(dialog()?.textContent).toContain("Rita Lesefeld");
+    await leave();
+    expect(dialog()?.textContent).not.toMatch(/Rita Lesefeld|Fictional keepers/);
+  });
+
+  it("can't be closed while the addition is written", async () => {
+    await open();
+    await choose(fields()[0], "chronicle");
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined));
+    await press("Add");
+    expect(button("Cancel")?.disabled).toBe(true);
+    await act(async () => {
+      dialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(dialog()).not.toBeNull();
   });
 });

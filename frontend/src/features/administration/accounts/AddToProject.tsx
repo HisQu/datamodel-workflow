@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
 import { readProjectSettings } from "../../../api/settingsApi";
@@ -42,9 +42,17 @@ interface AddToProjectProps {
  */
 export default function AddToProject(props: AddToProjectProps) {
   const [projectId, setProjectId] = useState<string | null>(null);
+  const { decisionsChanged } = useProjectList();
+  const { clear } = props.changes;
+  const choose = (chosen: string) => {
+    // Asked anew: the window may hold an older decision. A refusal said so far is about another project.
+    decisionsChanged(chosen);
+    clear();
+    setProjectId(chosen);
+  };
   return (
     <ProjectScopeProvider projectId={projectId} outOfReach={null}>
-      <Dialog {...props} onChooseProject={setProjectId} />
+      <Dialog {...props} onChooseProject={choose} />
     </ProjectScopeProvider>
   );
 }
@@ -61,10 +69,6 @@ function Dialog({
   const { projects, selectedProject, refreshSelectedProject } = scope;
   const { decisionsRevision, decisionsChanged } = useProjectList();
   const projectId = scope.selectedProjectId ?? "";
-  // Read again on choosing it, as the project's settings do: the window may hold an older decision.
-  useEffect(() => {
-    refreshSelectedProject();
-  }, [refreshSelectedProject]);
   const listed = projects.status === "loaded" ? projects.value.filter(scope.mayChoose) : [];
   const project = listed.find((candidate) => candidate.projectId === projectId);
   const managing = chosenProjectDecision(scope, "manage_members");
@@ -79,17 +83,12 @@ function Dialog({
         readProjectSettings(projectId, signal),
         readPersonPanel(projectId, person.userId, signal),
       ]);
-      return { list, newMemberGroup: settings.rules.newMemberGroup, panel };
+      return { revision, list, newMemberGroup: settings.rules.newMemberGroup, panel };
     },
-    [mayRead, projectId, person.userId],
+    [mayRead, projectId, revision, person.userId],
   );
-  const { state, reload, refresh } = useLoad(load);
-  // Who may do what there changed, here or elsewhere in the window: its groups follow.
-  const [readAt, setReadAt] = useState(revision);
-  if (readAt !== revision) {
-    setReadAt(revision);
-    refresh();
-  }
+  // Who may do what there changed, here or elsewhere in the window: groups offered before are none now.
+  const { state, reload } = useLoad(load);
   const here = state.status === "loaded" ? state.value : null;
   const [picked, setPicked] = useState({ projectId: "", groupId: "" });
   const own = here === null ? [] : here.list.groups.filter((group) => group.projectId === projectId);
@@ -103,7 +102,7 @@ function Dialog({
   // A newcomer's start is for a newcomer: whoever is in a group there already is given another only by hand.
   const starts = reaching.length === 0 ? defaultGroupForNewMembers(offered, asked) : undefined;
   const pickedHere = picked.projectId === projectId ? picked.groupId : "";
-  const chosen = offered.find((group) => group.groupId === pickedHere) ?? starts;
+  const chosen = project === undefined ? undefined : (offered.find((group) => group.groupId === pickedHere) ?? starts);
   const namer = here === null ? null : groupNamer(t, here.list, here.panel.namedGroups);
 
   const add = () => {
@@ -150,14 +149,7 @@ function Dialog({
         </div>
       }
     >
-      <form
-        id={formId}
-        className="space-y-3 text-sm"
-        onSubmit={(event) => {
-          event.preventDefault();
-          add();
-        }}
-      >
+      <div className="space-y-3 text-sm">
         {projects.status !== "loaded" ? (
           <LoadStatus
             state={projects}
@@ -214,7 +206,14 @@ function Dialog({
                   </p>
                 )}
                 {offered.length > 0 ? (
-                  <>
+                  // Around the group alone: a refusal may bring a form of its own, to ask for access.
+                  <form
+                    id={formId}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      add();
+                    }}
+                  >
                     <Field label={t("access.group")}>
                       {(control) => (
                         <select
@@ -238,7 +237,7 @@ function Dialog({
                     {pickedHere === "" && reaching.length === 0 ? (
                       <StartsElsewhere asked={asked} offered={offered} namer={namer} />
                     ) : null}
-                  </>
+                  </form>
                 ) : !signsIn ? (
                   <p>{t("administration.accounts.cannotSignIn", { name: person.name })}</p>
                 ) : inEvery ? (
@@ -250,8 +249,9 @@ function Dialog({
             )}
           </BlockedState>
         )}
-        {changes.feedback}
-      </form>
+        {/* What a refused Add says is about its project: gone with it. */}
+        {project === undefined ? null : changes.feedback}
+      </div>
     </ModalShell>
   );
 }
