@@ -741,6 +741,11 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
   entry. A backlog over `maximum_backfill_entries` gets `resync_required`; the client
   pages over HTTP and subscribes again. Reconnecting is the same `subscribe` with the last
   number seen.
+- A page of another origin gets HTTP 403 in place of the socket. From an open socket, 4403 means that something it
+  follows can no longer be read, or that the check failed. The browser connects again by itself after 5 seconds
+  at the earliest, sooner when the person or the network asks for it, and follows what it still may. Each refused
+  subscription and each 4403 makes the window ask for its projects
+  ([WA-15](web-app.md#wa-15--what-the-window-believes-about-each-project)).
 - Also pushed: `thread_state` (state, host, connector online, open turn, Workflow
   progress) and the ephemeral `turn_progress` and `turn_snapshot` (text so far, tool call
   states) for running turns. Progress is kept in memory only; the result is the entry.
@@ -1366,7 +1371,8 @@ Security follow-up L-4 (2026-10-20): the browser live socket authenticates the s
 and checks `READ_PROJECT` again for every active Thread and project subscription on a
 fixed `session_recheck_seconds` deadline. Incoming traffic cannot postpone that deadline.
 Every client message is revalidated before it changes subscriptions. Revocation closes
-the socket: 4401 for an ended session, 4403 for lost project access.
+the socket: 4401 for an ended session, 4403 for lost access to a project or a Run
+(what the browser does then: [T-15](#t-15--live-updates-for-browsers)).
 
 ## As built: source updates (M3-1, 2026-10-21)
 

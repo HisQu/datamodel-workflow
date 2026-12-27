@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { IllegalStateTransitionError } from "../../../shared/state/stateMachine";
 import {
   INITIAL_LIVE_CONNECTION_STATE,
-  LIVE_CLOSE_ORIGIN_REFUSED,
+  LIVE_CLOSE_ACCESS_LOST,
   LIVE_CLOSE_SESSION_ENDED,
   retryDelayMilliseconds,
   transitionLiveConnection,
@@ -40,11 +40,17 @@ describe("live connection", () => {
     expect(retryDelayMilliseconds(20)).toBe(30_000);
   });
 
-  it("stops retrying when the session ended or the origin is refused", () => {
+  it("stops retrying when the session ended", () => {
     const opened = run([{ type: "wanted" }, { type: "opened" }]);
     expect(run([{ type: "closed", code: LIVE_CLOSE_SESSION_ENDED }], opened)).toEqual({ status: "sessionEnded" });
-    expect(run([{ type: "closed", code: LIVE_CLOSE_ORIGIN_REFUSED }], opened)).toEqual({ status: "refused" });
     expect(() => run([{ type: "retryDue" }], { status: "sessionEnded" })).toThrow(IllegalStateTransitionError);
+  });
+
+  // Spec: threads.md T-15: a check that keeps failing closes each new socket, so the next waits 5 s at least.
+  it("waits at least 5 s after a close for lost access, longer once attempts fail", () => {
+    const lost = (from: LiveConnectionState) => run([{ type: "closed", code: LIVE_CLOSE_ACCESS_LOST }], from);
+    expect(lost({ status: "open" })).toEqual({ status: "waitingToRetry", failures: 0, retryInMilliseconds: 5000 });
+    expect(lost({ status: "connecting", failures: 4 })).toMatchObject({ retryInMilliseconds: 16_000 });
   });
 
   it("starts over when asked to try again", () => {
@@ -66,7 +72,6 @@ describe("live connection", () => {
       { status: "open" },
       { status: "waitingToRetry", failures: 0, retryInMilliseconds: 500 },
       { status: "sessionEnded" },
-      { status: "refused" },
     ];
     for (const state of states) {
       expect(transitionLiveConnection(state, { type: "unwanted" })).toEqual({ status: "idle" });
