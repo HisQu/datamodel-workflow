@@ -5,8 +5,9 @@ import { act, createElement, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { refused } from "../../api/access/decisionFixtures";
-import { listProjects, type ProjectSummary } from "../../api/projectsApi";
+import { listProjects, readProject, type ProjectSummary } from "../../api/projectsApi";
 import type { Memory } from "../../api/threads/memoriesApi";
+import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
 import { rememberLastProject } from "../../projects/lastProject";
 import { useProjectList } from "../../projects/projectContext";
@@ -51,13 +52,32 @@ const project = (projectId: string, name: string): ProjectSummary => ({
 const CHRONICLE = project("chronicle", "Fictional chronicle");
 const LEDGER = project("ledger", "Fictional ledger");
 
+const REFUSED = new UiErrorException({
+  kind: "problem",
+  problem: {
+    type: "urn:dmw:error:permission_denied",
+    title: "",
+    status: 403,
+    detail: "",
+    instance: "",
+    code: "permission_denied",
+    requestId: "",
+    details: {},
+  },
+});
+
 /** Reads the window's project list again, as a rename or a restored project does in another pane. */
 let reloadProjects: () => void = () => undefined;
+/** Another page of the window reads the chronicle's overview. */
+let readChronicle: () => void = () => undefined;
 function Reloader() {
   const list = useProjectList();
   useEffect(() => {
     reloadProjects = list.reloadProjects;
-  }, [list.reloadProjects]);
+    readChronicle = () => {
+      list.readOverview("chronicle", 1, new AbortController().signal).catch(() => undefined);
+    };
+  }, [list.reloadProjects, list.readOverview]);
   return null;
 }
 /** The page in the real window's project list, `open` its projects, and in no project. */
@@ -168,6 +188,17 @@ describe("My memories, with no project chosen", () => {
       fail(new TypeError("offline"));
     });
     expect(kept()).toEqual(["Julian dates", true]);
+  });
+
+  // Spec: the threat model's harm 2 on the page: it follows the window's verdict, also between two lists.
+  it("drops a project another page is refused while the project list is still being read again", async () => {
+    await show(page(CHRONICLE, LEDGER));
+    vi.mocked(listProjects).mockImplementation(() => new Promise(() => undefined));
+    vi.mocked(readProject).mockRejectedValue(REFUSED);
+    await settle(reloadProjects);
+    expect(headings()).toEqual(["Fictional chronicle", "Fictional ledger"]);
+    await settle(readChronicle);
+    expect(headings()).toEqual(["Fictional ledger"]);
   });
 });
 

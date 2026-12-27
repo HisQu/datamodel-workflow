@@ -24,23 +24,25 @@ import LoadStatus from "../../ui/feedback/LoadStatus";
  */
 export default function MemoryCatalogue() {
   const { t } = useTranslation();
-  const { projects, reloadProjects } = useProjectList();
+  const { projects, believed, reloadProjects } = useProjectList();
   const [view, setView] = useState<MemoryState>("active");
   // Kept while the page is open, so its projects don't change places under the reader.
   const [lastProject] = useState(readLastProject);
   const loadMemories = useCallback((signal: AbortSignal) => listOwnMemories(view, signal), [view]);
   const { state: memories, reload, refresh, poll } = useLoad(loadMemories);
   useEffect(() => onMemoriesChanged(refresh), [refresh]);
-  const [open, setOpen] = useState<readonly ProjectSummary[] | null>(null);
-  if (projects.status === "loaded" && projects.value !== open) setOpen(projects.value);
+  const [listed, setListed] = useState<readonly ProjectSummary[] | null>(null);
+  if (projects.status === "loaded" && projects.value !== listed) setListed(projects.value);
   // The projects open when the memories were read; one opened since may hold more of them.
   const readFor = useRef<ReadonlySet<string> | null>(null);
   useEffect(() => {
-    if (open === null) return;
+    if (listed === null) return;
     const before = readFor.current;
-    readFor.current = new Set(open.map(({ projectId }) => projectId));
-    if (before !== null && open.some(({ projectId }) => !before.has(projectId))) poll();
-  }, [open, poll]);
+    readFor.current = new Set(listed.map(({ projectId }) => projectId));
+    if (before !== null && listed.some(({ projectId }) => !before.has(projectId))) poll();
+  }, [listed, poll]);
+  // Refused since that list, also while it is read again: the window's verdict says so.
+  const open = listed?.filter(({ projectId }) => believed(projectId)?.kind === "open") ?? null;
   const groups =
     memories.status === "loaded" && open !== null ? memoriesByProject(memories.value, open, lastProject) : null;
 
