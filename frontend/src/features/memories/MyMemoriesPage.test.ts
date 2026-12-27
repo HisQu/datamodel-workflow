@@ -163,31 +163,86 @@ describe("My memories, with no project chosen", () => {
     expect(host.textContent).toContain(i18n.t("memories.empty"));
   });
 
-  // Spec: review round 1: a project restored, or given again, brings its memories without the page being opened anew.
-  it("reads for a project the window learns is open", async () => {
-    const [own, regained] = stored;
-    stored = own === undefined ? [] : [own];
-    await show(page(CHRONICLE));
-    stored = own === undefined || regained === undefined ? [] : [own, regained];
+  // Spec: review rounds 1 and 2: a project restored, or given again, brings its memories without the page being opened
+  // anew, in whatever order the window's list, an overview's refusal and the memories' own read answered before.
+  const BOTH = ["Fictional chronicle", "Fictional ledger"];
+  const offline = () => Promise.reject(new TypeError("offline"));
+  const lost = () => (stored = stored.filter((own) => own.projectId !== "chronicle"));
+  const regained = async () => {
+    stored = [memory("chronicle", "Julian dates"), memory("ledger", "Pence and shillings")];
     vi.mocked(listProjects).mockResolvedValue([CHRONICLE, LEDGER]);
     await settle(reloadProjects);
-    expect(headings()).toEqual(["Fictional chronicle", "Fictional ledger"]);
+  };
+  const orders: [string, () => Promise<void>][] = [
+    [
+      "was never listed",
+      async () => {
+        lost();
+        await show(page(LEDGER));
+      },
+    ],
+    [
+      "was refused while the list failed, and the memories were read without it",
+      async () => {
+        await show(page(CHRONICLE, LEDGER));
+        vi.mocked(listProjects).mockImplementation(offline);
+        await settle(reloadProjects);
+        lost();
+        await settle(readChronicle);
+        await press("Retired");
+        await press("Active");
+      },
+    ],
+    [
+      "left the memories' read before the window learned it was refused",
+      async () => {
+        await show(page(CHRONICLE, LEDGER));
+        lost();
+        await settle(notifyMemoriesChanged);
+        await settle(readChronicle);
+      },
+    ],
+    [
+      "was missing when the memories were read, before any list answered",
+      async () => {
+        lost();
+        const shown = page();
+        vi.mocked(listProjects).mockImplementation(offline);
+        await show(shown);
+      },
+    ],
+  ];
+  it.each(orders)("reads again for a project that opens and %s", async (_order, before) => {
+    vi.mocked(readProject).mockRejectedValue(REFUSED);
+    await before();
+    expect(headings()).not.toContain("Fictional chronicle");
+    await regained();
+    expect(headings()).toEqual(BOTH);
+    // Read for once: nothing asks again while nothing changes.
+    const reads = api.listOwnMemories.mock.calls.length;
+    await settle(() => undefined);
+    expect(api.listOwnMemories.mock.calls.length).toBe(reads);
   });
 
   // Spec: review round 1: the window's list read again, or failing, takes neither a draft nor a question away.
   it("keeps a draft and an open question while the project list is read again, and when that fails", async () => {
     await show(page(CHRONICLE));
     await press("Edit");
+    await settle(() => {
+      const title = host.querySelector("input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(title, "Julian dates, reworded");
+      title?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await press("Delete");
     let fail: (error: Error) => void = () => undefined;
     vi.mocked(listProjects).mockImplementation(() => new Promise((_resolve, reject) => (fail = reject)));
     const kept = () => [host.querySelector("input")?.value, dialog() !== null];
     await settle(reloadProjects);
-    expect(kept()).toEqual(["Julian dates", true]);
+    expect(kept()).toEqual(["Julian dates, reworded", true]);
     await settle(() => {
       fail(new TypeError("offline"));
     });
-    expect(kept()).toEqual(["Julian dates", true]);
+    expect(kept()).toEqual(["Julian dates, reworded", true]);
   });
 
   // Spec: the threat model's harm 2 on the page: it follows the window's verdict, also between two lists.
