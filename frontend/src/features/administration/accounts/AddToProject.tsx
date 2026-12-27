@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
 import { overviewDecision } from "../../../api/projectsApi";
 import { readProjectSettings } from "../../../api/settingsApi";
+import { toUiError, type UiError } from "../../../errors/uiError";
 import { useProjectList } from "../../../projects/projectContext";
+import { isProjectRefusal } from "../../../projects/projectBelief";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import BlockedState, { RefusalWords } from "../../../ui/feedback/BlockedState";
@@ -24,6 +26,11 @@ import {
   type AccessChanges,
 } from "../../access";
 
+/** How a write ended; a server that failed may have written it all the same. */
+type Ending = "done" | "refused" | "unanswered";
+const endingOf = (error: UiError): Ending =>
+  error.kind === "problem" && error.problem.status < 500 ? "refused" : "unanswered";
+
 interface AddToProjectProps {
   person: { readonly userId: string; readonly name: string };
   /** The page's changes: no other adding starts while one is written, an Undo included. */
@@ -43,8 +50,9 @@ interface AddToProjectProps {
  * someone in a group there already, at none.
  *
  * An answer counts only for the moment it was asked at, the project's reach and decisions revision
- * in this window (`useProjectList`): once either turns, nothing older is offered, and once the
- * project is out of reach nothing names it or its groups any more, after closing too.
+ * in this window (`useProjectList`): once either turns, nothing older is offered. Only a project known
+ * to be in reach is named, with its groups, Undo and refusals; while that is unknown they wait, and out
+ * of reach they are forgotten, after closing too, and how the latest write ended is told without them.
  */
 export default function AddToProject({ person, changes, open, onClose }: AddToProjectProps) {
   const { t, i18n } = useTranslation();
@@ -53,34 +61,44 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
   const { busy, clear } = changes;
   const [projectId, setProjectId] = useState("");
   const [picked, setPicked] = useState({ projectId: "", groupId: "" });
-  const [addedUnseen, setAddedUnseen] = useState(false);
+  // How the latest write ended: said in place of its notice, which names the project, once that is out of reach.
+  const [ending, setEnding] = useState<Ending | null>(null);
+  // A read of its groups was refused: whether the project is still in reach is asked again, once.
+  const [doubted, setDoubted] = useState(false);
+  const askedAgain = useRef(false);
   const listed = projects.status === "loaded" ? projects.value.filter(mayChoose) : [];
   const project = listed.find((candidate) => candidate.projectId === projectId);
-  const inReach = project !== undefined;
-  const outOfReach = projectId !== "" && projects.status === "loaded" && !inReach;
-  // What was said about a project goes with it, also what is answered only after it went: hidden at once below,
-  // and here forgotten, so it doesn't return with the project.
-  const reachNow = useRef(inReach);
+  const isListed = project !== undefined;
+  const outOfReach = projectId !== "" && projects.status === "loaded" && !isListed;
+  const inReach = isListed && !doubted;
   useEffect(() => {
-    reachNow.current = inReach;
     if (outOfReach && !busy) clear();
-  }, [inReach, outOfReach, busy, clear]);
+  }, [outOfReach, busy, clear]);
 
   const revision = decisionsRevision(projectId);
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!open || !inReach) return null;
+      if (!open || !isListed) return null;
       const managing = overviewDecision(await readOverview(projectId, revision, signal), "manage_members");
+      setDoubted(false);
       // Refused, no group of the project is read or named.
       if (managing.refusal !== null) return { managing, here: null };
       const [list, settings, panel] = await Promise.all([
         readAccessList(projectId, signal),
         readProjectSettings(projectId, signal),
         readPersonPanel(projectId, person.userId, signal),
-      ]);
+      ]).catch((refusal: unknown) => {
+        if (isProjectRefusal(toUiError(refusal)) && !askedAgain.current) {
+          askedAgain.current = true;
+          setDoubted(true);
+          decisionsChanged(projectId);
+        }
+        throw refusal;
+      });
+      askedAgain.current = false;
       return { managing, here: { list, newMemberGroup: settings.rules.newMemberGroup, panel } };
     },
-    [open, inReach, projectId, revision, readOverview, person.userId],
+    [open, isListed, projectId, revision, readOverview, decisionsChanged, person.userId],
   );
   const { state, reload } = useLoad(load);
   const answer = state.status === "loaded" ? state.value : null;
@@ -105,32 +123,35 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
     const announced = (change: AccessChange, then?: () => void): AccessChange => ({
       ...change,
       apply: async (reason) => {
-        await change.apply(reason).finally(() => {
+        try {
+          await change.apply(reason);
+          setEnding("done");
+        } catch (failure) {
+          setEnding(endingOf(toUiError(failure)));
+          throw failure;
+        } finally {
           decisionsChanged(projectId);
-        });
+        }
         then?.();
       },
     });
     const group = { groupId: chosen.groupId, name: `${namer.name(chosen.groupId)} (${project.name})` };
     const added = memberAdded(t, group, person);
     changes.run({
-      ...announced(added, () => {
-        setAddedUnseen(!reachNow.current);
-        onClose();
-      }),
+      ...announced(added, onClose),
       inverse: added.inverse === null ? null : announced(added.inverse),
     });
   };
 
-  if (!open) {
-    if (addedUnseen)
-      return (
-        <StatusMessage tone="info">{t("administration.accounts.addedUnseen", { name: person.name })}</StatusMessage>
-      );
-    return inReach ? changes.feedback : null;
-  }
+  const told = inReach ? (
+    changes.feedback
+  ) : outOfReach && ending !== null ? (
+    <StatusMessage tone="info">{t(`administration.accounts.untold.${ending}`, { name: person.name })}</StatusMessage>
+  ) : null;
+  if (!open) return told;
   const cancel = () => {
     clear();
+    setEnding(null);
     onClose();
   };
   return (
@@ -168,11 +189,14 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
                   // Asked anew: the window may hold an older decision. A refusal said so far was another project's.
                   decisionsChanged(event.target.value);
                   clear();
+                  setEnding(null);
+                  setDoubted(false);
+                  askedAgain.current = false;
                   setProjectId(event.target.value);
                 }}
               >
                 {!inReach ? <option value="">{t("projects.menu.choose")}</option> : null}
-                {listed.map((project) => (
+                {(doubted ? listed.filter((other) => other !== project) : listed).map((project) => (
                   <option key={project.projectId} value={project.projectId}>
                     {project.name}
                   </option>
@@ -181,8 +205,8 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
             )}
           </Field>
         )}
-        {outOfReach ? <p>{t("projects.outOfReach.title")}</p> : null}
-        {inReach && state.status !== "loaded" ? (
+        {outOfReach && ending === null ? <p>{t("projects.outOfReach.title")}</p> : null}
+        {isListed && state.status !== "loaded" ? (
           <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
         ) : null}
         {answer === null ? null : (
@@ -243,7 +267,7 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
             )}
           </BlockedState>
         )}
-        {inReach ? changes.feedback : null}
+        {told}
       </div>
     </ModalShell>
   );

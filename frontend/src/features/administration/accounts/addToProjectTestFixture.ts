@@ -32,7 +32,8 @@ const project = (projectId: string, name: string, installationOwned = false): Pr
 export const CHRONICLE = project("chronicle", "Fictional chronicle");
 export const LEDGER = project("ledger", "Fictional ledger");
 export const DMW = project("dmw", "DMW", true);
-const notReadable = () =>
+/** The server's refusal of a read in a project the viewer may not read. */
+export const notReadable = () =>
   new UiErrorException({
     kind: "problem",
     problem: {
@@ -92,7 +93,7 @@ export const world = {
   refusalDetails: {} as Record<string, unknown>,
   writes: [] as string[],
   /** The window's projects, as any page under its provider has them. */
-  window: null as unknown as ReturnType<typeof useProjectList>,
+  window: null as ReturnType<typeof useProjectList> | null,
 };
 let container: HTMLDivElement;
 let root: Root;
@@ -162,7 +163,7 @@ export async function startWorld() {
     }),
   );
   vi.mocked(readProjectSettings).mockImplementation(() =>
-    Promise.resolve({ rules: { newMemberGroup: world.newMemberGroup } } as unknown as ProjectSettings),
+    Promise.resolve({ rules: { newMemberGroup: world.newMemberGroup } } as ProjectSettings),
   );
   vi.mocked(listGivers).mockResolvedValue(["Rita Lesefeld"]);
   vi.stubGlobal(
@@ -240,7 +241,7 @@ export const pageText = () => container.textContent;
 export const reachOnly = async (...projects: readonly ProjectSummary[]) => {
   world.served = projects;
   await act(async () => {
-    world.window.reloadProjects();
+    world.window?.reloadProjects();
     await Promise.resolve();
   });
   await settle();

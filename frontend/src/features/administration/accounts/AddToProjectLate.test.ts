@@ -2,7 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
-import { readProject } from "../../../api/projectsApi";
+import { listProjects, readProject } from "../../../api/projectsApi";
 import { ALLOWED, refused } from "../../../api/access/decisionFixtures";
 import type { AccessList } from "../../../api/access/accessModel";
 import {
@@ -24,6 +24,7 @@ import {
   press,
   pageText,
   reachOnly,
+  notReadable,
 } from "./addToProjectTestFixture";
 
 // Spec: accounts.md GS-8 and F127: what the dialog offers and names holds for the moment it was asked at. While
@@ -59,6 +60,21 @@ const NAMING_REFUSAL = {
     can_request: false,
   },
 };
+
+const refusedWith = (status: number) =>
+  Response.json(
+    {
+      type: "about:blank",
+      title: "Refused",
+      status,
+      detail: "Fictional.",
+      instance: "",
+      code: status === 403 ? "permission_denied" : "internal_error",
+      request_id: "fictional-request",
+      details: status === 403 ? NAMING_REFUSAL : {},
+    },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
 
 describe("AddToProject, when answers come late", () => {
   it("keeps the dialog with the refusal of a late Add, and shows the project as it is now", async () => {
@@ -196,24 +212,114 @@ describe("AddToProject, when answers come late", () => {
     expect(world.writes).toHaveLength(1);
   });
 
-  it("says an account was added, without naming the project, when it went out of reach meanwhile", async () => {
-    let written: (answer: Response) => void = () => undefined;
+  // Every ending of a write that is answered only after its project went out of reach.
+  describe.each([
+    ["Add", () => Promise.resolve()],
+    ["Undo", () => press("Add")],
+  ])("%s, answered once the project is out of reach", (write, before) => {
+    it.each([
+      ["was done", () => new Response(null, { status: 204 }), "The change for Bruno Beispiel was saved."],
+      ["was refused", () => refusedWith(403), "The change for Bruno Beispiel was refused, so nothing was changed."],
+      ["failed in the server", () => refusedWith(500), "The server didn't answer, so it isn't known"],
+      ["got no answer", () => Promise.reject(new TypeError("Fictional network failure")), "The server didn't answer"],
+    ])("is told when it %s, without naming the project", async (_, answer, told) => {
+      let settleWrite: () => void = () => undefined;
+      await open();
+      await choose(fields()[0], "chronicle");
+      await before();
+      vi.mocked(fetch).mockImplementation(
+        () =>
+          new Promise(
+            (resolve) =>
+              (settleWrite = () => {
+                resolve(answer());
+              }),
+          ),
+      );
+      await press(write);
+      await reachOnly(LEDGER, DMW);
+      await act(async () => {
+        settleWrite();
+        await Promise.resolve();
+      });
+      await settle();
+      const said = `${dialog()?.textContent ?? ""}${pageText()}`;
+      expect(said).toContain(told);
+      expect(said).toContain("You can no longer open the project.");
+      expect(said).not.toMatch(/chronicle|Readers|Rita Lesefeld/);
+    });
+  });
+
+  it("keeps the ordinary Undo when the projects were only being read again as the addition was answered", async () => {
     await open();
     await choose(fields()[0], "chronicle");
-    vi.mocked(fetch).mockImplementation(() => new Promise((resolve) => (written = resolve)));
+    let answerWrite: (answer: Response) => void = () => undefined;
+    let answerList: () => void = () => undefined;
+    vi.mocked(fetch).mockImplementation(() => new Promise((resolve) => (answerWrite = resolve)));
     await press("Add");
-    await reachOnly(LEDGER, DMW);
+    vi.mocked(listProjects).mockImplementation(
+      () =>
+        new Promise(
+          (resolve) =>
+            (answerList = () => {
+              resolve(world.served);
+            }),
+        ),
+    );
     await act(async () => {
-      written(new Response(null, { status: 204 }));
+      world.window?.reloadProjects();
       await Promise.resolve();
     });
+    answerWrite(new Response(null, { status: 204 }));
     await settle();
-    expect(dialog()).toBeNull();
-    expect(pageText()).toBe("Bruno Beispiel was added. You can no longer open the project.");
+    expect(pageText()).toBe("");
+    answerList();
+    await settle();
+    expect(pageText()).toBe("Bruno Beispiel is in Readers (Fictional chronicle).Undo");
+  });
+
+  it("names nothing of a project once reading its groups is refused, and asks again for its reach", async () => {
+    await open();
+    await choose(fields()[0], "chronicle");
+    // The addition is refused, naming who could help; then reading its groups is refused too.
+    world.refusesWrite = true;
+    world.refusalDetails = NAMING_REFUSAL;
+    vi.mocked(readPersonPanel).mockImplementation(() => Promise.reject(notReadable()));
+    let answerOverview: () => void = () => undefined;
+    vi.mocked(readProject)
+      .mockImplementationOnce(() =>
+        Promise.resolve({ project: CHRONICLE, decisions: new Map([["manage_members", ALLOWED]]) }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(
+            (_, reject) =>
+              (answerOverview = () => {
+                reject(notReadable());
+              }),
+          ),
+      );
+    await press("Add");
+    expect(dialog()?.textContent).not.toMatch(/Fictional chronicle|Fictional keepers|Rita Lesefeld/);
+    expect(button("Add")?.disabled).toBe(true);
+    world.served = [LEDGER, DMW];
+    answerOverview();
+    await settle();
+    expect(dialog()?.textContent).toContain("You can no longer open the project.");
+    expect(dialog()?.textContent).not.toMatch(/Fictional chronicle|Fictional keepers|Rita Lesefeld/);
+  });
+
+  it("asks once, not for ever, where the project stays open and a read of its groups stays refused", async () => {
+    vi.mocked(readPersonPanel).mockImplementation(() => Promise.reject(notReadable()));
+    await open();
+    await choose(fields()[0], "chronicle");
+    expect(vi.mocked(readProject).mock.calls).toHaveLength(2);
+    expect(dialog()?.querySelector("[role=alert]")).not.toBeNull();
+    expect(button("Add")?.disabled).toBe(true);
   });
 
   it.each([
-    ["an Undo offered", () => Promise.resolve(), "Undo"],
+    ["an Undo offered", () => Promise.resolve(), "Undo", "saved"],
     [
       "a refused Undo",
       async () => {
@@ -222,16 +328,32 @@ describe("AddToProject, when answers come late", () => {
         await press("Undo");
       },
       "Rita Lesefeld",
+      "refused",
     ],
-  ])("lets go of %s once the project is out of reach, for good", async (_, arrange, shown) => {
+  ])(
+    "lets go of %s once the project is out of reach, for good, and says how it ended",
+    async (_, arrange, shown, ended) => {
+      await open();
+      await choose(fields()[0], "chronicle");
+      await press("Add");
+      await arrange();
+      expect(pageText()).toContain(shown);
+      await reachOnly(LEDGER, DMW);
+      expect(pageText()).toContain(`The change for Bruno Beispiel was ${ended}`);
+      expect(pageText()).not.toMatch(/chronicle|Readers|Fictional keepers|Rita Lesefeld|Undo/);
+      await reachOnly(CHRONICLE, LEDGER, DMW);
+      expect(pageText()).toBe("");
+    },
+  );
+
+  it("says no more about a refused addition once the person has closed the dialog", async () => {
     await open();
     await choose(fields()[0], "chronicle");
+    world.refusesWrite = true;
     await press("Add");
-    await arrange();
-    expect(pageText()).toContain(shown);
-    await reachOnly(LEDGER, DMW);
+    await press("Cancel");
     expect(pageText()).toBe("");
-    await reachOnly(CHRONICLE, LEDGER, DMW);
+    await reachOnly(LEDGER, DMW);
     expect(pageText()).toBe("");
   });
 

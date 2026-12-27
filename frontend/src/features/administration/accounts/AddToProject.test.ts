@@ -54,9 +54,9 @@ describe("AddToProject", () => {
     expect(dialog()).toBeNull();
     expect(pageText()).toContain("Bruno Beispiel is in Readers (Fictional chronicle).");
     // The project's other pages in the window read again who may do what there, after each change.
-    const revision = world.window.decisionsRevision("chronicle");
+    const revision = world.window?.decisionsRevision("chronicle") ?? 0;
     await press("Undo");
-    expect(world.window.decisionsRevision("chronicle")).toBe(revision + 1);
+    expect(world.window?.decisionsRevision("chronicle")).toBe(revision + 1);
     expect(world.writes[1]).toBe("DELETE /api/accounts/groups/readers/members/bruno");
   });
 
