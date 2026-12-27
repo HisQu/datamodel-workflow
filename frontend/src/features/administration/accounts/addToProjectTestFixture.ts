@@ -211,7 +211,8 @@ export const open = async () => {
   });
   await settle();
 };
-export const dialog = () => container.querySelector("[role=dialog]");
+/** The dialog stands in the page's body, beside the element the page is mounted in. */
+export const dialog = () => document.body.querySelector("[role=dialog]");
 export const fields = () => [...(dialog()?.querySelectorAll("select") ?? [])];
 export const optionsOf = (field: HTMLSelectElement | undefined) =>
   [...(field?.options ?? [])].map((option) => option.textContent);
@@ -225,7 +226,7 @@ export const choose = async (field: HTMLSelectElement | undefined, value: string
   await settle();
 };
 export const button = (name: string) =>
-  [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+  [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
 export const press = async (name: string) => {
   await act(async () => {
     button(name)?.click();
