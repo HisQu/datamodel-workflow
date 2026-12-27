@@ -67,7 +67,7 @@ export class ChronicleServer {
   listed = false;
   workshopListed = true;
   readable = false;
-  /** Lists sent now fail on the way back, as when the server can't be reached. */
+  /** Reads sent now fail on the way back, as when the server can't be reached. */
   unreachable = false;
   /** Reads sent now answer even after they were stopped, as an answer already on its way does. */
   deaf = false;
@@ -84,14 +84,12 @@ export class ChronicleServer {
   }
 
   readonly listProjects = (signal?: AbortSignal): Promise<readonly ProjectSummary[]> => {
-    const unreachable = this.unreachable;
-    return this.hold("list", signal, !unreachable, () => {
+    return this.hold("list", signal, () => {
       const rows = [...(this.workshopListed ? [WORKSHOP] : []), ...(this.listed ? [CHRONICLE_LISTED] : [])];
       return {
         open: this.listed,
-        answer: (resolve, reject) => {
-          if (unreachable) reject(new UiErrorException({ kind: "serverUnreachable" }));
-          else resolve(rows);
+        answer: (resolve) => {
+          resolve(rows);
         },
       };
     });
@@ -99,7 +97,7 @@ export class ChronicleServer {
 
   readonly readProject = (projectId: string, signal?: AbortSignal): Promise<ProjectOverview> => {
     const project = projectId === CHRONICLE.projectId ? CHRONICLE : WORKSHOP;
-    return this.hold("overview", signal, true, () => {
+    return this.hold("overview", signal, () => {
       const open = projectId !== CHRONICLE.projectId || this.readable;
       return {
         open,
@@ -132,10 +130,12 @@ export class ChronicleServer {
     return last === null ? null : last.judged?.open === true ? "open" : "refused";
   }
 
-  /** Whether that answer was sent after every refusal had arrived, so the window can tell it is the newest. */
-  tellsItIsNewest(): boolean {
-    const last = this.sent.findIndex((read) => read === this.lastJudged());
-    return this.told().every((read) => read.judged?.open === true || read.arrivedAfter <= last);
+  /** Whether an answer that opens the chronicle was sent after every refusal had arrived, so the window can tell. */
+  opensForSure(): boolean {
+    const refusals = this.told().filter(({ judged }) => judged?.open === false);
+    return this.told().some(
+      (read) => read.judged?.open === true && refusals.every((no) => no.arrivedAfter <= this.sent.indexOf(read)),
+    );
   }
 
   private told(): Sent[] {
@@ -152,10 +152,9 @@ export class ChronicleServer {
   private hold<T>(
     kind: Sent["kind"],
     signal: AbortSignal | undefined,
-    answers: boolean,
     look: () => { open: boolean; answer: (resolve: (value: T) => void, reject: (error: unknown) => void) => void },
   ): Promise<T> {
-    const deaf = this.deaf;
+    const [deaf, answers] = [this.deaf, !this.unreachable];
     return new Promise<T>((resolve, reject) => {
       let answer: ReturnType<typeof look>["answer"] | null = null;
       const read: Sent = {
@@ -175,7 +174,8 @@ export class ChronicleServer {
           read.judge();
           read.state = "arrived";
           read.arrivedAfter = this.sent.length;
-          answer?.(resolve, reject);
+          if (answers) answer?.(resolve, reject);
+          else reject(new UiErrorException({ kind: "serverUnreachable" }));
         },
       };
       this.sent.push(read);

@@ -179,6 +179,30 @@ it.each(PAIRS)("asks for no list more where two answers on their way together ag
   expect(named()).toBe(true);
 });
 
+it.each([
+  ["fails", "unreachable"],
+  ["is stopped, its page closed", "closed"],
+])("asks for the list where the page's read that would settle it %s", async (_name, ending) => {
+  // The page's read finds the project just given; the window's first list was judged before that.
+  server.judgesAtOnce = false;
+  draw(true);
+  await settle();
+  const [opening = -1, refusing = -1] = server.pending();
+  server.judge(refusing);
+  server.set(true);
+  await server.arrive(refusing);
+  server.unreachable = ending === "unreachable";
+  await server.arrive(opening);
+  server.unreachable = false;
+  const [again = -1] = server.pending();
+  if (ending === "closed") draw(false);
+  else await server.arrive(again);
+  await settle();
+  await rest();
+  expect(named()).toBe(true);
+  expect(host.textContent).not.toContain("out of reach");
+});
+
 // The DMW core for anyone but an administrator, listed while its read is refused; and the other way round.
 it.each([
   ["listed, its read refused", true],

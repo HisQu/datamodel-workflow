@@ -116,9 +116,13 @@ export function listInDoubt(belief: WindowBelief, list: ListAnswer): boolean {
   );
 }
 export function overviewInDoubt(belief: WindowBelief, projectId: string, sentAt: number, kind: ProjectAnswer["kind"]) {
+  return !refusedByList(belief, projectId) && inDoubt(believed(belief, projectId), sentAt, kind);
+}
+
+/** Whether a list refused the project: its page reads it again, for what would open it or to settle a doubt. */
+export function refusedByList(belief: WindowBelief, projectId: string): boolean {
   const known = believed(belief, projectId);
-  const refusedByList = known?.kind === "refused" && known.error === null;
-  return !refusedByList && inDoubt(known, sentAt, kind);
+  return known?.kind === "refused" && known.error === null;
 }
 
 /**

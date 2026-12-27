@@ -18,6 +18,7 @@ import {
   NOTHING_KNOWN,
   openedSinceList,
   overviewInDoubt,
+  refusedByList,
   shownProjects,
   withList,
   withOverview,
@@ -44,7 +45,7 @@ const OVERVIEWS = 16;
  *   no belief. A project the list then lacks is refused as by any list.
  * - The list again after a refusal and an "open" of one project that were on their way together: either may be the
  *   newer, so the refusal stands until that list answers. Not where a list refuses what an overview alone opened: the
- *   project's scopes read it again, below, and that settles it.
+ *   project's scopes read it again, below, and that settles it, or the list does if that read says nothing.
  * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: a refusal counts,
  *   a success unless a refusal stands; a shared or kept answer keeps the number of the read that fetched it.
  * - The belief turned between open and refused: every scope of the project reads it again (a revision bump).
@@ -56,8 +57,9 @@ const OVERVIEWS = 16;
  *   scope opening it), spent when its row lacks the list's; the window's own reads never earn another list.
  * None of them loops: each read again is sent after the answer that caused it, so it is newer; it can be in doubt
  * again only with another read on its way, and those come from the person (a list, a tab opened, a language). A server
- * whose list and overview disagree (the DMW core for anyone but an administrator) costs one overview read per list
- * read, and one more list where the two were on their way together, then is quiet.
+ * whose list and overview disagree about one project (the DMW core for anyone but an administrator) costs one overview
+ * read per list read, and one more list where the two were on their way together, then is quiet. Whatever a server
+ * answers, the window asks for its list at most every 15 seconds.
  */
 export default function ProjectProvider({
   workedIn,
@@ -147,6 +149,8 @@ export default function ProjectProvider({
           } catch (caught) {
             const error = toUiError(caught);
             if (isProjectRefusal(error)) told({ kind: "refused", arrivedAfter: readsSent(), error });
+            // The read that was to settle a list's refusal failed, or its page closed: the list settles it.
+            else if (refusedByList(beliefNow.current, projectId)) question.ask(readsSent());
             throw caught;
           }
         },

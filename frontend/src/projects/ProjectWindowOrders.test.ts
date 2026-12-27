@@ -190,7 +190,7 @@ function check(trail: readonly string[]) {
   if (says !== "open") expect(text, why).not.toContain(CHRONICLE.name);
   if (says === "refused") expect(outOfReach, why).toBe(tabs.length);
   // While a refusal was on its way beside it, a project may stay closed until the window has asked again (PRV-194).
-  if (says !== "open" || !server.tellsItIsNewest()) return;
+  if (says !== "open" || !server.opensForSure()) return;
   expect(outOfReach, why).toBe(0);
   const listed = host.querySelector("ul")?.textContent ?? "";
   if (listed !== "") expect(listed, why).toContain(CHRONICLE.name);
@@ -208,10 +208,13 @@ async function drain(pick: (pending: number[]) => number, trail: string[]) {
     check(trail);
     if (server.pending().length === 0) await STEPS.wait();
   }
+  // A page whose read failed says so, and is read again when the person asks.
+  const failed = server.sent.some(({ kind, answers }) => kind === "overview" && !answers);
   if (server.judgedLast() === "open") {
     expect(host.textContent, trail.join(" ")).not.toContain("out of reach");
     const listed = host.querySelector("ul")?.textContent ?? "";
     if (listed !== "") expect(listed, trail.join(" ")).toContain(CHRONICLE.name);
+    if (failed) return;
     const names = [...host.querySelectorAll("p")].filter((line) => line.textContent === CHRONICLE.name).length;
     expect(names, trail.join(" ")).toBe(tabs.length + (top ? 1 : 0));
   }
