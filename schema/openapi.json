@@ -46257,6 +46257,15 @@
             },
             "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
           "422": {
             "content": {
               "application/json": {

@@ -14,7 +14,6 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
-from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.api.routes.threads.memory_bodies import (
     CleanupReportBody,
@@ -88,7 +87,7 @@ async def list_memories(
 @memories_router.get(
     "/memories",
     summary="Your own memories in every project you may read now, newest change first",
-    responses=AUTHENTICATED_ROUTE_RESPONSES,
+    responses=THREAD_RESPONSES,
 )
 async def list_own_memories(
     caller: Caller, state: Annotated[list[MemoryState] | None, Query()] = None
