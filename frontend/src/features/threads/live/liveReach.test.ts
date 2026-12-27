@@ -161,7 +161,7 @@ function closesForLostAccess() {
   });
 }
 const names = () => host.querySelector("nav")?.textContent;
-const workshop = () => host.querySelector(`[id="${WORKSHOP.projectId}"]`)?.textContent;
+const runs = (projectId: string) => host.querySelector(`[id="${projectId}"]`)?.textContent;
 /** All that a loss makes the window ask for: sockets and what is sent over them, lists, overviews, Runs lists. */
 const asked = () => [
   sockets.length,
@@ -170,14 +170,14 @@ const asked = () => [
   vi.mocked(listThreads).mock.calls.length,
 ];
 
-/** The workshop's list is followed: what the server says over the newest socket reaches it. */
-function expectWorkshopLive() {
-  const count = Number(workshop()?.split(" ")[1]);
+/** The project's list is followed: what the server says of it over the newest socket reaches it. */
+function expectLive(projectId: string) {
+  const count = Number(runs(projectId)?.split(" ")[1]);
   act(() => {
-    const data = JSON.stringify({ type: "thread_placements_changed", project_id: WORKSHOP.projectId });
+    const data = JSON.stringify({ type: "thread_placements_changed", project_id: projectId });
     sockets.at(-1)?.fire("message", { data });
   });
-  expect(workshop()).toBe(`following ${String(count + 1)}`);
+  expect(runs(projectId)).toBe(`following ${String(count + 1)}`);
 }
 async function expectRest() {
   const before = asked();
@@ -194,7 +194,7 @@ it("lets go of a lost project by itself, goes on following the other one, and co
   expect(host.textContent).toContain("out of reach");
   await pass(5);
   expect(sockets).toHaveLength(2);
-  expectWorkshopLive();
+  expectLive(WORKSHOP.projectId);
   await pass(30);
   const reviewReads = vi.mocked(getInbox).mock.calls.length;
   await expectRest();
@@ -208,7 +208,7 @@ it("keeps the project of a Run lost alone, goes on following both lists, and com
   await pass(40);
   expect(names()).toBe(`${WORKSHOP.name},${CHRONICLE.name}`);
   expect(host.textContent).not.toContain("out of reach");
-  expectWorkshopLive();
+  for (const { projectId } of [CHRONICLE, WORKSHOP]) expectLive(projectId);
   // Asked when the connection closed, and once more when the Run was refused on the next one.
   expect([sockets.length, server.sent.length - lists]).toEqual([2, 2]);
   await expectRest();
