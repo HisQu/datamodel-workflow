@@ -4,7 +4,8 @@
 
 Stages, against the started app: Ada Curator, the first administrator, makes the Fictional
 chronicle and the Fictional ledger, each with one Run in which she wrote a message, and keeps
-memories of both. Rita Lesefeld, in the chronicle's Administrators, keeps one of her own there,
+memories of both. The walk deletes some of each and leaves some, so both projects still show in
+its second language. Rita Lesefeld, in the chronicle's Administrators, keeps one of her own there,
 which Ada never sees. Pages: `my-memories`, outside every project, and `english-run` and
 `german-run`, the small Runs that keep one of Ada's memories each. Fictional people only.
 """
@@ -79,6 +80,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     rita = approved_member(curator, RITA, Membership(chronicle, ProjectRole.PROJECT_ADMINISTRATOR))
     calendar = "follow the Julian calendar"
     pence = "twelve pence to the shilling"
+    _keep(curator, chronicle, dates, "Dates before the reform", "Dates before 1582")
     _keep(curator, chronicle, dates, "Julian dates", calendar)
     english = _keep(curator, chronicle, dates, "Old calendar in English", calendar)
     _keep(curator, ledger, coins, "Pence and shillings", pence)
