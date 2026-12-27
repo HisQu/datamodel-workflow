@@ -41,7 +41,6 @@ from .held_fleet import (
     CALL_SECONDS,
     DOWN_SECONDS,
     ENDED_STATES,
-    NOT_KNOWN,
     RESULTS_SECONDS,
     confirmed_end,
     copy_results,
@@ -280,6 +279,9 @@ def ended(cli: str, run: Run, started: Started) -> None:
     try:
         run.update(phase="stopping")
         released(run, started)
+    except Exception as error:
+        print(f"Stopping what runs here failed ({error}); its job is still ended.", flush=True)
+        raise
     finally:
         job_state = "not submitted"
         try:
@@ -448,7 +450,7 @@ def down(cli: str, run: Run) -> int:
         time.sleep(2)
     with supervisor:
         state = run.state()
-        over = state.get("phase") == "down" and state.get("job_state") != NOT_KNOWN
+        over = state.get("phase") == "down" and state.get("job_state") in ENDED_STATES
         if isinstance(job_id := state.get("job"), str) and not over:
             run.update(phase="down", job_state=ended_job(cli, job_id))
         run.clear_stop()

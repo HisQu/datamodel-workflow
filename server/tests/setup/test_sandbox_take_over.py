@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib
 import subprocess
+import threading
 import time
 from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
@@ -17,7 +18,6 @@ import pytest
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
-    import threading
     from pathlib import Path
     from types import ModuleType
 
@@ -99,7 +99,7 @@ class FakeFleet:
         )
 
     def wait(self, _cli: str, job_id: str, _deadline: float) -> dict[str, str]:
-        if self.hold_ended is not None and self.hold_ended.is_set():
+        if self.confirms and self.hold_ended is not None and self.hold_ended.is_set():
             self.jobs[job_id] = "done"
         return {"state": self.jobs[job_id]}
 
@@ -298,24 +298,32 @@ def test_down_never_takes_the_last_sessions_end_for_a_new_ones(
 
 
 # Spec: the same: whatever fails as the session stops what runs on this PC, the job's end is still
-# asked for and confirmed, and the failure is reported.
+# asked for, and the failure is reported, also when the fleet then doesn't confirm that end.
+@pytest.mark.parametrize(("confirms", "phase"), [(True, "down"), (False, "stopping")])
 def test_the_job_is_ended_though_a_forward_does_not_stop(
-    fleet: FakeFleet, asked_for: object, monkeypatch: pytest.MonkeyPatch
+    fleet: FakeFleet,
+    asked_for: object,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    confirms: bool,
+    phase: str,
 ) -> None:
     def stuck() -> None:
         message = "the forward does not stop"
         raise subprocess.SubprocessError(message)
 
-    fleet.looks = ["running"]
+    fleet.confirms, fleet.looks = confirms, ["running"]
     monkeypatch.setattr(
         session, "supervise", lambda _, started: monkeypatch.setattr(started.forward, "stop", stuck)
     )
 
-    with pytest.raises(subprocess.SubprocessError, match="does not stop"):
+    with pytest.raises(subprocess.SubprocessError if confirms else sandbox_runner.SandboxError):
         session.up("fleet", asked_for, 60)
 
-    assert list(fleet.jobs.values()) == ["done"]
-    assert asked_for.run.state()["phase"] == "down"  # type: ignore[attr-defined]
+    assert "the forward does not stop" in capsys.readouterr().out
+    assert (fleet.hold_ended or threading.Event()).is_set()
+    assert asked_for.run.state()["phase"] == phase  # type: ignore[attr-defined]
 
 
 # Spec: the same: a look the fleet does not answer says nothing of the job. A stack that seeds is
@@ -357,6 +365,18 @@ def test_down_asked_again_ends_a_job_that_arrived_late(
     fleet.jobs[job_id] = "queued"
     assert session.down("fleet", run) == 0
     assert fleet.jobs[job_id] == "cancelled"
+
+
+# Spec: the same: only a recorded end is one. Versions before 27 Dec 2026 also wrote "down" for a
+# job whose end the fleet had not confirmed: `down` asks the fleet about such a run.
+def test_down_asks_the_fleet_about_an_unconfirmed_end(fleet: FakeFleet, asked_for: object) -> None:
+    job_id = killed_after_submitting(fleet, asked_for)
+    run = asked_for.run  # type: ignore[attr-defined]
+    run.update(phase="down", job_state="not ended: the fleet did not answer")
+
+    assert session.down("fleet", run) == 0
+
+    assert (fleet.cancelled, run.state()["job_state"]) == ([job_id], "cancelled")
 
 
 # Spec: the same: a `down` asked while the connectors pair ends the session before it says READY.
