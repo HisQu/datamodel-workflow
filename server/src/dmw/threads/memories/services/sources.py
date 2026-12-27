@@ -13,10 +13,11 @@ from dmw.threads.memories.domain.sources import anchor_quote, invalid_source, so
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.kernel.ids import ProjectId, ThreadId
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.memories.domain.memory import Memory
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.screening import SecretScreening
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
@@ -55,7 +56,8 @@ class MemorySources:
             raise invalid_source(reason=f"A memory rests on 1 to {MAXIMUM_SOURCES} passages.")
         sources: list[MemorySource] = []
         for draft in drafts:
-            entry = await self._entry(project_id, draft.entry)
+            thread = await self._reads.record(draft.entry.thread_id)
+            entry = await self._entry(project_id, draft.entry, thread)
             text = source_text(entry)
             if text is None:
                 raise invalid_source(
@@ -73,36 +75,52 @@ class MemorySources:
 
     async def read(self, memory: Memory) -> tuple[ResolvedSource, ...]:
         """Each source's exact text, read from its entry now."""
-        titles: dict[ThreadId, str] = {}
-        resolved: list[ResolvedSource] = []
-        for source in memory.sources:
-            thread_id = source.entry.thread_id
-            if thread_id not in titles:
-                titles[thread_id] = (await self._reads.record(thread_id)).title
-            entry = await self._entry(memory.project_id, source.entry)
-            text = source_text(entry) or ""
-            resolved.append(
-                ResolvedSource(
-                    entry=source.entry,
-                    thread_title=titles[thread_id],
-                    text=text[source.start : source.end],
-                )
-            )
-        return tuple(resolved)
+        (resolved,) = await self.read_each([memory])
+        return resolved
 
-    async def _entry(self, project_id: ProjectId, reference: ThreadEntryRef) -> ThreadEntry:
-        record = await self._reads.record(reference.thread_id)
-        entries = (
-            await self._reads.entries(
-                reference.thread_id, after=reference.entry_number - 1, limit=1
+    async def read_each(self, memories: Sequence[Memory]) -> list[tuple[ResolvedSource, ...]]:
+        """`read` for each memory of a list: their Threads in one read, then each entry."""
+        threads = await self._reads.records(
+            {source.entry.thread_id for memory in memories for source in memory.sources}
+        )
+        return [
+            tuple(
+                [
+                    await self._resolved(
+                        memory.project_id, source, threads.get(source.entry.thread_id)
+                    )
+                    for source in memory.sources
+                ]
             )
-            if record.project_id == project_id
+            for memory in memories
+        ]
+
+    async def _resolved(
+        self, project_id: ProjectId, source: MemorySource, thread: ThreadRecord | None
+    ) -> ResolvedSource:
+        if thread is None:
+            raise _no_entry(source.entry)
+        text = source_text(await self._entry(project_id, source.entry, thread)) or ""
+        return ResolvedSource(
+            entry=source.entry, thread_title=thread.title, text=text[source.start : source.end]
+        )
+
+    async def _entry(
+        self, project_id: ProjectId, reference: ThreadEntryRef, thread: ThreadRecord
+    ) -> ThreadEntry:
+        entries = (
+            await self._reads.entries_of(thread, after=reference.entry_number - 1, limit=1)
+            if thread.project_id == project_id
             else []
         )
         if not entries or entries[0].number != reference.entry_number:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "This project has no Thread entry with this reference.",
-                details={"resource_kind": "entry", "entry": str(reference)},
-            )
+            raise _no_entry(reference)
         return entries[0]
+
+
+def _no_entry(reference: ThreadEntryRef) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "This project has no Thread entry with this reference.",
+        details={"resource_kind": "entry", "entry": str(reference)},
+    )

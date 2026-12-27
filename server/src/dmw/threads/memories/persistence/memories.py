@@ -212,6 +212,14 @@ class MemoryRepository:
                     name="attached_to_thread",
                     keys=(("attached_to.thread_id", SortDirection.ASCENDING),),
                 ),
+                IndexDefinition(
+                    name="owner_state",
+                    keys=(
+                        ("owner_user_id", SortDirection.ASCENDING),
+                        ("state", SortDirection.ASCENDING),
+                        ("updated_at", SortDirection.DESCENDING),
+                    ),
+                ),
                 TextIndexDefinition(name="memory_text", fields=("title", "note")),
             ]
         )
@@ -251,6 +259,16 @@ class MemoryRepository:
             query["kept_in"] = kept_in.value
         found = await self._collection.find_many(
             query, sort=[("updated_at", SortDirection.DESCENDING)], limit=MAXIMUM_LISTED
+        )
+        return [_memory(document) for document in found]
+
+    async def list_owned(self, owner: UserId, *, states: Sequence[MemoryState]) -> list[Memory]:
+        """`owner`'s memories in every project, those they can no longer open included, newest
+        change first; never cut short, since a person finds here what they want to delete."""
+        found = await self._collection.find_many(
+            {"owner_user_id": owner.value, "state": {"$in": [state.value for state in states]}},
+            sort=[("updated_at", SortDirection.DESCENDING)],
+            limit=None,
         )
         return [_memory(document) for document in found]
 

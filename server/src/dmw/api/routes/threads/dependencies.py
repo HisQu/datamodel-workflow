@@ -6,6 +6,7 @@ module A's, asked here first. No `from __future__ import annotations`: FastAPI r
 annotations at runtime.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Annotated, Final
 
@@ -73,6 +74,20 @@ class ThreadCaller:
 
     async def require(self, action: Action, project_id: ProjectId) -> None:
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def readable_projects(self, project_ids: Collection[ProjectId]) -> frozenset[ProjectId]:
+        """Which of these projects the caller may read now, for a list of their own things
+        across projects: the decision `require` refuses on, so a lost or deleted one is out."""
+        access = self.accounts.access
+        return frozenset(
+            [
+                project_id
+                for project_id in set(project_ids)
+                if await access.can(
+                    self.principal, Action.READ_PROJECT, ProjectResource(project_id)
+                )
+            ]
+        )
 
     async def thread(self, thread_id: ThreadId, action: Action) -> ThreadRecord:
         """The Thread, if the caller may take `action` in its project. A Thread the

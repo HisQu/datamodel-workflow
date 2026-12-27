@@ -46205,6 +46205,80 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/memories": {
+      "get": {
+        "description": "Whose they are is the signed-in account, never a parameter. Memories in projects you\ncan no longer read are left out.",
+        "operationId": "list_own_memories_api_memories_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {"$ref": "#/components/schemas/MemoryState"},
+                  "type": "array"
+                },
+                {"type": "null"}
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/MemoryBody"},
+                  "title": "Response List Own Memories Api Memories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your own memories in every project you may read now, newest change first",
+        "tags": ["memories"]
+      }
+    },
     "/api/problem-reports": {
       "post": {
         "operationId": "report_problem_api_problem_reports_post",

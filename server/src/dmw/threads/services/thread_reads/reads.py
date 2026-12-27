@@ -269,13 +269,22 @@ class ThreadReads:
         """Which of these Runs are closed, in one read (`closed_of`)."""
         return closed_of(await self._context.storage.threads.find_many(thread_ids))
 
+    async def records(self, thread_ids: Collection[ThreadId]) -> dict[ThreadId, ThreadRecord]:
+        """The records of these Threads that exist, in one read."""
+        found = await self._context.storage.threads.find_many(list(thread_ids))
+        return {record.thread_id: record for record in found}
+
     async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
         """A page of the path after entry `after`."""
+        return await self.entries_of(await self.record(thread_id), after=after, limit=limit)
+
+    async def entries_of(
+        self, thread: ThreadRecord, *, after: int, limit: int
+    ) -> list[ThreadEntry]:
+        """`entries`, for a caller that holds the Thread's record."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
         return await self._translations.filled(
-            await self._context.log.read_path(
-                await self.record(thread_id), after=max(after, 0), limit=page
-            )
+            await self._context.log.read_path(thread, after=max(after, 0), limit=page)
         )
 
     async def list_threads(
