@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
 import { overviewDecision } from "../../../api/projectsApi";
 import { readProjectSettings } from "../../../api/settingsApi";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import { useProjectList } from "../../../projects/projectContext";
-import { isProjectRefusal } from "../../../projects/projectBelief";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import BlockedState, { RefusalWords } from "../../../ui/feedback/BlockedState";
@@ -49,10 +48,10 @@ interface AddToProjectProps {
  * would let the viewer put this person into. It starts at the project's new-member group; for
  * someone in a group there already, at none.
  *
- * An answer counts only for the moment it was asked at, the project's reach and decisions revision
- * in this window (`useProjectList`): once either turns, nothing older is offered. Only a project known
- * to be in reach is named, with its groups, Undo and refusals; while that is unknown they wait, and out
- * of reach they are forgotten, after closing too, and how the latest write ended is told without them.
+ * An answer counts only for the moment it was asked at, the project's place in the window's list and
+ * its decisions revision there (`useProjectList`): once either turns, nothing older is offered. While
+ * the window reads its list again, what names the project waits; once the list lacks it, that is
+ * forgotten, after closing too, and how the latest write ended is told without it.
  */
 export default function AddToProject({ person, changes, open, onClose }: AddToProjectProps) {
   const { t, i18n } = useTranslation();
@@ -63,14 +62,10 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
   const [picked, setPicked] = useState({ projectId: "", groupId: "" });
   // How the latest write ended: said in place of its notice, which names the project, once that is out of reach.
   const [ending, setEnding] = useState<Ending | null>(null);
-  // A read of its groups was refused: whether the project is still in reach is asked again, once.
-  const [doubted, setDoubted] = useState(false);
-  const askedAgain = useRef(false);
   const listed = projects.status === "loaded" ? projects.value.filter(mayChoose) : [];
   const project = listed.find((candidate) => candidate.projectId === projectId);
-  const isListed = project !== undefined;
-  const outOfReach = projectId !== "" && projects.status === "loaded" && !isListed;
-  const inReach = isListed && !doubted;
+  const inReach = project !== undefined;
+  const outOfReach = projectId !== "" && projects.status === "loaded" && !inReach;
   useEffect(() => {
     if (outOfReach && !busy) clear();
   }, [outOfReach, busy, clear]);
@@ -78,27 +73,18 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
   const revision = decisionsRevision(projectId);
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!open || !isListed) return null;
+      if (!open || !inReach) return null;
       const managing = overviewDecision(await readOverview(projectId, revision, signal), "manage_members");
-      setDoubted(false);
       // Refused, no group of the project is read or named.
       if (managing.refusal !== null) return { managing, here: null };
       const [list, settings, panel] = await Promise.all([
         readAccessList(projectId, signal),
         readProjectSettings(projectId, signal),
         readPersonPanel(projectId, person.userId, signal),
-      ]).catch((refusal: unknown) => {
-        if (isProjectRefusal(toUiError(refusal)) && !askedAgain.current) {
-          askedAgain.current = true;
-          setDoubted(true);
-          decisionsChanged(projectId);
-        }
-        throw refusal;
-      });
-      askedAgain.current = false;
+      ]);
       return { managing, here: { list, newMemberGroup: settings.rules.newMemberGroup, panel } };
     },
-    [open, isListed, projectId, revision, readOverview, decisionsChanged, person.userId],
+    [open, inReach, projectId, revision, readOverview, person.userId],
   );
   const { state, reload } = useLoad(load);
   const answer = state.status === "loaded" ? state.value : null;
@@ -192,13 +178,11 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
                   decisionsChanged(event.target.value);
                   clear();
                   setEnding(null);
-                  setDoubted(false);
-                  askedAgain.current = false;
                   setProjectId(event.target.value);
                 }}
               >
                 {!inReach ? <option value="">{t("projects.menu.choose")}</option> : null}
-                {(doubted ? listed.filter((other) => other !== project) : listed).map((project) => (
+                {listed.map((project) => (
                   <option key={project.projectId} value={project.projectId}>
                     {project.name}
                   </option>
@@ -208,7 +192,7 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
           </Field>
         )}
         {outOfReach && ending === null ? <p>{t("projects.outOfReach.title")}</p> : null}
-        {isListed && state.status !== "loaded" ? (
+        {inReach && state.status !== "loaded" ? (
           <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
         ) : null}
         {answer === null ? null : (

@@ -32,8 +32,7 @@ const project = (projectId: string, name: string, installationOwned = false): Pr
 export const CHRONICLE = project("chronicle", "Fictional chronicle");
 export const LEDGER = project("ledger", "Fictional ledger");
 export const DMW = project("dmw", "DMW", true);
-/** The server's refusal of a read in a project the viewer may not read. */
-export const notReadable = () =>
+const notReadable = () =>
   new UiErrorException({
     kind: "problem",
     problem: {

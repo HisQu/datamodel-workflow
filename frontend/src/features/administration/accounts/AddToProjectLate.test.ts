@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
+import { readAccessList } from "../../../api/access/accessApi";
 import { listProjects, readProject } from "../../../api/projectsApi";
 import { ALLOWED, refused } from "../../../api/access/decisionFixtures";
 import type { AccessList } from "../../../api/access/accessModel";
@@ -24,7 +24,6 @@ import {
   press,
   pageText,
   reachOnly,
-  notReadable,
 } from "./addToProjectTestFixture";
 
 // Spec: accounts.md GS-8 and F127: what the dialog offers and names holds for the moment it was asked at. While
@@ -126,17 +125,6 @@ describe("AddToProject, when answers come late", () => {
     expect(button("Add")?.disabled).toBe(true);
   });
 
-  it("asks again who may manage a project the window has read before", async () => {
-    await open();
-    await choose(fields()[0], "chronicle");
-    expect(fields()).toHaveLength(2);
-    await choose(fields()[0], "ledger");
-    world.decision = refused({ needs: "manage_people", holders: [], deciders: ["Rita Lesefeld"], canRequest: false });
-    await choose(fields()[0], "chronicle");
-    expect(dialog()?.textContent).toContain("You need “Manage people and groups below your highest group”");
-    expect(fields()).toHaveLength(1);
-  });
-
   // An answer counts only for the moment it was asked at: while the next is awaited, nothing older is offered or said.
   it("offers nothing and names nobody from an older answer while a project is asked again", async () => {
     world.decision = refused({
@@ -153,17 +141,6 @@ describe("AddToProject, when answers come late", () => {
     vi.mocked(readProject).mockImplementation(() => new Promise(() => undefined));
     await choose(fields()[0], "chronicle");
     expect(dialog()?.textContent).not.toMatch(/Rita Lesefeld|Fictional keepers/);
-    expect(fields()).toHaveLength(1);
-    expect(button("Add")?.disabled).toBe(true);
-  });
-
-  it("doesn't offer the group just refused until the server has answered anew", async () => {
-    await open();
-    await choose(fields()[0], "chronicle");
-    world.refusesWrite = true;
-    vi.mocked(readPersonPanel).mockImplementation(() => new Promise(() => undefined));
-    await press("Add");
-    expect(dialog()?.querySelector("[role=alert]")).not.toBeNull();
     expect(fields()).toHaveLength(1);
     expect(button("Add")?.disabled).toBe(true);
   });
@@ -285,63 +262,6 @@ describe("AddToProject, when answers come late", () => {
     answerList();
     await settle();
     expect(pageText()).toBe("Bruno Beispiel is in Readers (Fictional chronicle).Undo");
-  });
-
-  it("names nothing of a project once reading its groups is refused, and asks again for its reach", async () => {
-    await open();
-    await choose(fields()[0], "chronicle");
-    // The addition is refused, naming who could help; then reading its groups is refused too.
-    world.refusesWrite = true;
-    world.refusalDetails = NAMING_REFUSAL;
-    vi.mocked(readPersonPanel).mockImplementation(() => Promise.reject(notReadable()));
-    let answerOverview: () => void = () => undefined;
-    vi.mocked(readProject)
-      .mockImplementationOnce(() =>
-        Promise.resolve({ project: CHRONICLE, decisions: new Map([["manage_members", ALLOWED]]) }),
-      )
-      .mockImplementationOnce(
-        () =>
-          new Promise(
-            (_, reject) =>
-              (answerOverview = () => {
-                reject(notReadable());
-              }),
-          ),
-      );
-    await press("Add");
-    expect(dialog()?.textContent).not.toMatch(/Fictional chronicle|Fictional keepers|Rita Lesefeld/);
-    expect(button("Add")?.disabled).toBe(true);
-    world.served = [LEDGER, DMW];
-    answerOverview();
-    await settle();
-    expect(dialog()?.textContent).toContain("You can no longer open the project.");
-    expect(dialog()?.textContent).not.toMatch(/Fictional chronicle|Fictional keepers|Rita Lesefeld/);
-  });
-
-  it("asks once for each doubt, not for ever, where a read of the groups stays refused", async () => {
-    const works = vi.mocked(readPersonPanel).getMockImplementation();
-    const refuses = () => Promise.reject(notReadable());
-    const asked = () => vi.mocked(readProject).mock.calls.length;
-    vi.mocked(readPersonPanel).mockImplementation(refuses);
-    await open();
-    await choose(fields()[0], "chronicle");
-    expect(asked()).toBe(2);
-    expect(dialog()?.querySelector("[role=alert]")).not.toBeNull();
-    expect(button("Add")?.disabled).toBe(true);
-    // Read after all, then refused once more: a new doubt.
-    if (works !== undefined) vi.mocked(readPersonPanel).mockImplementation(works);
-    const again = async () => {
-      await act(async () => {
-        world.window?.decisionsChanged("chronicle");
-        await Promise.resolve();
-      });
-      await settle();
-    };
-    await again();
-    expect(fields()).toHaveLength(2);
-    vi.mocked(readPersonPanel).mockImplementation(refuses);
-    await again();
-    expect(asked()).toBe(5);
   });
 
   it.each([
