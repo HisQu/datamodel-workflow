@@ -647,7 +647,8 @@ After a refused answer to any other request, the window asks the server for its 
   joins with others (`api/http/refusedRequests.ts`). It decides nothing.
 - **A refusal is a reason to ask, never a verdict.** It doesn't name the project it is about, and a thing in a project
   one can't open answers "not found". Only the list's answer, or an overview's, changes what the window believes. So a
-  proxy's passing refusal closes no tab and costs no unsaved text.
+  proxy's passing refusal closes no project. The page that itself read it may still show the refusal in place of its
+  content (`shared/loading/useLoad.ts`); every other page keeps its content and what is typed there.
 - What asks: a refusal, unless it names another permission than View; "not found", unless it says that the project has
   no content yet; a 401 or 403 without the server's own body. What doesn't: a value to correct, a server error, no
   answer, and an ended session, which signs out.

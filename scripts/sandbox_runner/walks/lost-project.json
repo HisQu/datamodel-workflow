@@ -22,7 +22,7 @@
         {"goto": "@access"},
         {"until": "Clara Muster", "within": 60000}
       ],
-      "as": "lead",
+      "as": "administrator",
       "locale": "en-GB"
     },
     {
@@ -36,7 +36,7 @@
           "within": 30000
         }
       ],
-      "as": "second-lead",
+      "as": "lead",
       "locale": "en-GB"
     },
     {
@@ -45,16 +45,17 @@
         {"click": "Take Clara Muster out of Administrators", "exact": true, "role": "button"},
         {"until": "Clara Muster is no longer in Administrators.", "within": 30000}
       ],
-      "as": "lead",
+      "as": "administrator",
       "locale": "en-GB"
     },
     {
       "actions": [
+        {"drop": "/\\/api\\/projects\\/[^\\/?]+$/", "method": "GET"},
         {"click": "Undo", "exact": true, "role": "button"},
         {"shot": "en-1280-3-undo-refused", "until": "You can't open this project", "within": 30000},
         {"gone": true, "until": "Fictional chronicle", "within": 5000}
       ],
-      "as": "second-lead",
+      "as": "lead",
       "locale": "en-GB"
     },
     {
@@ -92,11 +93,12 @@
         {"goto": "@access"},
         {"until": "Konrad Quellenfeld", "within": 60000}
       ],
-      "as": "lead"
+      "as": "administrator"
     },
     {
       "actions": [
         {"goto": "@access"},
+        {"click": "Personen", "exact": true, "role": "button"},
         {"click": "Bruno Beispiel", "nth": 0},
         {"click": "Bruno Beispiel aus „Lesende“ nehmen", "exact": true, "role": "button"},
         {
@@ -105,7 +107,7 @@
           "within": 30000
         }
       ],
-      "as": "third-lead",
+      "as": "second-lead",
       "height": 780,
       "width": 360
     },
@@ -119,10 +121,11 @@
         },
         {"until": "Konrad Quellenfeld ist nicht mehr in „Administrierende“.", "within": 30000}
       ],
-      "as": "lead"
+      "as": "administrator"
     },
     {
       "actions": [
+        {"drop": "/\\/api\\/projects\\/[^\\/?]+$/", "method": "GET"},
         {"click": "Rückgängig", "exact": true, "role": "button"},
         {
           "shot": "de-360-3-undo-refused",
@@ -131,7 +134,7 @@
         },
         {"gone": true, "until": "Fictional chronicle", "within": 5000}
       ],
-      "as": "third-lead",
+      "as": "second-lead",
       "height": 780,
       "width": 360
     },

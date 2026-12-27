@@ -62,6 +62,7 @@ interface Sent {
  */
 export class ChronicleServer {
   listed = false;
+  workshopListed = true;
   readable = false;
   /** Lists sent now fail on the way back, as when the server can't be reached. */
   unreachable = false;
@@ -77,7 +78,7 @@ export class ChronicleServer {
   }
 
   readonly listProjects = (signal?: AbortSignal): Promise<readonly ProjectSummary[]> => {
-    const answer = this.listed ? [WORKSHOP, CHRONICLE_LISTED] : [WORKSHOP];
+    const answer = [...(this.workshopListed ? [WORKSHOP] : []), ...(this.listed ? [CHRONICLE_LISTED] : [])];
     const unreachable = this.unreachable;
     return this.hold(
       "list",

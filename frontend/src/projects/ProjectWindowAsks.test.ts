@@ -123,18 +123,37 @@ it("costs a person still in the project a list read, and nothing they typed", as
   expect(server.sent.slice(before).map(({ kind }) => kind)).toEqual(["list", "list"]);
 });
 
-it("keeps every page and the chooser's list while the server gives no answer, and asks until it does", async () => {
+it("keeps every page and name while the server gives no answer, then lets go of each project lost", async () => {
+  server.workshopListed = false;
+  server.unreachable = true;
+  await refusal();
+  expect(typed()).toBe("typed, not saved");
+  expect(names()).toBe(`${WORKSHOP.name},${CHRONICLE.name}`);
+  // The second project is lost while the question about the first is still out, which then fails.
+  server.set(false);
+  await refusal();
+  await answerAll();
+  expect(names()).toBe(`${WORKSHOP.name},${CHRONICLE.name}`);
+  await pass(30);
+  await answerAll();
+  expect(names()).toBe("");
+  expect(host.textContent).not.toContain(CHRONICLE.name);
+});
+
+it("asks no more once a list read for another reason has answered", async () => {
   server.unreachable = true;
   await refusal();
   await answerAll();
-  expect(typed()).toBe("typed, not saved");
-  expect(names()).toContain(CHRONICLE.name);
-  // The project is lost while that question is open; the next one tells.
   server.set(false);
-  await refusal();
-  await pass(30);
+  act(() => {
+    i18n.emit("languageChanged", "de");
+  });
+  await settle();
   await answerAll();
   expect(host.textContent).not.toContain(CHRONICLE.name);
+  const before = lists();
+  await pass(120);
+  expect(lists()).toBe(before);
 });
 
 it("is not answered by a list sent before the refusal", async () => {

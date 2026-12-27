@@ -4,10 +4,10 @@ WA-15).
     python -m tests.e2e.lost_project_world --sandbox-stage
 
 Stages, against the started app: Ada Curator, the first administrator, makes the Fictional
-chronicle; Rita Lesefeld, Clara Muster and Konrad Quellenfeld manage it, in its Administrators;
-Theo Textkritik and Bruno Beispiel read it, in its Readers, and are in no other project. A walk
-has Clara and Konrad each take a reader out, lose the project themselves and press Undo; and each
-reader, with its pages open, open one more thing there. Pages: `skill` (a skill the project pins),
+chronicle; Clara Muster and Konrad Quellenfeld manage it, in its Administrators; Theo Textkritik
+and Bruno Beispiel read it, in its Readers; none of the four is in another project. A walk has
+Clara and Konrad each take a reader out, be taken out by Ada and press Undo; and each reader, with
+its pages open, open one more thing there. Pages: `skill` (a skill the project pins),
 `workflows` and `access`. Fictional people only.
 """
 
@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from dmw.accounts import ProjectRole
-from tests.e2e.sandbox_cast import ADA, BRUNO, CLARA, KONRAD, RITA, THEO
+from tests.e2e.sandbox_cast import ADA, BRUNO, CLARA, KONRAD, THEO
 from tests.e2e.sandbox_seed import (
     Membership,
     Seed,
@@ -50,9 +50,8 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     return Seed(
         {
             "administrator": ada,
-            "lead": approved_member(administrator, RITA, manages),
-            "second-lead": approved_member(administrator, CLARA, manages),
-            "third-lead": approved_member(administrator, KONRAD, manages),
+            "lead": approved_member(administrator, CLARA, manages),
+            "second-lead": approved_member(administrator, KONRAD, manages),
             "reader": approved_member(administrator, THEO, reads),
             "second-reader": approved_member(administrator, BRUNO, reads),
         },
