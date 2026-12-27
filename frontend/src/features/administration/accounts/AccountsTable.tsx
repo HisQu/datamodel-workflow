@@ -11,9 +11,9 @@ import {
 } from "../../../api/accountAdministrationApi";
 import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi";
 import type { ListedGroup } from "../../../api/access/accessModel";
-import { revokeInvitation, type InvitationOffer } from "../../../api/invitationsApi";
+import { revokeInvitation, type ListedInvitation } from "../../../api/invitationsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { systemGroupName, type GroupNamer } from "../../access";
+import { joinedGroups, type GroupNamer } from "../../access";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -33,7 +33,7 @@ interface AccountsTableProps {
   /** The accounts that wait, with what for and the invitation each came from. */
   pending: readonly PendingAccount[];
   /** The invitations nobody accepted yet. */
-  invitations: readonly InvitationOffer[];
+  invitations: readonly ListedInvitation[];
   /** The installation's groups people are put into: every one but Everyone. */
   groups: readonly ListedGroup[];
   namer: GroupNamer;
@@ -170,13 +170,10 @@ export default function AccountsTable({
 }
 
 /** An open invitation: its state in State, the groups it carries in Groups, as an account's row has them (Sol critique C4). */
-function InvitationRow({ invitation, onRevoked }: { invitation: InvitationOffer; onRevoked: () => void }) {
+function InvitationRow({ invitation, onRevoked }: { invitation: ListedInvitation; onRevoked: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
-  const carried = [
-    ...(invitation.accountRole === "administrator" ? [systemGroupName(t, "administrators")] : []),
-    ...invitation.groupNames,
-  ];
+  const carried = joinedGroups(t, invitation);
   const sent = [
     invitation.invitedBy === "" ? null : t("administration.invitations.by", { name: invitation.invitedBy }),
     t("administration.invitations.until", { time: formatDateTime(invitation.expiresAt, i18n.language) }),
@@ -206,6 +203,11 @@ function InvitationRow({ invitation, onRevoked }: { invitation: InvitationOffer;
           size="sm"
           variant="secondary"
           disabled={state.status === "submitting"}
+          unavailable={
+            invitation.revocable
+              ? undefined
+              : t("administration.invitations.notRevocable", { project: invitation.projectName ?? "" })
+          }
           onClick={() => {
             submit(async () => {
               await revokeInvitation(invitation.invitationId);

@@ -20,7 +20,7 @@ vi.mock("../../session/sessionContext", () => ({
 
 type User = ApiSchema<"AccountBody">;
 type Pending = ApiSchema<"PendingAccountBody">;
-type Offer = ApiSchema<"InvitationOfferBody">;
+type Offer = ApiSchema<"ListedInvitationBody">;
 
 const at = "2026-10-29T08:00:00Z";
 const account = (id: string, display_name: string, state: User["state"], overrides: Partial<User> = {}): User => ({
@@ -47,7 +47,7 @@ const offer = (overrides: Partial<Offer> = {}): Offer => ({
   id: "fictional-i", email: "gus@example.org", account_role: "member", membership: { project_id: "fictional-p", role: "reader" }, state: "pending",
   invited_by: "fictional-l", invited_at: at, expires_at: "2026-11-05T08:00:00Z", finished_at: null, group_ids: [],
   // One made before groups carried them: the server names its role's starter group first (54e48bc01).
-  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Readers", "Reviewers"], ...overrides,
+  invited_by_name: "Lena Leitung", project_name: "Fictional register", group_names: ["Readers", "Reviewers"], revocable: true, ...overrides,
 });
 
 let container: HTMLDivElement;
@@ -328,6 +328,19 @@ it("lists open invitations with what they give, and revokes one", async () => {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
   expect(requests).toContain("POST /api/accounts/invitations/fictional-i/revoke");
   expect(rows()).not.toContain("gus@example.org");
+});
+
+// Spec: accounts.md, "List / revoke invitations": the list says which its reader may revoke, as
+// revoking answers; an open one into a deleted project (F121) is not.
+it("offers no Revoke where the server says the invitation can't be revoked, and says why", async () => {
+  invitations = [offer({ revocable: false })];
+  await render();
+  const revoke = button("Revoke", invitationRows()[0]);
+  expect(revoke?.getAttribute("aria-disabled")).toBe("true");
+  const why = document.getElementById(revoke?.getAttribute("aria-describedby") ?? "");
+  expect(why?.textContent).toContain("Fictional register");
+  await act(async () => { revoke?.click(); await Promise.resolve(); });
+  expect(requests).not.toContain("POST /api/accounts/invitations/fictional-i/revoke");
 });
 
 // Spec: R3-4: Administration › Accounts › Invite people is the group screen's dialog, choosing what

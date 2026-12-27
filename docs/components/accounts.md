@@ -970,6 +970,13 @@ project or into an installation group needs managing accounts. No invited accoun
 an administrator (PD-1). New invitations name no role; stored ones keep theirs and join its
 starter group. `new_member_role` leaves the rules, its stored value carried over.
 
+A project's list (`GET /api/accounts/invitations?project_id=`) holds only the invitations still
+open into it; the installation's list keeps every state. Each row says whether its reader may
+revoke it (`revocable`, by the check revoking runs): one that also carries an installation group
+or makes an administrator needs managing accounts. Project › Access lists them for whoever manages
+the project's people. A person's panel there lists the items they curate one by one; whoever may
+manage curators adds one from the project's library or takes one back.
+
 ### GS-7a · Join links
 
 Tester comment #192.2 asked for a shareable link to join a project. Johannes, 13 Nov: "Yes, we

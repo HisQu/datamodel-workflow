@@ -81,7 +81,8 @@ async def test_an_invitation_carrying_a_projects_group_brings_the_project_and_th
     view = await accounts.access_lists.project_list(principal_of(administrator), project.id)
     (listed,) = (group for group in view.access.groups if group.group.id == readers)
     assert listed.members == frozenset({accepted.user.id})
-    (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
+    (kept,) = await accounts.invitations.list_invitations(principal_of(administrator), None)
+    offer = kept.offer
     assert offer.invitation.stored_state is InvitationState.ACCEPTED
     assert offer.invitation.accepted_user_id == accepted.user.id
     assert offer.project_name == "Fictional letters corpus"
@@ -385,8 +386,10 @@ async def test_a_stored_invitation_with_a_role_joins_that_roles_starter_group(
     preview = await accounts.invitations.preview(token)
     assert isinstance(preview, InvitationPreview)
     assert preview.joins == ("Readers",)
-    (offer,) = await accounts.invitations.list_invitations(principal_of(administrator), project.id)
-    assert offer.group_names == ("Readers",)
+    (pending,) = await accounts.invitations.list_invitations(
+        principal_of(administrator), project.id
+    )
+    assert pending.offer.group_names == ("Readers",)
 
     accepted = await accounts.invitations.accept(
         token, password=PASSWORD, display_name=DisplayName("Old Reader")

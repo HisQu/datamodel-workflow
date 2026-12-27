@@ -10,6 +10,7 @@ import type {
   PersonGroupChanges,
   PersonPanel as Panel,
 } from "../../../api/access/accessModel";
+import { ALLOWED } from "../../../api/access/decisionFixtures";
 import i18n from "../../../i18n";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import PersonPanel from "./PersonPanel";
@@ -39,7 +40,14 @@ const panel = (
   managers: Panel["managers"],
   groupChanges: PersonGroupChanges = NO_CHANGES,
   lines: readonly PanelLine[] = [],
-): Panel => ({ person: CLARA, lines, managers, namedGroups: new Map(), groupChanges });
+): Panel => ({
+  person: CLARA,
+  lines,
+  managers,
+  namedGroups: new Map(),
+  groupChanges,
+  mayCurateItems: true,
+});
 const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
 
 let container: HTMLDivElement;
@@ -69,6 +77,7 @@ const render = (list: AccessList, key: string | number = 0) =>
         userId: CLARA.userId,
         list,
         changes: CHANGES,
+        managingCurators: ALLOWED,
         onClose: vi.fn(),
       }),
     );

@@ -124,6 +124,13 @@ class PermissionReader:
             and holdings.holders(grant)
         )
 
+    async def may_curate_items(
+        self, project_id: ProjectId, user_id: UserId, *, state: PermissionState | None = None
+    ) -> bool:
+        """Whether the person can be made the curator of single items there: their groups let
+        them view the project (FR-ACCESS-3). Assigning checks it, the access panel says it."""
+        return user_id in await self.holders_in(project_id, Grant(Permission.VIEW), state=state)
+
     async def kind_curators(self, project_id: ProjectId) -> dict[ItemKindName, frozenset[UserId]]:
         """For each item kind a group lets someone curate in the project, who: with View there,
         as the permission check counts them."""
