@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Inbox } from "../../../api/content/reviewCollaborationApi";
+import { inNewWindow } from "../../../projects/projectContextFixture";
 import { notifyChangeSetsChanged } from "../../changeSets/changeSetEvents";
 import { rereadReviewInbox, revalidateReviewInbox, useReviewInbox } from "./useReviewInbox";
 
@@ -60,7 +61,7 @@ afterEach(async () => {
 
 it("reads the inbox again when a change set changes, so a saved proposal shows in My open proposals (TR-B3-04)", async () => {
   await act(async () => {
-    root.render(createElement(Shows, { name: "sidebar" }));
+    root.render(inNewWindow(createElement(Shows, { name: "sidebar" })));
     await Promise.resolve();
   });
   expect(getInbox).toHaveBeenCalledTimes(1);
@@ -75,7 +76,10 @@ it("reads once for every place that shows it, and a refresh reaches them all (F1
   getInbox.mockResolvedValueOnce(inboxWith(0)).mockResolvedValueOnce(inboxWith(1));
   await act(async () => {
     root.render(
-      createElement("div", null, createElement(Shows, { name: "sidebar" }), createElement(Shows, { name: "badge" })),
+      inNewWindow([
+        createElement(Shows, { key: "sidebar", name: "sidebar" }),
+        createElement(Shows, { key: "badge", name: "badge" }),
+      ]),
     );
     await Promise.resolve();
   });
@@ -97,7 +101,7 @@ it("reads once when a view asks again while the first read is on its way, and ag
       }),
   );
   await act(async () => {
-    root.render(createElement(Shows, { name: "sidebar" }));
+    root.render(inNewWindow(createElement(Shows, { name: "sidebar" })));
     await Promise.resolve();
   });
   revalidateReviewInbox("project");
@@ -116,7 +120,7 @@ it("reads the inbox once for a burst of placement changes", async () => {
   vi.useFakeTimers();
   try {
     await act(async () => {
-      root.render(createElement(Shows, { name: "badge" }));
+      root.render(inNewWindow(createElement(Shows, { name: "badge" })));
       await Promise.resolve();
     });
     expect(getInbox).toHaveBeenCalledTimes(1);

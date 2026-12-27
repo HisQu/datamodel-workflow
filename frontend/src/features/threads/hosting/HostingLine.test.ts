@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { UiErrorException } from "../../../errors/uiError";
+import { inNewWindow } from "../../../projects/projectContextFixture";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import HostingLine from "./HostingLine";
 
@@ -42,7 +43,8 @@ it("keeps the open hosting dialog and what is typed in it when the look for PCs 
   try {
     await act(async () => {
       const line = createElement(HostingLine, { lastEntryNumber: 4 });
-      root.render(createElement(ThreadContext.Provider, { value: context as unknown as ThreadContextValue }, line));
+      const value = context as unknown as ThreadContextValue;
+      root.render(inNewWindow(createElement(ThreadContext.Provider, { value }, line)));
       await vi.advanceTimersByTimeAsync(0);
     });
     act(() => {

@@ -49,6 +49,15 @@ export function believed(belief: WindowBelief, projectId: string): ProjectAnswer
     : { sentAt: list.sentAt, kind: "open", summary };
 }
 
+/**
+ * Whether the window learned that a project is refused only after another read, sent as number `sentAt`, was sent: what
+ * that read says of the project no longer shows. A newer read of what the person may open now is not outdone by an
+ * older list, which can lack a project they were put into since.
+ */
+export function refusedSince(known: ProjectAnswer | null, sentAt: number): boolean {
+  return known?.kind === "refused" && known.sentAt > sentAt;
+}
+
 /** The belief after a list's answer; an answer older than the newest list changes nothing. */
 export function withList(belief: WindowBelief, list: ListAnswer): WindowBelief {
   if (belief.list !== null && belief.list.sentAt > list.sentAt) return belief;

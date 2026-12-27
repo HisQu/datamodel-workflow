@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listWaitingScopes, type WaitingScope } from "../api/access/accessRequestsApi";
+import { inNewWindow } from "../projects/projectContextFixture";
 import ToDecideBadge from "./ToDecideBadge";
 
 /**
@@ -50,7 +51,7 @@ async function shown(open: number, scopes: WaitingScope[]): Promise<HTMLElement 
   });
   root = createRoot(host);
   await act(async () => {
-    root.render(createElement(ToDecideBadge));
+    root.render(inNewWindow(createElement(ToDecideBadge)));
     await Promise.resolve();
     await Promise.resolve();
   });

@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { isAbortError } from "../../../api/http/httpClient";
 import { getInbox, type Inbox } from "../../../api/content/reviewCollaborationApi";
 import { reportUiError, toUiError } from "../../../errors/uiError";
+import { useProjectList } from "../../../projects/projectContext";
 import type { LoadState } from "../../../shared/loading/useLoad";
 import { onChangeSetsChanged } from "../../changeSets/changeSetEvents";
 
@@ -109,8 +110,14 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
   };
 }
 
-/** The project's inbox as it was last read; `null` without a project. */
-export function useReviewInbox(projectId: string | null): LoadState<Inbox> | null {
+/**
+ * The project's inbox as it was last read; `null` without a project, and while the window believes `scopeProjectId`
+ * refused (WA-15): then nothing is read either, and one that opens again is read anew.
+ */
+export function useReviewInbox(scopeProjectId: string | null): LoadState<Inbox> | null {
+  const { believed } = useProjectList();
+  const refused = scopeProjectId !== null && believed(scopeProjectId)?.kind === "refused";
+  const projectId = refused ? null : scopeProjectId;
   const subscribe = useCallback(
     (listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)),
     [projectId],
