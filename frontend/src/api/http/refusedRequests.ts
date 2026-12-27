@@ -1,9 +1,10 @@
 import type { UiError } from "../../errors/uiError";
 
 /**
- * What the HTTP client, and the live connection (`features/threads/live`), tell the window of every failed answer to a
- * signed-in session's request, before the caller sees it: so what a caller drops, joins with other reads or no longer waits for is told all the same. It decides nothing;
- * the window does (`projects/reachQuestion`). As with a session's end (`sessionCredentials`), one listener at a time.
+ * What the HTTP client and the live connection (`features/threads/live`) tell the window of every failed answer to a
+ * signed-in session, before the caller sees it: so what a caller drops, joins with other reads or no longer waits for
+ * is told all the same. It decides nothing; the window does (`projects/reachQuestion`). As with a session's end
+ * (`sessionCredentials`), one listener at a time.
  */
 export interface RefusedRequest {
   readonly error: UiError;

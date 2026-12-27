@@ -10,7 +10,7 @@ export interface FakeSocket {
 /** The sockets the live client opens, in order; `answer` is called with each message sent over one. */
 export function fakeSockets(answer?: (socket: FakeSocket, message: BrowserToServerMessage) => void) {
   const made: FakeSocket[] = [];
-  const createSocket = () => {
+  const createSocket = (): WebSocket => {
     const listeners = new Map<string, ((event: unknown) => void)[]>();
     const socket: FakeSocket & Pick<WebSocket, "addEventListener" | "close" | "send"> = {
       readyState: 0,
@@ -34,7 +34,8 @@ export function fakeSockets(answer?: (socket: FakeSocket, message: BrowserToServ
       },
     };
     made.push(socket);
-    return socket as unknown as WebSocket;
+    const opened: Pick<WebSocket, "addEventListener" | "close" | "send"> = socket;
+    return opened as WebSocket;
   };
   return { made, createSocket };
 }
