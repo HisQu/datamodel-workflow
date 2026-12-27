@@ -280,7 +280,7 @@ def ended(cli: str, run: Run, started: Started) -> None:
         run.update(phase="stopping")
         released(run, started)
     except Exception as error:
-        print(f"Stopping what runs here failed ({error}); its job is still ended.", flush=True)
+        print(f"Stopping what runs here failed ({error}); its job's end comes next.", flush=True)
         raise
     finally:
         job_state = "not submitted"
