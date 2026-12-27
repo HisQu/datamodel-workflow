@@ -309,13 +309,30 @@ describe("AddToProject, when answers come late", () => {
     expect(dialog()?.textContent).not.toMatch(/Fictional chronicle|Fictional keepers|Rita Lesefeld/);
   });
 
-  it("asks once, not for ever, where the project stays open and a read of its groups stays refused", async () => {
-    vi.mocked(readPersonPanel).mockImplementation(() => Promise.reject(notReadable()));
+  it("asks once for each doubt, not for ever, where a read of the groups stays refused", async () => {
+    const works = vi.mocked(readPersonPanel).getMockImplementation();
+    const refuses = () => Promise.reject(notReadable());
+    const asked = () => vi.mocked(readProject).mock.calls.length;
+    vi.mocked(readPersonPanel).mockImplementation(refuses);
     await open();
     await choose(fields()[0], "chronicle");
-    expect(vi.mocked(readProject).mock.calls).toHaveLength(2);
+    expect(asked()).toBe(2);
     expect(dialog()?.querySelector("[role=alert]")).not.toBeNull();
     expect(button("Add")?.disabled).toBe(true);
+    // Read after all, then refused once more: a new doubt.
+    if (works !== undefined) vi.mocked(readPersonPanel).mockImplementation(works);
+    const again = async () => {
+      await act(async () => {
+        world.window?.decisionsChanged("chronicle");
+        await Promise.resolve();
+      });
+      await settle();
+    };
+    await again();
+    expect(fields()).toHaveLength(2);
+    vi.mocked(readPersonPanel).mockImplementation(refuses);
+    await again();
+    expect(asked()).toBe(5);
   });
 
   it.each([
