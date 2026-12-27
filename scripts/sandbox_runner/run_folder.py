@@ -22,14 +22,14 @@ if TYPE_CHECKING:
     from .connectors import Role
 
 RUNS_FOLDER: Final = "sandbox.runs"
-# Windows refuses to replace a file another process reads, and to read one being replaced: each
-# lasts an instant, so the state's file is asked again, for a second at most.
+# Windows refuses to replace or remove a file another process has open, and to open one that goes:
+# each lasts an instant, so the run's files are asked again, for a second at most.
 BUSY_TRIES: Final = 20
 BUSY_SECONDS: Final = 0.05
 
 
 def when_free[T](use: Callable[[], T]) -> T:
-    """`use` of the state's file, once no other command has it."""
+    """`use` of a file of the run, once no other command has it."""
     for _ in range(BUSY_TRIES):
         try:
             return use()
@@ -53,6 +53,12 @@ class Run:
     @property
     def stop_file(self) -> Path:
         return self.folder / "stop"
+
+    def ask_to_stop(self) -> None:
+        when_free(self.stop_file.touch)
+
+    def clear_stop(self) -> None:
+        when_free(lambda: self.stop_file.unlink(missing_ok=True))
 
     def state(self) -> dict[str, object]:
         file = self.folder / "state.json"

@@ -369,18 +369,23 @@ def test_down_ends_the_job_of_a_session_that_goes_meanwhile(
     assert fleet.cancelled == [job_id]
 
 
-# Spec: the same: `down` and the walk helpers read the state while the session writes it. Windows
-# refuses the write in that instant; the session waits it out, since failing there would leave its
-# job running (seen when a `down` met a starting `up`, 27 Dec 2026).
-def test_the_state_is_written_though_another_command_reads_it(
+# Spec: the same: `down` and the walk helpers read the state while the session writes it, and `down`
+# asks for the stop while the session clears it. Windows refuses the use of an open file in that
+# instant; the session waits it out, since failing there would leave its job running (seen when a
+# `down` met a starting `up`, 27 Dec 2026).
+def test_the_runs_files_are_used_though_another_command_has_them_open(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run = run_folder.Run(tmp_path)
     run.update(phase="queued")
-    reader = (tmp_path / "state.json").open(encoding="utf-8")
-    monkeypatch.setattr(run_folder, "time", SimpleNamespace(sleep=lambda _: reader.close()))
+    run.ask_to_stop()
+    for file, use in (
+        (tmp_path / "state.json", lambda: run.update(phase="ready")),
+        (run.stop_file, run.clear_stop),
+    ):
+        with file.open(encoding="utf-8") as other:
+            waited = SimpleNamespace(sleep=lambda _, other=other: other.close())
+            monkeypatch.setattr(run_folder, "time", waited)
+            use()
 
-    run.update(phase="ready")
-
-    reader.close()
-    assert run.state() == {"phase": "ready"}
+    assert (run.state(), run.stop_file.exists()) == ({"phase": "ready"}, False)

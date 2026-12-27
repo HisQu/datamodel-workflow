@@ -92,7 +92,7 @@ def up(cli: str, session: Session, queue_minutes: int) -> int:
     with supervisor:
         # First, so a `down` that comes now waits for this session, not for the last one's end.
         run.update(phase="starting")
-        run.stop_file.unlink(missing_ok=True)
+        run.clear_stop()
         (run.folder / "OWNER.txt").write_text(
             "A held sandbox session (scripts/sandbox_runner/README.md): fictional accounts and "
             "data only. `just sandbox down` ends it; its owner removes the folder once the walks "
@@ -316,7 +316,7 @@ def ended(cli: str, run: Run, started: Started) -> None:
         if started.control is not None:
             started.control.stop()
     run.update(phase="down", job_state=job_state)
-    run.stop_file.unlink(missing_ok=True)
+    run.clear_stop()
 
 
 def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> Service:
@@ -474,7 +474,7 @@ def down(cli: str, run: Run) -> int:
     deadline = time.monotonic() + TEARDOWN_SECONDS
     while run.state().get("phase") != "down":
         # Each time: a session that just started clears what an earlier one was asked.
-        run.stop_file.write_text("stop", encoding="utf-8")
+        run.ask_to_stop()
         if time.monotonic() > deadline:
             message = f"the session did not end within {TEARDOWN_SECONDS} s; see {run.folder}"
             raise SandboxError(message)
