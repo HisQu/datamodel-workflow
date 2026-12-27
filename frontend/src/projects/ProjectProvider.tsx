@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { listenForRefusedRequests } from "../api/http/refusedRequests";
 import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
 import { useSession } from "../session/sessionContext";
 import { isAllowed } from "../api/access/decisions";
@@ -21,6 +22,7 @@ import {
   type ProjectAnswer,
   type WindowBelief,
 } from "./projectBelief";
+import { asksForReach, ReachQuestion } from "./reachQuestion";
 
 /** Overviews kept for the window: the open tabs' projects and a few before. */
 const OVERVIEWS = 16;
@@ -35,6 +37,8 @@ const OVERVIEWS = 16;
  * The reads that wait, and what happens to an answer when the window has moved on:
  * - The list (on mount, a language change, `reloadProjects`): counts for each project it is newer about; a failed
  *   or aborted list says nothing, and a reload forgets nothing.
+ * - The list again after a refused answer to any request of the window (`reachQuestion`): the refusal itself changes
+ *   no belief. A project the list then lacks is refused as by any list.
  * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: counts if it is
  *   the newest about its project; a shared or kept answer keeps the number of the read that fetched it.
  * - The belief turned between open and refused: every scope of the project reads it again (a revision bump).
@@ -68,6 +72,7 @@ export default function ProjectProvider({
   // Reads are numbered as they are sent; the belief is kept in a ref too, so each answer is weighed against the last.
   const sent = useRef(0);
   const beliefNow = useRef<WindowBelief>(NOTHING_KNOWN);
+  const [question] = useState(() => new ReachQuestion());
   const [belief, setBelief] = useState<WindowBelief>(NOTHING_KNOWN);
 
   const learn = useCallback((change: (current: WindowBelief) => WindowBelief, told: OverviewAnswer | null) => {
@@ -97,12 +102,24 @@ export default function ProjectProvider({
     async (signal: AbortSignal) => {
       const sentAt = (sent.current += 1);
       const projects = await listProjects(signal);
+      // Stopped while the answer was on its way: nobody waits for it, so it says nothing.
+      signal.throwIfAborted();
       learn((current) => withList(current, listAnswer(sentAt, projects)), null);
+      question.listAnswered(sentAt);
       return projects;
     },
-    [learn],
+    [learn, question],
   );
   const { state: listed, reload: reloadProjects, refresh: refreshList } = useLoad(loadList);
+  // The question reads the list beside `useLoad`: its failure is nobody's, so it replaces no list a page shows.
+  useEffect(() => question.start(loadList), [question, loadList]);
+  useEffect(
+    () =>
+      listenForRefusedRequests((refused) => {
+        if (asksForReach(refused)) question.refused(sent.current);
+      }),
+    [question],
+  );
 
   const readOverview = useCallback(
     (projectId: string, revision: number, signal: AbortSignal) =>

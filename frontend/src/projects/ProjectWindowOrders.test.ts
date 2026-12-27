@@ -4,6 +4,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { refused } from "../api/access/decisionFixtures";
+import { reportRefusedRequest } from "../api/http/refusedRequests";
 import { listProjects, readProject } from "../api/projectsApi";
 import { seededRandom } from "../ui/avatars/generated/seededRandom";
 import { useProjectList, useProjects } from "./projectContext";
@@ -133,6 +134,16 @@ const STEPS = {
     });
     await settle();
   },
+  // Some request of the window is refused: it may ask for the list, and closes nothing by itself.
+  refusal: async () => {
+    act(() => {
+      reportRefusedRequest({
+        error: { kind: "unexpectedResponse", status: 403, reason: "notProblemDetails" },
+        decidesReach: null,
+      });
+    });
+    await settle();
+  },
   decisions: async () => {
     press("decisions");
     await settle();
@@ -235,6 +246,7 @@ it("names the project only while the newest answer by sending says it is open, w
       "reload",
       "language",
       "decisions",
+      "refusal",
       "open",
       "close",
       "leave",

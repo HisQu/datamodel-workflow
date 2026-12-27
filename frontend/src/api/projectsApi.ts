@@ -60,6 +60,7 @@ export function listProjects(signal?: AbortSignal): Promise<readonly ProjectSumm
     method: "GET",
     path: "/projects",
     signal,
+    decidesReach: "projectList",
     decodeResponse: (body) => readArray(body, "projects", (item) => decodeProject(readObject(item, "project"))),
   });
 }
@@ -69,6 +70,7 @@ export function readProject(projectId: string, signal?: AbortSignal): Promise<Pr
     method: "GET",
     path: `/projects/${encodeURIComponent(projectId)}`,
     signal,
+    decidesReach: "projectOverview",
     decodeResponse: (body) => {
       const overview = readObject(body, "project overview");
       const project = decodeProject(readObject(overview["project"], "project"));

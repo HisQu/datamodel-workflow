@@ -293,6 +293,7 @@ package's scratch, not here.
 | `tool-page.json` | A tool reads as the script it is | `tool_page_world` |
 | `trusted-members.json` | Trusted members merge their own changes alone | `trusted_members_world` |
 | `join-request.json` | A person in no project opens a project's address, is refused and asks to join; its lead is told on another page (the top bar's count, the Runs sidebar's card) and lets them in from there; nothing on the refused page names the project | `join_request_world` |
+| `lost-project.json` | A project's people lose it while its pages are open: an Undo refused, or one more thing opened, and every tab, title and menu of that window lets go of the project | `lost_project_world` |
 | `access-page.json` | A project's lead, no installation administrator, sees the invitations still open into the project and no other, and revokes one; makes someone the curator of one item and takes it back | `access_page_world` |
 | `accounts-add-to-project.json` | An administrator puts an account in no project into a project's group from Administration › Accounts, undoes it and does it again; the person then stands in the project's Access list; DMW's own project says why nobody is added to it | `join_request_world` |
 | `picked-set.json` | Run preparation over several ticked search hits: ticks and their cards, a tick that narrows or replaces another, the batch notice, Start's place after the first tick; and a second query in the Documents sidebar | `picked_set_world` |

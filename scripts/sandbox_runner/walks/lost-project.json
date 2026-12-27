@@ -1,0 +1,254 @@
+{
+  "seed": "staged-over-api:tests.e2e.lost_project_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@skill"},
+        {"until": "Fictional chronicle", "within": 60000},
+        {"click": "New tab", "exact": true, "role": "button"},
+        {"click": true, "selector": ".max-w-lg a[href$='/workflows']:visible"},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "button[aria-expanded='false']:has-text('DMW'):visible"
+        },
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
+          "shot": "en-1280-1-reader-open"
+        }
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"until": "Clara Muster", "within": 60000},
+        {"click": "Clara Muster", "nth": 0},
+        {
+          "exact": true,
+          "role": "button",
+          "until": "Take Clara Muster out of Administrators",
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"click": "Theo Textkritik", "nth": 0},
+        {
+          "exact": true,
+          "role": "button",
+          "shot": "en-1280-2-lead-before",
+          "until": "Take Theo Textkritik out of Readers",
+          "within": 30000
+        },
+        {"click": "Take Theo Textkritik out of Readers", "exact": true, "role": "button"},
+        {"until": "Theo Textkritik is no longer in Readers.", "within": 30000}
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": "Take Clara Muster out of Administrators", "exact": true, "role": "button"},
+        {"until": "Clara Muster is no longer in Administrators.", "within": 30000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"drop": "/\\/api\\/projects\\/[^\\/?]+$/", "method": "GET"},
+        {"click": "Undo", "exact": true, "role": "button"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-3-undo-refused",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": true, "nth": 0, "selector": "a[href*='/workflows/']:not([href*='/new']):visible"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-4-one-more-thing",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        },
+        {"click": true, "nth": 0, "selector": ".flexlayout__tab_button"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-5-first-tab",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 1000
+        },
+        {"click": true, "nth": 1, "selector": ".flexlayout__tab_button"},
+        {
+          "selector": ".flexlayout__tab_button--selected:nth-match(.flexlayout__tab_button, 2)",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-6-second-tab",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 1000
+        }
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@workflows"},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "button[aria-expanded='false']:has-text('DMW'):visible"
+        },
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
+          "shot": "de-360-1-reader-open"
+        }
+      ],
+      "as": "second-reader",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"until": "Konrad Quellenfeld", "within": 60000},
+        {"click": "Konrad Quellenfeld", "nth": 0},
+        {
+          "exact": true,
+          "role": "button",
+          "until": "Konrad Quellenfeld aus „Administrierende“ nehmen",
+          "within": 30000
+        }
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"goto": "@access"},
+        {"click": "Personen", "exact": true, "role": "button"},
+        {"click": "Bruno Beispiel", "nth": 0},
+        {
+          "exact": true,
+          "role": "button",
+          "shot": "de-360-2-lead-before",
+          "until": "Bruno Beispiel aus „Lesende“ nehmen",
+          "within": 30000
+        },
+        {"click": "Bruno Beispiel aus „Lesende“ nehmen", "exact": true, "role": "button"},
+        {"until": "Bruno Beispiel ist nicht mehr in „Lesende“.", "within": 30000}
+      ],
+      "as": "second-lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "click": "Konrad Quellenfeld aus „Administrierende“ nehmen",
+          "exact": true,
+          "role": "button"
+        },
+        {"until": "Konrad Quellenfeld ist nicht mehr in „Administrierende“.", "within": 30000}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"drop": "/\\/api\\/projects\\/[^\\/?]+$/", "method": "GET"},
+        {"click": "Rückgängig", "exact": true, "role": "button"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
+          "shot": "de-360-3-undo-refused",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "second-lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"click": true, "nth": 0, "selector": "a[href*='/workflows/']:not([href*='/new']):visible"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
+          "shot": "de-360-4-one-more-thing",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 5000
+        },
+        {"click": true, "selector": ".app-topbar-view-button:visible"},
+        {"click": true, "nth": 0, "selector": "[role=menu]:visible [role=menuitem]"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
+          "shot": "de-360-5-first-tab",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 1000
+        }
+      ],
+      "as": "second-reader",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}
