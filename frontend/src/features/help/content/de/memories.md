@@ -36,8 +36,9 @@ Eine wartende Erinnerung ist ein Review-Schritt in ihrem kleinen Durchlauf und s
 
 ## Erinnerungen finden und entfernen {#manage}
 
-Ihre Erinnerungen stehen in Ihrem Profil unter **Meine Erinnerungen**, für das gewählte
-Projekt. Eine entfernte Erinnerung ist endgültig gelöscht.
+Ihre Erinnerungen stehen in Ihrem Profil unter **Meine Erinnerungen**, aus jedem
+Projekt, das Sie öffnen können. **Zurückziehen** hält eine Erinnerung von Ihren Agenten fern, bis
+Sie sie wiederherstellen. **Löschen** fragt zuerst und entfernt sie dann endgültig.
 
 ## Wie Agenten Erinnerungen nutzen {#agents}
 

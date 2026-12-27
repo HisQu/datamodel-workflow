@@ -447,11 +447,11 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/entry-cycles-baseline.json` | 1 |
 | `frontend/scripts/model-wording-baseline.json` | 104 |
 | `frontend/scripts/permission-gates-baseline.json` | 15 |
-| `frontend/scripts/project-routes-baseline.json` | 31 |
+| `frontend/scripts/project-routes-baseline.json` | 32 |
 | `frontend/scripts/screen-wording-baseline.json` | 31 |
 | `frontend/scripts/ui-boundary-baseline.json` | 3 |
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
-| `frontend/shared-components.json` | 207 |
+| `frontend/shared-components.json` | 206 |
 | `scripts/core_boundary_baseline.toml` | 2948 |
 | `scripts/file_size_baseline.toml` | 3 |
 | `scripts/line_length_baseline.toml` | 2536 |

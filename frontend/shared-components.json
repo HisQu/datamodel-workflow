@@ -372,11 +372,6 @@
     },
     {
       "check": "empty-state",
-      "file": "features/memories/MemoryCatalogue.tsx",
-      "reason": "The loaded memory catalogue renders memories.empty in its own paragraph before the nonempty list. EmptyState in ui/feedback replaces that loaded-empty presentation while the catalogue keeps its memory controls and refresh lifecycle."
-    },
-    {
-      "check": "empty-state",
       "file": "features/ontology/browse/TermSearch.tsx",
       "reason": "A successful term search with no results renders a padded search.none paragraph inside the dropdown. EmptyState in ui/feedback takes the same text and padding; term selection and the dropdown stay with TermSearch."
     },

@@ -9,6 +9,7 @@ describe("where routes live (Q-37)", () => {
   it("tells the pages outside every project from the places in one", () => {
     for (const outside of [
       appPaths.profile(),
+      appPaths.profileMemories(),
       appPaths.projects(),
       appPaths.administrationGroups(),
       appPaths.connectorPairing(),
@@ -22,7 +23,6 @@ describe("where routes live (Q-37)", () => {
       appPaths.item("item@v1"),
       appPaths.projectSettings(),
       appPaths.ontology(),
-      appPaths.profileMemories(),
     ]) {
       expect(isOutsideProjects(place)).toBe(false);
     }

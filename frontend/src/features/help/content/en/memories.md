@@ -36,8 +36,9 @@ A waiting memory is a review step in its small Run and is listed under
 
 ## Find and remove memories {#manage}
 
-Your memories are in your profile under **My memories**, for the chosen
-project. A removed memory is deleted for good.
+Your memories are in your profile under **My memories**, from every
+project you can open. **Retire** keeps a memory from your agents until you restore it.
+**Delete** asks first, then removes it for good.
 
 ## How agents use memories {#agents}
 

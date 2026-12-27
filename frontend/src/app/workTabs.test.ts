@@ -365,7 +365,6 @@ describe("an address from before Q-37", () => {
     ["/data-model/c0ffee", "/p/project-a/data-model/c0ffee"],
     ["/data-model/c0ffee/terms/term", "/p/project-a/data-model/c0ffee/terms/term"],
     ["/documents", "/p/project-b/documents"],
-    ["/profile/memories", "/p/project-b/profile/memories"],
     ["/items/step@v2", "/p/project-a/items/step@v2"],
     ["/workflows/flow@v3", "/p/project-a/workflows/flow@v3"],
     ["/items/shared@v2", "/p/project-b/items/shared@v2"],
@@ -375,6 +374,13 @@ describe("an address from before Q-37", () => {
     rememberLastProject("project-b");
     const { routes } = await open([old]);
     expect(routes()).toEqual([expected]);
+  });
+
+  // Spec: A-B18: the person's own memories are of every project, so no address of theirs names or asks for one.
+  it.each(["/profile/memories", "/p/project-a/profile/memories"])("opens %s outside every project", async (old) => {
+    const { routes } = await open([old], { inProject: PAGES.inProject, outside: PAGES.inProject });
+    expect(routes()).toEqual(["/profile/memories"]);
+    expect(new Set(shown)).toEqual(new Set(["none:/profile/memories"]));
   });
 
   // An item two projects show, and no project last worked in: never a guess between them.

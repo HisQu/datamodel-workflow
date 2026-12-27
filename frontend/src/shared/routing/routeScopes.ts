@@ -41,8 +41,7 @@ export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
   profile: "outside",
   profilePreferences: "outside",
   profileConnectors: "outside",
-  // The person's own memories, in one project's catalogue: a place in that project.
-  profileMemories: "section",
+  profileMemories: "outside",
   connectorPairing: "outside",
   connectionCallback: "outside",
   connectorSetup: "outside",

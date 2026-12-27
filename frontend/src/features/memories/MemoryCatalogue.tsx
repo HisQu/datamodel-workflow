@@ -1,27 +1,38 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listMemories, type MemoryState } from "../../api/threads/memoriesApi";
+import { listOwnMemories, type MemoryState } from "../../api/threads/memoriesApi";
+import { readLastProject } from "../../projects/lastProject";
+import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
+import { memoriesByProject } from "./memoriesByProject";
 import { CATALOGUE_STATES, deferredToItsThread } from "./memoryActions";
+import { onMemoriesChanged } from "./memoryEvents";
 import MemoryRow from "./MemoryRow";
+import Section from "../../ui/forms/Section";
 import SegmentedControl from "../../ui/navigation/SegmentedControl";
+import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
-interface MemoryCatalogueProps {
-  projectId: string;
-  initialView?: MemoryState;
-}
-
 /**
- * The signed-in person's memory catalogue in a project (memory.md MEM-7), by state, with
- * what they may do with each. The page around it names it; cleanup is the library's "Clean
- * up memories" Workflow (MEM-6).
+ * The signed-in person's memories of every project they can open (memory.md MEM-7), by state,
+ * then by project, with what they may do with each. The page around it names it; cleanup is the
+ * library's "Clean up memories" Workflow (MEM-6). A project the person lost leaves it by the
+ * list's own read, which a memory changed anywhere repeats, and by the window's project list.
  */
-export default function MemoryCatalogue({ projectId, initialView = "active" }: MemoryCatalogueProps) {
+export default function MemoryCatalogue() {
   const { t } = useTranslation();
-  const [view, setView] = useState<MemoryState>(initialView);
-  const loadMemories = useCallback((signal: AbortSignal) => listMemories(projectId, view, signal), [projectId, view]);
-  const memories = useLoad(loadMemories);
+  const { projects, reloadProjects } = useProjects();
+  const [view, setView] = useState<MemoryState>("active");
+  // Kept while the page is open, so its projects don't change places under the reader.
+  const [lastProject] = useState(readLastProject);
+  const loadMemories = useCallback((signal: AbortSignal) => listOwnMemories(view, signal), [view]);
+  const { state: memories, reload, refresh } = useLoad(loadMemories);
+  useEffect(() => onMemoriesChanged(refresh), [refresh]);
+  const groups =
+    memories.status === "loaded" && projects.status === "loaded"
+      ? memoriesByProject(memories.value, projects.value, lastProject)
+      : null;
+  const pending = projects.status === "loaded" ? memories : projects;
 
   return (
     <section className="space-y-3" aria-label={t("memories.title")}>
@@ -34,23 +45,27 @@ export default function MemoryCatalogue({ projectId, initialView = "active" }: M
           size="regular"
         />
       </div>
-      <LoadStatus state={memories.state} loadingLabel={t("common.loading")} onRetry={memories.reload} />
-      {memories.state.status === "loaded" && memories.state.value.length === 0 ? (
-        <p className="app-text-muted text-sm">{t("memories.empty")}</p>
-      ) : null}
-      {memories.state.status === "loaded" && memories.state.value.length > 0 ? (
-        <ul className="space-y-3">
-          {memories.state.value.map((memory) => (
-            <MemoryRow
-              key={memory.memoryId}
-              projectId={projectId}
-              memory={memory}
-              onChanged={memories.refresh}
-              underReview={deferredToItsThread(memory)}
-            />
-          ))}
-        </ul>
-      ) : null}
+      <LoadStatus
+        state={pending}
+        loadingLabel={t("common.loading")}
+        onRetry={projects.status === "loaded" ? reload : reloadProjects}
+      />
+      {groups?.length === 0 ? <EmptyState>{t("memories.empty")}</EmptyState> : null}
+      {groups?.map(({ project, memories: own }) => (
+        <Section key={project.projectId} title={project.name}>
+          <ul className="space-y-3">
+            {own.map((memory) => (
+              <MemoryRow
+                key={memory.memoryId}
+                projectId={project.projectId}
+                memory={memory}
+                onChanged={refresh}
+                underReview={deferredToItsThread(memory)}
+              />
+            ))}
+          </ul>
+        </Section>
+      ))}
     </section>
   );
 }
