@@ -23,6 +23,7 @@
         {"until": "Sort the seals", "within": 60000},
         {"click": true, "selector": ".app-topbar-view-button:visible"},
         {"click": true, "nth": 0, "selector": "[role=menu]:visible [role=menuitem]"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']:visible"},
         {"shot": "de-360-1-both-followed", "until": "Date the charters", "within": 30000},
         {
           "note": "Opening the pages may make the window ask for its projects, and it asks at most once in 15 s (reachQuestion.ts). The person is taken out only after that, so what tells the window of the loss is the live feed. If the 15 s change, change this wait.",
