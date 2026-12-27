@@ -25,15 +25,16 @@ function neededPermission(remedy: unknown): string | null {
 }
 
 /**
- * The window's open question to the server, "which projects can the person open?", put after a refused answer by
- * reading the project list, at most every 15 seconds (30 after a failure), however many answers are refused.
+ * The window's open question to the server, "which projects can the person open?", put after a refused answer, or two
+ * that contradict each other, by reading the project list, at most every 15 seconds (30 after a failure), however many
+ * answers raise it.
  *
- * Only a list sent after the last refusal arrived answers it, whoever asked for that list: an older one may have been
+ * Only a list sent after the last of them arrived answers it, whoever asked for that list: an older one may have been
  * judged before the person lost the project. It changes no belief itself; the list's answer does (`ProjectProvider`).
  */
 export class ReachQuestion {
-  /** How many reads the window had sent when the last unanswered refusal arrived; `null` while none waits. */
-  private refusedAfter: number | null = null;
+  /** How many reads the window had sent when the question was last raised; `null` while none is open. */
+  private askedAfter: number | null = null;
   private readonly list = new PacedRead({ everyMilliseconds: 15_000, afterFailureMilliseconds: 30_000 });
 
   /** Puts the question through `readList` until the returned function is called; what is open then stays open. */
@@ -41,16 +42,16 @@ export class ReachQuestion {
     return this.list.start(readList);
   }
 
-  /** A refused answer arrived, after the window had sent `readsSent` reads. */
-  refused(readsSent: number): void {
-    this.refusedAfter = readsSent;
+  /** An answer that raises the question arrived, after the window had sent `readsSent` reads. */
+  ask(readsSent: number): void {
+    this.askedAfter = readsSent;
     this.list.want();
   }
 
   /** A project list answered, the question's own or any other, sent as the window's read number `sentAt`. */
   listAnswered(sentAt: number): void {
-    if (this.refusedAfter === null || sentAt <= this.refusedAfter) return;
-    this.refusedAfter = null;
+    if (this.askedAfter === null || sentAt <= this.askedAfter) return;
+    this.askedAfter = null;
     this.list.satisfied();
   }
 }

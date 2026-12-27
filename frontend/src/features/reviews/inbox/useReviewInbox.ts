@@ -112,12 +112,14 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
 
 /**
  * The project's inbox as it was last read; `null` without a project, and while the window believes `scopeProjectId`
- * refused (WA-15): then nothing is read either, and one that opens again is read anew.
+ * refused (WA-15) or may not open it, as the DMW core for anyone but an administrator: then nothing is read either, and
+ * one that opens again is read anew.
  */
 export function useReviewInbox(scopeProjectId: string | null): LoadState<Inbox> | null {
-  const { believed } = useProjectList();
-  const refused = scopeProjectId !== null && believed(scopeProjectId)?.kind === "refused";
-  const projectId = refused ? null : scopeProjectId;
+  const { believed, mayChoose } = useProjectList();
+  const known = scopeProjectId === null ? null : believed(scopeProjectId);
+  const closed = known !== null && (known.kind === "refused" || !mayChoose(known.summary));
+  const projectId = closed ? null : scopeProjectId;
   const subscribe = useCallback(
     (listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)),
     [projectId],
