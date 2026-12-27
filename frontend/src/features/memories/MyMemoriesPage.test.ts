@@ -225,13 +225,14 @@ describe("My memories, with no project chosen", () => {
 
   // Spec: review round 3: a list that lacks a project's memories is never said to be empty, nor left without a retry.
   it("says it is reading for a project that opened, then that it failed, and retries", async () => {
-    lost();
+    stored = [];
     await show(page());
     expect(host.textContent).toContain(i18n.t("memories.empty"));
     const read = api.listOwnMemories.getMockImplementation();
     let fail: (error: Error) => void = () => undefined;
     api.listOwnMemories.mockImplementation(() => new Promise((_resolve, reject) => (fail = reject)));
     await regained();
+    expect(host.textContent).toContain(i18n.t("common.loading"));
     expect(host.textContent).not.toContain(i18n.t("memories.empty"));
     // Another page confirms the same project meanwhile: the read on its way already counts for it.
     vi.mocked(readProject).mockResolvedValue({ project: CHRONICLE, decisions: new Map() });
@@ -246,6 +247,19 @@ describe("My memories, with no project chosen", () => {
     api.listOwnMemories.mockImplementation(read ?? (() => Promise.resolve([])));
     await press(i18n.t("errors.retry"));
     expect(headings()).toEqual(BOTH);
+  });
+
+  // Spec: review round 4: what was read before a deletion is never shown again, however the reads after it fail.
+  it("never shows a deleted memory again while the reads after it fail and another project opens", async () => {
+    await show(page(CHRONICLE));
+    await press("Delete");
+    api.listOwnMemories.mockImplementation(offline);
+    await inDialog("Delete");
+    expect(host.textContent).not.toContain("Julian dates");
+    vi.mocked(listProjects).mockResolvedValue([CHRONICLE, LEDGER]);
+    await settle(reloadProjects);
+    await press(i18n.t("errors.retry"));
+    expect(host.textContent).not.toContain("Julian dates");
   });
 
   // Spec: review round 1: the window's list read again, or failing, takes neither a draft nor a question away.

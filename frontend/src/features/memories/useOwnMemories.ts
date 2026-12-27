@@ -30,6 +30,8 @@ interface Answer {
   /** The openings the memories were read after, and those the newest read was sent after, had it answered or not. */
   readonly covers: number;
   readonly asked: number;
+  /** The changes to memories it was read after: one read before a later change is never fallen back to. */
+  readonly changes: number;
   /** Why the newest read, sent for a project that opened since `covers`, brought nothing. */
   readonly failure: UiError | null;
 }
@@ -39,8 +41,9 @@ interface Answer {
  * one rule joins them: a memories read counts for a project only if it was sent after the window last learned that
  * the project is open. So a project that opens, or opens again, is read for once, whatever came before; until that
  * read answers the list is not said to be complete, nor empty, and if it fails the failure shows, with a retry,
- * beside the memories there are. A project the window learns is refused leaves at once. While the window's list is
- * read again, or fails to be, its last answer stands, less what was refused since.
+ * beside the memories there are, unless one was changed since: a deleted memory never comes back. A project the
+ * window learns is refused leaves at once. While the window's list is read again, or fails to be, its last answer
+ * stands, less what was refused since.
  */
 export function useOwnMemories(view: MemoryState): OwnMemories {
   const { projects, believed, reloadProjects } = useProjectList();
@@ -60,13 +63,15 @@ export function useOwnMemories(view: MemoryState): OwnMemories {
     count.current = openings.count;
   }, [openings.count]);
   const last = useRef<Answer | null>(null);
+  const changed = useRef(0);
   const load = useCallback(
     async (signal: AbortSignal): Promise<Answer> => {
       const asked = count.current;
-      const before = last.current?.view === view ? last.current : null;
+      const changes = changed.current;
+      const before = last.current?.view === view && last.current.changes === changes ? last.current : null;
       try {
         const memories = await listOwnMemories(view, signal);
-        const answer = { view, memories, covers: asked, asked, failure: null };
+        const answer = { view, memories, covers: asked, asked, changes, failure: null };
         if (!signal.aborted) last.current = answer;
         return answer;
       } catch (caught) {
@@ -78,7 +83,11 @@ export function useOwnMemories(view: MemoryState): OwnMemories {
     },
     [view],
   );
-  const { state: read, reload, refresh, poll } = useLoad(load);
+  const { state: read, reload, refresh: readAgain, poll } = useLoad(load);
+  const refresh = useCallback(() => {
+    changed.current += 1;
+    readAgain();
+  }, [readAgain]);
   useEffect(() => onMemoriesChanged(refresh), [refresh]);
   const newest = Math.max(0, ...openings.of.values());
   // The opening still to be read for, by its number: the same one never asks twice.
@@ -94,7 +103,7 @@ export function useOwnMemories(view: MemoryState): OwnMemories {
   if (read.status !== "loaded") return { memories: null, projects: open, status: read, retry: reload, refresh };
   const { memories, failure } = read.value;
   if (failure !== null)
-    return { memories, projects: open, status: { status: "failed", error: failure }, retry: refresh, refresh };
+    return { memories, projects: open, status: { status: "failed", error: failure }, retry: readAgain, refresh };
   return {
     memories,
     projects: open,
