@@ -8,6 +8,11 @@
         {"click": "New tab", "exact": true, "role": "button"},
         {"click": true, "selector": ".max-w-lg a[href$='/workflows']:visible"},
         {
+          "click": true,
+          "nth": 0,
+          "selector": "button[aria-expanded='false']:has-text('DMW'):visible"
+        },
+        {
           "hover": true,
           "nth": 0,
           "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
@@ -20,7 +25,14 @@
     {
       "actions": [
         {"goto": "@access"},
-        {"until": "Clara Muster", "within": 60000}
+        {"until": "Clara Muster", "within": 60000},
+        {"click": "Clara Muster", "nth": 0},
+        {
+          "exact": true,
+          "role": "button",
+          "until": "Take Clara Muster out of Administrators",
+          "within": 30000
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -41,7 +53,6 @@
     },
     {
       "actions": [
-        {"click": "Clara Muster", "nth": 0},
         {"click": "Take Clara Muster out of Administrators", "exact": true, "role": "button"},
         {"until": "Clara Muster is no longer in Administrators.", "within": 30000}
       ],
@@ -104,6 +115,11 @@
       "actions": [
         {"goto": "@workflows"},
         {
+          "click": true,
+          "nth": 0,
+          "selector": "button[aria-expanded='false']:has-text('DMW'):visible"
+        },
+        {
           "hover": true,
           "nth": 0,
           "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
@@ -117,7 +133,14 @@
     {
       "actions": [
         {"goto": "@access"},
-        {"until": "Konrad Quellenfeld", "within": 60000}
+        {"until": "Konrad Quellenfeld", "within": 60000},
+        {"click": "Konrad Quellenfeld", "nth": 0},
+        {
+          "exact": true,
+          "role": "button",
+          "until": "Konrad Quellenfeld aus „Administrierende“ nehmen",
+          "within": 30000
+        }
       ],
       "as": "administrator"
     },
@@ -139,7 +162,6 @@
     },
     {
       "actions": [
-        {"click": "Konrad Quellenfeld", "nth": 0},
         {
           "click": "Konrad Quellenfeld aus „Administrierende“ nehmen",
           "exact": true,
