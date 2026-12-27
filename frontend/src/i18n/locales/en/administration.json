@@ -35,7 +35,7 @@
     "untold": {
       "done": "The change for {{name}} was saved. You can no longer open the project.",
       "refused": "The change for {{name}} was refused, so nothing was changed. You can no longer open the project.",
-      "unanswered": "The server didn't answer, so it isn't known whether the change for {{name}} was saved. You can no longer open the project."
+      "unknown": "It isn't known whether the change for {{name}} was saved. You can no longer open the project."
     }
   },
   "deletedProjects": {

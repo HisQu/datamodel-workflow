@@ -220,8 +220,16 @@ describe("AddToProject, when answers come late", () => {
     it.each([
       ["was done", () => new Response(null, { status: 204 }), "The change for Bruno Beispiel was saved."],
       ["was refused", () => refusedWith(403), "The change for Bruno Beispiel was refused, so nothing was changed."],
-      ["failed in the server", () => refusedWith(500), "The server didn't answer, so it isn't known"],
-      ["got no answer", () => Promise.reject(new TypeError("Fictional network failure")), "The server didn't answer"],
+      [
+        "failed in the server",
+        () => refusedWith(500),
+        "It isn't known whether the change for Bruno Beispiel was saved.",
+      ],
+      [
+        "got no answer",
+        () => Promise.reject(new TypeError("Fictional network failure")),
+        "It isn't known whether the change for Bruno Beispiel was saved.",
+      ],
     ])("is told when it %s, without naming the project", async (_, answer, told) => {
       let settleWrite: () => void = () => undefined;
       await open();
@@ -238,6 +246,7 @@ describe("AddToProject, when answers come late", () => {
       );
       await press(write);
       await reachOnly(LEDGER, DMW);
+      expect(`${dialog()?.textContent ?? ""}${pageText()}`).not.toMatch(/saved|refused|isn't known/);
       await act(async () => {
         settleWrite();
         await Promise.resolve();

@@ -27,9 +27,9 @@ import {
 } from "../../access";
 
 /** How a write ended; a server that failed may have written it all the same. */
-type Ending = "done" | "refused" | "unanswered";
+type Ending = "done" | "refused" | "unknown";
 const endingOf = (error: UiError): Ending =>
-  error.kind === "problem" && error.problem.status < 500 ? "refused" : "unanswered";
+  error.kind === "problem" && error.problem.status < 500 ? "refused" : "unknown";
 
 interface AddToProjectProps {
   person: { readonly userId: string; readonly name: string };
@@ -123,6 +123,8 @@ export default function AddToProject({ person, changes, open, onClose }: AddToPr
     const announced = (change: AccessChange, then?: () => void): AccessChange => ({
       ...change,
       apply: async (reason) => {
+        // Until this one is answered, how the one before it ended says nothing.
+        setEnding(null);
         try {
           await change.apply(reason);
           setEnding("done");

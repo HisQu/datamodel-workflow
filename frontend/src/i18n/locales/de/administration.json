@@ -35,7 +35,7 @@
     "untold": {
       "done": "Die Änderung für {{name}} ist gespeichert. Sie können das Projekt nicht mehr öffnen.",
       "refused": "Die Änderung für {{name}} wurde abgelehnt, es hat sich nichts geändert. Sie können das Projekt nicht mehr öffnen.",
-      "unanswered": "Der Server hat nicht geantwortet. Ob die Änderung für {{name}} gespeichert ist, ist nicht bekannt. Sie können das Projekt nicht mehr öffnen."
+      "unknown": "Ob die Änderung für {{name}} gespeichert wurde, ist nicht bekannt. Sie können das Projekt nicht mehr öffnen."
     }
   },
   "deletedProjects": {
