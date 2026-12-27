@@ -659,8 +659,8 @@ After a refused answer to any other request, the window asks the server for its 
 
 The inboxes that name more than one project follow too: requests to grant (`features/access/requests/requestsWaiting.ts`)
 and host offers (`features/threads/hosting/incomingHostOffers.ts`), on the Runs sidebar's cards and in the top bar's
-count. What such a read says of a project leaves once a newer answer refuses the project. A read newer than that answer
-shows, since the list may lack a project the person was put into after it. The review inbox is one project's: while the
+count. What such a read says of a project leaves once an answer refuses the project. Only a read sent after that answer
+arrived shows the project again, since the person may have been put into it after the list. The review inbox is one project's: while the
 project is refused it is empty and not read.
 
 This is no access control: the server checks every request. The window only stops showing what the server no longer

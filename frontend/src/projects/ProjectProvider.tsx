@@ -104,7 +104,7 @@ export default function ProjectProvider({
       const projects = await listProjects(signal);
       // Stopped while the answer was on its way: nobody waits for it, so it says nothing.
       signal.throwIfAborted();
-      learn((current) => withList(current, listAnswer(sentAt, projects)), null);
+      learn((current) => withList(current, listAnswer(sentAt, readsSent(), projects)), null);
       question.listAnswered(sentAt);
       return projects;
     },
@@ -136,7 +136,7 @@ export default function ProjectProvider({
             return overview;
           } catch (caught) {
             const error = toUiError(caught);
-            if (isProjectRefusal(error)) told({ sentAt, kind: "refused", error });
+            if (isProjectRefusal(error)) told({ sentAt, arrivedAfter: readsSent(), kind: "refused", error });
             throw caught;
           }
         },

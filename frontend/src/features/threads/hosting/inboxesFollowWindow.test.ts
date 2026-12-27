@@ -109,14 +109,18 @@ async function answerAll() {
   await settle();
   for (let index = server.pending()[0]; index !== undefined; index = server.pending()[0]) await server.arrive(index);
 }
-/** The server refuses some request of the window, which then reads its list. */
-async function refusal() {
+/** The server refuses some request of the window, which then reads its list; its answer is on its way. */
+async function refusalUnanswered() {
   act(() => {
     reportRefusedRequest({
       error: { kind: "unexpectedResponse", status: 403, reason: "notProblemDetails" },
       decidesReach: null,
     });
   });
+  await settle();
+}
+async function refusal() {
+  await refusalUnanswered();
   await answerAll();
 }
 /** The inboxes read again, as each does by its clock and when the window gets the focus. */
@@ -198,6 +202,22 @@ it("doesn't show a lost project from an inbox answer that was on its way", async
   expectChronicle(false);
 });
 
+it("doesn't trust an inbox read sent while the refusing list was on its way", async () => {
+  server.set(true);
+  // No tab is in the chronicle, so the list alone tells the window of the loss.
+  await open(false);
+  server.set(false);
+  await refusalUnanswered();
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await settle();
+  // The inboxes answered first, still with the project; then the list, sent before them, lacks it.
+  expectChronicle(true);
+  await answerAll();
+  expectChronicle(false);
+});
+
 it("reads no reviews of a project believed refused, and reads them anew once it is open again", async () => {
   server.set(false);
   await open(true);
@@ -206,6 +226,7 @@ it("reads no reviews of a project believed refused, and reads them anew once it 
   expect(vi.mocked(getInbox).mock.calls.length).toBe(refusedReads);
   expect(reviews()).toBe("");
   server.set(true);
+  vi.mocked(getInbox).mockResolvedValue({ ...REVIEWS, waitingForMe: REVIEWS.waitingForMe.slice(1) });
   await refusal();
-  expect(reviews()).toContain("3");
+  expect(reviews()).toContain("2");
 });
