@@ -40,7 +40,7 @@ that is no fork (a fork's passage also reads the Runs it came from)."""
 
 
 class _CommandCount(monitoring.CommandListener):
-    """The commands the app has sent to MongoDB since it was last cleared, by name and collection."""
+    """The commands the app sent to MongoDB since it was last cleared, by name and collection."""
 
     def __init__(self) -> None:
         self.commands: Counter[str] = Counter()
