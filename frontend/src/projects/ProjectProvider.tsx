@@ -23,6 +23,7 @@ import {
   type WindowBelief,
 } from "./projectBelief";
 import { asksForReach, ReachQuestion } from "./reachQuestion";
+import { numberRead, readsSent } from "./readOrder";
 
 /** Overviews kept for the window: the open tabs' projects and a few before. */
 const OVERVIEWS = 16;
@@ -69,8 +70,7 @@ export default function ProjectProvider({
   );
   const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
   const [overviews] = useState(() => new SharedReads<ProjectOverview>(OVERVIEWS));
-  // Reads are numbered as they are sent; the belief is kept in a ref too, so each answer is weighed against the last.
-  const sent = useRef(0);
+  // Kept in a ref too, so each answer is weighed against the last; reads are numbered as they are sent (`readOrder`).
   const beliefNow = useRef<WindowBelief>(NOTHING_KNOWN);
   const [question] = useState(() => new ReachQuestion());
   const [belief, setBelief] = useState<WindowBelief>(NOTHING_KNOWN);
@@ -100,11 +100,11 @@ export default function ProjectProvider({
 
   const loadList = useCallback(
     async (signal: AbortSignal) => {
-      const sentAt = (sent.current += 1);
+      const sentAt = numberRead();
       const projects = await listProjects(signal);
       // Stopped while the answer was on its way: nobody waits for it, so it says nothing.
       signal.throwIfAborted();
-      learn((current) => withList(current, listAnswer(sentAt, projects)), null);
+      learn((current) => withList(current, listAnswer(sentAt, readsSent(), projects)), null);
       question.listAnswered(sentAt);
       return projects;
     },
@@ -116,7 +116,7 @@ export default function ProjectProvider({
   useEffect(
     () =>
       listenForRefusedRequests((refused) => {
-        if (asksForReach(refused)) question.refused(sent.current);
+        if (asksForReach(refused)) question.refused(readsSent());
       }),
     [question],
   );
@@ -126,7 +126,7 @@ export default function ProjectProvider({
       overviews.read(
         `${projectId}#${String(revision)}`,
         async (read) => {
-          const sentAt = (sent.current += 1);
+          const sentAt = numberRead();
           const told = (answer: ProjectAnswer) => {
             learn((current) => withOverview(current, projectId, answer), { projectId, answer });
           };
@@ -136,7 +136,7 @@ export default function ProjectProvider({
             return overview;
           } catch (caught) {
             const error = toUiError(caught);
-            if (isProjectRefusal(error)) told({ sentAt, kind: "refused", error });
+            if (isProjectRefusal(error)) told({ sentAt, arrivedAfter: readsSent(), kind: "refused", error });
             throw caught;
           }
         },

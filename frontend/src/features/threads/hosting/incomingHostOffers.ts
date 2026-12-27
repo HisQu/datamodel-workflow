@@ -1,36 +1,47 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { isAbortError } from "../../../api/http/httpClient";
 import type { IncomingHostOffer } from "../../../api/threads/threadDecoders";
 import { listIncomingHostOffers } from "../../../api/threads/threadHostingApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
+import { refusedSince } from "../../../projects/projectBelief";
+import { useProjectList } from "../../../projects/projectContext";
+import { numberRead } from "../../../projects/readOrder";
 
 /**
  * Host offers made to the signed-in user (Q-60; `GET /host-offers`), for the inbox in the
  * Threads section and the badge on its tab. Offers are not entries, so nothing announces
  * them live: the inbox reads them while shown, again every minute and when the window gets
- * the focus back, and drops an offer at once when the user decides it here or it expires.
+ * the focus back, and drops an offer at once when the user decides it here, it expires, or
+ * the window learns that its project is refused (WA-15).
  */
 export interface HostOfferInbox {
   readonly offers: readonly IncomingHostOffer[];
+  /** The number, among the window's reads (`readOrder`), of the read that gave the offers. */
+  readonly sentAt: number;
   /** Milliseconds since the epoch of the last read or check; `null` before the first. */
   readonly checkedAt: number | null;
   readonly error: UiError | null;
 }
 
 export type HostOfferInboxEvent =
-  | { readonly type: "read"; readonly offers: readonly IncomingHostOffer[]; readonly at: number }
+  | {
+      readonly type: "read";
+      readonly offers: readonly IncomingHostOffer[];
+      readonly sentAt: number;
+      readonly at: number;
+    }
   | { readonly type: "readFailed"; readonly error: UiError }
   /** Time passed: offers past their expiry leave. */
   | { readonly type: "checked"; readonly at: number }
   /** Accepted or declined here. */
   | { readonly type: "decided"; readonly offerId: string };
 
-export const EMPTY_HOST_OFFER_INBOX: HostOfferInbox = { offers: [], checkedAt: null, error: null };
+export const EMPTY_HOST_OFFER_INBOX: HostOfferInbox = { offers: [], sentAt: 0, checkedAt: null, error: null };
 
 export function hostOfferInboxAfter(inbox: HostOfferInbox, event: HostOfferInboxEvent): HostOfferInbox {
   switch (event.type) {
     case "read":
-      return { offers: event.offers, checkedAt: event.at, error: null };
+      return { offers: event.offers, sentAt: event.sentAt, checkedAt: event.at, error: null };
     case "readFailed":
       return { ...inbox, error: event.error };
     case "checked":
@@ -67,10 +78,11 @@ export function refreshHostOfferInbox(): void {
   reading?.abort();
   const controller = new AbortController();
   reading = controller;
+  const sentAt = numberRead();
   listIncomingHostOffers(controller.signal).then(
     (offers) => {
       if (!controller.signal.aborted) {
-        apply({ type: "read", offers, at: Date.now() });
+        apply({ type: "read", offers, sentAt, at: Date.now() });
       }
     },
     (caught: unknown) => {
@@ -114,8 +126,14 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** The inbox as last read, without the offers of projects refused since. */
 export function useHostOfferInbox(): HostOfferInbox {
-  return useSyncExternalStore(subscribe, () => inbox);
+  const read = useSyncExternalStore(subscribe, () => inbox);
+  const { believed } = useProjectList();
+  return useMemo(
+    () => ({ ...read, offers: read.offers.filter(({ projectId }) => !refusedSince(believed(projectId), read.sentAt)) }),
+    [read, believed],
+  );
 }
 
 /**

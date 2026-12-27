@@ -1,0 +1,111 @@
+{
+  "seed": "staged-over-api:tests.e2e.lost_inbox_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@workshop-runs"},
+        {"until": "1 request in Fictional chronicle", "within": 60000},
+        {
+          "selector": "header.app-topbar [title='2 requests for access']",
+          "shot": "en-1280-1-both-wait",
+          "until": true,
+          "within": 5000
+        }
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@workshop-runs"},
+        {
+          "selector": "header.app-topbar [title='2 Anfragen nach Zugriff']",
+          "until": true,
+          "within": 60000
+        },
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
+        {"shot": "de-360-1-both-wait", "until": "1 Anfrage in Fictional chronicle", "within": 5000}
+      ],
+      "as": "lead",
+      "height": 780,
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "@chronicle-access"},
+        {"click": "Clara Muster", "nth": 0},
+        {"click": "Take Clara Muster out of Administrators", "exact": true, "role": "button"},
+        {"until": "Clara Muster is no longer in Administrators.", "within": 30000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"drop": "/\\/access-requests\\/waiting$/", "method": "GET"},
+        {
+          "selector": "header.app-topbar [title='2 requests for access']",
+          "until": true,
+          "within": 1000
+        },
+        {"click": "1 request in Fictional chronicle", "exact": true},
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "selector": "header.app-topbar [title='1 request for access']",
+          "shot": "en-1280-2-refused",
+          "until": true,
+          "within": 1000
+        },
+        {"press": "Back"},
+        {"until": "1 request in Fictional workshop", "within": 10000},
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "shot": "en-1280-3-let-go",
+          "until": true,
+          "within": 1000
+        }
+      ],
+      "as": "lead",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"drop": "/\\/access-requests\\/waiting$/", "method": "GET"},
+        {
+          "selector": "header.app-topbar [title='2 Anfragen nach Zugriff']",
+          "until": true,
+          "within": 1000
+        },
+        {"click": "1 Anfrage in Fictional chronicle", "exact": true},
+        {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "selector": "header.app-topbar [title='1 Anfrage nach Zugriff']",
+          "shot": "de-360-2-refused",
+          "until": true,
+          "within": 1000
+        },
+        {"press": "Back"},
+        {"until": "1 Anfrage in Fictional workshop", "within": 10000},
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "shot": "de-360-3-let-go",
+          "until": true,
+          "within": 1000
+        }
+      ],
+      "as": "lead",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}

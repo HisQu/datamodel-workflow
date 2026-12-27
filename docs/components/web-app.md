@@ -634,8 +634,8 @@ same behaviour as t3 code!" (HisQu/datamodel-workflow#204). The reference is T3 
 
 ## WA-15 · What the window believes about each project
 
-Status: as built. Owner: `frontend/src/projects/` (`ProjectProvider.tsx`, `projectBelief.ts`, `reachQuestion.ts`);
-the question's pace is `shared/loading/pacedRead.ts`.
+Status: as built. Owner: `frontend/src/projects/` (`ProjectProvider.tsx`, `projectBelief.ts`, `readOrder.ts`,
+`reachQuestion.ts`); the question's pace is `shared/loading/pacedRead.ts`.
 
 The server decides who can open a project. The window keeps the server's newest answer about each project, and every
 tab, title, chooser and menu follows it. Two reads say it: the list of projects (listed: open; not listed: refused)
@@ -656,6 +656,12 @@ After a refused answer to any other request, the window asks the server for its 
   has 15 seconds; a hidden window waits until it is shown; focus and coming back online shorten the 30 to 15.
 - Only a list sent after the last refusal answers the question. One the question itself sent and that fails leaves it
   open and changes nothing on screen.
+
+The inboxes that name more than one project follow too: requests to grant (`features/access/requests/requestsWaiting.ts`)
+and host offers (`features/threads/hosting/incomingHostOffers.ts`), on the Runs sidebar's cards and in the top bar's
+count. What such a read says of a project leaves once an answer refuses the project. Only a read sent after that answer
+arrived shows the project again, since the person may have been put into it after the list. The review inbox is one project's: while the
+project is refused it is empty and not read.
 
 This is no access control: the server checks every request. The window only stops showing what the server no longer
 gives.

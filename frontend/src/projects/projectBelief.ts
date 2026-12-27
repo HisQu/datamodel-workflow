@@ -21,20 +21,28 @@ export interface WindowBelief {
 
 export interface ListAnswer {
   readonly sentAt: number;
+  /** How many reads the window had sent when the answer arrived. */
+  readonly arrivedAfter: number;
   /** In the server's order. */
   readonly projects: readonly ProjectSummary[];
   /** The same, by id, so each project is looked up once. */
   readonly byId: ReadonlyMap<string, ProjectSummary>;
 }
 
-export function listAnswer(sentAt: number, projects: readonly ProjectSummary[]): ListAnswer {
-  return { sentAt, projects, byId: new Map(projects.map((project) => [project.projectId, project])) };
+export function listAnswer(sentAt: number, arrivedAfter: number, projects: readonly ProjectSummary[]): ListAnswer {
+  return { sentAt, arrivedAfter, projects, byId: new Map(projects.map((project) => [project.projectId, project])) };
 }
 
 /** One answer about a project: `refused` carries the server's refusal, or `null` where a list lacks the project. */
 export type ProjectAnswer =
   | { readonly sentAt: number; readonly kind: "open"; readonly summary: ProjectSummary }
-  | { readonly sentAt: number; readonly kind: "refused"; readonly error: UiError | null };
+  | {
+      readonly sentAt: number;
+      /** How many reads the window had sent when the refusal arrived (`refusedSince`). */
+      readonly arrivedAfter: number;
+      readonly kind: "refused";
+      readonly error: UiError | null;
+    };
 
 export const NOTHING_KNOWN: WindowBelief = { list: null, overviews: new Map() };
 
@@ -45,8 +53,17 @@ export function believed(belief: WindowBelief, projectId: string): ProjectAnswer
   if (list === null || (overview !== null && overview.sentAt > list.sentAt)) return overview;
   const summary = list.byId.get(projectId);
   return summary === undefined
-    ? { sentAt: list.sentAt, kind: "refused", error: null }
+    ? { sentAt: list.sentAt, arrivedAfter: list.arrivedAfter, kind: "refused", error: null }
     : { sentAt: list.sentAt, kind: "open", summary };
+}
+
+/**
+ * Whether what another read, sent as the window's number `sentAt`, says of a project no longer shows: the refusal
+ * arrived once that read was sent, and of two reads on their way together the server may judge either first. A read
+ * sent after the refusal arrived was judged after it, so it is right about a project the person was put into since.
+ */
+export function refusedSince(known: ProjectAnswer | null, sentAt: number): boolean {
+  return known?.kind === "refused" && known.arrivedAfter >= sentAt;
 }
 
 /** The belief after a list's answer; an answer older than the newest list changes nothing. */
