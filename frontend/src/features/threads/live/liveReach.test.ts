@@ -14,8 +14,8 @@ import ProjectProvider from "../../../projects/ProjectProvider";
 import ProjectScopeProvider from "../../../projects/ProjectScopeProvider";
 import { CHRONICLE, ChronicleServer, settle, WORKSHOP } from "../../../projects/windowReachServer";
 import ToDecideBadge from "../../../shell/ToDecideBadge";
-import { ReviewInboxBadge } from "../../reviews";
 import { useProjectThreads } from "../data/useProjectThreads";
+import RunsWaitingBadge from "../list/RunsWaitingBadge";
 import { fakeSockets, liveError, type FakeSocket } from "./liveSocketDouble";
 import ThreadLiveProvider from "./ThreadLiveProvider";
 import { useLiveProject, useWatchThread } from "./threadLiveContext";
@@ -116,12 +116,17 @@ beforeEach(async () => {
           workedIn: null,
           children: [
             createElement("nav", { key: "names" }, createElement(Names)),
-            createElement(ToDecideBadge, { key: "decide" }),
-            tab(
-              CHRONICLE.projectId,
-              createElement(ReviewInboxBadge, { key: "badge" }),
-              createElement(OpenRun, { key: "run" }),
-            ),
+            // The top bar's scope is the active tab's project, and stays when that is refused (`AppShell`).
+            createElement(ProjectScopeProvider, {
+              key: "top bar",
+              projectId: CHRONICLE.projectId,
+              outOfReach: null,
+              children: [
+                createElement(ToDecideBadge, { key: "decide" }),
+                createElement(RunsWaitingBadge, { key: "runs" }),
+              ],
+            }),
+            tab(CHRONICLE.projectId, createElement(OpenRun, { key: "run" })),
             tab(WORKSHOP.projectId),
           ],
         }),
@@ -157,8 +162,13 @@ function closesForLostAccess() {
 }
 const names = () => host.querySelector("nav")?.textContent;
 const workshop = () => host.querySelector(`[id="${WORKSHOP.projectId}"]`)?.textContent;
-/** All that a loss makes the window ask for: sockets, lists, overviews, Runs lists. */
-const asked = () => [sockets.length, server.sent.length, vi.mocked(listThreads).mock.calls.length];
+/** All that a loss makes the window ask for: sockets and what is sent over them, lists, overviews, Runs lists. */
+const asked = () => [
+  sockets.length,
+  sockets.flatMap(({ sent }) => sent).length,
+  server.sent.length,
+  vi.mocked(listThreads).mock.calls.length,
+];
 
 /** The workshop's list is followed: what the server says over the newest socket reaches it. */
 function expectWorkshopLive() {
@@ -186,7 +196,9 @@ it("lets go of a lost project by itself, goes on following the other one, and co
   expect(sockets).toHaveLength(2);
   expectWorkshopLive();
   await pass(30);
+  const reviewReads = vi.mocked(getInbox).mock.calls.length;
   await expectRest();
+  expect(vi.mocked(getInbox).mock.calls.length).toBe(reviewReads);
 });
 
 it("keeps the project of a Run lost alone, goes on following both lists, and comes to rest", async () => {
