@@ -15,26 +15,30 @@
         {"click": "Process checks: 1 fails", "role": "button", "wait": 1500},
         {"full": true, "shot": "en-1280-2-panel", "until": "Data model checks", "within": 20000},
         {"goto": "@both-fail", "wait": 4000},
+        {"until": "Data model checks: 1 fails · process: 1 fails", "within": 90000},
         {
           "full": true,
-          "shot": "en-1280-3-both-fail",
-          "until": "Data model checks: 1 fails · process: 1 fails",
-          "within": 90000
+          "hover": "Data model checks: 1 fails · process: 1 fails",
+          "role": "button",
+          "shot": "en-1280-3-both-fail"
         },
         {"click": "/^Fictional taxonomy/", "role": "link", "wait": 3000},
+        {"until": "/skos:prefLabel/", "within": 30000},
         {
+          "fill": "cleric",
           "full": true,
-          "shot": "en-1280-4-vocabulary-page",
-          "until": "/skos:prefLabel/",
-          "within": 30000
+          "label": "Find in this text",
+          "shot": "en-1280-4-found-in-its-text",
+          "wait": 1000
         },
         {"goto": "@unreadable", "wait": 4000},
         {"until": "Fictional thesaurus: can't be read", "within": 30000},
+        {"until": "/^Data model checks: not run/", "within": 90000},
         {
           "full": true,
-          "shot": "en-1280-5-unreadable",
-          "until": "/^Data model checks: not run/",
-          "within": 90000
+          "hover": "/^Data model checks: not run/",
+          "role": "button",
+          "shot": "en-1280-5-unreadable"
         }
       ],
       "as": "administrator",
@@ -56,25 +60,32 @@
         {"full": true, "shot": "de-360-2-panel", "until": "Datenmodell-Prüfungen", "within": 20000},
         {"goto": "@both-fail", "wait": 4000},
         {
-          "full": true,
-          "shot": "de-360-3-both-fail",
           "until": "Datenmodell-Prüfungen: 1 schlägt fehl · Prozess: 1 schlägt fehl",
           "within": 90000
         },
-        {"click": "/^Fictional taxonomy/", "role": "link", "wait": 3000},
         {
           "full": true,
-          "shot": "de-360-4-vocabulary-page",
-          "until": "/skos:prefLabel/",
-          "within": 30000
+          "hover": "Datenmodell-Prüfungen: 1 schlägt fehl · Prozess: 1 schlägt fehl",
+          "role": "button",
+          "shot": "de-360-3-both-fail"
+        },
+        {"click": "/^Fictional taxonomy/", "role": "link", "wait": 3000},
+        {"until": "/skos:prefLabel/", "within": 30000},
+        {
+          "fill": "cleric",
+          "full": true,
+          "label": "In diesem Text suchen",
+          "shot": "de-360-4-found-in-its-text",
+          "wait": 1000
         },
         {"goto": "@unreadable", "wait": 4000},
         {"until": "Fictional thesaurus: nicht lesbar", "within": 30000},
+        {"until": "/^Datenmodell-Prüfungen: nicht gelaufen/", "within": 90000},
         {
           "full": true,
-          "shot": "de-360-5-unreadable",
-          "until": "/^Datenmodell-Prüfungen: nicht gelaufen/",
-          "within": 90000
+          "hover": "/^Datenmodell-Prüfungen: nicht gelaufen/",
+          "role": "button",
+          "shot": "de-360-5-unreadable"
         }
       ],
       "as": "administrator",
