@@ -41,12 +41,15 @@
       "actions": [
         {"goto": "@access"},
         {"click": "Theo Textkritik", "nth": 0},
-        {"click": "Take Theo Textkritik out of Readers", "exact": true, "role": "button"},
         {
-          "shot": "en-1280-2-reader-taken-out",
-          "until": "Theo Textkritik is no longer in Readers.",
+          "exact": true,
+          "role": "button",
+          "shot": "en-1280-2-lead-before",
+          "until": "Take Theo Textkritik out of Readers",
           "within": 30000
-        }
+        },
+        {"click": "Take Theo Textkritik out of Readers", "exact": true, "role": "button"},
+        {"until": "Theo Textkritik is no longer in Readers.", "within": 30000}
       ],
       "as": "lead",
       "locale": "en-GB"
@@ -106,6 +109,24 @@
           "selector": ":text(\"Fictional chronicle\"):visible",
           "until": true,
           "within": 1000
+        },
+        {"click": true, "nth": 1, "selector": ".flexlayout__tab_button"},
+        {
+          "selector": ".flexlayout__tab_button--selected:nth-match(.flexlayout__tab_button, 2)",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
+          "shot": "en-1280-6-second-tab",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 1000
         }
       ],
       "as": "reader",
@@ -149,12 +170,15 @@
         {"goto": "@access"},
         {"click": "Personen", "exact": true, "role": "button"},
         {"click": "Bruno Beispiel", "nth": 0},
-        {"click": "Bruno Beispiel aus „Lesende“ nehmen", "exact": true, "role": "button"},
         {
-          "shot": "de-360-2-reader-taken-out",
-          "until": "Bruno Beispiel ist nicht mehr in „Lesende“.",
+          "exact": true,
+          "role": "button",
+          "shot": "de-360-2-lead-before",
+          "until": "Bruno Beispiel aus „Lesende“ nehmen",
           "within": 30000
-        }
+        },
+        {"click": "Bruno Beispiel aus „Lesende“ nehmen", "exact": true, "role": "button"},
+        {"until": "Bruno Beispiel ist nicht mehr in „Lesende“.", "within": 30000}
       ],
       "as": "second-lead",
       "height": 780,
@@ -206,6 +230,20 @@
           "selector": ":text(\"Fictional chronicle\"):visible",
           "until": true,
           "within": 5000
+        },
+        {"click": true, "selector": ".app-topbar-view-button:visible"},
+        {"click": true, "nth": 0, "selector": "[role=menu]:visible [role=menuitem]"},
+        {
+          "selector": ".app-status-title:visible:has-text(\"Dieses Projekt können Sie nicht öffnen\")",
+          "shot": "de-360-5-first-tab",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": ":text(\"Fictional chronicle\"):visible",
+          "until": true,
+          "within": 1000
         }
       ],
       "as": "second-reader",
