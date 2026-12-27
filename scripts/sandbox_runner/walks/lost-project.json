@@ -17,6 +17,10 @@
           "nth": 0,
           "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
           "shot": "en-1280-1-reader-open"
+        },
+        {
+          "note": "The item page gets two \"not found\" answers as it opens, so the window asks for its projects at once and once more 15 s later, the least time between two questions (reachQuestion.ts). The person is taken out only after that: a list read later would close the project before the step that needs it open. Nothing on screen shows that list. If the 15 s change, change this wait.",
+          "wait": 20000
         }
       ],
       "as": "reader",
@@ -145,6 +149,10 @@
           "nth": 0,
           "selector": "a[href*='/workflows/']:not([href*='/new']):visible",
           "shot": "de-360-1-reader-open"
+        },
+        {
+          "note": "This reader opens the list of process schemas, which gets no \"not found\" answer, so the window asks no second time. The wait is a margin and keeps the two halves alike.",
+          "wait": 20000
         }
       ],
       "as": "second-reader",
