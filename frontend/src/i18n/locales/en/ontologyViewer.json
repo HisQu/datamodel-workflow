@@ -1,19 +1,33 @@
 {
   "checks": {
     "chip": {
-      "fail_one": "Checks: {{count}} fails",
-      "fail_other": "Checks: {{count}} fail",
+      "alsoProcess": {
+        "fail_one": "process: {{count}} fails",
+        "fail_other": "process: {{count}} fail",
+        "notRun": "process: not run"
+      },
+      "dataModel": {
+        "fail_one": "Data model checks: {{count}} fails",
+        "fail_other": "Data model checks: {{count}} fail",
+        "notRun": "Data model checks: not run"
+      },
       "failed": "Checks: can't load",
       "hint": "Reasoning, consistency, shapes and competency questions, run on this version",
       "notRun": "Checks: not run",
       "pass": "Checks: all pass",
       "passWithQuestions_one": "Checks: pass · {{count}} question without expected answer",
       "passWithQuestions_other": "Checks: pass · {{count}} questions without expected answer",
+      "process": {
+        "fail_one": "Process checks: {{count}} fails",
+        "fail_other": "Process checks: {{count}} fail",
+        "notRun": "Process checks: not run"
+      },
       "questions_one": "Checks: {{count}} question without expected answer",
       "questions_other": "Checks: {{count}} questions without expected answer",
       "running": "Checks: running…"
     },
     "close": "Close the checks",
+    "dataModel": "Data model checks",
     "failsHere": "A check fails here",
     "process": "Process checks",
     "readiness": "Ready for its examples",
@@ -274,5 +288,9 @@
     "via": "through"
   },
   "version": "Version",
-  "versions": "Versions"
+  "versions": "Versions",
+  "vocabularies": {
+    "hint": "Consulted, never imported into this data model. The page of each holds its whole text.",
+    "unreadable": "{{name}}: can't be read"
+  }
 }

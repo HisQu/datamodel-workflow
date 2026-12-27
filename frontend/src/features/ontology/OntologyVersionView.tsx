@@ -8,6 +8,7 @@ import ModuleList from "./browse/ModuleList";
 import NoDataModelYet from "./NoDataModelYet";
 import { moduleShowing } from "./browse/moduleGroups";
 import ModuleTurtle from "./browse/ModuleTurtle";
+import ReferenceVocabularies from "./browse/ReferenceVocabularies";
 import TermSearch from "./browse/TermSearch";
 import UpstreamImport from "./browse/UpstreamImport";
 import { useImportRun } from "./browse/useImportRun";
@@ -106,7 +107,14 @@ export default function OntologyVersionView({
       <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />
     );
   const { whole } = state.value;
-  if (whole.modules.length === 0) return <NoDataModelYet projectId={projectId} />;
+  const vocabularies = <ReferenceVocabularies projectId={projectId} commit={commit} />;
+  if (whole.modules.length === 0)
+    return (
+      <div className="flex flex-col gap-3">
+        {vocabularies}
+        <NoDataModelYet projectId={projectId} />
+      </div>
+    );
   const chosenModule = whole.modules.find((module) => module.itemId === moduleId) ?? null;
   const selectedCard = whole.terms.find((term) => term.iri === selection.termIri) ?? null;
   const turtleModule: OntologyModule | null =
@@ -146,6 +154,7 @@ export default function OntologyVersionView({
             onSelectionChange({ ...selection, version: commit, module });
           }}
         />
+        {vocabularies}
         {isLatest && whole.upstreamRepositories.length > 0 ? (
           <UpstreamImport
             projectId={projectId}

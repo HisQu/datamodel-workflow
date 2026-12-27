@@ -42,7 +42,7 @@ export async function loadContextSources(
       return item.content?.kind === "step" ? item.content.definition : null;
     }),
     readStepCatalogue(projectId, signal),
-    orEmpty(readBoundVocabularies(projectId, signal), [] as readonly BoundVocabulary[]),
+    orEmpty(readBoundVocabularies(projectId, null, signal), [] as readonly BoundVocabulary[]),
     orEmpty(countItemsByKind(projectId, signal), new Map<string, number>() as ReadonlyMap<string, number>),
     readAll(
       artifactEntries.map(([, artifact]) => artifact.reference),
