@@ -42,6 +42,8 @@ interface AccountsTableProps {
   viewerId: string | null;
   onChanged: () => void;
   onRevoked: () => void;
+  /** A change of a project's groups, such as an Undo, is still being written: the next waits for its answer. */
+  projectChanging: boolean;
   /** Opens adding an active account to a project. */
   onAddToProject: (account: ListedAccount) => void;
 }
@@ -62,6 +64,7 @@ export default function AccountsTable({
   viewerId,
   onChanged,
   onRevoked,
+  projectChanging,
   onAddToProject,
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation();
@@ -147,6 +150,7 @@ export default function AccountsTable({
                   namer={namer}
                   viewerId={viewerId}
                   onChanged={onChanged}
+                  projectChanging={projectChanging}
                   onAddToProject={onAddToProject}
                 />
               ))}
@@ -164,6 +168,7 @@ export default function AccountsTable({
                   namer={namer}
                   viewerId={viewerId}
                   onChanged={onChanged}
+                  projectChanging={projectChanging}
                   onAddToProject={onAddToProject}
                 />
               ))}
@@ -236,10 +241,20 @@ interface AccountRowProps {
   /** The signed-in administrator: their own account offers no Disable. */
   viewerId: string | null;
   onChanged: () => void;
+  projectChanging: boolean;
   onAddToProject: (account: ListedAccount) => void;
 }
 
-function AccountRow({ account, waiting, groups, namer, viewerId, onChanged, onAddToProject }: AccountRowProps) {
+function AccountRow({
+  account,
+  waiting,
+  groups,
+  namer,
+  viewerId,
+  onChanged,
+  projectChanging,
+  onAddToProject,
+}: AccountRowProps) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [adding, setAdding] = useState("");
@@ -331,6 +346,7 @@ function AccountRow({ account, waiting, groups, namer, viewerId, onChanged, onAd
             <AppButton
               size="sm"
               variant="secondary"
+              disabled={projectChanging}
               onClick={() => {
                 onAddToProject(account);
               }}

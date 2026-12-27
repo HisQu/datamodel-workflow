@@ -72,7 +72,7 @@ const link = (groupId: string): JoinLink => ({
 /** The list a people manager reads: what they may give. */
 const MANAGING: AccessList = { ...LIST, givable: new Set(["view", "manage_people"]) };
 
-const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
+const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null, clear: vi.fn() };
 
 let container: HTMLDivElement;
 let root: Root;

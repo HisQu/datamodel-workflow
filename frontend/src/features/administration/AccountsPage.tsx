@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listAccounts, listPendingAccounts } from "../../api/accountAdministrationApi";
 import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
-import { groupNamer, RequestsToDecide } from "../access";
+import { groupNamer, RequestsToDecide, useAccessChanges } from "../access";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
@@ -22,8 +22,15 @@ export default function AccountsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
   const [inviting, setInviting] = useState(false);
-  // Each opening is its own: its Undo stays until the next, and no refusal outlives it.
-  const [adding, setAdding] = useState<{ readonly account: ListedAccount; readonly opening: number } | null>(null);
+  const [addingTo, setAddingTo] = useState<ListedAccount | null>(null);
+  // Nothing on this page follows a project's groups: a change of them is read back once it is written.
+  const [readBack, setReadBack] = useState({});
+  const projectChanges = useAccessChanges(
+    useCallback(() => {
+      setReadBack({});
+    }, []),
+    readBack,
+  );
   const loadPending = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
   const { state: pending, reload: reloadPending, refresh: refreshPending } = useLoad(loadPending);
   const loadInvitations = useCallback((signal: AbortSignal) => listInvitations(signal), []);
@@ -58,12 +65,15 @@ export default function AccountsPage() {
           }}
         />
       ) : null}
-      {adding === null ? null : (
+      {addingTo === null ? (
+        projectChanges.feedback
+      ) : (
         <AddToProject
-          key={adding.opening}
-          person={{ userId: adding.account.userId, name: adding.account.displayName }}
-          onCancel={() => {
-            setAdding(null);
+          person={{ userId: addingTo.userId, name: addingTo.displayName }}
+          changes={projectChanges}
+          onClose={() => {
+            projectChanges.clear();
+            setAddingTo(null);
           }}
         />
       )}
@@ -94,8 +104,10 @@ export default function AccountsPage() {
           viewerId={session.status === "signedIn" ? session.session.account.userId : null}
           onChanged={changed}
           onRevoked={refreshInvitations}
+          projectChanging={projectChanges.busy}
           onAddToProject={(account) => {
-            setAdding({ account, opening: (adding?.opening ?? 0) + 1 });
+            projectChanges.clear();
+            setAddingTo(account);
           }}
         />
       ) : null}

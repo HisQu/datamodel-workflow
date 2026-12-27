@@ -29,6 +29,8 @@ export interface AccessChanges {
   readonly busy: boolean;
   /** The reason dialog, the Undo notice and a refusal: render once on the screen. */
   readonly feedback: ReactNode;
+  /** Forgets an earlier refusal and Undo, for a host that starts something else. */
+  readonly clear: () => void;
 }
 
 /**
@@ -87,6 +89,10 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
   const dismiss = useCallback(() => {
     setUndoable(null);
   }, []);
+  const clear = useCallback(() => {
+    setUndoable(null);
+    reset();
+  }, [reset]);
   const runInverse = (inverse: AccessChange) => () => {
     run(inverse);
   };
@@ -116,7 +122,7 @@ export function useAccessChanges(onChanged: () => void, shown: object): AccessCh
       )}
     </>
   );
-  return { run, busy, feedback };
+  return { run, busy, feedback, clear };
 }
 
 /** The server refused because switching on its keys needs a reason (`check_reason`, GS-4). */

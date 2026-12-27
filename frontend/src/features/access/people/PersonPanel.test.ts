@@ -48,7 +48,7 @@ const panel = (
   groupChanges,
   mayCurateItems: true,
 });
-const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
+const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null, clear: vi.fn() };
 
 let container: HTMLDivElement;
 let root: Root;

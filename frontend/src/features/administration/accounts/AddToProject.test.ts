@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement, useState } from "react";
+import { act, createElement, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
@@ -7,16 +7,19 @@ import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/a
 import { ALLOWED, refused } from "../../../api/access/decisionFixtures";
 import type { AccessRefusal, Decision } from "../../../api/access/decisions";
 import { listGivers } from "../../../api/groupsApi";
-import type { ProjectSummary } from "../../../api/projectsApi";
+import { listProjects, readProject, type ProjectSummary } from "../../../api/projectsApi";
 import { readProjectSettings, type ProjectSettings } from "../../../api/settingsApi";
+import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
-import { ProjectListContext, type ProjectListValue } from "../../../projects/projectContext";
+import { useProjectList } from "../../../projects/projectContext";
+import ProjectProvider from "../../../projects/ProjectProvider";
+import { useAccessChanges } from "../../access";
 import AddToProject from "./AddToProject";
 
 // Spec: F127, "adding people to a project and giving them roles, findable by an administrator"; the
 // behaviour of Project › Access › Add people for an existing account (accounts.md GS-3 to GS-5).
 // The server decides on the project, the groups and the addition; what it would refuse is said
-// before it can be asked.
+// before it can be asked. The dialog stands on the window's real project provider.
 
 vi.mock("../../../api/access/accessApi", async (original) => ({
   ...(await original()),
@@ -24,6 +27,18 @@ vi.mock("../../../api/access/accessApi", async (original) => ({
   readPersonPanel: vi.fn(),
 }));
 vi.mock("../../../api/settingsApi", async (original) => ({ ...(await original()), readProjectSettings: vi.fn() }));
+vi.mock("../../../api/projectsApi", async (original) => ({
+  ...(await original()),
+  listProjects: vi.fn(),
+  readProject: vi.fn(),
+}));
+vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
+/** Whether the viewer is the installation's administrator, whom the window lets open DMW's own project. */
+let administrator = true;
+vi.mock("../../../session/sessionMachine", async () => {
+  const fixtures = await import("../../../api/access/decisionFixtures");
+  return { sessionDecision: () => (administrator ? fixtures.ALLOWED : fixtures.refused()) };
+});
 vi.mock("../../../api/groupsApi", async (original) => ({ ...(await original()), listGivers: vi.fn() }));
 
 const BRUNO = { userId: "bruno", name: "Bruno Beispiel" };
@@ -36,6 +51,20 @@ const project = (projectId: string, name: string, installationOwned = false): Pr
 const CHRONICLE = project("chronicle", "Fictional chronicle");
 const LEDGER = project("ledger", "Fictional ledger");
 const DMW = project("dmw", "DMW", true);
+const notReadable = () =>
+  new UiErrorException({
+    kind: "problem",
+    problem: {
+      type: "",
+      title: "",
+      status: 403,
+      detail: "",
+      instance: "",
+      code: "permission_denied",
+      requestId: "",
+      details: { action: "read_project", refusal: "missing_permission", concern: "viewer", remedy: null },
+    },
+  });
 const CORE: Decision<AccessRefusal> = { refusal: "dmw_core", concern: "state", remedy: null, projectId: "dmw" };
 
 const group = (
@@ -68,6 +97,7 @@ const GROUPS = [
 ];
 
 /** What the server holds and answers; each test changes what it is about. */
+let served: readonly ProjectSummary[];
 let decision: Decision<AccessRefusal>;
 let isIn: string[];
 let addable: string[];
@@ -77,8 +107,7 @@ let refusesWrite: boolean;
 let writes: string[];
 let container: HTMLDivElement;
 let root: Root;
-const decisionsChanged = vi.fn();
-const onCancel = vi.fn();
+let window_: ReturnType<typeof useProjectList>;
 
 const list = (): AccessList => ({
   projectId: "chronicle",
@@ -91,35 +120,41 @@ const list = (): AccessList => ({
   namedGroups: new Map(GROUPS.map((listed) => [listed.groupId, listed])),
   namedPeople: new Map(),
 });
-const projects: ProjectListValue = {
-  projects: { status: "loaded", value: [CHRONICLE, LEDGER, DMW] },
-  believed: () => null,
-  readOverview: (projectId) =>
-    Promise.resolve({ project: project(projectId, projectId), decisions: new Map([["manage_members", decision]]) }),
-  projectVisited: () => undefined,
-  mayChoose: () => true,
-  reloadProjects: () => undefined,
-  decisionsRevision: () => 0,
-  decisionsChanged,
-};
-/** The window around the dialog: a project whose decisions changed is read again, as `ProjectProvider` does. */
-function Window({ value }: { value: ProjectListValue }) {
-  const [revision, setRevision] = useState(0);
-  const announced = (projectId: string) => {
-    decisionsChanged(projectId);
-    setRevision((current) => current + 1);
-  };
-  return createElement(
-    ProjectListContext.Provider,
-    { value: { ...value, decisionsRevision: () => revision, decisionsChanged: announced } },
-    createElement(AddToProject, { person: BRUNO, onCancel }),
-  );
+/** The page as far as the dialog needs it: the window's projects, and the changes that outlive the dialog. */
+function Page() {
+  const list = useProjectList();
+  useEffect(() => {
+    window_ = list;
+  }, [list]);
+  const [readBack, setReadBack] = useState({});
+  const changes = useAccessChanges(() => {
+    setReadBack({});
+  }, readBack);
+  const [adding, setAdding] = useState(true);
+  if (!adding) return changes.feedback;
+  return createElement(AddToProject, {
+    person: BRUNO,
+    changes,
+    onClose: () => {
+      setAdding(false);
+    },
+  });
 }
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
+  administrator = true;
+  served = [CHRONICLE, LEDGER, DMW];
   decision = ALLOWED;
+  vi.mocked(listProjects).mockImplementation(() => Promise.resolve(served));
+  // List and overview agree, as the server's do: a project the viewer may not read is refused.
+  vi.mocked(readProject).mockImplementation((projectId) => {
+    const known = served.find((listed) => listed.projectId === projectId);
+    return known === undefined
+      ? Promise.reject(notReadable())
+      : Promise.resolve({ project: known, decisions: new Map([["manage_members", decision]]) });
+  });
   isIn = [];
   addable = ["administrators", "contributors", "staff", "readers"];
   signsIn = true;
@@ -177,11 +212,11 @@ afterEach(async () => {
 
 const settle = () =>
   act(async () => {
-    for (let turn = 0; turn < 8; turn += 1) await Promise.resolve();
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
   });
-const open = async (value: ProjectListValue = projects) => {
+const open = async () => {
   await act(async () => {
-    root.render(createElement(Window, { value }));
+    root.render(createElement(ProjectProvider, { workedIn: null, children: createElement(Page) }));
     await Promise.resolve();
   });
   await settle();
@@ -223,9 +258,11 @@ describe("AddToProject", () => {
     expect(writes).toEqual(['POST /api/accounts/groups/readers/members {"user_id":"bruno"}']);
     expect(dialog()).toBeNull();
     expect(container.textContent).toContain("Bruno Beispiel is in Readers (Fictional chronicle).");
+    // The project's other pages in the window read again who may do what there, after each change.
+    const revision = window_.decisionsRevision("chronicle");
     await press("Undo");
+    expect(window_.decisionsRevision("chronicle")).toBe(revision + 1);
     expect(writes[1]).toBe("DELETE /api/accounts/groups/readers/members/bruno");
-    expect(decisionsChanged.mock.calls).toEqual([["chronicle"], ["chronicle"]]);
   });
 
   it("starts at the group the project's rule names, else at the least powerful one, saying why", async () => {
@@ -243,6 +280,8 @@ describe("AddToProject", () => {
   it("starts at no group for someone who is in one there, and names it", async () => {
     isIn = ["readers"];
     addable = ["administrators", "contributors"];
+    // Also where the project's newcomers start at a group this person could be given.
+    newMemberGroup = "contributors";
     await open();
     await choose(fields()[0], "chronicle");
     expect(dialog()?.textContent).toContain("Bruno Beispiel is already in Readers here.");
@@ -261,8 +300,8 @@ describe("AddToProject", () => {
       refused({ needs: "manage_people", holders: [], deciders: ["Rita Lesefeld"], canRequest: false }),
       "You need “Manage people and groups below your highest group”",
     ],
-  ])("says why nobody is added to %s, and reads and names none of its groups", async (_, served, why) => {
-    decision = served;
+  ])("says why nobody is added to %s, and reads and names none of its groups", async (_, answer, why) => {
+    decision = answer;
     await open();
     await choose(fields()[0], "dmw");
     expect(dialog()?.textContent).toContain(why);
@@ -319,7 +358,8 @@ describe("AddToProject", () => {
   });
 
   it("lists no project the window doesn't let the viewer open", async () => {
-    await open({ ...projects, mayChoose: (candidate) => !candidate.installationOwned });
+    administrator = false;
+    await open();
     expect(optionsOf(fields()[0])).toEqual(["Choose a project", "Fictional chronicle", "Fictional ledger"]);
   });
 
@@ -342,5 +382,33 @@ describe("AddToProject", () => {
     await settle();
     expect(fields()).toHaveLength(1);
     expect(dialog()?.textContent).toContain("DMW's own project is read-only.");
+  });
+
+  it("lets go of a project that went out of reach while the dialog is open, with its groups' names", async () => {
+    await open();
+    await choose(fields()[0], "chronicle");
+    expect(button("Add")?.disabled).toBe(false);
+    served = [LEDGER, DMW];
+    await act(async () => {
+      window_.reloadProjects();
+      await Promise.resolve();
+    });
+    await settle();
+    expect(dialog()?.textContent).toContain("You can't open this project");
+    expect(optionsOf(fields()[0])).toEqual(["Choose a project", "Fictional ledger", "DMW"]);
+    expect(fields()).toHaveLength(1);
+    expect(dialog()?.textContent).not.toContain("Readers");
+    expect(button("Add")?.disabled).toBe(true);
+  });
+
+  it("asks again who may manage a project the window has read before", async () => {
+    await open();
+    await choose(fields()[0], "chronicle");
+    expect(fields()).toHaveLength(2);
+    await choose(fields()[0], "ledger");
+    decision = refused({ needs: "manage_people", holders: [], deciders: ["Rita Lesefeld"], canRequest: false });
+    await choose(fields()[0], "chronicle");
+    expect(dialog()?.textContent).toContain("You need “Manage people and groups below your highest group”");
+    expect(fields()).toHaveLength(1);
   });
 });

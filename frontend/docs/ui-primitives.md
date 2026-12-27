@@ -369,7 +369,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `ProjectNeeded` | `projects/ProjectNeeded.tsx` | A page's one empty state while no project is chosen (TR-A2-02): what to do and where. | — | 4 |
 | `ProjectOutOfReach` | `projects/ProjectOutOfReach.tsx` | A tab whose project the person can't open (Q-37). | — | 2 |
 | `ProjectProvider` | `projects/ProjectProvider.tsx` | The window's one verdict on each project (Q-37; GS-8): what the newest answer about it says, whichever read gave it, by order of sending (`projectBelief`). | — | 1 |
-| `ProjectScopeProvider` | `projects/ProjectScopeProvider.tsx` | The pages below are in project `projectId` (Q-37): what `useProjects` gives them, and what the user may do there. | — | 3 |
+| `ProjectScopeProvider` | `projects/ProjectScopeProvider.tsx` | The pages below are in project `projectId` (Q-37): what `useProjects` gives them, and what the user may do there. | — | 4 |
 | `NewProjectDialog` | `projects/create/NewProjectDialog.tsx` | "New project…" (web-app.md WA-5): a name, then the new project's Documents open in the tab worked in, the first thing a project needs. | — | 3 |
 | `AllProjectsPage` | `projects/list/AllProjectsPage.tsx` | `/projects`, "All projects…" in the project menu (web-app.md WA-5): the projects the user can see, each with its settings, and a new project where the session permits `create_project`. | — | 1 |
 | `ProjectList` | `projects/list/ProjectList.tsx` | The projects as a list to choose from (WA-5): each with its basis (F63) and its settings; "Current" marks the project last worked in, and the DMW core is greyed out for anyone but an administrator (F62). | — | 3 |

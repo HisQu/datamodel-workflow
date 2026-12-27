@@ -44,7 +44,7 @@ const LIST: AccessList = {
   namedGroups: new Map([[CONTRIBUTORS.groupId, CONTRIBUTORS]]),
   namedPeople: new Map([person("dora", "Dora Fiktiv"), person("bruno", "Bruno Beispiel")]),
 };
-const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null };
+const CHANGES: AccessChanges = { run: vi.fn(), busy: false, feedback: null, clear: vi.fn() };
 
 let container: HTMLDivElement;
 let root: Root;

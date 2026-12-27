@@ -1,9 +1,9 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readAccessList, readPersonPanel } from "../../../api/access/accessApi";
-import { overviewDecision } from "../../../api/projectsApi";
 import { readProjectSettings } from "../../../api/settingsApi";
-import { useProjectList } from "../../../projects/projectContext";
+import { chosenProjectDecision, useProjectList, useProjects } from "../../../projects/projectContext";
+import ProjectScopeProvider from "../../../projects/ProjectScopeProvider";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import BlockedState, { RefusalWords } from "../../../ui/feedback/BlockedState";
@@ -18,60 +18,80 @@ import {
   memberAdded,
   newMemberGroupId,
   StartsElsewhere,
-  useAccessChanges,
   useNoGroupReason,
   type AccessChange,
+  type AccessChanges,
 } from "../../access";
 
 interface AddToProjectProps {
   person: { readonly userId: string; readonly name: string };
-  /** The dialog was closed with nothing added. */
-  onCancel: () => void;
+  /** The page's changes: they outlive the dialog, and with them Undo and what it answers. */
+  changes: AccessChanges;
+  /** Closed, by the person or because the account was added. */
+  onClose: () => void;
 }
 
 /**
  * Administration › Accounts › Add to project… (F127; accounts.md GS-3 to GS-5): puts an existing
  * account into one of a project's own groups, as Project › Access › Add people does, at once and
- * with Undo. The projects are those the viewer sees; a chosen one first answers whether they may
- * manage its people, and says why not in place of its groups. The groups offered are those the
+ * with Undo. The projects are those the viewer sees. The dialog stands in the scope of the chosen
+ * one, so it follows the window's newest answer about it: whether the viewer may manage its people,
+ * with why not in place of its groups, and that it is out of reach. The groups offered are those the
  * server would let the viewer put this person into. It starts at the project's new-member group;
- * for someone in a group there already, at none. Once added, the dialog is gone and its Undo stays;
- * a host mounts it anew for each opening.
+ * for someone in a group there already, at none.
  */
-export default function AddToProject({ person, onCancel }: AddToProjectProps) {
+export default function AddToProject(props: AddToProjectProps) {
+  const [projectId, setProjectId] = useState<string | null>(null);
+  return (
+    <ProjectScopeProvider projectId={projectId} outOfReach={null}>
+      <Dialog {...props} onChooseProject={setProjectId} />
+    </ProjectScopeProvider>
+  );
+}
+
+function Dialog({
+  person,
+  changes,
+  onClose,
+  onChooseProject,
+}: AddToProjectProps & { onChooseProject: (projectId: string) => void }) {
   const { t, i18n } = useTranslation();
   const formId = useId();
-  const { projects, reloadProjects, mayChoose, readOverview, decisionsRevision, decisionsChanged } = useProjectList();
-  const [open, setOpen] = useState(true);
-  const [projectId, setProjectId] = useState("");
-  const [picked, setPicked] = useState({ projectId: "", groupId: "" });
-  // Nothing the page shows follows a project's groups: a change is read back once it is written.
-  const [readBack, setReadBack] = useState({});
-  const changes = useAccessChanges(
-    useCallback(() => {
-      setReadBack({});
-    }, []),
-    readBack,
-  );
+  const scope = useProjects();
+  const { projects, selectedProject, refreshSelectedProject } = scope;
+  const { decisionsRevision, decisionsChanged } = useProjectList();
+  const projectId = scope.selectedProjectId ?? "";
+  // Read again on choosing it, as the project's settings do: the window may hold an older decision.
+  useEffect(() => {
+    refreshSelectedProject();
+  }, [refreshSelectedProject]);
+  const listed = projects.status === "loaded" ? projects.value.filter(scope.mayChoose) : [];
+  const project = listed.find((candidate) => candidate.projectId === projectId);
+  const managing = chosenProjectDecision(scope, "manage_members");
   const revision = decisionsRevision(projectId);
+  // Refused, or out of reach meanwhile (the scope serves no decision then): no group of it is read or named.
+  const mayRead = managing.refusal === null;
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!open || projectId === "") return null;
-      const managing = overviewDecision(await readOverview(projectId, revision, signal), "manage_members");
-      // Refused, no group of the project is read or named.
-      if (managing.refusal !== null) return { managing, here: null };
+      if (!mayRead) return null;
       const [list, settings, panel] = await Promise.all([
         readAccessList(projectId, signal),
         readProjectSettings(projectId, signal),
         readPersonPanel(projectId, person.userId, signal),
       ]);
-      return { managing, here: { list, newMemberGroup: settings.rules.newMemberGroup, panel } };
+      return { list, newMemberGroup: settings.rules.newMemberGroup, panel };
     },
-    [open, projectId, revision, readOverview, person.userId],
+    [mayRead, projectId, person.userId],
   );
-  const { state, reload } = useLoad(load);
-  const loaded = state.status === "loaded" ? state.value : null;
-  const here = loaded?.here ?? null;
+  const { state, reload, refresh } = useLoad(load);
+  // Who may do what there changed, here or elsewhere in the window: its groups follow.
+  const [readAt, setReadAt] = useState(revision);
+  if (readAt !== revision) {
+    setReadAt(revision);
+    refresh();
+  }
+  const here = state.status === "loaded" ? state.value : null;
+  const [picked, setPicked] = useState({ projectId: "", groupId: "" });
   const own = here === null ? [] : here.list.groups.filter((group) => group.projectId === projectId);
   const offered = own.filter((group) => here?.panel.groupChanges.addable.includes(group.groupId));
   const reaching = here?.list.people.find((listed) => listed.userId === person.userId)?.groupIds ?? [];
@@ -79,21 +99,16 @@ export default function AddToProject({ person, onCancel }: AddToProjectProps) {
   const signsIn = here?.panel.person.active ?? true;
   const noGroup = useNoGroupReason(projectId, here !== null && offered.length === 0 && signsIn && !inEvery);
 
-  const listed = projects.status === "loaded" ? projects.value.filter(mayChoose) : [];
-  const projectName = listed.find((project) => project.projectId === projectId)?.name ?? "";
   const asked = here === null ? undefined : newMemberGroupId(own, here.newMemberGroup);
-  const starts =
-    offered.find((group) => group.groupId === asked) ??
-    (reaching.length === 0 ? defaultGroupForNewMembers(offered, asked) : undefined);
+  // A newcomer's start is for a newcomer: whoever is in a group there already is given another only by hand.
+  const starts = reaching.length === 0 ? defaultGroupForNewMembers(offered, asked) : undefined;
   const pickedHere = picked.projectId === projectId ? picked.groupId : "";
   const chosen = offered.find((group) => group.groupId === pickedHere) ?? starts;
   const namer = here === null ? null : groupNamer(t, here.list, here.panel.namedGroups);
 
   const add = () => {
-    if (chosen === undefined || namer === null) return;
-    const group = { groupId: chosen.groupId, name: `${namer.name(chosen.groupId)} (${projectName})` };
-    // Written or refused, who may do what there may have changed: this dialog and the project's other pages
-    // in the window read it again.
+    if (chosen === undefined || namer === null || project === undefined) return;
+    // Written or refused, who may do what there may have changed: its pages in the window read it again.
     const announced = (change: AccessChange, then?: () => void): AccessChange => ({
       ...change,
       apply: async (reason) => {
@@ -103,25 +118,24 @@ export default function AddToProject({ person, onCancel }: AddToProjectProps) {
         then?.();
       },
     });
+    const group = { groupId: chosen.groupId, name: `${namer.name(chosen.groupId)} (${project.name})` };
     const added = memberAdded(t, group, person);
-    const undone = added.inverse === null ? null : announced(added.inverse);
-    const closing = announced(added, () => {
-      setOpen(false);
+    changes.run({
+      ...announced(added, onClose),
+      inverse: added.inverse === null ? null : announced(added.inverse),
     });
-    changes.run({ ...closing, inverse: undone });
   };
 
-  if (!open) return changes.feedback;
   return (
     <ModalShell
       title={t("administration.accounts.addToProjectTitle", { name: person.name })}
-      onClose={onCancel}
+      onClose={onClose}
       closeDisabled={changes.busy}
       size="md"
       zIndexClassName="z-[60]"
       footer={
         <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" disabled={changes.busy} onClick={onCancel}>
+          <AppButton variant="secondary" size="sm" disabled={changes.busy} onClick={onClose}>
             {t("common.cancel")}
           </AppButton>
           <AppButton
@@ -145,22 +159,27 @@ export default function AddToProject({ person, onCancel }: AddToProjectProps) {
         }}
       >
         {projects.status !== "loaded" ? (
-          <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} compact={true} />
+          <LoadStatus
+            state={projects}
+            loadingLabel={t("common.loading")}
+            onRetry={scope.reloadProjects}
+            compact={true}
+          />
         ) : listed.length === 0 ? (
           <EmptyState size="small">{t("administration.accounts.noProjects")}</EmptyState>
         ) : (
-          <Field label={t("administration.accounts.project")}>
+          <Field label={t("projects.menu.label")}>
             {(control) => (
               <select
                 {...control}
                 className={FORM_SELECT_CLASS}
-                value={projectId}
+                value={project === undefined ? "" : projectId}
                 disabled={changes.busy}
                 onChange={(event) => {
-                  setProjectId(event.target.value);
+                  onChooseProject(event.target.value);
                 }}
               >
-                {projectId === "" ? <option value="">{t("administration.accounts.chooseProject")}</option> : null}
+                {project === undefined ? <option value="">{t("projects.menu.choose")}</option> : null}
                 {listed.map((project) => (
                   <option key={project.projectId} value={project.projectId}>
                     {project.name}
@@ -170,9 +189,18 @@ export default function AddToProject({ person, onCancel }: AddToProjectProps) {
             )}
           </Field>
         )}
-        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
-        {loaded === null || state.status !== "loaded" ? null : (
-          <BlockedState decision={loaded.managing}>
+        {selectedProject === null ? null : projects.status === "loaded" && project === undefined ? (
+          <p>{t("projects.outOfReach.title")}</p>
+        ) : selectedProject.status !== "loaded" ? (
+          <LoadStatus
+            state={selectedProject}
+            loadingLabel={t("common.loading")}
+            onRetry={refreshSelectedProject}
+            compact={true}
+          />
+        ) : (
+          <BlockedState decision={managing}>
+            <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} />
             {namer === null ? null : (
               <>
                 {reaching.length === 0 || inEvery ? null : (
