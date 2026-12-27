@@ -32,9 +32,9 @@ const OVERVIEWS = 16;
 
 /**
  * The window's one verdict on each project (Q-37; GS-8): a refusal stands from its arrival until a read sent after
- * that says open, whichever read it is (`projectBelief`). It loads the projects the user can see, reads each project's overview
- * once for every scope of it, and keeps the project last worked in: the active tab's, `workedIn`. Only
- * administrators can open the DMW core (F62), and it is never kept: it is read-only, so no new tab starts there
+ * that says open, whichever read it is (`projectBelief`). It loads the projects the user can see, reads each
+ * project's overview once for every scope of it, and keeps the project last worked in: the active tab's, `workedIn`.
+ * Only administrators can open the DMW core (F62), and it is never kept: it is read-only, so no new tab starts there
  * (IM-PROJECTS, 24 Nov).
  *
  * The reads that wait, and what happens to an answer when the window has moved on:
