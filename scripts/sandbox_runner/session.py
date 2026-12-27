@@ -37,7 +37,17 @@ from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
 from . import END, ENDING, SEED, SandboxError, connectors, job, seeds
 from .connectors import ROLES
-from .held_fleet import DOWN_SECONDS, ENDED_STATES, copy_results, ended_job, fleet_state
+from .held_fleet import (
+    CALL_SECONDS,
+    DOWN_SECONDS,
+    ENDED_STATES,
+    NOT_KNOWN,
+    RESULTS_SECONDS,
+    confirmed_end,
+    copy_results,
+    ended_job,
+    fleet_state,
+)
 from .stack import HELD_READY_SECONDS, Service, free_port, ready
 
 if TYPE_CHECKING:
@@ -49,15 +59,23 @@ if TYPE_CHECKING:
 
 RELEASES_FOLDER: Final = "connector-releases"
 JOB_POLL_SECONDS: Final = 15
+# What a look at the job says when the fleet gave no answer to read.
+UNREAD: Final = "unread"
 # The seed's files, as one line of the control port's answer: accounts and page addresses.
 ANSWER_BYTES: Final = 1 << 20
 # Below the Windows dynamic ports reserved for WSL and Linux's ephemeral ports.
 HELD_PORTS: Final = range(20_000, 30_000)
 # An asked hold's own end: its stack's teardown, the fleet's next look, and its outputs' fetch.
 END_SECONDS: Final = 180
-# How long `down` waits for a session's teardown: both waits, with the connectors' forgetting and
-# the results' copy around them.
-TEARDOWN_SECONDS: Final = END_SECONDS + DOWN_SECONDS + 120
+# How long `down` waits for a session's teardown: both waits, the results' copy, its look, its
+# cancel and its question to the fleet, and the connectors' forgetting.
+TEARDOWN_SECONDS: Final = (
+    END_SECONDS
+    + DOWN_SECONDS
+    + RESULTS_SECONDS
+    + 3 * CALL_SECONDS
+    + len(ROLES) * connectors.FORGET_SECONDS
+)
 # A connector that stopped is started again, at most this often.
 RESTART_SECONDS: Final = 15
 
@@ -81,7 +99,7 @@ def up(cli: str, session: Session, queue_minutes: int) -> int:
         )
         raise SandboxError(message)
     with supervisor:
-        # First, so a `down` that comes now waits for this session, not for the last one's end.
+        # The last session's phase, which the walk helpers read, is not this one's.
         run.update(phase="starting")
         run.clear_stop()
         (run.folder / "OWNER.txt").write_text(
@@ -256,10 +274,28 @@ def connected(session: Session, started: Started) -> None:
 
 
 def ended(cli: str, run: Run, started: Started) -> None:
-    """The connectors stopped and made to forget the stack, the forward stopped, the job
-    cancelled and its results fetched. The run is down only once the fleet confirms the job's end;
-    until then its state keeps the job, for the next `down` or `up`."""
-    run.update(phase="stopping")
+    """What runs here stopped, then the job ended, whatever failed before, and its results fetched.
+    The run is down only once the fleet confirms the job's end; until then its state keeps the job,
+    for the next `down` or `up`."""
+    try:
+        run.update(phase="stopping")
+        released(run, started)
+    finally:
+        job_state = "not submitted"
+        try:
+            if started.job_id is not None:
+                job_state = held_ended(cli, started.job_id, started)
+                copy_results(cli, started.job_id, run)
+        finally:
+            if started.control is not None:
+                started.control.stop()
+        run.update(phase="down", job_state=job_state)
+        run.clear_stop()
+
+
+def released(run: Run, started: Started) -> None:
+    """The connectors stopped and made to forget the stack, their logins unlinked, and the web
+    forward stopped."""
     for service in started.running.values():
         service.stop()
     if started.command is not None:
@@ -270,16 +306,6 @@ def ended(cli: str, run: Run, started: Started) -> None:
         connectors.unlinked(run.connector_folder(role) / "data", connectors.LINKED_LOGINS)
     if started.forward is not None:
         started.forward.stop()
-    job_state = "not submitted"
-    try:
-        if started.job_id is not None:
-            job_state = held_ended(cli, started.job_id, started)
-            copy_results(cli, started.job_id, run)
-    finally:
-        if started.control is not None:
-            started.control.stop()
-    run.update(phase="down", job_state=job_state)
-    run.clear_stop()
 
 
 def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> Service:
@@ -300,7 +326,7 @@ def held_ended(cli: str, job_id: str, started: Started) -> str:
     reachable = started.control is not None and started.control.running()
     if reachable and asked(started, END) == ENDING:
         try:
-            return fleet.wait(cli, job_id, time.monotonic() + END_SECONDS)["state"]
+            return confirmed_end(cli, job_id, END_SECONDS)
         except GateError as error:
             print(f"{job_id} was asked to end but has not ({error}); cancelling it", flush=True)
     return ended_job(cli, job_id)
@@ -341,7 +367,7 @@ def serving(cli: str, session: Session, started: Started, queue_deadline: float)
             state = fleet_state(cli, job_id)
         except SandboxError as error:  # the coordinator may be back at the next look
             print(f"  {error}", flush=True)
-            state = "unread"
+            state = UNREAD
         if state is None or state in ENDED_STATES:
             message = f"{job_id} ended ({state or 'the fleet has no such job'}) before it served; "
             message += "see its held.json in the run folder"
@@ -353,15 +379,14 @@ def serving(cli: str, session: Session, started: Started, queue_deadline: float)
                 started.control = forwarded(cli, job_id, port, session, "control-forward.log")
             if (seed := seed_answered(started)) is not None:
                 return seed
-            if time.monotonic() > up_deadline:
-                message = f"{job_id} runs but did not serve within {job.HELD_UP_MINUTES} minutes"
-                raise SandboxError(message)
-        else:
+        elif state != UNREAD:  # queued again; an unread look says nothing of the job
             up_deadline = None
-            if time.monotonic() > queue_deadline:
-                message = f"{job_id} did not run within this command's --deadline, so it is "
-                message += "cancelled; ask again with a longer one"
-                raise SandboxError(message)
+        if time.monotonic() > (up_deadline or queue_deadline):
+            message = f"{job_id} did not run within this command's --deadline"
+            if up_deadline is not None:
+                message = f"{job_id} runs but did not serve within {job.HELD_UP_MINUTES} minutes"
+            message += ", so it is cancelled; ask again"
+            raise SandboxError(message)
         time.sleep(JOB_POLL_SECONDS)
 
 
@@ -410,31 +435,22 @@ def shared_checkout() -> Path:
 
 
 def down(cli: str, run: Run) -> int:
-    """Ask the session to end, and wait until it has; without one, cancel its job. A session that
-    is killed meanwhile leaves its job to this command too."""
-    if ended_without_session(cli, run):
-        return 0
+    """The run's session asked to end, until none holds the run; then its job is over: ended by
+    that session, or here when it went without ending it (killed, or never there). Only the lock in
+    hand says that no session is left, never the state, which may be the last one's."""
     deadline = time.monotonic() + TEARDOWN_SECONDS
-    while run.state().get("phase") != "down":
+    while (supervisor := try_lock(run.folder / "supervisor.lock")) is None:
         # Each time: a session that just started clears what an earlier one was asked.
         run.ask_to_stop()
         if time.monotonic() > deadline:
             message = f"the session did not end within {TEARDOWN_SECONDS} s; see {run.folder}"
             raise SandboxError(message)
         time.sleep(2)
-        if run.state().get("phase") != "down" and ended_without_session(cli, run):
-            return 0
-    print(f"Down: {run.state().get('job_state')}; the job's logs are in {run.folder / 'job'}")
-    return 0
-
-
-def ended_without_session(cli: str, run: Run) -> bool:
-    """Whether no session holds the run; its job, if it has one, is cancelled then."""
-    supervisor = try_lock(run.folder / "supervisor.lock")
-    if supervisor is None:
-        return False
     with supervisor:
-        if isinstance(job_id := run.state().get("job"), str):
+        state = run.state()
+        over = state.get("phase") == "down" and state.get("job_state") != NOT_KNOWN
+        if isinstance(job_id := state.get("job"), str) and not over:
             run.update(phase="down", job_state=ended_job(cli, job_id))
-            print(f"No session holds {run.folder.name}; its job: {run.state()['job_state']}")
-    return True
+        run.clear_stop()
+        print(f"Down: {run.state().get('job_state')}; the job's logs are in {run.folder / 'job'}")
+    return 0

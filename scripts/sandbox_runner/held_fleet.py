@@ -22,8 +22,11 @@ CALL_SECONDS: Final = 60
 RESULTS_SECONDS: Final = 300
 # A job's states that are its end (`fleet status`).
 ENDED_STATES: Final = frozenset({"done", "failed", "cancelled"})
-# What the fleet answers about a job it never got, with exit 1.
+# What the fleet answers about a job it doesn't have, with exit 1; and what a run says of it then.
 UNKNOWN_JOB: Final = "no job "
+NOT_KNOWN: Final = (
+    "not known to the fleet; if its submission was still on its way, ask `just sandbox down` again"
+)
 # A cancelled job's end.
 DOWN_SECONDS: Final = 300
 
@@ -56,13 +59,24 @@ def fleet_state(cli: str, job_id: str) -> str | None:
     raise SandboxError(message)
 
 
+def confirmed_end(cli: str, job_id: str, seconds: float) -> str:
+    """The state the job ended in, within `seconds`; a GateError without one. The fleet's wait also
+    answers for a job that still runs, when its host has not confirmed its stop: that is no end."""
+    state = fleet.wait(cli, job_id, time.monotonic() + seconds)["state"]
+    if state not in ENDED_STATES:
+        message = f"it is {state}, its stop not confirmed"
+        raise GateError(message)
+    return state
+
+
 def ended_job(cli: str, job_id: str) -> str:
-    """The job cancelled, if it still runs, and its end state, once the fleet confirms its end."""
+    """The job cancelled, if it still runs, and its end state, once the fleet confirms its end;
+    NOT_KNOWN when the fleet has no such job."""
     fleet_call(cli, "cancel", job_id)
     try:
         if fleet_state(cli, job_id) is None:
-            return "never submitted"
-        return fleet.wait(cli, job_id, time.monotonic() + DOWN_SECONDS)["state"]
+            return NOT_KNOWN
+        return confirmed_end(cli, job_id, DOWN_SECONDS)
     except (SandboxError, GateError) as error:
         message = f"the fleet did not confirm that {job_id} ended ({error}): it may still wait or "
         message += "run; `just sandbox down` with this run asks again"

@@ -209,11 +209,13 @@ the same `--seed` and `--commit`, then takes it over, queued or serving, and the
 minutes it was asked for. It refuses, and leaves the job as it is, when it asks for another seed or
 commit, when another owner asked for the job (`FLEET_OWNER`, else the T3 thread: the fleet lets
 only that one reach it), or when a port of the job is still in use on this PC. `down` works for
-anyone. A serving stack that nobody takes
-over ends when its minutes are over. One gap is known: an `up` killed while its submission is on
-its way, and asked again before the fleet has the job, starts a second one, and the first ends by
-its own limits only. `up` cancels the job itself on Ctrl-C, and when its `--deadline` passes with
-the job still queued: then its asker has stopped waiting.
+anyone. A serving stack that nobody takes over ends when its minutes are over. `up` cancels the job
+itself on Ctrl-C, and when its `--deadline` passes with the job still queued: then its asker has
+stopped waiting.
+
+One gap is known: the moment in which `up` is killed while its submission is still on its way. An
+`up` asked again then starts a second job, and the first ends by its own limits only. A `down`
+asked then finds no job and says so; asked again, it looks again.
 
 **The end.** `down`, the job's end or the forward's makes the connectors forget the stack and asks
 the step to end itself on its control port. The fleet then fetches the step's outputs, so

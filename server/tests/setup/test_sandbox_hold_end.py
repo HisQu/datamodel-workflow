@@ -239,23 +239,25 @@ def test_a_hold_that_down_ended_ignores_later_stops_through_its_teardown() -> No
 
 
 # Spec: `down` returns once its session has ended, however long the teardown's own bounded waits
-# take: the asked hold's end, then the cancel after it (Sol r1 S3: `down` gave up at 300 s while
-# the teardown could still be waiting).
+# take: the asked hold's end, then the cancel after it, then the results' copy (Sol r1 S3: `down`
+# gave up at 300 s while the teardown could still be waiting). A session has ended once it lets the
+# run go.
 def test_down_waits_through_the_longest_teardown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run = run_folder.Run(tmp_path)
     run.update(phase="stopping")
-    longest = session.END_SECONDS + session.DOWN_SECONDS
+    longest = session.END_SECONDS + session.DOWN_SECONDS + session.RESULTS_SECONDS
     clock = [0.0]
 
     def sleep(seconds: float) -> None:
         clock[0] += seconds
         if clock[0] >= longest:
             run.update(phase="down", job_state="cancelled")
+            supervisor.close()
 
     monkeypatch.setattr(session, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep))
-    monkeypatch.setattr(session, "try_lock", lambda _path: None)  # a session holds the run
+    supervisor = session.try_lock(run.folder / "supervisor.lock")
 
     # Spec: P9b: unrelated stdlib sleepers cannot advance this teardown's clock.
     time.sleep(0.001)
