@@ -12,8 +12,10 @@ import { ProjectListContext, type ProjectListValue } from "./projectContext";
 import {
   believed,
   flipped,
+  inDoubt,
   isProjectRefusal,
   listAnswer,
+  listInDoubt,
   NOTHING_KNOWN,
   openedSinceList,
   shownProjects,
@@ -29,19 +31,21 @@ import { numberRead, readsSent } from "./readOrder";
 const OVERVIEWS = 16;
 
 /**
- * The window's one verdict on each project (Q-37; GS-8): what the newest answer about it says, whichever read gave
- * it, by order of sending (`projectBelief`). It loads the projects the user can see, reads each project's overview
+ * The window's one verdict on each project (Q-37; GS-8): a refusal stands from its arrival until a read sent after
+ * that says open, whichever read it is (`projectBelief`). It loads the projects the user can see, reads each project's overview
  * once for every scope of it, and keeps the project last worked in: the active tab's, `workedIn`. Only
  * administrators can open the DMW core (F62), and it is never kept: it is read-only, so no new tab starts there
  * (IM-PROJECTS, 24 Nov).
  *
  * The reads that wait, and what happens to an answer when the window has moved on:
- * - The list (on mount, a language change, `reloadProjects`): counts for each project it is newer about; a failed
- *   or aborted list says nothing, and a reload forgets nothing.
+ * - The list (on mount, a language change, `reloadProjects`): refuses each project it lacks, and opens each it has
+ *   unless a refusal stands; a failed or aborted list says nothing, and a reload forgets nothing.
  * - The list again after a refused answer to any request of the window (`reachQuestion`): the refusal itself changes
  *   no belief. A project the list then lacks is refused as by any list.
- * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: counts if it is
- *   the newest about its project; a shared or kept answer keeps the number of the read that fetched it.
+ * - The list again after a refusal and an "open" of one project that were on their way together: either may be the
+ *   newer, so the refusal stands until that list answers.
+ * - A project's overview (a scope's mount, a revision bump, a language change), shared by revision: a refusal counts,
+ *   a success unless a refusal stands; a shared or kept answer keeps the number of the read that fetched it.
  * - The belief turned between open and refused: every scope of the project reads it again (a revision bump).
  * - An overview's answer that came too late to count, of the other kind than the belief: its scopes still hold it,
  *   so they read again too; meanwhile a scope's own refusal shows as loading while the belief says open.
@@ -49,10 +53,10 @@ const OVERVIEWS = 16;
  *   the belief carries it to the others.
  * - An overview opened a project the newest list lacks: the list is read again, once per visit to that project (a
  *   scope opening it), spent when its row lacks the list's; the window's own reads never earn another list.
- * None of them loops: each read again is sent after the answer that caused it, so its answer is newer and agrees
- * with the belief it makes; it can come too late again only if a read sent after it answered first, and those come
- * from the person (a list, a tab opened, a language). A server whose list and overview disagree (the DMW core for
- * anyone but an administrator) costs one overview read per list read, then is quiet.
+ * None of them loops: each read again is sent after the answer that caused it, so it is newer; it can be in doubt
+ * again only with another read on its way, and those come from the person (a list, a tab opened, a language). A server
+ * whose list and overview disagree (the DMW core for anyone but an administrator) costs one overview read per list
+ * read, and one more list where the two were on their way together, then is quiet.
  */
 export default function ProjectProvider({
   workedIn,
@@ -104,8 +108,11 @@ export default function ProjectProvider({
       const projects = await listProjects(signal);
       // Stopped while the answer was on its way: nobody waits for it, so it says nothing.
       signal.throwIfAborted();
-      learn((current) => withList(current, listAnswer(sentAt, readsSent(), projects)), null);
+      const list = listAnswer(sentAt, readsSent(), projects);
+      const doubt = listInDoubt(beliefNow.current, list);
+      learn((current) => withList(current, list), null);
       question.listAnswered(sentAt);
+      if (doubt) question.ask(readsSent());
       return projects;
     },
     [learn, question],
@@ -116,7 +123,7 @@ export default function ProjectProvider({
   useEffect(
     () =>
       listenForRefusedRequests((refused) => {
-        if (asksForReach(refused)) question.refused(readsSent());
+        if (asksForReach(refused)) question.ask(readsSent());
       }),
     [question],
   );
@@ -128,21 +135,23 @@ export default function ProjectProvider({
         async (read) => {
           const sentAt = numberRead();
           const told = (answer: ProjectAnswer) => {
+            const doubt = inDoubt(believed(beliefNow.current, projectId), sentAt, answer.kind);
             learn((current) => withOverview(current, projectId, answer), { projectId, answer });
+            if (doubt) question.ask(readsSent());
           };
           try {
             const overview = await readProject(projectId, read);
-            told({ sentAt, kind: "open", summary: overview.project });
+            told({ kind: "open", sentAt, arrivedAfter: readsSent(), summary: overview.project });
             return overview;
           } catch (caught) {
             const error = toUiError(caught);
-            if (isProjectRefusal(error)) told({ sentAt, arrivedAfter: readsSent(), kind: "refused", error });
+            if (isProjectRefusal(error)) told({ kind: "refused", arrivedAfter: readsSent(), error });
             throw caught;
           }
         },
         signal,
       ),
-    [overviews, learn],
+    [overviews, learn, question],
   );
 
   // A project a newer overview opened that the newest list lacks: the list is read again, so its row gets what only

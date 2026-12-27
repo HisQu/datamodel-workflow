@@ -314,6 +314,14 @@ decision = "Hide takes someone else's Run out of the person's own list, working 
 source = "IM-THREADS (others' Runs are hidden, not settled); threads.md, As built: settling and snoozing Threads"
 exit = "He or the orchestrator accepts it; undo: the event `hide`, the shelf Hidden and their texts go, and the stored rows read as settled"
 
+[[open]]
+id = "PRV-194"
+date = 2026-12-27
+owner = "orchestrator"
+decision = "Where a refusal of a project and an answer that opens it were on their way together, the web app keeps the project closed and asks for the list again. A person whose access changed at that moment is shut out for one round trip, up to 15 seconds more after a recent question, up to 30 after a failed one, and for as long as the server can't be reached."
+source = "web-app.md WA-15; the orchestrator's approval of the rule, 27 Dec"
+exit = "He or the orchestrator accepts it; undo: in `projectBelief.ts`, of two such answers the one sent last counts again, and the window asks nothing"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

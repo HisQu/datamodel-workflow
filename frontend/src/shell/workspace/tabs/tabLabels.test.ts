@@ -82,8 +82,8 @@ function openTab(route: string, title: string) {
 const SUMMARY = { projectId: "project-b", name: "Fictional project B", installationOwned: false, basis: null };
 const BELIEFS: readonly [string, ProjectAnswer | null][] = [
   ["no answer yet", null],
-  ["believed open", { sentAt: 1, kind: "open", summary: SUMMARY }],
-  ["believed refused", { sentAt: 2, arrivedAfter: 2, kind: "refused", error: null }],
+  ["believed open", { kind: "open", sentAt: 1, arrivedAfter: 1, summary: SUMMARY }],
+  ["believed refused", { kind: "refused", arrivedAfter: 2, error: null }],
 ];
 
 // Spec: GS-8 ("A refusal shows group and people names only to someone who may already read the project") and the

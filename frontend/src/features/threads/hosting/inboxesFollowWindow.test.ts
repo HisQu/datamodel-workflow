@@ -218,6 +218,24 @@ it("doesn't trust an inbox read sent while the refusing list was on its way", as
   expectChronicle(false);
 });
 
+it("keeps a lost project's requests and offers out when a list judged before the loss arrives last", async () => {
+  server.set(true);
+  await open(false);
+  server.judgesAtOnce = false;
+  await refusalUnanswered();
+  act(() => {
+    i18n.emit("languageChanged", "en");
+  });
+  await settle();
+  const [refusing = -1, opening = -1] = server.pending();
+  server.judge(opening);
+  server.set(false);
+  await server.arrive(refusing);
+  expectChronicle(false);
+  await server.arrive(opening);
+  expectChronicle(false);
+});
+
 it("reads no reviews of a project believed refused, and reads them anew once it is open again", async () => {
   server.set(false);
   await open(true);

@@ -45,20 +45,21 @@ const lacksView = () =>
     },
   });
 
-/** One read the web app sent: what the server answered at that moment, held until the test lets it arrive. */
+/** One read the web app sent: judged by the server at one moment, and held until the test lets its answer arrive. */
 interface Sent {
   readonly kind: "list" | "overview";
-  /** Whether this answer says the person may read the chronicle. */
-  readonly open: boolean;
   /** Whether an answer arrives at all: a failed read says nothing. */
   readonly answers: boolean;
+  /** What the server found, and its place among the judgements; `null` until it looked. */
+  judged: { readonly open: boolean; readonly turn: number } | null;
   state: "pending" | "arrived" | "dropped";
+  readonly judge: () => void;
   readonly arrive: () => void;
 }
 
 /**
- * A server double for the chronicle: whether the list holds it and whether its read succeeds, at the moment each
- * read is sent. Every read waits until the test lets it arrive, in any order; an aborted read never arrives.
+ * A server double for the chronicle: whether the list holds it and whether its read succeeds, at the moment the server
+ * judges each read. Every read waits until the test lets it arrive, in any order; an aborted read never arrives.
  */
 export class ChronicleServer {
   listed = false;
@@ -68,7 +69,10 @@ export class ChronicleServer {
   unreachable = false;
   /** Reads sent now answer even after they were stopped, as an answer already on its way does. */
   deaf = false;
+  /** Whether reads sent now are judged at once; otherwise when the test calls `judge`, or as they arrive. */
+  judgesAtOnce = true;
   readonly sent: Sent[] = [];
+  private judgements = 0;
 
   /** Grant or end View: list and read agree, as for any project but the DMW core. */
   set(open: boolean): void {
@@ -78,26 +82,30 @@ export class ChronicleServer {
   }
 
   readonly listProjects = (signal?: AbortSignal): Promise<readonly ProjectSummary[]> => {
-    const answer = [...(this.workshopListed ? [WORKSHOP] : []), ...(this.listed ? [CHRONICLE_LISTED] : [])];
     const unreachable = this.unreachable;
-    return this.hold(
-      "list",
-      this.listed,
-      signal,
-      (resolve, reject) => {
-        if (unreachable) reject(new UiErrorException({ kind: "serverUnreachable" }));
-        else resolve(answer);
-      },
-      !unreachable,
-    );
+    return this.hold("list", signal, !unreachable, () => {
+      const rows = [...(this.workshopListed ? [WORKSHOP] : []), ...(this.listed ? [CHRONICLE_LISTED] : [])];
+      return {
+        open: this.listed,
+        answer: (resolve, reject) => {
+          if (unreachable) reject(new UiErrorException({ kind: "serverUnreachable" }));
+          else resolve(rows);
+        },
+      };
+    });
   };
 
   readonly readProject = (projectId: string, signal?: AbortSignal): Promise<ProjectOverview> => {
-    const open = projectId !== CHRONICLE.projectId || this.readable;
     const project = projectId === CHRONICLE.projectId ? CHRONICLE : WORKSHOP;
-    return this.hold("overview", open, signal, (resolve, reject) => {
-      if (open) resolve({ project, decisions: new Map() });
-      else reject(lacksView());
+    return this.hold("overview", signal, true, () => {
+      const open = projectId !== CHRONICLE.projectId || this.readable;
+      return {
+        open,
+        answer: (resolve, reject) => {
+          if (open) resolve({ project, decisions: new Map() });
+          else reject(lacksView());
+        },
+      };
     });
   };
 
@@ -105,43 +113,54 @@ export class ChronicleServer {
     return this.sent.flatMap((read, index) => (read.state === "pending" ? [index] : []));
   }
 
-  /** Lets read `index` (in the order sent) arrive. */
+  /** The server judges read `index` (in the order sent) by what holds now. */
+  judge(index: number): void {
+    this.sent[index]?.judge();
+  }
+
+  /** Lets read `index` arrive. */
   async arrive(index: number): Promise<void> {
     this.sent[index]?.arrive();
     await settle();
   }
 
-  /**
-   * The rule, from its sentence alone ("the newest answer by order of sending"): among the answers that arrived, the
-   * one sent last says whether the chronicle is open; `null` while none arrived.
-   */
-  newestSays(): "open" | "refused" | null {
-    let newest: Sent | null = null;
-    for (const read of this.sent) if (read.state === "arrived" && read.answers) newest = read;
-    return newest === null ? null : newest.open ? "open" : "refused";
+  /** What the server found last, among the answers that arrived; `null` while none did. */
+  judgedLast(): "open" | "refused" | null {
+    let last: Sent["judged"] = null;
+    for (const { state, answers, judged } of this.sent)
+      if (state === "arrived" && answers && judged !== null && judged.turn > (last?.turn ?? 0)) last = judged;
+    return last === null ? null : last.open ? "open" : "refused";
   }
 
   private hold<T>(
     kind: Sent["kind"],
-    open: boolean,
     signal: AbortSignal | undefined,
-    answer: (resolve: (value: T) => void, reject: (error: unknown) => void) => void,
-    answers = true,
+    answers: boolean,
+    look: () => { open: boolean; answer: (resolve: (value: T) => void, reject: (error: unknown) => void) => void },
   ): Promise<T> {
     const deaf = this.deaf;
     return new Promise<T>((resolve, reject) => {
+      let answer: ReturnType<typeof look>["answer"] | null = null;
       const read: Sent = {
         kind,
-        open,
         answers,
+        judged: null,
         state: "pending",
+        judge: () => {
+          if (read.judged !== null) return;
+          const found = look();
+          answer = found.answer;
+          read.judged = { open: found.open, turn: (this.judgements += 1) };
+        },
         arrive: () => {
           if (read.state !== "pending") return;
+          read.judge();
           read.state = "arrived";
-          answer(resolve, reject);
+          answer?.(resolve, reject);
         },
       };
       this.sent.push(read);
+      if (this.judgesAtOnce) read.judge();
       signal?.addEventListener("abort", () => {
         if (deaf || read.state !== "pending") return;
         read.state = "dropped";
