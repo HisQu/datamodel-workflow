@@ -109,6 +109,8 @@ export interface TermCandidate {
     readonly person: string | null;
   }[];
   readonly state: CandidateState;
+  /** The change set's head where the matcher found it. */
+  readonly foundAtHead: string;
   readonly resolution: CandidateResolution | null;
   readonly history: readonly {
     readonly state: CandidateState;
@@ -275,6 +277,7 @@ export function readTermCandidate(value: unknown): TermCandidate {
       };
     }),
     state: readOneOf(body, "state", CANDIDATE_STATES),
+    foundAtHead: readString(body, "found_at_head"),
     resolution: body["resolution"] === null ? null : readResolution(body["resolution"]),
     history: readArray(body["history"], "history", (item) => {
       const change = readObject(item, "state change");

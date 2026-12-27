@@ -25,7 +25,7 @@ from dmw.content.search.mongo_corpus_search import (
     VERSIONS_COLLECTION,
     MongoCorpusSearch,
 )
-from dmw.content.search.mongo_query import SEARCH_INDEX_NAME
+from dmw.content.search.mongo_query import PROJECTION_FORMAT, SEARCH_INDEX_NAME
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.search.sqlite_files import CorpusIndexFiles, table_names
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -44,6 +44,11 @@ from tests.content.search.corpus_search_support import (
     SearchModule,
     make_corpus,
     require_mongot,
+)
+from tests.content.search.search_behaviour import (
+    behaviour_attached,
+    behaviour_records,
+    behaviour_segmentation,
 )
 from tests.support import clear_dmw_environment
 
@@ -233,6 +238,82 @@ async def test_records_of_the_format_before_units_are_written_anew_with_their_un
         "subentry.2"
     ]
     assert units.total == 1
+
+
+@pytest.mark.mongo_integration
+async def test_records_of_the_format_before_label_places_are_written_anew_with_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#167, #218: an installation prepared in format 2 has units that don't say where they lie.
+    Today's server prepares its versions again in the background; then a unit search takes the
+    label rule, and finds and counts each unit once, no row of the older format among them."""
+    clear_dmw_environment(monkeypatch)
+    settings = mongo_test_settings(tmp_path)
+    records, recorded = InMemoryContentRecords(), Recorded()
+    async with mongo_test_connection(settings) as connection:
+        await require_mongot(connection)
+        async with SearchModule(
+            settings, connection=connection, recorded=recorded, records=records
+        ) as before:
+            version = await make_corpus(before, behaviour_records(), behaviour_segmentation())
+            listed = await before.corpora.list_documents(version, offset=0, limit=20)
+        recorded.data = behaviour_attached(
+            {entry.key: entry.reference.item_id for entry in listed.documents}
+        )
+        # The server before: units without their places or a format, the version prepared as `@2`.
+        documents = connection.document_collection(DOCUMENTS_COLLECTION)
+        versions = connection.document_collection(VERSIONS_COLLECTION)
+        await documents.update_many(
+            {"unit_path": {"$exists": True}}, {"$unset": {"format": "", "unit_segments": ""}}
+        )
+        await documents.update_many({"unit_path": {"$exists": False}}, {"$set": {"format": 2}})
+        await versions.delete_many({})
+        await versions.insert_one({"_id": f"{version}@2", "records": 1})
+
+        async with SearchModule(
+            settings, connection=connection, recorded=recorded, records=records
+        ) as after:
+            unprepared = await after.search_preparation.state([version])
+            await prepare_search_in_background(after, asyncio.Event())
+            await after.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
+            units = await after.corpus_search.search(
+                [version],
+                "/subentry_label:place Asks",
+                segment_type=None,
+                limit=10,
+                unit_type="part",
+            )
+
+    assert unprepared is SearchIndexState.PREPARING
+    assert (units.index, _keys(units), units.total) == (SearchIndexState.READY, ["b/1"], 1)
+
+
+@pytest.mark.mongo_integration
+async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """While `mongot` takes in the records written anew, its index still holds the older ones,
+    which name the same version. A search neither finds nor counts them."""
+    clear_dmw_environment(monkeypatch)
+    settings = mongo_test_settings(tmp_path)
+    async with mongo_test_connection(settings) as connection:
+        await require_mongot(connection)
+        async with SearchModule(settings, connection=connection, recorded=Recorded()) as module:
+            version = await make_corpus(module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
+            both = await _search(module, version, "Asks")
+            documents = connection.document_collection(DOCUMENTS_COLLECTION)
+            await documents.update_many(
+                {"document_key": "1/1"}, {"$set": {"format": PROJECTION_FORMAT - 1}}
+            )
+            async with asyncio.timeout(SERVES_WITHIN_SECONDS):
+                while True:  # polled: mongot offers nothing to await
+                    left = await _search(module, version, "Asks")
+                    if left.total != both.total:
+                        break
+                    await asyncio.sleep(0.05)
+
+    assert (_keys(both), both.total) == (["1/1", "1/2"], 2)
+    assert (_keys(left), left.total) == (["1/2"], 1)
 
 
 class _Unanswering:

@@ -28,6 +28,7 @@ vi.mock("../../ontology", async (importOriginal) => ({
         "decided-1",
         new Map([[`${EX}Monachus`, { iri: `${EX}Monachus`, labels: [{ text: "Mönch", language: "de" }] }]]),
       ],
+      ["found-1", new Map([[`${EX}Cella`, { iri: `${EX}Cella`, labels: [{ text: "Zelle", language: "de" }] }]])],
     ]),
 }));
 
@@ -70,6 +71,7 @@ const decided = (term: string, target: string, kind: CandidateResolution["kind"]
     evidence: [],
     sources: [],
     state: "resolved",
+    foundAtHead: "found-1",
     resolution: resolution(kind, target),
     history: [],
   },
@@ -107,4 +109,24 @@ it("says the viewer's own resolution was theirs, in the by-you words", () => {
     );
   });
   expect(host.querySelector("summary")?.textContent).toBe("Mönch: reviews.curation.resolved.byYou.drop_new");
+});
+
+// Spec: #242: a dismissal records no head of its own. When a later merge drops its term, the dismissal still names the
+// term, as it was where the proposal was found, never as one without a name.
+it("names a dismissed proposal's dropped term where the proposal was found", () => {
+  const dismissed = decided(`${EX}Cella`, `${EX}Frater`, "drop_new");
+  const view: CandidateView = {
+    ...dismissed,
+    candidate: {
+      ...dismissed.candidate,
+      state: "dismissed",
+      resolution: null,
+      history: [{ state: "dismissed", actor: "u-ada", at: "2026-12-01T10:00:00Z", reason: "" }],
+    },
+  };
+  act(() => {
+    root.render(createElement(CandidateDecisions, { review, views: [view] }));
+  });
+  expect(host.textContent).toContain("Zelle");
+  expect(host.textContent).not.toContain("reviews.unnamedTerm");
 });

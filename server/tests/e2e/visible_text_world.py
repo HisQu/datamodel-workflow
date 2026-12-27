@@ -216,9 +216,29 @@ def _merge_annotation_set(
                 "note": "",
             }
         )
+    merge_annotations(
+        client,
+        world,
+        document,
+        label_list,
+        name="Annotations of 1/1",
+        annotations=annotations,
+    )
+
+
+def merge_annotations(
+    client: TestClient,
+    world: ApiWorld,
+    document: str,
+    label_list: str,
+    *,
+    name: str,
+    annotations: list[dict[str, JsonValue]],
+) -> None:
+    """A merged annotation set on a document."""
     artifact = {
         "kind": "artifact",
-        "name": "Annotations of 1/1",
+        "name": name,
         "media_type": "application/json",
         "schema": "dmw-annotation-set/1",
         "derived_from": [document],
@@ -228,7 +248,7 @@ def _merge_annotation_set(
         client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
             json={
-                "title": "Annotations of 1/1",
+                "title": name,
                 "edits": [{"operation": "create", "content": artifact}],
             },
             headers=world.headers,

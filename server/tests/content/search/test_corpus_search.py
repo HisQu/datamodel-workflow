@@ -425,7 +425,7 @@ def _data(
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
         label_marks=frozenset(
-            LabelMark(label, frozenset({segment_type}), "")
+            LabelMark(label, SegmentPath.parse(segment_type), "")
             for label, segment_type in in_segments or ()
         ),
         texts=frozenset(texts or ()),

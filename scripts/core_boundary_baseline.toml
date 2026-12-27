@@ -132,7 +132,7 @@ reason = "Web app, search (SRD-2): filters and their examples use the genre's se
 
 [[folders]]
 folder = "frontend/src/features/search/filters"
-count = 26
+count = 24
 reason = "Web app, search (SRD-2): filters and their examples use the genre's segment types. Wave 3 of the consolidation plan renames it; kinds come from the project."
 
 [[folders]]
@@ -357,7 +357,7 @@ reason = "Module B, project content (SRD-2): examples of segment types in docs a
 
 [[folders]]
 folder = "server/src/dmw/content/search"
-count = 19
+count = 18
 reason = "Module B, search (SRD-2): search texts and query-language examples use the genre's segment types. Wave 3 of the consolidation plan renames it; kinds come from the project."
 
 [[folders]]
@@ -512,7 +512,7 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/content/search"
-count = 116
+count = 78
 reason = "Tests (SC-7): they test code that still carries the genre's names, or use its shapes as fixtures. Wave 3 of the consolidation plan renames it; fixtures become fictional."
 
 [[folders]]

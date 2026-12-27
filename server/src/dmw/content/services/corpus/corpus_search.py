@@ -161,7 +161,7 @@ class CorpusSearchService:
         if target is SearchTarget.STATEMENTS:
             segment_type = None
         restriction, attachments = await self._attachments.across(
-            projects, attached, segment_type=segment_type
+            projects, attached, segment_type=segment_type, by_unit=unit_type is not None
         )
         if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
             if refusal is not None:

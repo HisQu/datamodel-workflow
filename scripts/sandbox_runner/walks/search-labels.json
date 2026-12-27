@@ -1,0 +1,63 @@
+{
+  "seed": "staged:tests.e2e.search_labels_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@documents", "wait": 4000},
+        {"fill": "Asks", "label": "Text oder Schlüssel suchen", "wait": 1500},
+        {"click": "Filter", "exact": true, "role": "button", "wait": 1000},
+        {"select": "Gesuch", "selector": "select[data-filter='unit']", "wait": 1500},
+        {"until": "5 gefunden", "within": 180000},
+        {"full": true, "shot": "1-units-de", "wait": 300},
+        {"fill": "Place", "selector": "input[role=combobox]", "wait": 500},
+        {"press": "Enter", "wait": 1500},
+        {"press": "Escape", "wait": 300},
+        {"until": "3 gefunden", "within": 30000},
+        {"dump": true, "full": true, "shot": "2-units-with-place-de", "wait": 300},
+        {"select": "Gesuch (1)", "selector": "select[aria-label^='Wo ']", "wait": 1500},
+        {"until": "1 gefunden", "within": 30000},
+        {"full": true, "shot": "3-place-in-the-unit-de", "wait": 300},
+        {"select": "wo gesucht wird", "selector": "select[aria-label^='Wo ']", "wait": 1000},
+        {"select": "Ganze Dokumente", "selector": "select[data-filter='unit']", "wait": 1500},
+        {"until": "2 gefunden", "within": 30000},
+        {"full": true, "shot": "4-whole-documents-de", "wait": 300},
+        {"fill": "V7/12/1", "label": "Text oder Schlüssel suchen", "wait": 3000},
+        {"dump": true, "full": true, "shot": "5-cited-with-place-de", "wait": 300},
+        {"fill": "V7/12/2", "label": "Text oder Schlüssel suchen", "wait": 3000},
+        {"dump": true, "full": true, "shot": "6-cited-without-place-de", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@documents", "wait": 4000},
+        {"fill": "Asks", "label": "Search text or key", "wait": 1500},
+        {"click": "Filters", "exact": true, "role": "button", "wait": 1000},
+        {"select": "Petition", "selector": "select[data-filter='unit']", "wait": 1500},
+        {"until": "5 found", "within": 180000},
+        {"full": true, "shot": "1-units-en", "wait": 300},
+        {"fill": "Place", "selector": "input[role=combobox]", "wait": 500},
+        {"press": "Enter", "wait": 1500},
+        {"press": "Escape", "wait": 300},
+        {"until": "3 found", "within": 30000},
+        {"dump": true, "full": true, "shot": "2-units-with-place-en", "wait": 300},
+        {"select": "Petition (1)", "selector": "select[aria-label^='Where ']", "wait": 1500},
+        {"until": "1 found", "within": 30000},
+        {"full": true, "shot": "3-place-in-the-unit-en", "wait": 300},
+        {"select": "where searched", "selector": "select[aria-label^='Where ']", "wait": 1000},
+        {"select": "Whole documents", "selector": "select[data-filter='unit']", "wait": 1500},
+        {"until": "2 found", "within": 30000},
+        {"full": true, "shot": "4-whole-documents-en", "wait": 300},
+        {"fill": "V7/12/1", "label": "Search text or key", "wait": 3000},
+        {"dump": true, "full": true, "shot": "5-cited-with-place-en", "wait": 300},
+        {"fill": "V7/12/2", "label": "Search text or key", "wait": 3000},
+        {"dump": true, "full": true, "shot": "6-cited-without-place-en", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

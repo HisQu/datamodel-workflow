@@ -13,15 +13,23 @@ from dmw.content.public.corpus import (
     AttachedData,
     AttachedKind,
     AttachedState,
+    AttachedWith,
+    CitationForm,
     CorpusImportRecord,
     LabelMark,
+    LabelPlace,
     LabelRef,
     SearchScoring,
+    SegmentationConfiguration,
 )
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
+from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 
 CASES_FILE: Final = Path(__file__).with_name("search_behaviour_cases.toml")
+_LABEL_LIST: Final = VersionRef(
+    ItemId.parse("0195f2a0-0000-7000-8000-000000000001"), GitObjectId("1" * 40)
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +39,8 @@ class BehaviourCase:
     query: str
     hits: frozenset[str] | None
     """The keys found, in any order; `None` when the case states only which comes first."""
+    by_key: frozenset[str]
+    """Those of them that a key or a citation found."""
     first: str | None
     fuzzy: bool
     scoring: SearchScoring
@@ -42,21 +52,27 @@ class BehaviourCase:
     red_because: str
     unit: str | None
     """The kind of segment a hit is (#218); `None`: the whole document."""
+    segment: str | None
+    """The kind of segment searched (F141); `None`: the whole document."""
+    attached: AttachedWith | None
+    """The labels chosen in the filter."""
 
 
 def _entry_text(entry: dict[str, object]) -> str:
-    """A register entry as DMW imports it: the head, then numbered subentries, which the
-    register segmentation cuts into one segment each."""
-    subentries = entry.get("subentries", [])
-    assert isinstance(subentries, list)
-    numbered = [f"{number}. {text}" for number, text in enumerate(subentries, start=1)]
+    """A register entry as DMW imports it: the head, then numbered parts, which the cases'
+    segmentation cuts into one segment each."""
+    parts = entry.get("parts", [])
+    assert isinstance(parts, list)
+    numbered = [f"{number}. {text}" for number, text in enumerate(parts, start=1)]
     return "\n".join([str(entry["head"]), *numbered])
 
 
 def _case(raw: dict[str, object]) -> BehaviourCase:
     hits = raw.get("hits")
     red = raw.get("red", [])
+    by_key = raw.get("by_key", [])
     assert isinstance(red, list)
+    assert isinstance(by_key, list)
     assert hits is None or isinstance(hits, list)
     assert (hits is None) != ("first" not in raw), f"{raw['id']}: `hits` or `first`, not both"
     return BehaviourCase(
@@ -64,6 +80,7 @@ def _case(raw: dict[str, object]) -> BehaviourCase:
         meaning=str(raw["meaning"]),
         query=str(raw["query"]),
         hits=None if hits is None else frozenset(map(str, hits)),
+        by_key=frozenset(map(str, by_key)),
         first=None if "first" not in raw else str(raw["first"]),
         fuzzy=bool(raw.get("fuzzy", False)),
         scoring=SearchScoring(str(raw.get("scoring", SearchScoring.BM25))),
@@ -73,6 +90,25 @@ def _case(raw: dict[str, object]) -> BehaviourCase:
         red=frozenset(map(str, red)),
         red_because=str(raw.get("red_because", "")),
         unit=None if "unit" not in raw else str(raw["unit"]),
+        segment=None if "segment" not in raw else str(raw["segment"]),
+        attached=_chosen(raw.get("labels")),
+    )
+
+
+def _chosen(labels: object) -> AttachedWith | None:
+    """The filter with these labels chosen: `place`, or in one kind of segment `head:place`."""
+    if labels is None:
+        return None
+    assert isinstance(labels, list)
+    named = [str(label).rpartition(":") for label in labels]
+    return AttachedWith(
+        kinds=frozenset(),
+        labels=frozenset(LabelRef(_LABEL_LIST.item_id, key) for kind, _, key in named if not kind),
+        terms=frozenset(),
+        accepted_only=False,
+        placed=frozenset(
+            LabelPlace(LabelRef(_LABEL_LIST.item_id, key), kind) for kind, _, key in named if kind
+        ),
     )
 
 
@@ -91,24 +127,32 @@ def behaviour_records() -> tuple[CorpusImportRecord, ...]:
     )
 
 
+def behaviour_segmentation() -> SegmentationConfiguration:
+    """How the cases' corpus is cut, into a head and parts, and how its parts are cited."""
+    corpus = _read()["corpus"]
+    assert isinstance(corpus, dict)
+    citation = CitationForm.model_validate(corpus["citation"])
+    rule = REGISTER_SEGMENTATION.rules["entry"].model_copy(update={"repeated_segment_type": "part"})
+    return REGISTER_SEGMENTATION.model_copy(
+        update={"rules": {"entry": rule}, "citation_forms": (citation,)}
+    )
+
+
 def behaviour_attached(keys: dict[str, ItemId]) -> list[AttachedData]:
     """What the cases' corpus says is attached to its entries, for the entries' item IDs:
     one accepted annotation per label, one accepted extraction result per statement."""
     corpus = _read()["corpus"]
     assert isinstance(corpus, dict)
-    label_list = VersionRef(
-        ItemId.parse("0195f2a0-0000-7000-8000-000000000001"), GitObjectId("1" * 40)
-    )
     attached = [
         AttachedData(
             document=keys[str(raw["key"])],
             kind=AttachedKind.ANNOTATION,
             state=AttachedState.ACCEPTED,
-            label_list=label_list,
-            labels=frozenset({(label := LabelRef(label_list.item_id, str(raw["label"])))}),
+            label_list=_LABEL_LIST,
+            labels=frozenset({(label := LabelRef(_LABEL_LIST.item_id, str(raw["label"])))}),
             terms=frozenset(),
             label_marks=frozenset(
-                {LabelMark(label, frozenset({str(raw["in"])}), str(raw["quote"]))}
+                {LabelMark(label, SegmentPath.parse(str(raw["in"])), str(raw["quote"]))}
             ),
         )
         for raw in corpus.get("labels", [])
