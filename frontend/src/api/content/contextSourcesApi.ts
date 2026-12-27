@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { requestJson } from "../http/httpClient";
+import { requestJson, withQuery } from "../http/httpClient";
 import { MODEL_USES, type ModelUse } from "./authoring/stepCatalogueApi";
 import {
   isJsonObject,
@@ -15,7 +15,8 @@ import {
 /**
  * What the Workflow view's context map reads besides the definitions
  * (workflows.md, As built: resources and context): the reference vocabularies the project
- * binds, a tool item's runtime facts, and the size of an artifact. All read-only.
+ * binds, which the Data model page lists too, a tool item's runtime facts, and the size of
+ * an artifact. All read-only.
  */
 
 /** A vocabulary bound to the role `reference_vocabularies` (checks.md TA-1). */
@@ -28,10 +29,15 @@ export interface BoundVocabulary {
   readonly problem: string | null;
 }
 
-export function readBoundVocabularies(projectId: string, signal?: AbortSignal): Promise<readonly BoundVocabulary[]> {
+/** The vocabularies bound at one content version; `commit` `null` reads the latest. */
+export function readBoundVocabularies(
+  projectId: string,
+  commit: string | null,
+  signal?: AbortSignal,
+): Promise<readonly BoundVocabulary[]> {
   return requestJson({
     method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}/content/reference-vocabularies`,
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/reference-vocabularies`, { version: commit }),
     signal,
     decodeResponse: (body) =>
       readArray(readObject(body, "bound vocabularies")["vocabularies"], "vocabularies", (value) => {

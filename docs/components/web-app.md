@@ -406,10 +406,14 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   (F64, F75); the modules are where a later package groups the DMW basis, pinned ontologies and
   the project's own.
 - **As built (dmw-project-module, 28 Oct; design pass section 9, D-08, H-09).** The header's
-  links went. After the version comes one chip, the version's checks: "Checks: all pass",
-  "Checks: 2 fail" or "Checks: not run", with the hint "Reasoning, consistency, shapes and
-  competency questions, run on this version". It opens a panel beside the terms with the shared
-  `CheckResultList`, the model's checks, then the process graph's. A term a failing check names
+  links went. After the version comes one chip, the version's checks, with the hint "Reasoning,
+  consistency, shapes and competency questions, run on this version". In every project it says
+  "Checks: all pass", or whose checks fail or could not run: "Data model checks: 2 fail",
+  "Process checks: 1 fails", or both, the data model's first and the process graph's counted
+  apart. Within one kind a failure comes before a check that could not run, as in the server's
+  aggregate (`overall_status`); the panel lists both. The data model's own status gives the tone, so a process failure alone is a warning
+  (27 Dec, PRV-193). The chip opens a panel beside the terms with the shared `CheckResultList`,
+  the data model's checks, then the process graph's, each under its heading. A term a failing check names
   as its focus carries a warning sign in its tree. At the right, **Releases** opens the
   project's releases as a list (count, newest first), and **Release…** shows only with the
   release permission (F17). The Checks page and the Releases page went; their addresses open
@@ -419,6 +423,10 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   the one holding the version's DMW process ontology (the closure's core, as the server marks
   it) named **DMW basis**, read-only: an edit goes into one of the project's own modules,
   statement by statement, so what only an inherited module holds offers none.
+  Beside the modules stand the reference vocabularies the project binds at that version
+  (checks.md TA-1), each with its number of terms and a link to its artifact's page, which holds
+  its whole Turtle; one that cannot be read says so and why. The page searches no vocabulary's
+  terms: finding one means find in text on the artifact's page.
   A term picked in the search opens in the inherited module that declares it. A project
   without a module of its own says so and still lists what it inherits.
 - **Address.** The main pane is the address. The second pane is `split`, as in WA-2, written

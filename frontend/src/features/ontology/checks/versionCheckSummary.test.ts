@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ModelVersionChecks } from "../../../api/content/modelVersionChecksApi";
 import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
-import { readinessVerdict, versionCheckSummary } from "./versionCheckSummary";
+import { readinessVerdict, versionCheckSummary, versionCheckText } from "./versionCheckSummary";
 import i18n from "../../../i18n";
 
 const result = (checkId: string, status: CheckStatus): CheckResult => ({
@@ -31,53 +31,90 @@ const checks = (model: readonly CheckResult[], process: readonly CheckResult[]):
   mayRunAgain: false,
 });
 
-describe("the version's check chip (design pass section 9)", () => {
-  it("counts the failing checks of the model and the process graph alike", () => {
-    expect(versionCheckSummary(checks([result("a", "fail"), result("b", "pass")], [result("c", "fail")]))).toEqual({
-      tone: "danger",
-      key: "fail",
-      count: 2,
-    });
-  });
-
-  // Spec: F30 (orchestrator, 10 Dec): the chip's wording follows the aggregate's priority (`overall_status`: a
-  // failure, then a check that could not run, then a pass, then questions alone), and tells a question without an
-  // expected answer apart from a passed or failed check.
-  it("names the status the aggregate names, in the aggregate's order", () => {
-    const all = [result("a", "pass"), result("b", "not_checked"), result("c", "cannot_run"), result("d", "fail")];
-    expect(versionCheckSummary(checks(all, [])).key).toBe("fail");
-    expect(versionCheckSummary(checks(all.slice(0, 3), [])).key).toBe("notRun");
-    expect(versionCheckSummary(checks(all.slice(0, 2), [])).key).toBe("passWithQuestions");
-    expect(versionCheckSummary(checks([result("b", "not_checked")], [])).key).toBe("questions");
-  });
-
-  it("counts the questions without an expected answer apart from the passing checks", () => {
-    expect(
-      versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], [result("c", "not_checked")])),
-    ).toEqual({ tone: "success", key: "passWithQuestions", count: 2 });
-    expect(versionCheckSummary(checks([result("b", "not_checked")], [result("c", "not_checked")]))).toEqual({
-      tone: "neutral",
-      key: "questions",
-      count: 2,
-    });
-  });
-
-  it("says all pass only when every check passed", () => {
-    expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "pass")]))).toEqual({
-      tone: "success",
-      key: "pass",
-      count: 0,
-    });
-  });
+// Spec: PRV-193 (C-B31): the chip says whose checks fail, the data model's or the process graph's, and the data model's
+// own status gives its tone. F30 (orchestrator, 10 Dec): a failure comes before a check that could not run, then a
+// pass, then questions alone, and a question without an expected answer is neither passed nor failed.
+describe("the version's check chip", () => {
+  const pass = result("a", "pass");
+  const fail = result("b", "fail");
+  const stopped = result("c", "cannot_run");
+  const question = result("d", "not_checked");
 
   it.each([
-    ["en", "Checks: pass · 1 question without expected answer"],
-    ["de", "Prüfungen: bestanden · 1 Frage ohne erwartete Antwort"],
-  ] as const)("words a question without an expected answer in the page's language (%s)", async (language, expected) => {
-    await i18n.changeLanguage(language);
-    const summary = versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], []));
+    [
+      "only a process check fails",
+      [pass],
+      [fail, pass],
+      "warning",
+      "Process checks: 1 fails",
+      "Prozessprüfungen: 1 schlägt fehl",
+    ],
+    [
+      "only data model checks fail",
+      [fail, fail],
+      [pass],
+      "danger",
+      "Data model checks: 2 fail",
+      "Datenmodell-Prüfungen: 2 schlagen fehl",
+    ],
+    [
+      "both fail",
+      [fail],
+      [fail, fail],
+      "danger",
+      "Data model checks: 1 fails · process: 2 fail",
+      "Datenmodell-Prüfungen: 1 schlägt fehl · Prozess: 2 schlagen fehl",
+    ],
+    [
+      "the data model's fail before one that could not run",
+      [stopped, fail],
+      [],
+      "danger",
+      "Data model checks: 1 fails",
+      "Datenmodell-Prüfungen: 1 schlägt fehl",
+    ],
+    [
+      "the data model's could not run, a process check fails",
+      [stopped],
+      [fail],
+      "warning",
+      "Data model checks: not run · process: 1 fails",
+      "Datenmodell-Prüfungen: nicht gelaufen · Prozess: 1 schlägt fehl",
+    ],
+    [
+      "only a process check could not run",
+      [pass],
+      [stopped],
+      "warning",
+      "Process checks: not run",
+      "Prozessprüfungen: nicht gelaufen",
+    ],
+    ["neither could run", [stopped], [stopped], "warning", "Checks: not run", "Prüfungen: nicht gelaufen"],
+    ["all pass", [pass], [pass], "success", "Checks: all pass", "Prüfungen: alle bestanden"],
+    [
+      "a question beside passing checks",
+      [pass, question],
+      [],
+      "success",
+      "Checks: pass · 1 question without expected answer",
+      "Prüfungen: bestanden · 1 Frage ohne erwartete Antwort",
+    ],
+    [
+      "questions alone",
+      [question],
+      [question],
+      "neutral",
+      "Checks: 2 questions without expected answer",
+      "Prüfungen: 2 Fragen ohne erwartete Antwort",
+    ],
+  ] as const)("says it in both languages where %s", async (_case, model, process, tone, english, german) => {
+    const summary = versionCheckSummary(checks(model, process));
 
-    expect(i18n.t(`ontologyViewer.checks.chip.${summary.key}`, { count: summary.count })).toBe(expected);
+    expect(summary.tone).toBe(tone);
+    await i18n.changeLanguage("en");
+    expect(versionCheckText(summary, i18n.t)).toBe(english);
+    await i18n.changeLanguage("de");
+    expect(versionCheckText(summary, i18n.t)).toBe(german);
   });
 
   // Spec: #216 (ADR-0045): readiness is a claim about the version for its examples, no merge rule; the chip counts

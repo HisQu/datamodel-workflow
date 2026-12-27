@@ -314,6 +314,14 @@ decision = "Hide takes someone else's Run out of the person's own list, working 
 source = "IM-THREADS (others' Runs are hidden, not settled); threads.md, As built: settling and snoozing Threads"
 exit = "He or the orchestrator accepts it; undo: the event `hide`, the shelf Hidden and their texts go, and the stored rows read as settled"
 
+[[open]]
+id = "PRV-193"
+date = 2026-12-27
+owner = "Johannes"
+decision = "The Data model page's one check chip says whose checks fail or could not run, the data model's first and the process graph's counted apart, in every project; the data model's own status gives its tone, so a process failure alone is a warning. Within one kind a failure comes before a check that could not run, as in the server's aggregate, and the panel lists both."
+source = "The orchestrator's answer of 27 Dec to C-B31; web-app.md, the Data model page's frame"
+exit = "He accepts it or overrules it; undo: `versionCheckSummary` counts both kinds in one number again"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

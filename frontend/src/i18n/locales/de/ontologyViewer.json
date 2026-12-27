@@ -1,19 +1,33 @@
 {
   "checks": {
     "chip": {
-      "fail_one": "Prüfungen: {{count}} schlägt fehl",
-      "fail_other": "Prüfungen: {{count}} schlagen fehl",
+      "alsoProcess": {
+        "fail_one": "Prozess: {{count}} schlägt fehl",
+        "fail_other": "Prozess: {{count}} schlagen fehl",
+        "notRun": "Prozess: nicht gelaufen"
+      },
+      "dataModel": {
+        "fail_one": "Datenmodell-Prüfungen: {{count}} schlägt fehl",
+        "fail_other": "Datenmodell-Prüfungen: {{count}} schlagen fehl",
+        "notRun": "Datenmodell-Prüfungen: nicht gelaufen"
+      },
       "failed": "Prüfungen: nicht ladbar",
       "hint": "Schlussfolgern, Konsistenz, Shapes und Kompetenzfragen, auf dieser Version ausgeführt",
       "notRun": "Prüfungen: nicht gelaufen",
       "pass": "Prüfungen: alle bestanden",
       "passWithQuestions_one": "Prüfungen: bestanden · {{count}} Frage ohne erwartete Antwort",
       "passWithQuestions_other": "Prüfungen: bestanden · {{count}} Fragen ohne erwartete Antwort",
+      "process": {
+        "fail_one": "Prozessprüfungen: {{count}} schlägt fehl",
+        "fail_other": "Prozessprüfungen: {{count}} schlagen fehl",
+        "notRun": "Prozessprüfungen: nicht gelaufen"
+      },
       "questions_one": "Prüfungen: {{count}} Frage ohne erwartete Antwort",
       "questions_other": "Prüfungen: {{count}} Fragen ohne erwartete Antwort",
       "running": "Prüfungen: laufen…"
     },
     "close": "Prüfungen schließen",
+    "dataModel": "Datenmodell-Prüfungen",
     "failsHere": "Hier schlägt eine Prüfung fehl",
     "process": "Prozessprüfungen",
     "readiness": "Bereit für seine Beispiele",
@@ -277,5 +291,9 @@
     "via": "über"
   },
   "version": "Version",
-  "versions": "Versionen"
+  "versions": "Versionen",
+  "vocabularies": {
+    "hint": "Herangezogen, nie in dieses Datenmodell importiert. Die Seite eines Vokabulars enthält seinen ganzen Text.",
+    "unreadable": "{{name}}: nicht lesbar"
+  }
 }
