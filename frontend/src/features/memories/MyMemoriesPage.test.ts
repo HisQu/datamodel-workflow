@@ -216,12 +216,36 @@ describe("My memories, with no project chosen", () => {
     vi.mocked(readProject).mockRejectedValue(REFUSED);
     await before();
     expect(headings()).not.toContain("Fictional chronicle");
+    const reads = api.listOwnMemories.mock.calls.length;
     await regained();
     expect(headings()).toEqual(BOTH);
-    // Read for once: nothing asks again while nothing changes.
+    // Read for once.
+    expect(api.listOwnMemories.mock.calls.length).toBe(reads + 1);
+  });
+
+  // Spec: review round 3: a list that lacks a project's memories is never said to be empty, nor left without a retry.
+  it("says it is reading for a project that opened, then that it failed, and retries", async () => {
+    lost();
+    await show(page());
+    expect(host.textContent).toContain(i18n.t("memories.empty"));
+    const read = api.listOwnMemories.getMockImplementation();
+    let fail: (error: Error) => void = () => undefined;
+    api.listOwnMemories.mockImplementation(() => new Promise((_resolve, reject) => (fail = reject)));
+    await regained();
+    expect(host.textContent).not.toContain(i18n.t("memories.empty"));
+    // Another page confirms the same project meanwhile: the read on its way already counts for it.
+    vi.mocked(readProject).mockResolvedValue({ project: CHRONICLE, decisions: new Map() });
     const reads = api.listOwnMemories.mock.calls.length;
-    await settle(() => undefined);
+    await settle(readChronicle);
     expect(api.listOwnMemories.mock.calls.length).toBe(reads);
+
+    await settle(() => {
+      fail(new TypeError("offline"));
+    });
+    expect(host.textContent).not.toContain(i18n.t("memories.empty"));
+    api.listOwnMemories.mockImplementation(read ?? (() => Promise.resolve([])));
+    await press(i18n.t("errors.retry"));
+    expect(headings()).toEqual(BOTH);
   });
 
   // Spec: review round 1: the window's list read again, or failing, takes neither a draft nor a question away.

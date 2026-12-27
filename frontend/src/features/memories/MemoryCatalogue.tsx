@@ -21,9 +21,8 @@ export default function MemoryCatalogue() {
   const [view, setView] = useState<MemoryState>("active");
   // Kept while the page is open, so its projects don't change places under the reader.
   const [lastProject] = useState(readLastProject);
-  const { state, retry, refresh } = useOwnMemories(view);
-  const groups =
-    state.status === "loaded" ? memoriesByProject(state.value.memories, state.value.projects, lastProject) : null;
+  const { memories, projects, status, retry, refresh } = useOwnMemories(view);
+  const groups = memoriesByProject(memories ?? [], projects, lastProject);
 
   return (
     <section className="space-y-3" aria-label={t("memories.title")}>
@@ -36,9 +35,9 @@ export default function MemoryCatalogue() {
           size="regular"
         />
       </div>
-      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={retry} />
-      {groups?.length === 0 ? <EmptyState>{t("memories.empty")}</EmptyState> : null}
-      {groups?.map(({ project, memories: own }) => (
+      <LoadStatus state={status} loadingLabel={t("common.loading")} onRetry={retry} />
+      {status.status === "loaded" && groups.length === 0 ? <EmptyState>{t("memories.empty")}</EmptyState> : null}
+      {groups.map(({ project, memories: own }) => (
         <Section key={project.projectId} title={project.name}>
           <ul className="space-y-3">
             {own.map((memory) => (
