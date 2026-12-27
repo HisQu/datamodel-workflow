@@ -29,7 +29,8 @@ vi.mock("./accounts/AddToProject", () => ({
     const inverse = { ...plain, done: "Taken back.", apply: () => undoRefused, inverse: null };
     const apply = () => { onClose(); return Promise.resolve(); };
     const onClick = () => { changes.run({ ...plain, done: `${person.name} added.`, apply, inverse }); };
-    return createElement("div", null, changes.feedback, createElement("button", { onClick }, `Stand-in for ${person.name}`));
+    const button = createElement("button", { onClick }, `Stand-in for ${person.name}`);
+    return createElement("div", null, changes.feedback, button);
   },
 }));
 
