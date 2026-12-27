@@ -8,6 +8,9 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { classNames } from "../../../ui/styles/classNames";
 import { chipClassName } from "../../../ui/styles/chipStyles";
 
+/** The name the server gives the whole list where the artifact that names the vocabularies cannot be read. */
+const UNREAD_LIST = "reference_vocabularies";
+
 /** The reference vocabularies the project binds at the version shown, consulted and never imported (checks.md TA-1), so
  * no module above holds them: each with its number of terms and the way to its page, which holds its whole Turtle; one
  * that cannot be read says so and why. A project that binds none shows nothing. */
@@ -29,8 +32,9 @@ export default function ReferenceVocabularies({ projectId, commit }: { projectId
         <LoadStatus state={state} loadingLabel={title} onRetry={reload} compact />
       ) : (
         <ul className="flex flex-wrap gap-1.5">
-          {state.value.map((vocabulary) => (
-            <li key={vocabulary.version ?? vocabulary.name}>
+          {state.value.map((vocabulary, position) => (
+            // Two entries may name one artifact, or have one name: the binding's order tells them apart.
+            <li key={position}>
               <Vocabulary vocabulary={vocabulary} />
             </li>
           ))}
@@ -45,7 +49,11 @@ function Vocabulary({ vocabulary: { name, version, terms, problem } }: { vocabul
   if (version === null)
     return (
       <span className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className={chipClassName("warning")}>{t("ontologyViewer.vocabularies.unreadable", { name })}</span>
+        <span className={chipClassName("warning")}>
+          {t("ontologyViewer.vocabularies.unreadable", {
+            name: name === UNREAD_LIST ? t("workflows.context.resources.reference_vocabularies") : name,
+          })}
+        </span>
         {problem === null ? null : <span className="app-text-muted min-w-0 break-words">{problem}</span>}
       </span>
     );

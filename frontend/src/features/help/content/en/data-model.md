@@ -18,7 +18,8 @@ the project's own, then what it inherits, such as the DMW basis, which you can o
 change.
 
 Beside the modules stand the **reference vocabularies** the project consults without importing
-them. Each opens on its own page, which holds its whole text; search that text to find a term.
+them. Each one DMW can read opens on its own page, which holds its whole text; search that text
+to find a term.
 
 ## Propose a change {#propose}
 

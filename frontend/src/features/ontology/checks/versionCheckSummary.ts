@@ -5,7 +5,8 @@ import { statusCounts } from "../../reviews/checks/checkRollup";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 
-/** What stands in the way of a kind's checks: how many fail, else that some could not run. */
+/** What stands in the way of a kind's checks, in the server's aggregate order (`overall_status`): how many fail, else
+ * that some could not run. The panel lists both. */
 type Trouble = "fail" | "notRun";
 
 /** One stretch of the chip's words, a key under `ontologyViewer.checks.chip`. */

@@ -410,7 +410,8 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   consistency, shapes and competency questions, run on this version". In every project it says
   "Checks: all pass", or whose checks fail or could not run: "Data model checks: 2 fail",
   "Process checks: 1 fails", or both, the data model's first and the process graph's counted
-  apart. The data model's own status gives the tone, so a process failure alone is a warning
+  apart. Within one kind a failure comes before a check that could not run, as in the server's
+  aggregate (`overall_status`); the panel lists both. The data model's own status gives the tone, so a process failure alone is a warning
   (27 Dec, PRV-193). The chip opens a panel beside the terms with the shared `CheckResultList`,
   the data model's checks, then the process graph's, each under its heading. A term a failing check names
   as its focus carries a warning sign in its tree. At the right, **Releases** opens the

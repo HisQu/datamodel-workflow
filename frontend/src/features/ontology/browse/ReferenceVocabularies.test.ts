@@ -72,6 +72,22 @@ it.each([
   },
 );
 
+it("keeps two entries that name one artifact apart", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await shown("en", served([TAXONOMY, { ...TAXONOMY, name: "The same, for offices" }]));
+
+  expect(container.querySelectorAll("a")).toHaveLength(2);
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
+});
+
+it("names the list in the reader's language where the list itself cannot be read", async () => {
+  await shown("de", served([{ ...BROKEN, name: "reference_vocabularies" }]));
+
+  expect(container.textContent).toContain("Referenzvokabulare: nicht lesbar");
+  expect(container.textContent).not.toContain("reference_vocabularies");
+});
+
 it("shows nothing in a project that binds none", async () => {
   await shown("en", served([]));
 
@@ -79,8 +95,14 @@ it("shows nothing in a project that binds none", async () => {
 });
 
 it("says that the list could not be read, never that there is none", async () => {
-  await shown("en", () => Response.json({ code: "internal_error", message: "Fictional failure." }, { status: 500 }));
+  await shown("en", () => Response.json({ code: "internal_error", status: 500 }, { status: 500 }));
 
   expect(container.textContent).toContain("Reference vocabularies");
-  expect(container.querySelector("button")).not.toBeNull();
+  expect(container.textContent).toContain("The server ran into an error");
+  fetched.mockImplementation(served([TAXONOMY]));
+  await act(async () => {
+    container.querySelector("button")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(container.querySelector("a")?.textContent).toBe("Fictional taxonomy · 5 terms");
 });

@@ -18,8 +18,8 @@ die eigenen des Projekts, dann was es erbt, etwa die DMW-Basis, die Sie öffnen,
 ändern können.
 
 Neben den Modulen stehen die **Referenzvokabulare**, die das Projekt heranzieht, ohne sie zu
-importieren. Jedes öffnet sich auf einer eigenen Seite mit seinem ganzen Text; durchsuchen Sie
-diesen Text, um einen Begriff zu finden.
+importieren. Jedes, das der DMW lesen kann, öffnet sich auf einer eigenen Seite mit seinem
+ganzen Text; durchsuchen Sie diesen Text, um einen Begriff zu finden.
 
 ## Eine Änderung vorschlagen {#propose}
 
