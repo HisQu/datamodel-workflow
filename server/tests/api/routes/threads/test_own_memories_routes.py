@@ -37,17 +37,26 @@ PROJECTS = 20
 QUERIES_PER_PROJECT = 7
 """At most: six to decide whether the caller may read it, one for its memory's passage in a Run
 that is no fork (a fork's passage also reads the Runs it came from)."""
+READ_COLLECTIONS = ("accounts_", "threads_")
+"""How the names start of every collection the read touches: who may read what, and the memories,
+Runs and entries."""
 
 
 class _CommandCount(monitoring.CommandListener):
-    """The commands the app sent to MongoDB since it was last cleared, by name and collection."""
+    """While `counting` is set, the commands sent to the collections the read touches, by name.
+    The app works beside the read, so the others are left out: the corpus search looks after its
+    index by `listCollections` and `aggregate content_search_documents`, at any moment."""
 
-    def __init__(self) -> None:
-        self.commands: Counter[str] = Counter()
+    counting: Counter[str] | None = None
 
     @override
     def started(self, event: monitoring.CommandStartedEvent) -> None:
-        self.commands[f"{event.command_name} {event.command.get(event.command_name)}"] += 1
+        if self.counting is None:
+            return
+        named_by = "collection" if event.command_name == "getMore" else event.command_name
+        collection = str(event.command.get(named_by))
+        if collection.startswith(READ_COLLECTIONS):
+            self.counting[f"{event.command_name} {collection}"] += 1
 
     @override
     def succeeded(self, event: monitoring.CommandSucceededEvent) -> None:
@@ -207,13 +216,15 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
     world = api_world
 
     def commands() -> Counter[str]:
-        """What one read sends. The app's work beside it only adds commands, so the lower of two
-        reads in a row bounds the read's own."""
+        """What one read sends to its collections. Work beside it there, such as the Threads'
+        sweep, only adds commands, so the lower of two reads in a row bounds the read's own."""
         reads: list[Counter[str]] = []
         for _ in range(2):
-            _SENT.commands.clear()
-            assert world.client.get("/api/memories", headers=world.headers).status_code == 200
-            reads.append(_SENT.commands.copy())
+            _SENT.counting = Counter()
+            response = world.client.get("/api/memories", headers=world.headers)
+            reads.append(_SENT.counting)
+            _SENT.counting = None
+            assert response.status_code == 200
         return min(reads, key=Counter.total)
 
     without = commands()
