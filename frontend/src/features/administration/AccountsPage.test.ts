@@ -22,9 +22,10 @@ vi.mock("../../session/sessionContext", () => ({
 
 // The dialog has its own spec; here it is a button that runs one change through the page, as adding does.
 let undoRefused: Promise<void>;
-interface StandInProps { person: { name: string }; changes: AccessChanges; onClose: () => void }
+interface StandInProps { person: { name: string }; changes: AccessChanges; open: boolean; onClose: () => void }
 vi.mock("./accounts/AddToProject", () => ({
-  default: ({ person, changes, onClose }: StandInProps) => {
+  default: ({ person, changes, open, onClose }: StandInProps) => {
+    if (!open) return changes.feedback;
     const plain = { needsReason: false, reasonTitle: "" };
     const inverse = { ...plain, done: "Taken back.", apply: () => undoRefused, inverse: null };
     const apply = () => { onClose(); return Promise.resolve(); };

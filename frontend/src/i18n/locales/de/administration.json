@@ -4,6 +4,7 @@
     "addToGroup": "In Gruppe aufnehmen …",
     "addToProject": "In Projekt aufnehmen …",
     "addToProjectTitle": "{{name}} in ein Projekt aufnehmen",
+    "addedUnseen": "{{name}} wurde aufgenommen. Sie können das Projekt nicht mehr öffnen.",
     "alreadyIn": "{{name}} ist hier schon in {{groups}}.",
     "cannotSignIn": "{{name}} kann sich zurzeit nicht anmelden und deshalb in kein Projekt aufgenommen werden.",
     "disable": "Deaktivieren",

@@ -22,7 +22,8 @@ export default function AccountsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
   const [inviting, setInviting] = useState(false);
-  const [addingTo, setAddingTo] = useState<ListedAccount | null>(null);
+  // The latest adding of an account to a project; closed, its outcome and Undo stay until the next.
+  const [adding, setAdding] = useState<{ account: ListedAccount; opening: number; open: boolean } | null>(null);
   // Nothing on this page follows a project's groups: a change of them is read back once it is written.
   const [readBack, setReadBack] = useState({});
   const projectChanges = useAccessChanges(
@@ -65,15 +66,14 @@ export default function AccountsPage() {
           }}
         />
       ) : null}
-      {addingTo === null ? (
-        projectChanges.feedback
-      ) : (
+      {adding === null ? null : (
         <AddToProject
-          person={{ userId: addingTo.userId, name: addingTo.displayName }}
+          key={adding.opening}
+          person={{ userId: adding.account.userId, name: adding.account.displayName }}
           changes={projectChanges}
+          open={adding.open}
           onClose={() => {
-            projectChanges.clear();
-            setAddingTo(null);
+            setAdding({ ...adding, open: false });
           }}
         />
       )}
@@ -107,7 +107,7 @@ export default function AccountsPage() {
           projectChanging={projectChanges.busy}
           onAddToProject={(account) => {
             projectChanges.clear();
-            setAddingTo(account);
+            setAdding({ account, opening: (adding?.opening ?? 0) + 1, open: true });
           }}
         />
       ) : null}

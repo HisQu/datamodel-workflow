@@ -4,6 +4,7 @@
     "addToGroup": "Add to group…",
     "addToProject": "Add to project…",
     "addToProjectTitle": "Add {{name}} to a project",
+    "addedUnseen": "{{name}} was added. You can no longer open the project.",
     "alreadyIn": "{{name}} is already in {{groups}} here.",
     "cannotSignIn": "{{name}} can't sign in at the moment, so they can't be added to a project.",
     "disable": "Disable",
