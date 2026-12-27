@@ -6,7 +6,7 @@
         {"goto": "@skill"},
         {"until": "Fictional chronicle", "within": 60000},
         {"click": "New tab", "exact": true, "role": "button"},
-        {"click": true, "selector": ".max-w-lg a:has-text('Workflows')"},
+        {"click": true, "selector": ".max-w-lg a[href$='/workflows']:visible"},
         {
           "hover": true,
           "nth": 0,
