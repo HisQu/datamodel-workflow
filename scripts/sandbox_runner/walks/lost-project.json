@@ -151,7 +151,7 @@
           "shot": "de-360-1-reader-open"
         },
         {
-          "note": "As in the first segment: the window has asked for its projects again before the person is taken out.",
+          "note": "This reader opens the list of process schemas, which gets no \"not found\" answer, so the window asks no second time. The wait is a margin and keeps the two halves alike.",
           "wait": 20000
         }
       ],
