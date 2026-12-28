@@ -313,7 +313,7 @@
     "showInText": "Im Text zeigen",
     "slotType": "Art",
     "takeOut": "Herausnehmen",
-    "talkNotSent": "Der Durchlauf hat begonnen, aber die Einträge haben DMW nicht erreicht: {{why}}",
+    "talkNotSent": "Der neue Durchlauf ist angelegt, aber sein Agent hat die Einträge nicht erhalten: {{why}}",
     "title": "Leserunden",
     "verdict": "Urteil",
     "verdicts": {"accept": "Richtig", "cannot_judge": "Nicht beurteilbar", "refuse": "Falsch"},

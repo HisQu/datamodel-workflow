@@ -313,7 +313,7 @@
     "showInText": "Show in the text",
     "slotType": "Kind",
     "takeOut": "Take out",
-    "talkNotSent": "The Run started, but the entries did not reach DMW: {{why}}",
+    "talkNotSent": "The new Run is there, but its agent did not get the entries: {{why}}",
     "title": "Reading rounds",
     "verdict": "Verdict",
     "verdicts": {"accept": "Correct", "cannot_judge": "Cannot judge", "refuse": "Wrong"},
