@@ -36,7 +36,7 @@
       "cannotRun_other": "Not ready: {{count}} of {{total}} cases could not be checked.",
       "fail_one": "Not ready: {{count}} of {{total}} cases fails.",
       "fail_other": "Not ready: {{count}} of {{total}} cases fail.",
-      "notShown": "Not shown yet. It takes an example with a quote from its document, a question that finds its expected answers in that example, and no case left unchecked.",
+      "notShown": "Not shown yet. It takes an example with a quote from its document, a question that finds its expected answers only with that example, and no case left unchecked.",
       "ready_one": "Ready for this {{count}} case.",
       "ready_other": "Ready for these {{count}} cases."
     },
