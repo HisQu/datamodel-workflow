@@ -10,16 +10,17 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import deployed_release
 import mongo_search
 from docker_command import START_SECONDS
 from mongo_search import SearchStackError
-from nrese_artefact import copied_binary
+from nrese_artefact import copied_binary, held
 
 from .common import (
     CPU_LIMIT,
+    EXCHANGE_SERVICES,
     MEMORY_LIMIT,
     READY_TIMEOUT_SECONDS,
     ROOT,
@@ -33,13 +34,11 @@ from .runs import docker_lines, remove_run
 from .watch import ContainerWatch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
     from pathlib import Path
 
     from .phases import PhaseLog
     from .runs import GateRun
-
-EXCHANGE_SERVICES: Final = ("qlever", "nrese")
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,12 +140,14 @@ def test_against_databases(
     with_exchange: bool,
     profile: mongo_search.Profile,
     expect_failures: bool = False,  # noqa: PT028 - a gate step whose name starts with test_
+    before: Callable[[], None] = lambda: None,  # noqa: PT028 - the same
 ) -> str:
     """Start the run's databases on the lane's `profile`, run the server tests against them
     while watching them (watch.py), rerun the failed ones once (`rerun`: the same pytest without
     xdist or a report), and remove what carries the run's ID on every exit. A proof
     (`expect_failures`) takes failing tests as its outcome, neither rerun nor raised: its report
-    judges them (proof_run.py); databases that die still fail it."""
+    judges them (proof_run.py); databases that die still fail it.
+    `before` runs first, inside the same cleanup."""
     docker = tool("docker")
     environment = {
         **os.environ,
@@ -165,16 +166,17 @@ def test_against_databases(
         "PYTHONUNBUFFERED": "1",
     }
     compose = [docker, "compose", "-f", "compose.exchange.yml", "-f", ".gate-override.yml"]
-    (snapshot / ".gate-override.yml").write_text(
-        exchange_override(
-            gate_run, exchange, mongo_search.free_subnet(docker, gate_run.exchange_project)
-        ),
-        encoding="utf-8",
-    )
     failure: BaseException | None = None
     watch = ContainerWatch(docker, gate_run)
     watch.start()
     try:
+        before()  # it may build for minutes, and the subnet chosen next is not reserved
+        (snapshot / ".gate-override.yml").write_text(
+            exchange_override(
+                gate_run, exchange, mongo_search.free_subnet(docker, gate_run.exchange_project)
+            ),
+            encoding="utf-8",
+        )
         with phases.phase("databases"):
             start_databases(
                 docker,
@@ -254,15 +256,15 @@ def rerun_failures(
     return rerun_verdict(failed, listed_outcomes(folder))
 
 
-def nrese_binary(
-    docker: str, image: str, gate_run: GateRun, snapshot: Path, environment: Mapping[str, str]
-) -> Path:
-    """NRESE's binary copied out of the image the stack runs, for the test that runs it as the
-    server's child (tests/data/nrese/test_nrese_child_binary.py), by the one copy step
-    (nrese_artefact.copied_binary) with the run's labels, so a run's cleanup finds what a cut
-    copy left. Docker runs with the stack's own `environment`."""
-    target = snapshot / ".local" / "nrese-server"
-    return copied_binary(docker, image, target, labels=gate_run.labels, environment=environment)
+def nrese_holder(gate_run: GateRun) -> str:
+    """The run's container that holds NRESE's image from the first look on (nrese_artefact.held);
+    a test of the server's child takes its binary, and the run's cleanup removes it."""
+    return f"{gate_run.run_id}-nrese-copy"
+
+
+def nrese_held(docker: str, image: str, gate_run: GateRun) -> bool:
+    """Whether this host has `image`, held for this run if so."""
+    return held(docker, image, name=nrese_holder(gate_run), labels=gate_run.labels)
 
 
 def start_databases(
@@ -315,7 +317,7 @@ def start_databases(
             "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
             "DMW_TEST_NRESE_ROOT": nrese_url,
             "DMW_TEST_NRESE_BINARY": str(
-                nrese_binary(docker, nrese_image, gate_run, snapshot, compose_environment)
+                copied_binary(docker, nrese_holder(gate_run), snapshot / ".local" / "nrese-server")
             ),
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }

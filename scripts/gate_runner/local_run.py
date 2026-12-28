@@ -18,6 +18,7 @@ import mongo_search
 import pinned_versions
 from docker_command import COMMAND_SECONDS, DockerUnanswered, run_docker
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
+from nrese_artefact import build_and_hold, remove_older
 
 from . import fleet, gta_input, packaged_install, proof_run
 from .common import (
@@ -43,7 +44,7 @@ from .common import (
     run,
     tool,
 )
-from .containers import Exchange, test_against_databases
+from .containers import Exchange, nrese_held, test_against_databases
 from .outcomes import RERUN_LIMIT, forbidden_outcomes
 from .phases import PhaseLog
 from .plan import LANES, GateUnit, Stage, needs_web_packages
@@ -293,14 +294,19 @@ def server_tests(  # noqa: PLR0913
     if web_packages:
         steps.insert(0, "npm ci of frontend/ (when its lock changed): tests here read TypeScript")
 
+    def hold_image(checkout: Path, phases: PhaseLog) -> None:
+        hold = partial(nrese_held, docker, nrese_image, gate_run)
+        if with_exchange and not hold():
+            with phases.phase(NRESE_BUILD_RECIPE) as phase:
+                recipe = [tool("just"), NRESE_BUILD_RECIPE]
+                build_and_hold(partial(run, recipe, checkout, phase=phase), hold)
+            remove_older(docker, versions.built_images["nrese"])
+
     def against_databases(checkout: Path, phases: PhaseLog) -> None:
         try:
             if web_packages:
                 with phases.phase("node-packages") as phase:
                     install_node_packages(checkout, phase, ("frontend",))
-            if build_nrese:
-                with phases.phase(NRESE_BUILD_RECIPE) as phase:
-                    run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
             test_against_databases(
                 checkout,
                 pytest,
@@ -311,6 +317,7 @@ def server_tests(  # noqa: PLR0913
                 rerun=rerun,
                 with_exchange=with_exchange,
                 profile=mongo_search.PROFILES[LANES[unit.lane].profile],
+                before=partial(hold_image, checkout, phases),
             )
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
             if skipped:

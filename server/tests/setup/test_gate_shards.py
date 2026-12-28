@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 plan: ModuleType = importlib.import_module("gate_runner.plan")
 selecting: ModuleType = importlib.import_module("gate_runner.selection")
-OWN_CONTAINER_TESTS = plan.OWN_CONTAINER_TESTS
+OWN_CONTAINER_TESTS = tuple(importlib.import_module("gate_runner.shards").OWN_CONTAINER_TESTS)
 INSTALL_FIXTURES: Final = re.compile(
     r"\b(shipped_library_(installed|world|starts)|previous_install): "
 )

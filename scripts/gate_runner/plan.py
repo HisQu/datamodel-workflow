@@ -18,7 +18,7 @@ import mongo_search
 from .common import EXCHANGE_TESTS, GateError
 from .phases import Scope
 from .selection import focused_parts, nested, reaches
-from .shards import OWN_CONTAINER_TESTS, SHARDS, WEB_PACKAGE_TESTS
+from .shards import SHARDS, WEB_PACKAGE_TESTS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -59,6 +59,7 @@ class Need(StrEnum):
 
     DOCKER = "docker"
     DOCKER_PRIVILEGED = "docker-privileged"
+    DOCKER_BUILD = "docker-build"
     CHROMIUM = "chromium"
     WINDOWS_RUST = "windows-rust"  # Windows with Rust's stable toolchain and node, for the tray
 
@@ -80,10 +81,17 @@ class Lane:
     stall_after_min: int | None = None  # minutes without progress before the fleet says stalled
     profile: str = "full-suite"  # its MongoDB stack, scripts/mongo_search.py PROFILES
     linux: bool = True
+    pinned: str | None = None  # why it names BUILD_HOST alone
     ships_gta: bool = False  # the pinned GTA carried in its checkout, for hosts that can't read it
     node: bool = False  # its checks need the connector's and the web app's Node packages
 
 
+# Where a job that builds NRESE's image runs until its build cache is bounded, and why.
+BUILD_HOST: Final = "khaleesi-wsl"
+BUILD_PIN: Final = (
+    "it may build NRESE's image, and a build leaves cache that no job of ours may remove; the "
+    "other host that allows builds, office-pc, has no room for it yet"
+)
 # How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
 # (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
 # host's eviction floor and a sampling margin; est_min is the measured average run, started to
@@ -127,11 +135,12 @@ LANES: Final = {
     # The exchange test against its stack (QLever and NRESE) and a MongoDB. Measured at ccd657d89
     # (31 Oct 2026, the image built already): 0.8 min, 1.3 GB host rise. A host without the
     # pinned NRESE image builds it first, beyond est_min: 350 s and a 2.4 GB rise on GamerGrill
-    # (dmw-gate-server-d5fc4f34-7e7c), which ram_gb covers.
+    # (dmw-gate-server-d5fc4f34-7e7c), which ram_gb covers; so it needs a host that may build.
     "exchange": Lane(
-        needs=frozenset({Need.DOCKER}),
+        needs=frozenset({Need.DOCKER, Need.DOCKER_BUILD}),
         ask=Ask(cores=2, ram_gb=3, est_min=2),
         stages=frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}),
+        pinned=BUILD_PIN,
         profile="focused",
         ships_gta=True,
     ),
@@ -149,7 +158,7 @@ LANES: Final = {
     # `mongo_search.py run`, its default profile, which the lane declares) and the pinned browser.
     # ram_gb: the step's own cgroup peak, 1.6 to 2.0 GB in four runs (dmw-gate-visible-ids-
     # fae790cb-9457, -e653a91c-a24c, -fe91d922-9cfd, -faedd3be-fe09, 2-4 Nov 2026), times 1.5; the
-    # declared containers come on top (fleet.holding). est_min: 50.5 s inside dmw-gate-5d6aadc9.
+    # declared containers come on top (declared.holding). est_min: 50.5 s inside dmw-gate-5d6aadc9.
     "visible-ids": Lane(
         needs=frozenset({Need.DOCKER, Need.CHROMIUM}),
         ask=Ask(cores=2, ram_gb=3, est_min=6),
@@ -181,7 +190,7 @@ LANES: Final = {
     # A proof that names server tests: they run beside the focused MongoDB stack, as the focused
     # lane's do, which may need it. Measured in dmw-gate-proof-db-527edf6c-6a316fa7 (7 Nov 2026,
     # office-pc, a server and a connector test): the step's cgroup peak 2.3 GB (npm ci of the
-    # connector), mongod 0.54 and mongot 0.23 GB of their declared caps (fleet.holding adds
+    # connector), mongod 0.54 and mongot 0.23 GB of their declared caps (declared.holding adds
     # those), 116 s started to ended; ram_gb and est_min that times 1.5.
     "proof-db": Lane(
         needs=frozenset({Need.DOCKER}),
@@ -201,9 +210,9 @@ STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
 # the limit (ram_gb + 1) leaves: rest's total read 4.5-5.0 GB of 5.0. Peaks: api 3.2 GB
 # (dmw-gate-server-api-f13dbeb3-db12fa3a), seeding 2.8 (-seeding-e66274ff-872e800d), threads 1.8
 # and rest 4.2 (-threads- and -rest-7dbf9c6e-472716bb). est_min: the mean run, started to ended,
-# times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's: its tests' own
-# containers run outside its cgroup, undeclared. After gate-speed (1 Dec 2026), from the two
-# gates of its shards (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
+# times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's. After gate-speed
+# (1 Dec 2026), from the two gates of its shards
+# (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
 # 1.5 GB anonymous peak, 6.2 and 13.2 min (two workers: one runs the install's chain, the other
 # its modules' other tests); content 2.2 GB, 4.8 and 3.7 min; rest 4.5 GB, 6.3 min, since each
 # worker builds the seeded library; seeding 2.7 GB, 1.5 and 3.7 min without the install. With all
@@ -224,27 +233,6 @@ LONGEST_RUN: Final = max(
 )
 
 
-def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
-    """The containers a unit's job declares to the fleet (its F61), only where all of them are
-    known: the visible-ids check, whose recipe starts one MongoDB stack; or a lane that needs
-    Docker alone and runs the server tests without the exchange stack, whose selection reaches no
-    test that starts containers of its own. Then its MongoDB stack's two, capped as the lane's
-    profile says (mongo_search), the same values its `docker run` passes. Elsewhere none, and the
-    fleet's rule for launches it can read stands. Ported from the fleet's F61 coder
-    (4aec883c8..4f90b017d).
-
-    A unit's selection is its named tests, or, naming none, the whole suite less its ignores: the
-    rest shard ignores every other shard's paths, the own-container tests' too."""
-    lane = LANES[unit.lane]
-    if unit.stages == {Stage.VISIBLE_IDS}:
-        return mongo_search.PROFILES[lane.profile].declared()
-    if lane.needs != {Need.DOCKER} or unit.stages - {Stage.PROOF} != {Stage.SERVER_TESTS}:
-        return None
-    if selection_reaches(unit, OWN_CONTAINER_TESTS):
-        return None
-    return mongo_search.PROFILES[lane.profile].declared()
-
-
 def needs_web_packages(unit: GateUnit) -> bool:
     """Whether a server-test unit's selection reaches a test of WEB_PACKAGE_TESTS."""
     return Stage.SERVER_TESTS in unit.stages and selection_reaches(unit, WEB_PACKAGE_TESTS)
@@ -252,16 +240,15 @@ def needs_web_packages(unit: GateUnit) -> bool:
 
 def selection_reaches(unit: GateUnit, areas: Sequence[str]) -> bool:
     """Whether the unit's server tests may include one of `areas`: its named tests, or, naming
-    none, the whole suite less its ignores."""
+    none, the whole suite, less its ignores."""
     # A proof names its tests from the repository root; the server's, as the others, under server/.
     tests = (
         tuple(test.removeprefix("server/") for test in unit.tests if test.startswith("server/"))
         if Stage.PROOF in unit.stages
         else unit.tests
     )
-    if tests:
-        return any(reaches(test, area) for test in tests for area in areas)
-    return any(not any(reaches(ignored, area) for ignored in unit.ignores) for area in areas)
+    left = [area for area in areas if not any(reaches(each, area) for each in unit.ignores)]
+    return any(not tests or any(reaches(test, area) for test in tests) for area in left)
 
 
 @dataclass(frozen=True, slots=True)
