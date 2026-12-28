@@ -293,7 +293,9 @@ async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """While `mongot` takes in the records written anew, its index still holds the older ones,
-    which name the same version. A search neither finds nor counts them."""
+    which name the same version. A search neither finds nor counts them. Its hits and its total
+    are two reads. This test changes records of a version already prepared, so it waits until the
+    index holds that change before it searches."""
     clear_dmw_environment(monkeypatch)
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
@@ -302,15 +304,18 @@ async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
             version = await make_corpus(module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
             both = await _search(module, version, "Asks")
             documents = connection.document_collection(DOCUMENTS_COLLECTION)
-            await documents.update_many(
-                {"document_key": "1/1"}, {"$set": {"format": PROJECTION_FORMAT - 1}}
+            older = PROJECTION_FORMAT - 1
+            changed = await documents.update_many(
+                {"document_key": "1/1"}, {"$set": {"format": older}}
             )
+            of_older_format: dict[str, object] = {"equals": {"path": "format", "value": older}}
             async with asyncio.timeout(SERVES_WITHIN_SECONDS):
                 while True:  # polled: mongot offers nothing to await
-                    left = await _search(module, version, "Asks")
-                    if left.total != both.total:
+                    held = await documents.search_count(SEARCH_INDEX.name, of_older_format)
+                    if held >= changed:
                         break
                     await asyncio.sleep(0.05)
+            left = await _search(module, version, "Asks")
 
     assert (_keys(both), both.total) == (["1/1", "1/2"], 2)
     assert (_keys(left), left.total) == (["1/2"], 1)

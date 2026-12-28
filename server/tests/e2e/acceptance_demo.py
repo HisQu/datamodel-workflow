@@ -425,8 +425,7 @@ def proposed_from(demo: Demo, thread_id: str, entry: int) -> list[dict[str, Json
 
 def completed(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
     """The Run's completion, which the runner records once every step is done or skipped
-    (T-7). Wait for it before the fake connector closes: the hub advances the Run after its
-    `turn.finished.ack`, in that connection's handler, which closing the socket cancels."""
+    (T-7): the hub advances the Run after its `turn.finished.ack`, so it may land after that."""
 
     def events() -> list[dict[str, JsonValue]]:
         found = payloads(demo, thread_id, "workflow_event")
