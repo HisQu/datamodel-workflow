@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import StepStart
+from dmw.content.public.process import StepStart, ToolPermissions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.domain.message_entries import MessagePayload
@@ -186,6 +186,8 @@ def _turn(
         )
         if not "".join(covered).strip():
             return f"Entry {pick.entry_number} covered no message text."
+        if len(payload.item_tools) > ToolPermissions.maximum:
+            return f"Entry {pick.entry_number} could run more tools than a step may name."
         return PickedEntry(
             pick=pick,
             kind=PickedKind.REPLY_TURN,

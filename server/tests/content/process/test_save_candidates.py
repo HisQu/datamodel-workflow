@@ -10,9 +10,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.process import StepStart
+from dmw.content.process.tool_file_texts import STARTER_TOOL
+from dmw.content.public.process import AgentStepDefinition, StepStart
+from dmw.content.public.project import CreateItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, TurnId
+from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick
 from dmw.threads.domain.saved_picks import (
     PickedKind,
@@ -20,8 +23,10 @@ from dmw.threads.domain.saved_picks import (
     offers_a_save,
     save_candidates,
 )
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.protocol.turns import TurnOutcome
 from tests.content.process.test_workflow_saving import AUTHOR, _pinned_review_step, _saving
+from tests.support import admit_any_pins
 from tests.threads.log_builder import LogBuilder
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
@@ -29,10 +34,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from dmw.content import ContentModule
+    from dmw.threads import SavedWorkflow
     from dmw.threads.domain.entries import ThreadEntry
 
 type _Entry = Callable[[LogBuilder, str], int]
 """Writes one thing a Run may hold, with the step version it pins; gives its entry."""
+type _Offered = tuple[PickedKind, str | None, str, StepStart]
+"""What a listed entry says beside its number."""
 
 
 def _turn(step_key: str | None, outcome: TurnOutcome | None, *, says: str | None = None) -> _Entry:
@@ -112,17 +120,29 @@ _ASKED = "Name the fictional abbey, as {{tag}}."
 async def test_a_run_offers_an_entry_exactly_when_its_save_accepts_it(
     content_module: ContentModule,
     written: _Entry,
-    offered: tuple[PickedKind, str | None, str, StepStart] | None,
+    offered: _Offered | None,
 ) -> None:
     project = ProjectId.generate()
     log = LogBuilder().started(workflow=False)
     entry = written(log, await _pinned_review_step(content_module, project))
 
+    await _offered_exactly_when_saved(content_module, project, log, entry, offered)
+
+
+async def _offered_exactly_when_saved(
+    content_module: ContentModule,
+    project: ProjectId,
+    log: LogBuilder,
+    entry: int,
+    offered: _Offered | None,
+) -> SavedWorkflow | None:
+    """The entry is listed as `offered` and saved, or neither."""
     assert save_candidates(log.entries) == (
         () if offered is None else (SaveCandidate(entry, *offered),)
     )
     assert offers_a_save(log.entries) is (offered is not None)
 
+    saved = None
     refused = pytest.raises(DmwError) if offered is None else nullcontext()
     with refused as error:
         saved = await _saving(log, project, content_module).save_as_workflow(
@@ -136,6 +156,52 @@ async def test_a_run_offers_an_entry_exactly_when_its_save_accepts_it(
         assert [step.entry_number for step in saved.steps] == [entry]
     if error is not None:
         assert error.value.code is ErrorCode.INVALID_VALUE
+    return saved
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("count", [50, 51])
+async def test_a_reply_is_offered_with_as_many_tools_as_a_step_can_name(
+    content_module: ContentModule, count: int
+) -> None:
+    """The table's rule at module B's limit of 50 tools in a step (workflows.md W-4): a reply has
+    the tools of every message it answers, so it may have more, and its step keeps each one."""
+    project = ProjectId.generate()
+    tools = await _published_tools(content_module, project, count)
+    log = LogBuilder().started(workflow=False)
+    entry = _turn(None, _DONE, says=_ASKED)(log, "")
+    request = log.entries[entry - 1]
+    assert isinstance(request.payload, TurnRequestedPayload)
+    given = request.payload.tools.model_copy(update={"dmw": ["run_tool"]})
+    payload = request.payload.model_copy(update={"item_tools": tools, "tools": given})
+    log.entries[entry - 1] = request.model_copy(update={"payload": payload})
+    fits = (PickedKind.REPLY_TURN, None, _ASKED, StepStart.ON_REQUEST) if count == 50 else None
+
+    saved = await _offered_exactly_when_saved(content_module, project, log, entry, fits)
+
+    if saved is not None:
+        step = await content_module.process_items.open_step(VersionRef.parse(saved.steps[0].step))
+        assert isinstance(step.definition, AgentStepDefinition)
+        assert step.definition.tools.item_tools == tools
+
+
+async def _published_tools(
+    content: ContentModule, project: ProjectId, count: int
+) -> tuple[str, ...]:
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Fictional tools",
+        edits=[
+            CreateItem(STARTER_TOOL.model_copy(update={"name": f"fictional_tool_{number}"}))
+            for number in range(count)
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Tools."
+    )
+    return tuple(str(item.new) for item in view.diff.items)
 
 
 def test_the_offer_is_read_only_up_to_the_first_entry_a_save_takes() -> None:
