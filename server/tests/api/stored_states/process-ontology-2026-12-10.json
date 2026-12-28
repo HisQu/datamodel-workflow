@@ -7,10 +7,12 @@
     "commit that loads the project": "1f40f14289f7baf32e60211dc9578a8034f72550",
     "commit that upgrades it": "503443dc57cff13320896e3625b75d0bb0d469ae",
     "commit whose seed updates it": "178a31f7b8ff5eda717fef12992f8ab1185677f5",
+    "left out": "accounts_sessions, threads_claim_tokens, local.toml, knowledge-store/LOG*",
     "server/tests/api/old_release.py": "fa8843236765a37053e61f49e0c46458df436c983a45ebad292a28fa88244fdb",
     "server/tests/api/process_ontology_upgrade_support.py": "49b0849a68e63ced806b226e21e79e25f0ec039b152a8157979944645d7d5aa7",
     "server/tests/content/mongo_support.py": "b0ff7dcb1e0bb2ea13435d0b52134dc75bb77ec901dc99735a458936042ab2e9",
-    "server/uv.lock": "ea1153d6737b97fe804aa5e82cc87c97b15488afcb76e79ea2fdb2cf1f4040ab"
+    "server/uv.lock": "ea1153d6737b97fe804aa5e82cc87c97b15488afcb76e79ea2fdb2cf1f4040ab",
+    "who signs in": "784ec67a0ca39b9089bb34eda25b8847eb0802c0dc51572530808fd9caba8198"
   },
   "library": "01a2bbac-e063-74ff-ba0e-0d8697b07c86",
   "project": "01a2bbb4-df08-7741-9d0a-1b63895a7071"

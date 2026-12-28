@@ -4,10 +4,10 @@ upgraded to this release (47c503dda: relations layer, held PROV-O/P-Plan/SKOS, f
 renames with aliases, review-chain terms, 24 CQs), updates cleanly and repeatably through
 `dmw-seed-processes --replace-seeded` (`just seed-dmw-process-ontology-update`).
 
-A historical scenario: it starts the release of 10 Dec (RELEASE_OF_10_DEC) by name, never the
-previous release of the deploy record, so a deploy does not move it. That project's state is a
-file in the repository (tests/api/process_ontology_stage.py), made by those releases themselves;
-this release starts on a copy (MongoDB, the real ASGI app). Fictional people only."""
+A historical scenario: those releases are named, never the previous release of the deploy record,
+so a deploy does not move it. The state they left is a file in the repository, which they made
+themselves (tests/api/process_ontology_stage.py); this release starts on a copy of it. MongoDB,
+the real ASGI app; fictional people only."""
 
 from __future__ import annotations
 

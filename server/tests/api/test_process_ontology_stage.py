@@ -4,18 +4,25 @@ one recorded, a test fails at once, names what differs and says how to rebuild i
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from dataclasses import dataclass, fields
+from typing import TYPE_CHECKING, Final
 
+import httpx2
 import pytest
 
+from dmw.kernel.json_forms import readable_json_bytes
 from tests.api.process_ontology_stage import (
     ARCHIVE,
     REBUILD,
     RECORD,
     STATES,
+    Record,
     Stage,
     built_from,
     checked_record,
+    listed,
+    settle,
     write_record,
 )
 from tests.stored_state import StoredState
@@ -23,13 +30,15 @@ from tests.stored_state import StoredState
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from pydantic import JsonValue
+
 
 @pytest.fixture
 def states(tmp_path: Path) -> Path:
     """A fictional stored stage whose record is right."""
     (tmp_path / ARCHIVE).write_bytes(b"a fictional state")
     write_record(tmp_path, Stage(StoredState(tmp_path), "library", "project"), tmp_path / ARCHIVE)
-    assert checked_record(tmp_path, built_from())["library"] == "library"
+    assert checked_record(tmp_path, built_from()).library == "library"
     return tmp_path
 
 
@@ -43,6 +52,8 @@ def test_the_stored_stage_was_built_from_what_is_here_now() -> None:
         "commit that loads the project",
         "commit that upgrades it",
         "commit whose seed updates it",
+        "who signs in",
+        "left out",
         "server/uv.lock",
         "MongoDB image",
         "Python",
@@ -80,5 +91,98 @@ def test_a_file_that_is_not_the_recorded_one_fails(states: Path) -> None:
 def test_a_missing_file_fails(states: Path, missing: str) -> None:
     (states / missing).unlink()
 
-    with pytest.raises(AssertionError, match=rf"{missing} is not in "):
+    with pytest.raises(AssertionError, match=rf"{missing} is not in [\s\S]*{REBUILD}"):
         checked_record(states, built_from())
+
+
+@pytest.mark.parametrize("field", [field.name for field in fields(Record)])
+def test_a_record_without_one_of_its_fields_fails(states: Path, field: str) -> None:
+    record = json.loads((states / RECORD).read_bytes())
+    del record[field]
+    (states / RECORD).write_bytes(readable_json_bytes(record))
+
+    with pytest.raises(AssertionError, match=rf"{field}: Field required[\s\S]*{REBUILD}"):
+        checked_record(states, built_from())
+
+
+TITLES: Final[list[JsonValue]] = ["an old title", "a new one"]
+
+
+@pytest.fixture
+def rebuild(states: Path, tmp_path_factory: pytest.TempPathFactory) -> Rebuild:
+    """A fictional stored stage whose file unpacks, and a rebuild of it."""
+    empty = StoredState(tmp_path_factory.mktemp("empty"))
+    empty.pack(states / ARCHIVE, emptied=(), left_out=())
+    write_record(states, Stage(empty, "library", "project"), states / ARCHIVE)
+    made = tmp_path_factory.mktemp("made") / "made.tar.xz"
+    made.write_bytes((states / ARCHIVE).read_bytes())
+    return Rebuild(states, made, tmp_path_factory.mktemp("results"))
+
+
+@dataclass(frozen=True, slots=True)
+class Rebuild:
+    states: Path
+    made: Path
+    results: Path
+
+    def settle(self, titles: list[JsonValue]) -> None:
+        """Ends it: of the stage it made the release answers `titles`, of the stored one TITLES."""
+        built = Stage(StoredState(self.results), "another library", "another project")
+        settle(
+            built,
+            self.made,
+            self.results,
+            lambda stage: {"titles": titles if stage == built else TITLES},
+            self.states,
+        )
+
+
+def test_a_rebuild_with_the_same_answers_leaves_only_a_new_record(rebuild: Rebuild) -> None:
+    rebuild.settle(TITLES)
+
+    assert [path.name for path in rebuild.results.iterdir()] == [RECORD]
+    record = _read(rebuild.results / RECORD)
+    assert record == _read(rebuild.states / RECORD), "it is the stored file's record"
+
+
+@pytest.mark.parametrize(
+    ("missing", "told"),
+    [
+        (None, "/titles: only stored: an old title"),
+        (RECORD, f"{RECORD} is not in "),
+        (ARCHIVE, f"{ARCHIVE} is not in "),
+    ],
+)
+def test_a_rebuild_without_the_same_answers_fails_and_keeps_what_it_made(
+    rebuild: Rebuild, missing: str | None, told: str
+) -> None:
+    if missing is not None:
+        (rebuild.states / missing).unlink()
+
+    with pytest.raises((AssertionError, ValueError), match=told):
+        rebuild.settle(["a new one"])
+
+    assert (rebuild.results / ARCHIVE).read_bytes() == rebuild.made.read_bytes()
+    assert _read(rebuild.results / RECORD)["library"] == "another library"
+
+
+def _read(path: Path) -> dict[str, JsonValue]:
+    record: dict[str, JsonValue] = json.loads(path.read_bytes())
+    return record
+
+
+# Spec (review 1 of the package, 28 Dec 2026): the release of 10 Dec lists 50 entries unless asked
+# for more, and at most 500, without saying so; the library's project has 93 merged change sets.
+@pytest.mark.parametrize(("held", "whole"), [(93, True), (499, True), (500, False), (700, False)])
+def test_a_list_is_read_whole_or_refused(held: int, *, whole: bool) -> None:
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        limit = min(int(request.url.params.get("limit", "50")), 500)
+        return httpx2.Response(200, json=[{"title": f"{number}"} for number in range(held)][:limit])
+
+    with httpx2.Client(transport=httpx2.MockTransport(answer), base_url="http://old") as client:
+        if whole:
+            titles = [entry["title"] for entry in listed(client, {}, "/api/list", state="merged")]
+            assert titles == [f"{number}" for number in range(held)]
+        else:
+            with pytest.raises(AssertionError, match="may list more than its 500 entries"):
+                listed(client, {}, "/api/list")
