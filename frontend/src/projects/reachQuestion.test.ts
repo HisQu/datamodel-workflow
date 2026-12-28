@@ -60,7 +60,7 @@ const readList = (signal: AbortSignal) =>
     });
   });
 const refuse = () => {
-  question.refused(sent);
+  question.ask(sent);
 };
 const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
 const list = (index: number) => {

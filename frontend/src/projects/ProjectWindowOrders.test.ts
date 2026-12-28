@@ -14,10 +14,10 @@ import { CHRONICLE, ChronicleServer, settle, WORKSHOP } from "./windowReachServe
 
 /**
  * Spec: Q-37 and GS-8 ("A refusal shows group and people names only to someone who may already read the
- * project"), as the window's rule: what it believes about a project is the newest answer about it by order of
- * sending, whichever read gave it. Once that answer is a refusal, nothing in the window names the project; once
- * it is a success, the project opens in the same window. Checked through the real providers against the rule's
- * sentence (`ChronicleServer.newestSays`), never against the code that implements it. Fictional data.
+ * project"), as the window's rule (WA-15): while the answer the server judged last, of those that arrived, is a
+ * refusal, nothing in the window names the project; once every read has answered, the window believes that answer, so
+ * a granted project opens in the same window. Checked through the real providers against the server's own order of
+ * judging (`ChronicleServer.judgedLast`), never against the code that implements the rule. Fictional data.
  */
 
 vi.mock("../api/projectsApi", () => ({ listProjects: vi.fn(), readProject: vi.fn() }));
@@ -33,6 +33,7 @@ let top = true;
 let nextTab: number;
 
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   server = new ChronicleServer();
   vi.mocked(listProjects).mockImplementation(server.listProjects);
@@ -48,6 +49,7 @@ afterEach(() => {
     root.unmount();
   });
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** What a page names: its project's name once loaded. */
@@ -159,6 +161,11 @@ const STEPS = {
     draw();
     await settle();
   },
+  // Time passes until the window asks what it still has to, or it is clear that it asks nothing.
+  wait: async () => {
+    for (let second = 0; second < 31 && server.pending().length === 0; second += 1)
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+  },
   // Every tab of the project closed, and the top bar outside it.
   leave: async () => {
     top = false;
@@ -167,33 +174,48 @@ const STEPS = {
     await settle();
   },
 } as const;
-/** `arrive` lets a waiting read arrive as the run picks; `first` the one sent first, `last` the one sent last. */
-type Step = keyof typeof STEPS | "arrive" | "first" | "last";
+/**
+ * `arrive` lets a waiting read arrive as the run picks; `first` the one sent first, `last` the one sent last. `judge`
+ * makes the server look at one, where it does not at once.
+ */
+type Step = keyof typeof STEPS | "judge" | "arrive" | "first" | "last";
 
 /** Every check the rule asks of the window at this moment. */
 function check(trail: readonly string[]) {
-  const says = server.newestSays();
+  const says = server.judgedLast();
   seen[says ?? "unknown"] += 1;
   const text = host.textContent;
   const outOfReach = [...host.querySelectorAll("p")].filter((line) => line.textContent === "out of reach").length;
   const why = trail.join(" ");
   if (says !== "open") expect(text, why).not.toContain(CHRONICLE.name);
   if (says === "refused") expect(outOfReach, why).toBe(tabs.length);
-  else expect(outOfReach, why).toBe(0);
+  if (says === null) expect(outOfReach, why).toBe(0);
+  // While a refusal was on its way beside it, a project may stay closed until the window has asked again (PRV-194).
+  if (says !== "open" || !server.opensForSure()) return;
+  expect(outOfReach, why).toBe(0);
   const listed = host.querySelector("ul")?.textContent ?? "";
-  if (says === "open" && listed !== "") expect(listed, why).toContain(CHRONICLE.name);
+  if (listed !== "") expect(listed, why).toContain(CHRONICLE.name);
 }
 
 /** Lets every waiting read arrive, in an order `pick` chooses: the window must fall quiet, a granted project open. */
 async function drain(pick: (pending: number[]) => number, trail: string[]) {
+  server.unreachable = false;
+  if (server.pending().length === 0) await STEPS.wait();
   for (let arrivals = 0; server.pending().length > 0; arrivals += 1) {
     expect(arrivals, `no end of reads after ${trail.join(" ")}`).toBeLessThan(12);
     const index = pick(server.pending());
     trail.push(`arrive#${String(index)}`);
     await server.arrive(index);
     check(trail);
+    if (server.pending().length === 0) await STEPS.wait();
   }
-  if (server.newestSays() === "open") {
+  // Pages whose latest read failed say so, and are read again when the person asks.
+  const latest = server.sent.findLast(({ kind, state }) => kind === "overview" && state === "arrived");
+  if (server.judgedLast() === "open") {
+    expect(host.textContent, trail.join(" ")).not.toContain("out of reach");
+    const listed = host.querySelector("ul")?.textContent ?? "";
+    if (listed !== "") expect(listed, trail.join(" ")).toContain(CHRONICLE.name);
+    if (latest?.answers === false) return;
     const names = [...host.querySelectorAll("p")].filter((line) => line.textContent === CHRONICLE.name).length;
     expect(names, trail.join(" ")).toBe(tabs.length + (top ? 1 : 0));
   }
@@ -216,6 +238,14 @@ async function run(steps: readonly Step[], pick: (pending: number[]) => number) 
       await settle();
     }
     const pending = server.pending();
+    if (step === "judge") {
+      const waiting = pending.filter((index) => server.sent[index]?.judged === null);
+      if (waiting.length === 0) continue;
+      const index = pick(waiting);
+      trail.push(`judge#${String(index)}`);
+      server.judge(index);
+      continue;
+    }
     const arrival = step === "arrive" || step === "first" || step === "last";
     if (arrival && pending.length === 0) continue;
     if (arrival) {
@@ -233,8 +263,8 @@ async function run(steps: readonly Step[], pick: (pending: number[]) => number) 
   await drain(pick, trail);
 }
 
-// Generated: 300 runs of 12 steps each, every step and every order of arrival, from one fixed seed.
-it("names the project only while the newest answer by sending says it is open, whatever the order", async () => {
+// Generated: 300 runs of 16 steps each, every step and every order of judging and of arrival, from one fixed seed.
+it("never names a project while the answer judged last is a refusal, and rests on that answer", async () => {
   const random = seededRandom("window-reach");
   const steps: Step[] = [
     ...([
@@ -251,15 +281,15 @@ it("names the project only while the newest answer by sending says it is open, w
       "close",
       "leave",
     ] as const),
-    "arrive",
-    "arrive",
-    "arrive",
+    ...Array.from({ length: 5 }, () => "arrive" as const),
+    ...Array.from({ length: 5 }, () => "judge" as const),
   ];
   for (let runIndex = 0; runIndex < 300; runIndex += 1) {
     server = new ChronicleServer();
     vi.mocked(listProjects).mockImplementation(server.listProjects);
     vi.mocked(readProject).mockImplementation(server.readProject);
     server.set(random.pick([true, false]));
+    server.judgesAtOnce = false;
     tabs = [];
     top = true;
     act(() => {
@@ -267,7 +297,7 @@ it("names the project only while the newest answer by sending says it is open, w
     });
     root = createRoot(host);
     await run(
-      Array.from({ length: 12 }, () => random.pick(steps)),
+      Array.from({ length: 16 }, () => random.pick(steps)),
       (pending) => random.pick(pending),
     );
   }
@@ -288,7 +318,8 @@ const ROWS: readonly (readonly [string, readonly Step[]])[] = [
     ["grant", "open", "first", "first", "close", "end", "language", "last", "open", "unreachable", "reload", "first"],
   ],
   // R2-2, both orders: the list sent before the grant answers after (or before) the newer read that opened the
-  // project. A tab's read is sent before the window's list (children's effects run first).
+  // project. A tab's read is sent before the window's list (children's effects run first). The older list, on its way
+  // beside that read, closes the project until the next read answers (PRV-194).
   ["an older list after a newer success", ["open", "first", "grant", "open", "last", "first"]],
   ["an older list before a newer success", ["open", "first", "grant", "open", "first", "last"]],
   // R3-1: a list without the project (a language change), then an explicit reload whose answer waits.
@@ -306,7 +337,7 @@ const ROWS: readonly (readonly [string, readonly Step[]])[] = [
   ["a server whose list and read disagree", ["disagree", "open", "first", "first", "language", "first", "first"]],
 ];
 
-it.each(ROWS)("names the project only while the newest answer says open: %s", async (_name, steps) => {
+it.each(ROWS)("names the project only while the answer judged last says open: %s", async (_name, steps) => {
   await run(steps, oldest);
 });
 
@@ -364,9 +395,13 @@ it("rests when every list lacks another project that its read opens", async () =
       }),
     );
   });
-  for (let turn = 0; turn < 20; turn += 1) await settle();
-  // The first list, and one more for each of the two visits at most.
-  expect(lists).toBeLessThanOrEqual(3);
+  for (let turn = 0; turn < 20; turn += 1) await STEPS.wait();
+  // The first list, one more for each of the two visits, and one for the reads that were on their way with a list
+  // (PRV-194: every such pair asks for the list); then no fifth, however long the window stays open.
+  expect(lists).toBe(4);
+  await act(() => vi.advanceTimersByTimeAsync(3_600_000));
+  await settle();
+  expect(lists).toBe(4);
 });
 
 // R1-2 and R3-1 of this package's review: coming back to a project only an overview shows, from a kept overview

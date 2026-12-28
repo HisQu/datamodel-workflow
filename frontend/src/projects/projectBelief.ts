@@ -2,21 +2,20 @@ import type { ProjectSummary } from "../api/projectsApi";
 import { isProblemWithCode, type UiError } from "../errors/uiError";
 
 /**
- * What the window believes about each project: the newest answer about it, whichever read gave it (a list, or a
- * project's overview). "Newest" is the order in which the reads were sent, never the order their answers arrived:
- * a read takes its number from one counter of the window when it is sent, and a shared or kept answer keeps the
- * number of the read that fetched it. So a refusal is never undone by an older or kept success, a newer success is
- * never lost to an older list, and a read that fails says nothing.
+ * What the window believes about each project, whichever read said it (a list, or the project's overview). The server
+ * judges a read at some moment between its sending and its arrival, so of two reads on their way together either may
+ * have been judged last. The rule (PRV-194): a refusal stands from the moment it arrives, and only a read sent after
+ * that opens the project again. So nothing names a project once an answer judged after its loss has arrived. A read
+ * takes its number from one counter of the window when it is sent, and a shared or kept answer keeps the number of the
+ * read that fetched it. A read that fails says nothing.
  */
 export interface WindowBelief {
-  /** The newest list the server answered, or `null` before the first. */
+  /** Of the lists the server answered, the one sent last: its rows and their order; `null` before the first. */
   readonly list: ListAnswer | null;
-  /**
-   * The overviews' answers newer than `list`, by project. Every list answers for every project (listed: open; not
-   * listed: refused), so a list drops the answers older than itself: the map holds only projects whose overview a
-   * page read since the newest list, never every id the window has seen.
-   */
-  readonly overviews: ReadonlyMap<string, ProjectAnswer>;
+  /** How many reads the window had sent when a list last arrived: it refused every project not in `answers`. */
+  readonly othersRefusedAfter: number | null;
+  /** What is believed of each project the list that arrived last named, or an overview since. */
+  readonly answers: ReadonlyMap<string, ProjectAnswer>;
 }
 
 export interface ListAnswer {
@@ -33,54 +32,82 @@ export function listAnswer(sentAt: number, arrivedAfter: number, projects: reado
   return { sentAt, arrivedAfter, projects, byId: new Map(projects.map((project) => [project.projectId, project])) };
 }
 
-/** One answer about a project: `refused` carries the server's refusal, or `null` where a list lacks the project. */
+/**
+ * One answer about a project: `refused` carries the server's refusal, or `null` where a list lacks the project.
+ * `arrivedAfter` is how many reads the window had sent when it arrived, or when the last one that said the same did.
+ */
 export type ProjectAnswer =
-  | { readonly sentAt: number; readonly kind: "open"; readonly summary: ProjectSummary }
   | {
+      readonly kind: "open";
       readonly sentAt: number;
-      /** How many reads the window had sent when the refusal arrived (`refusedSince`). */
       readonly arrivedAfter: number;
-      readonly kind: "refused";
-      readonly error: UiError | null;
-    };
+      readonly summary: ProjectSummary;
+    }
+  | { readonly kind: "refused"; readonly arrivedAfter: number; readonly error: UiError | null };
 
-export const NOTHING_KNOWN: WindowBelief = { list: null, overviews: new Map() };
+export const NOTHING_KNOWN: WindowBelief = { list: null, othersRefusedAfter: null, answers: new Map() };
 
-/** The newest answer about `projectId`, or `null` while the window has none. */
+/** What the window believes of `projectId`, or `null` while it has no answer about it. */
 export function believed(belief: WindowBelief, projectId: string): ProjectAnswer | null {
-  const overview = belief.overviews.get(projectId) ?? null;
-  const list = belief.list;
-  if (list === null || (overview !== null && overview.sentAt > list.sentAt)) return overview;
-  const summary = list.byId.get(projectId);
-  return summary === undefined
-    ? { sentAt: list.sentAt, arrivedAfter: list.arrivedAfter, kind: "refused", error: null }
-    : { sentAt: list.sentAt, kind: "open", summary };
+  const answer = belief.answers.get(projectId);
+  if (answer !== undefined) return answer;
+  return belief.othersRefusedAfter === null
+    ? null
+    : { kind: "refused", arrivedAfter: belief.othersRefusedAfter, error: null };
 }
 
-/**
- * Whether what another read, sent as the window's number `sentAt`, says of a project no longer shows: the refusal
- * arrived once that read was sent, and of two reads on their way together the server may judge either first. A read
- * sent after the refusal arrived was judged after it, so it is right about a project the person was put into since.
- */
+/** Whether a read sent as number `sentAt` was surely judged after `known`: it was sent once that had arrived. */
+function judgedAfter(known: ProjectAnswer, sentAt: number): boolean {
+  return sentAt > known.arrivedAfter;
+}
+
+/** Whether a refusal stands against what a read sent as number `sentAt`, an inbox's too, says of the project. */
 export function refusedSince(known: ProjectAnswer | null, sentAt: number): boolean {
-  return known?.kind === "refused" && known.arrivedAfter >= sentAt;
+  return known?.kind === "refused" && !judgedAfter(known, sentAt);
 }
 
-/** The belief after a list's answer; an answer older than the newest list changes nothing. */
+/** What is believed of a project once `told` arrives; of two that say open, the one sent last gives the row. */
+function following(known: ProjectAnswer | null, told: ProjectAnswer): ProjectAnswer {
+  if (known === null || told.kind === "refused") return told;
+  if (known.kind === "refused") return refusedSince(known, told.sentAt) ? known : told;
+  return told.sentAt > known.sentAt ? told : { ...known, arrivedAfter: told.arrivedAfter };
+}
+
+/** The belief after a list's answer: every project it lacks is refused, those it has may open. */
 export function withList(belief: WindowBelief, list: ListAnswer): WindowBelief {
-  if (belief.list !== null && belief.list.sentAt > list.sentAt) return belief;
-  const newer = [...belief.overviews].filter(([, answer]) => answer.sentAt > list.sentAt);
-  return { list, overviews: new Map(newer) };
+  const answers = [...list.byId.keys()].map(
+    (projectId) => [projectId, following(believed(belief, projectId), saidBy(list, projectId))] as const,
+  );
+  return {
+    list: belief.list !== null && belief.list.sentAt > list.sentAt ? belief.list : list,
+    othersRefusedAfter: list.arrivedAfter,
+    answers: new Map(answers),
+  };
 }
 
-/**
- * The belief after an overview's answer about `projectId`; one older than what is known about it changes nothing: a
- * success sent before a newer list that lacks the project would otherwise name it again (`openedSinceList`).
- */
+/** The belief after an overview's answer about `projectId`; the same one if a refusal stands against it. */
 export function withOverview(belief: WindowBelief, projectId: string, answer: ProjectAnswer): WindowBelief {
   const known = believed(belief, projectId);
-  if (known !== null && known.sentAt > answer.sentAt) return belief;
-  return { ...belief, overviews: new Map(belief.overviews).set(projectId, answer) };
+  const now = following(known, answer);
+  return now === known ? belief : { ...belief, answers: new Map(belief.answers).set(projectId, now) };
+}
+
+function saidBy({ sentAt, arrivedAfter, byId }: ListAnswer, projectId: string): ProjectAnswer {
+  const summary = byId.get(projectId);
+  return summary === undefined
+    ? { kind: "refused", arrivedAfter, error: null }
+    : { kind: "open", sentAt, arrivedAfter, summary };
+}
+
+/** Whether it is open which was judged last: `known`, or an answer of the other kind that was on its way with it. */
+export function inDoubt(known: ProjectAnswer | null, sentAt: number, kind: ProjectAnswer["kind"]): boolean {
+  return known !== null && known.kind !== kind && !judgedAfter(known, sentAt);
+}
+
+/** The same of a list, about any project that it or the belief names. */
+export function listInDoubt(belief: WindowBelief, list: ListAnswer): boolean {
+  const named = new Set([...belief.answers.keys(), ...list.byId.keys()]);
+  return [...named].some((id) => inDoubt(believed(belief, id), list.sentAt, saidBy(list, id).kind));
 }
 
 /**
@@ -95,7 +122,7 @@ export function shownProjects(belief: WindowBelief): readonly ProjectSummary[] |
 
 /** The projects a newer overview opened that the newest list lacks: their rows are the overview's, without a basis. */
 export function openedSinceList(belief: WindowBelief): readonly ProjectSummary[] {
-  return [...belief.overviews.values()].flatMap((answer) =>
+  return [...belief.answers.values()].flatMap((answer) =>
     answer.kind === "open" && belief.list?.byId.has(answer.summary.projectId) === false ? [answer.summary] : [],
   );
 }
@@ -105,14 +132,7 @@ export function openedSinceList(belief: WindowBelief): readonly ProjectSummary[]
  * refused or back between `before` and `after`.
  */
 export function flipped(before: WindowBelief, after: WindowBelief, among?: readonly string[]): readonly string[] {
-  const ids =
-    among ??
-    new Set([
-      ...(before.list?.byId.keys() ?? []),
-      ...(after.list?.byId.keys() ?? []),
-      ...before.overviews.keys(),
-      ...after.overviews.keys(),
-    ]);
+  const ids = among ?? new Set([...before.answers.keys(), ...after.answers.keys()]);
   return [...ids].filter((projectId) => {
     const was = believed(before, projectId);
     const is = believed(after, projectId);
