@@ -142,7 +142,8 @@ def built_from() -> dict[str, str]:
         "MongoDB image": mongo,
         "Python": versions["python"],
         "who signs in": hashlib.sha256(f"{ADMINISTRATOR_EMAIL}\n{PASSWORD}".encode()).hexdigest(),
-        "left out": ", ".join((*EMPTIED, *LEFT_OUT)),
+        "collections emptied": ", ".join(EMPTIED),
+        "files left out": ", ".join(LEFT_OUT),
         **{name: _sha256(REPOSITORY / name) for name in ("server/uv.lock", *RECIPE)},
     }
 
@@ -175,22 +176,22 @@ def settle(
     write_record(results, built, results / ARCHIVE)
     with tempfile.TemporaryDirectory(prefix="dmw-stage-") as folder:
         stored = _unpacked(_read_record(states), states, Path(folder) / "stored")
-        differing = _differences(answers(stored), answers(built))
-    assert not differing, (
+        held, made = answers(stored), answers(built)
+    assert held == made, (
         "The releases made another stage than the stored one; look at the differences before you "
-        f"commit the new file:\n{differing}"
+        f"commit the new file:\n{_differences(held, made)}"
     )
     (results / ARCHIVE).unlink()
     write_record(results, stored, states / ARCHIVE)
 
 
-def _differences(held: JsonValue, made: JsonValue, where: str = "") -> str:
-    """Where two answers differ, one a line."""
+def _differences(held: object, made: object, where: str = "") -> str:
+    """Where two answers differ, one a line, for a person to read; `settle` decides."""
     if held == made:
         return ""
     if isinstance(held, dict) and isinstance(made, dict):
         parts = (
-            _differences(held.get(key), made.get(key), f"{where}/{key}")
+            _differences(held.get(key, "nothing"), made.get(key, "nothing"), f"{where}/{key}")
             for key in sorted(held.keys() | made.keys())
         )
         return "\n".join(part for part in parts if part)

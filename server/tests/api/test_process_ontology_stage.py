@@ -12,8 +12,11 @@ import httpx2
 import pytest
 
 from dmw.kernel.json_forms import readable_json_bytes
+from tests.api import process_ontology_stage
 from tests.api.process_ontology_stage import (
     ARCHIVE,
+    EMPTIED,
+    LEFT_OUT,
     REBUILD,
     RECORD,
     STATES,
@@ -53,7 +56,8 @@ def test_the_stored_stage_was_built_from_what_is_here_now() -> None:
         "commit that upgrades it",
         "commit whose seed updates it",
         "who signs in",
-        "left out",
+        "collections emptied",
+        "files left out",
         "server/uv.lock",
         "MongoDB image",
         "Python",
@@ -73,6 +77,16 @@ def test_a_changed_input_fails_by_name_and_says_how_to_rebuild(states: Path, cha
     assert f"{changed}: recorded {now[changed]}, now another" in told
     assert told.count("recorded") == 1, "only what changed is named"
     assert REBUILD in told
+
+
+def test_a_name_moved_from_one_exclusion_to_the_other_is_a_change(
+    states: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(process_ontology_stage, "EMPTIED", (*EMPTIED, LEFT_OUT[0]))
+    monkeypatch.setattr(process_ontology_stage, "LEFT_OUT", LEFT_OUT[1:])
+
+    with pytest.raises(AssertionError, match=r"collections emptied: [\s\S]*files left out: "):
+        checked_record(states, built_from())
 
 
 def test_an_input_the_record_does_not_name_fails(states: Path) -> None:
@@ -125,14 +139,15 @@ class Rebuild:
     made: Path
     results: Path
 
-    def settle(self, titles: list[JsonValue]) -> None:
-        """Ends it: of the stage it made the release answers `titles`, of the stored one TITLES."""
+    def settle(self, titles: list[JsonValue], **more: JsonValue) -> None:
+        """Ends it: of the stage it made the release answers `titles` and `more`, of the stored one
+        TITLES."""
         built = Stage(StoredState(self.results), "another library", "another project")
         settle(
             built,
             self.made,
             self.results,
-            lambda stage: {"titles": titles if stage == built else TITLES},
+            lambda stage: {"titles": titles, **more} if stage == built else {"titles": TITLES},
             self.states,
         )
 
@@ -164,6 +179,13 @@ def test_a_rebuild_without_the_same_answers_fails_and_keeps_what_it_made(
 
     assert (rebuild.results / ARCHIVE).read_bytes() == rebuild.made.read_bytes()
     assert _read(rebuild.results / RECORD)["library"] == "another library"
+
+
+def test_an_answer_that_says_nothing_is_not_a_missing_one(rebuild: Rebuild) -> None:
+    with pytest.raises(AssertionError, match="/note: stored nothing, made None"):
+        rebuild.settle(TITLES, note=None)
+
+    assert (rebuild.results / ARCHIVE).is_file()
 
 
 def _read(path: Path) -> dict[str, JsonValue]:
