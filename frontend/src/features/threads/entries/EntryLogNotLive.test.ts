@@ -6,13 +6,15 @@ import i18n from "../../../i18n";
 import { fakeSockets, type FakeSocket } from "../live/liveSocketDouble";
 import ThreadLiveProvider from "../live/ThreadLiveProvider";
 import { useLiveEntries, useWatchThread } from "../live/threadLiveContext";
+import { entryAnchor } from "./entryAnchors";
 import EntryLog from "./EntryLog";
 import { message, THREAD } from "./logFixtures";
 
 /**
  * Spec: threads.md T-15 (PRV-195): a page that holds a Run's entries and has had no open live connection for 10 s says
  * that it is not live, with a way to try again, until the connection opens. A shorter drop says nothing, and a
- * connection that never opened keeps its own text. The real provider and log over a socket double. Fictional data.
+ * connection that never opened keeps its own text. A link's entry lands below the notice, which stays in view.
+ * The real provider and log over a socket double. Fictional data.
  */
 
 vi.mock("../../../serverStatus/appBuild", async (original) => ({
@@ -20,7 +22,8 @@ vi.mock("../../../serverStatus/appBuild", async (original) => ({
   servedBuildIsNewer: () => Promise.resolve(false),
 }));
 vi.mock("./ThreadEntryView", () => ({
-  default: ({ entry }: { entry: { number: number } }) => createElement("li", null, `entry ${String(entry.number)}`),
+  default: ({ entry }: { entry: { number: number } }) =>
+    createElement("li", { id: entryAnchor(entry.number) }, `entry ${String(entry.number)}`),
 }));
 // It asks the server which outputs are recorded, which is not this test's.
 vi.mock("./UnrecordedOutputsProvider", () => ({ default: ({ children }: { children: ReactNode }) => children }));
@@ -30,24 +33,32 @@ const NEVER_LOADED = "Entries can't load: no live connection to the server.";
 let sockets: FakeSocket[];
 let host: HTMLDivElement;
 let root: Root;
+let scroll: ReturnType<typeof vi.fn<HTMLElement["scrollIntoView"]>>;
 
-function OpenRun() {
+function OpenRun({ linkedEntry }: { linkedEntry: number | null }) {
   useWatchThread(THREAD, 0);
   const live = useLiveEntries(THREAD);
   return createElement(EntryLog, {
     threadId: THREAD,
     live,
-    highlightedEntry: null,
-    addressKey: "opened",
+    highlightedEntry: linkedEntry,
+    addressKey: linkedEntry === null ? "opened" : "link followed",
     follow: "paneEnd",
     sentEntry: null,
+  });
+}
+
+function show(linkedEntry: number | null) {
+  act(() => {
+    root.render(createElement(ThreadLiveProvider, null, createElement(OpenRun, { linkedEntry })));
   });
 }
 
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  HTMLElement.prototype.scrollIntoView = vi.fn();
+  scroll = vi.fn<HTMLElement["scrollIntoView"]>();
+  HTMLElement.prototype.scrollIntoView = scroll;
   await i18n.changeLanguage("en");
   const { made, createSocket } = fakeSockets();
   sockets = made;
@@ -57,17 +68,17 @@ beforeEach(async () => {
   });
   vi.stubGlobal("WebSocket", Object.assign(Socket, { OPEN: 1, CLOSED: 3 }));
   host = document.createElement("div");
+  host.style.overflowY = "auto";
   document.body.append(host);
   root = createRoot(host);
-  act(() => {
-    root.render(createElement(ThreadLiveProvider, null, createElement(OpenRun)));
-  });
+  show(null);
 });
 afterEach(() => {
   act(() => {
     root.unmount();
   });
   host.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -98,6 +109,13 @@ function fails(milliseconds: number) {
 const tryAgain = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Try again");
 
 it("says that entries held may be out of date once no connection was open for 10 s, until one opens", async () => {
+  // A connection that never opened holds no entries, and says so in its own words.
+  fails(30_000);
+  expect(host.textContent).toContain(NEVER_LOADED);
+  expect(host.textContent).not.toContain(NOT_LIVE);
+  act(() => {
+    tryAgain()?.click();
+  });
   await opensWithEntries();
   happens("close");
   fails(9900);
@@ -127,17 +145,31 @@ it("says nothing of drops shorter than 10 s, however many follow each other", as
     act(() => {
       vi.advanceTimersByTime(1500);
     });
+    expect(host.textContent).not.toContain(NOT_LIVE);
     happens("open");
     act(() => {
       vi.advanceTimersByTime(8000);
     });
-    expect(host.textContent).not.toContain(NOT_LIVE);
   }
+  // The next one lasts: its 10 s are its own.
+  happens("close");
+  fails(9900);
+  expect(host.textContent).not.toContain(NOT_LIVE);
+  fails(200);
+  expect(host.textContent).toContain(NOT_LIVE);
 });
 
-it("keeps the text of a connection that never opened", () => {
-  fails(30_000);
-  expect(host.textContent).toContain(NEVER_LOADED);
-  expect(host.textContent).not.toContain(NOT_LIVE);
-  expect(tryAgain()).toBeDefined();
+it("lands a link to an entry taller than the pane below the notice, not under it", async () => {
+  await opensWithEntries();
+  happens("close");
+  fails(10_100);
+  vi.spyOn(host, "clientHeight", "get").mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.getAttribute("role") === "status" ? 60 : 900;
+  });
+  show(1);
+  const entry = host.querySelector<HTMLElement>(`[id="${entryAnchor(1)}"]`);
+  expect(scroll.mock.contexts.at(-1)).toBe(entry);
+  expect(scroll.mock.calls.at(-1)?.[0]).toMatchObject({ block: "start" });
+  expect(entry?.style.scrollMarginTop).toBe("60px");
 });

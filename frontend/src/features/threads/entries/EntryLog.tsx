@@ -77,6 +77,7 @@ export default function EntryLog({
   const connection = useLiveConnectionState();
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement | null>(null);
   const follow = useRef<LogFollow>(FOLLOWING);
   // The pane's spot after the last move it was compared at, to tell the reader's moves up from the log's growth.
@@ -164,8 +165,10 @@ export default function EntryLog({
       if (element !== null) {
         jumpedFor.current = addressKey;
         // In the middle; an entry taller than the log's pane from its top, so its beginning, such as a decided review's
-        // decisions, is what the reader lands on (#242 at 380 px).
-        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight ? "start" : "center", {
+        // decisions, is what the reader lands on (#242 at 380 px), below the notice that stays in view over the log.
+        const covered = noticeRef.current?.offsetHeight ?? 0;
+        element.style.scrollMarginTop = covered === 0 ? "" : `${String(covered)}px`;
+        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight - covered ? "start" : "center", {
           takeFocus: addressKey !== openedWith.current,
         });
         return;
@@ -256,7 +259,9 @@ export default function EntryLog({
 
   return (
     <div ref={logRef} className="space-y-2">
-      {connection.status !== "open" && live.log.entries.length > 0 ? <EntriesMayBeOutOfDate /> : null}
+      {connection.status !== "open" && live.log.entries.length > 0 ? (
+        <EntriesMayBeOutOfDate noticeRef={noticeRef} />
+      ) : null}
       {live.log.base > 0 ? (
         <div className="flex justify-center">
           <AppButton
@@ -277,6 +282,7 @@ export default function EntryLog({
         </StatusMessage>
       ) : null}
       {live.error === null ? null : <ErrorNotice error={live.error} />}
+      {live.earlierError === null ? null : <ErrorNotice error={live.earlierError} />}
       <UnrecordedOutputsProvider threadId={threadId} entries={entries ?? []}>
         {blocks}
       </UnrecordedOutputsProvider>

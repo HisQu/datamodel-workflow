@@ -21,6 +21,7 @@ const waiting = (
   delivery,
   error: null,
   loadingEarlier: false,
+  earlierError: null,
 });
 
 const open: LiveConnectionState = { status: "open" };

@@ -8,8 +8,11 @@ export interface LiveThreadEntries {
   readonly log: ThreadLog;
   /** `refilling`: reading missed entries over HTTP before following again. */
   readonly delivery: "subscribing" | "following" | "refilling" | "failed";
+  /** Why the delivery failed; `null` once the Run is followed again. */
   readonly error: UiError | null;
   readonly loadingEarlier: boolean;
+  /** Why the last read of earlier entries failed; `null` once one is asked for again. */
+  readonly earlierError: UiError | null;
 }
 
 /**
@@ -32,7 +35,13 @@ export interface LiveThreadChanges {
 /** A Thread just watched, its log starting after `startAfter`. */
 export function watchedThread(threadId: string, startAfter: number): LiveThread {
   return {
-    entries: { log: emptyThreadLog(threadId, startAfter), delivery: "subscribing", error: null, loadingEarlier: false },
+    entries: {
+      log: emptyThreadLog(threadId, startAfter),
+      delivery: "subscribing",
+      error: null,
+      loadingEarlier: false,
+      earlierError: null,
+    },
     state: null,
     progress: NO_PROGRESS,
   };

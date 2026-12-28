@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
@@ -37,11 +38,11 @@ export default function NoLiveConnection({ text }: { text: string }) {
  * Mounted while no live connection is open: once that has lasted, it says that the entries shown may be out of date
  * (threads.md T-15). It stays in view over the log, since a Run opens at its end.
  */
-export function EntriesMayBeOutOfDate() {
+export function EntriesMayBeOutOfDate({ noticeRef }: { noticeRef: Ref<HTMLDivElement> }) {
   const { t } = useTranslation();
   const shortDrop = useWithin(SHORT_DROP_MILLISECONDS);
   return shortDrop ? null : (
-    <div role="status" className="sticky top-0 z-10">
+    <div ref={noticeRef} role="status" className="sticky top-0 z-10">
       <NoLiveConnection text={t("threads.log.notLive")} />
     </div>
   );

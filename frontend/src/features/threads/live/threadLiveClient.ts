@@ -89,7 +89,7 @@ export class ThreadLiveClient {
       this.applyLogUpdate(threadId, prependEntries(log, block), {});
       return this.thread(threadId)?.entries.log.base ?? null;
     },
-    loading: (threadId, loading, error) => { this.update(threadId, { entries: error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error } }); },
+    loading: (threadId, loadingEarlier, earlierError) => { this.update(threadId, { entries: { loadingEarlier, earlierError } }); },
   });
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
@@ -233,9 +233,7 @@ export class ThreadLiveClient {
       return;
     }
     if (this.send({ type: "subscribe", thread_id: threadId, after_entry: lastNumberOf(watched.live.entries.log) })) {
-      // A refusal is over once it is followed again; an error of reading earlier entries stays.
-      const { delivery, error } = watched.live.entries;
-      this.update(threadId, { entries: { delivery: "subscribing", error: delivery === "failed" ? null : error } });
+      this.update(threadId, { entries: { delivery: "subscribing", error: null } });
     }
   }
 

@@ -45,6 +45,7 @@ function live(first: number, last: number, problemAt: number | null = null): Liv
     delivery: "following",
     error: null,
     loadingEarlier: false,
+    earlierError: null,
   };
 }
 

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { EntriesPage } from "../../../api/threads/threadDecoders";
 import type { Refusal } from "../../../api/http/refusedRequests";
+import { UiErrorException } from "../../../errors/uiError";
 import { asksForReach } from "../../../projects/reachQuestion";
+import { message } from "../entries/logFixtures";
 import { fakeSockets, liveError, type FakeSocket } from "./liveSocketDouble";
 import { ThreadLiveClient } from "./threadLiveClient";
 
@@ -13,16 +15,18 @@ import { ThreadLiveClient } from "./threadLiveClient";
 let told: Refusal[];
 let made: FakeSocket[];
 let live: ThreadLiveClient;
+let reads: () => Promise<EntriesPage>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   told = [];
+  // A refill that never ends.
+  reads = () => new Promise<EntriesPage>(() => undefined);
   const sockets = fakeSockets();
   made = sockets.made;
   live = new ThreadLiveClient({
     socketUrl: () => "ws://dmw.example.invalid/live",
-    // A refill that never ends.
-    readEntries: () => new Promise<EntriesPage>(() => undefined),
+    readEntries: () => reads(),
     onSessionEnded: () => undefined,
     onRefused: (refused) => told.push(refused),
     createSocket: sockets.createSocket,
@@ -109,4 +113,21 @@ it("drops the error of a refused Run once it is followed again", () => {
   made[1]?.fire("open");
   says(JSON.stringify({ type: "entries", thread_id: "run-1", entries: [] }));
   expect(live.thread("run-1")?.entries).toMatchObject({ delivery: "following", error: null });
+});
+
+it("keeps the error of reading earlier entries while the Run is followed again, until they are read", async () => {
+  live.watch("run-1", 1);
+  made[0]?.fire("open");
+  says(liveError({ thread_id: "run-1" }, "content_limit_exceeded", 413));
+  reads = () => Promise.reject(new UiErrorException({ kind: "serverTimedOut" }));
+  await live.loadEarlier("run-1");
+  made[0]?.fire("close");
+  live.retryNow();
+  made[1]?.fire("open");
+  says(JSON.stringify({ type: "entries", thread_id: "run-1", entries: [] }));
+  const timedOut = { kind: "serverTimedOut" };
+  expect(live.thread("run-1")?.entries).toMatchObject({ delivery: "following", error: null, earlierError: timedOut });
+  reads = () => Promise.resolve({ entries: [message(1)], lastEntryNumber: 1 });
+  await live.loadEarlier("run-1");
+  expect(live.thread("run-1")?.entries).toMatchObject({ log: { base: 0 }, earlierError: null });
 });
