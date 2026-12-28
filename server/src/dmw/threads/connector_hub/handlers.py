@@ -256,14 +256,18 @@ class MessageHandlers:
 
     # ------------------------------------------------------------ connector-wide
 
-    async def connector_left(self, connector_id: ConnectorId) -> None:
-        await self._live_threads_changed(connector_id)
+    async def connector_left(self, connector_id: ConnectorId, *, told: Callable[[], None]) -> None:
+        """Tell the followers of each live Thread it hosts; `told` after each one."""
+        await self._live_threads_changed(connector_id, told)
 
-    async def _live_threads_changed(self, connector_id: ConnectorId) -> None:
+    async def _live_threads_changed(
+        self, connector_id: ConnectorId, told: Callable[[], None] = lambda: None
+    ) -> None:
         """The connector's live Threads say something new of it: its presence or its report."""
         threads = self._parts.storage.threads
         for thread in await threads.list_attached_to(connector_id, [ThreadState.LIVE]):
             await publish_state_changed(self._parts.events, threads, thread.thread_id)
+            told()
 
     async def connector_revoked(self, connector_id: ConnectorId) -> None:
         """Save its Threads, close its sessions, fail what it was running (T-8)."""

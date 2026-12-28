@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final, override
 
@@ -53,7 +54,7 @@ from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.services.turns.presence import OnlineConnector
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Iterator
     from contextlib import AbstractAsyncContextManager
     from datetime import datetime, timedelta
 
@@ -69,9 +70,9 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
-LEAVING_STEP_SECONDS: Final = 10.0
-"""How long each step of a connection's clean-up may take: a database that stops answering must
-not hold a server that shuts down."""
+LEAVING_STALL_SECONDS: Final = 10.0
+"""How long a connection's clean-up, which no cancel ends, waits without getting on: a database
+that stops answering must not hold a server that shuts down. Each Run told starts it anew."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -344,25 +345,15 @@ class ConnectorHub(PcRequests):
         """Store when the connector was last heard from, then tell the Runs it hosted."""
         connector_id = connection.connector_id
         _logger.info("A connector went offline", extra=log_fields(connector_id=str(connector_id)))
-        await self._leaving_step(
-            connector_id,
-            self._storage.reports.mark_seen(connector_id, connection.last_received_at),
-        )
-        await self._leaving_step(
-            connector_id, self._require_handlers().connector_left(connector_id)
-        )
-
-    async def _leaving_step(self, connector_id: ConnectorId, step: Awaitable[None]) -> None:
-        """One step of a clean-up no cancel ends: so it has its own deadline, and one that
-        fails or runs out of time is logged and does not keep the next from running."""
-        try:
-            async with asyncio.timeout(LEAVING_STEP_SECONDS):
-                await step
-        except Exception:
-            _logger.exception(
-                "A step of a connector's clean-up failed",
-                extra=log_fields(connector_id=str(connector_id)),
-            )
+        with _failure_logged(connector_id):
+            async with asyncio.timeout(LEAVING_STALL_SECONDS):
+                await self._storage.reports.mark_seen(connector_id, connection.last_received_at)
+        with _failure_logged(connector_id):
+            now = asyncio.get_running_loop().time
+            async with asyncio.timeout(LEAVING_STALL_SECONDS) as stall:
+                await self._require_handlers().connector_left(
+                    connector_id, told=lambda: stall.reschedule(now() + LEAVING_STALL_SECONDS)
+                )
 
     # ------------------------------------------------------------ for the services
 
@@ -450,3 +441,15 @@ class ConnectorHub(PcRequests):
         if self._sender is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "The hub's turn sender is missing.")
         return self._sender
+
+
+@contextmanager
+def _failure_logged(connector_id: ConnectorId) -> Iterator[None]:
+    """A step of a clean-up that fails, or stalls, does not keep the next from running."""
+    try:
+        yield
+    except Exception:
+        _logger.exception(
+            "A step of a connector's clean-up failed",
+            extra=log_fields(connector_id=str(connector_id)),
+        )

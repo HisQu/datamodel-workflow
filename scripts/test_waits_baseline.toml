@@ -139,6 +139,14 @@ reason = "real: polls mongot search index queryable state and search(database, w
 
 [[entries]]
 language = "python"
+path = "server/tests/threads/connector_hub/test_connection_cleanup.py"
+symbol = "test_every_run_is_told_however_long_all_of_them_take.slowly"
+kind = "asyncio.sleep"
+count = 1
+reason = "real: each of three database answers takes 2 s, so that together they outlast the clean-up's 5 s deadline; the time taken is the subject."
+
+[[entries]]
+language = "python"
 path = "server/tests/threads/frozen_scopes/test_accepted_data_units.py"
 symbol = "_frozen"
 kind = "asyncio.sleep"

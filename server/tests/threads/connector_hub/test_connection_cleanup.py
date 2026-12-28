@@ -19,6 +19,7 @@ from dmw.threads.connector_hub.transport import SocketClosed
 from dmw.threads.events import ThreadStateChanged
 from tests.threads.hub_support import connected
 from tests.threads.support import VALID_SIGNATURE, FakeConnectorSocket
+from tests.threads.waiting import CONDITION_TIMEOUT_SECONDS
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ThreadId
     from dmw.threads.connector_hub.connection import ConnectorConnection
+    from dmw.threads.persistence.threads import ThreadRepository
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -35,7 +37,7 @@ PAST_THE_GRACE = timedelta(seconds=61)
 """The test world's `host_offline_grace_seconds` is 60 (`threads_settings_toml`)."""
 
 
-async def _run(world: World) -> ThreadId:
+async def _run(world: World, client_key: str = "cleanup-start") -> ThreadId:
     loaded = await world.threads.starts.start(
         project_id=world.project_id,
         title="Ask about the fictional entry",
@@ -43,7 +45,7 @@ async def _run(world: World) -> ThreadId:
         bindings=world.bindings,
         settings=world.settings(),
         actor=world.host,
-        client_key="cleanup-start",
+        client_key=client_key,
     )
     return loaded.thread.thread_id
 
@@ -180,7 +182,7 @@ async def test_a_store_that_never_answers_holds_neither_the_clean_up_nor_the_wor
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Cancelled twice, as by a server that stops, while the database never answers."""
-    monkeypatch.setattr(hub, "LEAVING_STEP_SECONDS", 0.2, raising=False)
+    monkeypatch.setattr(hub, "LEAVING_STALL_SECONDS", 0.2, raising=False)
     thread_id = await _run(world)
     async with connected(world):
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -204,6 +206,38 @@ async def test_a_store_that_never_answers_holds_neither_the_clean_up_nor_the_wor
     assert ended, "the clean-up has a deadline of its own"
     assert not world.threads.presence.is_online(world.connector_id)
     assert changed == [thread_id]
+
+
+async def test_every_run_is_told_however_long_all_of_them_take(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The database answers each time, and all the answers together outlast the deadline."""
+    monkeypatch.setattr(hub, "LEAVING_STALL_SECONDS", 5.0)
+    runs = [await _run(world, f"cleanup-start-{number}") for number in range(3)]
+    threads = type(world.threads.storage.threads)
+    note = threads.note_runtime_changed
+
+    served: list[asyncio.Task[None] | None] = []
+
+    async def slowly(stored: ThreadRepository, thread_id: ThreadId) -> None:
+        await asyncio.sleep(2)
+        await note(stored, thread_id)
+
+    async def note_task(_connection: ConnectorConnection) -> None:
+        served.append(asyncio.current_task())
+
+    world.threads.connector_hub.on_connected(note_task)
+    async with connected(world) as socket:
+        for thread_id in runs:
+            await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        changed = _changes(world)
+        monkeypatch.setattr(threads, "note_runtime_changed", slowly)
+        socket.inbound.put_nowait(SocketClosed())
+        (serving,) = served
+        assert serving is not None
+        await asyncio.wait({serving}, timeout=CONDITION_TIMEOUT_SECONDS)
+    assert len(changed) == len(runs)
+    assert set(changed) == set(runs)
 
 
 async def test_a_connection_whose_welcome_cannot_be_sent_is_offline_at_once(
