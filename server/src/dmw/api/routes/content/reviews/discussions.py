@@ -10,11 +10,12 @@ read the issue; problem reports and their pictures are written in `problem_repor
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from dmw.accounts import Action
+from dmw.accounts import Action, ProjectResource
 from dmw.api.discussion_reading import subjects_read_by
 from dmw.api.pictures import PICTURE_RESPONSE
 from dmw.api.problem_responses import problem_response_documentation
@@ -64,7 +65,20 @@ discussions_router = APIRouter(tags=["discussions"])
 
 
 async def subject_reading(request: Request, caller: Caller) -> SubjectReading:
-    return subjects_read_by(application_resources(request).threads, caller.principal.user_id)
+    """An issue is found by its ID before its project is known, so this asks for the project
+    too: who took part in a Run and has left its project reads the Run no more."""
+    in_project = subjects_read_by(application_resources(request).threads, caller.principal.user_id)
+
+    async def reads(
+        project_id: ProjectId, subjects: Sequence[DiscussionSubject]
+    ) -> Sequence[DiscussionSubject]:
+        if await caller.accounts.access.can(
+            caller.principal, Action.READ_PROJECT, ProjectResource(project_id)
+        ):
+            return await in_project(project_id, subjects)
+        return [subject for subject in subjects if subject.kind is not SubjectKind.THREAD_ENTRY]
+
+    return reads
 
 
 SubjectsRead = Annotated[SubjectReading, Depends(subject_reading)]

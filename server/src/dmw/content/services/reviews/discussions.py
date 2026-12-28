@@ -51,7 +51,8 @@ and who reads a Run is module C's to say; every read of a discussion gives one."
 async def EVERY_SUBJECT(  # noqa: N802 - a constant
     project_id: ProjectId, subjects: Sequence[DiscussionSubject]
 ) -> Sequence[DiscussionSubject]:
-    """The reading of DMW's own checks, which show no one what they read."""
+    """For what is no person's read of a discussion: an issue the caller has already read, and
+    what keeps a Run from its removal, which counts every comment whoever asks."""
     del project_id
     return subjects
 

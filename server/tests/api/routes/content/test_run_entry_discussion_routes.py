@@ -7,6 +7,7 @@ comment as they may, does not. Fictional people and data only."""
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Final, cast
 
 import pytest
@@ -22,6 +23,7 @@ from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.refs import ThreadEntryRef
+from tests.api.project_groups import leave_project_group
 from tests.api.run_members import Member, start_run, switch_off
 from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -144,10 +146,13 @@ def _titles(answer: httpx.Response) -> list[str]:
 def _same_as_missing(
     refused: httpx.Response, missing: httpx.Response, hidden: str, absent: str
 ) -> None:
-    """The answer about the hidden thing is, word for word, the one about nothing at all."""
+    """The answer about the hidden thing is, word for word, the one about nothing at all, but
+    for the ID each request has of its own."""
     assert refused.status_code == 404, refused.text
     assert missing.status_code == 404, missing.text
-    assert refused.text.replace(hidden, absent) == missing.text
+    answers = [json.loads(refused.text.replace(hidden, absent)), missing.json()]
+    assert len({answer.pop("request_id") for answer in answers}) == 2
+    assert answers[0] == answers[1]
 
 
 def test_a_run_entrys_discussion_is_read_by_who_reads_the_run(discussed: _Discussed) -> None:
@@ -287,6 +292,26 @@ def test_only_who_reads_the_run_resolves_and_reopens_its_issue(discussed: _Discu
         changed = discussed.post(by, f"{issue}/{event}", change)
         assert changed.status_code == 200, changed.text
         revision += 1
+
+
+def test_who_left_the_project_finds_no_issue_on_the_run_they_started(
+    discussed: _Discussed,
+) -> None:
+    """Reading a Run needs its project first, whoever started it."""
+    change: dict[str, object] = {"expected_revision": 1, "reason": "Fictional"}
+    leave_project_group(
+        discussed.world.client,
+        discussed.world.headers,
+        discussed.world.project_id,
+        SystemGroup.CONTRIBUTORS,
+        discussed.bea.user_id,
+    )
+    _same_as_missing(
+        discussed.post(discussed.bea, f"/api/issues/{discussed.hidden_issue}/resolve", change),
+        discussed.post(discussed.bea, f"/api/issues/{NO_SUCH_ID}/resolve", change),
+        discussed.hidden_issue,
+        NO_SUCH_ID,
+    )
 
 
 def test_a_picture_on_a_run_entrys_issue_is_for_who_reads_the_run(
