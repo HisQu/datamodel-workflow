@@ -34,7 +34,9 @@ SHAPING: Final = re.compile(
     r"|collMod"
 )
 """A test's own index or collection options would outlive it in a reused slot."""
-SLOT_OWNERS: Final = frozenset({"mongo_databases.py", "stored_state.py", "test_mongo_databases.py"})
+SLOT_OWNERS: Final = frozenset(
+    {"mongo_databases.py", "stored_state.py", "test_mongo_databases.py", "test_stored_state.py"}
+)
 
 
 @pytest.fixture

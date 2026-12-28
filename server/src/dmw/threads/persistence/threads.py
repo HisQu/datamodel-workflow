@@ -237,10 +237,10 @@ class ThreadRepository:
         return await self._collection.count(query)
 
     async def recent_workflow_items(
-        self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
+        self, project_id: ProjectId, among: frozenset[ItemId], *, runs: RunScope, limit: int
     ) -> list[ItemId]:
-        """Of the Workflow items `among`, those the project's Threads were started from,
-        newest start first, each once, up to `limit`: forks and free Threads start none. One
+        """Of the Workflow items `among`, those the project's Threads `runs` covers were started
+        from, newest start first, each once, up to `limit`: forks and free Threads start none. One
         read per item found, each among the items still left, so neither many starts of one
         Workflow nor other Threads hide another."""
         left = {str(item) for item in among}
@@ -251,6 +251,7 @@ class ThreadRepository:
                     "project_id": project_id.value,
                     "parent_thread_id": None,
                     "workflow": {"$regex": f"^(?:{'|'.join(map(re.escape, sorted(left)))})@"},
+                    **run_scope_query(runs, run_field="_id"),
                 },
                 sort=[("created_at", SortDirection.DESCENDING)],
                 limit=1,
@@ -276,7 +277,8 @@ class ThreadRepository:
         (F69), read a page at a time. One with an open turn stays a candidate: a turn waiting
         for its tool's approval is not work (TR-B1-01), and only its record says so; the
         settle checks that and the folded log. A closed Run asks no one, whatever request it
-        left open (`thread_activity`)."""
+        left open (`thread_activity`). A start or import cut off before its first entry is none:
+        it has no log to settle by (a fork counts from its fork point, so it is never at 0)."""
         asks_no_one: list[Document] = [
             {"open_human_step_entry": None},
             {"state": ThreadState.CLOSED.value},
@@ -297,6 +299,7 @@ class ThreadRepository:
         query: Document = {
             "project_id": project_id.value,
             "last_entry_at": {"$lt": before},
+            "last_entry_number": {"$gt": 0},
             "$and": conditions,
         }
         found = await self._collection.find_many(

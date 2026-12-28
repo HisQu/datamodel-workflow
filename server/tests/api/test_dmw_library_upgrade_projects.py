@@ -4,10 +4,11 @@ library version it ships, the project stands at the process ontology it ships, i
 view and its checks still answer, its model checks find what they found before, and a restart
 changes nothing.
 
-The project is the repository's own seed, loaded with the previous release's own loader, as on
-an installation: "DMW process ontology" (server/seed/dmw-process-ontology), which holds its own
-drafts of DMW's ontologies beside the library's core. The previous release runs as itself
-(tests/api/previous_release.py). MongoDB; fictional people."""
+The project is the repository's own seed, loaded with the previous release's own loader on a copy
+of the store that release installed (previous_install), as on an installation: "DMW process
+ontology" (server/seed/dmw-process-ontology), which holds its own drafts of DMW's ontologies
+beside the library's core. The previous release runs as itself (tests/api/previous_release.py).
+MongoDB; fictional people."""
 
 from __future__ import annotations
 
@@ -22,14 +23,12 @@ import pytest
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
 from dmw.kernel.json_forms import readable_json_bytes
-from tests.api.previous_release import upgraded_store
+from tests.api.previous_release import _installed, upgraded_store
 from tests.api.shipped_library import _change_sets
 from tests.api.test_dmw_library import _latest, _log_in_headers, _open_offers, _pins, _wait_for
 from tests.api.test_dmw_library_upgrade import (
     _LIBRARY_LOGGER,
     _RECONCILED_WITHIN_SECONDS,
-    _administrator_with_project,
-    _installed,
     _pin_moved,
     _process_ontology,
 )
@@ -40,6 +39,8 @@ if TYPE_CHECKING:
 
     import httpx2
     from pydantic import JsonValue
+
+    from tests.api.previous_release import PreviousInstall
 
 PROCESS_ONTOLOGY_PROJECT: Final = "DMW process ontology"
 BINDINGS: Final = {
@@ -72,12 +73,13 @@ class Standing:
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_the_process_ontology_project_upgrades_with_the_library(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, previous_install: PreviousInstall, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with upgraded_store(tmp_path) as store:
+    library = previous_install.library
+    with upgraded_store(tmp_path, installed=previous_install.state) as store:
         with store.previous() as client:
-            administrator, _ = _administrator_with_project(client)
-            library = _installed(client, administrator)
+            administrator = _log_in_headers(client)
+            assert _installed(client, administrator) == library
             store.load_previous_seed(
                 "dmw-process-ontology",
                 project=PROCESS_ONTOLOGY_PROJECT,
@@ -132,17 +134,18 @@ def test_the_process_ontology_project_upgrades_with_the_library(
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_an_rg_like_project_finds_what_it_found_before_but_its_missing_imports(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, previous_install: PreviousInstall, caplog: pytest.LogCaptureFixture
 ) -> None:
     """RG's processes and data model as the previous release shipped them, without its corpus
     (RG_data is no fleet input), as tests/mvp3/upstream.py loads them. The release of 10 Dec
     (503443dc5) ran QP-13 with DMW's terms vocabulary in project content (8 warnings: RG's 5
     plus 3 on dmw/terms); this release holds DMW's terms vocabulary, leaving RG's own 5."""
-    with upgraded_store(tmp_path) as store:
+    library = previous_install.library
+    with upgraded_store(tmp_path, installed=previous_install.state) as store:
         _without_corpus(store.server / "seed" / "rg")
         with store.previous() as client:
-            administrator, _ = _administrator_with_project(client)
-            library = _installed(client, administrator)
+            administrator = _log_in_headers(client)
+            assert _installed(client, administrator) == library
             store.load_previous_seed(
                 "rg",
                 project=RG_PROJECT,

@@ -21,12 +21,13 @@ import pytest
 from tests.api.previous_release import (
     REPOSITORY_VARIABLE,
     UpgradedStore,
+    _administrator_with_project,
+    _installed,
     git_in,
     load_seed,
     running,
 )
 from tests.api.test_dmw_library import _latest, _log_in_headers, _wait_for
-from tests.api.test_dmw_library_upgrade import _administrator_with_project, _installed
 from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
 from tests.support import unused_local_port
 

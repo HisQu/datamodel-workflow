@@ -51,7 +51,7 @@ from tests.api.account_signup import signed_in_invitee
 from tests.api.library_extraction import LIBRARY
 from tests.api.project_groups import curate_kind, join_project_group, set_merge_rows
 from tests.api.routes.threads.test_threads_routes import _started_turn
-from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, shipped_load_outcome
+from tests.api.shipped_library import shipped_load_outcome
 from tests.api.test_dmw_library import _installing, _log_in_headers
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
@@ -72,12 +72,11 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from tests.api.shipped_library import ShippedLibraryWorld
+    from tests.api.shipped_library import ShippedLibraryInstalled
 
 pytestmark = [
     pytest.mark.mongo_integration,
     pytest.mark.library_install,
-    pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP),
 ]
 
 SYNTAX: Final = OxigraphRdfSyntax()
@@ -104,7 +103,9 @@ per line (`upstream_patches._folded`)."""
 
 
 def test_the_dmw_process_ontology_improves_through_dmw(
-    shipped_library_world: ShippedLibraryWorld, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    shipped_library_installed: ShippedLibraryInstalled,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     shipped = released_ontology("dmw-process")
     shipped_text = shipped.turtle.decode()
@@ -128,7 +129,7 @@ def test_the_dmw_process_ontology_improves_through_dmw(
         extra_configuration=f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n',
     )
     try:
-        shipped_library_world.installed.copy_into(settings, tmp_path)
+        shipped_library_installed.state.copy_into(settings, tmp_path)
         with _installing(settings, tmp_path, LIBRARY) as client:
             _walk(client, before_text, before, wanted, shipped_text)
     finally:

@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.threads.domain.run_scope import RunScope
 from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.threads import ThreadRepository
 
@@ -43,4 +44,7 @@ async def workflows_run(
     if not among:
         return frozenset()
     threads = ThreadRepository(connection)
-    return frozenset(await threads.recent_workflow_items(project_id, among, limit=len(among)))
+    runs = RunScope.whole((project_id,))
+    return frozenset(
+        await threads.recent_workflow_items(project_id, among, runs=runs, limit=len(among))
+    )

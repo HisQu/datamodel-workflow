@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 
 pytest_plugins = (
     "tests.api.shipped_library",
+    "tests.api.previous_release",
     "tests.api.seeded_library",
     "tests.time_limits",
     "tests.coroutine_marks",

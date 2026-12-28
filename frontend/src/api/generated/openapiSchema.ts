@@ -4880,7 +4880,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Threads you settled or snoozed in this project; the others are active */
+        /** The Threads you settled or snoozed in this project, of those you read; the others are active */
         get: operations["list_thread_placements_api_projects__project_id__thread_placements_get"];
         put?: never;
         post?: never;
@@ -5019,7 +5019,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing */
+        /** Of the Workflow items named, those the Threads you read in the project were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing */
         post: operations["recent_workflows_api_projects__project_id__threads_recent_workflows_post"];
         delete?: never;
         options?: never;

@@ -1,9 +1,10 @@
 """Spec: an installation that runs the previous release upgrades to this one without anyone's
 help (ADR-0037 D1 to D3, docs/deploy.md D-12). The previous release installs the library it
-shipped, a fictional project pins it, and that release starts once more; then this release
-starts over the same store. Its load ends installed with no seed proposal left waiting, it
-publishes this release's library version and moves the project's pin to it (D3 as amended
-on 2 Nov: the installation merges the move), and its next start proposes nothing.
+shipped, a fictional project pins it, and that release starts once more, on a copy of its store
+(previous_install); then this release starts over the same store. Its load ends installed with
+no seed proposal left waiting, it publishes this release's library version and moves the
+project's pin to it (D3 as amended on 2 Nov: the installation merges the move), and its next
+start proposes nothing.
 
 The previous release runs as itself (tests/api/previous_release.py), the one the deploy record
 names. This release starts on the shipped library's next release (shipped_library.next_release),
@@ -28,10 +29,9 @@ from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.kernel.checks import OPEN_CHECK_STATUSES
 from dmw.kernel.ids import ProjectId
 from dmw.seeding.process_seed import git_blob_id
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
 from tests.api.library_extraction import LIBRARY
-from tests.api.previous_release import upgraded_store
-from tests.api.shipped_library import _change_sets, next_release, shipped_load_outcome
+from tests.api.previous_release import _installed, upgraded_store
+from tests.api.shipped_library import _change_sets, next_release
 from tests.api.test_dmw_library import (
     _latest,
     _log_in_headers,
@@ -39,8 +39,6 @@ from tests.api.test_dmw_library import (
     _pins,
     _wait_for,
 )
-from tests.content.mongo_support import SETUP_TOKEN
-from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -48,6 +46,8 @@ if TYPE_CHECKING:
     import httpx2
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
+
+    from tests.api.previous_release import PreviousInstall
 
 _LIBRARY_LOGGER: Final = "dmw.api.dmw_library"
 _PIN_UPDATED: Final = "The DMW library's pin in a project"
@@ -62,16 +62,16 @@ _CHECKS_STEP_ID: Final = "01a15806-d722-75c5-a78e-28b99d10f224"
 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
-def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: Path) -> None:
-    with upgraded_store(tmp_path) as store:
+def test_an_installation_of_the_previous_release_upgrades_to_this_one(
+    tmp_path: Path, previous_install: PreviousInstall
+) -> None:
+    library, project = previous_install.library, previous_install.project
+    with upgraded_store(tmp_path, installed=previous_install.state) as store:
         with store.previous() as client:
-            administrator, project = _administrator_with_project(client)
-            library = _installed(client, administrator)
+            administrator = _log_in_headers(client)
+            assert _installed(client, administrator) == library
             shipped_before = _latest(client, administrator, library)
-            _wait_for(partial(_pins, client, administrator, project))
             assert _pins(client, administrator, project) == {library: shipped_before}
-        with store.previous() as client:
-            assert _installed(client, _log_in_headers(client)) == library
         moved_to, _, _ = next_release(tmp_path)
 
         with store.candidate(moved_to) as client:
@@ -102,7 +102,7 @@ def test_an_installation_of_the_previous_release_upgrades_to_this_one(tmp_path: 
 @pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_a_project_pinning_an_older_library_tool_step_upgrades_with_the_library(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, previous_install: PreviousInstall, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A project created on the previous release holds a Workflow pinning real older versions
     of library tool steps from `server/seed/library/history` (one with explicit declarations
@@ -111,12 +111,12 @@ def test_a_project_pinning_an_older_library_tool_step_upgrades_with_the_library(
     This release starts on the next release of the library, as the module says."""
     older_coverage = _historical_step_ref(_OLDER_COVERAGE_HISTORY, _COVERAGE_STEP_ID)
     older_checks = _historical_step_ref(_OLDER_CHECKS_HISTORY, _CHECKS_STEP_ID)
-    with upgraded_store(tmp_path) as store:
+    library, project = previous_install.library, previous_install.project
+    with upgraded_store(tmp_path, installed=previous_install.state) as store:
         with store.previous() as client:
-            administrator, project = _administrator_with_project(client)
-            library = _installed(client, administrator)
+            administrator = _log_in_headers(client)
+            assert _installed(client, administrator) == library
             shipped_before = _latest(client, administrator, library)
-            _wait_for(partial(_pins, client, administrator, project))
             assert _pins(client, administrator, project) == {library: shipped_before}
             _merge_workflow(
                 client,
@@ -307,51 +307,6 @@ def _merged(
     client: httpx2.Client, headers: dict[str, str], projects: tuple[str, ...]
 ) -> dict[str, list[str]]:
     return {project: _change_sets(client, headers, project, "merged") for project in projects}
-
-
-def _administrator_with_project(client: httpx2.Client) -> tuple[dict[str, str], str]:
-    """The first administrator, signed in, and a project they made, which starts with the
-    DMW library as a new project does."""
-    created = client.post(
-        "/api/accounts/first-administrator",
-        json={
-            "setup_token": SETUP_TOKEN,
-            "email": ADMINISTRATOR_EMAIL,
-            "password": PASSWORD,
-            "display_name": "Ada Fictional",
-        },
-    )
-    assert created.status_code == 201, created.text
-    headers = _log_in_headers(client)
-    project = client.post("/api/projects", json={"name": "Fictional letters"}, headers=headers)
-    assert project.status_code == 201, project.text
-    return headers, str(project.json()["id"])
-
-
-def _installed(client: httpx2.Client, headers: dict[str, str]) -> str:
-    """The library this start installed, once its load has ended; a failed load names its
-    reason and each seed proposal it left open, with that proposal's conflicts."""
-    outcome = shipped_load_outcome(client, headers)
-    if outcome["state"] != "installed":
-        library = next(
-            str(project["id"])
-            for project in client.get("/api/projects", headers=headers).json()
-            if project["installation_owned"]
-        )
-        left = {
-            change_set: _conflicts(client, headers, change_set)
-            for change_set in _change_sets(client, headers, library, "open")
-        }
-        pytest.fail(f"The DMW library failed: {outcome['reason']}\nOpen, with conflicts: {left}")
-    return str(outcome["project_id"])
-
-
-def _conflicts(client: httpx2.Client, headers: dict[str, str], change_set: str) -> object:
-    review = client.get(f"/api{review_path(change_set)}", params=WITHOUT_BLOCKS, headers=headers)
-    assert review.status_code == 200, review.text
-    body: JsonValue = review.json()
-    found = open_conflicts(body)
-    return None if found is None else sorted(found)
 
 
 def _pinned_at(
