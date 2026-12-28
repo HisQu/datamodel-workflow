@@ -27,13 +27,16 @@ const log = path.join(frontend, "src/features/threads/entries/EntryLog.tsx");
 const PAGE = `import React from "react"; import { createRoot } from "react-dom/client";
 import EntryLog from "./src/features/threads/entries/EntryLog"; import { entry, message, THREAD } from "./src/features/threads/entries/logFixtures";
 import { useElementHeight } from "./src/features/threads/page/runMargins";
+import { watchedThread } from "./src/features/threads/live/liveThread"; import { appendEntries } from "./src/features/threads/live/threadLog";
 const TURN = "fictional-turn";
 const failure = (n) => entry(n, { kind: "problem", concerns: { candidate: null, step_key: "annotate", thread_id: THREAD }, problem: { code: "fictional_failure", title: "Fictional failure", status: 500, detail: "The fictional step failed.", details: {} } });
 function snapshot({ last, problems, text }) {
-  return { log: { threadId: THREAD, base: 0, entries: Array.from({ length: last }, (_, i) => (problems.includes(i + 1) ? failure : message)(i + 1)), violations: [] },
+  // The product's own first state, so a field it gains is here too: nothing type-checks this page.
+  const watched = watchedThread(THREAD, 0).entries;
+  const entries = Array.from({ length: last }, (_, i) => (problems.includes(i + 1) ? failure : message)(i + 1));
+  return { ...watched, log: appendEntries(watched.log, entries).log, delivery: "following",
     state: text === null ? null : { facts: { detail: { open_turn: { turn_id: TURN } } } },
-    progress: new Map(text === null ? [] : [[TURN, { turnId: TURN, sequence: 1, messages: [text], toolCalls: [], plan: [], work: null, modelBytes: null }]]),
-    delivery: "following", error: null, loadingEarlier: false };
+    progress: new Map(text === null ? [] : [[TURN, { turnId: TURN, sequence: 1, messages: [text], toolCalls: [], plan: [], work: null, modelBytes: null }]]) };
 }
 function Run({ live }) {
   const [box, setBox] = React.useState(null);
