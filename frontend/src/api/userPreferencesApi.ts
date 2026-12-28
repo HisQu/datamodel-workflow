@@ -70,6 +70,8 @@ export interface UserPreferences {
   readonly openHelpInNewTab: boolean;
   /** Content links open a new tab by default; explicit placement commands keep their place. */
   readonly openContentInNewTab: boolean;
+  /** Closing the tab worked in shows the one worked in before it, or the layout's neighbouring tab (#263). */
+  readonly closingReturnsToLastTab: boolean;
   /** How the person's Runs list orders their Runs, and which time each row shows. */
   readonly runsOrder: RunsOrder;
   /** After how long without activity a Thread settles itself in the person's list (F69). */
@@ -127,6 +129,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   personalMemoryPolicy: "off",
   openHelpInNewTab: true,
   openContentInNewTab: true,
+  closingReturnsToLastTab: true,
   runsOrder: "started",
   autoSettleAfter: "off",
   settleWaiting: "end",
@@ -155,6 +158,7 @@ function decodePreferences(body: unknown): UserPreferences {
     workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
     openHelpInNewTab: readBoolean(preferences, "open_help_in_new_tab"),
     openContentInNewTab: readBoolean(preferences, "open_content_in_new_tab"),
+    closingReturnsToLastTab: readBoolean(preferences, "closing_returns_to_last_tab"),
     runsOrder: readOneOf(preferences, "runs_order", RUNS_ORDERS),
     autoSettleAfter: readOneOf(preferences, "auto_settle_after", AUTO_SETTLE_CHOICES),
     settleWaiting: readOneOf(preferences, "settle_waiting", SETTLE_WAITING_CHOICES),
@@ -184,6 +188,9 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
     ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
     ...(change.openContentInNewTab === undefined ? {} : { open_content_in_new_tab: change.openContentInNewTab }),
+    ...(change.closingReturnsToLastTab === undefined
+      ? {}
+      : { closing_returns_to_last_tab: change.closingReturnsToLastTab }),
     ...(change.runsOrder === undefined ? {} : { runs_order: change.runsOrder }),
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
     ...(change.settleWaiting === undefined ? {} : { settle_waiting: change.settleWaiting }),

@@ -50,6 +50,7 @@ export class WorkspaceController {
   private pendingSide: PendingSide;
   /** The open tabs worked in, the newest first (`workedInOrder`); never stored, so a reload starts it anew. */
   private workedIn: readonly TabId[];
+  private closingReturnsToLastTab = true;
   /** The project of the tab last worked in, in this window: where a section the top bar opens goes from a tab outside every project. */
   private lastActiveProject: string | null;
 
@@ -172,6 +173,7 @@ export class WorkspaceController {
   };
 
   // ---- Commands -------------------------------------------------------------------------
+  readonly setClosingReturnsToLastTab = (returns: boolean): void => { this.closingReturnsToLastTab = returns; };
   readonly setContentOpensInNewTab = (inNewTab: boolean): void => { this.contentOpening.set(inNewTab); };
 
   open(from: TabId, opened: AppPath, placement: Placement, replace = false, focusSameWork = false): void {
@@ -244,7 +246,7 @@ export class WorkspaceController {
     const remove = () => {
       const tab = tabById(this.model, id);
       if (tab !== null) this.recentlyClosed = rememberClosed(this.recentlyClosed, { route: this.routeOf(tab), name: tabPlace(tab)?.title ?? this.routeOf(tab) });
-      this.model.doAction(closeTab(this.model, id, this.workedIn));
+      this.model.doAction(closeTab(this.model, id, this.closingReturnsToLastTab ? this.workedIn : []));
       then?.();
     };
     const guard = this.guards.get(id);

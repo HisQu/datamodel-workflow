@@ -23792,6 +23792,11 @@ export interface components {
             /** @description After how long without activity a Thread settles itself in your list. */
             auto_settle_after: components["schemas"]["AutoSettleAfter"];
             /**
+             * Closing Returns To Last Tab
+             * @description Whether closing a tab shows the tab you worked in before it, or a neighbour.
+             */
+            closing_returns_to_last_tab: boolean;
+            /**
              * Favourite Workflows
              * @description The Workflows you starred, by item ID: every version of each (F97).
              */
@@ -23832,6 +23837,8 @@ export interface components {
          */
         UserPreferencesChangeBody: {
             auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
+            /** Closing Returns To Last Tab */
+            closing_returns_to_last_tab?: boolean | null;
             /** @description Star or unstar one Workflow; the others stay as they are. */
             favourite_workflow?: components["schemas"]["FavouriteWorkflowChangeBody"] | null;
             /** Open Content In New Tab */

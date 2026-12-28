@@ -3,14 +3,18 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, createPath } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_USER_PREFERENCES, type UserPreferences } from "../../api/userPreferencesApi";
 import "../../i18n";
 import { inNewWindow } from "../../projects/projectContextFixture";
 import { activeTab, tabById, tabsOf } from "./tabs/tabLayout";
 import TabLayoutView from "./tabs/TabLayoutView";
+import { useWorkspaceOwner } from "./useWorkspaceOwner";
 import { WorkspaceController } from "./workspaceController";
 
 vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
 vi.mock("./tabs/TabHost", () => ({ default: () => null }));
+const account = vi.hoisted(() => ({ preferences: null as UserPreferences | null }));
+vi.mock("../../features/profile", () => ({ useUserPreferences: () => account }));
 
 const STORAGE_KEY = "dmw.workspace.tabs.fictional-closing";
 /** Each window opened here, closed after its test: one left open saves its layout into the next test's. */
@@ -128,6 +132,41 @@ describe("closing another tab", () => {
     controller.closeOthers(idOf("b"));
     expect(shown()).toBe("b");
     expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/b", "/threads/x"]);
+  });
+});
+
+// Spec: issue #263: a preference switches it; the other choice is the layout's own neighbour, here the right one.
+it.each([
+  ["the last active tab", true, "/threads/a"],
+  ["the neighbouring tab", false, "/threads/d"],
+])("shows %s where the account says so, from the next close on", (_, closingReturnsToLastTab, expected) => {
+  const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/threads/a"] });
+  const browser = { router, isWorkspacePath: () => true };
+  let controller: WorkspaceController | undefined;
+  function Owner() {
+    controller = useWorkspaceOwner(browser, "fictional-closing").controller;
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  const draw = (preferences: UserPreferences) => {
+    account.preferences = preferences;
+    act(() => {
+      root.render(createElement(Owner));
+    });
+  };
+  draw(DEFAULT_USER_PREFERENCES);
+  const first = controller?.getSnapshot().activeTab ?? "";
+  for (const name of ["b", "c", "d"]) controller?.open(first, `/threads/${name}`, "newTab");
+  const middle = controller?.listTabs()[2]?.id ?? "";
+  controller?.selectTab(first);
+  controller?.selectTab(middle);
+  draw({ ...DEFAULT_USER_PREFERENCES, closingReturnsToLastTab });
+  act(() => {
+    controller?.close(middle);
+  });
+  expect(createPath(router.state.location)).toBe(expected);
+  act(() => {
+    root.unmount();
   });
 });
 

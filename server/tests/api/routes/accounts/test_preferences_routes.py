@@ -34,6 +34,7 @@ DEFAULTS = {
     "personal_memory_policy": "off",
     "open_help_in_new_tab": True,
     "open_content_in_new_tab": True,
+    "closing_returns_to_last_tab": True,
     "auto_settle_after": "off",
     "settle_waiting": "end",
     "reading_width": "standard",

@@ -354,7 +354,7 @@ export function workedInOrder(model: Model, before: readonly TabId[]): readonly 
 /**
  * Closes tab `id`; one action, so one change. Closing the tab worked in shows the one worked in before it, in
  * whichever group that is (#263), and a group whose shown tab closes shows its own newest in `workedIn`. Where
- * `workedIn` names no other tab, after a reload, the library's neighbour shows.
+ * `workedIn` names no other tab, after a reload or as the person chose, the library's neighbour shows.
  */
 export function closeTab(model: Model, id: TabId, workedIn: readonly TabId[]): Action {
   const closed = tabById(model, id);

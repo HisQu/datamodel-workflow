@@ -34,6 +34,9 @@ export function useWorkspaceOwner(browser: WorkspaceWindow, accountId: string): 
   useEffect(() => {
     controller.setContentOpensInNewTab(preferences.openContentInNewTab);
   }, [controller, preferences.openContentInNewTab]);
+  useEffect(() => {
+    controller.setClosingReturnsToLastTab(preferences.closingReturnsToLastTab);
+  }, [controller, preferences.closingReturnsToLastTab]);
   useEffect(() => controller.attach(), [controller]);
   const wide = useSyncExternalStore(subscribeToWidth, isWide);
   useEffect(() => {
