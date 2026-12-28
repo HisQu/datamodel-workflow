@@ -16,13 +16,11 @@ over the live socket, whatever else arrived meanwhile.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, final, overload
+from typing import TYPE_CHECKING, Final, final
 
-from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import TurnId
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE, REVIEW_MEMORY_RESPONSE
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
@@ -37,15 +35,18 @@ from dmw.threads.domain.placements import (
     placed,
     require_fitting_host,
     require_placeable,
-    settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
-from dmw.threads.services.thread_actions.placement_scopes import PlacementScopes
+from dmw.threads.services.thread_actions.placement_writes import (
+    PlacementChangedError,
+    turn_awaits_approval,
+    write_placement,
+)
 from dmw.threads.services.thread_log.guards import may_write
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.content.public.project import ItemLocation
@@ -55,32 +56,13 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.placements import ListedPlacement, ThreadPlacement
     from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended
-    from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.thread_records import QuietPosition, ThreadRecord
-    from dmw.threads.ports import AutoSettlePolicies, PeoplePermissions
+    from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.ports import PeoplePermissions
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.memory_answers import MemoryAnswering
 
 _logger: Final = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class WrittenPlacement:
-    read: ThreadPlacement
-    """The placement as read before the write."""
-    placement: ThreadPlacement
-    """As written."""
-
-
-class PlacementChangedError(DmwError):
-    """Another write changed the placement twice while it was decided: the person tries again."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            ErrorCode.ILLEGAL_STATE_TRANSITION,
-            "The Thread's place in your list changed meanwhile. Try again.",
-            details={"state_machine": "placement"},
-        )
 
 
 class SnoozeWake(StrEnum):
@@ -105,46 +87,31 @@ def snooze_wake_of(entry: ThreadEntry) -> SnoozeWake | None:
             return None
 
 
-AUTO_SETTLE_PAGE: Final = 100
-"""How many quiet Threads of a project one auto-settle round reads (BA12-05)."""
-
-
 @final
 class ThreadPlacements:
-    __slots__ = (
-        "_auto_settle",
-        "_context",
-        "_events",
-        "_memory_answers",
-        "_permissions",
-        "_quiet_positions",
-        "_scopes",
-    )
+    __slots__ = ("_context", "_events", "_memory_answers", "_permissions", "_visibility")
 
     def __init__(
         self,
         context: ServiceContext,
+        visibility: RunVisibility,
         events: EventBus,
         *,
         permissions: PeoplePermissions | None = None,
         memory_answers: MemoryAnswering | None = None,
-        auto_settle: AutoSettlePolicies | None = None,
     ) -> None:
         self._context = context
+        self._visibility = visibility
         self._events = events
         self._permissions = permissions
-        self._scopes = PlacementScopes(context, permissions)
         self._memory_answers = memory_answers
-        self._auto_settle = auto_settle
-        self._quiet_positions: dict[ProjectId, QuietPosition] = {}
-        """Where each project's next auto-settle page starts; none, from its oldest."""
 
     async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ListedPlacement]:
         """The person's placed Threads in the project that they read now, their pins with their
         places; the others are active and unpinned. A place in a Run they stopped reading stays
         stored, and is listed again once they read it."""
         storage = self._context.storage
-        runs = await self._scopes.read_now(user_id, project_id)
+        runs = await self._visibility.scope(user_id, (project_id,))
         placements = await storage.placements.of_project(user_id, project_id)
         return listed_placements(
             [place for place in placements if runs.covers(project_id, place.thread_id)],
@@ -175,7 +142,7 @@ class ThreadPlacements:
             # retirement removes it under this lock), and `load` then refuses.
             loaded = await runner.load(thread.thread_id)
             if event in ASKS_ABOUT_ACTIVITY:
-                waits = await _turn_awaits_approval(self._context.storage, loaded.view)
+                waits = await turn_awaits_approval(self._context.storage, loaded.view)
                 require_placeable(event, activity_of(loaded.view, turn_awaits_approval=waits))
             if event in ASKS_WHOSE_RUN:
                 require_fitting_host(event, host=loaded.view.host, person=str(user_id))
@@ -183,7 +150,7 @@ class ThreadPlacements:
             def moved(current: ThreadPlacement) -> ThreadPlacement:
                 return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
 
-            written = await self._write(user_id, thread, moved)
+            written = await write_placement(self._context.storage, user_id, thread, moved)
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
@@ -206,166 +173,13 @@ class ThreadPlacements:
             )
 
         try:
-            written = await self._write(user_id, thread, back)
+            written = await write_placement(self._context.storage, user_id, thread, back)
         except PlacementChangedError:
             return  # changed twice meanwhile: the person's or the Thread's writes stand
         if written is not None:
             await self._events.publish(
                 ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
             )
-
-    async def settle_inactive(self) -> None:
-        """Settle, in each person's own list, the Threads their auto-settle time has passed
-        for (F69). Each round reads one page of each project's quiet, idle Threads, oldest
-        first, from where the last round's page ended, and shares it among everyone listing
-        the project; after the last page it starts over. What the page shows only proposes a
-        settle, of the Runs the person reads: `_settle_if_inactive` decides it when it writes."""
-        if self._auto_settle is None:
-            return
-        self._scopes.forget_old()
-        storage = self._context.storage
-        now = self._context.now()
-        cutoffs: dict[ProjectId, dict[UserId, datetime]] = {}
-        for policy in await self._auto_settle.auto_settling():
-            for project_id in policy.project_ids:
-                cutoffs.setdefault(project_id, {})[policy.user_id] = now - policy.inactive_for
-        positions: dict[ProjectId, QuietPosition] = {}
-        for project_id, people in cutoffs.items():
-            page = await storage.threads.quiet_page(
-                project_id,
-                before=max(people.values()),
-                after=self._quiet_positions.get(project_id),
-                limit=AUTO_SETTLE_PAGE,
-            )
-            if len(page) == AUTO_SETTLE_PAGE:
-                positions[project_id] = page[-1].quiet_position
-            for user_id, cutoff in people.items():
-                await self._settle_page(user_id, project_id, page, cutoff)
-        self._quiet_positions = positions
-
-    async def _settle_page(
-        self,
-        user_id: UserId,
-        project_id: ProjectId,
-        page: Sequence[ThreadRecord],
-        cutoff: datetime,
-    ) -> None:
-        quiet = [record for record in page if record.last_entry_at < cutoff]
-        if not quiet:
-            return
-        storage = self._context.storage
-        placements = {
-            placement.thread_id: placement
-            for placement in await storage.placements.of_threads(
-                user_id, [record.thread_id for record in quiet]
-            )
-        }
-        open_turns = [TurnId(record.open_turn_id) for record in quiet if record.open_turn_id]
-        waiting = (
-            {
-                turn.turn_id.value
-                for turn in await storage.turns.find_many(open_turns)
-                if turn.awaiting_approval
-            }
-            if open_turns
-            else set()
-        )
-        proposed = [
-            record
-            for record in quiet
-            if settles_by_inactivity(
-                placements.get(record.thread_id),
-                record.activity(turn_awaits_approval=record.open_turn_id in waiting),
-                last_entry_at=record.last_entry_at,
-                cutoff=cutoff,
-            )
-        ]
-        if not proposed:
-            return  # most rounds: whose Runs the person reads is asked only to settle some
-        runs = await self._scopes.read_lately(user_id, project_id)
-        for record in proposed:
-            if runs.covers(project_id, record.thread_id):
-                await self._settle_if_inactive(user_id, record, cutoff)
-
-    async def _settle_if_inactive(
-        self, user_id: UserId, thread: ThreadRecord, cutoff: datetime
-    ) -> None:
-        """Auto-settle, decided when it writes (BA12-01): under the Thread's lock, the one the
-        person's own placements are written under, from the folded log and the placement as
-        they are now. A pin, snooze or return made since the page was read, or new work,
-        keeps the Thread where it is. Most entries are appended outside the lock (a turn's;
-        a person's message takes it), so the log is read again after the write: one appended
-        meanwhile puts the placement back (Sol round 1, S1); one appended later is activity
-        after the settle."""
-        runner = self._context.runner
-        async with runner.locks.held(thread.thread_id):
-            loaded = await runner.load(thread.thread_id)
-            activity = activity_of(
-                loaded.view,
-                turn_awaits_approval=await _turn_awaits_approval(
-                    self._context.storage, loaded.view
-                ),
-            )
-
-            def settled(current: ThreadPlacement) -> ThreadPlacement | None:
-                if not settles_by_inactivity(
-                    current, activity, last_entry_at=loaded.path[-1].at, cutoff=cutoff
-                ):
-                    return None
-                return placed(
-                    current, PlacementEvent.AUTO_SETTLE, now=self._context.now(), snoozed_until=None
-                )
-
-            try:
-                written = await self._write(user_id, thread, settled)
-            except PlacementChangedError:
-                return  # changed twice meanwhile: the person's or the Thread's writes stand
-            if written is None:
-                return
-            if await self._context.log.last_number(loaded.thread) != loaded.view.last_number:
-                # Announced too, so a list that read the settle meanwhile reads it again; a
-                # write since the settle stands.
-                await self._context.storage.placements.save(
-                    user_id, thread.project_id, written.read, replacing=written.placement
-                )
-        await self._events.publish(
-            ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
-        )
-
-    @overload
-    async def _write(
-        self,
-        user_id: UserId,
-        thread: ThreadRecord,
-        decide: Callable[[ThreadPlacement], ThreadPlacement],
-    ) -> WrittenPlacement: ...
-
-    @overload
-    async def _write(
-        self,
-        user_id: UserId,
-        thread: ThreadRecord,
-        decide: Callable[[ThreadPlacement], ThreadPlacement | None],
-    ) -> WrittenPlacement | None: ...
-
-    async def _write(
-        self,
-        user_id: UserId,
-        thread: ThreadRecord,
-        decide: Callable[[ThreadPlacement], ThreadPlacement | None],
-    ) -> WrittenPlacement | None:
-        """Read the person's placement of the Thread, `decide` what it becomes, and write that
-        in its place unless another write (a wake) changed it meanwhile; then read again and
-        decide anew, once (a lost update otherwise, Sol r5). `None` when `decide` leaves it."""
-        repository = self._context.storage.placements
-        for _attempt in range(2):
-            current = await repository.find(user_id, thread.thread_id)
-            placement = decide(current)
-            if placement is None:
-                return None
-            if await repository.save(user_id, thread.project_id, placement, replacing=current):
-                return WrittenPlacement(read=current, placement=placement)
-        raise PlacementChangedError
 
     async def order_pins(
         self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]
@@ -489,11 +303,3 @@ class ThreadPlacements:
             _logger.info("A review step names no project change set; no snooze wakes for it")
             return ()
         return await content.project_change_sets.touched_items(change_set_id)
-
-
-async def _turn_awaits_approval(storage: ThreadsStorage, view: PathView) -> bool:
-    """Whether the Thread's open turn waits for its tool's approval on the host's PC."""
-    if view.open_turn is None:
-        return False
-    turn = await storage.turns.find(TurnId.parse(view.open_turn.turn_id))
-    return turn is not None and turn.awaiting_approval

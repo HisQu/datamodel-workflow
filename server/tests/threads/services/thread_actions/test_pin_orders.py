@@ -24,6 +24,7 @@ from dmw.threads.domain.placements import (
     placed,
 )
 from dmw.threads.persistence.storage import ThreadsStorage
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions.placements import (
     ThreadPlacements,
 )
@@ -138,11 +139,16 @@ def _pin_service(memory: _PinStorage, clock: list[datetime]) -> ThreadPlacements
         ),
         pin_orders=SimpleNamespace(find=memory.find_order, save=memory.save_order),
     )
-    context = SimpleNamespace(
-        storage=storage, now=lambda: clock[0], runner=placement_runner(SimpleNamespace())
+    context = cast(
+        "ServiceContext",
+        SimpleNamespace(
+            storage=storage, now=lambda: clock[0], runner=placement_runner(SimpleNamespace())
+        ),
     )
     return ThreadPlacements(
-        cast("ServiceContext", context), cast("EventBus", SimpleNamespace(publish=publish))
+        context,
+        RunVisibility(context.storage, None),
+        cast("EventBus", SimpleNamespace(publish=publish)),
     )
 
 

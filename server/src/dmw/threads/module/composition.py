@@ -46,6 +46,7 @@ from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotatio
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
 from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
 from dmw.threads.services.run_visibility import RunVisibility
+from dmw.threads.services.thread_actions.auto_settle import AutoSettle
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -254,7 +255,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         removed_projects=removed_projects,
         run_permissions=run_permissions,
     )
-    starts = ThreadStarts(context, visibility := RunVisibility(storage, people_permissions))
+    visibility = RunVisibility(storage, people_permissions)
+    starts = ThreadStarts(context, visibility)
     automatic_hosting = AutomaticHosting(
         context,
         options := RouteOptions(context, capabilities, saving_permissions, reasoning_levels),
@@ -289,10 +291,10 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
         context,
+        visibility,
         events,
         permissions=people_permissions,
         memory_answers=memory_answers,
-        auto_settle=auto_settle,
     )
     events.subscribe(ThreadEntryAppended, LastHostRecorder(context).on_entry_appended)
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
@@ -370,6 +372,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         offers=Offers(context, starts),
         reads=reads,
         placements=placements,
+        auto_settle=AutoSettle(context, visibility, events, auto_settle),
         route_options=options,
         automatic_hosting=automatic_hosting,
         tool_support=tool_support,

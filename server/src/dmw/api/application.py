@@ -141,7 +141,7 @@ async def run_threads_in_background(
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
             await threads.maintained_rebuilds.sweep()
-            await threads.placements.settle_inactive()
+            await threads.auto_settle.settle_inactive()
         except DmwError as error:
             _logger.warning(
                 "Threads background work failed; trying again",

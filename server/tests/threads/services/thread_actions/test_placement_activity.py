@@ -23,6 +23,7 @@ from dmw.threads.domain.placements import (
     placed,
     require_placeable,
 )
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from tests.threads.services.thread_actions.placement_support import (
     IDLE,
@@ -106,7 +107,11 @@ async def test_settling_a_run_waiting_for_input_writes_only_the_persons_placemen
         "ServiceContext",
         SimpleNamespace(storage=storage, now=lambda: NOW, runner=placement_runner(waiting_now)),
     )
-    service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    service = ThreadPlacements(
+        context,
+        RunVisibility(context.storage, None),
+        cast("EventBus", SimpleNamespace(publish=publish)),
+    )
     with pytest.raises(DmwError) as raised:
         await service.place(host, record, PlacementEvent.SNOOZE, snoozed_until=LATER)
     assert raised.value.details["reason"] == "input"

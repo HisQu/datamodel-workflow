@@ -21,6 +21,7 @@ from dmw.threads.domain.thread_status import ThreadDisplayStatus
 from dmw.threads.events import ThreadEntryAppended, ThreadListingChanged, ThreadPlacementChanged
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.live.messages import ThreadListing
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from tests.threads.log_builder import LogBuilder
 
@@ -144,7 +145,7 @@ async def test_a_wake_written_after_a_comment_still_reaches_the_persons_list() -
             maximum_queued_messages_per_connection=10,
         ),
     )
-    service = ThreadPlacements(context, events)
+    service = ThreadPlacements(context, RunVisibility(context.storage, None), events)
     events.subscribe(ThreadEntryAppended, service.on_entry_appended)
     events.subscribe(ThreadPlacementChanged, hub.on_placement_changed)
     events.subscribe(ThreadListingChanged, hub.on_listing_changed)

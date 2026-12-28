@@ -20,6 +20,7 @@ from dmw.threads.domain.placements import (
     placed,
 )
 from dmw.threads.persistence.storage import ThreadsStorage
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from dmw.threads.services.thread_actions.settling import RunSettling
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -60,7 +61,11 @@ def _service(placements: object) -> ThreadPlacements:
             runner=placement_runner(SimpleNamespace(open_turn=None, open_human_step=None)),
         ),
     )
-    return ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    return ThreadPlacements(
+        context,
+        RunVisibility(context.storage, None),
+        cast("EventBus", SimpleNamespace(publish=publish)),
+    )
 
 
 @pytest.mark.mongo_integration
