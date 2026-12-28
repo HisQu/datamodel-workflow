@@ -302,15 +302,20 @@ async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
             version = await make_corpus(module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
             both = await _search(module, version, "Asks")
             documents = connection.document_collection(DOCUMENTS_COLLECTION)
-            await documents.update_many(
-                {"document_key": "1/1"}, {"$set": {"format": PROJECTION_FORMAT - 1}}
+            older = PROJECTION_FORMAT - 1
+            changed = await documents.update_many(
+                {"document_key": "1/1"}, {"$set": {"format": older}}
             )
+            # The index itself says when it holds the older records, not the search under test:
+            # its hits and its total are two reads, and the index may change between them.
+            of_older_format: dict[str, object] = {"equals": {"path": "format", "value": older}}
             async with asyncio.timeout(SERVES_WITHIN_SECONDS):
                 while True:  # polled: mongot offers nothing to await
-                    left = await _search(module, version, "Asks")
-                    if left.total != both.total:
+                    held = await documents.search_count(SEARCH_INDEX.name, of_older_format)
+                    if held >= changed:
                         break
                     await asyncio.sleep(0.05)
+            left = await _search(module, version, "Asks")
 
     assert (_keys(both), both.total) == (["1/1", "1/2"], 2)
     assert (_keys(left), left.total) == (["1/2"], 1)
