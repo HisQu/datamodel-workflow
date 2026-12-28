@@ -10,23 +10,26 @@ is a folder, so the workers of a run can share one (`built_once`). Only for test
 from __future__ import annotations
 
 import importlib
+import io
 import os
 import pickle
 import shutil
 import sys
+import tarfile
 import tempfile
 import traceback
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Self
 
 import bson
 from bson.codec_options import CodecOptions
 from bson.raw_bson import RawBSONDocument
+from pydantic import TypeAdapter
 from pymongo import IndexModel, MongoClient
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Collection, Mapping
 
     import pytest
     from pymongo.database import Database
@@ -36,8 +39,8 @@ if TYPE_CHECKING:
 LOCAL_CONFIGURATION: Final = "local.toml"
 """Each test writes its own settings file; it is not part of the stored state."""
 DATABASE: Final = "stored-database"
-"""The state's database, in its folder: a file for each collection, its pickled definition and
-then its documents, in BSON as MongoDB sent them."""
+"""The state's database, in its folder: a BSON file for each collection, whose first document is
+its definition and whose others are its documents as MongoDB sent them."""
 BUILT_WITHIN_SECONDS: Final = 2400.0
 """How long a worker waits for a state another builds. It only stops a hang: above the bound a
 library install ends itself at (1800 s), below the one its tests get (3000 s)."""
@@ -84,6 +87,9 @@ class _Definition:
             database[self.name].create_indexes(indexes)
 
 
+_DEFINITION: Final = TypeAdapter(_Definition)
+
+
 @dataclass(frozen=True, slots=True)
 class StoredState:
     """A stopped test server's files and database, in `directory`. No server runs on it."""
@@ -102,7 +108,7 @@ class StoredState:
             for number, listed in enumerate(source.list_collections()):
                 definition = _Definition.read(source, listed)
                 with (stored / f"{number:03}").open("wb") as file:
-                    pickle.dump(definition, file)
+                    file.write(bson.encode(asdict(definition)))
                     for document in as_sent[source.name][definition.name].find():
                         file.write(document.raw)
         return cls(directory)
@@ -114,15 +120,11 @@ class StoredState:
         client, as_sent = _clients(settings)
         with client, as_sent:
             target = client[settings.mongo.database_name]
-            left = {
-                definition.name: definition
-                for definition in (
-                    _Definition.read(target, listed) for listed in target.list_collections()
-                )
-            }
+            found = [_Definition.read(target, listed) for listed in target.list_collections()]
+            left = {definition.name: definition for definition in found}
             for path in sorted((self.directory / DATABASE).iterdir()):
                 with path.open("rb") as file:
-                    definition: _Definition = pickle.load(file)  # noqa: S301 - `read` wrote it
+                    definition = _DEFINITION.validate_python(next(bson.decode_file_iter(file)))
                     documents = list(bson.decode_file_iter(file, _AS_SENT))
                 if left.pop(definition.name, None) != definition:
                     target.drop_collection(definition.name)
@@ -138,6 +140,35 @@ class StoredState:
                 shutil.copytree(entry, directory / entry.name, dirs_exist_ok=True)
             else:
                 shutil.copy2(entry, directory / entry.name)
+
+    def pack(self, archive: Path, *, emptied: Collection[str], left_out: Collection[str]) -> None:
+        """The state as one file, the same bytes for the same state. The collections `emptied`
+        keep their definition alone; files whose path matches a pattern of `left_out` stay out."""
+        with tarfile.open(archive, "w:xz", preset=9) as tar:
+            for path in sorted(self.directory.rglob("*")):
+                name = path.relative_to(self.directory)
+                if any(name.full_match(pattern) for pattern in left_out):
+                    continue
+                member = tarfile.TarInfo(name.as_posix())
+                if path.is_dir():
+                    member.type, member.mode = tarfile.DIRTYPE, 0o755
+                    tar.addfile(member)
+                    continue
+                content = path.read_bytes()
+                if name.parts[0] == DATABASE:
+                    definition = next(bson.decode_file_iter(io.BytesIO(content)))
+                    if definition["name"] in emptied:
+                        content = bson.encode(definition)
+                member.size = len(content)
+                tar.addfile(member, io.BytesIO(content))
+
+    @classmethod
+    def unpack(cls, archive: Path, directory: Path) -> StoredState:
+        """The state `pack` wrote, in the empty `directory`. Reading it runs nothing, and a member
+        that would land outside `directory` is refused (tarfile's data filter)."""
+        with tarfile.open(archive, "r:xz") as tar:
+            tar.extractall(directory, filter="data")
+        return cls(directory)
 
 
 def built_once[T](factory: pytest.TempPathFactory, name: str, build: Callable[[Path], T]) -> T:

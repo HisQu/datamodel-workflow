@@ -213,7 +213,7 @@ def _recorded(client: TestClient, headers: dict[str, str]) -> LibraryStart:
     )
 
 
-def _items(client: TestClient, headers: dict[str, str], project_id: str) -> dict[str, str]:
+def _items(client: httpx2.Client, headers: dict[str, str], project_id: str) -> dict[str, str]:
     """Each item's reference at the project's latest version, by item ID."""
     references: dict[str, str] = {}
     while True:

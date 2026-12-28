@@ -5,8 +5,9 @@ renames with aliases, review-chain terms, 24 CQs), updates cleanly and repeatabl
 `dmw-seed-processes --replace-seeded` (`just seed-dmw-process-ontology-update`).
 
 A historical scenario: it starts the release of 10 Dec (RELEASE_OF_10_DEC) by name, never the
-previous release of the deploy record, so a deploy does not move it. Uses `upgraded_store`
-(MongoDB + real earlier-release subprocesses + real candidate ASGI app). Fictional people only."""
+previous release of the deploy record, so a deploy does not move it. That project's state is a
+file in the repository (tests/api/process_ontology_stage.py), made by those releases themselves;
+this release starts on a copy (MongoDB, the real ASGI app). Fictional people only."""
 
 from __future__ import annotations
 
@@ -30,16 +31,17 @@ from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 from dmw.seeding import command as seeding_command
 from dmw.seeding.api_client import DmwApiClient
 from tests.api.previous_release import _installed, upgraded_store
+from tests.api.process_ontology_stage import stored_stage
 from tests.api.process_ontology_upgrade_support import (
     BINDINGS_ID,
     CHANGE_SET_ID_RE,
     LIBRARY_LOGGER,
     RECONCILED_WITHIN_SECONDS,
+    RELEASE_OF_10_DEC,
     bindings_pins,
     items_by_id,
     merge_with_acknowledgement,
     pin_moved,
-    stage_live_state,
 )
 from tests.api.shipped_library import _change_sets
 from tests.api.test_dmw_library import _latest, _log_in_headers, _open_offers, _wait_for
@@ -51,9 +53,6 @@ if TYPE_CHECKING:
 
     from dmw.seeding.http_wire import HttpTransport
 
-RELEASE_OF_10_DEC: Final = "503443dc57cff13320896e3625b75d0bb0d469ae"
-"""The release live ran on 10 Dec 2026, whose project this test reproduces. A fixed past state,
-not the previous release: it never moves with a deploy."""
 PINS_ID: Final = "01a25845-275d-7201-a033-e0003365f2f8"
 PROCESS_DRAFT_ID: Final = "01a1812f-c444-7725-a8a7-438cab785b4b"
 TERMS_DRAFT_ID: Final = "01a1812f-c444-7725-a8a7-438d52a62dd8"
@@ -354,8 +353,9 @@ def test_dmw_process_ontology_project_updates_repeatably_from_previous_release(
     capsys: pytest.CaptureFixture[str],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    with upgraded_store(tmp_path, RELEASE_OF_10_DEC) as store:
-        library, project_id = stage_live_state(tmp_path, store)
+    stage = stored_stage(tmp_path / "stage")
+    with upgraded_store(tmp_path, RELEASE_OF_10_DEC, installed=stage.state) as store:
+        library, project_id = stage.library, stage.project
 
         with caplog.at_level(logging.INFO, logger=LIBRARY_LOGGER), store.candidate() as client:
             headers = _log_in_headers(client)

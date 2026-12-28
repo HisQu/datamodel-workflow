@@ -273,7 +273,7 @@ def _reconcile(client: TestClient, library: str) -> None:
     )
 
 
-def _content_versions(client: TestClient, headers: dict[str, str], project_id: str) -> list[str]:
+def _content_versions(client: httpx2.Client, headers: dict[str, str], project_id: str) -> list[str]:
     """The project content's version labels, newest first."""
     listed = client.get(f"/api/projects/{project_id}/version-labels/history", headers=headers)
     assert listed.status_code == 200, listed.text
