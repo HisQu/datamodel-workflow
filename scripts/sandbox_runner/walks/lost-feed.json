@@ -3,6 +3,11 @@
   "segments": [
     {
       "actions": [
+        {
+          "note": "The window reads each project's review inbox again every 120 s (useReviewInbox.ts), and a refused one would tell it of the loss too. So no inbox read reaches the server: only the live connection can tell it.",
+          "respond": "/\\/reviews\\/inbox/",
+          "with": "lost-feed/empty-inbox.json"
+        },
         {"goto": "@chronicle-runs"},
         {"until": "Date the charters", "within": 60000},
         {"goto": "@workshop-runs"},
@@ -15,6 +20,7 @@
     },
     {
       "actions": [
+        {"respond": "/\\/reviews\\/inbox/", "with": "lost-feed/empty-inbox.json"},
         {"goto": "@chronicle-runs"},
         {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
         {"until": "Date the charters", "within": 60000},
@@ -28,13 +34,7 @@
         {
           "note": "Opening the pages may make the window ask for its projects, and it asks at most once in 15 s (reachQuestion.ts). The person is taken out only after that, so what tells the window of the loss is the live feed. If the 15 s change, change this wait.",
           "wait": 20000
-        },
-        {
-          "drop": "/\\/reviews\\/inbox/",
-          "method": "GET",
-          "note": "The review inbox of each of the two projects is read again every 120 s (useReviewInbox.ts). A refused one would tell the window of the loss too, so both answers are lost: only the live connection can tell it."
-        },
-        {"drop": "/\\/reviews\\/inbox/", "method": "GET"}
+        }
       ],
       "as": "member",
       "height": 780,
@@ -52,8 +52,6 @@
     },
     {
       "actions": [
-        {"drop": "/\\/reviews\\/inbox/", "method": "GET"},
-        {"drop": "/\\/reviews\\/inbox/", "method": "GET"},
         {
           "note": "Nobody touches this window. The server checks what a window follows every 60 s (session_recheck_seconds).",
           "selector": ".app-status-title:visible:has-text(\"You can't open this project\")",
