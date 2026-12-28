@@ -1,7 +1,9 @@
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../../../session/sessionContext";
+import { appPaths } from "../../../shared/routing/appPaths";
 import AccountMenu from "../../../shell/AccountMenu";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 import TopbarControl from "../../../ui/buttons/TopbarControl";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
 import { HELP_START } from "../helpArticles";
@@ -13,7 +15,7 @@ import HelpSearch from "./HelpSearch";
  * The help's top bar: the app's name and "Help", search, and the app's own controls at the
  * right: "?", pressed while help shows, which leaves it, and the account menu, whose Personal
  * preferences change the theme and language for the app and the help alike. Before signing
- * in, the language and theme choices stand there instead, as on the start page.
+ * in, the language and theme choices and the way to sign in stand there instead, as on the start page.
  */
 export default function HelpTopBar() {
   const { t } = useTranslation();
@@ -41,6 +43,9 @@ export default function HelpTopBar() {
       >
         <QuestionMarkCircleIcon className="h-5 w-5" aria-hidden="true" />
       </TopbarControl>
+      {session.status === "signedOut" || session.status === "expired" ? (
+        <ButtonLink to={appPaths.login()}>{t("app.toLogin")}</ButtonLink>
+      ) : null}
       <AccountMenu />
     </header>
   );
