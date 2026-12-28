@@ -7,7 +7,7 @@ import { getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../api/knowledgeData/knowledgeDataDecoders";
 import { readBatch, type Batch } from "../../api/threads/batchesApi";
 import i18n from "../../i18n";
-import BatchVitaPage from "./BatchVitaPage";
+import AssembledDocumentPage from "./BatchVitaPage";
 
 /**
  * Spec: IM-RULES P-F: no internal name reaches the screen. The page of a document assembled from its parts' results
@@ -65,12 +65,9 @@ afterEach(() => {
 });
 
 it("shows the document's name, how many parts are missing and numbered part results, never their keys", async () => {
-  const router = createMemoryRouter(
-    [{ path: "/batches/:batchId/vitae/:vita", element: createElement(BatchVitaPage) }],
-    {
-      initialEntries: [`/batches/fictional-batch/vitae/${encodeURIComponent(DOCUMENT)}`],
-    },
-  );
+  const router = createMemoryRouter([{ path: "/:batchId/:vita", element: createElement(AssembledDocumentPage) }], {
+    initialEntries: [`/fictional-batch/${encodeURIComponent(DOCUMENT)}`],
+  });
   await act(async () => {
     root.render(createElement(RouterProvider, { router }));
     await new Promise((resolve) => setTimeout(resolve, 0));

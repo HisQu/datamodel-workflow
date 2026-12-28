@@ -89,7 +89,8 @@ describe("server keys", () => {
   });
 });
 
-// Spec (ADR-0023, GS-4): a person gets a DMW server through a group's permission; the page names it as the group's page does.
+// Spec (ADR-0023, GS-4): a person gets a DMW server through a group's permission; the page names it
+// as the group's page does.
 describe("the hint under DMW servers", () => {
   it.each(["en", "de"])("names the permission and the pages by their own words (%s)", (language) => {
     const t = i18n.getFixedT(language);

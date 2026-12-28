@@ -62,7 +62,7 @@ reason = "Web app feature (WEB-2): tests and examples name the genre's segment t
 
 [[folders]]
 folder = "frontend/src/features/batches"
-count = 24
+count = 22
 reason = "Web app, batches (WEB-2): the assembled document's route and page. Wave 3 of the consolidation plan renames it with the server; the old route stays for one release."
 
 [[folders]]
@@ -92,12 +92,12 @@ reason = "Web app, knowledge data (WEB-2): the second accept form and the docume
 
 [[folders]]
 folder = "frontend/src/features/knowledgeData/readingRounds"
-count = 22
+count = 21
 reason = "Web app, knowledge data (WEB-2): the second accept form and the document view's readings. Wave 3 of the consolidation plan renames it with module D."
 
 [[folders]]
 folder = "frontend/src/features/knowledgeData/readingRounds/opening"
-count = 29
+count = 26
 reason = "Web app, knowledge data (WEB-2): the second accept form and the document view's readings. Wave 3 of the consolidation plan renames it with module D."
 
 [[folders]]
@@ -212,17 +212,17 @@ reason = "Web app, threads (WEB-2): run preparation and entries show batch plans
 
 [[folders]]
 folder = "frontend/src/i18n"
-count = 28
+count = 26
 reason = "Web app texts (WEB-2): visible texts and keys name the genre's document and view. Wave 3 of the consolidation plan renames it with the routes, in every language."
 
 [[folders]]
 folder = "frontend/src/i18n/locales/de"
-count = 19
+count = 9
 reason = "Web app texts (WEB-2): visible texts and keys name the genre's document and view. Wave 3 of the consolidation plan renames it with the routes, in every language."
 
 [[folders]]
 folder = "frontend/src/i18n/locales/en"
-count = 19
+count = 9
 reason = "Web app texts (WEB-2): visible texts and keys name the genre's document and view. Wave 3 of the consolidation plan renames it with the routes, in every language."
 
 [[folders]]

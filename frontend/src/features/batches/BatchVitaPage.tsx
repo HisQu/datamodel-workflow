@@ -12,21 +12,21 @@ import LoadStatus from "../../ui/feedback/LoadStatus";
 import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 
 export default function BatchVitaPage() {
-  const { batchId = "", vita = "" } = useParams();
+  const { batchId = "", vita: document = "" } = useParams();
   const { t } = useTranslation();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const batch = await readBatch(batchId, signal);
-      const manifest = batch.assemblies.find((assembly) => assembly.vita === vita);
+      const manifest = batch.assemblies.find((assembly) => assembly.vita === document);
       if (manifest === undefined) throw new Error(t("batches.vitaNotFound"));
       const results = await Promise.all(manifest.partOutputs.map((source) => getExtraction(source, signal)));
       return { project: batch.projectId, manifest, results };
     },
-    [batchId, vita, t],
+    [batchId, document, t],
   );
   const { state, reload } = useLoad(load);
-  const { name } = usePartName(vita);
-  useTabTitle(vita === "" ? null : { kind: "other", name });
+  const { name } = usePartName(document);
+  useTabTitle(document === "" ? null : { kind: "other", name });
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{name}</h2>
@@ -50,7 +50,7 @@ export default function BatchVitaPage() {
             <ABoxView
               subject={{
                 project: state.value.project,
-                document: vita,
+                document,
                 sources: state.value.manifest.partOutputs,
                 assembled: true,
                 accepted:
