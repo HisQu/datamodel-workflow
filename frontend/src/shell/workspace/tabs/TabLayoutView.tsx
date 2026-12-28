@@ -1,6 +1,7 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { ChevronDoubleRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import {
+  Actions,
   CLASSES,
   Layout,
   showPopupMenu,
@@ -20,7 +21,7 @@ import { newTabAddress } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
-import { closedTabOf, runOfTab, tabPlace, tabsOf } from "./tabLayout";
+import { runOfTab, tabPlace, tabsOf } from "./tabLayout";
 import { layoutString, routeIcon, tabLabel } from "./tabLabels";
 import TabHost from "./TabHost";
 import { keepTabsWhole } from "./wholeTabs";
@@ -42,6 +43,14 @@ interface TabLayoutViewProps {
   readonly controller: WorkspaceController;
   readonly tabRoutes: TabRoutes;
 }
+
+/** The layout's own tab at `target`; a tab inside a pane's panel is the page's (a result's Provenance). */
+function stripTabAt(target: EventTarget | null): HTMLElement | null {
+  const tab = target instanceof Element ? target.closest<HTMLElement>('[role="tab"]') : null;
+  return tab?.closest('[role="tabpanel"]') == null ? tab : null;
+}
+const tabIdOf = (tab: HTMLElement | null): string | null =>
+  tab?.querySelector("[data-tab-id]")?.getAttribute("data-tab-id") ?? null;
 
 /**
  * The tab groups on screen (F90): FlexLayout draws the tab strips, drop zones, dividers and
@@ -144,17 +153,12 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     [controller, tabRoutes],
   );
   const translate = useCallback((key: string) => layoutString(key, t), [t]);
-  // The library moves the focus to the next tab as Ctrl+Delete closes one; it goes on to the tab that shows now.
+  // A press on another group's hidden tab first makes that group the one worked in, with the tab it shows; the click
+  // that follows selects the tab pressed. The person works in that one alone, so the first step is left out.
+  const pressesHiddenTab = useRef(false);
   const onAction = useCallback(
-    (action: Action) => {
-      const passed = controller.intercept(action);
-      const focused = document.activeElement;
-      if (closedTabOf(action) !== null && focused?.matches(".flexlayout__tab_button")) {
-        const shown = `[role="tab"] [data-tab-id="${controller.getSnapshot().activeTab}"]`;
-        document.querySelector(shown)?.closest<HTMLElement>('[role="tab"]')?.focus();
-      }
-      return passed;
-    },
+    (action: Action) =>
+      pressesHiddenTab.current && action.type === Actions.SET_ACTIVE_TABSET ? undefined : controller.intercept(action),
     [controller],
   );
   // The tab menu, on a right click or Shift+F10 on a tab (Design B, §6).
@@ -204,25 +208,48 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
           const root = layout?.getRootDiv();
           if (root == null) return;
           const focusTab = (event: FocusEvent) => {
-            // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).
-            if (
-              !(event.target instanceof HTMLElement) ||
-              !event.target.matches('[role="tab"]') ||
-              event.target.closest('[role="tabpanel"]') !== null
-            )
-              return;
-            const tabId = event.target.querySelector("[data-tab-id]")?.getAttribute("data-tab-id");
-            if (tabId == null) return;
+            const tab = stripTabAt(event.target);
+            const tabId = tabIdOf(tab);
+            if (tab === null || tab !== event.target || tabId === null) return;
             const focus = tooltip.focusProps({ tabId, withProject: false });
-            event.target.setAttribute("data-tooltip-owner", focus["data-tooltip-owner"]);
-            focus.onFocus({ currentTarget: event.target });
+            tab.setAttribute("data-tooltip-owner", focus["data-tooltip-owner"]);
+            focus.onFocus({ currentTarget: tab });
           };
           const blurTab = tooltip.focusProps({ tabId: "", withProject: false }).onBlur;
+          const press = (event: PointerEvent) => {
+            pressesHiddenTab.current = stripTabAt(event.target)?.getAttribute("aria-selected") === "false";
+          };
+          const release = () => {
+            pressesHiddenTab.current = false;
+          };
+          // The library's own key would move the focus to the next tab at once: here it waits until the tab closed, and
+          // goes to the tab that shows then.
+          const closeByKey = (event: KeyboardEvent) => {
+            const tabId = tabIdOf(stripTabAt(event.target));
+            if (tabId === null || event.key !== "Delete" || !event.ctrlKey) return;
+            if (event.shiftKey || event.altKey || event.metaKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            controller.close(tabId, () => {
+              requestAnimationFrame(() => {
+                const shown = `[role="tab"] [data-tab-id="${controller.getSnapshot().activeTab}"]`;
+                stripTabAt(root.querySelector(shown))?.focus();
+              });
+            });
+          };
+          root.addEventListener("pointerdown", press, { capture: true });
+          window.addEventListener("pointerup", release);
+          window.addEventListener("pointercancel", release);
+          root.addEventListener("keydown", closeByKey);
           root.addEventListener("focusin", focusTab);
           root.addEventListener("focusout", blurTab);
           const stopFitting = keepTabsWhole(root, controller.model);
           return () => {
             stopFitting();
+            root.removeEventListener("pointerdown", press, { capture: true });
+            window.removeEventListener("pointerup", release);
+            window.removeEventListener("pointercancel", release);
+            root.removeEventListener("keydown", closeByKey);
             root.removeEventListener("focusin", focusTab);
             root.removeEventListener("focusout", blurTab);
           };

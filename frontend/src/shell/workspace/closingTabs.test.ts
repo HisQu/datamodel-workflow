@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, createPath } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_USER_PREFERENCES, type UserPreferences } from "../../api/userPreferencesApi";
@@ -183,29 +183,114 @@ it("shows a neighbour after a reload, when nothing says what was worked in befor
   expect(shown()).toBe("b");
 });
 
-// Spec: WAI-ARIA tabs: after a tab closes by key, the focus is on the tab that shows.
-it("puts the keyboard's focus on the tab that shows once Ctrl+Delete closed one", async () => {
-  const { controller, work, idOf } = windowWith("b", "c", "d");
-  work("a", "c");
-  // Drawn, a tab is named by its page, so the two are found by their ids.
-  const [before, closed] = [idOf("a"), idOf("c")];
-  const host = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(inNewWindow(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })));
-    await Promise.resolve();
+describe("by the person's own hand, in the strip", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
   });
-  const buttonOf = (id: string) => host.querySelector(`[data-tab-id="${id}"]`)?.closest<HTMLElement>('[role="tab"]');
-  const closing = buttonOf(closed);
-  await act(async () => {
-    closing?.focus();
-    closing?.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", ctrlKey: true, bubbles: true }));
-    await Promise.resolve();
+
+  async function draw(controller: WorkspaceController) {
+    host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    await act(async () => {
+      root.render(inNewWindow(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })));
+      await Promise.resolve();
+    });
+  }
+  /** The tab's button. Drawn, a tab is named by its page, so each is found by its id. */
+  const button = (id: string) => host.querySelector(`[data-tab-id="${id}"]`)?.closest<HTMLElement>('[role="tab"]');
+  /** What a browser sends for a key, a press and a click; then the frame after it. */
+  const send = (target: Element | null | undefined, ...events: readonly Event[]) =>
+    act(async () => {
+      for (const event of events) target?.dispatchEvent(event);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+  const pressed = () => [
+    new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+    new PointerEvent("pointerup", { bubbles: true, button: 0 }),
+    new MouseEvent("click", { bubbles: true, button: 0 }),
+  ];
+  const ctrlDelete = () => new KeyboardEvent("keydown", { key: "Delete", ctrlKey: true, bubbles: true });
+
+  // Spec: #263: the tab a press only passes on its way to another in its group was never worked in.
+  it("goes back to the tab left by a click into the other group, in one step of Back too", async () => {
+    const { controller, router, open, work, idOf } = windowWith();
+    open("shown", "a", "beside");
+    open("hidden", "shown");
+    work("shown", "a");
+    const [left, hidden] = [idOf("a"), idOf("hidden")];
+    await draw(controller);
+    const active = () => controller.getSnapshot().activeTab;
+    await send(button(hidden), ...pressed());
+    expect(active()).toBe(hidden);
+    await act(() => router.navigate(-1));
+    expect(active()).toBe(left);
+    await send(button(hidden), ...pressed());
+    act(() => {
+      controller.close(hidden);
+    });
+    expect(active()).toBe(left);
   });
-  expect(controller.getSnapshot().activeTab).toBe(before);
-  expect(document.activeElement).toBe(buttonOf(before));
-  act(() => {
-    root.unmount();
+
+  it("still works in the other group's shown tab when that is what is pressed", async () => {
+    const { controller, open, work, idOf } = windowWith();
+    open("shown", "a", "beside");
+    work("a");
+    const other = idOf("shown");
+    await draw(controller);
+    await send(button(other), ...pressed());
+    expect(controller.getSnapshot().activeTab).toBe(other);
   });
-  host.remove();
+
+  // Spec: WAI-ARIA tabs: after a tab closes by key, the focus is on the tab that shows.
+  it.each([["wide"], ["narrow"]])(
+    "puts the focus on the tab Ctrl+Delete goes back to, on a %s screen",
+    async (screen) => {
+      const { controller, open, work, idOf } = windowWith("b", "c");
+      open("x", "a", "beside");
+      work("x", "b");
+      const [before, closed] = [idOf("x"), idOf("b")];
+      controller.setNarrow(screen === "narrow");
+      await draw(controller);
+      button(closed)?.focus();
+      await send(button(closed), ctrlDelete());
+      expect(controller.getSnapshot().activeTab).toBe(before);
+      expect(document.activeElement).toBe(button(before));
+    },
+  );
+
+  it("leaves the focus where it is while a draft's guard asks, and moves it once the tab closes", async () => {
+    const { controller, work, idOf } = windowWith("b", "c");
+    work("a", "b");
+    const [before, closed] = [idOf("a"), idOf("b")];
+    let accept: () => void = () => undefined;
+    controller.guardTab(closed, (close) => {
+      accept = close;
+    });
+    await draw(controller);
+    button(closed)?.focus();
+    await send(button(closed), ctrlDelete());
+    expect(document.activeElement).toBe(button(closed));
+    accept();
+    await send(null);
+    expect(document.activeElement).toBe(button(before));
+  });
+
+  it("moves no focus when a tab closes by its × with the mouse", async () => {
+    const { controller, work, idOf } = windowWith("b", "c");
+    work("a", "b");
+    const [closed, focused] = [idOf("b"), idOf("c")];
+    await draw(controller);
+    button(focused)?.focus();
+    await send(
+      button(closed)?.querySelector(".flexlayout__tab_button_trailing"),
+      new MouseEvent("click", { bubbles: true }),
+    );
+    expect(controller.listTabs().map(({ id }) => id)).not.toContain(closed);
+    expect(document.activeElement).toBe(button(focused));
+  });
 });

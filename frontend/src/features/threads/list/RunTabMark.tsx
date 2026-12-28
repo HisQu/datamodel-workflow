@@ -4,6 +4,7 @@ import type { RunStateLabel } from "../status/runStateLabels";
 
 /**
  * A Run's state on its tab: a spinner while it works, else a dot in the label's tone; the tab's name and hint say it.
+ * Without its word a dot would read as waiting for the person, so a turn about to start spins too, as Working.
  * The ring keeps the dot visible on the strip's band as on the tab that shows, in every theme.
  */
 export default function RunTabMark({ label }: { label: RunStateLabel }) {

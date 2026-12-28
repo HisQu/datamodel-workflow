@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { listProjects, readProject } from "../../../api/projectsApi";
 import type { ThreadDisplayStatus, ThreadListing } from "../../../api/threads/liveMessages";
 import { listThreads } from "../../../api/threads/threadsApi";
 import i18n from "../../../i18n";
+import { useProjectList } from "../../../projects/projectContext";
 import ProjectProvider from "../../../projects/ProjectProvider";
 import ProjectScopeProvider from "../../../projects/ProjectScopeProvider";
 import { CHRONICLE, ChronicleServer, settle, WORKSHOP } from "../../../projects/windowReachServer";
@@ -130,13 +131,26 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Reads the window's project list again, as a rename does. */
+let reload: () => void;
+function Reloader() {
+  const { reloadProjects } = useProjectList();
+  useEffect(() => {
+    reload = reloadProjects;
+  }, [reloadProjects]);
+  return null;
+}
 /** The window with the top bar's badge, the strip, or both, once every answer it waits for has come. */
 async function show(parts: { readonly badge: boolean; readonly strip: boolean }) {
   const strip = createElement(TabLayoutView, { key: "strip", controller, tabRoutes: { inProject: [], outside: [] } });
   const scope = createElement(ProjectScopeProvider, {
     projectId: CHRONICLE.projectId,
     outOfReach: null,
-    children: [parts.badge ? createElement(RunsWaitingBadge, { key: "badge" }) : null, parts.strip ? strip : null],
+    children: [
+      createElement(Reloader, { key: "reloader" }),
+      parts.badge ? createElement(RunsWaitingBadge, { key: "badge" }) : null,
+      parts.strip ? strip : null,
+    ],
   });
   act(() => {
     root.render(
@@ -208,5 +222,18 @@ it("follows the list, and marks nothing while the list isn't current", async () 
   act(() => {
     sockets.at(-1)?.fire("close", { code: 1006 });
   });
+  expect(names()).toEqual(["", "", "", "", ""]);
+});
+
+// Spec: GS-8: what the window believes refused is told nowhere, though the live connection still stands.
+it("marks nothing once the window learns that the person can't open the project", async () => {
+  await show({ badge: true, strip: true });
+  expect(names()[0]).toBe("Working");
+  server.set(false);
+  act(() => {
+    reload();
+  });
+  await pass(2);
+  expect(sockets.at(-1)?.readyState).toBe(1);
   expect(names()).toEqual(["", "", "", "", ""]);
 });

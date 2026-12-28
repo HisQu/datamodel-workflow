@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { isAbortError } from "../../../api/http/httpClient";
 import { getInbox, type Inbox } from "../../../api/content/reviewCollaborationApi";
 import { reportUiError, toUiError } from "../../../errors/uiError";
-import { useProjectList } from "../../../projects/projectContext";
+import { useOpenableProject } from "../../../projects/useOpenableProject";
 import type { LoadState } from "../../../shared/loading/useLoad";
 import { onChangeSetsChanged } from "../../changeSets/changeSetEvents";
 
@@ -129,15 +129,11 @@ export function useHeldReviewInbox(projectId: string | null): Inbox | null {
 }
 
 /**
- * The project's inbox as it was last read; `null` without a project, and while the window believes `scopeProjectId`
- * refused (WA-15) or may not open it, as the DMW core for anyone but an administrator: then nothing is read either, and
- * one that opens again is read anew.
+ * The project's inbox as it was last read; `null` without a project, and while the person can't open it
+ * (`useOpenableProject`): then nothing is read either, and one that opens again is read anew.
  */
 export function useReviewInbox(scopeProjectId: string | null): LoadState<Inbox> | null {
-  const { believed, mayChoose } = useProjectList();
-  const known = scopeProjectId === null ? null : believed(scopeProjectId);
-  const closed = known !== null && (known.kind === "refused" || !mayChoose(known.summary));
-  const projectId = closed ? null : scopeProjectId;
+  const projectId = useOpenableProject(scopeProjectId);
   const subscribe = useCallback(
     (listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)),
     [projectId],

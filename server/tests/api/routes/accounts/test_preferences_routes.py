@@ -94,6 +94,15 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         assert content_in_place.json()["open_help_in_new_tab"] is False
         assert client.get(PATH, headers=_bearer(member)).json() == content_in_place.json()
         assert client.get(PATH, headers=_bearer(administrator)).json() == DEFAULTS
+        # Issue #263: which tab shows after closing one is the account's choice too.
+        neighbour = client.patch(
+            PATH, headers=_bearer(member), json={"closing_returns_to_last_tab": False}
+        )
+        assert neighbour.json() == {
+            **content_in_place.json(),
+            "closing_returns_to_last_tab": False,
+        }
+        assert client.get(PATH, headers=_bearer(member)).json() == neighbour.json()
         # Their own reasoning level for one agent, over the installation's.
         level = {"agent_id": "codex", "effort_id": "high"}
         leveled = client.patch(PATH, headers=_bearer(member), json={"reasoning_level": level})
