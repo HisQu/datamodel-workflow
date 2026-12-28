@@ -230,6 +230,8 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
             if (event.shiftKey || event.altKey || event.metaKey) return;
             event.preventDefault();
             event.stopPropagation();
+            // Held, the key would go on through every tab, and through each inbox that replaces the last one.
+            if (event.repeat) return;
             controller.close(tabId, () => {
               requestAnimationFrame(() => {
                 const shown = `[role="tab"] [data-tab-id="${controller.getSnapshot().activeTab}"]`;
@@ -240,6 +242,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
           root.addEventListener("pointerdown", press, { capture: true });
           window.addEventListener("pointerup", release);
           window.addEventListener("pointercancel", release);
+          window.addEventListener("blur", release);
           root.addEventListener("keydown", closeByKey);
           root.addEventListener("focusin", focusTab);
           root.addEventListener("focusout", blurTab);
@@ -249,6 +252,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
             root.removeEventListener("pointerdown", press, { capture: true });
             window.removeEventListener("pointerup", release);
             window.removeEventListener("pointercancel", release);
+            window.removeEventListener("blur", release);
             root.removeEventListener("keydown", closeByKey);
             root.removeEventListener("focusin", focusTab);
             root.removeEventListener("focusout", blurTab);

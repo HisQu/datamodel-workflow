@@ -214,7 +214,8 @@ describe("by the person's own hand, in the strip", () => {
     new PointerEvent("pointerup", { bubbles: true, button: 0 }),
     new MouseEvent("click", { bubbles: true, button: 0 }),
   ];
-  const ctrlDelete = () => new KeyboardEvent("keydown", { key: "Delete", ctrlKey: true, bubbles: true });
+  const ctrlDelete = (repeat = false) =>
+    new KeyboardEvent("keydown", { key: "Delete", ctrlKey: true, bubbles: true, repeat });
 
   // Spec: #263: the tab a press only passes on its way to another in its group was never worked in.
   it("goes back to the tab left by a click into the other group, in one step of Back too", async () => {
@@ -278,6 +279,19 @@ describe("by the person's own hand, in the strip", () => {
     accept();
     await send(null);
     expect(document.activeElement).toBe(button(before));
+  });
+
+  // Spec: Recently closed holds what the person closed: a held key closes one tab, never the inbox after the last.
+  it("closes one tab for a held Ctrl+Delete", async () => {
+    const { controller, work, idOf } = windowWith("b");
+    work("a", "b");
+    const [before, closed] = [idOf("a"), idOf("b")];
+    await draw(controller);
+    button(closed)?.focus();
+    await send(button(closed), ctrlDelete());
+    for (let held = 0; held < 3; held += 1) await send(document.activeElement, ctrlDelete(true));
+    expect(controller.listTabs().map(({ id }) => id)).toEqual([before]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/threads/b"]);
   });
 
   it("moves no focus when a tab closes by its × with the mouse", async () => {
