@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
+from itertools import chain, repeat
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 
@@ -188,25 +189,27 @@ def _sweep(
         del turn_id
         return SimpleNamespace(awaiting_approval=turn_awaits_approval)
 
-    def asked(question: str, answer: Collection[object]) -> Callable[[object, object], object]:
+    def asked(
+        question: str, answer: Callable[[], Collection[object]]
+    ) -> Callable[[object, object], object]:
         async def answered(*_: object) -> frozenset[object]:
             memory.asked.append(question)
-            return frozenset(answer)
+            return frozenset(answer())
 
         return answered
 
     storage = SimpleNamespace(
         threads=SimpleNamespace(
             quiet_page=memory.quiet_page,
-            taken_part_in=asked("taken_part_in", memory.own_runs or ()),
+            taken_part_in=asked("taken_part_in", lambda: memory.own_runs or ()),
         ),
-        entries=SimpleNamespace(written_in=asked("written_in", ())),
+        entries=SimpleNamespace(written_in=asked("written_in", tuple)),
         turns=SimpleNamespace(find=find_turn),
         placements=SimpleNamespace(
             of_threads=memory.of_threads, find=memory.find, save=memory.save
         ),
     )
-    sees = asked("see_others_runs", people if memory.own_runs is None else ())
+    sees = asked("see_others_runs", lambda: people if memory.own_runs is None else ())
     folded = view if view is not None else _view()
     runner = placement_runner(
         folded, last_entry_at=last_entry_at, first_own_number=first_own_number
@@ -358,8 +361,9 @@ async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only
     sweep = _sweep(memory, [ada, bea])
     questions = ["see_others_runs", "taken_part_in", "written_in"]
 
-    async def round_at(second: float) -> None:
-        monkeypatch.setattr(placement_scopes, "monotonic", lambda: second)
+    async def round_at(start: float, then: float | None = None) -> None:
+        clock = chain([start], repeat(start if then is None else then))
+        monkeypatch.setattr(placement_scopes, "monotonic", lambda: next(clock))
         await sweep.settle_inactive()
 
     for second in range(0, 60, 2):
@@ -368,8 +372,8 @@ async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only
         (person, own.thread_id, PlacementState.SETTLED) for person in (ada, bea)
     }
     assert memory.asked == questions * 2, "once for each of the two, in thirty rounds"
-    await round_at(60)
-    assert memory.asked == questions * 4, "again after the minute"
+    await round_at(59, then=60)
+    assert memory.asked == questions * 4, "after the minute, in a round begun within it too"
 
     memory.asked.clear()
     pin = placed(active_placement(own.thread_id), PlacementEvent.PIN, now=NOW, snoozed_until=None)
@@ -377,9 +381,22 @@ async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only
     await round_at(300)
     assert memory.asked == [], "nothing to settle"
 
-    sees_all = _SweepStorage(quiet=[own, *others])
-    await _sweep(sees_all, [ada]).settle_inactive()
-    assert (len(sees_all.saved), sees_all.asked) == (AUTO_SETTLE_PAGE, ["see_others_runs"])
+
+@pytest.mark.asyncio
+async def test_auto_settle_places_no_others_run_once_its_person_stops_seeing_them() -> None:
+    """Whoever sees others' Runs is asked in each round that settles some: when that is switched
+    off, the next round, seconds later, places none, a Run imported meanwhile included."""
+    ada = UserId.generate()
+    memory = _SweepStorage(quiet=[_record(ThreadId.generate()) for _ in range(AUTO_SETTLE_PAGE)])
+    sweep = _sweep(memory, [ada])
+    await sweep.settle_inactive()
+    assert (len(memory.saved), memory.asked) == (AUTO_SETTLE_PAGE, ["see_others_runs"])
+
+    memory.own_runs = frozenset()
+    memory.quiet = [_record(ThreadId.generate())]
+    await sweep.settle_inactive()
+    assert len(memory.saved) == AUTO_SETTLE_PAGE
+    assert len(memory.announced) == AUTO_SETTLE_PAGE, "nor is anything announced to them"
 
 
 def _stored_thread(

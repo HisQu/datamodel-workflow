@@ -1852,8 +1852,8 @@ Built provisionally, awaiting acceptance.
   unpins. Under the Thread's lock, the folded log and the placement as they are then decide
   it. A round reads one page of 100 quiet, idle Threads per project (index `project_quiet`),
   shared by everyone listing it, and the next round goes on after it. It asks whose Runs a
-  person reads only to settle some, and at most once a minute for a person and project
-  (`PlacementScopes`); the placement list asks each time.
+  person reads only to settle some, and at most once a minute for a person and project where
+  they don't read others' Runs (`PlacementScopes`); the placement list asks each time.
 - **Who runs the open turn.** The overview's and the live state's open turn state `executor`
   (`agent` or `tool`) and `requested_at`, so a tool step never reads "Agent working" and its
   elapsed time counts from its request (F67).

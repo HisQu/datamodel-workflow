@@ -1,5 +1,5 @@
 """Which Runs a person's placements may name, as `RunVisibility` decides it: the list asks each
-time, auto-settle at most once a minute for a person and project."""
+time, auto-settle at most once a minute of someone who doesn't read others' Runs."""
 
 from __future__ import annotations
 
@@ -38,12 +38,18 @@ class PlacementScopes:
         }
 
     async def read_lately(self, person: UserId, project_id: ProjectId) -> RunScope:
-        """The person's scope, asked within the last minute. For auto-settle alone: others' quiet
-        Runs stay on its page round after round, as no place is written for them. An old answer
-        is safe there, because the list asks anew (`read_now`): it can place a Run the person
-        lost within the minute, which the list hides and whose notice names only the project, or
-        place one they joined a minute late, where auto-settle times are days."""
-        key = (person, project_id)
-        if key not in self._remembered:
-            self._remembered[key] = (monotonic(), await self.read_now(person, project_id))
-        return self._remembered[key][1]
+        """The person's scope, for auto-settle alone: asked at most once a minute of someone who
+        doesn't read others' Runs. Those stay on its page round after round, as no place is
+        written for them, so the question would never end. An answer a minute old is safe there:
+        it names only Runs they took part in, so at worst one they joined is placed a minute
+        late, where auto-settle times are days, and the list asks anew (`read_now`). Someone who
+        reads every Run is asked each time, so losing that counts at once; the places written
+        for them end the question."""
+        remembered = self._remembered.get((person, project_id))
+        if remembered is not None and monotonic() - remembered[0] < REMEMBERED_SECONDS:
+            return remembered[1]
+        asked_at = monotonic()
+        runs = await self.read_now(person, project_id)
+        if project_id not in runs.whole_projects:
+            self._remembered[person, project_id] = (asked_at, runs)
+        return runs
