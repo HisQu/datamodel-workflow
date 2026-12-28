@@ -383,8 +383,10 @@ async function request(page: Page, origin: string, named: Map<string, string>, n
   const method = String(call["method"]);
   const target = addressIn(origin, String(call["path"]));
   const session = await page.request.get(addressIn(origin, "/api/accounts/sessions/current"));
-  const token = String(fieldsOf(await session.json(), "the session")["csrf_token"]);
-  const answer = await page.request.fetch(target, { method, data: call["body"], headers: { "X-CSRF-Token": token } });
+  // A browser's request names its tab's session beside the token (`dmw.api.browser_sessions`).
+  const { csrf_token: token, session_tag: tag } = fieldsOf(await session.json(), "the session");
+  const headers = { "X-CSRF-Token": String(token), "X-DMW-Session": String(tag) };
+  const answer = await page.request.fetch(target, { method, data: call["body"], headers });
   say(`REQUEST ${method} ${target}: ${String(answer.status())}`);
   if (!answer.ok())
     throw new Error(`${method} ${target} answered ${String(answer.status())}: ${cut(await answer.text(), 300)}`);

@@ -3,6 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { walk } from "./walk.ts";
+import { run } from "./walkActions.ts";
+import { segments } from "./walkFormat.ts";
 import { writeVerdict } from "./walkOutput.ts";
 
 // Spec: the walk tool's contract (orchestrator, 21 Dec): "a walk can type its person's own password into a password
@@ -345,4 +347,38 @@ describe("what a walk writes", () => {
       }),
     ).rejects.toThrow(/^the accounts file is not readable JSON$/);
   });
+});
+
+// Spec: a walk's named call is one a browser's tab could have sent: beside the session's CSRF token it names the
+// session in X-DMW-Session, without which the server refuses it (server/src/dmw/api/browser_sessions.py).
+it("sends the seed's named call with its session's token and tag before the request it drops", async () => {
+  capture();
+  const order = [];
+  let arrives;
+  const page = {
+    route: async (_matches, handler) => {
+      arrives = handler;
+    },
+    request: {
+      get: async () => ({ json: async () => ({ csrf_token: "fictional-token", session_tag: "fictional-tag" }) }),
+      fetch: async (url, { method, headers }) => {
+        order.push({ call: `${method} ${url}`, headers });
+        return { ok: () => true, status: () => 201 };
+      },
+    },
+    waitForTimeout: async () => {},
+  };
+  const named = new Map([["start", JSON.stringify({ method: "POST", path: "/api/runs", body: {} })]]);
+  const walkOf = segments({ segments: [{ actions: [{ drop: "api/projects", first: "@start", method: "GET" }] }] });
+  await run(page, "http://127.0.0.1:5173", named, walkOf[0].actions[0].step);
+  await arrives({
+    request: () => ({ method: () => "GET", url: () => "http://127.0.0.1:5173/api/projects" }),
+    fetch: async () => {
+      order.push("the dropped request");
+      return { status: () => 200 };
+    },
+    abort: async () => {},
+  });
+  const headers = { "X-CSRF-Token": "fictional-token", "X-DMW-Session": "fictional-tag" };
+  expect(order).toEqual([{ call: "POST http://127.0.0.1:5173/api/runs", headers }, "the dropped request"]);
 });
