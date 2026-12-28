@@ -382,3 +382,23 @@ it("sends the seed's named call with its session's token and tag before the requ
   const headers = { "X-CSRF-Token": "fictional-token", "X-DMW-Session": "fictional-tag" };
   expect(order).toEqual([{ call: "POST http://127.0.0.1:5173/api/runs", headers }, "the dropped request"]);
 });
+
+it("writes neither the session's token nor its tag when a named call gets no answer", async () => {
+  // Playwright's error for a request without an answer: its call log lists every header sent.
+  const lost = "apiRequestContext.fetch: read ECONNRESET\nCall log:\n  - X-CSRF-Token: fictional-token";
+  let arrives;
+  const page = {
+    route: async (_matches, handler) => {
+      arrives = handler;
+    },
+    request: {
+      get: async () => ({ json: async () => ({ csrf_token: "fictional-token", session_tag: "fictional-tag" }) }),
+      fetch: () => Promise.reject(new Error(`${lost}\n  - X-DMW-Session: fictional-tag`)),
+    },
+  };
+  const named = new Map([["start", JSON.stringify({ method: "POST", path: "/api/runs", body: {} })]]);
+  const walkOf = segments({ segments: [{ actions: [{ drop: "api/projects", first: "@start" }] }] });
+  await run(page, "http://127.0.0.1:5173", named, walkOf[0].actions[0].step);
+  const failed = await arrives({ request: () => ({ method: () => "POST", url: () => "" }) }).catch(String);
+  expect(failed).toBe("Error: POST http://127.0.0.1:5173/api/runs got no answer");
+});
