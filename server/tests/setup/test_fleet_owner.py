@@ -86,7 +86,8 @@ def test_held_forwards_resolve_the_child_owner_without_changing_the_parent(
     parent = dict(os.environ)
     session = importlib.import_module("sandbox_runner.session")
     sources = session.job.Sources(tmp_path, FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
-    request = session.Session(session.Run(tmp_path), "empty", sources, 15, "fixture", tmp_path)
+    folder = importlib.import_module("sandbox_runner.run_folder")
+    request = folder.Session(folder.Run(tmp_path), "empty", sources, 15, "fixture", tmp_path)
     service = Mock()
     monkeypatch.setattr(session, "Service", service)
 
@@ -123,26 +124,32 @@ def test_a_held_stack_that_decides_a_deploy_ranks_as_a_deciding_walk_does(
     assert (ordinary["kind"], ordinary.get("priority_class")) == ("dmw.sandbox", None)
 
 
-# Spec: the fleet owner, 27 Dec 2026: the fleet refuses a job with undeclared containers that a
-# shared host could take, whatever host it would have gone to. A held stack declares none, so it
-# names khaleesi-wsl alone and says why, deciding a deploy or not. A walk job declares its own and
-# names no host, so shared hosts can take it.
+# Spec: the fleet owner, 27 Dec 2026: a shared host takes a job only with its containers declared,
+# and removes them when a step ends. So a held stack is one step that declares its databases, as a
+# walk job does, and names no host. Its step's two limits are the 120 minutes the fleet lets one
+# run without a pause.
 @pytest.mark.parametrize("decides", [None, "deploy batch 72 (a review loop)"])
-def test_a_held_stack_names_the_one_host_that_takes_undeclared_containers(
+def test_a_held_stack_is_one_step_that_declares_its_containers_and_names_no_host(
     sandbox_job: ModuleType, decides: str | None
 ) -> None:
     walks_module = importlib.import_module("sandbox_runner.walks")
     sources = sandbox_job.Sources(Path("/checkout"), FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
     walk = walks_module.Walk(name="sample-walk", seed="empty", text="{}")
 
-    held = sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=30, decides=decides)
+    held = sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=90, decides=decides)
     walked = sandbox_job.spec([walk], sources, decides)
 
-    assert held["requires"].get("hosts") == ["khaleesi-wsl"]
-    assert "containers" not in held
-    assert "declares no containers" in held["pin_reason"]
-    assert "hosts" not in walked["requires"]
-    assert [each["name"] for each in walked["containers"]] == ["mongod", "mongot"]
+    assert "hosts" not in held["requires"]
+    assert "pin_reason" not in held
+    assert held["containers"] == [
+        {"name": "mongod", "memory_gb": 1.0, "cpus": 1.0},
+        {"name": "mongot", "memory_gb": 1.0, "cpus": 1.0},
+    ]
+    shape = ("spec", "containers", "requires")
+    assert [held[each] for each in shape] == [walked[each] for each in shape]
+    (step,) = held["steps"]
+    limits = [int(step[step.index(name) + 1]) for name in ("--deadline", "--minutes")]
+    assert limits == [30, 90]
 
 
 # Spec: the same item: the deploy rehearsal shares that resolver too; its hold is its owner's to
