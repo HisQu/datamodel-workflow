@@ -294,8 +294,8 @@ async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
 ) -> None:
     """While `mongot` takes in the records written anew, its index still holds the older ones,
     which name the same version. A search neither finds nor counts them. Its hits and its total
-    are two reads, which may differ while the index changes, as only this test makes it do for a
-    prepared version: so the index says when it holds the older records, not the search."""
+    are two reads. This test changes records of a version already prepared, so it waits until the
+    index holds that change before it searches."""
     clear_dmw_environment(monkeypatch)
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
