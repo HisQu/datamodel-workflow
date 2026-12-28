@@ -881,7 +881,7 @@ types in its signatures. Errors are `DmwError`; "not found" is `resource_not_fou
 | `threads.attach` · `detach` · `close` · `reopen` | thread, connector, actor → `ThreadView` | `connector_offline`, `thread_busy`, `illegal_state_transition` | yes |
 | `threads.fork` | thread, entry, title, overrides, actor → `ThreadView` | `invalid_fork_point` | by client key |
 | `hosting.offer_host` · `accept_offer` · `request_host` · `approve_request` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition`, `connector_offline` | no; `request_host` returns the open request |
-| `threads.read_path` · `read_entries` · `list_threads` · `thread_view` · `recent_workflows` | thread, after, limit, filters; `recent_workflows`: project, limit → the Workflow items started most recently, each once (F123) | not found | yes |
+| `threads.read_path` · `read_entries` · `list_threads` · `thread_view` · `recent_workflows` | thread, after, limit, filters; `recent_workflows`: project, reader, limit → the Workflow items the Runs they read started from most recently, each once (F123) | not found | yes |
 | `search.search_threads` | projects readable by actor, query, limit → hits | `invalid_value` | yes |
 | `provenance.turn_provenance` | turn → `TurnProvenance` | not found | yes |
 | `connector_hub.*` | for the connector transport: connected, authenticated report, accepted, rejected, progress, finished, session closed, heartbeat | protocol errors ([connector-protocol.md](connector-protocol.md#errors)) | per message |
@@ -893,7 +893,7 @@ partly open (Q-42); the proposal:
 | Route | Needs |
 |---|---|
 | `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer, `POST /threads/{t}/host-requests` | `propose_change` (hosting runs an agent that may propose changes) |
-| `GET /projects/{p}/threads` · `GET /projects/{p}/threads/count` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project`; another's Run also `read_others_runs`, unless the reader started, hosts or wrote in it (`RunVisibility`; built provisionally, awaiting acceptance) |
+| `GET /projects/{p}/threads` · `GET /projects/{p}/threads/count` · `GET /projects/{p}/thread-placements` · `POST /projects/{p}/threads/recent-workflows` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project`; another's Run also `read_others_runs`, unless the reader started, hosts or wrote in it (`RunVisibility`; built provisionally, awaiting acceptance) |
 | `POST /threads/{t}/messages` · `…/human-inputs` · `…/turns` · `…/turns/{u}/cancel` | `comment`, plus T-8's rule (only the host while saved) |
 | `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` · `POST /host-offers/{o}/approve` | the host (close also project administrators) |
 | `GET /threads/live` (WebSocket) | as the reads above, per subscribed Thread and listed line, rechecked while it stays open |
@@ -1267,7 +1267,8 @@ Thread, its log and the other participants' lists don't change.
   with `pinned_at`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and
   `returned_at`; a
   record that ends active, unpinned and never returned is deleted again.
-- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads;
+- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads that they
+  read now (a place in a Run they stopped reading stays stored, unlisted);
   `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`;
   `PUT /projects/{p}/thread-placements/pin-order` takes the caller's pinned Threads in their
   new order (`thread_ids`). All three need
@@ -1866,9 +1867,9 @@ Built provisionally, awaiting acceptance.
   every message" or Close (F69). Detach, close and reopen stay in this module (T-8); a Thread
   closed before can still be reopened by its host.
 - **Auto-settle.** A person's preference `auto_settle_after` (off, one day, three days, one
-  week, one month; off by default, provisional) settles, in their own list, the Threads of
-  their projects that are idle, unpinned and in the active list, with no entry and no return
-  by them since the cutoff. Module C's background round does it with the person's own settle,
+  week, one month; off by default, provisional) settles, in their own list, those Threads
+  of their projects that they read (`RunVisibility`) and that are idle, unpinned and in the
+  active list, with no entry and no return by them since the cutoff. Module C's background round does it with the person's own settle,
   decided under the Thread's lock; module A answers whose and which projects
   (`AutoSettlePolicies`), as T3 Code's "Auto-settle inactive threads".
 - **Every message is to the agent** (OW-01): the composer sends each with the agent's mention;

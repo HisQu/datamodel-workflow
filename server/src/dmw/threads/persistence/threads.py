@@ -237,10 +237,10 @@ class ThreadRepository:
         return await self._collection.count(query)
 
     async def recent_workflow_items(
-        self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
+        self, project_id: ProjectId, among: frozenset[ItemId], *, runs: RunScope, limit: int
     ) -> list[ItemId]:
-        """Of the Workflow items `among`, those the project's Threads were started from,
-        newest start first, each once, up to `limit`: forks and free Threads start none. One
+        """Of the Workflow items `among`, those the project's Threads `runs` covers were started
+        from, newest start first, each once, up to `limit`: forks and free Threads start none. One
         read per item found, each among the items still left, so neither many starts of one
         Workflow nor other Threads hide another."""
         left = {str(item) for item in among}
@@ -251,6 +251,7 @@ class ThreadRepository:
                     "project_id": project_id.value,
                     "parent_thread_id": None,
                     "workflow": {"$regex": f"^(?:{'|'.join(map(re.escape, sorted(left)))})@"},
+                    **run_scope_query(runs, run_field="_id"),
                 },
                 sort=[("created_at", SortDirection.DESCENDING)],
                 limit=1,

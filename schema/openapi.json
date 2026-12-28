@@ -56197,7 +56197,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The Threads you settled or snoozed in this project; the others are active",
+        "summary": "The Threads you settled or snoozed in this project, of those you read; the others are active",
         "tags": ["threads"]
       }
     },
@@ -56995,7 +56995,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing",
+        "summary": "Of the Workflow items named, those the Threads you read in the project were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing",
         "tags": ["threads"]
       }
     },

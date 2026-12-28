@@ -34,13 +34,13 @@ from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.services.thread_actions.placement_support import IDLE, NOW, placement_runner
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Collection, Sequence
     from datetime import datetime
     from pathlib import Path
 
     from dmw.kernel.events import EventBus
     from dmw.threads.domain.placements import ThreadPlacement
-    from dmw.threads.ports import AutoSettlePolicies
+    from dmw.threads.ports import AutoSettlePolicies, PeoplePermissions
     from dmw.threads.services.dependencies import ServiceContext
 
 CUTOFF: Final = NOW - timedelta(days=3)
@@ -110,6 +110,10 @@ class _SweepStorage:
     pages: list[tuple[ProjectId, datetime, QuietPosition | None, int]] = field(default_factory=list)
     saved: list[tuple[UserId, ThreadId, PlacementState]] = field(default_factory=list)
     announced: list[object] = field(default_factory=list)
+    own_runs: frozenset[ThreadId] | None = None
+    """The Runs each person takes part in, for people who see no others'; `None`, they do."""
+    asked: list[str] = field(default_factory=list)
+    """What was asked about whose Runs a person reads."""
 
     async def quiet_page(
         self,
@@ -183,13 +187,25 @@ def _sweep(
         del turn_id
         return SimpleNamespace(awaiting_approval=turn_awaits_approval)
 
+    def asked(question: str, answer: Collection[object]) -> Callable[[object, object], object]:
+        async def answered(*_: object) -> frozenset[object]:
+            memory.asked.append(question)
+            return frozenset(answer)
+
+        return answered
+
     storage = SimpleNamespace(
-        threads=SimpleNamespace(quiet_page=memory.quiet_page),
+        threads=SimpleNamespace(
+            quiet_page=memory.quiet_page,
+            taken_part_in=asked("taken_part_in", memory.own_runs or ()),
+        ),
+        entries=SimpleNamespace(written_in=asked("written_in", ())),
         turns=SimpleNamespace(find=find_turn),
         placements=SimpleNamespace(
             of_threads=memory.of_threads, find=memory.find, save=memory.save
         ),
     )
+    sees = asked("see_others_runs", people if memory.own_runs is None else ())
     folded = view if view is not None else _view()
     runner = placement_runner(
         folded, last_entry_at=last_entry_at, first_own_number=first_own_number
@@ -213,6 +229,7 @@ def _sweep(
     return ThreadPlacements(
         context,
         cast("EventBus", SimpleNamespace(publish=publish)),
+        permissions=cast("PeoplePermissions", SimpleNamespace(see_others_runs=sees)),
         auto_settle=cast("AutoSettlePolicies", SimpleNamespace(auto_settling=auto_settling)),
     )
 
@@ -325,6 +342,27 @@ async def test_a_round_reads_one_bounded_page_per_project_and_the_next_round_goe
     ]
     assert {before for _, before, _, _ in memory.pages} == {CUTOFF}
     assert len(memory.saved) == 2 * AUTO_SETTLE_PAGE + 2 * 2
+
+
+@pytest.mark.asyncio
+async def test_a_round_asks_whose_runs_a_person_reads_once_and_only_to_settle_some() -> None:
+    """The round runs every two seconds for everyone with the setting on: a page of others'
+    quiet Threads costs one question about its person, not one a Thread, and a page with
+    nothing to settle none."""
+    person = UserId.generate()
+    own, *others = [_record(ThreadId.generate()) for _ in range(AUTO_SETTLE_PAGE)]
+    memory = _SweepStorage(quiet=[own, *others], own_runs=frozenset({own.thread_id}))
+    sweep = _sweep(memory, [person])
+
+    await sweep.settle_inactive()
+    assert memory.saved == [(person, own.thread_id, PlacementState.SETTLED)]
+    assert memory.asked == ["see_others_runs", "taken_part_in", "written_in"]
+
+    memory.asked.clear()
+    pin = placed(active_placement(own.thread_id), PlacementEvent.PIN, now=NOW, snoozed_until=None)
+    memory.quiet, memory.scanned = [own], {own.thread_id: pin}
+    await sweep.settle_inactive()
+    assert memory.asked == []
 
 
 def _stored_thread(

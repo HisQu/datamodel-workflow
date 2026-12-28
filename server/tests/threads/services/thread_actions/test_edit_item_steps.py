@@ -171,13 +171,15 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     edit_workflow = VersionRef.parse(pipeline).item_id
     other = ItemId.generate()
     recent = await world.threads.reads.recent_workflows(
-        world.project_id, frozenset({edit_workflow, other}), limit=3
+        world.project_id, frozenset({edit_workflow, other}), reader=world.host, limit=3
     )
     assert recent == [edit_workflow]
     # Only the items a list could show are answered (Sol F123 grouping S4): a starred one,
     # left out of the question, never takes a place.
     assert (
-        await world.threads.reads.recent_workflows(world.project_id, frozenset({other}), limit=3)
+        await world.threads.reads.recent_workflows(
+            world.project_id, frozenset({other}), reader=world.host, limit=3
+        )
         == []
     )
 
