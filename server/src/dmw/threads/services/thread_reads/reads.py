@@ -307,9 +307,14 @@ class ThreadReads:
         )
         return await listings_of(storage, found)
 
-    async def count_following(self, project_id: ProjectId, workflow: ItemId) -> int:
-        """How many of the project's Runs follow the Workflow now, whatever a page holds."""
-        return await self._context.storage.threads.count_following(project_id, workflow)
+    async def count_following(
+        self, project_id: ProjectId, workflow: ItemId, *, reader: UserId
+    ) -> int:
+        """How many of the project's Runs the reader reads follow the Workflow now, whatever a
+        page holds."""
+        return await self._context.storage.threads.count_following(
+            project_id, workflow, runs=await self.visibility.scope(reader, (project_id,))
+        )
 
     async def recent_workflows(
         self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int

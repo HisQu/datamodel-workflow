@@ -144,7 +144,9 @@ async def count_runs(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     return RunCountBody(
-        count=await caller.threads.reads.count_following(project, ItemId.parse(workflow))
+        count=await caller.threads.reads.count_following(
+            project, ItemId.parse(workflow), reader=caller.principal.user_id
+        )
     )
 
 

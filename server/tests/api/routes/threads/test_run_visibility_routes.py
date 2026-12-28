@@ -109,23 +109,29 @@ class _Member:
         client.cookies.clear()
 
 
-def _talk(world: ApiWorld, member: _Member, text: str) -> str:
-    """A free Run the administrator starts and makes live on their connector; the member writes
-    in it, and so has written in a Run they neither started nor host."""
+def _start(world: ApiWorld, headers: dict[str, str], title: str, workflow: str | None) -> str:
     facts = facts_of(world.thread_body)
     started = world.client.post(
         f"/api/projects/{world.project_id}/threads",
         json={
-            "title": "Fictional talk",
-            "workflow": None,
+            "title": title,
+            "workflow": workflow,
             "bindings": facts["bindings"],
             "settings": facts["settings"],
-            "client_request_id": "fictional-talk",
+            "client_request_id": title.lower().replace(" ", "-"),
         },
-        headers=world.headers,
+        headers=headers,
     )
     assert started.status_code == 201, started.text
-    thread_id = str(at(started.json(), "thread_id"))
+    return str(at(started.json(), "thread_id"))
+
+
+def _talk(world: ApiWorld, member: _Member, text: str, workflow: str | None = None) -> str:
+    """A Run the administrator starts, free or from `workflow`, and makes live on their
+    connector; the member writes in it, and so has written in a Run they neither started nor
+    host."""
+    title = "Fictional talk" if workflow is None else "Fictional reading"
+    thread_id = _start(world, world.headers, title, workflow)
     with connected_connector(world):
         attached = world.client.post(
             f"/api/threads/{thread_id}/attach",
@@ -220,10 +226,22 @@ def _batches(world: ApiWorld, member: _Member) -> set[str]:
     return {str(at(line, "batch_id")) for line in each(listed.json())}
 
 
-def _listed(world: ApiWorld, member: _Member) -> set[str]:
-    listed = world.client.get(f"/api/projects/{world.project_id}/threads", headers=member.headers)
+def _listed(world: ApiWorld, member: _Member, **following: str) -> set[str]:
+    listed = world.client.get(
+        f"/api/projects/{world.project_id}/threads", params=following, headers=member.headers
+    )
     assert listed.status_code == 200, listed.text
     return {str(at(line, "thread_id")) for line in each(listed.json())}
+
+
+def _counted(world: ApiWorld, member: _Member, item: str) -> object:
+    counted = world.client.get(
+        f"/api/projects/{world.project_id}/threads/count",
+        params={"workflow": item},
+        headers=member.headers,
+    )
+    assert counted.status_code == 200, counted.text
+    return at(counted.json(), "count")
 
 
 def _found(world: ApiWorld, member: _Member, query: str) -> set[str]:
@@ -324,6 +342,36 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
             assert listed not in {world.thread_id, cleos, others_new}
             if listed == beas_new:
                 break
+
+
+def test_the_count_of_a_workflows_runs_holds_only_those_its_reader_reads(world: ApiWorld) -> None:
+    """Spec: threads.md, what each route needs: another's Run also needs `read_others_runs`,
+    unless the reader started, hosts or wrote in it. So of four Runs that follow the Workflow,
+    a curator counts four, Bea the one she started, and Cleo the two of the administrator's
+    she wrote in or hosts."""
+    workflow = workflow_of(world.thread_body)
+    assert workflow is not None
+    item = workflow.split("@", 1)[0]
+    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    cleo = _Member(world, "Cleo", SystemGroup.CONTRIBUTORS)
+    dan = _Member(world, "Dan", SystemGroup.READERS, SystemGroup.CURATORS)
+    beas = _start(world, bea.headers, "Fictional heron reading", workflow)
+    written = _talk(world, cleo, "A fictional remark", workflow)
+    hosted = _start(world, world.headers, "Fictional pond reading", workflow)
+    _hand_over(world, hosted, cleo)
+    # A Run Bea takes part in that follows no Workflow is hers to list, never to count here.
+    talk = _talk(world, bea, "A fictional aside")
+    every = {world.thread_id, beas, written, hosted}
+    assert [_counted(world, reader, item) for reader in (dan, bea, cleo)] == [4, 4, 4]
+
+    _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+    _switch_off(world, SystemGroup.READERS, "view")
+    assert [_counted(world, reader, item) for reader in (dan, bea, cleo)] == [4, 1, 2]
+    # The list beside it holds the same Runs for the same reader.
+    assert _listed(world, dan, workflow=item) == every
+    assert _listed(world, bea, workflow=item) == {beas}
+    assert _listed(world, cleo, workflow=item) == {written, hosted}
+    assert _listed(world, bea) == {beas, talk}
 
 
 def test_a_live_list_closes_once_its_reader_stops_seeing_others_runs(world: ApiWorld) -> None:
