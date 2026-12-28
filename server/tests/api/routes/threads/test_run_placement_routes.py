@@ -16,7 +16,6 @@ from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from dmw.threads.persistence.placements import PLACEMENTS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from tests.api.project_groups import curate_kind
-from tests.api.routes.threads.test_run_visibility_routes import _Member, _start, _switch_off
 from tests.api.routes.threads.test_thread_gaps_routes import (
     _ok,
     _recipient,
@@ -24,6 +23,7 @@ from tests.api.routes.threads.test_thread_gaps_routes import (
     _waiting,
     api_world,
 )
+from tests.api.run_members import Member, start_run, switch_off
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -91,7 +91,7 @@ def test_a_member_hides_and_unhides_another_persons_run_in_their_own_list(
     assert (own.status_code, own.json()["code"]) == (422, "invalid_value")
 
 
-def _auto_settle_round(world: ApiWorld, member: _Member, *quiet: str) -> set[str]:
+def _auto_settle_round(world: ApiWorld, member: Member, *quiet: str) -> set[str]:
     """One auto-settle round, a month after the `quiet` Runs' last entries; the Runs the store
     then holds a place of the member's for."""
     resources = world.client.app_state["application_resources"]
@@ -124,11 +124,11 @@ def test_auto_settle_places_only_the_runs_its_person_reads(
     """threads.md, Auto-settle: it places the quiet Runs a person reads. Without See others'
     Runs that is their own; with it, as every starter group has it, everyone's."""
     world = api_world
-    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
-    others = _start(world, world.headers, "Fictional heron talk", None)
-    own = _start(world, bea.headers, "Fictional pond talk", None)
+    bea = Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    others = start_run(world, world.headers, "Fictional heron talk", None)
+    own = start_run(world, bea.headers, "Fictional pond talk", None)
     if not sees_others_runs:
-        _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+        switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     after: dict[str, JsonValue] = {"auto_settle_after": "one_day"}
     _ok(world, "PATCH", "/api/accounts/users/me/preferences", bea.headers, json=after)
 
@@ -147,12 +147,12 @@ def test_a_place_in_a_run_its_person_stopped_reading_is_unlisted_until_they_read
     """threads.md, Routes: the list names the Runs its person reads now, pins and their ranks
     among them; the places themselves stay as they made them."""
     world = api_world
-    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    bea = Member(world, "Bea", SystemGroup.CONTRIBUTORS)
     hidden, pinned = (
-        _start(world, world.headers, title, None)
+        start_run(world, world.headers, title, None)
         for title in ("Fictional heron talk", "Fictional egret talk")
     )
-    own = _start(world, bea.headers, "Fictional pond talk", None)
+    own = start_run(world, bea.headers, "Fictional pond talk", None)
     for run, event in ((hidden, "hide"), (pinned, "pin"), (own, "pin")):
         _ok(world, "POST", f"/api/threads/{run}/placement", bea.headers, json={"event": event})
     placements = f"/api/projects/{world.project_id}/thread-placements"
@@ -165,10 +165,10 @@ def test_a_place_in_a_run_its_person_stopped_reading_is_unlisted_until_they_read
         own: 1,
     }
 
-    _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+    switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     (listed,) = each(_ok(world, "GET", placements, bea.headers))
     assert at(listed, "thread_id") == own
-    _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose", "see_others_runs")
+    switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose", "see_others_runs")
     assert each(_ok(world, "GET", placements, bea.headers)) == every
 
 
@@ -178,14 +178,14 @@ def test_a_review_in_a_hidden_run_stays_set_aside_when_its_curator_stops_reading
     """threads.md, What waits for the person: a review whose Run they settled or hid is set
     aside until that Run asks them again, and losing sight of the Run is no such request."""
     world = api_world
-    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    bea = Member(world, "Bea", SystemGroup.CONTRIBUTORS)
     curate_kind(world.client, world.headers, world.project_id, bea.user_id, "ontology_module")
     _review_in_the_run(world, world.headers)
     assert _waiting(world, bea.headers)[2] is False
     assert _place(world, bea.headers, "hide") == "settled"
     assert _waiting(world, bea.headers)[2] is True
 
-    _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+    switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     placements = f"/api/projects/{world.project_id}/thread-placements"
     assert _ok(world, "GET", placements, bea.headers) == []
     assert _waiting(world, bea.headers)[2] is True
