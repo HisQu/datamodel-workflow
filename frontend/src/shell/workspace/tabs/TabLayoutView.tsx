@@ -5,6 +5,7 @@ import {
   Layout,
   showPopupMenu,
   TabNode,
+  type Action,
   type IIcons,
   type NodeMouseEvent,
   type ShowOverflowMenuCallback,
@@ -18,7 +19,7 @@ import { newTabAddress } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
-import { tabPlace, tabsOf } from "./tabLayout";
+import { closedTabOf, tabPlace, tabsOf } from "./tabLayout";
 import { layoutString, routeIcon, tabLabel } from "./tabLabels";
 import TabHost from "./TabHost";
 import { keepTabsWhole } from "./wholeTabs";
@@ -134,6 +135,19 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     [controller, tabRoutes],
   );
   const translate = useCallback((key: string) => layoutString(key, t), [t]);
+  // The library moves the focus to the next tab as Ctrl+Delete closes one; it goes on to the tab that shows now.
+  const onAction = useCallback(
+    (action: Action) => {
+      const passed = controller.intercept(action);
+      const focused = document.activeElement;
+      if (closedTabOf(action) !== null && focused?.matches(".flexlayout__tab_button")) {
+        const shown = `[data-tab-id="${controller.getSnapshot().activeTab}"]`;
+        document.querySelector(shown)?.closest<HTMLElement>('[role="tab"]')?.focus();
+      }
+      return passed;
+    },
+    [controller],
+  );
   // The tab menu, on a right click or Shift+F10 on a tab (Design B, §6).
   const showTabMenu = useCallback<NodeMouseEvent>(
     (node, event) => {
@@ -206,7 +220,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         }}
         model={controller.model}
         factory={factory}
-        onAction={controller.intercept}
+        onAction={onAction}
         onContextMenu={showTabMenu}
         onShowOverflowMenu={showOverflow}
         i18nTranslator={translate}

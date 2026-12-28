@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Path, RouteObject } from "react-router";
+import type { DataRouter, Path, RouteObject } from "react-router";
 import type { ClosedTab } from "./recentlyClosed";
 
 /**
@@ -16,6 +16,13 @@ import type { ClosedTab } from "./recentlyClosed";
  * Paths outside the app (`//host`, a scheme) are refused.
  */
 export type AppPath = string;
+
+/** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
+export interface WorkspaceWindow {
+  readonly router: DataRouter;
+  /** Whether `path` is a workspace page, not one of the window's own (signing in, help). */
+  readonly isWorkspacePath: (path: AppPath) => boolean;
+}
 
 /** A work tab: one page with its own address and history, in a group of tabs (F90). */
 export type TabId = string;

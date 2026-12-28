@@ -522,8 +522,9 @@ view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The own
   each subarea").
 - **Closing.** A tab's ×, Ctrl+Delete on a focused tab, or its menu (right click or Shift+F10:
   Move to the side, Close, Close others). Each close asks that tab's draft guard; a kept draft
-  stops the rest. Esc closes no tab. Closing the last tab opens the Threads inbox. Signing out
-  asks every tab's draft guard in turn.
+  stops the rest. Esc closes no tab. Closing the tab worked in shows the one worked in before it,
+  in whichever group that is (#263); the order is the window's own, so a reload starts it anew.
+  Closing the last tab opens the Threads inbox. Signing out asks every tab's draft guard in turn.
 - **Window-wide keys** answer only in the active tab (`isActive`): the review's keys, a
   candidate's number keys, F87's Escape.
 - **Saved per person.** The layout is kept per account in this browser and restored on start;
