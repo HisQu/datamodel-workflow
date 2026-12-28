@@ -215,6 +215,14 @@ const line = (allowed: boolean): PanelLine => ({
   withIt: [],
 });
 
+// Spec: redesign R3-2 "The access panel": a permission the person lacks shows the groups that have it, as every refusal
+// names them, never as if one of them had given it to this person.
+it("names the groups that have a permission the person lacks", async () => {
+  vi.mocked(readPersonPanel).mockResolvedValueOnce(panel([], NO_CHANGES, [{ ...line(false), withIt: ["keepers"] }]));
+  await render(WITH_GROUPS);
+  expect(container.textContent).toContain("Make and publish data releasesFictional keepers have it.");
+});
+
 // Spec: a change of the person's groups is read back as a newer list (useAccessChanges); the panel then
 // reads their access again, keeping what it shows until the answer comes (Sol r1, should).
 it("reads the person's access again when a newer list follows a change", async () => {
