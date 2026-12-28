@@ -32,6 +32,7 @@ const PROMPT_TEXT = [
 
 const dmwTool = (name: string, resource: CatalogueDmwTool["resource"], writes = false): CatalogueDmwTool => ({
   name,
+  title: name,
   description: "",
   submits: null,
   resource,

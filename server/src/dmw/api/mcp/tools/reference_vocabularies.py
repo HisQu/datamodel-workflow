@@ -13,6 +13,7 @@ from dmw.api.mcp.tool_framework import (
     CallLine,
     McpToolSchema,
     ToolResult,
+    ToolTitle,
     TypedTool,
     found_call_line,
 )
@@ -88,6 +89,9 @@ class SearchReferenceOutput(McpToolSchema):
 
 class SearchReferenceVocabularies(TypedTool[SearchReferenceInput]):
     name: ClassVar[str] = "search_reference_vocabularies"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Search reference vocabularies", "Referenzvokabulare durchsuchen"
+    )
     description: ClassVar[str] = (
         "Search the reference vocabularies the project binds (consulted, never imported) by "
         "label, alternative label, trigger form or definition, in any language; compact "
@@ -173,6 +177,9 @@ class ReadReferenceConceptOutput(McpToolSchema):
 
 class ReadReferenceConcept(TypedTool[ReadReferenceConceptInput]):
     name: ClassVar[str] = "read_reference_concept"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Look up a reference concept", "Referenzbegriff nachschlagen"
+    )
     description: ClassVar[str] = (
         "Read one concept of a bound reference vocabulary by IRI, in full, with its parents, "
         "children, siblings and related terms."

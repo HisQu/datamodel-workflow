@@ -13,6 +13,7 @@ from dmw.api.mcp.tool_framework import (
     CallLine,
     McpToolSchema,
     ToolResult,
+    ToolTitle,
     TypedTool,
     found_call_line,
 )
@@ -148,6 +149,7 @@ def _output(contract: TypeContract) -> ReadDataTypeOutput:
 
 class ReadDataType(TypedTool[ReadDataTypeInput]):
     name: ClassVar[str] = "read_data_type"
+    title: ClassVar[ToolTitle] = ToolTitle("Read a data type", "Datentyp lesen")
     description: ClassVar[str] = (
         "Read one data type as this Thread's pinned closure has it (core vocabulary and the "
         "project's and its libraries' ontology modules, exact versions): labels, ancestors, "

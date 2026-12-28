@@ -10,7 +10,7 @@ from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.discussion_reading import subjects_read_by
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.api.mcp.tools.change_set_digest import (
     ChangeSetDigest,
     ChangeSetReads,
@@ -68,6 +68,7 @@ class ReadChangeSetInput(McpToolSchema):
 
 class ReadChangeSet(TypedTool[ReadChangeSetInput]):
     name: ClassVar[str] = "read_change_set"
+    title: ClassVar[ToolTitle] = ToolTitle("Read a change set", "Änderungssatz lesen")
     description: ClassVar[str] = (
         "Read a change set of this project compactly: title, description, state, base and "
         "head, changed items, checks, conflicts, decisions, candidate duplicates, the "
@@ -169,6 +170,9 @@ class ResubmitOutput(McpToolSchema):
 
 class ResubmitChangeSet(TypedTool[ResubmitInput]):
     name: ClassVar[str] = "resubmit_change_set"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Resubmit a change set", "Änderungssatz erneut einreichen"
+    )
     description: ClassVar[str] = (
         "Resubmit a sent-back change set this Thread opened, after adding the commits that "
         "answer the review with propose_change_set; its checks run again."

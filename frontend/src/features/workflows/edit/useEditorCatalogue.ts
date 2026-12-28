@@ -2,7 +2,7 @@ import i18n from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import type { StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
+import { dmwToolTitles, type StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
 import {
   builtInToolName,
   type ProcessCatalogue,
@@ -117,8 +117,18 @@ export function useEditorCatalogue(
       }
     }
     const pending = [...requested].filter((reference) => !reads.has(reference)).length;
-    return { catalogue: { ...base, workflows, steps, tools }, ports, pending };
-  }, [base, reads, requested]);
+    return {
+      catalogue: {
+        ...base,
+        workflows,
+        steps,
+        tools,
+        dmwToolTitles: stepCatalogue === null ? base.dmwToolTitles : dmwToolTitles(stepCatalogue),
+      },
+      ports,
+      pending,
+    };
+  }, [base, reads, requested, stepCatalogue]);
 }
 
 /**

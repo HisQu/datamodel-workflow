@@ -10,12 +10,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import (
-    CallLine,
-    McpToolSchema,
-    ToolResult,
-    TypedTool,
-)
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
 from dmw.content.public.project import CheckStart, requested_run
 from dmw.kernel.checks import CheckStatus
@@ -40,6 +35,7 @@ class RunChecksInput(McpToolSchema):
 
 class RunChecks(TypedTool[RunChecksInput]):
     name: ClassVar[str] = "run_checks"
+    title: ClassVar[ToolTitle] = ToolTitle("Run the checks", "Prüfungen ausführen")
     description: ClassVar[str] = (
         "Check a change set of this project: SHACL, competency questions and consistency."
     )
@@ -142,6 +138,7 @@ class SubmitAnnotationsOutput(McpToolSchema):
 
 class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
     name: ClassVar[str] = "submit_annotations"
+    title: ClassVar[ToolTitle] = ToolTitle("Submit annotations", "Annotationen einreichen")
     description: ClassVar[str] = (
         "Submit the step's annotations: each by segment path, quote, occurrence and label. "
         "Those that anchor are recorded; each refused one is listed by index with its reason. "
@@ -239,6 +236,9 @@ class CheckInstanceDataOutput(McpToolSchema):
 
 class CheckInstanceData(TypedTool[InstanceDataDraftInput]):
     name: ClassVar[str] = "check_instance_data"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Check the drafted instance data", "Entwurf der Instanzdaten prüfen"
+    )
     description: ClassVar[str] = (
         "Check the step's instance-data draft exactly as `submit_instance_data` will: every "
         "line read, every quote found in the entry, the model's terms and shapes. Records "
@@ -290,6 +290,7 @@ class SubmitInstanceDataOutput(McpToolSchema):
 
 class SubmitInstanceData(TypedTool[InstanceDataDraftInput]):
     name: ClassVar[str] = "submit_instance_data"
+    title: ClassVar[ToolTitle] = ToolTitle("Submit instance data", "Instanzdaten einreichen")
     description: ClassVar[str] = (
         "Submit the step's instance-data draft (an ABox) once `check_instance_data` finds no "
         "problem. The same check runs again; nothing is recorded until every line passes, "

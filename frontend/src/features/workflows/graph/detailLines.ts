@@ -136,15 +136,6 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         { key: "reads", values: readValues(definition.placeholders, node.bindings, context, t) },
         { key: "gives", values: [{ text: agentGives(definition, t) }] },
         { key: "agent", values: [{ text: agentRun(definition, t) }] },
-        // Which tools and skills the step is fed, each project item linking to its version (Johannes, 3 Dec 11:07).
-        {
-          key: "mayCall",
-          values: [
-            ...definition.tools.dmw.map((tool) => ({ text: tool, code: true })),
-            ...definition.tools.item_tools.map((tool) => ({ text: itemKindText("tool", t), item: tool })),
-            ...definition.tools.skill_servers.map((server) => ({ text: server, code: true })),
-          ],
-        },
         // Each skill by its name, linking to its version: with no Library, the Workflow view is where it is reached (F36).
         {
           key: "skills",
@@ -153,6 +144,17 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
             item: use.skill,
             note: t(`workflows.details.skillUse.${use.use}`),
           })),
+        },
+        // DMW's own tools in words, with no page to open; a project tool links to its version (T-16).
+        {
+          key: "mayCall",
+          values: [
+            ...definition.tools.dmw.map((tool) => ({
+              text: context.catalogue.dmwToolTitles.get(tool) ?? tool.replaceAll("_", " "),
+            })),
+            ...definition.tools.item_tools.map((tool) => ({ text: itemKindText("tool", t), item: tool })),
+            ...definition.tools.skill_servers.map((server) => ({ text: server, code: true })),
+          ],
         },
         starts,
       ];

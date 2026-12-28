@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.api.mcp.tools.item_names import item_name
 from dmw.content.public.process import FloatingItemSelector, PinnedItemSelector, SkillUseMode
 from dmw.content.public.project import ProjectItemKind
@@ -75,6 +75,7 @@ class ListSkillsOutput(McpToolSchema):
 
 class ListSkills(TypedTool[ListSkillsInput]):
     name: ClassVar[str] = "list_skills"
+    title: ClassVar[ToolTitle] = ToolTitle("List the skills", "Skills auflisten")
     description: ClassVar[str] = "List the skills this step offers you, each with one sentence."
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -130,6 +131,7 @@ class ReadSkillOutput(McpToolSchema):
 
 class ReadSkill(TypedTool[ReadSkillInput]):
     name: ClassVar[str] = "read_skill"
+    title: ClassVar[ToolTitle] = ToolTitle("Read a skill", "Skill lesen")
     description: ClassVar[str] = "Read one of this step's skills: its SKILL.md and file list."
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -178,6 +180,7 @@ class ReadSkillFileOutput(McpToolSchema):
 
 class ReadSkillFile(TypedTool[ReadSkillFileInput]):
     name: ClassVar[str] = "read_skill_file"
+    title: ClassVar[ToolTitle] = ToolTitle("Read a skill's file", "Datei eines Skills lesen")
     description: ClassVar[str] = "Read one file a skill bundles, by its path in the skill."
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -239,6 +242,7 @@ class ListProcessItemsOutput(McpToolSchema):
 
 class ListProcessItems(TypedTool[ListProcessItemsInput]):
     name: ClassVar[str] = "list_process_items"
+    title: ClassVar[ToolTitle] = ToolTitle("List process items", "Prozesselemente auflisten")
     description: ClassVar[str] = (
         "List the prompts, label lists, steps, Workflows, tools, skills and artifacts of the "
         "Thread's model version. Use find_process_items first to find reusable items by "
@@ -303,6 +307,7 @@ class ReadProcessItemOutput(McpToolSchema):
 
 class ReadProcessItem(TypedTool[ReadProcessItemInput]):
     name: ClassVar[str] = "read_process_item"
+    title: ClassVar[ToolTitle] = ToolTitle("Read a process item", "Prozesselement lesen")
     description: ClassVar[str] = (
         "Read one process definition, shapes item or few-shot example. "
         "Read ontology and competency questions with their own tools."
@@ -379,6 +384,7 @@ class ValidateDefinitionOutput(McpToolSchema):
 
 class ValidateDefinition(TypedTool[ValidateDefinitionInput]):
     name: ClassVar[str] = "validate_definition"
+    title: ClassVar[ToolTitle] = ToolTitle("Check a process definition", "Prozessdefinition prüfen")
     description: ClassVar[str] = (
         "Check a process item before proposing it: its format and every rule across items, "
         "at the Thread's bound content version."

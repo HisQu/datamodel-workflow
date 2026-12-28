@@ -42,6 +42,8 @@ export const TOOL_RESOURCES = enumMembers<ToolResource>({
 
 export interface CatalogueDmwTool {
   readonly name: string;
+  /** Its name as people read it, in their language. */
+  readonly title: string;
   readonly description: string;
   /** The output part kind it submits, if any. */
   readonly submits: ValueKind | null;
@@ -83,6 +85,11 @@ export function readStepCatalogue(projectId: string, signal?: AbortSignal): Prom
   });
 }
 
+/** Each DMW tool's name as people read it, by the name a step gives it. */
+export function dmwToolTitles(catalogue: StepCatalogue | null): ReadonlyMap<string, string> {
+  return new Map((catalogue?.dmwTools ?? []).map((tool) => [tool.name, tool.title]));
+}
+
 export function decodeStepCatalogue(body: unknown): StepCatalogue {
   const catalogue = readObject(body, "step catalogue");
   return {
@@ -114,6 +121,7 @@ export function decodeStepCatalogue(body: unknown): StepCatalogue {
       const submits = tool["submits"];
       return {
         name: readString(tool, "name"),
+        title: readString(tool, "title"),
         description: readString(tool, "description"),
         submits: submits === null ? null : oneOf(submits, VALUE_KINDS, "value kind"),
         resource: readOneOf(tool, "resource", TOOL_RESOURCES),

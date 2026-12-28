@@ -17,6 +17,7 @@ from dmw.api.mcp.tool_framework import (
     McpToolSchema,
     ResultPart,
     ToolResult,
+    ToolTitle,
     TypedTool,
 )
 from dmw.api.mcp.tools.thread_entry_values import fitting_text
@@ -88,6 +89,9 @@ class ReadResultPartInput(McpToolSchema):
 
 class ReadResultPart(TypedTool[ReadResultPartInput]):
     name: ClassVar[str] = READ_RESULT_PART
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Read on in a long result", "In einem langen Ergebnis weiterlesen"
+    )
     description: ClassVar[str] = (
         "Read another part of a tool result too large for one answer. That answer names the "
         "result and its number of parts; join the parts in order into one JSON text."

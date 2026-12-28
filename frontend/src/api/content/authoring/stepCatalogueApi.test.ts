@@ -48,6 +48,7 @@ const CATALOGUE = {
   dmw_tools: [
     {
       name: "read_source_text",
+      title: "Read a document",
       description: "Read the subject text.",
       submits: null,
       resource: "corpus",
@@ -55,6 +56,7 @@ const CATALOGUE = {
     },
     {
       name: "submit_annotations",
+      title: "Submit annotations",
       description: "Submit annotations.",
       submits: "annotations",
       resource: "step_output",

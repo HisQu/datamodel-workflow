@@ -34,6 +34,8 @@ export interface ProcessReader {
   listWorkflows(): Promise<readonly string[]>;
   /** The built-in tools by `builtin:<name>@<version>`; empty without a project. */
   readBuiltInTools(): Promise<ReadonlyMap<string, ToolSummary>>;
+  /** Each DMW tool's name as people read it; empty without a project. */
+  readDmwToolTitles(): Promise<ReadonlyMap<string, string>>;
   /** The value kind each selector version renders, by `selectorVersionKey`; empty without a project. */
   readSelectorValueKinds(): Promise<ReadonlyMap<string, ValueKind | null>>;
   /** Items of each kind in the project's latest content version; empty without a project. */
@@ -52,6 +54,7 @@ export const EMPTY_PROCESS_CATALOGUE: ProcessCatalogue = {
   workflows: new Map(),
   steps: new Map(),
   tools: new Map(),
+  dmwToolTitles: new Map(),
   artifacts: new Map(),
   namedItems: new Map(),
   itemCounts: null,
@@ -80,8 +83,12 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
     ...[...catalogue.artifacts.values()].map((artifact) => artifact.reference),
     ...[...catalogue.namedItems.values()].map((item) => item.reference),
   ];
-  const [tools, itemCounts, selectorValueKinds, versions, bindings] = await Promise.all([
+  const callsDmwTools = [...catalogue.steps.values()].some(
+    ({ definition }) => definition.kind === "agent" && definition.tools.dmw.length > 0,
+  );
+  const [tools, dmwToolTitles, itemCounts, selectorValueKinds, versions, bindings] = await Promise.all([
     readTools(catalogue, reader),
+    callsDmwTools ? orNothing(reader.readDmwToolTitles()) : null,
     counts,
     readsSelectors ? orNothing(reader.readSelectorValueKinds()) : null,
     read.length === 0 ? null : orNothing(reader.readVersions(read)),
@@ -93,6 +100,7 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
       workflows: catalogue.workflows,
       steps: catalogue.steps,
       tools,
+      dmwToolTitles: dmwToolTitles ?? new Map(),
       artifacts: catalogue.artifacts,
       namedItems: catalogue.namedItems,
       itemCounts,

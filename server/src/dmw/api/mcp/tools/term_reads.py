@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.api.mcp.tools.model import OntologyModuleVersion
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.remote_addresses import public_remote
@@ -48,6 +48,7 @@ class TermCardsOutput(McpToolSchema):
 
 class ReadTermCards(TypedTool[TermCardsInput]):
     name: ClassVar[str] = "read_term_cards"
+    title: ClassVar[ToolTitle] = ToolTitle("Read term cards", "Begriffskarten lesen")
     description: ClassVar[str] = (
         "Read the cards of up to 50 ontology terms by IRI or CURIE at the Thread's model "
         "version; a retired term's card names what replaces it."
@@ -121,6 +122,9 @@ class TermUsageOutput(McpToolSchema):
 
 class FindTermUsage(TypedTool[TermUsageInput]):
     name: ClassVar[str] = "find_term_usage"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Find where a term is used", "Verwendung eines Begriffs finden"
+    )
     description: ClassVar[str] = (
         "Find where an ontology term is used: properties, subclasses, shapes, questions, "
         "examples and label lists."
@@ -210,6 +214,9 @@ class ListOntologyModulesOutput(McpToolSchema):
 
 class ListOntologyModules(TypedTool[ListOntologyModulesInput]):
     name: ClassVar[str] = "list_ontology_modules"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "List the data model's modules", "Module des Datenmodells auflisten"
+    )
     description: ClassVar[str] = (
         "List the ontology modules at the Thread's model version: each one's release as its "
         "own file names it, and the upstream file it is pinned to. Quote these versions, "

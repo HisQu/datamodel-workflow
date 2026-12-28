@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import (
     CORRECT_RESULT_TOOL,
@@ -47,6 +47,9 @@ class CorrectReviewedResultOutput(McpToolSchema):
 
 class CorrectReviewedResult(TypedTool[CorrectReviewedResultInput]):
     name: ClassVar[str] = CORRECT_RESULT_TOOL
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Correct a reviewed result", "Geprüftes Ergebnis korrigieren"
+    )
     description: ClassVar[str] = (
         "Hand the person's request to correct the result their waiting review shows to the "
         "agent that made it: name the entry numbers of their messages that ask for the change. "

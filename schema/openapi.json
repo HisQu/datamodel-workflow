@@ -7538,13 +7538,18 @@
             ],
             "description": "The output part kind the tool submits; null if it only reads."
           },
+          "title": {
+            "description": "Its name as people read it, in the person's language.",
+            "title": "Title",
+            "type": "string"
+          },
           "writes": {
             "description": "Whether the tool writes: proposes or submits.",
             "title": "Writes",
             "type": "boolean"
           }
         },
-        "required": ["name", "description", "submits", "resource", "writes"],
+        "required": ["name", "title", "description", "submits", "resource", "writes"],
         "title": "DmwToolBody",
         "type": "object"
       },
@@ -50422,6 +50427,18 @@
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {

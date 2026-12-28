@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, Self, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import (
     CompetencyQuestionVersion,
@@ -106,6 +106,9 @@ class SearchTermsOutput(McpToolSchema):
 
 class SearchOntologyTerms(TypedTool[SearchTermsInput]):
     name: ClassVar[str] = "search_ontology_terms"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Search the data model's terms", "Begriffe im Datenmodell suchen"
+    )
     description: ClassVar[str] = (
         "Find ontology terms by IRI, CURIE, label, abbreviation or definition at the "
         "Thread's model version; term cards, best first, each with why it matched."
@@ -184,6 +187,9 @@ class SliceOutput(McpToolSchema):
 
 class ReadOntologySlice(TypedTool[SliceInput]):
     name: ClassVar[str] = "read_ontology_slice"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Read part of the data model", "Teil des Datenmodells lesen"
+    )
     description: ClassVar[str] = (
         "Read part of the ontology around some terms: depth 0 is the terms themselves, 1 "
         "adds parents, children and properties, 2 one more step. Name relations and a "
@@ -283,6 +289,9 @@ class SelectSliceOutput(McpToolSchema):
 
 class SelectOntologySlice(TypedTool[SelectSliceInput]):
     name: ClassVar[str] = "select_ontology_slice"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Select the data model slice", "Datenmodell-Ausschnitt wählen"
+    )
     description: ClassVar[str] = (
         "A first search through the ontology for a passage: the terms its words and the "
         "project's trigger forms name, their parents and the properties around them, each "
@@ -369,6 +378,7 @@ class QuestionsOutput(McpToolSchema):
 
 class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
     name: ClassVar[str] = "read_competency_questions"
+    title: ClassVar[ToolTitle] = ToolTitle("Read competency questions", "Kompetenzfragen lesen")
     description: ClassVar[str] = (
         "Read the competency questions at the Thread's model version, by tags or text."
     )
