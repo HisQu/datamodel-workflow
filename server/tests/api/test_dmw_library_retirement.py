@@ -6,7 +6,7 @@ step facts for that version, and the library's own process shapes refuse the lay
 "exports nothing and none of its steps proposes anything"): "The DMW library could not be
 installed", as on wt/library-sweep 789578785 and as a live upgrade would.
 
-The shipped library as its session install left it (`shipped_library_world`'s stored first
+The shipped library as its session install left it (`shipped_library_installed`'s stored first
 start), then a start on its next release, copied with improve-this-process retired and the step
 only it pins (propose-the-process-change) changed. MongoDB; a fictional administrator.
 """
@@ -21,8 +21,7 @@ from dmw.content.public.project import read_item_file
 from dmw.seeding.loader_change_sets import LOADER_TITLE_PREFIX
 from dmw.seeding.process_seed import git_blob_id
 from tests.api.shipped_library import (
-    SHIPPED_LIBRARY_GROUP,
-    ShippedLibraryWorld,
+    ShippedLibraryInstalled,
     next_release,
     shipped_load_outcome,
 )
@@ -35,7 +34,7 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-pytestmark = [pytest.mark.mongo_integration, pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)]
+pytestmark = pytest.mark.mongo_integration
 
 
 def _layer_process_checks(
@@ -62,12 +61,12 @@ def _layer_process_checks(
 
 
 def test_the_library_installs_a_release_that_retires_a_root_whose_part_it_changes(
-    tmp_path: Path, shipped_library_world: ShippedLibraryWorld
+    tmp_path: Path, shipped_library_installed: ShippedLibraryInstalled
 ) -> None:
-    library = shipped_library_world.starts.first.library
+    library = shipped_library_installed.start.library
     settings = mongo_test_settings(tmp_path)
     try:
-        shipped_library_world.installed.copy_into(settings, tmp_path)
+        shipped_library_installed.state.copy_into(settings, tmp_path)
         seed, root_id, part_file = next_release(tmp_path)
         part_id = str(read_item_file(part_file).item_id)
 

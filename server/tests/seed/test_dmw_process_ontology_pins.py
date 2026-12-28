@@ -12,7 +12,7 @@ pinned to the files DMW ships, followed on branch v2:
   Opening the draft pull request is module A's GitHub App's and is not run here.
 
 A local Git repository stands for DMW's own; the seed is copied with its address. The shipped
-library as its session install left it (`shipped_library_world`). MongoDB; fictional people.
+library as its session install left it (`shipped_library_installed`). MongoDB; fictional people.
 """
 
 from __future__ import annotations
@@ -39,8 +39,7 @@ from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.loader_change_sets import merge_loader_change_set
 from tests.api.library_extraction import LIBRARY
 from tests.api.shipped_library import (
-    SHIPPED_LIBRARY_GROUP,
-    ShippedLibraryWorld,
+    ShippedLibraryInstalled,
     shipped_load_outcome,
 )
 from tests.api.test_dmw_library import _installing, _log_in_headers
@@ -57,7 +56,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
     from dmw.seeding.api_client import ChangeSetHead, SignedInUser
 
-pytestmark = [pytest.mark.mongo_integration, pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)]
+pytestmark = pytest.mark.mongo_integration
 
 SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "dmw-process-ontology"
 PINS_FILE: Final = Path("items") / "artifacts" / "dmw-process-ontology-upstream-modules.json"
@@ -229,7 +228,7 @@ def _prepared(
 
 
 def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
-    tmp_path: Path, shipped_library_world: ShippedLibraryWorld
+    tmp_path: Path, shipped_library_installed: ShippedLibraryInstalled
 ) -> None:
     process = released_ontology("dmw-process").turtle
     terms = released_ontology("dmw-terms").turtle
@@ -238,7 +237,7 @@ def test_the_projects_drafts_follow_dmws_own_files_and_go_back_as_a_patch(
     changed = process + UPSTREAM_CHANGE
     settings = _local_settings(tmp_path)
     try:
-        shipped_library_world.installed.copy_into(settings, tmp_path)
+        shipped_library_installed.state.copy_into(settings, tmp_path)
         with _installing(settings, tmp_path, LIBRARY) as client:
             assert shipped_load_outcome(client, _log_in_headers(client))["state"] == "installed"
             api = DmwApiClient(TestClientTransport(client))

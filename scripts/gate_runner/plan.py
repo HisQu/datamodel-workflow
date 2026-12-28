@@ -213,7 +213,7 @@ SHARD_ASKS: Final[Mapping[str, Ask]] = {
     "api": Ask(cores=4, ram_gb=5, est_min=13),
     "seeding": Ask(cores=4, ram_gb=4, est_min=4),
     "threads": Ask(cores=4, ram_gb=3, est_min=8),
-    "library": Ask(cores=2, ram_gb=6, est_min=15),
+    "library": Ask(cores=4, ram_gb=9, est_min=15),
     "content": Ask(cores=4, ram_gb=4, est_min=7),
     "rest": Ask(cores=4, ram_gb=7, est_min=10),
 }

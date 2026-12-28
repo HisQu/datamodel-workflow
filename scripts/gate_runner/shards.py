@@ -26,13 +26,13 @@ WEB_PACKAGE_TESTS: Final = (
     "tests/setup/test_test_waits.py",
     "tests/setup/test_typing_escapes_check.py",
 )
-# The test modules of the shipped library's session install (tests/api/shipped_library.py): it
-# replays the library's history, 3 to 9 minutes on one worker, once per pytest session. Spread over
+# The test modules of the shipped library's install (tests/api/shipped_library.py): it replays the
+# library's history, 3 to 9 minutes on one worker, once per pytest run. Spread over
 # the api, seeding and rest shards it ran three times a merge gate, each the longest test of its
 # shard (merge gate 65327ec84, 1 Dec 2026: 253 s in api, 495 s in seeding, 495 s in rest), so they
-# share one shard. test_gate_plan.py checks that every module of its group is listed here. The
-# upgrade tests install the library too, from the previous release, each 7 to 9 minutes on its own
-# worker (dmw-gate-focused-32381f54-e7424679: 485 s), so they run beside that install.
+# share one shard. test_gate_shards.py checks that every module that uses it is listed here. The
+# upgrade tests start from the previous release's install, as long, on a second worker once per
+# run too (tests/api/previous_release.py), so they run beside it.
 SHIPPED_LIBRARY_TESTS: Final = (
     "tests/api/test_dmw_library_history.py",
     "tests/api/test_dmw_library_labels.py",
@@ -58,7 +58,7 @@ SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "api": ("tests/api",),  # 13.8
     "seeding": ("tests/seeding", "tests/seed"),  # 8.3
     "threads": ("tests/threads",),  # 25.3
-    "library": SHIPPED_LIBRARY_TESTS,  # one install, then 1-2 minutes of its tests
+    "library": SHIPPED_LIBRARY_TESTS,  # two installs side by side, then the tests on their copies
     "content": ("tests/content",),  # 17.7
     # Its own shard, the one that declares no containers, so the rest declares its stack (fleet
     # 08655db refuses an undeclared Docker job a host under an envelope could take).

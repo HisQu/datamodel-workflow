@@ -1,15 +1,17 @@
 """The shipped DMW library's two starts, run once per session (ADR-0037 D1): the first installs
-it and replays its history, the second loads it again over its own state. Each start is
-recorded; the second server stays live for tests using separate projects. The state the first
-start left is stored (`tests/stored_state.py`), so a test that changes the library itself starts
-its own server on a copy instead of replaying the history again. tests/conftest.py loads
-this as a plugin; its tests join `SHIPPED_LIBRARY_GROUP`, so under `--dist=loadgroup` one
-worker installs it once. They keep `library_install`: xdist hands out a group where its first
-test sits, so the install starts in the first wave beside the others (tests/conftest.py).
-MongoDB; the shipped library and a fictional administrator."""
+it and replays its history, the second loads it again over that state. Each start is recorded.
+The state the first start left is stored once a run (`tests/stored_state.py`): a test that
+changes the library itself starts its own server on a copy (`shipped_library_installed`), on any
+worker, instead of replaying the history again. The second server, on a copy too, stays live for
+tests using separate projects (`shipped_library_world`); these join `SHIPPED_LIBRARY_GROUP`, so
+under `--dist=loadgroup` one worker holds it. tests/conftest.py loads this as a plugin. All keep
+`library_install`: xdist hands out a group where its first test sits, so the install starts in
+the first wave beside the others (tests/conftest.py). MongoDB; the shipped library and a
+fictional administrator."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 from dataclasses import dataclass
@@ -32,7 +34,7 @@ from tests.api.test_dmw_library import (
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
 from tests.seed.seed_files import item_file_codec
-from tests.stored_state import StoredState
+from tests.stored_state import StoredState, built_once
 from tests.support import LIBRARY_INSTALL_MARKER, at, clear_dmw_environment, each
 
 if TYPE_CHECKING:
@@ -45,6 +47,7 @@ if TYPE_CHECKING:
 
     from dmw.content.services.process.project_starts import ProjectStartService
     from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
+    from dmw.kernel.config import DmwSettings
     from dmw.kernel.refs import CollectionVersionRef
 
 SHIPPED_LOAD_BOUND_SECONDS: Final = 1800.0
@@ -58,7 +61,7 @@ that hangs ends here, with its reason, before the hang guard's traceback."""
 SHIPPED_LIBRARY_GROUP: Final = "shipped_library"
 _PAGE: Final = 100
 """Items listed, and their versions labelled, per request."""
-_INSTALL_FIXTURE: Final = "shipped_library_world"
+_INSTALL_FIXTURE: Final = "shipped_library_installed"
 NEXT_RELEASE_RETIRED: Final = "workflows/improve-this-process.json"
 """A top-level Workflow nothing names, and the only one that pins `NEXT_RELEASE_CHANGED`."""
 NEXT_RELEASE_CHANGED: Final = "steps/propose-the-process-change.json"
@@ -97,6 +100,16 @@ class ShippedLibraryStarts:
 
 
 @dataclass(frozen=True, slots=True)
+class ShippedLibraryInstalled:
+    """The library just installed: its first start's server, stopped and stored."""
+
+    state: StoredState
+    start: LibraryStart
+    reader_project: str
+    reader: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
 class ShippedLibraryWorld:
     """One installed library; consumers create separate projects and leave it unchanged."""
 
@@ -104,32 +117,51 @@ class ShippedLibraryWorld:
     reader_project: str
     reader: dict[str, str]
     starts: ShippedLibraryStarts
-    installed: StoredState
-    """The first start's server, stopped and stored: a copy is the library just installed."""
+
+
+@pytest.fixture(scope="session")
+def shipped_library_installed(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> ShippedLibraryInstalled:
+    return built_once(tmp_path_factory, "shipped-library-installed", _install)
+
+
+def _install(directory: Path) -> ShippedLibraryInstalled:
+    with _session_settings(directory) as settings:
+        with _installing(settings, directory, LIBRARY) as client:
+            project, administrator, _, reader = _project_with_reader(client)
+            start = _recorded(client, administrator)
+        return ShippedLibraryInstalled(
+            StoredState.read(settings, directory), start, project, reader
+        )
 
 
 @pytest.fixture(scope="session")
 def shipped_library_world(
-    tmp_path_factory: pytest.TempPathFactory,
+    tmp_path_factory: pytest.TempPathFactory, shipped_library_installed: ShippedLibraryInstalled
 ) -> Iterator[ShippedLibraryWorld]:
     directory = tmp_path_factory.mktemp("shipped-library")
+    with _session_settings(directory) as settings:
+        shipped_library_installed.state.copy_into(settings, directory)
+        with _installing(settings, directory, LIBRARY) as client:
+            second = _recorded(client, _log_in_headers(client))
+            yield ShippedLibraryWorld(
+                client,
+                shipped_library_installed.reader_project,
+                shipped_library_installed.reader,
+                ShippedLibraryStarts(shipped_library_installed.start, second),
+            )
+
+
+@contextlib.contextmanager
+def _session_settings(directory: Path) -> Iterator[DmwSettings]:
+    """The settings of a session's own server, its database given back on exit."""
     with pytest.MonkeyPatch.context() as patch:
         # Session fixtures start before the autouse `isolated_environment`.
         clear_dmw_environment(patch)
         settings = mongo_test_settings(directory)
         try:
-            with _installing(settings, directory, LIBRARY) as client:
-                project, administrator, _, reader = _project_with_reader(client)
-                first = _recorded(client, administrator)
-            # The second start writes into `directory`, so the stored state keeps a copy of it.
-            stored = tmp_path_factory.mktemp("shipped-library-installed")
-            shutil.copytree(directory, stored, dirs_exist_ok=True)
-            installed = StoredState.read(settings, stored)
-            with _installing(settings, directory, LIBRARY) as client:
-                second = _recorded(client, _log_in_headers(client))
-                yield ShippedLibraryWorld(
-                    client, project, reader, ShippedLibraryStarts(first, second), installed
-                )
+            yield settings
         finally:
             release_test_database(settings)
 
