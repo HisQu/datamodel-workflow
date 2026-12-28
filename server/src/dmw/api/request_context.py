@@ -39,7 +39,8 @@ class RequestContextMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
-            # Lifespan messages belong to no request. DMW has no WebSocket routes yet.
+            # Lifespan messages belong to no request. A WebSocket gets no request line: the
+            # browser's logs its refused handshakes (`routes/threads/live_socket.py`).
             await self._app(scope, receive, send)
             return
 

@@ -34,6 +34,7 @@ import {
   type LogFollowPlace,
   type PaneSpot,
 } from "./logFollow";
+import NoLiveConnection, { EntriesMayBeOutOfDate } from "./NoLiveConnection";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import UnrecordedOutputsProvider from "./UnrecordedOutputsProvider";
@@ -76,6 +77,7 @@ export default function EntryLog({
   const connection = useLiveConnectionState();
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement | null>(null);
   const follow = useRef<LogFollow>(FOLLOWING);
   // The pane's spot after the last move it was compared at, to tell the reader's moves up from the log's growth.
@@ -163,8 +165,10 @@ export default function EntryLog({
       if (element !== null) {
         jumpedFor.current = addressKey;
         // In the middle; an entry taller than the log's pane from its top, so its beginning, such as a decided review's
-        // decisions, is what the reader lands on (#242 at 380 px).
-        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight ? "start" : "center", {
+        // decisions, is what the reader lands on (#242 at 380 px), below the notice that stays in view over the log.
+        const covered = noticeRef.current?.offsetHeight ?? 0;
+        element.style.scrollMarginTop = covered === 0 ? "" : `${String(covered)}px`;
+        jumpTo(element, pane !== null && element.offsetHeight > pane.clientHeight - covered ? "start" : "center", {
           takeFocus: addressKey !== openedWith.current,
         });
         return;
@@ -247,23 +251,7 @@ export default function EntryLog({
 
   if (live === undefined || start !== "started") {
     return start === "noConnection" ? (
-      <StatusMessage tone="warning">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>{t("threads.log.noConnection")}</span>
-          {/* A try under way needs no second one. */}
-          {connection.status === "connecting" ? null : (
-            <AppButton
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                client.retryNow();
-              }}
-            >
-              {t("errors.retry")}
-            </AppButton>
-          )}
-        </div>
-      </StatusMessage>
+      <NoLiveConnection text={t("threads.log.noConnection")} />
     ) : (
       <LoadingIndicator label={t("threads.log.loading")} className="py-10" />
     );
@@ -271,6 +259,9 @@ export default function EntryLog({
 
   return (
     <div ref={logRef} className="space-y-2">
+      {connection.status !== "open" && live.log.entries.length > 0 ? (
+        <EntriesMayBeOutOfDate noticeRef={noticeRef} />
+      ) : null}
       {live.log.base > 0 ? (
         <div className="flex justify-center">
           <AppButton
@@ -291,6 +282,7 @@ export default function EntryLog({
         </StatusMessage>
       ) : null}
       {live.error === null ? null : <ErrorNotice error={live.error} />}
+      {live.earlierError === null ? null : <ErrorNotice error={live.earlierError} />}
       <UnrecordedOutputsProvider threadId={threadId} entries={entries ?? []}>
         {blocks}
       </UnrecordedOutputsProvider>

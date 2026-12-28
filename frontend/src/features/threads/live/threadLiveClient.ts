@@ -89,7 +89,7 @@ export class ThreadLiveClient {
       this.applyLogUpdate(threadId, prependEntries(log, block), {});
       return this.thread(threadId)?.entries.log.base ?? null;
     },
-    loading: (threadId, loading, error) => { this.update(threadId, { entries: error === null ? { loadingEarlier: loading } : { loadingEarlier: loading, error } }); },
+    loading: (threadId, loadingEarlier, earlierError) => { this.update(threadId, { entries: { loadingEarlier, earlierError } }); },
   });
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
@@ -233,7 +233,7 @@ export class ThreadLiveClient {
       return;
     }
     if (this.send({ type: "subscribe", thread_id: threadId, after_entry: lastNumberOf(watched.live.entries.log) })) {
-      this.update(threadId, { entries: { delivery: "subscribing" } });
+      this.update(threadId, { entries: { delivery: "subscribing", error: null } });
     }
   }
 
