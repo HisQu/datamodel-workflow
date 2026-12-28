@@ -45,7 +45,7 @@ export interface KeyUsage {
 export interface ServerKey extends KeyBudget {
   readonly keyId: string;
   readonly routeId: string;
-  readonly api: string;
+  readonly api: ApiKind;
   readonly baseUrl: string | null;
   readonly models: readonly string[];
   readonly hint: string;
@@ -64,7 +64,6 @@ export interface ServerHost {
 
 export interface ServerKeysOverview {
   readonly available: boolean;
-  readonly offReason: string | null;
   readonly keys: readonly ServerKey[];
   readonly hosts: readonly ServerHost[];
 }
@@ -157,7 +156,6 @@ export function decodeOverview(body: unknown): ServerKeysOverview {
   const overview = readObject(body, "server keys");
   return {
     available: readBoolean(overview, "available"),
-    offReason: readNullableString(overview, "off_reason"),
     keys: readArray(overview["keys"], "keys", (item) => decodeKey(readObject(item, "server key"))),
     hosts: readArray(overview["hosts"], "hosts", (item) => decodeHost(readObject(item, "server host"))),
   };
@@ -191,7 +189,7 @@ function decodeKey(key: JsonObject): ServerKey {
   return {
     keyId: readString(key, "key_id"),
     routeId: readString(key, "route_id"),
-    api: readString(key, "api"),
+    api: readOneOf(key, "api", API_KINDS),
     baseUrl: readNullableString(key, "base_url"),
     models: readArray(key["models"], "models", (model) => String(model)),
     hint: readString(key, "hint"),

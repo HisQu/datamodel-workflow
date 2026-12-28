@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import i18n from "../../i18n";
 import { budgetOf, decodeOverview, decodeProviderSpend } from "./serverKeysApi";
 
 const OVERVIEW = {
@@ -85,5 +86,20 @@ describe("server keys", () => {
       spendProblem: "the admin key was refused (HTTP 403)",
       limitSource: "stated",
     });
+  });
+});
+
+// Spec (ADR-0023, GS-4): a person gets a DMW server through a group's permission; the page names it as the group's page does.
+describe("the hint under DMW servers", () => {
+  it.each(["en", "de"])("names the permission and the pages by their own words (%s)", (language) => {
+    const t = i18n.getFixedT(language);
+    const hint = t("serverKeys.hostsHint");
+    for (const key of [
+      "access.permissions.server_keys",
+      "administration.pages.groups",
+      "projects.settings.tabs.access",
+    ])
+      expect(hint).toContain(t(key));
+    expect(hint).not.toContain("$t(");
   });
 });

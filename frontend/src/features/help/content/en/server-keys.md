@@ -6,8 +6,8 @@ manage server keys give, and each key has a monthly budget.
 
 ## Add a key {#add-a-key}
 
-1. Open **Administration › Server keys** and fill in **Add key**: an LLM route name, the
-   provider and the API key.
+1. Open **Administration › Server keys** and fill in **Add key**: a name, the provider and
+   the API key.
 2. Give the key a budget in calls and tokens per month, or leave a field empty for no
    limit. DMW counts each turn against it and refuses a turn once the budget is used up.
 3. Press **Add key**. DMW checks the key with the provider before it stores it, encrypted.
