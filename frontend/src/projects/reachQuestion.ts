@@ -1,4 +1,4 @@
-import type { RefusedRequest } from "../api/http/refusedRequests";
+import { LIVE_ACCESS_LOST, type Refusal } from "../api/http/refusedRequests";
 import { isProblemWithCode } from "../errors/uiError";
 import { PacedRead } from "../shared/loading/pacedRead";
 
@@ -7,10 +7,12 @@ import { PacedRead } from "../shared/loading/pacedRead";
  * the project it is about (pinning a library may be refused for the library's), and a Run, a batch or a result in a
  * project the person can't open answers "not found". So any refusal asks, unless it says itself that the project is
  * open to the person: it names another permission than View, or that the project has no content yet. A plain 401 or
- * 403, a proxy's or one whose body broke off, asks too. The list never asks for itself, and an overview's refusal by
- * the server is a verdict already (`isProjectRefusal`).
+ * 403, a proxy's or one whose body broke off, asks too, and so does the live connection closed for lost access. The
+ * list never asks for itself, and an overview's refusal by the server is a verdict already (`isProjectRefusal`).
  */
-export function asksForReach({ error, decidesReach }: RefusedRequest): boolean {
+export function asksForReach(refusal: Refusal): boolean {
+  if (refusal === LIVE_ACCESS_LOST) return true;
+  const { error, decidesReach } = refusal;
   if (decidesReach === "projectList") return false;
   if (error.kind === "unexpectedResponse") return error.status === 401 || error.status === 403;
   if (error.kind !== "problem" || decidesReach === "projectOverview") return false;

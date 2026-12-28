@@ -146,6 +146,55 @@ def test_revocation_closes_live_subscriptions(
         assert closed.value.code == (4401 if revocation == "session" else 4403)
 
 
+def test_a_lost_project_and_run_are_refused_on_the_next_socket_which_stays_open(
+    world: ApiWorld,
+) -> None:
+    """Spec: T-15: the tab whose socket a loss closed (4403) connects again and asks for all it
+    follows. What it lost is refused by itself and never followed, so the loss closes no
+    second socket."""
+    cookie, user_id, _, tag = _member_session(world)
+    contributors = project_group_id(
+        world.client, world.headers, world.project_id, SystemGroup.CONTRIBUTORS
+    )
+    removed = world.client.delete(
+        f"/api/accounts/groups/{contributors}/members/{user_id}", headers=world.headers
+    )
+    assert removed.status_code == 204, removed.text
+    with world.client.websocket_connect(
+        f"/api/threads/live?dmw_session={tag}",
+        headers={"origin": "http://testserver", "cookie": cookie},
+    ) as live:
+        lost = (
+            {"type": "subscribe_project", "project_id": world.project_id, "limit": 20},
+            {"type": "subscribe", "thread_id": world.thread_id, "after_entry": 0},
+        )
+        # Twice: each message checks every followed project and Run first (`_recheck`).
+        for message in (*lost, *lost):
+            live.send_json(message)
+            answer = live.receive_json()
+            assert answer["type"] == "error"
+            assert answer["problem"]["code"] == "resource_not_found"
+
+
+def test_a_foreign_origin_is_refused_before_the_socket_opens(settings: DmwSettings) -> None:
+    """Spec: T-15: a page of another origin gets HTTP 403 in place of the upgrade, never a close
+    code, so 4403 from an open socket always means a loss of access. The same session connects
+    from the server's own origin. Over a real WebSocket, as a browser connects."""
+    with TestClient(create_app(settings)) as client:
+        cookie, tag = _administrator_cookie_session(build_api_world(client))
+    port = unused_local_port()
+    live = f"ws://127.0.0.1:{port}/api/threads/live?dmw_session={tag}"
+    with serve_dmw(settings, port=port):
+        foreign = {"Origin": "https://elsewhere.invalid", "Cookie": cookie}
+        with pytest.raises(InvalidStatus) as refused:
+            connect(live, additional_headers=foreign, open_timeout=10)
+        assert refused.value.response.status_code == 403
+        own = {"Origin": f"http://127.0.0.1:{port}", "Cookie": cookie}
+        with connect(live, additional_headers=own, open_timeout=10) as socket:
+            socket.send(compact_json_text({"type": "no_such_message"}))
+            assert json.loads(socket.recv(timeout=10))["type"] == "error"
+
+
 def test_a_tab_hears_over_a_real_socket_whether_its_session_goes_on(
     settings: DmwSettings,
 ) -> None:
