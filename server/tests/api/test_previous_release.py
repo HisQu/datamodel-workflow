@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.api import previous_release
+from tests.api import old_release
 from tests.api.test_dmw_library import _load_outcome
 from tests.support import unused_local_port
 
@@ -41,12 +41,12 @@ def test_a_server_or_an_installation_that_hangs_fails_within_its_bound(
     package.mkdir(parents=True)
     (package / "__init__.py").touch()
     (package / "entry_point.py").write_text(_STAND_IN.replace("PORT", str(port)))
-    monkeypatch.setattr(previous_release, "_ANSWERED_WITHIN_SECONDS", 1.0)
+    monkeypatch.setattr(old_release, "_ANSWERED_WITHIN_SECONDS", 1.0)
 
     asked: list[float] = []
 
     def asks() -> None:
-        with previous_release.running(tmp_path, tmp_path, port, tmp_path / "log") as client:
+        with old_release.running(tmp_path, tmp_path, port, tmp_path / "log") as client:
             asked.append(time.monotonic())
             with pytest.raises(AssertionError, match=r"load did not end\. Waited 0\.5 s"):
                 _load_outcome(client, {}, within=0.5)

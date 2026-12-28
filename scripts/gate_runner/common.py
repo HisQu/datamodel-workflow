@@ -75,11 +75,12 @@ HANG_GUARD: Final = (
     "--override-ini=faulthandler_exit_on_timeout=true",
     "--max-worker-restart=0",
 )
-# Explicit opt-in exclusions: these stacks are not started by this gate.
+# Explicit opt-in exclusions: what runs by name only, or needs a stack this gate does not start.
 OPT_IN_EXCLUSIONS: Final = {
     "tests/data/knowledge/test_real_researchspace.py": "requires the owned ResearchSpace stack",
     "tests/api/routes/test_companion_sign_in_live.py": "requires the owned Hydra sign-in stack",
     "tests/mvp3/test_round_trip.py": "requires the stack `just rs-up` starts (MVP 3 round trip)",
+    "tests/api/test_process_ontology_stage_rebuild.py": "rebuilds a stored state, by name only",
 }
 EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
 NRESE_TESTS: Final = "tests/data/nrese"

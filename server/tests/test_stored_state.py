@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -116,8 +117,10 @@ def test_a_copy_is_what_the_server_left_whatever_its_database_held(tmp_path: Pat
         copy["empty"].create_index("other", name="by_other")
         copy["of_another_release"].create_index("text")
 
-        state = StoredState.read(leased[0], folders[0])
-        state.copy_into(leased[1], folders[1])
+        read = StoredState.read(leased[0], folders[0])
+        read.pack(tmp_path / "state.tar.xz", emptied=(), left_out=())
+        state = StoredState.unpack(tmp_path / "state.tar.xz", tmp_path / "unpacked")
+        read.copy_into(leased[1], folders[1])
         copy["letters"].delete_many({})
         (folders[1] / "repositories" / "HEAD").write_bytes(b"changed\n")
         state.copy_into(leased[2], folders[2])
@@ -131,6 +134,54 @@ def test_a_copy_is_what_the_server_left_whatever_its_database_held(tmp_path: Pat
             client.drop_database(settings.mongo.database_name)
             release_test_database(settings)
         client.close()
+
+
+# Spec (gate speed (b), 28 Dec 2026): a state kept in the public repository leaves out what its
+# build must not show: files by path, a collection's documents but not the collection. The same
+# state is the same file.
+def test_a_packed_state_leaves_out_what_it_is_told_to(tmp_path: Path) -> None:
+    left = tmp_path / "left"
+    (left / DATABASE).mkdir(parents=True)
+    (left / "store" / "empty").mkdir(parents=True)
+    for name in ("local.toml", "store/LOG", "store/LOG.old.17", "store/LOCK"):
+        (left / name).write_text(name)
+    for number, name in enumerate(("sessions", "letters")):
+        header = {"name": name, "options": {}, "indexes": {"_id_": [[["_id", 1]], {}]}}
+        (left / DATABASE / f"{number:03}").write_bytes(bson.encode(header) + bson.encode(LETTER))
+    state, archives = StoredState(left), [tmp_path / "one.tar.xz", tmp_path / "two.tar.xz"]
+
+    for archive in archives:
+        state.pack(archive, emptied=["sessions"], left_out=["local.toml", "store/LOG*"])
+    StoredState.unpack(archives[0], tmp_path / "kept")
+
+    kept = {path.relative_to(tmp_path / "kept").as_posix() for path in tmp_path.glob("kept/**/*")}
+    assert kept == {
+        *("store", "store/LOCK", "store/empty", DATABASE, f"{DATABASE}/000", f"{DATABASE}/001")
+    }
+    sessions, letters = (
+        bson.decode_all((tmp_path / "kept" / DATABASE / number).read_bytes())
+        for number in ("000", "001")
+    )
+    assert [document["name"] for document in sessions] == ["sessions"]
+    assert [document.get("name", "a document") for document in letters] == ["letters", "a document"]
+    assert archives[0].read_bytes() == archives[1].read_bytes()
+
+
+# Spec (the orchestrator, 28 Dec 2026): unpacking a stored state places nothing outside its folder.
+@pytest.mark.parametrize("kind", ["path", "link"])
+def test_a_state_with_a_member_outside_its_folder_is_refused(tmp_path: Path, kind: str) -> None:
+    archive = tmp_path / "hostile.tar.xz"
+    with tarfile.open(archive, "w:xz") as tar:
+        member = tarfile.TarInfo("../outside" if kind == "path" else "inside")
+        if kind == "link":
+            member.type, member.linkname = tarfile.SYMTYPE, "../outside"
+        tar.addfile(member)
+
+    with pytest.raises(tarfile.FilterError):
+        StoredState.unpack(archive, tmp_path / "state")
+
+    assert not (tmp_path / "outside").exists()
+    assert not (tmp_path / "state" / "inside").is_symlink()
 
 
 # Spec (gate speed, 28 Dec 2026): each library state is built once a run, though each worker has

@@ -1,6 +1,9 @@
 """Staging helpers for `test_dmw_process_ontology_update.py`: build the exact live state of
 "DMW process ontology" on a disposable MongoDB store (loaded on 1f40f1428, upgraded to
-503443dc5 and updated by 178a31f7b with draft pins recorded). Fictional people only."""
+503443dc5 and updated by 178a31f7b with draft pins recorded). Fictional people only.
+
+`stage_live_state` is the recipe of the stored stage (tests/api/process_ontology_stage.py), whose
+record holds this file's hash: a change here asks for that stage's rebuild."""
 
 from __future__ import annotations
 
@@ -18,15 +21,14 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from tests.api.previous_release import (
+from tests.api.old_release import (
     REPOSITORY_VARIABLE,
-    UpgradedStore,
     _administrator_with_project,
-    _installed,
     git_in,
     load_seed,
     running,
 )
+from tests.api.previous_release import UpgradedStore, _installed
 from tests.api.test_dmw_library import _latest, _log_in_headers, _wait_for
 from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
 from tests.support import unused_local_port
@@ -38,6 +40,9 @@ if TYPE_CHECKING:
     HttpClient = httpx2.Client | TestClient
 
 EARLIER_RELEASE: Final = "1f40f14289f7baf32e60211dc9578a8034f72550"
+RELEASE_OF_10_DEC: Final = "503443dc57cff13320896e3625b75d0bb0d469ae"
+"""The release live ran on 10 Dec 2026, whose project the update test reproduces. A fixed past
+state, not the previous release: it never moves with a deploy."""
 STEP_178A31F7B: Final = "178a31f7b8ff5eda717fef12992f8ab1185677f5"
 PROCESS_ONTOLOGY_PROJECT: Final = "DMW process ontology"
 BINDINGS_ID: Final = "01a18133-0fa7-74d5-8adb-33191a40d0a9"
