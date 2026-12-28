@@ -39,6 +39,7 @@
   "menu": {
     "allProjects": "All projects…",
     "choose": "Choose a project",
+    "failed": "The projects couldn't be loaded",
     "issues": "Issues",
     "label": "Project",
     "newProject": "New project…",
