@@ -59,7 +59,7 @@ WALK_RESULT_FILE: Final = "walk.json"
 # The connector built from the app's commit (`npm run build` in connector/).
 CONNECTOR_ENTRY: Final = "connector/dist/cli/main.js"
 # A step's outcomes that end it with exit 0.
-SUCCEEDED: Final = frozenset({"passed", "up", "held"})
+SUCCEEDED: Final = frozenset({"passed", "held"})
 
 
 @dataclass(frozen=True, slots=True)

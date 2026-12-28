@@ -182,13 +182,13 @@ module reads: the statement audit's is
 ## A held stack, for walks driven from this PC
 
 ```sh
-just sandbox up --run vf1 --commit b1de1c211 --for 120   # a background task: it stays until down
+just sandbox up --run vf1 --commit b1de1c211 --for 90   # a background task: it stays until down
 just sandbox down --run vf1
 ```
 
 For walks an agent drives step by step with live agent turns. The stack runs as a fleet job of
-two steps (`up` seeds it and returns its accounts; `hold` serves it), reached from this PC
-through `fleet forward`; the connectors and their dedicated agent logins stay here (decision D1).
+one step, which seeds it and then serves it, reached from this PC through `fleet forward`; the
+connectors and their dedicated agent logins stay here (decision D1).
 `up` pairs the published connector (from `.local/connector-releases`, never installed) for Ada
 and Konrad when the seed made them, prints `READY <origin>`, and keeps them running. With
 `--connector-build <checkout>` it builds that checkout's connector and runs it with Node instead,
@@ -197,27 +197,47 @@ folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `sta
 (`origin`, `worktree` for their browser packages, `connector_exe`, `phase`, `job`),
 `accounts.json`, `connectors/<role>/`, `logs/`. Its people are the one cast of
 `server/tests/e2e/sandbox_cast.py`, all with that file's held password on every held stack;
-walks, tests and rehearsals make new ones. A stack is held at most 120 minutes; `down`, the
-job's end or the forward's makes the connectors forget it and asks the hold step to end itself
-through a second forward, its control port. The fleet then fetches the hold's outputs as its
-step lands, so `job/<id>/` holds `hold.json` and the server log through the hold's end. A hold
-that can't be asked, or doesn't end within three minutes, is cancelled, and a cancelled step's
-outputs are released unfetched.
+walks, tests and rehearsals make new ones.
+
+**How long.** The step has 30 minutes to get up; then it is held for `--for` minutes, at most 90
+(the default), counted from when it serves. Together that is the 120 minutes the fleet lets a step
+run without a pause, so `up` refuses more; split a longer round.
+
+**Taking over.** The job does not depend on the command that asked for it. If `up` is killed, say
+by its caller's own two-hour limit or a restart, the job goes on. The same `up --run <run>`, with
+the same `--seed` and `--commit`, then takes it over, queued or serving, and the hold keeps the
+minutes it was asked for. It refuses, and leaves the job as it is, when it asks for another seed or
+commit, when another owner asked for the job (`FLEET_OWNER`, else the T3 thread: the fleet lets
+only that one reach it), or when a port of the job is still in use on this PC. `down` works for
+anyone. A serving stack that nobody takes over ends when its minutes are over. `up` cancels the job
+itself on Ctrl-C, and when its `--deadline` passes with the job still queued: then its asker has
+stopped waiting.
+
+One gap is known: the moment in which `up` is killed while its submission is still on its way. An
+`up` asked again then starts a second job, and the first ends by its own limits only. A `down`
+asked then finds no job and says so; asked again, it looks again.
+
+**The end.** `down`, the job's end or the forward's makes the connectors forget the stack and asks
+the step to end itself on its control port. The fleet then fetches the step's outputs, so
+`job/<id>/` holds `held.json` and the server log through the hold's end. A step that can't be
+asked, or doesn't end within three minutes, is cancelled, and a cancelled step's outputs are
+released unfetched; so are those of a stack whose `up` was killed and that `down` ends without a
+take-over. When the fleet does not confirm the job's end, `down` fails and says so, and the run
+keeps the job: ask again.
 
 ## How it works
 
 - **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and its one git input:
   the tool's commit, carrying the app's and RG_data's when it needs them
-  ([checkout_commit.py](../gate_runner/checkout_commit.py)); only a held stack and a
-  walk with a real agent name a host. Its step starts containers itself, so the fleet places it
-  only where it sweeps Docker. A walk job declares them (the fleet's F61): MongoDB and
-  mongot with the caps `stack.STACK_PROFILE` starts them with, their memory added to its ask. A
-  held stack doesn't yet: the fleet removes a declared job's own containers when a step ends, and
-  it keeps its databases from `up` to `hold`. Shared hosts refuse undeclared containers, so it
-  names khaleesi-wsl alone (`HELD_HOST`).
+  ([checkout_commit.py](../gate_runner/checkout_commit.py)); only a walk with
+  a real agent names a host. Its step starts containers itself, so the fleet places it only where
+  it sweeps Docker, and the job declares them (the fleet's F61): MongoDB and mongot with the caps
+  `stack.STACK_PROFILE` starts them with, their memory added to its ask.
 - **On the host** ([job_body.py](job_body.py), [held.py](held.py)): the app's files go into one of
   the gate's snapshot slots (`gate_runner.snapshot`), so installed packages carry over; the job
-  stops itself at its deadline and on `fleet cancel`.
+  stops itself at its deadline and on `fleet cancel`. A held step listens on its host's loopback
+  once it serves: a line that names the job gets the seed's accounts, or ends the hold, so no stray
+  connection does either. It is no defence against someone on that host who means to end a stack.
 - **The browser** ([browser_namespace.py](../browser_namespace.py), shared with the visible-ids
   check): in a network namespace of its own (`unshare`, no
   privileges), so other jobs' Docker networks and containers coming and going on the host can't
@@ -232,8 +252,9 @@ outputs are released unfetched.
   --archive`, the data folder, the seed files) in `~/fleet/cache/dmw-sandbox/seeds/`; later jobs
   restore it in seconds. Its key covers the code that writes it, RG_data's commit and the MongoDB
   image; it lasts a day (worlds hold what times out); a host keeps the three most recently used.
-- **This PC** ([cli.py](cli.py), [session.py](session.py), [connectors.py](connectors.py)): submits,
-  waits, collects; for a held stack, the forward and the connectors.
+- **This PC** ([cli.py](cli.py), [session.py](session.py), [held_fleet.py](held_fleet.py),
+  [run_folder.py](run_folder.py), [connectors.py](connectors.py)): submits, waits, collects; for a held stack, the forwards, the
+  run's state and the connectors.
 
 ## Extend
 

@@ -1,8 +1,8 @@
-"""The sandbox's fleet job: its kind, its asks and its git input; where it runs only for a held
-stack (HELD_HOST) and a walk with a real agent (`--on`).
+"""The sandbox's fleet job: its kind, its asks and its git input; where it runs only for a walk
+with a real agent (`--on`).
 
 Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
-(the fleet owner's config); a walk job declares them, MongoDB and mongot with their caps (F61). The
+(the fleet owner's config); it declares them, MongoDB and mongot with their caps (F61). The
 job runs this tool from the tool's commit and tests the app at the walk's commit. Its one git
 input (the fleet's F150) is the tool's commit, carrying the app's commit when it differs and
 RG_data's when the seed needs it (gate_runner.checkout_commit). The walk travels in the step's
@@ -51,8 +51,8 @@ RAM_GB: Final = 3
 # Measured: 279 s for a seed built and a 4-shot walk; 7 s to restore the seed. EST_MIN covers a
 # seed built and one walk of WALK_MIN; each walk adds its own minutes (walks.py; unmeasured).
 EST_MIN: Final = 15
-# A walk job's own deadline on its host for a first walk of WALK_MIN, and a held job's up step's;
-# each further walk adds its minutes; past it, the job tears down.
+# A walk job's own deadline on its host for a first walk of WALK_MIN; each further walk adds its
+# minutes; past it, the job tears down.
 JOB_DEADLINE_MINUTES: Final = 60
 # A walk with `connectors` runs its agent on the fleet account's own Codex sign-in, which lives on
 # one host the asker names (`--on`); the fleet keeps no record of what is signed in where
@@ -63,16 +63,12 @@ PIN_REASON: Final = (
     "a walk with a real agent: the fleet account's Codex sign-in lives on this host, and the "
     "job's first step checks it (scripts/sandbox_runner/codex_sign_in.sh)"
 )
-# A held stack's longest hold: the fleet's checkpoint policy allows two hours between pauses.
-MOST_HELD_MINUTES: Final = 120
-# The fleet refuses a job with undeclared containers that a shared host could take (the fleet
-# owner, 27 Dec 2026), so a held stack names the one host that takes it. Both go once the held
-# stack is one step that declares its containers.
-HELD_HOST: Final = "khaleesi-wsl"
-HELD_PIN_REASON: Final = (
-    "a held stack declares no containers yet, and shared hosts refuse undeclared ones; the pin "
-    "goes when a held stack is one step with declared containers"
-)
+# The longest a step runs: the fleet's checkpoint policy allows two hours without a pause.
+MOST_STEP_MINUTES: Final = 120
+# A held stack's one step gets up, then holds. Getting up took 7 minutes (median) and 16 at most in
+# 70 held jobs, the longest of 33 holds 90 (27 Dec 2026).
+HELD_UP_MINUTES: Final = 30
+MOST_HELD_MINUTES: Final = MOST_STEP_MINUTES - HELD_UP_MINUTES
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +90,7 @@ def spec(
     the host `on`, where the Codex sign-in lives, and checks the sign-in there first."""
     further = len(walks) - 1
     minutes = sum(walk.minutes for walk in walks)
-    deadline = min(JOB_DEADLINE_MINUTES - WALK_MIN + minutes, MOST_HELD_MINUTES)
+    deadline = min(JOB_DEADLINE_MINUTES - WALK_MIN + minutes, MOST_STEP_MINUTES)
     with_agent = any(walk.connectors for walk in walks)
     if with_agent and on is None:
         message = (
@@ -114,7 +110,7 @@ def spec(
     name = walks[0].name if not further else f"{walks[0].name}-and-{further}"
     job = {
         "id": f"dmw-sandbox-{name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources, decides, declare=True, on=on if with_agent else None),
+        **common(sources, decides, on=on if with_agent else None),
         "est_min": EST_MIN - WALK_MIN + minutes,
         "steps": [step(argv)],
     }
@@ -138,25 +134,21 @@ def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
     minutes: int,
     decides: str | None = None,
 ) -> dict[str, object]:
-    """A held stack's job (held.py): `up`, then `hold` for `minutes` on the forwarded `port`,
-    ended early by a request on the forwarded `control_port`; a deploy check when it `decides`
-    something, as a walk is (common). The job keeps its host between the two, so nothing takes
-    the slot its databases hold. It declares no containers: the fleet removes a declared job's
-    own containers when a step ends, and this one keeps its databases from `up` to `hold` (asked
-    of the fleet owner, 31 Oct). So it names HELD_HOST, the host that takes undeclared ones."""
-    shared = [
+    """A held stack's job, one step (held.py): it gets up within HELD_UP_MINUTES, then serves on
+    the forwarded `port` for `minutes`. Its session learns that it serves, and ends it early, on
+    the forwarded `control_port`. A deploy check when it `decides` something, as a walk is
+    (common)."""
+    argv = [
+        "scripts/sandbox.py", "job-held",
         "--seed", seed, "--app-commit", sources.app_commit, "--tool-commit", sources.tool_commit,
         "--port", str(port), "--control-port", str(control_port),
+        "--deadline", str(HELD_UP_MINUTES), "--minutes", str(minutes),
     ]  # fmt: skip
-    up = ["scripts/sandbox.py", "job-up", *shared, "--deadline", str(JOB_DEADLINE_MINUTES)]
-    hold = ["scripts/sandbox.py", "job-hold", *shared, "--deadline", str(minutes)]
     return {
-        "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources, decides, declare=False, on=HELD_HOST),
-        "pin_reason": HELD_PIN_REASON,
+        "id": f"dmw-sandbox-held-{sources.app_commit[:8]}-{secrets.token_hex(4)}",
+        **common(sources, decides),
         "est_min": EST_MIN + minutes,
-        "hold_between_steps": True,
-        "steps": [step(up), step(hold)],
+        "steps": [step(argv)],
     }
 
 
@@ -180,21 +172,16 @@ def ranked(decides: str | None, reason: str, *, one_per_host: bool = False) -> d
     return {"kind": KIND, "priority_reason": reason}
 
 
-def common(
-    sources: Sources, decides: str | None, *, declare: bool, on: str | None = None
-) -> dict[str, object]:
+def common(sources: Sources, decides: str | None, *, on: str | None = None) -> dict[str, object]:
     """What every sandbox job declares: its kind and rank (ranked), priority, asks, the host
-    it is pinned `on` if any, and its git input (shipped). With `declare`, it declares its stack's
-    containers too."""
+    it is pinned `on` if any, its git input (shipped), and its stack's containers with their caps
+    (the fleet's F61)."""
     source = {"git": sources.checkout.as_posix(), "rev": shipped(sources)}
-    # The containers the stack starts, declared to the fleet (its F61) with their caps.
-    containers = STACK_PROFILE.declared() if declare else []
-    declared = (
-        {"spec": fleet.DECLARED_CONTAINERS_SPEC, "containers": containers} if containers else {}
-    )
+    containers = STACK_PROFILE.declared()
     owner = fleet.owner()
     return {
-        **declared,
+        "spec": fleet.DECLARED_CONTAINERS_SPEC,
+        "containers": containers,
         **({"owner": owner} if owner is not None else {}),
         "group": fleet.GROUP,
         **ranked(decides, PRIORITY_REASON),
