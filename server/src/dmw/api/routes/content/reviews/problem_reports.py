@@ -28,7 +28,7 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     IssueBody,
     ProblemReportBody,
 )
-from dmw.api.routes.content.reviews.discussions import DISCUSSION_WRITE_RESPONSES
+from dmw.api.routes.content.reviews.discussions import DISCUSSION_WRITE_RESPONSES, SubjectsRead
 from dmw.content.public.reviews import (
     MAXIMUM_IMAGES_PER_ISSUE,
     DiscussionImageId,
@@ -37,6 +37,7 @@ from dmw.content.public.reviews import (
     IssueId,
     SubjectKind,
 )
+from dmw.content.public.services import SubjectReading
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.images import PICTURE_LIMIT_TEXT
@@ -95,8 +96,10 @@ async def report_problem(body: ProblemReportBody, caller: Caller) -> IssueBody:
     responses=_ADD_IMAGE_RESPONSES,
     openapi_extra={"requestBody": PICTURE_REQUEST_BODY},
 )
-async def add_image(issue_id: str, request: Request, caller: Caller) -> DiscussionImageBody:
-    report = await _problem_report(issue_id, caller)
+async def add_image(
+    issue_id: str, request: Request, caller: Caller, reads: SubjectsRead
+) -> DiscussionImageBody:
+    report = await _problem_report(issue_id, caller, reads)
     image = await caller.content.discussions.add_image(
         report.issue_id, await picture_body(request), actor=caller.principal.user_id
     )
@@ -109,8 +112,8 @@ async def add_image(issue_id: str, request: Request, caller: Caller) -> Discussi
     status_code=HTTPStatus.NO_CONTENT,
     responses={**CONTENT_READ_RESPONSES, 503: _NOT_INSTALLED},
 )
-async def remove_image(issue_id: str, image_id: str, caller: Caller) -> None:
-    report = await _problem_report(issue_id, caller)
+async def remove_image(issue_id: str, image_id: str, caller: Caller, reads: SubjectsRead) -> None:
+    report = await _problem_report(issue_id, caller, reads)
     discussions = caller.content.discussions
     image, _ = await discussions.image(report.issue_id, DiscussionImageId.parse(image_id))
     if image.uploaded_by != caller.principal.user_id:
@@ -145,13 +148,15 @@ def _still_installing() -> DmwError:
     )
 
 
-async def _problem_report(issue_id: str, caller: ContentCaller) -> Issue:
-    """The issue, if it is a problem report: an issue on the installation's DMW project. Any
-    other issue is no problem report, whatever the caller may do elsewhere, and is answered as
-    one that does not exist, word for word."""
+async def _problem_report(issue_id: str, caller: ContentCaller, reads: SubjectReading) -> Issue:
+    """The issue, if it is a problem report: an issue on the installation's DMW project, on a
+    subject the caller reads. Any other issue is no problem report, whatever the caller may do
+    elsewhere, and is answered as one that does not exist, word for word."""
     project = await _dmw_project(caller)
     try:
-        issue: Issue | None = await caller.content.discussions.issue(IssueId.parse(issue_id))
+        issue: Issue | None = await caller.content.discussions.issue(
+            IssueId.parse(issue_id), reads=reads
+        )
     except DmwError as error:
         if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
             raise

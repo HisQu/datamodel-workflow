@@ -95,7 +95,7 @@ function readIssue(value: unknown): Issue {
   };
 }
 
-/** A picture on the issue; whoever may read the issue's project sees it. */
+/** A picture on the issue; whoever may read the issue sees it. */
 export function issueImageUrl(issueId: string, imageId: string): string {
   return browserApiUrl(`/issues/${encodeURIComponent(issueId)}/images/${encodeURIComponent(imageId)}`);
 }

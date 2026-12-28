@@ -430,7 +430,12 @@ A **subject** names what is discussed, in one of five forms:
   the state machine below, revision (conditional writes), opened by and at, history of
   `{event, actor, at, reason}`. Its discussion is the comments carrying its ID.
 - **Who:** writing needs `comment` in the project; reading needs `read_project`. Resolving
-  and reopening need `comment` as well (least committal; Q-70).
+  and reopening need `comment` as well (least committal; Q-70). A discussion on a Thread
+  entry also needs the Run itself, to read and to write: another's Run needs
+  `read_others_runs`, unless the reader started, hosts or wrote in it
+  ([threads.md](threads.md#provided-interface), `RunVisibility`). To anyone else its comments,
+  issues and their pictures answer as if they did not exist, in every list and in the agent
+  tool `read_change_set`.
 - **Scope check:** a subject must belong to the project: a change set or item by its
   collection's project, a term trivially, a Thread entry by its Thread's project (asked of
   module C by the API), a version by its collection.
@@ -509,9 +514,9 @@ HTTP, all behind module A's session:
 | `POST /content/change-sets/{id}/merge` `{reviewed_head, reason, acknowledgement}` | as above; R-2 decides |
 | `POST /content/change-sets/{id}/conflict-checks` | `propose_change` |
 | `GET /projects/{project}/reviews?view=&limit=` | `read_project` |
-| `GET /projects/{project}/discussion?subject_kind=&subject=` · `GET /content/change-sets/{id}/discussion` | `read_project` |
-| `POST /projects/{project}/comments` · `POST /projects/{project}/issues` | `comment` |
-| `POST /issues/{id}/resolve` · `/reopen` `{expected_revision, reason}` | `comment` |
+| `GET /projects/{project}/discussion?subject_kind=&subject=` · `GET /content/change-sets/{id}/discussion` · `GET /projects/{project}/issues` · `GET /issues/{id}/images/{image}` | `read_project`; on a Thread entry, also its Run (R-7) |
+| `POST /projects/{project}/comments` · `POST /projects/{project}/issues` | `comment`; on a Thread entry, also its Run |
+| `POST /issues/{id}/resolve` · `/reopen` `{expected_revision, reason}` | `comment`; on a Thread entry, also its Run |
 | `POST /threads/{thread}/workflow-saves` | `propose_change` |
 
 ## Required interfaces (ports)
@@ -751,7 +756,7 @@ reverse; the transport is option B of the same day.
   DMW project. Problem reports have no Run and no subject step, so the one-owner check's
   `write-route` rule names this file as the owner of its writes (the orchestrator, 19 Nov,
   provisional). `GET /api/issues/{issue_id}/images/{image_id}` (`discussions.py`) serves a
-  picture to whoever may read the issue's project, with its own media type, `inline` under its
+  picture to whoever may read the issue, with its own media type, `inline` under its
   ID, `nosniff`, the API's content policy and `private, no-cache`, so a copy is never used
   without asking again whether the reader still may. Every issue body lists its pictures as `images`,
   oldest first, without their bytes.

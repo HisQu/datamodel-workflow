@@ -2,18 +2,21 @@
 
 Reading needs `read_project`; writing, resolving and reopening need `comment`. A subject
 must belong to the project: module B says for change sets, items and versions, module C for
-Thread entries; a term belongs to every project that discusses it. A picture on an issue is
-read by whoever may read the issue's project; problem reports and their pictures are written
-in `problem_reports.py` (F13).
+Thread entries; a term belongs to every project that discusses it. A discussion on a Run's
+entry is read and written only by whoever reads the Run (`SubjectsRead`, `readable_run`); to
+anyone else it answers as if it did not exist. A picture on an issue is read by whoever may
+read the issue; problem reports and their pictures are written in `problem_reports.py` (F13).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Final
+from collections.abc import Sequence
+from typing import Annotated, Final
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
-from dmw.accounts import Action
+from dmw.accounts import Action, ProjectResource
+from dmw.api.discussion_reading import subjects_read_by
 from dmw.api.pictures import PICTURE_RESPONSE
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -33,6 +36,7 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     OpenedIssueBody,
     people_of,
 )
+from dmw.api.run_reading import readable_run
 from dmw.content.public.reviews import (
     Discussion,
     DiscussionImageId,
@@ -42,6 +46,7 @@ from dmw.content.public.reviews import (
     IssueState,
     SubjectKind,
 )
+from dmw.content.public.services import SubjectReading
 from dmw.content.public.services import review_subjects as review_discussion_subjects
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
@@ -59,19 +64,45 @@ DISCUSSION_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 discussions_router = APIRouter(tags=["discussions"])
 
 
+async def subject_reading(request: Request, caller: Caller) -> SubjectReading:
+    """An issue is found by its ID before its project is known, so this asks for the project
+    too: who took part in a Run and has left its project reads the Run no more."""
+    in_project = subjects_read_by(application_resources(request).threads, caller.principal.user_id)
+
+    async def reads(
+        project_id: ProjectId, subjects: Sequence[DiscussionSubject]
+    ) -> Sequence[DiscussionSubject]:
+        if await caller.accounts.access.can(
+            caller.principal, Action.READ_PROJECT, ProjectResource(project_id)
+        ):
+            return await in_project(project_id, subjects)
+        return [subject for subject in subjects if subject.kind is not SubjectKind.THREAD_ENTRY]
+
+    return reads
+
+
+SubjectsRead = Annotated[SubjectReading, Depends(subject_reading)]
+"""Which subjects the caller reads."""
+
+
 @discussions_router.get(
     "/projects/{project_id}/discussion",
     summary="Comments and issues on one subject, oldest first",
     responses=CONTENT_READ_RESPONSES,
 )
-async def read_discussion(
-    project_id: str, subject_kind: SubjectKind, subject: str, request: Request, caller: Caller
+async def read_discussion(  # noqa: PLR0913, PLR0917 - FastAPI passes them by name
+    project_id: str,
+    subject_kind: SubjectKind,
+    subject: str,
+    request: Request,
+    caller: Caller,
+    reads: SubjectsRead,
 ) -> DiscussionBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     parsed = await _subject_of_project(project, subject_kind, subject, request, caller)
     return await _discussion_body(
-        await caller.content.discussions.discussion_of(project, (parsed,)), caller
+        await caller.content.discussions.discussion_of(project, (parsed,), reads=reads), caller
     )
 
 
@@ -80,13 +111,15 @@ async def read_discussion(
     summary="A review's discussion: on the change set, its items, terms and origin",
     responses=CONTENT_READ_RESPONSES,
 )
-async def read_review_discussion(change_set_id: str, caller: Caller) -> DiscussionBody:
+async def read_review_discussion(
+    change_set_id: str, caller: Caller, reads: SubjectsRead
+) -> DiscussionBody:
     change_set = ChangeSetId.parse(change_set_id)
     _, collection = await caller.content.project_change_sets.project_change_set(change_set)
     await caller.require(Action.READ_PROJECT, collection.project_id)
     view = await caller.content.project_change_sets.change_set_view(change_set)
     discussion = await caller.content.discussions.discussion_of(
-        collection.project_id, review_discussion_subjects(view)
+        collection.project_id, review_discussion_subjects(view), reads=reads
     )
     return await _discussion_body(discussion, caller)
 
@@ -98,16 +131,24 @@ async def read_review_discussion(change_set_id: str, caller: Caller) -> Discussi
     responses=DISCUSSION_WRITE_RESPONSES,
 )
 async def add_comment(
-    project_id: str, body: CommentRequestBody, request: Request, caller: Caller
+    project_id: str,
+    body: CommentRequestBody,
+    request: Request,
+    caller: Caller,
+    reads: SubjectsRead,
 ) -> CommentBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.COMMENT, project)
     subject = await _subject_of_project(project, body.subject_kind, body.subject, request, caller)
-    comment = await caller.content.discussions.comment(
+    discussions = caller.content.discussions
+    issue_id = IssueId.parse(body.issue_id) if body.issue_id is not None else None
+    if issue_id is not None:
+        await discussions.issue(issue_id, reads=reads)
+    comment = await discussions.comment(
         project_id=project,
         subject=subject,
         body=body.body,
-        issue_id=IssueId.parse(body.issue_id) if body.issue_id is not None else None,
+        issue_id=issue_id,
         at_version=body.at_version,
         change_set_id=await _context_change_set(project, body.change_set_id, caller),
         actor=caller.principal.user_id,
@@ -143,16 +184,16 @@ async def open_issue(
 
 @discussions_router.get(
     "/projects/{project_id}/issues",
-    summary="The project's issues, oldest first",
+    summary="The project's issues the caller may read, oldest first",
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_issues(
-    project_id: str, caller: Caller, state: IssueState | None = None
+    project_id: str, caller: Caller, reads: SubjectsRead, state: IssueState | None = None
 ) -> list[IssueBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     discussions = caller.content.discussions
-    issues = await discussions.issues_of_project(project, state=state)
+    issues = await discussions.issues_of_project(project, state=state, reads=reads)
     images = await discussions.images_of([issue.issue_id for issue in issues])
     return [IssueBody.of(issue, images.get(issue.issue_id, ())) for issue in issues]
 
@@ -162,8 +203,10 @@ async def list_issues(
     summary="Resolve an issue, on the revision the caller read",
     responses=DISCUSSION_WRITE_RESPONSES,
 )
-async def resolve_issue(issue_id: str, body: IssueChangeBody, caller: Caller) -> IssueBody:
-    return await _change_issue(issue_id, IssueEvent.RESOLVE, body, caller)
+async def resolve_issue(
+    issue_id: str, body: IssueChangeBody, caller: Caller, reads: SubjectsRead
+) -> IssueBody:
+    return await _change_issue(issue_id, IssueEvent.RESOLVE, body, caller, reads)
 
 
 @discussions_router.post(
@@ -171,14 +214,20 @@ async def resolve_issue(issue_id: str, body: IssueChangeBody, caller: Caller) ->
     summary="Reopen a resolved issue, on the revision the caller read",
     responses=DISCUSSION_WRITE_RESPONSES,
 )
-async def reopen_issue(issue_id: str, body: IssueChangeBody, caller: Caller) -> IssueBody:
-    return await _change_issue(issue_id, IssueEvent.REOPEN, body, caller)
+async def reopen_issue(
+    issue_id: str, body: IssueChangeBody, caller: Caller, reads: SubjectsRead
+) -> IssueBody:
+    return await _change_issue(issue_id, IssueEvent.REOPEN, body, caller, reads)
 
 
 async def _change_issue(
-    issue_id: str, event: IssueEvent, body: IssueChangeBody, caller: ContentCaller
+    issue_id: str,
+    event: IssueEvent,
+    body: IssueChangeBody,
+    caller: ContentCaller,
+    reads: SubjectReading,
 ) -> IssueBody:
-    issue = await caller.content.discussions.issue(IssueId.parse(issue_id))
+    issue = await caller.content.discussions.issue(IssueId.parse(issue_id), reads=reads)
     await caller.require(Action.COMMENT, issue.project_id)
     changed = await caller.content.discussions.change_issue(
         issue.issue_id,
@@ -193,17 +242,19 @@ async def _change_issue(
 
 @discussions_router.get(
     "/issues/{issue_id}/images/{image_id}",
-    summary="A picture on an issue, for whoever may read the issue's project",
+    summary="A picture on an issue, for whoever may read the issue",
     response_class=Response,
     responses={**CONTENT_READ_RESPONSES, 200: PICTURE_RESPONSE},
 )
-async def read_issue_image(issue_id: str, image_id: str, caller: Caller) -> Response:
+async def read_issue_image(
+    issue_id: str, image_id: str, caller: Caller, reads: SubjectsRead
+) -> Response:
     discussions = caller.content.discussions
-    issue = await discussions.issue(IssueId.parse(issue_id))
+    issue = await discussions.issue(IssueId.parse(issue_id), reads=reads)
     await caller.require(Action.READ_PROJECT, issue.project_id)
     image, content = await discussions.image(issue.issue_id, DiscussionImageId.parse(image_id))
     # Shown in place, named by DMW's own ID. Asked again on every use: who may read the
-    # project, and whether the picture is still there, can change.
+    # issue, and whether the picture is still there, can change.
     disposition = f'inline; filename="{image.image_id}.{image.media_type.extension}"'
     return Response(
         content=content,
@@ -229,11 +280,15 @@ async def _subject_of_project(
     request: Request,
     caller: ContentCaller,
 ) -> DiscussionSubject:
-    """The subject, if it belongs to the project; `RESOURCE_NOT_FOUND` otherwise."""
+    """The subject, if it belongs to the project, and the caller reads the Run of a Thread
+    entry; `RESOURCE_NOT_FOUND` otherwise."""
     subject = DiscussionSubject.parse(kind, text)
     if kind is SubjectKind.THREAD_ENTRY:
-        thread = await application_resources(request).threads.reads.record(
-            ThreadEntryRef.parse(subject.value).thread_id
+        thread = await readable_run(
+            caller.accounts,
+            application_resources(request).threads,
+            caller.principal,
+            ThreadEntryRef.parse(subject.value).thread_id,
         )
         owner: ProjectId | None = thread.project_id
     else:

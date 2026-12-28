@@ -1,6 +1,6 @@
 """A problem report's pictures (F13): the reporter adds them, each its bytes alone, within the
 kernel's rule (PNG, JPEG or WebP by their first bytes, at most 2 MB) and at most 5 per issue;
-whoever may read the issue's project sees them, served as images under DMW's own name; the one
+whoever may read the issue sees them, served as images under DMW's own name; the one
 who added a picture, or whoever manages the installation, removes it. Fictional
 people and bytes only."""
 

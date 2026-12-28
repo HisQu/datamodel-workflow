@@ -3,7 +3,8 @@
 Comments are written once. Issues change state only through their state machine and only
 on the revision the caller read. Whether the caller may write, and whether a subject
 belongs to the project, is checked by the API before these calls (a Thread entry's project
-is module C's to say).
+is module C's to say). Which subjects a reader reads is asked here on every read
+(`SubjectReading`): a comment or issue on any other is left out, or not found.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.discussions.model import DiscussionImage, DiscussionImageId
     from dmw.content.domain.project_items import ChangeSetView
@@ -39,6 +40,21 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 MAXIMUM_ISSUE_TITLE_CHARACTERS = 200
+
+type SubjectReading = Callable[
+    [ProjectId, Sequence[DiscussionSubject]], Awaitable[Sequence[DiscussionSubject]]
+]
+"""Which of these subjects of the project the reader reads. Module B checks no permissions,
+and who reads a Run is module C's to say; every read of a discussion gives one."""
+
+
+async def EVERY_SUBJECT(  # noqa: N802 - a constant
+    project_id: ProjectId, subjects: Sequence[DiscussionSubject]
+) -> Sequence[DiscussionSubject]:
+    """For what is no person's read of a discussion: an issue the caller has already read, and
+    what keeps a Run from its removal, the same whoever asks."""
+    del project_id
+    return subjects
 
 
 @final
@@ -63,7 +79,7 @@ class DiscussionService:
         self._check_text(body, self._context.maximum_comment_characters, "body")
         await self._context.records.ensure_ready()
         if issue_id is not None:
-            issue = await self.issue(issue_id)
+            issue = await self.issue(issue_id, reads=EVERY_SUBJECT)
             if issue.project_id != project_id or issue.subject != subject:
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
@@ -128,10 +144,11 @@ class DiscussionService:
         )
         return issue, first
 
-    async def issue(self, issue_id: IssueId) -> Issue:
+    async def issue(self, issue_id: IssueId, *, reads: SubjectReading) -> Issue:
+        """The issue; not found if there is none, or on a subject the reader doesn't read."""
         await self._context.records.ensure_ready()
         issue = await self._context.records.issues.find(issue_id)
-        if issue is None:
+        if issue is None or not await reads(issue.project_id, (issue.subject,)):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No issue has this ID.",
@@ -146,7 +163,10 @@ class DiscussionService:
         `MAXIMUM_IMAGES_PER_ISSUE`: a picture past the limit, even one sent at the same time
         as another, is taken back and refused."""
         image = discussion_image(
-            await self.issue(issue_id), content, uploaded_by=actor, at=self._context.now()
+            await self.issue(issue_id, reads=EVERY_SUBJECT),
+            content,
+            uploaded_by=actor,
+            at=self._context.now(),
         )
         images = self._context.records.discussion_images
         await images.insert(image, content)
@@ -192,7 +212,7 @@ class DiscussionService:
         actor: UserId,
     ) -> Issue:
         """Resolve or reopen, on exactly the revision the caller read."""
-        issue = await self.issue(issue_id)
+        issue = await self.issue(issue_id, reads=EVERY_SUBJECT)
         if issue.revision != expected_revision:
             raise DmwError(
                 ErrorCode.CONTENT_VERSION_CONFLICT,
@@ -236,12 +256,16 @@ class DiscussionService:
         return collection.project_id
 
     async def discussion_of(
-        self, project_id: ProjectId, subjects: Sequence[DiscussionSubject]
+        self,
+        project_id: ProjectId,
+        subjects: Sequence[DiscussionSubject],
+        *,
+        reads: SubjectReading,
     ) -> Discussion:
-        """Comments and issues on any of the subjects, oldest first."""
+        """Comments and issues on any of the subjects the reader reads, oldest first."""
         await self._context.records.ensure_ready()
         limit = self._context.maximum_listed_discussion_entries
-        unique = tuple(dict.fromkeys(subjects))
+        unique = tuple(await reads(project_id, tuple(dict.fromkeys(subjects))))
         records = self._context.records
         return Discussion(
             comments=tuple(await records.comments.list_for(project_id, unique, limit)),
@@ -258,12 +282,25 @@ class DiscussionService:
             )
 
     async def issues_of_project(
-        self, project_id: ProjectId, *, state: IssueState | None
+        self, project_id: ProjectId, *, state: IssueState | None, reads: SubjectReading
     ) -> list[Issue]:
+        """The project's issues on subjects the reader reads, oldest first. An issue left out
+        takes no place in the list: the next one that is read does."""
         await self._context.records.ensure_ready()
-        return await self._context.records.issues.list_for(
-            project_id, None, state, self._context.maximum_listed_discussion_entries
-        )
+        limit = self._context.maximum_listed_discussion_entries
+        listed: list[Issue] = []
+        last: Issue | None = None
+        while True:
+            page = await self._context.records.issues.list_for(
+                project_id, None, state, limit, after=last
+            )
+            read = frozenset(
+                await reads(project_id, tuple(dict.fromkeys(issue.subject for issue in page)))
+            )
+            listed.extend(issue for issue in page if issue.subject in read)
+            if len(page) < limit or len(listed) >= limit:
+                return listed[:limit]
+            last = page[-1]
 
 
 def review_subjects(view: ChangeSetView) -> tuple[DiscussionSubject, ...]:

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
+from dmw.content.public.services import EVERY_SUBJECT
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.lifecycles import ThreadState
 
@@ -106,6 +107,7 @@ class RunRemoval:
             discussion = await self._context.content.discussions.discussion_of(
                 project_id,
                 [DiscussionSubject(kind=SubjectKind.THREAD_ENTRY, value=str(e)) for e in entries],
+                reads=EVERY_SUBJECT,
             )
             comments = (
                 *(str(comment.comment_id) for comment in discussion.comments),
