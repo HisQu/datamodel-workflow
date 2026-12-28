@@ -107,7 +107,7 @@ def _auto_settle_round(world: ApiWorld, member: Member, *quiet: str) -> set[str]
         await collection(THREADS_COLLECTION_NAME).update_many(
             {"_id": runs}, {"$set": {"last_entry_at": then}}
         )
-        await resources.threads.placements.settle_inactive()
+        await resources.threads.auto_settle.settle_inactive()
         stored = await collection(PLACEMENTS_COLLECTION_NAME).find_many(
             {"user_id": UserId.parse(member.user_id).value}, sort=(), limit=None
         )

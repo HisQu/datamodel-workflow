@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from dmw.threads.run_erasure.service import RunErasure
     from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
     from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
+    from dmw.threads.services.thread_actions.auto_settle import AutoSettle
     from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -77,6 +78,8 @@ class ThreadsModule:
     reads: ThreadReads
     placements: ThreadPlacements
     """Where each person keeps a Thread in their list: settled or snoozed (F44)."""
+    auto_settle: AutoSettle
+    """Settles, in a person's list, the Threads quiet for longer than they chose (F69)."""
     route_options: RouteOptions
     automatic_hosting: AutomaticHosting
     """Where a Thread runs without asking (F55): the server's one decision (BA12-02)."""

@@ -30,6 +30,7 @@ from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended, ThreadP
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.threads import activity_field
 from dmw.threads.protocol.turns import TurnOutcome
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions.placements import (
     SnoozeWake,
     ThreadPlacements,
@@ -313,8 +314,12 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
             set_aside=set_aside, wake_snoozed=wake_snoozed, return_settled=return_settled
         ),
     )
+    context = cast(
+        "ServiceContext", SimpleNamespace(storage=storage, runner=placement_runner(view))
+    )
     service = ThreadPlacements(
-        cast("ServiceContext", SimpleNamespace(storage=storage, runner=placement_runner(view))),
+        context,
+        RunVisibility(context.storage, None),
         cast("EventBus", SimpleNamespace(publish=publish)),
         permissions=cast("PeoplePermissions", SimpleNamespace(may_comment=may_comment)),
         memory_answers=cast("MemoryStepAnswers", SimpleNamespace(reviewers_among=reviewers_among)),
@@ -394,7 +399,11 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
         "ServiceContext",
         SimpleNamespace(storage=storage, now=lambda: NOW, runner=placement_runner(working_now)),
     )
-    service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    service = ThreadPlacements(
+        context,
+        RunVisibility(context.storage, None),
+        cast("EventBus", SimpleNamespace(publish=publish)),
+    )
     for event, until in ((PlacementEvent.SNOOZE, LATER), (PlacementEvent.SETTLE, None)):
         with pytest.raises(DmwError) as raised:
             await service.place(UserId.generate(), checked_on_access, event, snoozed_until=until)
@@ -472,7 +481,11 @@ async def test_an_approved_turn_wakes_the_snoozes_begun_before_it_started_howeve
     context = cast(
         "ServiceContext", SimpleNamespace(storage=storage, now=lambda: late, runner=runner)
     )
-    service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    service = ThreadPlacements(
+        context,
+        RunVisibility(context.storage, None),
+        cast("EventBus", SimpleNamespace(publish=publish)),
+    )
     await service.on_approved_turn_started(ApprovedTurnStarted(thread_id=thread_id, at=started))
     (changed,) = published
     assert isinstance(changed, ThreadPlacementChanged)

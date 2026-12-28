@@ -28,8 +28,9 @@ from dmw.threads.domain.placements import (
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.thread_records import QuietPosition, StoredThread
 from dmw.threads.ports import AutoSettlePolicy
+from dmw.threads.services.run_visibility import RunVisibility
 from dmw.threads.services.thread_actions import placement_scopes
-from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
+from dmw.threads.services.thread_actions.auto_settle import AUTO_SETTLE_PAGE, AutoSettle
 from dmw.threads.services.thread_log.log import ThreadLog
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.threads.fictional_threads import NO_SCREENING
@@ -172,7 +173,7 @@ def _sweep(
     own_last: int | None = 1,
     first_own_number: int = 1,
     turn_awaits_approval: bool = False,
-) -> ThreadPlacements:
+) -> AutoSettle:
     """The sweep over fakes; the log's own last entry number is `own_last` (none in a fork
     with no entries of its own), read through the real `ThreadLog`."""
 
@@ -230,11 +231,12 @@ def _sweep(
         "ServiceContext",
         SimpleNamespace(storage=storage, now=lambda: NOW, runner=runner, log=log),
     )
-    return ThreadPlacements(
+    people_permissions = cast("PeoplePermissions", SimpleNamespace(see_others_runs=sees))
+    return AutoSettle(
         context,
+        RunVisibility(context.storage, people_permissions),
         cast("EventBus", SimpleNamespace(publish=publish)),
-        permissions=cast("PeoplePermissions", SimpleNamespace(see_others_runs=sees)),
-        auto_settle=cast("AutoSettlePolicies", SimpleNamespace(auto_settling=auto_settling)),
+        cast("AutoSettlePolicies", SimpleNamespace(auto_settling=auto_settling)),
     )
 
 

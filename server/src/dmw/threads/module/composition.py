@@ -16,11 +16,7 @@ from dmw.threads.batches import build_batch_runs
 from dmw.threads.batches.services.step_runs import PlanUnitRuns
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
-from dmw.threads.connector_hub.dispatch import TurnSender
-from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
-from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
-from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
-from dmw.threads.connector_hub.tool_approvals import ToolApprovals
+from dmw.threads.connector_hub.wiring import build_connector_services
 from dmw.threads.events import (
     ApprovedTurnStarted,
     ThreadEntryAppended,
@@ -41,12 +37,7 @@ from dmw.threads.module.facade import ThreadsModule
 from dmw.threads.module.run_removals import build_run_removals
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.preamble import check_preamble_method
-from dmw.threads.preparation.selector_reads import SelectorReader
-from dmw.threads.preparation.selector_values import SelectorValueReader
-from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
-from dmw.threads.preparation.turn_builder import TurnBuilder
-from dmw.threads.preparation.turn_policy import PreparationPolicy
-from dmw.threads.protocol.draft_messages import draft_read_limit
+from dmw.threads.preparation.wiring import build_turn_preparation
 from dmw.threads.run_erasure.persistence.records import ErasureRecords
 from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.screening import SecretScreening
@@ -55,6 +46,7 @@ from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotatio
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
 from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
 from dmw.threads.services.run_visibility import RunVisibility
+from dmw.threads.services.thread_actions.auto_settle import AutoSettle
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -120,7 +112,6 @@ if TYPE_CHECKING:
 
 TURN_MARGIN: Final = timedelta(minutes=5)
 """A continued session's token must outlive the turn's timeout by this much (T-5)."""
-BUSY_RETRY_AFTER: Final = timedelta(seconds=5)
 
 
 def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: every port by keyword
@@ -152,7 +143,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     removed_projects: RemovedProjects | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
-    hub_settings = settings.connector_hub
     mcp = settings.mcp_endpoint
     screening = SecretScreening(settings.secret_patterns)
     storage = ThreadsStorage(connection, screening)
@@ -165,7 +155,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         load_installation_rules(settings.capability_overrides_file, content.capability_vocabulary),
     )
     outlines = OutlineReader(content)
-    selectors = SelectorReader(content, storage)
     source_inputs = SourceInputs(
         content,
         storage,
@@ -176,36 +165,22 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     )
     file_sets = FileSets(source_inputs, content, directory=source_inputs.manifest_directory)
     saving_permissions = memory_permissions if settings.memories.enabled else None
-    builder = TurnBuilder(
-        content,
-        selectors,
-        PreparationPolicy(
-            maximum_turn_input_bytes=settings.maximum_turn_input_bytes,
-            maximum_draft_bytes=draft_read_limit(hub_settings.maximum_frame_bytes),
-            characters_per_token=settings.preparation.estimated_characters_per_token,
-            default_timeout_seconds=settings.default_turn_timeout_seconds,
-            default_maximum_tool_rounds=settings.default_maximum_tool_rounds,
-            server_version=server_version,
-        ),
-        saving_permissions,
-        reasoning_levels,
+    preparation = build_turn_preparation(
+        settings,
+        content=content,
+        storage=storage,
+        source_inputs=source_inputs,
+        saving_permissions=saving_permissions,
+        reasoning_levels=reasoning_levels,
+        server_version=server_version,
     )
     runner = Runner(
         RunnerParts(
             storage=storage,
             log=log,
             outlines=outlines,
-            tool_builder=ToolTurnBuilder(
-                content,
-                selectors,
-                SelectorValueReader(content, source_inputs),
-                ToolPreparationPolicy(
-                    maximum_inline_input_bytes=settings.tools.maximum_inline_input_bytes,
-                    default_tool_timeout_seconds=settings.tools.default_tool_timeout_seconds,
-                    server_version=server_version,
-                ),
-            ),
-            builder=builder,
+            tool_builder=preparation.tool_turns,
+            builder=preparation.agent_turns,
             content=content,
             capabilities=capabilities,
             participants=participants,
@@ -280,69 +255,26 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         removed_projects=removed_projects,
         run_permissions=run_permissions,
     )
-    starts = ThreadStarts(context, visibility := RunVisibility(storage, people_permissions))
+    visibility = RunVisibility(storage, people_permissions)
+    starts = ThreadStarts(context, visibility)
     automatic_hosting = AutomaticHosting(
         context,
         options := RouteOptions(context, capabilities, saving_permissions, reasoning_levels),
     )
     hosting = Hosting(context, starts, automatic_hosting.settings_on)
-    hub = ConnectorHub(
-        policy=HubPolicy(
-            mcp_endpoint_url=f"{hub_settings.public_origin}{mcp.path}",
-            heartbeat_interval_seconds=hub_settings.heartbeat_interval_seconds,
-            missed_heartbeats_before_offline=hub_settings.missed_heartbeats_before_offline,
-            authentication_timeout_seconds=hub_settings.authentication_timeout_seconds,
-            maximum_frame_bytes=hub_settings.maximum_frame_bytes,
-            supported_protocol_versions=hub_settings.supported_protocol_versions,
-            dispatch_timeout=timedelta(seconds=hub_settings.turn_dispatch_timeout_seconds),
-            host_offline_grace=timedelta(seconds=settings.host_offline_grace_seconds),
-            turn_orphan_timeout=timedelta(seconds=settings.turn_orphan_timeout_seconds),
-            reattach_on_reconnect=settings.reattach_on_reconnect,
-            busy_retry_after=BUSY_RETRY_AFTER,
-        ),
+    connectors = build_connector_services(
+        context,
+        settings,
+        hosting=hosting,
         identity=identity,
         tokens=tokens,
-        storage=storage,
-        presence=presence,
-        now=now,
-    )
-    sender = TurnSender(
-        hub,
-        storage,
-        tokens,
-        events,
-        tool_files=content.process_items,
-        participants=participants,
-        connectors=identity,
-        file_sets=file_sets,
         upload_tokens=upload_tokens,
-        upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         upload_limits=upload_limits,
-        results=results,
+        participants=participants,
+        file_sets=file_sets,
+        tool_results=tool_results,
         access=access,
-        now=now,
     )
-    hub.connect(
-        MessageHandlers(
-            HandlerParts(
-                hub=hub,
-                sender=sender,
-                storage=storage,
-                results=results,
-                tool_results=tool_results,
-                runner=runner,
-                hosting=hosting,
-                identity=identity,
-                tokens=tokens,
-                events=events,
-                now=now,
-            )
-        ),
-        sender,
-    )
-    runner.connect_dispatcher(hub)
-    access.connect(hub, runner)
-    context.hub = hub
     reads = ThreadReads(context, visibility)
     memories = build_thread_memories(
         connection,
@@ -353,16 +285,16 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         characters_per_token=settings.preparation.estimated_characters_per_token,
         now=now,
     )
-    builder.connect_memories(memories.memories)
+    preparation.agent_turns.connect_memories(memories.memories)
     builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
     live = LiveHub(reads, LivePolicy.of(settings), people_permissions)
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
         context,
+        visibility,
         events,
         permissions=people_permissions,
         memory_answers=memory_answers,
-        auto_settle=auto_settle,
     )
     events.subscribe(ThreadEntryAppended, LastHostRecorder(context).on_entry_appended)
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
@@ -378,7 +310,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         # A restored project's Threads go on from where its deletion held them (F121).
         restores = ProjectRestores(runner, storage, removed_projects)
         events.subscribe(ProjectLifecycleChanged, restores.on_lifecycle_changed)
-    events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
+    events.subscribe(ConnectorRevoked, connectors.hub.on_connector_revoked)
     recording = build_knowledge_recording(
         context=context,
         content=content,
@@ -440,28 +372,16 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         offers=Offers(context, starts),
         reads=reads,
         placements=placements,
+        auto_settle=AutoSettle(context, visibility, events, auto_settle),
         route_options=options,
         automatic_hosting=automatic_hosting,
         tool_support=tool_support,
         tool_runs=AgentToolRuns(context, wait_seconds=mcp.run_tool_wait_seconds),
-        tool_approvals=ToolApprovals(
-            hub=hub, sender=sender, storage=storage, runner=runner, now=now
-        ),
-        connector_hub=hub,
+        tool_approvals=connectors.tool_approvals,
+        connector_hub=connectors.hub,
         live=live,
         presence=presence,
-        maintenance=HubMaintenance(
-            MaintenanceParts(
-                hub=hub,
-                sender=sender,
-                storage=storage,
-                presence=presence,
-                hosting=hosting,
-                results=results,
-                runner=runner,
-                now=now,
-            )
-        ),
+        maintenance=connectors.maintenance,
         runner=runner,
         wakes=wakes,
         results=results,
