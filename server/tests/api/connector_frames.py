@@ -28,11 +28,13 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
     from pydantic import JsonValue
-    from starlette.types import Message
+    from starlette.types import Message, Receive, Scope, Send
 
 POLL_SECONDS: Final = 0.5
 """How often the heartbeat looks whether one is due; well below any interval."""
 STOP_SECONDS: Final = 10.0
+LEFT_WITHIN_SECONDS: Final = 120.0
+"""How long the server may take over a closed connection: a guard against a hang, no measure."""
 
 
 def message(
@@ -71,6 +73,26 @@ def heard(session: WebSocketTestSession, running_turn_ids: Sequence[str] = ()) -
     session.send_text(heartbeat(running_turn_ids, message_id=heartbeat_id))
     while receive_until(session, "heartbeat.ack")["in_reply_to"] != heartbeat_id:
         pass
+
+
+def served(session: WebSocketTestSession) -> threading.Event:
+    """Set once the server is done with `session`'s connection; asked before it is entered.
+
+    Leaving a test socket sends the disconnect and at once cancels the server's handler, which a
+    real server does not do. A handler still at work then never marked its connector offline
+    (`ConnectorHub._unregister`), so the server counted it online for good. A connector that
+    leaves waits for this first (`threads_setup.connected_connector`)."""
+    done = threading.Event()
+    app = session.app
+
+    async def serving(scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await app(scope, receive, send)
+        finally:
+            done.set()
+
+    session.app = serving
+    return done
 
 
 class BeatingSocket(WebSocketTestSession):
