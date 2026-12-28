@@ -110,7 +110,8 @@ def _patch(based_on: str, add: str, remove: str = "") -> JsonValue:
     }
 
 
-def _started(demo: Demo, workflow: str, title: str) -> str:
+def started(demo: Demo, workflow: str, title: str) -> str:
+    """A Run of `workflow` in the demo's project, started by its administrator."""
     started = demo.post(
         f"/projects/{demo.project_id}/threads",
         {
@@ -124,7 +125,12 @@ def _started(demo: Demo, workflow: str, title: str) -> str:
     return str(started["thread_id"])
 
 
-def _to_review(demo: Demo, connector: WebSocketTestSession, thread: str) -> tuple[str, str]:
+def to_review(
+    demo: Demo,
+    connector: WebSocketTestSession,
+    thread: str,
+    title: str = "Scope notes for four terms",
+) -> tuple[str, str]:
     """The Run described, its agent's proposal of the notes, checked and waiting in review; the
     change set and the module's version in it."""
     answer(demo, thread, "describe", comment=REQUEST)
@@ -137,7 +143,7 @@ def _to_review(demo: Demo, connector: WebSocketTestSession, thread: str) -> tupl
         demo,
         start,
         "propose_change_set",
-        {"title": "Scope notes for four terms", "description": REQUEST, "edits": edits},
+        {"title": title, "description": REQUEST, "edits": edits},
     )
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, start, "Proposed scope notes for four terms.")
@@ -198,10 +204,10 @@ def _stage(client: TestClient) -> Seed:
     demo = Demo(world, api, project, corpus_version="", entry="")
     workflow = demo.reference(IMPROVE_ONTOLOGY_WORKFLOW_ID)
     with connected_connector(world) as connector:
-        waiting = _started(demo, workflow, "Waiting: scope notes")
-        waiting_change, _ = _to_review(demo, connector, waiting)
-        revised = _started(demo, workflow, "Revised: scope notes")
-        revised_proposal = _to_review(demo, connector, revised)
+        waiting = started(demo, workflow, "Waiting: scope notes")
+        waiting_change, _ = to_review(demo, connector, waiting)
+        revised = started(demo, workflow, "Revised: scope notes")
+        revised_proposal = to_review(demo, connector, revised)
         _sent_back_and_revised(demo, connector, revised, revised_proposal)
         revised_change = revised_proposal[0]
     pages = {

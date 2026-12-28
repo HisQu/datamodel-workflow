@@ -98,7 +98,7 @@ it("leaves an item to the one Run it waits in, and keeps a batch's change set a 
   const inView = new Set(["run-item-1", "run-item-2", "run-made"]);
   expect(runlessWaiting(inbox([batch, decidedElsewhere]), inView).map((item) => [item.key, item.href])).toEqual([
     ["cs-batch", appPaths.review("cs-batch")],
-    ["cs-moved", appPaths.threadStep("run-deciding", "review")],
+    ["cs-moved", appPaths.review("cs-moved")],
   ]);
 });
 
@@ -109,7 +109,7 @@ it("keeps a waiting item no Run row in view owns, as a row that opens the decisi
   );
   expect(items.map((item) => [item.key, item.href])).toEqual([
     ["cs-hand-made", appPaths.review("cs-hand-made")],
-    ["cs-3", appPaths.threadStep("run-elsewhere", "review")],
+    ["cs-3", appPaths.review("cs-3")],
     ["run-elsewhere#4", appPaths.extraction("run-elsewhere", 4)],
   ]);
 });
