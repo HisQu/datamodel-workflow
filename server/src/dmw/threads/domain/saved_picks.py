@@ -1,0 +1,173 @@
+"""Which entries of a Thread's path a save as a Workflow takes, read as they ran (reviews.md
+R-8). Pure: the save, the entries it offers and the offer itself all read them here."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
+from dmw.threads.domain.message_entries import MessagePayload
+from dmw.threads.domain.turn_entries import (
+    StepOutputPayload,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
+from dmw.threads.protocol.turns import TurnKind, TurnOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping, Sequence
+
+    from dmw.content.public.process import StepStart
+    from dmw.threads.domain.entries import ThreadEntry
+
+
+class PickedKind(StrEnum):
+    STEP_TURN = "step_turn"
+    REPLY_TURN = "reply_turn"
+    HUMAN_STEP = "human_step"
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowPick:
+    """One entry the participant picked, with the key and start they chose."""
+
+    entry_number: int
+    key: str | None
+    start: StepStart
+
+
+@dataclass(frozen=True, slots=True)
+class PickedEntry:
+    """A pick read from the path: what ran, and which entries it produced."""
+
+    pick: WorkflowPick
+    kind: PickedKind
+    step: str | None
+    """The pinned step version; `None` for a reply turn, whose step is created."""
+    step_key: str | None
+    input_entries: Mapping[str, int]
+    """Per placeholder (agent) or slot (human), the entry its input came from."""
+    produced: Mapping[int, str]
+    """Entry number → kind of each entry this pick produced."""
+    covered_texts: tuple[str, ...] = ()
+    dmw_tools: tuple[str, ...] = ()
+    item_tools: tuple[str, ...] = ()
+    """The tool versions the reply turn could run with `run_tool` (W2-6)."""
+
+
+@dataclass(slots=True)
+class _PathIndex:
+    by_number: dict[int, ThreadEntry] = field(default_factory=dict)
+    turn_entries: dict[str, list[ThreadEntry]] = field(default_factory=dict)
+    answers: dict[int, ThreadEntry] = field(default_factory=dict)
+
+
+def read_picks(
+    path: Sequence[ThreadEntry], picks: Sequence[WorkflowPick], *, saved_at: int
+) -> tuple[PickedEntry, ...]:
+    """The picks as they ran on the path up to `saved_at`; `INVALID_VALUE` naming the first
+    pick that is not a finished step, reply or answered human step, or out of order."""
+    index = _index(entry for entry in path if entry.number <= saved_at)
+    if saved_at not in index.by_number:
+        message = "The Thread has no entry with this number on its path."
+        raise invalid_save(message, field="saved_at")
+    numbers = [pick.entry_number for pick in picks]
+    if not picks or numbers != sorted(set(numbers)):
+        message = "Pick at least one entry, each once, in path order."
+        raise invalid_save(message, field="steps")
+    return tuple(_picked(index, pick) for pick in picks)
+
+
+def _index(entries: Iterable[ThreadEntry]) -> _PathIndex:
+    index = _PathIndex()
+    for entry in entries:
+        index.by_number[entry.number] = entry
+        payload = entry.payload
+        if isinstance(payload, StepOutputPayload | TurnFinishedPayload):
+            index.turn_entries.setdefault(payload.turn_id, []).append(entry)
+        elif isinstance(payload, HumanInputPayload):
+            index.answers[payload.answers_entry] = entry
+    return index
+
+
+def _picked(index: _PathIndex, pick: WorkflowPick) -> PickedEntry:
+    entry = index.by_number.get(pick.entry_number)
+    payload = entry.payload if entry is not None else None
+    if isinstance(payload, TurnRequestedPayload):
+        return _turn(index, pick, payload)
+    if isinstance(payload, HumanStepRequestedPayload):
+        return _human_step(index, pick, payload)
+    message = f"Entry {pick.entry_number} is not a turn or a human step on the path."
+    raise invalid_save(message, field="steps")
+
+
+def _turn(index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload) -> PickedEntry:
+    """A completed step turn pins its step; a completed reply turn carries its messages."""
+    produced = {
+        item.number: item.payload.kind for item in index.turn_entries.get(payload.turn_id, [])
+    }
+    finished = [
+        item.payload
+        for item in index.turn_entries.get(payload.turn_id, [])
+        if isinstance(item.payload, TurnFinishedPayload)
+    ]
+    if not finished or finished[0].outcome is not TurnOutcome.COMPLETED:
+        message = f"Entry {pick.entry_number} is a turn that did not complete."
+        raise invalid_save(message, field="steps")
+    if payload.turn_kind is TurnKind.REPLY:
+        messages = (index.by_number.get(number) for number in payload.covers)
+        covered = tuple(
+            message.payload.text
+            for message in messages
+            if message is not None and isinstance(message.payload, MessagePayload)
+        )
+        return PickedEntry(
+            pick=pick,
+            kind=PickedKind.REPLY_TURN,
+            step=None,
+            step_key=None,
+            input_entries={},
+            produced=produced,
+            covered_texts=covered,
+            dmw_tools=tuple(payload.tools.dmw),
+            item_tools=payload.item_tools,
+        )
+    return PickedEntry(
+        pick=pick,
+        kind=PickedKind.STEP_TURN,
+        step=payload.step,
+        step_key=payload.step_key,
+        input_entries={
+            use.placeholder: use.input_entry
+            for use in payload.versions_used.placeholders
+            if use.source == "input" and use.input_entry is not None
+        },
+        produced=produced,
+    )
+
+
+def _human_step(
+    index: _PathIndex, pick: WorkflowPick, payload: HumanStepRequestedPayload
+) -> PickedEntry:
+    """An answered person step pins its step."""
+    answer = index.answers.get(pick.entry_number)
+    if answer is None:
+        message = f"Entry {pick.entry_number} is a human step nobody answered."
+        raise invalid_save(message, field="steps")
+    return PickedEntry(
+        pick=pick,
+        kind=PickedKind.HUMAN_STEP,
+        step=payload.step,
+        step_key=payload.step_key,
+        input_entries={
+            given.slot: given.from_entry for given in payload.inputs if given.from_entry is not None
+        },
+        produced={answer.number: "human_input"},
+    )
+
+
+def invalid_save(message: str, *, field: str) -> DmwError:
+    return DmwError(ErrorCode.INVALID_VALUE, message, details={"field": field})

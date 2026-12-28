@@ -9,8 +9,9 @@ from typing import Final
 
 from dmw.content.public.process import AgentStepDefinition, StepStart
 from dmw.kernel.ids import TurnId
+from dmw.threads.domain.saved_picks import WorkflowPick, read_picks
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.workflow_saving.planning import WorkflowPick, read_picks, reply_step
+from dmw.threads.workflow_saving.planning import reply_step
 from tests.threads.log_builder import OUTLINE, LogBuilder
 
 TOOL: Final = "0192f0d2-0000-7000-8000-00000000000b@" + "b" * 40

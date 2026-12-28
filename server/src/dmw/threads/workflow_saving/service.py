@@ -12,10 +12,9 @@ from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads.domain.saved_picks import PickedKind, read_picks
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.workflow_saving.planning import (
-    PickedKind,
-    read_picks,
     reply_prompt,
     reply_step,
     saved_workflow,
@@ -28,8 +27,8 @@ if TYPE_CHECKING:
     from dmw.content.public.process import StepDefinition
     from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
+    from dmw.threads.domain.saved_picks import PickedEntry, WorkflowPick
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.workflow_saving.planning import PickedEntry, WorkflowPick
 
 
 @dataclass(frozen=True, slots=True)

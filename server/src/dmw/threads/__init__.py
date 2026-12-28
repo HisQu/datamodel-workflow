@@ -81,6 +81,7 @@ from dmw.threads.domain.placements import (
 )
 from dmw.threads.domain.projected_values import ProjectedValue
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
+from dmw.threads.domain.saved_picks import WorkflowPick
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
 from dmw.threads.domain.status_projection import ThreadFacts
 from dmw.threads.domain.turn_entries import (
@@ -258,7 +259,6 @@ from dmw.threads.services.thread_reads.route_options import RouteOption, RouteOp
 from dmw.threads.services.tool_turns.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.services.turns.presence import ConnectorPresence, OnlineConnector
 from dmw.threads.services.turns.runner_parts import LoadedThread
-from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 
 __all__ = [
