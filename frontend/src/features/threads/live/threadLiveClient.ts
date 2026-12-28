@@ -1,5 +1,6 @@
 import { JsonContractError } from "../../../api/http/jsonDecoding";
 import { parseProblemDetails } from "../../../api/http/problemDetails";
+import { LIVE_ACCESS_LOST, type Refusal } from "../../../api/http/refusedRequests";
 import {
   parseServerMessage,
   type BrowserToServerMessage,
@@ -10,6 +11,7 @@ import { reportUiError, toUiError, type UiError } from "../../../errors/uiError"
 import { isProjectRefusal } from "../../../projects/projectBelief";
 import {
   INITIAL_LIVE_CONNECTION_STATE,
+  LIVE_CLOSE_ACCESS_LOST,
   liveConnectionWantsSocket,
   transitionLiveConnection,
   type LiveConnectionEvent,
@@ -34,6 +36,8 @@ export interface ThreadLiveClientOptions {
   readonly readEntries: (threadId: string, after: number, limit: number) => Promise<EntriesPage>;
   /** The server closed the socket because the session ended (4401). */
   readonly onSessionEnded: () => void;
+  /** The server refused something followed, also what nobody follows any more, or closed the socket for it (4403). */
+  readonly onRefused?: (refused: Refusal) => void;
   /** Once per drop of the open socket, at the next open, also after nothing was watched: the server may have restarted,
    * as for a deploy (F164). Never for the first open, nor a close and reopen on purpose with no drop between. */
   readonly onReopened?: () => void;
@@ -166,7 +170,7 @@ export class ThreadLiveClient {
 
   /** Try to connect at once, for example after signing in again. */
   retryNow(): void {
-    if (this.connection.status === "waitingToRetry" || this.connection.status === "sessionEnded" || this.connection.status === "refused") {
+    if (this.connection.status === "waitingToRetry" || this.connection.status === "sessionEnded") {
       this.dispatch({ type: "retryRequested" });
     }
   }
@@ -245,6 +249,8 @@ export class ThreadLiveClient {
       this.options.onUnreadableMessage?.();
       return;
     }
+    // Before anyone's list or log is looked at: the window has to know of it whoever still follows.
+    if (message.type === "error") this.options.onRefused?.({ error: errorOf(message.problem), decidesReach: null });
     if (
       message.type === "thread_list" ||
       message.type === "thread_listed" ||
@@ -425,6 +431,7 @@ export class ThreadLiveClient {
         this.updateProject(projectId, subscribingProjectList(projectId, watched.list));
       }
       this.dispatch({ type: "closed", code: event.code });
+      if (event.code === LIVE_CLOSE_ACCESS_LOST) this.options.onRefused?.(LIVE_ACCESS_LOST);
     });
   }
 

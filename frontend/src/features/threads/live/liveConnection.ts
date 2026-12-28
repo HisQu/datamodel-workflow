@@ -6,16 +6,18 @@ import { defineStateMachine, type TransitionTable } from "../../../shared/state/
  * is opened again after a growing delay, and every subscription resumes after the last
  * entry the browser holds, so nothing is missed or repeated.
  *
- * The server closes with 4401 when the session ended (the app then asks to sign in again)
- * and with 4403 when this page's origin is not allowed; neither is retried by itself.
+ * The server closes with 4401 when the session ended (the app then asks to sign in again), which is not retried by
+ * itself, and with 4403 when something the window follows is no longer the person's to read. It closes the whole
+ * socket then, so the rest is followed again over a new one, after `ACCESS_LOST_RETRY_MILLISECONDS` at the earliest: a
+ * check that keeps failing would close each new socket too. A page of an origin that isn't allowed gets HTTP 403
+ * in place of the socket, which the browser reports as any failed connection.
  */
 export type LiveConnectionState =
   | { readonly status: "idle" }
   | { readonly status: "connecting"; readonly failures: number }
   | { readonly status: "open" }
   | { readonly status: "waitingToRetry"; readonly failures: number; readonly retryInMilliseconds: number }
-  | { readonly status: "sessionEnded" }
-  | { readonly status: "refused" };
+  | { readonly status: "sessionEnded" };
 
 export type LiveConnectionEvent =
   /** Something is watched now. */
@@ -29,10 +31,11 @@ export type LiveConnectionEvent =
   | { readonly type: "retryRequested" };
 
 export const LIVE_CLOSE_SESSION_ENDED = 4401;
-export const LIVE_CLOSE_ORIGIN_REFUSED = 4403;
+export const LIVE_CLOSE_ACCESS_LOST = 4403;
 
 const FIRST_RETRY_MILLISECONDS = 500;
 const LONGEST_RETRY_MILLISECONDS = 30_000;
+const ACCESS_LOST_RETRY_MILLISECONDS = 5000;
 
 /** 0.5 s after a drop, then doubling per failed attempt, up to 30 s. */
 export function retryDelayMilliseconds(failures: number): number {
@@ -48,10 +51,9 @@ function afterClose(code: number, failures: number): LiveConnectionState {
   if (code === LIVE_CLOSE_SESSION_ENDED) {
     return { status: "sessionEnded" };
   }
-  if (code === LIVE_CLOSE_ORIGIN_REFUSED) {
-    return { status: "refused" };
-  }
-  return { status: "waitingToRetry", failures, retryInMilliseconds: retryDelayMilliseconds(failures) };
+  const delay = retryDelayMilliseconds(failures);
+  const retryInMilliseconds = code === LIVE_CLOSE_ACCESS_LOST ? Math.max(ACCESS_LOST_RETRY_MILLISECONDS, delay) : delay;
+  return { status: "waitingToRetry", failures, retryInMilliseconds };
 }
 
 const LIVE_CONNECTION_TRANSITIONS: TransitionTable<LiveConnectionState, LiveConnectionEvent> = {
@@ -79,11 +81,6 @@ const LIVE_CONNECTION_TRANSITIONS: TransitionTable<LiveConnectionState, LiveConn
     wanted: (state) => state,
   },
   sessionEnded: {
-    retryRequested: connectingAfresh,
-    unwanted: idle,
-    wanted: (state) => state,
-  },
-  refused: {
     retryRequested: connectingAfresh,
     unwanted: idle,
     wanted: (state) => state,

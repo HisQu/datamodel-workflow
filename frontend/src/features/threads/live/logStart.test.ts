@@ -28,7 +28,6 @@ const firstTry: LiveConnectionState = { status: "connecting", failures: 0 };
 const failedTries: readonly LiveConnectionState[] = [
   { status: "waitingToRetry", failures: 3, retryInMilliseconds: 4000 },
   { status: "connecting", failures: 3 },
-  { status: "refused" },
   { status: "sessionEnded" },
 ];
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { apiWebSocketUrl } from "../../../api/http/apiConfiguration";
+import { reportRefusedRequest } from "../../../api/http/refusedRequests";
 import { reportEndedSession } from "../../../api/http/sessionCredentials";
 import { readEntries } from "../../../api/threads/threadsApi";
 import { servedBuildIsNewer } from "../../../serverStatus/appBuild";
@@ -14,6 +15,7 @@ export default function ThreadLiveProvider({ children }: { children: ReactNode }
         socketUrl: () => apiWebSocketUrl("/threads/live", window.location.href),
         readEntries: (threadId, after, limit) => readEntries(threadId, after, limit),
         onSessionEnded: reportEndedSession,
+        onRefused: reportRefusedRequest,
         // The server came back after a drop, as after a deploy: look for a newer build of the app at once (F164).
         onReopened: () => {
           void servedBuildIsNewer();

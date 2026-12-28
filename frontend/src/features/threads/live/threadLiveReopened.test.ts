@@ -1,40 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fakeSockets, liveError } from "./liveSocketDouble";
 import { ThreadLiveClient } from "./threadLiveClient";
 
 // Spec: F164 item 3 (decided 4 Nov 14:30): "the Run page tells an open tab that a newer version is deployed and offers
 // to reload"; the brief: notice it through the live socket's reconnect. A deploy restarts the server, so the socket that
 // was open drops and the client opens a new one: that moment is reported once. The first open, and a socket closed on
 // purpose because nothing is watched any more, are no reconnect.
-
-interface FakeSocket {
-  readyState: number;
-  readonly fire: (type: "open" | "close" | "message", init?: { code?: number; data?: string }) => void;
-}
-
-function sockets() {
-  const made: FakeSocket[] = [];
-  const createSocket = () => {
-    const listeners = new Map<string, ((event: unknown) => void)[]>();
-    const socket: FakeSocket & Pick<WebSocket, "addEventListener" | "close" | "send"> = {
-      readyState: 0,
-      addEventListener: ((type: string, listener: (event: unknown) => void) => {
-        listeners.set(type, [...(listeners.get(type) ?? []), listener]);
-      }) as WebSocket["addEventListener"],
-      close: () => {
-        socket.readyState = 3;
-      },
-      send: () => undefined,
-      fire: (type, init) => {
-        if (type !== "message") socket.readyState = type === "open" ? 1 : 3;
-        const event = type === "close" ? { code: init?.code ?? 1006 } : type === "message" ? { data: init?.data } : {};
-        for (const listener of listeners.get(type) ?? []) listener(event);
-      },
-    };
-    made.push(socket);
-    return socket as unknown as WebSocket;
-  };
-  return { made, createSocket };
-}
 
 function client(
   createSocket: (url: string) => WebSocket,
@@ -59,7 +30,7 @@ afterEach(() => {
 });
 
 it("reports once when the socket opens again after the open one dropped, as after a server restart", () => {
-  const { made, createSocket } = sockets();
+  const { made, createSocket } = fakeSockets();
   const onReopened = vi.fn();
   const live = client(createSocket, onReopened);
   live.watch("run-1", 0);
@@ -75,7 +46,7 @@ it("reports once when the socket opens again after the open one dropped, as afte
 });
 
 it("reports no reconnect for a socket closed on purpose and opened again when a Run is watched again", () => {
-  const { made, createSocket } = sockets();
+  const { made, createSocket } = fakeSockets();
   const onReopened = vi.fn();
   const live = client(createSocket, onReopened);
   const unwatch = live.watch("run-1", 0);
@@ -92,7 +63,7 @@ it("reports no reconnect for a socket closed on purpose and opened again when a 
 // Sol's round of 17 Nov, P2: the live socket dropped a message its build's schema rejects (a newer server's extra field)
 // without that look. A message this build cannot read asks for a newer build; it is still ignored.
 it("looks for a newer build when a live message breaks this build's schema", () => {
-  const { made, createSocket } = sockets();
+  const { made, createSocket } = fakeSockets();
   const onUnreadableMessage = vi.fn();
   const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const live = client(createSocket, () => undefined, onUnreadableMessage);
@@ -112,23 +83,11 @@ it.each([
   { code: "resource_not_found", status: 404, delivery: "refused" },
   { code: "content_limit_exceeded", status: 413, delivery: "failed" },
 ])("says that following a project's Runs is $delivery on $code", ({ code, status, delivery }) => {
-  const { made, createSocket } = sockets();
+  const { made, createSocket } = fakeSockets();
   const live = client(createSocket, () => undefined);
   live.watchProject("project", 50);
   made[0]?.fire("open");
-  const problem = {
-    type: `urn:dmw:error:${code}`,
-    title: "Fictional",
-    status,
-    detail: "",
-    instance: "",
-    code,
-    request_id: "",
-    details: {},
-  };
-  made[0]?.fire("message", {
-    data: JSON.stringify({ type: "error", thread_id: null, project_id: "project", problem }),
-  });
+  made[0]?.fire("message", { data: liveError({ project_id: "project" }, code, status) });
   expect(live.project("project")?.delivery).toBe(delivery);
   live.dispose();
 });

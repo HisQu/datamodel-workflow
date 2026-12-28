@@ -25,7 +25,6 @@ function connectionFailed(connection: LiveConnectionState): boolean {
       return connection.failures > 0;
     case "waitingToRetry":
     case "sessionEnded":
-    case "refused":
       return true;
   }
 }

@@ -1,6 +1,6 @@
 // What a walk does on a page: its actions, its shots and the lines it writes. Moved from drive.ts.
 import fs from "node:fs";
-import { type Locator, type Page } from "playwright-core";
+import { type APIResponse, type Locator, type Page } from "playwright-core";
 import { addressIn } from "../disposableTarget.mjs";
 import { NETWORK_CHANGED } from "../networkChange.mjs";
 import { panelBounds } from "./crop.ts";
@@ -382,12 +382,22 @@ async function request(page: Page, origin: string, named: Map<string, string>, n
   const call = fieldsOf(JSON.parse(text), name);
   const method = String(call["method"]);
   const target = addressIn(origin, String(call["path"]));
-  const session = await page.request.get(addressIn(origin, "/api/accounts/sessions/current"));
-  const token = String(fieldsOf(await session.json(), "the session")["csrf_token"]);
-  const answer = await page.request.fetch(target, { method, data: call["body"], headers: { "X-CSRF-Token": token } });
+  const session = await answered("the session", page.request.get(addressIn(origin, "/api/accounts/sessions/current")));
+  // A browser's request names its tab's session beside the token (`dmw.api.browser_sessions`).
+  const { csrf_token: token, session_tag: tag } = fieldsOf(await session.json(), "the session");
+  const headers = { "X-CSRF-Token": String(token), "X-DMW-Session": String(tag) };
+  const sent = page.request.fetch(target, { method, data: call["body"], headers });
+  const answer = await answered(`${method} ${target}`, sent);
   say(`REQUEST ${method} ${target}: ${String(answer.status())}`);
   if (!answer.ok())
     throw new Error(`${method} ${target} answered ${String(answer.status())}: ${cut(await answer.text(), 300)}`);
+}
+
+/** The answer to `what`. Playwright's own error lists the request's headers, the session's among them: it stays out. */
+async function answered(what: string, sent: Promise<APIResponse>): Promise<APIResponse> {
+  return sent.catch(() => {
+    throw new Error(`${what} got no answer`);
+  });
 }
 
 /** How often `until` looks again while it waits. */

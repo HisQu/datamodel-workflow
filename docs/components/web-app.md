@@ -655,13 +655,15 @@ After a refused answer to any other request, the window asks the server for its 
 
 - The HTTP client tells the window of every failed answer of the signed-in session, also of one its caller drops or
   joins with others (`api/http/refusedRequests.ts`). It decides nothing.
+- The live connection tells the same way: every refused subscription, of a project or a Run, also one nobody follows
+  any more, and the close code 4403, which names nothing (`features/threads/live/threadLiveClient.ts`).
 - **A refusal is a reason to ask, never a verdict.** It doesn't name the project it is about, and a Run or a
   result in a project one can't open answers "not found", as one that doesn't exist does. Only the list's answer, or an overview's, changes what the window believes. So a
   proxy's passing refusal closes no project. The page that itself read it may still show the refusal in place of its
   content (`shared/loading/useLoad.ts`); every other page keeps its content and what is typed there.
 - What asks: a refusal, unless it names another permission than View; "not found", unless it says that the project has
-  no content yet; a 401 or 403 without the server's own body. What doesn't: a value to correct, a server error, no
-  answer, and an ended session, which signs out.
+  no content yet; a 401 or 403 without the server's own body; a 4403. What doesn't: a value to correct, a server
+  error, no answer, and an ended session, which signs out.
 - **At most one question every 15 seconds**, 30 after one that failed, however many answers are refused. A question
   has 15 seconds; a hidden window waits until it is shown; focus and coming back online shorten the 30 to 15.
 - Only a list sent after the last refusal answers the question. One the question itself sent and that fails leaves it

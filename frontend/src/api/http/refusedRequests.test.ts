@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listProjects, readProject } from "../projectsApi";
 import { requestJson } from "./httpClient";
-import { listenForRefusedRequests, type RefusedRequest } from "./refusedRequests";
+import { LIVE_ACCESS_LOST, listenForRefusedRequests, type RefusedRequest } from "./refusedRequests";
 import { rememberSession } from "./sessionCredentials";
 
 /**
@@ -27,7 +27,7 @@ let stop: () => void;
 let answers: Record<string, () => Promise<Response>>;
 beforeEach(() => {
   told = [];
-  stop = listenForRefusedRequests((refused) => told.push(refused));
+  stop = listenForRefusedRequests((refused) => refused !== LIVE_ACCESS_LOST && told.push(refused));
   answers = {};
   rememberSession(SESSION);
   vi.stubGlobal("fetch", (url: string) => {
