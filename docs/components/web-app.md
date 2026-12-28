@@ -689,8 +689,11 @@ Documents, Threads, Workflows and Data model.
 - **Reviews (D4).** A waiting `review_change_set` step's view is the change set's review
   (`features/reviews/page/ReviewWorkspace.tsx`, the former page, unchanged inside). Module B's
   decide and merge routes answer through that step (P3), so the decision is the step's answer.
-  `/reviews/<id>` hands an open change set with an owning step over to
-  `/threads/<id>?step=<key>`. A decided one, or one made outside any Workflow, is shown at its
+  `/reviews/<id>`, where the inbox's rows lead too, hands an open change set with an owning step
+  over to `/threads/<id>?step=<key>` where that Run asks the viewer about it. It stays there
+  whole, with the decisions the server allows them, where the Run can't show it to them
+  (`threads/page/reviewInRun.ts`): they may not read the Run, or it shows another step, asks about
+  another change set or takes no answer from them. A decided one, or one made outside any Workflow, is shown at its
   address with no navigation entry. That second case is transitional: it goes once ensured
   review Threads cover the API, companion apps and imports. The Threads page is the inbox,
   CU-10's sections with "Waiting for you" first. The sidebar repeats "Waiting for you", and the

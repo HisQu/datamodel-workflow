@@ -88,7 +88,6 @@ vi.mock("../data/useThreadPlacements", () => ({
 vi.mock("../../reviews", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   revalidateReviewInbox: vi.fn(),
-  reviewAddress: () => appPaths.review("shared-proposal"),
   useReviewInbox: () =>
     chosen.inboxFailed
       ? { status: "failed", error: { kind: "serverUnreachable" } }

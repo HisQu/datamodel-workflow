@@ -12,7 +12,6 @@ import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { waitingReviewStep } from "../inbox/reviewAddress";
 import TextArea from "../../../ui/forms/TextArea";
 
 interface QuestionFoldProps {
@@ -34,7 +33,8 @@ export default function QuestionFold({ item, review, onChanged }: QuestionFoldPr
   if (
     item.kind !== "competency_question" ||
     item.change === "removed" ||
-    waitingReviewStep(review) === null ||
+    review.changeSet.state !== "open" ||
+    review.reviewSubject === null ||
     !curated
   )
     return null;

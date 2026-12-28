@@ -290,6 +290,7 @@ package's scratch, not here.
 | `review-path.json`, `review-decisions.json` | Possible duplicate classes in a review: cleared, merged, reopened; each decision shown | `review_path_world` |
 | `review-lead.json` | A review opens on what was written and where to look | `review_lead_world` |
 | `review-send-back.json` | The owner sends a change back in "Improve the ontology" | `review_send_back_world` |
+| `review-unread-run.json` | A curator who may not read the Run that asks for their review reaches and answers it, from `/reviews/<change set>` and from the sidebar's row, while the Run's host is led to its step; 1280 English, 360 German | `unread_run_review_world` |
 | `blocked-review-steps.json` | A blocked review's next steps: Send back, Check this version and Talk with the agent in a Run's review step, the review page of a change no Run owns, and Talk under an acceptance its checks refuse | `blocked_review_step_world` |
 | `typing-in-source-editor.json` | Every letter that is a review shortcut, typed into "Edit Turtle": it stands in the editor, and no focus, form, section or mark changes, also after reading again (#356) | `blocked_review_step_world` |
 | `bulk-review-model.json`, `bulk-review-results.json` | Uncertain changes decided one by one, the certain rest in bulk | `bulk_review_model_world`, `bulk_review_results_world` |

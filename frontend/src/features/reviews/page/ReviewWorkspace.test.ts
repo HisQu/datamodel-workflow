@@ -21,7 +21,7 @@ interface FictionalReview {
   imports: boolean;
 }
 
-const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
+const { review, unit, pending, focusMounts } = vi.hoisted(() => {
   const shown: FictionalReview = {
     subject: null,
     state: "open",
@@ -47,7 +47,6 @@ const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
     bulkRefusal: null,
   };
   return {
-    redirect: vi.fn(),
     review: shown,
     unit,
     pending: () => new Promise<never>(() => undefined),
@@ -61,7 +60,6 @@ vi.mock("react-i18next", () => ({
 vi.mock("../../../shell/workspace", async (original) => ({
   ...(await original()),
   usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()],
-  usePaneRedirect: () => redirect,
   useWorkspace: () => ({ isActive: true }),
 }));
 vi.mock("../../../api/content/reviewsApi", async () => {
@@ -159,7 +157,6 @@ async function show(place: ReviewPlace, margins: RunMargins | null = null): Prom
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  redirect.mockClear();
   review.blocked = false;
   review.imports = false;
   container = document.createElement("div");
@@ -247,26 +244,17 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("hands an old review address over to the Thread step that decides it, keeping the unit (ADR-0031 D4)", async () => {
-  review.subject = { threadId: "thread-1", stepKey: "review" };
-  await show({ kind: "address" });
-  expect(redirect).toHaveBeenCalledWith("/threads/thread-1?step=review&unit=item%3Acore");
-  expect(container.textContent).not.toContain("decision");
-});
-
 it("keeps a decided change set's review at its address, where its settled step is no longer shown", async () => {
   review.subject = { threadId: "thread-1", stepKey: "review" };
   review.state = "merged";
   await show({ kind: "address" });
   review.state = "open";
-  expect(redirect).not.toHaveBeenCalled();
   expect(container.textContent).toContain("reviews.inThread.decidedIn");
 });
 
 it("reviews a change set made outside any Workflow at its address, until ensured review Threads exist", async () => {
   review.subject = null;
   await show({ kind: "address" });
-  expect(redirect).not.toHaveBeenCalled();
   expect(container.textContent).toContain("decision");
 });
 
@@ -275,6 +263,8 @@ it("in a fork, names the owning Thread instead of offering an answer that would 
   await show({ kind: "step", threadId: "fork-of-thread-1" });
   expect(container.textContent).toContain("reviews.inThread.elsewhere");
   expect(container.textContent).not.toContain("decision");
+  // Its review's own address, which leads on to that Thread only for whoever it can show the review to.
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/reviews/cs");
 });
 
 // Spec: SOT-02 slice 1b: editing and asking for a review follow the change set's own project, which refuses them here,

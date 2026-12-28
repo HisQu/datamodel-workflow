@@ -1,6 +1,6 @@
 import type { Inbox, InboxEntry, KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { proposalPath } from "../../knowledgeData";
-import { reviewAddress } from "../../reviews";
+import { appPaths } from "../../../shared/routing/appPaths";
 
 /** A waiting item no shown Run row covers: a row of its own in the sidebar, as a Run's row (`WaitingItemRow`). */
 export interface RunlessItem {
@@ -47,7 +47,8 @@ function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {
     key: review.changeSet.changeSetId,
     title: review.changeSet.title,
     document: null,
-    href: reviewAddress(review),
+    // The review's address leads on to the Run that decides it, where that Run shows it to the person.
+    href: appPaths.review(review.changeSet.changeSetId),
     at: review.lastDecisionAt ?? review.changeSet.openedAt,
   }));
 }
