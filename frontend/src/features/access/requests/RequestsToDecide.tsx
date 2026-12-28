@@ -27,20 +27,23 @@ interface RequestsToDecideProps {
   namer: GroupNamer;
   /** A grant put someone into a group: the list of groups and people reads again. */
   onGranted: () => void;
+  /** Another change of access is being made on the page: it may undo a grant, so the grant's line goes. */
+  changing: boolean;
 }
 
 /**
  * The waiting requests one may grant, on top of Project › Access and Administration › Accounts
  * (accounts.md GS-8, redesign R3-3 `access`): who asks for what and why; granting offers the group
  * that adds least first, with what it adds, the broader ones on request; or decline. A granted
- * request leaves one line saying who is in which group, until the next decision. Otherwise nothing
- * shows while none waits.
+ * request leaves one line saying who is in which group, until the next decision or change of
+ * access on the page. Otherwise nothing shows while none waits.
  */
-export default function RequestsToDecide({ projectId, namer, onGranted }: RequestsToDecideProps) {
+export default function RequestsToDecide({ projectId, namer, onGranted, changing }: RequestsToDecideProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listRequestsToDecide(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  const [granted, setGranted] = useState<{ readonly name: string; readonly group: string } | null>(null);
+  const [granted, setGranted] = useState<{ readonly name: string; readonly offer: RequestOffer } | null>(null);
+  if (changing && granted !== null) setGranted(null);
   // The top bar's read says how many wait here. Whenever that differs from the rows listed (a request came while this
   // page was open, so the card's link focused a stale list; one was decided here or elsewhere), the list is read
   // again, once (PRV-180). A decision here only reads the count again, which then reads the list.
@@ -56,7 +59,12 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
     <div className="space-y-2">
       {granted === null ? null : (
         <div role="status">
-          <StatusMessage tone="success">{t("access.done.memberAdded", granted)}</StatusMessage>
+          <StatusMessage tone="success">
+            {t("access.done.memberAdded", {
+              name: granted.name,
+              group: namer.name(granted.offer.groupId, granted.offer.name),
+            })}
+          </StatusMessage>
         </div>
       )}
       {state.value.length === 0 ? null : (
@@ -68,7 +76,7 @@ export default function RequestsToDecide({ projectId, namer, onGranted }: Reques
               projectId={projectId}
               namer={namer}
               onDecided={(joined) => {
-                setGranted(joined === null ? null : { name: decidable.requesterName, group: joined });
+                setGranted(joined === null ? null : { name: decidable.requesterName, offer: joined });
                 rereadRequestsWaiting();
                 if (joined !== null) onGranted();
               }}
@@ -84,8 +92,8 @@ interface RequestRowProps {
   decidable: DecidableRequest;
   projectId: string | null;
   namer: GroupNamer;
-  /** The group a grant put the person into, by name; `null` for a declined request. */
-  onDecided: (joined: string | null) => void;
+  /** The group a grant put the person into; `null` for a declined request. */
+  onDecided: (joined: RequestOffer | null) => void;
 }
 
 function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps) {
@@ -110,7 +118,7 @@ function RequestRow({ decidable, projectId, namer, onDecided }: RequestRowProps)
         const error = toUiError(caught);
         if (error.kind !== "problem" || typeof error.problem.details["joined_group"] !== "string") throw caught;
       }
-      onDecided(groupName(offer));
+      onDecided(offer);
     });
   };
   // Groups by the list's names, DMW's own in the reader's language (Sol critique C2).

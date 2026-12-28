@@ -87,6 +87,19 @@ const HERE = { projectId: "fictional-project", projectName: "Fictional project",
 let container: HTMLDivElement;
 let root: Root;
 const onGranted = vi.fn();
+const element = (changing: boolean) =>
+  createElement(RequestsToDecide, {
+    projectId: "fictional-project",
+    namer: groupNamer(i18n.t, LIST),
+    onGranted,
+    changing,
+  });
+const render = (changing: boolean) =>
+  act(async () => {
+    root.render(element(changing));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
@@ -95,13 +108,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => {
-    root.render(
-      createElement(RequestsToDecide, { projectId: "fictional-project", namer: groupNamer(i18n.t, LIST), onGranted }),
-    );
-    await Promise.resolve();
-    await Promise.resolve();
-  });
+  await render(false);
 });
 afterEach(async () => {
   await act(async () => {
@@ -147,6 +154,15 @@ it("says who asks for what and why, and grants through the group that adds least
   // says instead that the grant worked.
   expect(container.textContent).toBe("Clara Muster is in Contributors.");
   expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
+
+  // In the reader's language, and only until another change of access on the page, which may take her out again.
+  await act(async () => {
+    await i18n.changeLanguage("de");
+  });
+  expect(container.textContent).toBe("Clara Muster ist in „Mitwirkende“.");
+  await render(true);
+  await render(false);
+  expect(container.textContent).toBe("");
 });
 
 it("offers the broader groups only on request", async () => {
@@ -219,9 +235,7 @@ it("lists a request that came while the page was open, once the top bar's read c
   vi.mocked(listWaitingScopes).mockResolvedValue([]);
   root = createRoot(container);
   act(() => {
-    root.render(
-      createElement(RequestsToDecide, { projectId: "fictional-project", namer: groupNamer(i18n.t, LIST), onGranted }),
-    );
+    root.render(element(false));
   });
   await settled();
   expect(container.textContent).not.toContain("Clara Muster");
