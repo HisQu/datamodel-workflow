@@ -30,6 +30,7 @@ from dmw.api.run_reading import readable_run
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, RequestId, ThreadId
 from dmw.kernel.problem_details import problem_details_for
+from dmw.kernel.structured_logging import log_fields
 from dmw.threads import (
     BrowserToServerMessage,
     LiveConnection,
@@ -76,23 +77,32 @@ def _origin_allowed(websocket: WebSocket, allowed: tuple[str, ...]) -> bool:
     return urlsplit(origin).netloc == websocket.headers.get("host")
 
 
+def _log_refusal(kind: str) -> None:
+    """One line per refused handshake, so they can be counted by `kind`; it names nobody."""
+    _logger.info("Live connection refused", extra=log_fields(kind=kind))
+
+
 async def _admitted(
     websocket: WebSocket, resources: ApplicationResources
 ) -> PresentedSession | None:
     """The upgrade's session, accepted; or `None`, the upgrade answered as the browser-session
     table says. The socket keeps this token; only its upgrade can meet a replaced cookie."""
     if not _origin_allowed(websocket, resources.threads.settings.live_updates.allowed_origins):
+        _log_refusal("origin_refused")
         await websocket.close(code=CLOSE_ORIGIN_REFUSED)
         return None
     try:
         await resources.accounts.ensure_storage_ready()
         await resources.threads.ensure_storage_ready()
         entered = await enter(websocket, resources.accounts, Door.API)
-    except DmwError:
+    except DmwError as error:
         # The database is down: the handshake fails, and the browser tries again after a
         # pause, as after any drop.
+        _log_refusal(error.code.identifier)
         await websocket.close()
         return None
+    if isinstance(entered, Turned):
+        _log_refusal(entered.reason)
     if isinstance(entered, Turned) and entered.outcome is Outcome.REFUSE:
         # A browser reads a close code only from an opened socket: accepted to say so, and
         # nothing is subscribed.

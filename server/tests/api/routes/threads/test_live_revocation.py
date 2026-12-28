@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,7 +14,9 @@ from websockets.sync.client import connect
 
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
+from dmw.threads import ThreadsModule
 from tests.api.account_signup import verify_and_approve
 from tests.api.browser_tab import tab_headers
 from tests.api.companion_live import serve_dmw
@@ -41,6 +44,8 @@ if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
 
 pytestmark = pytest.mark.mongo_integration
+
+LIVE_LOGGER = "dmw.api.routes.threads.live_socket"
 
 
 @pytest.fixture
@@ -231,6 +236,54 @@ def test_a_tab_hears_over_a_real_socket_whether_its_session_goes_on(
             # Each answer comes within the timeout until the entries do.
             while json.loads(socket.recv(timeout=10))["type"] != "entries":
                 pass
+
+
+def test_each_refused_connection_is_logged_by_its_kind_and_names_nobody(
+    world: ApiWorld, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: T-15: the server logs each refused live connection with its `kind`, so they can be
+    counted, and nothing else about it; a connection it takes leaves no such line."""
+    first_cookie, first_tag = _administrator_cookie_session(world)
+    second_cookie, second_tag = _administrator_cookie_session(world)
+    own = "http://testserver"
+    caplog.set_level(logging.INFO, logger=LIVE_LOGGER)
+
+    def logged(origin: str | None, cookie: str | None, tag: str | None) -> list[object]:
+        caplog.clear()
+        named = {"origin": origin, "cookie": cookie}
+        headers = {name: value for name, value in named.items() if value is not None}
+        query = "" if tag is None else f"?dmw_session={tag}"
+        with (
+            pytest.raises(WebSocketDisconnect),
+            world.client.websocket_connect(f"/api/threads/live{query}", headers=headers) as live,
+        ):
+            live.receive_json()
+        lines = [record for record in caplog.records if record.name == LIVE_LOGGER]
+        assert {line.getMessage() for line in lines} == {"Live connection refused"}
+        return [vars(line)["dmw_fields"] for line in lines]
+
+    assert logged("https://elsewhere.invalid", first_cookie, first_tag) == [
+        {"kind": "origin_refused"}
+    ]
+    assert logged(None, first_cookie, first_tag) == [{"kind": "origin_refused"}]
+    assert logged(own, None, first_tag) == [{"kind": "session_ended"}]
+    assert logged(own, second_cookie, first_tag) == [{"kind": "another_session"}]
+    assert logged(own, second_cookie, None) == [{"kind": "session_tag_required"}]
+
+    caplog.clear()
+    headers = {"origin": own, "cookie": second_cookie}
+    with world.client.websocket_connect(
+        f"/api/threads/live?dmw_session={second_tag}", headers=headers
+    ) as live:
+        live.send_json({"type": "no_such_message"})
+        receive_until(live, "error")
+    assert [record for record in caplog.records if record.name == LIVE_LOGGER] == []
+
+    async def unreachable(_threads: ThreadsModule) -> None:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional database is down.")
+
+    monkeypatch.setattr(ThreadsModule, "ensure_storage_ready", unreachable)
+    assert logged(own, second_cookie, second_tag) == [{"kind": "dependency_unavailable"}]
 
 
 def _administrator_cookie_session(world: ApiWorld) -> tuple[str, str]:
