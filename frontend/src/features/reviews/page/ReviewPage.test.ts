@@ -4,7 +4,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ReviewSubject } from "../../../api/content/reviewDecoders";
+import type { ApiSchema } from "../../../api/apiSchema";
+import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import ReviewPage from "./ReviewPage";
@@ -14,22 +15,44 @@ import ReviewPage from "./ReviewPage";
 // GS-2), a removed Run, one that went on to another Workflow, or one whose step does not ask this viewer
 // about this change set.
 
+/** The served review as far as the page reads it, by the API's own schema. */
+interface ServedReview extends Pick<ApiSchema<"ReviewViewBody">, "review_subject"> {
+  review: { change_set: Pick<ApiSchema<"ReviewViewBody">["review"]["change_set"], "state"> };
+}
 interface Served {
   subject: ReviewSubject | null;
   run: Partial<ThreadOverview> | null;
+  state: ChangeSetState;
 }
-const served = vi.hoisted((): Served => ({ subject: null, run: null }));
+const served = vi.hoisted((): Served => ({ subject: null, run: null, state: "open" }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
 }));
-vi.mock("../../../api/content/reviewsApi", async () => {
+vi.mock("../../../api/content/reviewsApi", async (original) => {
   const { fictionalReview } = await import("../state/reviewFixtures");
+  const base = fictionalReview();
   return {
-    getDecidingStep: () => Promise.resolve(served.subject),
-    getReview: () => Promise.resolve({ ...fictionalReview(), reviewSubject: served.subject }),
+    ...(await original<object>()),
+    getReview: () =>
+      Promise.resolve({
+        ...base,
+        reviewSubject: served.subject,
+        changeSet: { ...base.changeSet, state: served.state },
+      }),
   };
 });
+// The one read that asks where the change set is decided, as the server answers it.
+vi.mock("../../../api/http/httpClient", async (original) => ({
+  ...(await original<object>()),
+  requestJson: ({ path, decodeResponse }: { path: string; decodeResponse: (body: unknown) => unknown }) => {
+    if (!path.endsWith("/review?merge_blocks=false")) return new Promise(() => undefined);
+    const { subject } = served;
+    const review_subject = subject === null ? null : { thread_id: subject.threadId, step_key: subject.stepKey };
+    const body: ServedReview = { review_subject, review: { change_set: { state: served.state } } };
+    return Promise.resolve(decodeResponse(body));
+  },
+}));
 vi.mock("../../../api/threads/threadsApi", async (original) => ({
   ...(await original<object>()),
   readThread: () =>
@@ -73,12 +96,13 @@ function run(facts: {
   refusal?: string | null;
   steps?: readonly object[];
   current?: string;
+  shown?: string;
 }): Partial<ThreadOverview> {
-  const { asks, refusal = null, steps, current = "review" } = facts;
+  const { asks, refusal = null, steps, current = "review", shown = "input" } = facts;
   return {
     workflow: "workflow-1@a",
     projection: {
-      current_step: { step_key: current, display_state: "input" },
+      current_step: { step_key: current, display_state: shown },
       open_human_step:
         asks === undefined
           ? { step_key: "review", request_entry: 7, change_set_id: "change-1", workflow_left: false }
@@ -116,7 +140,7 @@ async function open(): Promise<string> {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  served.subject = { threadId: "thread-1", stepKey: "review" };
+  Object.assign(served, { subject: { threadId: "thread-1", stepKey: "review" }, state: "open" });
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -145,6 +169,9 @@ it.each([
     run({ asks: { step_key: "review", request_entry: 7, change_set_id: "change-2", workflow_left: false } }),
   ],
   ["that takes no answer from the viewer", run({ refusal: "thread_closed" })],
+  // A review asked for by its key before the step in between ran: the request waits, the Run shows that other step.
+  ["that shows another step while the review waits", run({ current: "tidy", shown: "ready" })],
+  ["that does not show the step as waiting for its answer", run({ shown: "running" })],
 ])("keeps the whole review at its address for a Run %s", async (_case, answered) => {
   served.run = answered;
   expect(await open()).toBe("/reviews/change-1?unit=item%3Acore");
@@ -161,6 +188,16 @@ it.each([
   // It is still open: nothing says it was decided.
   expect(container.textContent).not.toContain("reviews.inThread.decidedIn");
 });
+
+// Run again after its merge, the review step asks about the merged change set once more, which takes no decision.
+it.each(["merged", "scrapped", "sent_back"] as const)(
+  "keeps a %s change set's review at its address",
+  async (state) => {
+    served.state = state;
+    served.run = run({});
+    expect(await open()).toBe("/reviews/change-1?unit=item%3Acore");
+  },
+);
 
 // Requests carry the language, so a new one reads most things again; where the review shows is asked once a visit.
 it("moves nobody who reads the review here when the language changes", async () => {

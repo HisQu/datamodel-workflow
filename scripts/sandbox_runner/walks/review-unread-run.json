@@ -3,6 +3,30 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@en-address", "wait": 2000},
+        {
+          "selector": "section[aria-label='Process schema steps']",
+          "until": true,
+          "wait": 500,
+          "within": 90000
+        },
+        {
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "en-0-who-may-read-the-run-is-led-to-its-step",
+          "until": "Send back",
+          "wait": 1500,
+          "within": 90000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
         {"goto": "@run", "wait": 2000},
         {
           "dump": true,

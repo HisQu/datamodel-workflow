@@ -568,7 +568,7 @@
     "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Durchlauf; dort wird geantwortet.",
     "noChangeSet": "Die Eingabe dieses Review-Schritts nennt noch keinen Änderungssatz.",
     "openDecided": "Review und Entscheidungen ansehen",
-    "openOwner": "Diesen Durchlauf öffnen"
+    "openOwner": "Review öffnen"
   },
   "index": {
     "conflicts_one": "{{count}} Konflikt",

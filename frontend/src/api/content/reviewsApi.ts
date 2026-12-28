@@ -1,6 +1,6 @@
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readReview, readReviewSubject, type Review, type ReviewSubject } from "./reviewDecoders";
-import { readObject } from "../http/jsonDecoding";
+import { readObject, readString } from "../http/jsonDecoding";
 import type { VersionBump } from "./versionDecoders";
 
 /**
@@ -29,13 +29,18 @@ export function getReview(changeSetId: string, signal?: AbortSignal): Promise<Re
   });
 }
 
-/** The Thread step that decides the change set, without working out what blocks its merge. */
+/** The Thread step that decides the change set while it is open, without working out what blocks its merge. */
 export function getDecidingStep(changeSetId: string, signal?: AbortSignal): Promise<ReviewSubject | null> {
   return requestJson({
     method: "GET",
     path: withQuery(`${changeSetPath(changeSetId)}/review`, { merge_blocks: "false" }),
     signal,
-    decodeResponse: (body) => readReviewSubject(readObject(body, "review")["review_subject"]),
+    decodeResponse: (body) => {
+      const review = readObject(body, "review");
+      const view = readObject(review["review"], "change set view");
+      const state = readString(readObject(view["change_set"], "change set"), "state");
+      return state === "open" ? readReviewSubject(review["review_subject"]) : null;
+    },
   });
 }
 

@@ -555,7 +555,7 @@
     "elsewhere": "Another Run decides this change set; answers are given there.",
     "noChangeSet": "This review step's input names no change set yet.",
     "openDecided": "See the review and its decisions",
-    "openOwner": "Open that Run"
+    "openOwner": "Open its review"
   },
   "index": {
     "conflicts_one": "{{count}} conflict",
