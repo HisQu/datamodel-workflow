@@ -8,6 +8,9 @@ export { default as NewThreadButton } from "./list/NewThreadButton";
  * Runs they settled. */
 export { openHostOffers, useHostOfferInbox } from "./hosting/incomingHostOffers";
 export { default as RunsWaitingBadge } from "./list/RunsWaitingBadge";
+/** The state mark on a Run's tab. */
+export { default as RunTabMark } from "./list/RunTabMark";
+export { useRunTabMarks } from "./list/useRunTabMarks";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
 export { readPreparationAddress } from "./prepare/intentAddress";
 /** Starting work on an item (WA-11): how a form hands its draft or its item to the agent. */

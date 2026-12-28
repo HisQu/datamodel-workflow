@@ -7,6 +7,7 @@ import {
   TabNode,
   type Action,
   type IIcons,
+  type Node,
   type NodeMouseEvent,
   type ShowOverflowMenuCallback,
 } from "flexlayout-react";
@@ -19,10 +20,11 @@ import { newTabAddress } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
-import { closedTabOf, tabPlace, tabsOf } from "./tabLayout";
+import { closedTabOf, runOfTab, tabPlace, tabsOf } from "./tabLayout";
 import { layoutString, routeIcon, tabLabel } from "./tabLabels";
 import TabHost from "./TabHost";
 import { keepTabsWhole } from "./wholeTabs";
+import { RunTabMark, useRunTabMarks } from "../../../features/threads";
 import { useProjectList } from "../../../projects/projectContext";
 
 const ICONS: IIcons = {
@@ -48,7 +50,11 @@ interface TabLayoutViewProps {
  */
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
-  const { tabProjects } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const { tabProjects, activeProject } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  // The Runs' state marks (IM-SHELL), for the project worked in: another project's Runs are not in its list.
+  const runs = tabsOf(controller.model).flatMap((tab) => runOfTab(tab) ?? []);
+  const marks = useRunTabMarks(activeProject, runs);
+  const markOf = (tab: Node | undefined) => (tab instanceof TabNode ? marks.get(runOfTab(tab) ?? "") : undefined);
   const { projects, believed } = useProjectList();
   const projectName = (projectId: string | null) =>
     projectId === null || projects.status !== "loaded"
@@ -57,7 +63,10 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
   // The hint holds which tab it is about, never its text: a refusal that arrives while it shows renames it too.
   const tooltip = useAnchoredTooltip<TabHint>();
   const hintOf = ({ tabId, withProject }: TabHint) => {
-    const title = tabLabel(controller.model.getNodeById(tabId), believed, t);
+    const tab = controller.model.getNodeById(tabId);
+    const mark = markOf(tab);
+    const name = tabLabel(tab, believed, t);
+    const title = mark === undefined ? name : `${name} · ${t(`threads.status.${mark.word}.label`)}`;
     // Two projects in two tabs (Q-37): the hover names each tab's project; the title names what it shows.
     const inProject = withProject ? projectName(tabProjects[tabId] ?? null) : null;
     return inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
@@ -141,7 +150,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       const passed = controller.intercept(action);
       const focused = document.activeElement;
       if (closedTabOf(action) !== null && focused?.matches(".flexlayout__tab_button")) {
-        const shown = `[data-tab-id="${controller.getSnapshot().activeTab}"]`;
+        const shown = `[role="tab"] [data-tab-id="${controller.getSnapshot().activeTab}"]`;
         document.querySelector(shown)?.closest<HTMLElement>('[role="tab"]')?.focus();
       }
       return passed;
@@ -229,7 +238,10 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
           const Icon = routeIcon(tabPlace(node)?.route ?? "");
           const title = tabLabel(node, believed, t);
           // The library names the tab to screen readers and in its overflow menu by `name`, which its types leave out.
-          Object.assign(values, { name: title });
+          const mark = markOf(node);
+          Object.assign(values, {
+            name: mark === undefined ? title : `${title}, ${t(`threads.status.${mark.word}.label`)}`,
+          });
           values.leading = <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
           values.content = (
             <span
@@ -237,6 +249,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
               data-tab-id={node.getId()}
               {...tooltip.hoverProps({ tabId: node.getId(), withProject: true })}
             >
+              {mark === undefined ? null : <RunTabMark label={mark} />}
               <span className="truncate">{title}</span>
             </span>
           );

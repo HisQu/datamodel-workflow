@@ -12,6 +12,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
+// No Run runs here; the marks have their own test (runTabMarks.test.ts).
+vi.mock("../../../features/threads", () => ({ RunTabMark: () => null, useRunTabMarks: () => new Map() }));
 // The window's projects, still loading unless a test lists them: tabs carry no project's name.
 const projectList = vi.hoisted(
   (): {

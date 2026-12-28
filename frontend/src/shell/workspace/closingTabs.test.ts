@@ -13,6 +13,8 @@ import { WorkspaceController } from "./workspaceController";
 
 vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
 vi.mock("./tabs/TabHost", () => ({ default: () => null }));
+// No Run runs here; the marks have their own test (runTabMarks.test.ts).
+vi.mock("../../features/threads", () => ({ RunTabMark: () => null, useRunTabMarks: () => new Map() }));
 const account = vi.hoisted(() => ({ preferences: null as UserPreferences | null }));
 vi.mock("../../features/profile", () => ({ useUserPreferences: () => account }));
 

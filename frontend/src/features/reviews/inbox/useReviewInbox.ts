@@ -27,10 +27,12 @@ interface ProjectInboxEntry {
 
 const LOADING: LoadState<Inbox> = { status: "loading" };
 const inboxes = new Map<string, ProjectInboxEntry>();
+/** Told of every inbox's change, and never a reason to read one (`useHeldReviewInbox`). */
+const onlookers = new Set<() => void>();
 
 function notify(entry: ProjectInboxEntry, state: LoadState<Inbox>): void {
   entry.state = state;
-  for (const listener of entry.listeners) listener();
+  for (const listener of [...entry.listeners, ...onlookers]) listener();
 }
 
 function read(projectId: string): void {
@@ -107,7 +109,23 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
     shown.reading?.abort();
     shown.stop?.();
     inboxes.delete(projectId);
+    for (const onlooker of onlookers) onlooker();
   };
+}
+
+function lookOn(listener: () => void): () => void {
+  onlookers.add(listener);
+  return () => {
+    onlookers.delete(listener);
+  };
+}
+
+/** The project's inbox while some view shows it, else `null`: it is read for that view, never for the caller. */
+export function useHeldReviewInbox(projectId: string | null): Inbox | null {
+  return useSyncExternalStore(lookOn, () => {
+    const state = projectId === null ? undefined : inboxes.get(projectId)?.state;
+    return state?.status === "loaded" ? state.value : null;
+  });
 }
 
 /**

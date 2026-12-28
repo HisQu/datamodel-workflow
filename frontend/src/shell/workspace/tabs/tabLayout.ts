@@ -108,6 +108,12 @@ export function tabPlace(tab: TabNode): TabPlace | null {
   return { route, opened, ...(typeof title === "string" ? { title } : {}), ...sidebarOf(sidebarClosed !== true) };
 }
 
+/** The Run whose own page a tab shows, or `null`; a Data model tab showing a Run's slice is no Run's page. */
+export function runOfTab(tab: TabNode): string | null {
+  const thing = thingNamedBy(placePathnameOf(tabPlace(tab)?.route ?? ""));
+  return thing?.kind === "run" ? thing.id : null;
+}
+
 const sidebarOf = (open: boolean): Pick<TabPlace, "sidebarClosed"> => (open ? {} : { sidebarClosed: true });
 
 /** The tabs in layout order: groups left to right, top to bottom, each group's tabs in strip order. */
