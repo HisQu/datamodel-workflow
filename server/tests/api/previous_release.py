@@ -11,7 +11,10 @@ the commit from the repository `DMW_TEST_REPOSITORY` names: the gate's checkout,
 no Git work tree (scripts/gate_runner/containers.py). A fleet job's checkout carries every
 commit its own reaches (checkout_commit.py), and the previous release is an ancestor of every
 later one. Elsewhere it reads this checkout's. When the dependencies of the two releases differ,
-the child fails to start, and says so."""
+the child fails to start, and says so.
+
+It installs its library once a run (`previous_install`): it replays the library's whole history,
+for minutes, and each upgrade test starts it again on a copy of the store that left."""
 
 from __future__ import annotations
 
@@ -27,17 +30,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import httpx2
+import pytest
 
 from dmw.kernel.config.loader import LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, open_conflicts, review_path
 from tests.api.library_extraction import LIBRARY
-from tests.api.test_dmw_library import _installing, _wait_for
-from tests.content.mongo_support import mongo_test_settings, release_test_database
-from tests.support import unused_local_port
+from tests.api.shipped_library import _change_sets, shipped_load_outcome
+from tests.api.test_dmw_library import _installing, _latest, _log_in_headers, _pins, _wait_for
+from tests.content.mongo_support import SETUP_TOKEN, mongo_test_settings, release_test_database
+from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
+from tests.stored_state import StoredState, built_once
+from tests.support import clear_dmw_environment, unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from fastapi.testclient import TestClient
+    from pydantic import JsonValue
 
     from dmw.kernel.config import DmwSettings
 
@@ -93,10 +102,44 @@ class UpgradedStore:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class PreviousInstall:
+    """What the previous release left, stopped and stored, once it had installed its library and
+    moved to it the project its first administrator had made."""
+
+    state: StoredState
+    library: str
+    project: str
+
+
+@pytest.fixture(scope="session")
+def previous_install(tmp_path_factory: pytest.TempPathFactory) -> PreviousInstall:
+    """The previous release's install, the same for every test of the run."""
+    release = previous_release()
+    return built_once(tmp_path_factory, f"installed-{release}", partial(_install, release))
+
+
+def _install(release: str, directory: Path) -> PreviousInstall:
+    with pytest.MonkeyPatch.context() as patch:
+        # Session fixtures start before the autouse `isolated_environment`.
+        clear_dmw_environment(patch)
+        with upgraded_store(directory, release) as store:
+            with store.previous() as client:
+                administrator, project = _administrator_with_project(client)
+                library = _installed(client, administrator)
+                shipped = _latest(client, administrator, library)
+                _wait_for(partial(_pins, client, administrator, project))
+                assert _pins(client, administrator, project) == {library: shipped}
+            return PreviousInstall(StoredState.read(store.settings, store.folder), library, project)
+
+
 @contextlib.contextmanager
-def upgraded_store(directory: Path, release: str | None = None) -> Iterator[UpgradedStore]:
+def upgraded_store(
+    directory: Path, release: str | None = None, *, installed: StoredState | None = None
+) -> Iterator[UpgradedStore]:
     """A store of its own in `directory`, its database given back on exit, which `release`
-    starts on first: the previous release (previous_release) unless a test names another."""
+    starts on first: the previous release (previous_release) unless a test names another. It
+    starts empty, or as a copy of what that release `installed`."""
     server = previous_server(directory / "previous", release or previous_release())
     port = unused_local_port()
     folder = directory / "store"
@@ -105,6 +148,8 @@ def upgraded_store(directory: Path, release: str | None = None) -> Iterator[Upgr
         folder, extra_configuration=previous_release_configuration(server, port)
     )
     try:
+        if installed is not None:
+            installed.copy_into(settings, folder)
         yield UpgradedStore(server, port, folder, settings, directory / "previous.log")
     finally:
         release_test_database(settings)
@@ -276,3 +321,48 @@ def _tail(log: Path) -> str:
     return "\n".join(
         log.read_text(encoding="utf-8", errors="replace").splitlines()[-_LOG_LINES_SHOWN:]
     )
+
+
+def _administrator_with_project(client: httpx2.Client) -> tuple[dict[str, str], str]:
+    """The first administrator, signed in, and a project they made, which starts with the
+    DMW library as a new project does."""
+    created = client.post(
+        "/api/accounts/first-administrator",
+        json={
+            "setup_token": SETUP_TOKEN,
+            "email": ADMINISTRATOR_EMAIL,
+            "password": PASSWORD,
+            "display_name": "Ada Fictional",
+        },
+    )
+    assert created.status_code == 201, created.text
+    headers = _log_in_headers(client)
+    project = client.post("/api/projects", json={"name": "Fictional letters"}, headers=headers)
+    assert project.status_code == 201, project.text
+    return headers, str(project.json()["id"])
+
+
+def _installed(client: httpx2.Client, headers: dict[str, str]) -> str:
+    """The library this start installed, once its load has ended; a failed load names its
+    reason and each seed proposal it left open, with that proposal's conflicts."""
+    outcome = shipped_load_outcome(client, headers)
+    if outcome["state"] != "installed":
+        library = next(
+            str(project["id"])
+            for project in client.get("/api/projects", headers=headers).json()
+            if project["installation_owned"]
+        )
+        left = {
+            change_set: _conflicts(client, headers, change_set)
+            for change_set in _change_sets(client, headers, library, "open")
+        }
+        pytest.fail(f"The DMW library failed: {outcome['reason']}\nOpen, with conflicts: {left}")
+    return str(outcome["project_id"])
+
+
+def _conflicts(client: httpx2.Client, headers: dict[str, str], change_set: str) -> object:
+    review = client.get(f"/api{review_path(change_set)}", params=WITHOUT_BLOCKS, headers=headers)
+    assert review.status_code == 200, review.text
+    body: JsonValue = review.json()
+    found = open_conflicts(body)
+    return None if found is None else sorted(found)

@@ -29,7 +29,7 @@ from dmw.kernel.checks import OPEN_CHECK_STATUSES
 from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 from dmw.seeding import command as seeding_command
 from dmw.seeding.api_client import DmwApiClient
-from tests.api.previous_release import upgraded_store
+from tests.api.previous_release import _installed, upgraded_store
 from tests.api.process_ontology_upgrade_support import (
     BINDINGS_ID,
     CHANGE_SET_ID_RE,
@@ -43,7 +43,6 @@ from tests.api.process_ontology_upgrade_support import (
 )
 from tests.api.shipped_library import _change_sets
 from tests.api.test_dmw_library import _latest, _log_in_headers, _open_offers, _wait_for
-from tests.api.test_dmw_library_upgrade import _installed
 from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
 from tests.seeding.in_process import TestClientTransport
 

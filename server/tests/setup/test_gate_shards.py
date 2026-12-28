@@ -4,8 +4,9 @@ selection.py): every test in exactly one shard, and the shipped library's module
 from __future__ import annotations
 
 import importlib
+import re
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -17,6 +18,11 @@ if TYPE_CHECKING:
 plan: ModuleType = importlib.import_module("gate_runner.plan")
 selecting: ModuleType = importlib.import_module("gate_runner.selection")
 OWN_CONTAINER_TESTS = tuple(importlib.import_module("gate_runner.shards").OWN_CONTAINER_TESTS)
+INSTALL_FIXTURES: Final = re.compile(
+    r"\b(shipped_library_(installed|world|starts)|previous_install): "
+)
+"""A test's argument that names a library install (tests/api/shipped_library.py,
+previous_release.py)."""
 
 
 # Spec: slice 3 (S8, 31 Oct 2026), and gate-speed (the orchestrator's brief, 1 Dec 2026): each
@@ -35,15 +41,16 @@ def test_every_shard_path_exists_and_each_test_runs_in_one_shard() -> None:
     assert {path: selecting.shard_holding(path, plan.SHARDS) for path in paths} == paths
 
 
-# Spec: gate-speed (the orchestrator's brief, 1 Dec 2026): the shipped library installs once a
-# pytest session, minutes long, so every module of its xdist group runs in the library shard.
+# Spec: gate-speed (the orchestrator's brief, 1 Dec 2026): a library installs once a pytest run,
+# minutes long, so every module that uses the shipped or the previous release's install, by
+# its fixture, runs in the library shard.
 def test_every_module_of_the_shipped_library_runs_in_its_shard() -> None:
     this = Path(__file__).resolve()
     server = this.parents[2]
     group = sorted(
         test.relative_to(server).as_posix()
         for test in (server / "tests").rglob("test_*.py")
-        if test != this and "xdist_group(SHIPPED_LIBRARY_GROUP)" in test.read_text(encoding="utf-8")
+        if test != this and INSTALL_FIXTURES.search(test.read_text(encoding="utf-8"))
     )
 
     assert group
