@@ -294,17 +294,19 @@ def server_tests(  # noqa: PLR0913
     if web_packages:
         steps.insert(0, "npm ci of frontend/ (when its lock changed): tests here read TypeScript")
 
+    def hold_image(checkout: Path, phases: PhaseLog) -> None:
+        hold = partial(nrese_held, docker, nrese_image, gate_run)
+        if with_exchange and not hold():
+            with phases.phase(NRESE_BUILD_RECIPE) as phase:
+                recipe = [tool("just"), NRESE_BUILD_RECIPE]
+                build_and_hold(partial(run, recipe, checkout, phase=phase), hold)
+            remove_older(docker, versions.built_images["nrese"])
+
     def against_databases(checkout: Path, phases: PhaseLog) -> None:
         try:
             if web_packages:
                 with phases.phase("node-packages") as phase:
                     install_node_packages(checkout, phase, ("frontend",))
-            hold = partial(nrese_held, docker, nrese_image, gate_run)
-            if with_exchange and not hold():
-                with phases.phase(NRESE_BUILD_RECIPE) as phase:
-                    recipe = [tool("just"), NRESE_BUILD_RECIPE]
-                    build_and_hold(partial(run, recipe, checkout, phase=phase), hold)
-                remove_older(docker, versions.built_images["nrese"])
             test_against_databases(
                 checkout,
                 pytest,
@@ -315,15 +317,12 @@ def server_tests(  # noqa: PLR0913
                 rerun=rerun,
                 with_exchange=with_exchange,
                 profile=mongo_search.PROFILES[LANES[unit.lane].profile],
+                before=partial(hold_image, checkout, phases),
             )
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
             if skipped:
                 message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
-                raise GateError(message)  # noqa: TRY301 - the lane's failure, as any other
-        except BaseException:
-            # Also what was made before the databases' own cleanup began, the image's holder.
-            remove_run(docker, gate_run.run_id)
-            raise
+                raise GateError(message)
         finally:
             remove_tree(temporary)
 

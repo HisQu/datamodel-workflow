@@ -64,6 +64,5 @@ def holding(ram_gb: int, containers: Sequence[Container]) -> int:
 
 
 def cores_with(cores: int, containers: Sequence[Container] | None) -> int:
-    """A lane's cores, at least what its containers' limits add up to: the fleet takes a declaration
-    only within the job's ask."""
+    """A lane's cores, at least its containers' limits together: the fleet asks for that."""
     return max(cores, math.ceil(sum(float(each["cpus"]) for each in containers or ())))

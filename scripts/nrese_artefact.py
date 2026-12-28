@@ -155,8 +155,7 @@ def collect(out: Path) -> None:
     # Always: an image under the tag may have been made some other way (by hand, an older
     # recipe); this build of the pin's source points the tag at what it built.
     holder = f"dmw-nrese-artefact-{secrets.token_hex(4)}"
-    # The fleet knows its job's containers by this label.
-    labels = {**owned("nrese"), "fleet.job": os.environ["FLEET_JOB"]}
+    labels = {**owned("nrese"), "fleet.job": os.environ["FLEET_JOB"]}  # by which the fleet knows it
     build_and_hold(
         partial(run, [tool("just"), "nrese-build"], REPOSITORY_ROOT),
         partial(held, docker, image, name=holder, labels=labels),

@@ -140,12 +140,14 @@ def test_against_databases(
     with_exchange: bool,
     profile: mongo_search.Profile,
     expect_failures: bool = False,  # noqa: PT028 - a gate step whose name starts with test_
+    before: Callable[[], None] = lambda: None,  # noqa: PT028 - the same
 ) -> str:
     """Start the run's databases on the lane's `profile`, run the server tests against them
     while watching them (watch.py), rerun the failed ones once (`rerun`: the same pytest without
     xdist or a report), and remove what carries the run's ID on every exit. A proof
     (`expect_failures`) takes failing tests as its outcome, neither rerun nor raised: its report
-    judges them (proof_run.py); databases that die still fail it."""
+    judges them (proof_run.py); databases that die still fail it.
+    `before` runs first, inside the same cleanup."""
     docker = tool("docker")
     environment = {
         **os.environ,
@@ -174,6 +176,7 @@ def test_against_databases(
     watch = ContainerWatch(docker, gate_run)
     watch.start()
     try:
+        before()
         with phases.phase("databases"):
             start_databases(
                 docker,

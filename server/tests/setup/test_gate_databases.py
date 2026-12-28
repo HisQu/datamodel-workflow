@@ -70,10 +70,12 @@ def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -
         gate.forbidden_outcomes(tmp_path / "missing.xml")
 
 
-# Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
+# Spec: finding 1 requires cleanup after readiness failure and preserves both failures; so does a
+# failure before the databases (28 Dec 2026), where a lane holds NRESE's image by a container.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
+@pytest.mark.parametrize("before", [True, False])
 def test_readiness_and_cleanup_errors_are_both_reported(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, before: bool
 ) -> None:
     removed: list[str] = []
     gate_run = sample_run()
@@ -84,13 +86,14 @@ def test_readiness_and_cleanup_errors_are_both_reported(
         return "mongodb://127.0.0.1:1/?directConnection=true"
 
     def not_ready(*_args: object) -> None:
-        message = "MongoDB was not ready"
+        message = "it was not ready"
         raise gate.GateError(message)
 
     def remove_run(_docker: str, run_id: str) -> list[str]:
         removed.append(run_id)
         return ["compose cleanup failed"]
 
+    monkeypatch.setattr(gate.mongo_search, "free_subnet", lambda *_args: "10.213.0.0/24")
     monkeypatch.setattr(gate.mongo_search, "start_disposable", start_disposable)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "docker_lines", lambda *_args, **_kwargs: ["127.0.0.1:1"])
@@ -112,8 +115,9 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             rerun=["rerun"],
             profile=gate.mongo_search.PROFILES["full-suite"],
             with_exchange=True,
+            before=not_ready if before else lambda: None,
         )
-    assert "MongoDB was not ready" in str(caught.value)
+    assert "it was not ready" in str(caught.value)
     assert "compose cleanup failed" in str(caught.value)
     assert removed == [SAMPLE_RUN_ID]
 
