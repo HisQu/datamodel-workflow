@@ -317,13 +317,14 @@ class ThreadReads:
         )
 
     async def recent_workflows(
-        self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
+        self, project_id: ProjectId, among: frozenset[ItemId], *, reader: UserId, limit: int
     ) -> list[ItemId]:
-        """Of the Workflow items `among`, those the project's Threads were started from most
+        """Of the Workflow items `among`, those the Runs the reader reads were started from most
         recently, newest start first, each once: what a Workflow list offers as recently used,
         among the Workflows it could show there (F123)."""
+        runs = await self.visibility.scope(reader, (project_id,))
         return await self._context.storage.threads.recent_workflow_items(
-            project_id, among, limit=min(max(limit, 1), RECENT_WORKFLOWS_LIMIT)
+            project_id, among, runs=runs, limit=min(max(limit, 1), RECENT_WORKFLOWS_LIMIT)
         )
 
     async def start_hold(self, project_id: ProjectId) -> StartHold | None:

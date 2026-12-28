@@ -40,6 +40,7 @@ from dmw.threads.domain.placements import (
     settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
+from dmw.threads.services.thread_actions.placement_scopes import PlacementScopes
 from dmw.threads.services.thread_log.guards import may_write
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
@@ -117,6 +118,7 @@ class ThreadPlacements:
         "_memory_answers",
         "_permissions",
         "_quiet_positions",
+        "_scopes",
     )
 
     def __init__(
@@ -131,18 +133,30 @@ class ThreadPlacements:
         self._context = context
         self._events = events
         self._permissions = permissions
+        self._scopes = PlacementScopes(context, permissions)
         self._memory_answers = memory_answers
         self._auto_settle = auto_settle
         self._quiet_positions: dict[ProjectId, QuietPosition] = {}
         """Where each project's next auto-settle page starts; none, from its oldest."""
 
     async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ListedPlacement]:
-        """The person's placed Threads in the project, their pins with their places; the
-        others are active and unpinned."""
+        """The person's placed Threads in the project that they read now, their pins with their
+        places; the others are active and unpinned. A place in a Run they stopped reading stays
+        stored, and is listed again once they read it."""
         storage = self._context.storage
+        runs = await self._scopes.read_now(user_id, project_id)
+        placements = await storage.placements.of_project(user_id, project_id)
         return listed_placements(
-            await storage.placements.of_project(user_id, project_id),
+            [place for place in placements if runs.covers(project_id, place.thread_id)],
             await storage.pin_orders.find(user_id, project_id),
+        )
+
+    async def settled_runs(self, user_id: UserId, project_id: ProjectId) -> frozenset[ThreadId]:
+        """The Runs the person settled, read now or not: what waits in one stays set aside until
+        it asks them again. To decide by, never to name to them."""
+        placements = await self._context.storage.placements.of_project(user_id, project_id)
+        return frozenset(
+            place.thread_id for place in placements if place.state is PlacementState.SETTLED
         )
 
     async def place(
@@ -205,9 +219,10 @@ class ThreadPlacements:
         for (F69). Each round reads one page of each project's quiet, idle Threads, oldest
         first, from where the last round's page ended, and shares it among everyone listing
         the project; after the last page it starts over. What the page shows only proposes a
-        settle: `_settle_if_inactive` decides it when it writes."""
+        settle, of the Runs the person reads: `_settle_if_inactive` decides it when it writes."""
         if self._auto_settle is None:
             return
+        self._scopes.forget_old()
         storage = self._context.storage
         now = self._context.now()
         cutoffs: dict[ProjectId, dict[UserId, datetime]] = {}
@@ -225,11 +240,15 @@ class ThreadPlacements:
             if len(page) == AUTO_SETTLE_PAGE:
                 positions[project_id] = page[-1].quiet_position
             for user_id, cutoff in people.items():
-                await self._settle_page(user_id, page, cutoff)
+                await self._settle_page(user_id, project_id, page, cutoff)
         self._quiet_positions = positions
 
     async def _settle_page(
-        self, user_id: UserId, page: Sequence[ThreadRecord], cutoff: datetime
+        self,
+        user_id: UserId,
+        project_id: ProjectId,
+        page: Sequence[ThreadRecord],
+        cutoff: datetime,
     ) -> None:
         quiet = [record for record in page if record.last_entry_at < cutoff]
         if not quiet:
@@ -251,13 +270,21 @@ class ThreadPlacements:
             if open_turns
             else set()
         )
-        for record in quiet:
+        proposed = [
+            record
+            for record in quiet
             if settles_by_inactivity(
                 placements.get(record.thread_id),
                 record.activity(turn_awaits_approval=record.open_turn_id in waiting),
                 last_entry_at=record.last_entry_at,
                 cutoff=cutoff,
-            ):
+            )
+        ]
+        if not proposed:
+            return  # most rounds: whose Runs the person reads is asked only to settle some
+        runs = await self._scopes.read_lately(user_id, project_id)
+        for record in proposed:
+            if runs.covers(project_id, record.thread_id):
                 await self._settle_if_inactive(user_id, record, cutoff)
 
     async def _settle_if_inactive(

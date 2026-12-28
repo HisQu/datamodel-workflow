@@ -92,7 +92,8 @@ class ThreadPlacementBody(_Body):
 
 @placements_router.get(
     "/projects/{project_id}/thread-placements",
-    summary="The Threads you settled or snoozed in this project; the others are active",
+    summary="The Threads you settled or snoozed in this project, of those you read; the others "
+    "are active",
     responses=THREAD_RESPONSES,
 )
 async def list_thread_placements(project_id: str, caller: Caller) -> list[ThreadPlacementBody]:

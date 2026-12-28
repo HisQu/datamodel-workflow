@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
+from itertools import chain, repeat
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 
@@ -27,6 +28,7 @@ from dmw.threads.domain.placements import (
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.thread_records import QuietPosition, StoredThread
 from dmw.threads.ports import AutoSettlePolicy
+from dmw.threads.services.thread_actions import placement_scopes
 from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
 from dmw.threads.services.thread_log.log import ThreadLog
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -34,13 +36,13 @@ from tests.threads.fictional_threads import NO_SCREENING
 from tests.threads.services.thread_actions.placement_support import IDLE, NOW, placement_runner
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Collection, Sequence
     from datetime import datetime
     from pathlib import Path
 
     from dmw.kernel.events import EventBus
     from dmw.threads.domain.placements import ThreadPlacement
-    from dmw.threads.ports import AutoSettlePolicies
+    from dmw.threads.ports import AutoSettlePolicies, PeoplePermissions
     from dmw.threads.services.dependencies import ServiceContext
 
 CUTOFF: Final = NOW - timedelta(days=3)
@@ -110,6 +112,10 @@ class _SweepStorage:
     pages: list[tuple[ProjectId, datetime, QuietPosition | None, int]] = field(default_factory=list)
     saved: list[tuple[UserId, ThreadId, PlacementState]] = field(default_factory=list)
     announced: list[object] = field(default_factory=list)
+    own_runs: frozenset[ThreadId] | None = None
+    """The Runs each person takes part in, for people who see no others'; `None`, they do."""
+    asked: list[str] = field(default_factory=list)
+    """What was asked about whose Runs a person reads."""
 
     async def quiet_page(
         self,
@@ -183,13 +189,27 @@ def _sweep(
         del turn_id
         return SimpleNamespace(awaiting_approval=turn_awaits_approval)
 
+    def asked(
+        question: str, answer: Callable[[], Collection[object]]
+    ) -> Callable[[object, object], object]:
+        async def answered(*_: object) -> frozenset[object]:
+            memory.asked.append(question)
+            return frozenset(answer())
+
+        return answered
+
     storage = SimpleNamespace(
-        threads=SimpleNamespace(quiet_page=memory.quiet_page),
+        threads=SimpleNamespace(
+            quiet_page=memory.quiet_page,
+            taken_part_in=asked("taken_part_in", lambda: memory.own_runs or ()),
+        ),
+        entries=SimpleNamespace(written_in=asked("written_in", tuple)),
         turns=SimpleNamespace(find=find_turn),
         placements=SimpleNamespace(
             of_threads=memory.of_threads, find=memory.find, save=memory.save
         ),
     )
+    sees = asked("see_others_runs", lambda: people if memory.own_runs is None else ())
     folded = view if view is not None else _view()
     runner = placement_runner(
         folded, last_entry_at=last_entry_at, first_own_number=first_own_number
@@ -213,6 +233,7 @@ def _sweep(
     return ThreadPlacements(
         context,
         cast("EventBus", SimpleNamespace(publish=publish)),
+        permissions=cast("PeoplePermissions", SimpleNamespace(see_others_runs=sees)),
         auto_settle=cast("AutoSettlePolicies", SimpleNamespace(auto_settling=auto_settling)),
     )
 
@@ -327,12 +348,64 @@ async def test_a_round_reads_one_bounded_page_per_project_and_the_next_round_goe
     assert len(memory.saved) == 2 * AUTO_SETTLE_PAGE + 2 * 2
 
 
+@pytest.mark.asyncio
+async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only_to_settle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The round runs every two seconds for everyone with the setting on. Others' quiet Threads
+    stay on the page of someone who doesn't read them, so whose Runs they read is asked once a
+    minute for each person, not once a round or a Thread; with nothing to settle, never."""
+    ada, bea = UserId.generate(), UserId.generate()
+    own, *others = [_record(ThreadId.generate()) for _ in range(AUTO_SETTLE_PAGE)]
+    memory = _SweepStorage(quiet=[own, *others], own_runs=frozenset({own.thread_id}))
+    sweep = _sweep(memory, [ada, bea])
+    questions = ["see_others_runs", "taken_part_in", "written_in"]
+
+    async def round_at(start: float, then: float | None = None) -> None:
+        clock = chain([start], repeat(start if then is None else then))
+        monkeypatch.setattr(placement_scopes, "monotonic", lambda: next(clock))
+        await sweep.settle_inactive()
+
+    for second in range(0, 60, 2):
+        await round_at(second)
+    assert set(memory.saved) == {
+        (person, own.thread_id, PlacementState.SETTLED) for person in (ada, bea)
+    }
+    assert memory.asked == questions * 2, "once for each of the two, in thirty rounds"
+    await round_at(59, then=60)
+    assert memory.asked == questions * 4, "after the minute, in a round begun within it too"
+
+    memory.asked.clear()
+    pin = placed(active_placement(own.thread_id), PlacementEvent.PIN, now=NOW, snoozed_until=None)
+    memory.quiet, memory.scanned = [own], {own.thread_id: pin}
+    await round_at(300)
+    assert memory.asked == [], "nothing to settle"
+
+
+@pytest.mark.asyncio
+async def test_auto_settle_places_no_others_run_once_its_person_stops_seeing_them() -> None:
+    """Whoever sees others' Runs is asked in each round that settles some: when that is switched
+    off, the next round, seconds later, places none, a Run imported meanwhile included."""
+    ada = UserId.generate()
+    memory = _SweepStorage(quiet=[_record(ThreadId.generate()) for _ in range(AUTO_SETTLE_PAGE)])
+    sweep = _sweep(memory, [ada])
+    await sweep.settle_inactive()
+    assert (len(memory.saved), memory.asked) == (AUTO_SETTLE_PAGE, ["see_others_runs"])
+
+    memory.own_runs = frozenset()
+    memory.quiet = [_record(ThreadId.generate())]
+    await sweep.settle_inactive()
+    assert len(memory.saved) == AUTO_SETTLE_PAGE
+    assert len(memory.announced) == AUTO_SETTLE_PAGE, "nor is anything announced to them"
+
+
 def _stored_thread(
     last_entry_at: datetime,
     *,
     open_turn: bool = False,
     asks: bool = False,
     state: ThreadState = ThreadState.SAVED,
+    last_entry_number: int = 1,
 ) -> StoredThread:
     return StoredThread(
         thread_id=ThreadId.generate().value,
@@ -353,7 +426,7 @@ def _stored_thread(
         open_human_step_entry=1 if asks else None,
         last_turn_failed=False,
         workflow_step_failed=False,
-        last_entry_number=1,
+        last_entry_number=last_entry_number,
         last_entry_at=last_entry_at,
     )
 
@@ -368,7 +441,8 @@ async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_sta
     without repeating one. One with an open turn is read too: only its turn's record says
     whether it works or waits for a tool's approval (TR-B1-01), and the settle decides. A Run
     closed while its person step waited asks no one (`activity_of`), so it is read; an open
-    one waiting for input is not."""
+    one waiting for input is not, nor an import cut off before its first entry, which has no log
+    to settle by and would otherwise end every round before the Threads after it."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection, NO_SCREENING)
@@ -384,6 +458,7 @@ async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_sta
             oldest,
             _stored_thread(NOW),
             _stored_thread(OLD, asks=True),
+            _stored_thread(OLD - timedelta(days=2), last_entry_number=0),
         ):
             await storage.threads.insert(stored)
         expected = [oldest.thread_id, *sorted(stored.thread_id for stored in same_time)]

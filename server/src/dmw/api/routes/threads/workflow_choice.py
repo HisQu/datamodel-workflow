@@ -67,8 +67,8 @@ async def annotation_set_choices(
 
 @workflow_choice_router.post(
     "/projects/{project_id}/threads/recent-workflows",
-    summary="Of the Workflow items named, those the project's Threads were started from, "
-    "newest start first, each once: what a Workflow list offers as recently used; writes "
+    summary="Of the Workflow items named, those the Threads you read in the project were started "
+    "from, newest start first, each once: what a Workflow list offers as recently used; writes "
     "nothing",
     responses=THREAD_RESPONSES,
 )
@@ -78,7 +78,10 @@ async def recent_workflows(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     items = await caller.threads.reads.recent_workflows(
-        project, frozenset(ItemId.parse(item) for item in body.among), limit=body.limit
+        project,
+        frozenset(ItemId.parse(item) for item in body.among),
+        reader=caller.principal.user_id,
+        limit=body.limit,
     )
     return RecentWorkflowsBody(workflows=[str(item) for item in items])
 
