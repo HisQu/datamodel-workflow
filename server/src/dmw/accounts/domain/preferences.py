@@ -152,6 +152,8 @@ class UserPreferences:
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
     open_content_in_new_tab: bool = True
     """Whether content links open a new tab or replace the page (Johannes, 5 Nov 17:51)."""
+    closing_returns_to_last_tab: bool = True
+    """Whether closing the tab worked in shows the one before it, or a neighbour (#263)."""
     runs_order: RunsOrder = RunsOrder.STARTED
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     """Off until the person chooses: nobody's list changes by itself on update."""
@@ -201,6 +203,7 @@ class UserPreferencesChange:
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     open_content_in_new_tab: bool | None = None
+    closing_returns_to_last_tab: bool | None = None
     runs_order: RunsOrder | None = None
     auto_settle_after: AutoSettleAfter | None = None
     settle_waiting: SettleWaiting | None = None

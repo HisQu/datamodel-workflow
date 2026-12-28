@@ -1,4 +1,5 @@
 import {
+  ArrowPathIcon,
   ChatBubbleLeftRightIcon,
   Cog6ToothIcon,
   LockClosedIcon,
@@ -12,17 +13,20 @@ import { useSession } from "../../session/sessionContext";
 import { sessionDecision } from "../../session/sessionMachine";
 import { appPaths, placeAddress } from "../../shared/routing/appPaths";
 import TopbarControl from "../../ui/buttons/TopbarControl";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 import DropdownChevron from "../../ui/overlays/DropdownChevron";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
 import NewProjectDialog from "../create/NewProjectDialog";
-import { useProjects } from "../projectContext";
+import { useProjectList, useProjects } from "../projectContext";
 
 /**
  * The project menu in the top bar (web-app.md WA-5), as Linear's and Vercel's: the current
  * project with its settings, the other projects with a gear each, then "All projects…" and
  * "New project…". No flyout submenus. The DMW core shows, with a lock, to administrators
  * only (F62), and the trigger carries the same lock while a tab is in it. It names the project of the tab worked in, and choosing another moves that tab
- * there (`moveTo`); the other tabs stay in their projects (Q-37).
+ * there (`moveTo`); the other tabs stay in their projects (Q-37). While the projects load, and when they can't be
+ * read, the menu says so and keeps everything that needs no list; the project it names then is the one the window
+ * believes open, never a refused one (GS-8).
  */
 export default function ProjectMenu({
   className,
@@ -34,14 +38,15 @@ export default function ProjectMenu({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { session } = useSession();
-  const { projects, selectedProjectId, mayChoose } = useProjects();
+  const { projects, selectedProjectId, mayChoose, reloadProjects } = useProjects();
+  const { believed } = useProjectList();
   const [creating, setCreating] = useState(false);
 
-  if (projects.status !== "loaded") {
-    return null;
-  }
-  const current = projects.value.find((project) => project.projectId === selectedProjectId) ?? null;
-  const others = projects.value.filter((project) => project.projectId !== selectedProjectId && mayChoose(project));
+  const known = selectedProjectId === null ? null : believed(selectedProjectId);
+  const listed = projects.status === "loaded" ? projects.value : known?.kind === "open" ? [known.summary] : [];
+  const current = listed.find((project) => project.projectId === selectedProjectId) ?? null;
+  const naming = projects.status === "loading" && selectedProjectId !== null && known === null;
+  const others = listed.filter((project) => project.projectId !== selectedProjectId && mayChoose(project));
   const settingsOf = (projectId: string) => () => {
     void navigate(placeAddress(projectId, appPaths.projectSettings()));
   };
@@ -99,6 +104,20 @@ export default function ProjectMenu({
       })),
     },
     {
+      id: "retry",
+      items:
+        projects.status === "failed"
+          ? [
+              {
+                id: "retry-projects",
+                label: t("errors.retry"),
+                icon: <ArrowPathIcon className="h-4 w-4" />,
+                action: { kind: "select", onSelect: reloadProjects },
+              },
+            ]
+          : [],
+    },
+    {
       id: "all",
       items: [
         {
@@ -135,6 +154,16 @@ export default function ProjectMenu({
         className={className}
         width="md"
         sections={sections}
+        header={
+          projects.status === "loaded" ? undefined : (
+            <LoadStatus
+              state={projects}
+              loadingLabel={t("common.loading")}
+              failedTitle={t("projects.menu.failed")}
+              compact
+            />
+          )
+        }
         renderTrigger={(trigger, open) => (
           <TopbarControl
             {...trigger}
@@ -145,7 +174,7 @@ export default function ProjectMenu({
             {current?.installationOwned === true ? (
               <LockClosedIcon className="h-4 w-4 shrink-0" aria-label={t("projects.basis.core")} />
             ) : null}
-            <span className="truncate">{current?.name ?? t("projects.picker.choose")}</span>
+            <span className="truncate">{current?.name ?? t(naming ? "common.loading" : "projects.picker.choose")}</span>
             <DropdownChevron open={open} />
           </TopbarControl>
         )}

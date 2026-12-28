@@ -8,9 +8,8 @@ import TopBar from "./TopBar";
 import ChromeRouter from "./workspace/ChromeRouter";
 import TabLayoutView from "./workspace/tabs/TabLayoutView";
 import { useWorkspaceOwner } from "./workspace/useWorkspaceOwner";
-import type { WorkspaceWindow } from "./workspace/workspaceController";
 import { WorkspaceContext } from "./workspace/workspaceContext";
-import type { TabRoutes } from "./workspace/workspaceTypes";
+import type { TabRoutes, WorkspaceWindow } from "./workspace/workspaceTypes";
 
 interface AppShellProps {
   readonly browser: WorkspaceWindow;

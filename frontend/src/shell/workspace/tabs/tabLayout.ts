@@ -108,6 +108,12 @@ export function tabPlace(tab: TabNode): TabPlace | null {
   return { route, opened, ...(typeof title === "string" ? { title } : {}), ...sidebarOf(sidebarClosed !== true) };
 }
 
+/** The Run whose own page a tab shows, or `null`; a Data model tab showing a Run's slice is no Run's page. */
+export function runOfTab(tab: TabNode): string | null {
+  const thing = thingNamedBy(placePathnameOf(tabPlace(tab)?.route ?? ""));
+  return thing?.kind === "run" ? thing.id : null;
+}
+
 const sidebarOf = (open: boolean): Pick<TabPlace, "sidebarClosed"> => (open ? {} : { sidebarClosed: true });
 
 /** The tabs in layout order: groups left to right, top to bottom, each group's tabs in strip order. */
@@ -343,7 +349,31 @@ export function sidebarShown(tab: TabNode, open: boolean): Action | null {
 }
 
 export const selectTab = (id: TabId): Action => Actions.selectTab(id);
-export const deleteTab = (id: TabId): Action => Actions.deleteTab(id);
+
+/** The open tabs worked in, the newest first: the active tab leads what `before` held, and a closed one drops out. */
+export function workedInOrder(model: Model, before: readonly TabId[]): readonly TabId[] {
+  const active = activeTab(model)?.getId();
+  const others = before.filter((id) => id !== active && tabById(model, id) !== null);
+  return active === undefined ? others : [active, ...others];
+}
+
+/**
+ * Closes tab `id`; one action, so one change. Closing the tab worked in shows the one worked in before it, in
+ * whichever group that is (#263), and a group whose shown tab closes shows its own newest in `workedIn`. Where
+ * `workedIn` names no other tab, after a reload or as the person chose, the library's neighbour shows.
+ */
+export function closeTab(model: Model, id: TabId, workedIn: readonly TabId[]): Action {
+  const closed = tabById(model, id);
+  const group = closed === null ? null : groupOf(closed);
+  if (group === null || group.getSelectedNode() !== closed) return Actions.deleteTab(id);
+  const left = workedIn.filter((other) => other !== id);
+  const inGroup = left.find((other) => group.getChildren().some((tab) => tab.getId() === other));
+  const active = activeTab(model);
+  const shown = active === closed ? left[0] : active?.getId();
+  // Selecting a tab makes its group the one worked in, so the tab to work in comes last.
+  const selected = [inGroup, shown].filter((tab) => tab !== undefined);
+  return Actions.group([Actions.deleteTab(id), ...selected.map(selectTab)]);
+}
 
 /** The tab a close action is about, or `null` for any other action. */
 export function closedTabOf(action: Action): TabId | null {

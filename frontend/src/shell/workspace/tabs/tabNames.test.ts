@@ -23,6 +23,8 @@ vi.mock("../../../session/sessionMachine", async (original) => {
 });
 // The tabs' pages read nothing here: what names a tab is the strip's, its hint's and the switcher's.
 vi.mock("./TabHost", () => ({ default: () => null }));
+// No Run runs here; the marks have their own test (runTabMarks.test.ts).
+vi.mock("../../../features/threads", () => ({ RunTabMark: () => null, useRunTabMarks: () => new Map() }));
 
 const project = (projectId: string) => ({
   projectId,

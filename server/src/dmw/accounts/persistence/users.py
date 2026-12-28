@@ -53,6 +53,7 @@ _ONE_FIELD_SETTINGS: Final = (
     "workflow_graph_layout",
     "open_help_in_new_tab",
     "open_content_in_new_tab",
+    "closing_returns_to_last_tab",
     "runs_order",
     "auto_settle_after",
     "settle_waiting",

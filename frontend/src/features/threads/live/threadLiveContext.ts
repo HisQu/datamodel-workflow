@@ -61,6 +61,11 @@ export function useLiveProject(projectId: string, limit: number): ProjectThreadL
   return useLiveSlice((found) => found.project(projectId));
 }
 
+/** What `read` takes from a project's Thread list while some view follows it, else from `undefined`; follows none. */
+export function useHeldProjectList<T>(projectId: string | null, read: (list: ProjectThreadList | undefined) => T): T {
+  return useLiveSlice((client) => read(projectId === null ? undefined : client.project(projectId)));
+}
+
 export function useLiveConnectionState(): LiveConnectionState {
   return useLiveSlice((client) => client.connectionState());
 }

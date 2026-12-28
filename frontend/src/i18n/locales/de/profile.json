@@ -15,6 +15,11 @@
     "unreadable": "Diese Datei ist kein Bild, das Ihr Browser öffnen kann.",
     "zoom": "Zoom"
   },
+  "closingTab": {
+    "lastTab": "Der zuletzt aktive Tab",
+    "neighbour": "Der benachbarte Tab",
+    "shows": "Nach dem Schließen eines Tabs"
+  },
   "connections": {
     "callback": {
       "denied": "Nichts wurde verbunden: Die Freigabe wurde abgebrochen oder kam nicht vollständig zurück.",

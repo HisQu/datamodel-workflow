@@ -3,7 +3,7 @@ import { createBrowserRouter, matchRoutes, RouterProvider } from "react-router";
 import SessionProvider from "../session/SessionProvider";
 import { useSignedInUserId } from "../session/sessionContext";
 import AppShell from "../shell/AppShell";
-import type { WorkspaceWindow } from "../shell/workspace/workspaceController";
+import type { WorkspaceWindow } from "../shell/workspace/workspaceTypes";
 import ThemeProvider from "../theme/ThemeProvider";
 import { TAB_ROUTES, WINDOW_ROUTES, WORKSPACE_ROUTE_ID } from "./appRoutes";
 import "./regestHost";

@@ -6,21 +6,14 @@ import { sectionOfPath } from "../appSections";
 import { ContentOpeningPreference } from "./contentOpening";
 import { rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
-  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, movedBeside, movedTo, newestTab,
-  oneGroupShown, othersInGroup, selectTab, showBeside, sidebarShown, tabById, tabOnPlace, tabPlace, tabsInGroup, tabsOf, titled,
+  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, closeTab, movedBeside, movedTo, newestTab,
+  oneGroupShown, othersInGroup, selectTab, showBeside, sidebarShown, tabById, tabOnPlace, tabPlace, tabsInGroup, tabsOf, titled, workedInOrder,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
 import { addressFrom, canonicalAddress, entryStateOf, pathnameOf, placeIn, placePathnameOf, projectOfAddress, startInAnotherProject, type ShownEntry, type WindowEntryState } from "./workspaceAddress";
 import { sameSnapshot, snapshotOf } from "./workspaceSnapshot";
 import { openPendingSide, startWorkspace, type PendingSide } from "./workspaceStart";
-import type { AppPath, Placement, TabId, Workspace, WorkspaceSnapshot } from "./workspaceTypes";
-
-/** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
-export interface WorkspaceWindow {
-  readonly router: DataRouter;
-  /** Whether `path` is a workspace page, not one of the window's own (signing in, help). */
-  readonly isWorkspacePath: (path: AppPath) => boolean;
-}
+import type { AppPath, Placement, TabId, Workspace, WorkspaceSnapshot, WorkspaceWindow } from "./workspaceTypes";
 
 /** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped, `kept` when the person keeps them. */
 export type CloseGuard = (close: () => void, kept?: () => void) => void;
@@ -55,6 +48,9 @@ export class WorkspaceController {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private recentlyClosed: WorkspaceSnapshot["recentlyClosed"] = [];
   private pendingSide: PendingSide;
+  /** The open tabs worked in, the newest first (`workedInOrder`); never stored, so a reload starts it anew. */
+  private workedIn: readonly TabId[];
+  private closingReturnsToLastTab = true;
   /** The project of the tab last worked in, in this window: where a section the top bar opens goes from a tab outside every project. */
   private lastActiveProject: string | null;
 
@@ -65,6 +61,7 @@ export class WorkspaceController {
     this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
     const start = startWorkspace(browser.router.state.location, readStoredString(this.storageKey), lastProject ?? readLastProject());
     this.model = start.model;
+    this.workedIn = workedInOrder(this.model, []);
     this.recentlyClosed = start.recentlyClosed;
     this.pendingSide = start.pendingSide;
     this.snapshot = this.readSnapshot();
@@ -176,6 +173,7 @@ export class WorkspaceController {
   };
 
   // ---- Commands -------------------------------------------------------------------------
+  readonly setClosingReturnsToLastTab = (returns: boolean): void => { this.closingReturnsToLastTab = returns; };
   readonly setContentOpensInNewTab = (inNewTab: boolean): void => { this.contentOpening.set(inNewTab); };
 
   open(from: TabId, opened: AppPath, placement: Placement, replace = false, focusSameWork = false): void {
@@ -248,7 +246,7 @@ export class WorkspaceController {
     const remove = () => {
       const tab = tabById(this.model, id);
       if (tab !== null) this.recentlyClosed = rememberClosed(this.recentlyClosed, { route: this.routeOf(tab), name: tabPlace(tab)?.title ?? this.routeOf(tab) });
-      this.model.doAction(deleteTab(id));
+      this.model.doAction(closeTab(this.model, id, this.closingReturnsToLastTab ? this.workedIn : []));
       then?.();
     };
     const guard = this.guards.get(id);
@@ -268,10 +266,11 @@ export class WorkspaceController {
     this.refresh(); this.scheduleSave();
   }
 
-  /** The tab menu's "Close others": the group's other tabs, one after another, each through its guard. */
+  /** The tab menu's "Close others": this tab shows, then the group's others close in turn, each through its guard. */
   closeOthers(id: TabId): void {
     const tab = tabById(this.model, id);
     const others = tab === null ? [] : othersInGroup(tab);
+    if (tab !== null) this.model.doAction(selectTab(id));
     others.reduceRight<() => void>((next, other) => () => { this.close(other, next); }, () => undefined)();
   }
 
@@ -375,6 +374,7 @@ export class WorkspaceController {
   }
 
   private layoutChanged(): void {
+    this.workedIn = workedInOrder(this.model, this.workedIn);
     if (tabsOf(this.model).length === 0) {
       // Closing the last tab opens the start page, the Threads inbox.
       queueMicrotask(() => {

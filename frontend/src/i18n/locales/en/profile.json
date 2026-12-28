@@ -15,6 +15,11 @@
     "unreadable": "This file isn't a picture your browser can open.",
     "zoom": "Zoom"
   },
+  "closingTab": {
+    "lastTab": "The last active tab",
+    "neighbour": "The neighbouring tab",
+    "shows": "After closing a tab"
+  },
   "connections": {
     "callback": {
       "denied": "Nothing was connected: the authorization was cancelled or did not come back complete.",

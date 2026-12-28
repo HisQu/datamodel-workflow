@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { isAbortError } from "../../../api/http/httpClient";
 import { getInbox, type Inbox } from "../../../api/content/reviewCollaborationApi";
 import { reportUiError, toUiError } from "../../../errors/uiError";
-import { useProjectList } from "../../../projects/projectContext";
+import { useOpenableProject } from "../../../projects/useOpenableProject";
 import type { LoadState } from "../../../shared/loading/useLoad";
 import { onChangeSetsChanged } from "../../changeSets/changeSetEvents";
 
@@ -27,10 +27,12 @@ interface ProjectInboxEntry {
 
 const LOADING: LoadState<Inbox> = { status: "loading" };
 const inboxes = new Map<string, ProjectInboxEntry>();
+/** Told of every inbox's change, and never a reason to read one (`useHeldReviewInbox`). */
+const onlookers = new Set<() => void>();
 
 function notify(entry: ProjectInboxEntry, state: LoadState<Inbox>): void {
   entry.state = state;
-  for (const listener of entry.listeners) listener();
+  for (const listener of [...entry.listeners, ...onlookers]) listener();
 }
 
 function read(projectId: string): void {
@@ -107,19 +109,31 @@ function subscribeTo(projectId: string, listener: () => void): () => void {
     shown.reading?.abort();
     shown.stop?.();
     inboxes.delete(projectId);
+    for (const onlooker of onlookers) onlooker();
   };
 }
 
+function lookOn(listener: () => void): () => void {
+  onlookers.add(listener);
+  return () => {
+    onlookers.delete(listener);
+  };
+}
+
+/** The project's inbox while some view shows it, else `null`: it is read for that view, never for the caller. */
+export function useHeldReviewInbox(projectId: string | null): Inbox | null {
+  return useSyncExternalStore(lookOn, () => {
+    const state = projectId === null ? undefined : inboxes.get(projectId)?.state;
+    return state?.status === "loaded" ? state.value : null;
+  });
+}
+
 /**
- * The project's inbox as it was last read; `null` without a project, and while the window believes `scopeProjectId`
- * refused (WA-15) or may not open it, as the DMW core for anyone but an administrator: then nothing is read either, and
- * one that opens again is read anew.
+ * The project's inbox as it was last read; `null` without a project, and while the person can't open it
+ * (`useOpenableProject`): then nothing is read either, and one that opens again is read anew.
  */
 export function useReviewInbox(scopeProjectId: string | null): LoadState<Inbox> | null {
-  const { believed, mayChoose } = useProjectList();
-  const known = scopeProjectId === null ? null : believed(scopeProjectId);
-  const closed = known !== null && (known.kind === "refused" || !mayChoose(known.summary));
-  const projectId = closed ? null : scopeProjectId;
+  const projectId = useOpenableProject(scopeProjectId);
   const subscribe = useCallback(
     (listener: () => void) => (projectId === null ? () => undefined : subscribeTo(projectId, listener)),
     [projectId],

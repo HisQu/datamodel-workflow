@@ -189,9 +189,9 @@ async def test_nothing_stores_a_reasoning_level_until_someone_sets_one(
 @dataclass(frozen=True, slots=True)
 class _StoredOnceChosen:
     setting: str
-    default: StrEnum
+    default: StrEnum | bool
     chosen: UserPreferencesChange
-    word: str
+    word: str | bool
     """What the record stores for `chosen`."""
 
 
@@ -229,6 +229,16 @@ _STORED_ONLY_ONCE_CHOSEN = [
             "full",
         ),
         id="reading_width",
+    ),
+    # Issue #263: closing a tab goes to the last active one by default; a preference switches it.
+    pytest.param(
+        _StoredOnceChosen(
+            "closing_returns_to_last_tab",
+            default=True,
+            chosen=UserPreferencesChange(closing_returns_to_last_tab=False),
+            word=False,
+        ),
+        id="closing_returns_to_last_tab",
     ),
 ]
 

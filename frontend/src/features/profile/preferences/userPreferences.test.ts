@@ -89,6 +89,7 @@ function settingsOf(overrides: Record<string, unknown> = {}) {
     personal_memory_policy: "off",
     open_help_in_new_tab: true,
     open_content_in_new_tab: true,
+    closing_returns_to_last_tab: true,
     runs_order: "started",
     auto_settle_after: "off",
     settle_waiting: "end",

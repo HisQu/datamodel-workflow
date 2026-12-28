@@ -28609,6 +28609,11 @@
             "$ref": "#/components/schemas/AutoSettleAfter",
             "description": "After how long without activity a Thread settles itself in your list."
           },
+          "closing_returns_to_last_tab": {
+            "description": "Whether closing a tab shows the tab you worked in before it, or a neighbour.",
+            "title": "Closing Returns To Last Tab",
+            "type": "boolean"
+          },
           "favourite_workflows": {
             "description": "The Workflows you starred, by item ID: every version of each (F97).",
             "items": {"type": "string"},
@@ -28660,6 +28665,7 @@
           "workflow_graph_layout",
           "open_help_in_new_tab",
           "open_content_in_new_tab",
+          "closing_returns_to_last_tab",
           "runs_order",
           "auto_settle_after",
           "settle_waiting",
@@ -28681,6 +28687,13 @@
               {"$ref": "#/components/schemas/AutoSettleAfter"},
               {"type": "null"}
             ]
+          },
+          "closing_returns_to_last_tab": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Closing Returns To Last Tab"
           },
           "favourite_workflow": {
             "anyOf": [

@@ -18,6 +18,7 @@ import ReasoningLevelCards from "./ReasoningLevelCards";
 import { changePreferences, useUserPreferences } from "./userPreferences";
 
 const HELP_OPENINGS = ["newTab", "samePage"] as const;
+const CLOSING_SHOWS = ["lastTab", "neighbour"] as const;
 
 /**
  * Personal preferences (F14, option A, PM-8) as short option cards, all alike (F71): language
@@ -124,6 +125,13 @@ export default function PersonalPreferences() {
           value={preferences.openContentInNewTab ? "newTab" : "samePage"}
           options={HELP_OPENINGS.map((opening) => ({ value: opening, label: t(`profile.helpView.${opening}`) }))}
           onChange={(opening) => void changePreferences({ openContentInNewTab: opening === "newTab" })}
+          disabled={busy}
+        />
+        <OptionCard
+          label={t("profile.closingTab.shows")}
+          value={preferences.closingReturnsToLastTab ? "lastTab" : "neighbour"}
+          options={CLOSING_SHOWS.map((shown) => ({ value: shown, label: t(`profile.closingTab.${shown}`) }))}
+          onChange={(shown) => void changePreferences({ closingReturnsToLastTab: shown === "lastTab" })}
           disabled={busy}
         />
         {administrator ? <SignUpNotifications /> : null}
