@@ -122,6 +122,7 @@
     "pending": "Offener Vorschlag (von {{name}}, {{time}})",
     "pending_you": "Offener Vorschlag (von Ihnen, {{time}})",
     "skipped": "Bereits entschieden; übersprungen: {{sources}}",
+    "whoCurates": "Wer kuratiert: $t(projects.menu.settings) › $t(projects.settings.tabs.access)",
     "workingState": "Arbeitsstand von {{name}}",
     "workingState_you": "Arbeitsstand von Ihnen"
   },

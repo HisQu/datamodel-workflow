@@ -16,6 +16,10 @@ vi.mock("../../../api/threads/threadsApi", () => ({ answerHumanStep: api.answerH
 vi.mock("../../../api/access/accessApi", () => ({ listProjectPeople: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedOut" } }) }));
 vi.mock("./ResultView", () => ({ default: () => null }));
+vi.mock("../../../shell/workspace", () => ({
+  WorkspaceLink: ({ route, children }: { route: string; children: string }) =>
+    createElement("a", { href: route }, children),
+}));
 vi.mock("../extractions/LineageNotice", () => ({ default: () => null }));
 
 const entry = { number: 7 } as ThreadEntry;
@@ -103,6 +107,15 @@ it("takes no decision without the comment its review asks for, and says it is re
     "thread-1",
     expect.objectContaining({ choice: "accept", comment: "Checked against the fictional entry." }),
   );
+});
+
+// Spec: IM-RULES P-B: what a person may not do says why, and where to see who may.
+it("leads one who may not decide to the page that shows who curates", async () => {
+  api.getExtraction.mockResolvedValue({ ...proposed, canDecide: false });
+  await show(request(null));
+  const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Who curates: Settings › Access");
+  expect(link?.getAttribute("href")).toMatch(/\/settings\/access$/u);
+  expect(container.querySelector("textarea")).toBeNull();
 });
 
 it("accepts without a comment where the review names no rule", async () => {
