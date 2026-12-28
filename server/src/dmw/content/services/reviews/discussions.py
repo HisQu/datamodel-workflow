@@ -52,7 +52,7 @@ async def EVERY_SUBJECT(  # noqa: N802 - a constant
     project_id: ProjectId, subjects: Sequence[DiscussionSubject]
 ) -> Sequence[DiscussionSubject]:
     """For what is no person's read of a discussion: an issue the caller has already read, and
-    what keeps a Run from its removal, which counts every comment whoever asks."""
+    what keeps a Run from its removal, the same whoever asks."""
     del project_id
     return subjects
 
