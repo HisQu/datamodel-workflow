@@ -78,13 +78,27 @@ class _PathIndex:
     turn_entries: dict[str, list[ThreadEntry]] = field(default_factory=dict)
     answers: dict[int, ThreadEntry] = field(default_factory=dict)
 
+    def add(self, entry: ThreadEntry) -> int | None:
+        """Take the path's next entry; the request it settles, if it settles one."""
+        self.by_number[entry.number] = entry
+        payload = entry.payload
+        if isinstance(payload, StepOutputPayload | TurnFinishedPayload):
+            self.turn_entries.setdefault(payload.turn_id, []).append(entry)
+        elif isinstance(payload, HumanInputPayload):
+            self.answers[payload.answers_entry] = entry
+            return payload.answers_entry
+        return payload.request_entry if isinstance(payload, TurnFinishedPayload) else None
+
 
 def read_picks(
     path: Sequence[ThreadEntry], picks: Sequence[WorkflowPick], *, saved_at: int
 ) -> tuple[PickedEntry, ...]:
     """The picks as they ran on the path up to `saved_at`; `INVALID_VALUE` naming the first
     pick that is not a finished step, reply or answered human step, or out of order."""
-    index = _index(entry for entry in path if entry.number <= saved_at)
+    index = _PathIndex()
+    for entry in path:
+        if entry.number <= saved_at:
+            index.add(entry)
     if saved_at not in index.by_number:
         message = "The Thread has no entry with this number on its path."
         raise invalid_save(message, field="saved_at")
@@ -97,6 +111,7 @@ def read_picks(
 
 def save_candidates(path: Sequence[ThreadEntry]) -> tuple[SaveCandidate, ...]:
     """Every entry of the path the save accepts as a step (R-8), in path order."""
+    accepted = {read.pick.entry_number: read for read in _accepted(path)}
     return tuple(
         SaveCandidate(
             entry_number=read.pick.entry_number,
@@ -108,34 +123,26 @@ def save_candidates(path: Sequence[ThreadEntry]) -> tuple[SaveCandidate, ...]:
                 StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
             ),
         )
-        for read in _accepted(path)
+        for _, read in sorted(accepted.items())
     )
 
 
-def offers_a_save(path: Sequence[ThreadEntry]) -> bool:
-    """Whether the save accepts any entry of the path; reads no further than the first."""
+def offers_a_save(path: Iterable[ThreadEntry]) -> bool:
+    """Whether the save accepts any entry of the path, read only until the first is settled."""
     return next(_accepted(path), None) is not None
 
 
-def _accepted(path: Sequence[ThreadEntry]) -> Iterator[PickedEntry]:
-    """The entries the save accepts, by the reading `read_picks` refuses the others with."""
-    index = _index(path)
-    for entry in path:
-        read = _read(index, WorkflowPick(entry.number, None, StepStart.ON_REQUEST))
-        if isinstance(read, PickedEntry):
-            yield read
-
-
-def _index(entries: Iterable[ThreadEntry]) -> _PathIndex:
+def _accepted(path: Iterable[ThreadEntry]) -> Iterator[PickedEntry]:
+    """The entries the save accepts, by the reading `read_picks` refuses the others with, each
+    as soon as the path settles it: no entry is accepted before its turn finished or its request
+    was answered. A request answered twice comes twice."""
     index = _PathIndex()
-    for entry in entries:
-        index.by_number[entry.number] = entry
-        payload = entry.payload
-        if isinstance(payload, StepOutputPayload | TurnFinishedPayload):
-            index.turn_entries.setdefault(payload.turn_id, []).append(entry)
-        elif isinstance(payload, HumanInputPayload):
-            index.answers[payload.answers_entry] = entry
-    return index
+    for entry in path:
+        settled = index.add(entry)
+        if settled is not None:
+            read = _read(index, WorkflowPick(settled, None, StepStart.ON_REQUEST))
+            if isinstance(read, PickedEntry):
+                yield read
 
 
 def _picked(index: _PathIndex, pick: WorkflowPick) -> PickedEntry:

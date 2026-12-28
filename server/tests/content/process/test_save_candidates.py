@@ -5,6 +5,7 @@ one it accepts. The Thread logs are synthetic, the content module is real. Ficti
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
 import pytest
@@ -25,9 +26,10 @@ from tests.threads.log_builder import LogBuilder
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from dmw.content import ContentModule
+    from dmw.threads.domain.entries import ThreadEntry
 
 type _Entry = Callable[[LogBuilder, str], int]
 """Writes one thing a Run may hold, with the step version it pins; gives its entry."""
@@ -115,22 +117,44 @@ async def test_a_run_offers_an_entry_exactly_when_its_save_accepts_it(
     project = ProjectId.generate()
     log = LogBuilder().started(workflow=False)
     entry = written(log, await _pinned_review_step(content_module, project))
-    save = _saving(log, project, content_module).save_as_workflow(
-        log.thread_id,
-        saved_at=log.entries[-1].number,
-        picks=[WorkflowPick(entry, None, StepStart.ON_REQUEST)],
-        name="Fictional process",
-        description="Saved from a fictional Thread.",
-        actor=AUTHOR,
-    )
 
     assert save_candidates(log.entries) == (
         () if offered is None else (SaveCandidate(entry, *offered),)
     )
     assert offers_a_save(log.entries) is (offered is not None)
-    if offered is not None:
-        assert [step.entry_number for step in (await save).steps] == [entry]
-        return
-    with pytest.raises(DmwError) as refused:
-        await save
-    assert refused.value.code is ErrorCode.INVALID_VALUE
+
+    refused = pytest.raises(DmwError) if offered is None else nullcontext()
+    with refused as error:
+        saved = await _saving(log, project, content_module).save_as_workflow(
+            log.thread_id,
+            saved_at=log.entries[-1].number,
+            picks=[WorkflowPick(entry, None, StepStart.ON_REQUEST)],
+            name="Fictional process",
+            description="Saved from a fictional Thread.",
+            actor=AUTHOR,
+        )
+        assert [step.entry_number for step in saved.steps] == [entry]
+    if error is not None:
+        assert error.value.code is ErrorCode.INVALID_VALUE
+
+
+def test_the_offer_is_read_only_up_to_the_first_entry_a_save_takes() -> None:
+    """Every read of a Run asks for the offer, so a long Run's tail costs it nothing; the list
+    has every entry once, in path order, whichever was settled first."""
+    log = LogBuilder().started(workflow=False)
+    waiting = log.human_step("check")
+    reply = _turn(None, _DONE, says="Name the fictional abbey.")(log, "")
+    settled = len(log.entries)
+    log.answered(waiting)
+    log.answered(waiting)
+    read: list[int] = []
+
+    def path() -> Iterator[ThreadEntry]:
+        for entry in log.entries:
+            read.append(entry.number)
+            yield entry
+
+    assert offers_a_save(path())
+
+    assert read == list(range(1, settled + 1))
+    assert [item.entry_number for item in save_candidates(log.entries)] == [waiting, reply]

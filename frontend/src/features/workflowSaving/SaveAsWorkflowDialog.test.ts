@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Spec: reviews.md R-8: module C names the entries a save takes; the dialog lists those, each with the start module C
 // proposes, and saves what is left picked at the entry module C names. It asks once, when it opens. Doubles: the API
-// (the offer, the name's lookup, the save) and navigation. Fictional data.
+// (the offer, with starts no rule here would guess, the name's lookup, the save) and navigation. Fictional data.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -44,8 +44,8 @@ it("lists the entries module C names and saves those left picked, at the entry i
     savedAt: 9,
     candidates: [
       { entry: 2, kind: "reply_turn", stepKey: null, preview: "Name the abbey.", defaultStart: "on_request" },
-      { entry: 4, kind: "step_turn", stepKey: "annotate", preview: "", defaultStart: "on_request" },
-      { entry: 7, kind: "human_step", stepKey: "review", preview: "", defaultStart: "automatic" },
+      { entry: 4, kind: "step_turn", stepKey: "annotate", preview: "", defaultStart: "automatic" },
+      { entry: 7, kind: "human_step", stepKey: "review", preview: "", defaultStart: "on_request" },
     ],
   });
   vi.mocked(saveAsWorkflow).mockResolvedValue("change-set-1");
@@ -78,8 +78,8 @@ it("lists the entries module C names and saves those left picked, at the entry i
     expect.objectContaining({
       savedAt: 9,
       steps: [
-        { entry: 4, key: null, start: "on_request" },
-        { entry: 7, key: null, start: "automatic" },
+        { entry: 4, key: null, start: "automatic" },
+        { entry: 7, key: null, start: "on_request" },
       ],
     }),
   );
