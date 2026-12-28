@@ -207,15 +207,17 @@ class ThreadRepository:
         """The project's Threads `runs` covers, most recently active first; with `following`,
         only those that follow that Workflow now (`_following`)."""
         found = await self._collection.find_many(
-            {"$and": [_following(project_id, following), run_scope_query(runs, run_field="_id")]},
+            _following(project_id, following, runs),
             sort=[("last_entry_at", SortDirection.DESCENDING)],
             limit=limit,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
-    async def count_following(self, project_id: ProjectId, workflow: ItemId) -> int:
-        """How many of the project's Threads follow the Workflow `workflow` now."""
-        return await self._collection.count(_following(project_id, workflow))
+    async def count_following(
+        self, project_id: ProjectId, workflow: ItemId, *, runs: RunScope
+    ) -> int:
+        """Of the project's Threads that `runs` covers, how many follow `workflow` now."""
+        return await self._collection.count(_following(project_id, workflow, runs))
 
     async def count_runs(
         self,
@@ -400,11 +402,12 @@ def activity_field(entry: ThreadEntry) -> str | None:
             return None
 
 
-def _following(project_id: ProjectId, workflow: ItemId | None) -> Document:
-    """The project's Threads; with `workflow`, those whose projection follows it now, at any
-    of its versions: one that switched away (F126) or ended its Workflow does not (#192)."""
+def _following(project_id: ProjectId, workflow: ItemId | None, runs: RunScope) -> Document:
+    """The project's Threads `runs` covers; with `workflow`, those whose projection follows it
+    now, at any of its versions: one that switched away (F126) or ended its Workflow does not
+    (#192). The list and the count both read it, so they hold the same Runs."""
     query: Document = {"project_id": project_id.value}
     if workflow is not None:
         query["workflow"] = {"$regex": f"^{re.escape(str(workflow))}@"}
         query["workflow_active"] = True
-    return query
+    return {"$and": [query, run_scope_query(runs, run_field="_id")]}
