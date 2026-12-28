@@ -48,7 +48,8 @@ class ContainerWatch:
         self.server_status: list[dict[str, object]] = []
         """mongod's own counters: allocator, cache, handles, pending drops, connections."""
         self.containers: dict[str, dict[str, object]] = {}
-        """Each container still running at the end: its cgroup's peak memory and CPU seconds."""
+        """Each container still running at the end: its peak memory and its cgroup's CPU seconds."""
+        self._peaks: dict[str, int] = {}
         self.events: list[dict[str, object]] = []
         self.death: str | None = None
         """Why the watch stopped the tests, if it did."""
@@ -108,12 +109,10 @@ class ContainerWatch:
         self._stopping.set()
         for thread in self._threads:
             thread.join(DOCKER_TIMEOUT_SECONDS)
-        label = f"label={RUN_LABEL}={self.gate_run.run_id}"
-        for name in self._docker(["ps", "--filter", label, "--format", "{{.Names}}"]).split():
-            peak = self._cgroup(name, "memory.peak").strip()
+        for name in self._read_peaks():
             usage = re.search(r"^usage_usec (\d+)$", self._cgroup(name, "cpu.stat"), re.MULTILINE)
             self.containers[name] = {
-                "peak_memory_bytes": int(peak) if peak.isdigit() else None,
+                "peak_memory_bytes": self._peaks.get(name),
                 "cpu_seconds": None if usage is None else int(usage[1]) / 1_000_000,
             }
 
@@ -157,10 +156,21 @@ class ContainerWatch:
                 self.death = f"{name}: {action} at {seen['at']}{self._highest_mongod_sample()}"
                 self.on_death(self.death)
 
+    def _read_peaks(self) -> list[str]:
+        """The run's running containers, each one's peak memory kept as the highest seen: a
+        container a test restarts gets a new cgroup, whose peak starts again."""
+        label = f"label={RUN_LABEL}={self.gate_run.run_id}"
+        names = self._docker(["ps", "--filter", label, "--format", "{{.Names}}"]).split()
+        for name in names:
+            if (peak := self._cgroup(name, "memory.peak").strip()).isdigit():
+                self._peaks[name] = max(self._peaks.get(name, 0), int(peak))
+        return names
+
     def _sample(self) -> None:
-        """mongod's cgroup every few seconds: its memory, and that memory by kind."""
+        """Every few seconds each container's peak, and mongod's memory, by kind too."""
         mongo = self.gate_run.search_stack.mongo
         while not self._stopping.wait(SAMPLE_SECONDS):
+            self._read_peaks()
             current = self._cgroup(mongo, "memory.current").strip()
             if not current.isdigit():
                 continue

@@ -236,6 +236,38 @@ def test_the_watch_stops_the_tests_for_a_dead_database_or_any_oom_but_not_a_rest
         assert stopped == [watch.death]
 
 
+# Spec: the orchestrator, 27 Dec 2026 (S2): a container's recorded peak holds through a restart. The
+# exchange tests restart QLever and NRESE; their new cgroup's peak starts again, so the end alone
+# read 0.02 GB of both.
+def test_a_containers_peak_is_the_highest_it_reached_before_or_after_a_restart(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    watch_module, runs = module("watch"), module("runs")
+    qlever, sampled = f"{RUN_ID}-exchange-qlever-1", threading.Event()
+    peaks = iter(["300", "700"])  # then it restarts
+
+    def run_docker(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        said = ""
+        if argv[1] == "ps":
+            said = f"{qlever}\n"
+        elif argv[2] == qlever and argv[-1].endswith("memory.peak"):
+            said = next(peaks, "20")
+            if said == "20":
+                sampled.set()
+        return subprocess.CompletedProcess(argv, 0, said, "")
+
+    monkeypatch.setattr(watch_module, "follow_docker", lambda _argv: FakeEvents([]))
+    monkeypatch.setattr(watch_module, "SAMPLE_SECONDS", 0.01)
+    monkeypatch.setattr(watch_module, "run_docker", run_docker)
+    watch = watch_module.ContainerWatch("docker", runs.GateRun(RUN_ID, 1))
+
+    watch.start()
+    assert sampled.wait(5)
+    watch.stop()
+
+    assert watch.containers[qlever]["peak_memory_bytes"] == 700
+
+
 class HeldEvents(FakeEvents):
     """`docker events` whose reported lines reach the reader only as the watch stops it."""
 
