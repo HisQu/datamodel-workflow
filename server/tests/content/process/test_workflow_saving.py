@@ -83,6 +83,15 @@ class _Context:
     content: ContentModule
 
 
+def _saving(log: LogBuilder, project: ProjectId, content: ContentModule) -> WorkflowSaving:
+    context = _Context(
+        storage=_Storage(_Threads(_ThreadRecord(log.thread_id, project))),
+        log=_Log(log.entries),
+        content=content,
+    )
+    return WorkflowSaving(cast("object", context))  # type: ignore[arg-type]
+
+
 async def _pinned_review_step(content: ContentModule, project: ProjectId) -> str:
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
@@ -115,18 +124,8 @@ async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
         update={"payload": log.entries[-1].payload.model_copy(update={"step": review_step})}
     )
     saved_at = log.answered(human)
-    saving = WorkflowSaving(
-        cast(
-            "object",
-            _Context(
-                storage=_Storage(_Threads(_ThreadRecord(log.thread_id, project))),
-                log=_Log(log.entries),
-                content=content_module,
-            ),
-        )  # type: ignore[arg-type]
-    )
 
-    saved = await saving.save_as_workflow(
+    saved = await _saving(log, project, content_module).save_as_workflow(
         log.thread_id,
         saved_at=saved_at,
         picks=[
@@ -176,13 +175,7 @@ async def _save_checked(
         update={"payload": log.entries[-1].payload.model_copy(update={"step": review_step})}
     )
     saved_at = log.answered(human)
-    context = _Context(
-        storage=_Storage(_Threads(_ThreadRecord(log.thread_id, project))),
-        log=_Log(log.entries),
-        content=content,
-    )
-    saving = WorkflowSaving(cast("object", context))  # type: ignore[arg-type]
-    saved = await saving.save_as_workflow(
+    saved = await _saving(log, project, content).save_as_workflow(
         log.thread_id,
         saved_at=saved_at,
         picks=[WorkflowPick(entry_number=human, key=None, start=StepStart.AUTOMATIC)],
@@ -227,3 +220,33 @@ async def test_saving_under_a_held_name_changes_that_workflow_and_keeps_the_vers
     assert saved.derived_from_workflows == ()
     pinned = await content_module.process_items.open_workflow(before)
     assert pinned.name == "Check the monks"
+
+
+@pytest.mark.asyncio
+async def test_a_step_of_a_sub_workflow_is_saved_under_a_key_a_workflow_can_hold(
+    content_module: ContentModule,
+) -> None:
+    """Spec: reviews.md R-8, Keys: "the step key the turn ran under, else one derived [...], made
+    unique". A Run names a sub-workflow's step `outer.check` (processes.md P-13), which no
+    Workflow key may be, so its key is derived from it, apart from the step already so named."""
+    project = ProjectId.generate()
+    review_step = await _pinned_review_step(content_module, project)
+    log = LogBuilder()
+    log.started(workflow=False)
+    asked: list[int] = []
+    for step_key in ("outer_check", "outer.check"):
+        asked.append(log.human_step(step_key))
+        payload = log.entries[-1].payload.model_copy(update={"step": review_step})
+        log.entries[-1] = log.entries[-1].model_copy(update={"payload": payload})
+        log.answered(asked[-1])
+
+    saved = await _saving(log, project, content_module).save_as_workflow(
+        log.thread_id,
+        saved_at=log.entries[-1].number,
+        picks=[WorkflowPick(number, None, StepStart.AUTOMATIC) for number in asked],
+        name="Check twice",
+        description="Saved from a fictional Thread.",
+        actor=AUTHOR,
+    )
+
+    assert [step.key for step in saved.steps] == ["outer_check", "outer_check_2"]

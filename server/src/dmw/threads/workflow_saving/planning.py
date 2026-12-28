@@ -260,14 +260,17 @@ def reply_step(workflow_name: str, key: str, picked: PickedEntry, prompt: str) -
 
 def workflow_keys(picked: Sequence[PickedEntry], step_names: Mapping[int, str]) -> tuple[str, ...]:
     """A unique key per pick: the given one, else the step key it ran under, else one made
-    from the step's name."""
+    from it (a sub-workflow's `outer.inner`, P-13) or from the step's name."""
     keys: list[str] = []
     for entry in picked:
         given = entry.pick.key
         if given is not None and KEY_PATTERN.fullmatch(given) is None:
             message = f"'{given}' is not a step key ([a-z][a-z0-9_]{{0,62}})."
             raise _invalid(message, field="steps")
-        wanted = given or entry.step_key or _key_of(step_names[entry.pick.entry_number])
+        ran_under = entry.step_key or step_names[entry.pick.entry_number]
+        wanted = given or (
+            ran_under if KEY_PATTERN.fullmatch(ran_under) is not None else _key_of(ran_under)
+        )
         if given is not None and given in keys:
             message = f"The key '{given}' is used twice."
             raise _invalid(message, field="steps")
