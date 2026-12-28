@@ -143,8 +143,9 @@ it("says who asks for what and why, and grants through the group that adds least
   await settled();
   expect(grantRequest).toHaveBeenCalledExactlyOnceWith("fictional-request", "fictional-contributors");
   expect(onGranted).toHaveBeenCalledOnce();
-  // PRV-180: the top bar's count is read again, and with it the list, once: her request is gone from the page.
-  expect(container.textContent).not.toContain("Clara Muster");
+  // PRV-180: the top bar's count is read again, and with it the list, once: her request is gone from the page, which
+  // says instead that the grant worked.
+  expect(container.textContent).toBe("Clara Muster is in Contributors.");
   expect(listRequestsToDecide).toHaveBeenCalledTimes(2);
 });
 
@@ -169,6 +170,7 @@ it("declines, and counts a grant whose request ended meanwhile as granted once t
   await press("Decline");
   expect(declineRequest).toHaveBeenCalledWith("fictional-request");
   expect(onGranted).not.toHaveBeenCalled();
+  expect(container.querySelector("[role=status]")).toBeNull();
   expect(listWaitingScopes).toHaveBeenCalledTimes(2); // PRV-180: the top bar's count follows a decision here
 
   vi.mocked(grantRequest).mockRejectedValue(
