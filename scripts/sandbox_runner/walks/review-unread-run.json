@@ -32,7 +32,7 @@
           "dump": true,
           "full": true,
           "shot": "en-1-the-run-is-not-theirs-to-read",
-          "until": "What you asked for does not exist, or not in this version. Check the link or the reference.",
+          "until": "No Run has this ID, or you may not read it. Check the link or the reference.",
           "wait": 1500,
           "within": 90000
         },
@@ -104,7 +104,7 @@
           "dump": true,
           "full": true,
           "shot": "de-1-the-run-is-not-theirs-to-read",
-          "until": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
+          "until": "Es gibt keinen Durchlauf mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
           "wait": 1500,
           "within": 90000
         },
