@@ -216,7 +216,7 @@ class ThreadRepository:
     async def count_following(
         self, project_id: ProjectId, workflow: ItemId, *, runs: RunScope
     ) -> int:
-        """How many of the project's Threads `runs` covers follow the Workflow `workflow` now."""
+        """Of the project's Threads that `runs` covers, how many follow `workflow` now."""
         return await self._collection.count(_following(project_id, workflow, runs))
 
     async def count_runs(

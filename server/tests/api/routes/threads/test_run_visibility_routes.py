@@ -347,14 +347,16 @@ def test_an_annotator_without_see_others_runs_reaches_only_their_own_runs(
 def test_the_count_of_a_workflows_runs_holds_only_those_its_reader_reads(world: ApiWorld) -> None:
     """Spec: threads.md, what each route needs: another's Run also needs `read_others_runs`,
     unless the reader started, hosts or wrote in it. So of four Runs that follow the Workflow,
-    a curator counts four, Bea the one she started, and Cleo the two of the administrator's
-    she wrote in or hosts."""
+    a curator counts four, Bea the one she started, Cleo the two of the administrator's she
+    wrote in or hosts, and Eve, who takes part in none, none."""
     workflow = workflow_of(world.thread_body)
     assert workflow is not None
     item = workflow.split("@", 1)[0]
     bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
     cleo = _Member(world, "Cleo", SystemGroup.CONTRIBUTORS)
     dan = _Member(world, "Dan", SystemGroup.READERS, SystemGroup.CURATORS)
+    eve = _Member(world, "Eve", SystemGroup.CONTRIBUTORS)
+    readers = (dan, bea, cleo, eve)
     beas = _start(world, bea.headers, "Fictional heron reading", workflow)
     written = _talk(world, cleo, "A fictional remark", workflow)
     hosted = _start(world, world.headers, "Fictional pond reading", workflow)
@@ -362,15 +364,16 @@ def test_the_count_of_a_workflows_runs_holds_only_those_its_reader_reads(world: 
     # A Run Bea takes part in that follows no Workflow is hers to list, never to count here.
     talk = _talk(world, bea, "A fictional aside")
     every = {world.thread_id, beas, written, hosted}
-    assert [_counted(world, reader, item) for reader in (dan, bea, cleo)] == [4, 4, 4]
+    assert [_counted(world, reader, item) for reader in readers] == [4, 4, 4, 4]
 
     _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     _switch_off(world, SystemGroup.READERS, "view")
-    assert [_counted(world, reader, item) for reader in (dan, bea, cleo)] == [4, 1, 2]
+    assert [_counted(world, reader, item) for reader in readers] == [4, 1, 2, 0]
     # The list beside it holds the same Runs for the same reader.
     assert _listed(world, dan, workflow=item) == every
     assert _listed(world, bea, workflow=item) == {beas}
     assert _listed(world, cleo, workflow=item) == {written, hosted}
+    assert _listed(world, eve, workflow=item) == set()
     assert _listed(world, bea) == {beas, talk}
 
 

@@ -310,8 +310,8 @@ class ThreadReads:
     async def count_following(
         self, project_id: ProjectId, workflow: ItemId, *, reader: UserId
     ) -> int:
-        """How many of the project's Runs the reader reads follow the Workflow now, whatever a
-        page holds."""
+        """Of the project's Runs that the reader reads, how many follow the Workflow now,
+        whatever a page holds."""
         return await self._context.storage.threads.count_following(
             project_id, workflow, runs=await self.visibility.scope(reader, (project_id,))
         )
