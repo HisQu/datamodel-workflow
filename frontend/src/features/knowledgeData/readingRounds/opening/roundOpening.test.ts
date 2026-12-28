@@ -9,7 +9,7 @@ import {
   alreadyInRound,
   classesByKind,
   fromRuns,
-  isVita,
+  readFromSeveralParts,
   lastRoundChoices,
   documentsToRead,
   openingBlocks,
@@ -61,8 +61,8 @@ describe("the results a ticked document is read by", () => {
   });
 
   it("is a vita while two parts are read, and a single document once a part is left out", () => {
-    expect(isVita(ticked(ORTWIN))).toBe(true);
-    expect(isVita(ticked(ORTWIN, { leftOut: new Set(["ortwin@v1#subentry.2"]) }))).toBe(false);
+    expect(readFromSeveralParts(ticked(ORTWIN))).toBe(true);
+    expect(readFromSeveralParts(ticked(ORTWIN, { leftOut: new Set(["ortwin@v1#subentry.2"]) }))).toBe(false);
   });
 
   it("never reads annotations or a rejected result", () => {
