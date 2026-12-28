@@ -6,7 +6,7 @@ import type { Extraction } from "../../api/knowledgeData/knowledgeDataDecoders";
 import { readBatch } from "../../api/threads/batchesApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
-import ABoxView from "../knowledgeData/abox/ABoxView";
+import { ABoxView } from "../knowledgeData";
 import { usePartName } from "../sources";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
