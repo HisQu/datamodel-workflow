@@ -169,7 +169,7 @@ function TickedResults({
     <div className="space-y-1 text-sm">
       <p className="font-semibold">
         {name}
-        {parts.length > 1 ? (
+        {isVita(document) ? (
           <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.severalParts")}</span>
         ) : null}
       </p>
