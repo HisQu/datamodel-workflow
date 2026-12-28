@@ -32,15 +32,14 @@ WEB_PACKAGE_TESTS: Final = (
 # shard (merge gate 65327ec84, 1 Dec 2026: 253 s in api, 495 s in seeding, 495 s in rest), so they
 # share one shard. test_gate_shards.py checks that every module that uses it is listed here. The
 # upgrade tests start from the previous release's install, as long, on a second worker once per
-# run too (tests/api/previous_release.py), so they run beside it, and are listed before the tests
-# that would only wait for the first.
+# run too (tests/api/previous_release.py), so they run beside it.
 SHIPPED_LIBRARY_TESTS: Final = (
     "tests/api/test_dmw_library_history.py",
     "tests/api/test_dmw_library_labels.py",
     "tests/api/test_dmw_library_restart.py",
+    "tests/api/test_dmw_library_retirement.py",
     "tests/api/test_dmw_library_upgrade.py",
     "tests/api/test_dmw_library_upgrade_projects.py",
-    "tests/api/test_dmw_library_retirement.py",
     "tests/api/test_shipped_library_versions.py",
     "tests/content/upgrades/test_process_ontology_upgrade.py",
     "tests/e2e/test_library_import_self_service.py",
