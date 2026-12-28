@@ -48,6 +48,7 @@ def _actions(
         permissions=permissions,
         serves_participants=False,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     return {action.action: action for action in viewer.actions}
 

@@ -56,15 +56,8 @@ _PART_PREFERENCE: Final = {
 
 def reply_prompt(workflow_name: str, key: str, picked: PickedEntry) -> PromptContent:
     """The prompt a reply turn becomes: the messages it covered, in order, as literal text (W-2)."""
-    text = "\n\n".join(picked.covered_texts)
-    if not text.strip():
-        message = f"Entry {picked.pick.entry_number} covered no message text."
-        raise invalid_save(message, field="steps")
-    return PromptContent(
-        kind="prompt",
-        name=fitted_name(f"{workflow_name} · {key}"),
-        text=PromptTemplate.literal_body(text),
-    )
+    text = PromptTemplate.literal_body("\n\n".join(picked.covered_texts))
+    return PromptContent(kind="prompt", name=fitted_name(f"{workflow_name} · {key}"), text=text)
 
 
 def reply_step(workflow_name: str, key: str, picked: PickedEntry, prompt: str) -> StepContent:

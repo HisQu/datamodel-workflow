@@ -12,7 +12,7 @@ from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-from dmw.threads.domain.saved_picks import PickedKind, read_picks
+from dmw.threads.domain.saved_picks import PickedKind, read_picks, save_candidates
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.workflow_saving.planning import (
     reply_prompt,
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import StepDefinition
     from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
-    from dmw.threads.domain.saved_picks import PickedEntry, WorkflowPick
+    from dmw.threads.domain.saved_picks import PickedEntry, SaveCandidate, WorkflowPick
     from dmw.threads.services.dependencies import ServiceContext
 
 
@@ -50,6 +50,15 @@ class SavedWorkflow:
 
 
 @dataclass(frozen=True, slots=True)
+class SaveOffer:
+    """What a save of the Run can take, as the Run stands now."""
+
+    saved_at: int
+    """The Run's last entry, which the save is made at."""
+    candidates: tuple[SaveCandidate, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class _ResolvedStep:
     """A pick's step: pinned, or created with its prompt in the same commit."""
 
@@ -66,6 +75,11 @@ class WorkflowSaving:
 
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
+
+    async def save_offer(self, thread_id: ThreadId) -> SaveOffer:
+        """The entries of the Run's path the save accepts as steps."""
+        path = (await self._context.runner.load(thread_id)).path
+        return SaveOffer(saved_at=path[-1].number, candidates=save_candidates(path))
 
     async def save_as_workflow(  # noqa: PLR0913 - one saving, by keyword
         self,

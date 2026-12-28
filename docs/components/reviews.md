@@ -503,6 +503,7 @@ Additions to `dmw.content` (same conventions as [content.md](content.md#provided
 | `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
 | `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
 | `discussions.discussion_of` | project, subjects | comments and issues, oldest first | `invalid_value` |
+| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step (R-8) | not found |
 | `threads.workflow_saving.save_as_workflow` (module C) | Thread, picks, name, actor | `SavedWorkflow`: change-set view, steps with keys and pins, created items | `invalid_value`, `definition_invalid`, not found |
 
 HTTP, all behind module A's session:
@@ -518,6 +519,7 @@ HTTP, all behind module A's session:
 | `POST /projects/{project}/comments` · `POST /projects/{project}/issues` | `comment`; on a Thread entry, also its Run |
 | `POST /issues/{id}/resolve` · `/reopen` `{expected_revision, reason}` | `comment`; on a Thread entry, also its Run |
 | `POST /threads/{thread}/workflow-saves` | `propose_change` |
+| `GET /threads/{thread}/workflow-saves/candidates` | `read_project`, and its Run (R-7) |
 
 ## Required interfaces (ports)
 

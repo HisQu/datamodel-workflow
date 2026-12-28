@@ -5980,6 +5980,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/workflow-saves/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The entries of the Run's path a save as a Workflow accepts as steps */
+        get: operations["save_candidates_api_threads__thread_id__workflow_saves_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/workflow-switch": {
         parameters: {
             query?: never;
@@ -6525,7 +6542,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_output_needed" | "step_already_ran";
+        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_output_needed" | "step_already_ran" | "nothing_to_save";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -16140,6 +16157,11 @@ export interface components {
             view: components["schemas"]["PickView"];
         };
         /**
+         * PickedKind
+         * @enum {string}
+         */
+        PickedKind: "step_turn" | "reply_turn" | "human_step";
+        /**
          * PictureMediaType
          * @enum {string}
          */
@@ -19547,6 +19569,24 @@ export interface components {
          * @enum {string}
          */
         RuntimeStatus: "running" | "stopped" | "unreachable";
+        /** SaveCandidateBody */
+        SaveCandidateBody: {
+            /** @description How the saved step starts unless changed. */
+            default_start: components["schemas"]["StepStart"];
+            /** Entry */
+            entry: number;
+            kind: components["schemas"]["PickedKind"];
+            /**
+             * Preview
+             * @description The start of a reply's first message; empty for a step.
+             */
+            preview: string;
+            /**
+             * Step Key
+             * @description The step key it ran under; null for a reply.
+             */
+            step_key: string | null;
+        };
         /**
          * SaveIntent
          * @description What a new Workflow under a name one of the project's own Workflows holds is saved as
@@ -19555,6 +19595,19 @@ export interface components {
          * @enum {string}
          */
         SaveIntent: "continue" | "new";
+        /** SaveOfferBody */
+        SaveOfferBody: {
+            /**
+             * Candidates
+             * @description Every entry of the path the save accepts as a step, in path order.
+             */
+            candidates: components["schemas"]["SaveCandidateBody"][];
+            /**
+             * Saved At
+             * @description The Run's last entry, which the save is made at.
+             */
+            saved_at: number;
+        };
         /** SavedStepBody */
         SavedStepBody: {
             /** Created Prompt */
@@ -55508,6 +55561,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    save_candidates_api_threads__thread_id__workflow_saves_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveOfferBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

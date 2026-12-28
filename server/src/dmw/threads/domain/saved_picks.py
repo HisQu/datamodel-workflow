@@ -5,8 +5,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.process import StepStart
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.domain.message_entries import MessagePayload
@@ -18,10 +19,11 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
 
-    from dmw.content.public.process import StepStart
     from dmw.threads.domain.entries import ThreadEntry
+
+_PREVIEW_CHARACTERS: Final = 80
 
 
 class PickedKind(StrEnum):
@@ -58,6 +60,18 @@ class PickedEntry:
     """The tool versions the reply turn could run with `run_tool` (W2-6)."""
 
 
+@dataclass(frozen=True, slots=True)
+class SaveCandidate:
+    """An entry the save accepts as a step, as the save dialog lists it."""
+
+    entry_number: int
+    kind: PickedKind
+    step_key: str | None
+    preview: str
+    """The start of a reply's first message; empty for a step."""
+    default_start: StepStart
+
+
 @dataclass(slots=True)
 class _PathIndex:
     by_number: dict[int, ThreadEntry] = field(default_factory=dict)
@@ -81,6 +95,37 @@ def read_picks(
     return tuple(_picked(index, pick) for pick in picks)
 
 
+def save_candidates(path: Sequence[ThreadEntry]) -> tuple[SaveCandidate, ...]:
+    """Every entry of the path the save accepts as a step (R-8), in path order."""
+    return tuple(
+        SaveCandidate(
+            entry_number=read.pick.entry_number,
+            kind=read.kind,
+            step_key=read.step_key,
+            preview=next(iter(read.covered_texts), "")[:_PREVIEW_CHARACTERS],
+            # A person step costs nothing, so it starts by itself unless changed (W-11).
+            default_start=(
+                StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
+            ),
+        )
+        for read in _accepted(path)
+    )
+
+
+def offers_a_save(path: Sequence[ThreadEntry]) -> bool:
+    """Whether the save accepts any entry of the path; reads no further than the first."""
+    return next(_accepted(path), None) is not None
+
+
+def _accepted(path: Sequence[ThreadEntry]) -> Iterator[PickedEntry]:
+    """The entries the save accepts, by the reading `read_picks` refuses the others with."""
+    index = _index(path)
+    for entry in path:
+        read = _read(index, WorkflowPick(entry.number, None, StepStart.ON_REQUEST))
+        if isinstance(read, PickedEntry):
+            yield read
+
+
 def _index(entries: Iterable[ThreadEntry]) -> _PathIndex:
     index = _PathIndex()
     for entry in entries:
@@ -94,17 +139,26 @@ def _index(entries: Iterable[ThreadEntry]) -> _PathIndex:
 
 
 def _picked(index: _PathIndex, pick: WorkflowPick) -> PickedEntry:
+    read = _read(index, pick)
+    if isinstance(read, str):
+        raise invalid_save(read, field="steps")
+    return read
+
+
+def _read(index: _PathIndex, pick: WorkflowPick) -> PickedEntry | str:
+    """The entry as it ran, or why the save does not accept it as a step (R-8)."""
     entry = index.by_number.get(pick.entry_number)
     payload = entry.payload if entry is not None else None
     if isinstance(payload, TurnRequestedPayload):
         return _turn(index, pick, payload)
     if isinstance(payload, HumanStepRequestedPayload):
         return _human_step(index, pick, payload)
-    message = f"Entry {pick.entry_number} is not a turn or a human step on the path."
-    raise invalid_save(message, field="steps")
+    return f"Entry {pick.entry_number} is not a turn or a human step on the path."
 
 
-def _turn(index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload) -> PickedEntry:
+def _turn(
+    index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload
+) -> PickedEntry | str:
     """A completed step turn pins its step; a completed reply turn carries its messages."""
     produced = {
         item.number: item.payload.kind for item in index.turn_entries.get(payload.turn_id, [])
@@ -115,8 +169,7 @@ def _turn(index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload) 
         if isinstance(item.payload, TurnFinishedPayload)
     ]
     if not finished or finished[0].outcome is not TurnOutcome.COMPLETED:
-        message = f"Entry {pick.entry_number} is a turn that did not complete."
-        raise invalid_save(message, field="steps")
+        return f"Entry {pick.entry_number} is a turn that did not complete."
     if payload.turn_kind is TurnKind.REPLY:
         messages = (index.by_number.get(number) for number in payload.covers)
         covered = tuple(
@@ -124,6 +177,8 @@ def _turn(index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload) 
             for message in messages
             if message is not None and isinstance(message.payload, MessagePayload)
         )
+        if not "".join(covered).strip():
+            return f"Entry {pick.entry_number} covered no message text."
         return PickedEntry(
             pick=pick,
             kind=PickedKind.REPLY_TURN,
@@ -151,12 +206,11 @@ def _turn(index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload) 
 
 def _human_step(
     index: _PathIndex, pick: WorkflowPick, payload: HumanStepRequestedPayload
-) -> PickedEntry:
+) -> PickedEntry | str:
     """An answered person step pins its step."""
     answer = index.answers.get(pick.entry_number)
     if answer is None:
-        message = f"Entry {pick.entry_number} is a human step nobody answered."
-        raise invalid_save(message, field="steps")
+        return f"Entry {pick.entry_number} is a human step nobody answered."
     return PickedEntry(
         pick=pick,
         kind=PickedKind.HUMAN_STEP,

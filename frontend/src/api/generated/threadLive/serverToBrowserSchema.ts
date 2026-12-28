@@ -53,7 +53,8 @@ export const serverToBrowserSchema: object = {
         "no_active_workflow",
         "step_not_skippable",
         "step_output_needed",
-        "step_already_ran"
+        "step_already_ran",
+        "nothing_to_save"
       ],
       "title": "ActionRefusal",
       "type": "string"

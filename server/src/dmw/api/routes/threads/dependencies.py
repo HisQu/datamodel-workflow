@@ -147,6 +147,7 @@ class ThreadCaller:
             ),
             serves_participants=overview.serves_participants,
             needed_steps=overview.loaded.needed_steps,
+            offers_a_save=overview.offers_a_save,
         )
 
     async def refused(

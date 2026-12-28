@@ -1400,7 +1400,8 @@ export type ActionRefusal =
   | "no_active_workflow"
   | "step_not_skippable"
   | "step_output_needed"
-  | "step_already_ran";
+  | "step_already_ran"
+  | "nothing_to_save";
 /**
  * Module A's refusal, served by every module that asks A (decided by A's access owner,
  * 1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here

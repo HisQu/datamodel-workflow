@@ -364,6 +364,7 @@ class LiveHub:
                     ),
                     serves_participants=overview.serves_participants,
                     needed_steps=overview.loaded.needed_steps,
+                    offers_a_save=overview.offers_a_save,
                 )
                 message = ThreadStateMessage(
                     type="thread_state", thread_id=str(thread_id), facts=facts, viewer=viewer
