@@ -14,6 +14,7 @@ import os
 import pickle
 import shutil
 import sys
+import tempfile
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
@@ -143,12 +144,12 @@ def built_once[T](factory: pytest.TempPathFactory, name: str, build: Callable[[P
     """What `build` returned for `name`, built once a run in an empty folder of its own and
     unpickled for every caller: xdist's workers each have their own session fixtures, so the first
     worker that asks builds it and the others wait. `name` holds every input that may differ
-    within a run. A build that failed fails every caller, with its reason; one whose worker
-    ended is built again."""
+    within a run. A build that failed fails every caller, with its reason. One whose worker ended
+    is built again, in another folder: a server it started may still write into the first."""
     run = factory.getbasetemp()
     if "PYTEST_XDIST_WORKER" in os.environ:  # each worker's root is a folder of the run's
         run = run.parent
-    folder, result, failure = (run / f"{name}{suffix}" for suffix in ("", ".result", ".failure"))
+    result, failure = (run / f"{name}{suffix}" for suffix in (".result", ".failure"))
     if str(_SCRIPTS) not in sys.path:
         sys.path.insert(0, str(_SCRIPTS))
     held_lock = importlib.import_module("gate_runner.snapshot").held_lock
@@ -157,10 +158,8 @@ def built_once[T](factory: pytest.TempPathFactory, name: str, build: Callable[[P
             message = f"{name} was not built:\n{failure.read_text(encoding='utf-8')}"
             raise AssertionError(message)
         if not result.is_file():
-            shutil.rmtree(folder, ignore_errors=True)
-            folder.mkdir()
             try:
-                built = pickle.dumps(build(folder))
+                built = pickle.dumps(build(Path(tempfile.mkdtemp(prefix=f"{name}-", dir=run))))
             except BaseException:  # pytest.fail's too, which is no Exception
                 failure.write_text(traceback.format_exc(), encoding="utf-8")
                 raise

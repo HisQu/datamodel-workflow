@@ -44,6 +44,19 @@ def test_asks(asker, tmp_path_factory, worker_id):
     (tmp_path_factory.getbasetemp().parent / f"asked-{{asker}}").write_text(state)
 """
 
+ENDED_WORKER: Final = """
+import os, sys
+from pathlib import Path
+from types import SimpleNamespace
+from tests.stored_state import built_once
+
+def build(folder):
+    print(folder, flush=True)
+    os._exit(3)
+
+built_once(SimpleNamespace(getbasetemp=lambda: Path(sys.argv[1])), "abandoned", build)
+"""
+
 
 def _shape(name: str) -> dict[str, tuple[object, object, list[bytes]]]:
     """Each collection's options, indexes and documents, these in their stored bytes."""
@@ -152,9 +165,33 @@ def test_a_run_builds_a_state_once_for_all_its_workers(tmp_path: Path, *, fails:
 
 # Spec (gate speed, 28 Dec 2026): a state built for one release is never another's.
 def test_another_name_is_another_build(tmp_path_factory: pytest.TempPathFactory) -> None:
-    built = [
+    first, other, again = (
         built_once(tmp_path_factory, f"installed-{release}", lambda folder: folder.name)
         for release in ("earlier", "later", "earlier")
-    ]
+    )
 
-    assert built == ["installed-earlier", "installed-later", "installed-earlier"]
+    assert first == again
+    assert first != other
+
+
+# Spec (review 1 of the package, 28 Dec 2026): the hang guard ends a worker without its cleanup, so
+# a server it started may run on; the next build never uses the folder that server writes into.
+def test_a_build_whose_worker_ended_is_built_again_in_another_folder(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    ended = subprocess.run(  # noqa: S603 - this Python, on the script above
+        [sys.executable, "-c", ENDED_WORKER, str(tmp_path_factory.getbasetemp())],
+        cwd=SERVER,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert ended.returncode == 3, ended.stderr
+    abandoned = Path(ended.stdout.strip())
+
+    built = built_once(tmp_path_factory, "abandoned", lambda folder: folder)
+
+    assert built != abandoned
+    assert abandoned.is_dir()
+    assert list(built.iterdir()) == []
