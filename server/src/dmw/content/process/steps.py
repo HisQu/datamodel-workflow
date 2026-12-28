@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, Self
 
 from pydantic import Field, JsonValue, model_validator
 
@@ -87,6 +87,8 @@ class OutputPartName(StrEnum):
 
 
 class ToolPermissions(DefinitionModel):
+    maximum: ClassVar[int] = MAXIMUM_TOOLS
+    """The most tools of each kind a step names."""
     dmw: tuple[KeyName, ...] = Field(max_length=MAXIMUM_TOOLS)
     """DMW tools (MCP endpoint) the step may call."""
     item_tools: tuple[VersionRefText, ...] = Field(max_length=MAXIMUM_TOOLS)

@@ -33,6 +33,7 @@
   "not_its_curator": "Sie kuratieren es nicht.",
   "not_own_route": "Das läuft auf Ihrem eigenen Agenten: Führen Sie den Durchlauf auf Ihrem PC aus, um es auszuführen.",
   "nothing_to_review": "Hier gibt es nichts für ein Review.",
+  "nothing_to_save": "Dieser Durchlauf hat noch keinen Schritt und keine Antwort, die sich speichern lassen.",
   "person": {
     "administrator": "Die Administration kann die Person hinzufügen.",
     "canAdd_one": "{{names}} kann die Person hinzufügen.",

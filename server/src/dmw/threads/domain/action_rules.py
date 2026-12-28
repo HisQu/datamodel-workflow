@@ -54,6 +54,8 @@ class ActionRefusal(DecisionRefusal):
     D1)."""
     STEP_ALREADY_RAN = "step_already_ran"
     """The Workflow runs only to a step that has not run yet."""
+    NOTHING_TO_SAVE = "nothing_to_save"
+    """No entry of the Run can become a step of a saved Workflow (R-8)."""
 
     @property
     @override

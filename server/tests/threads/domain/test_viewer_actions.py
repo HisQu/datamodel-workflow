@@ -53,6 +53,7 @@ def _viewer(
         permissions=ViewerPermissions(may_comment=may_comment, may_propose=True, may_remove=False),
         serves_participants=serves_participants,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     return {
         action.action: action.refusal for action in viewer.actions if action.action in _RUN_LEVEL
@@ -73,6 +74,7 @@ def _steps(
         permissions=_WRITES,
         serves_participants=False,
         needed_steps=needed,
+        offers_a_save=True,
     )
     return {(action.action, action.target): action.refusal for action in viewer.actions}
 
@@ -112,6 +114,7 @@ def test_a_missing_permission_carries_what_module_a_says_would_open_it() -> None
         permissions=permissions,
         serves_participants=False,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     actions = {action.action: action for action in viewer.actions}
 
@@ -249,6 +252,7 @@ def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
         permissions=_WRITES,
         serves_participants=False,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     skip = next(a for a in participant.actions if a.action is ViewerActionName.SKIP_STEP)
     assert (skip.refusal, skip.concern) == (ActionRefusal.NOT_HOST, RefusalConcern.VIEWER)
@@ -262,6 +266,7 @@ def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
         permissions=_WRITES,
         serves_participants=False,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     concerns = {a.concern for a in hosting.actions if a.refusal is ActionRefusal.CLOSED}
     assert concerns == {RefusalConcern.STATE}
@@ -286,10 +291,34 @@ def test_fork_and_save_as_workflow_need_propose_change_in_the_runs_own_project()
             permissions=permissions,
             serves_participants=False,
             needed_steps=NOTHING_NEEDED,
+            offers_a_save=True,
         )
         decided = {a.action: a.refusal for a in viewer.actions}
         assert decided[ViewerActionName.FORK] is refusal
         assert decided[ViewerActionName.SAVE_AS_WORKFLOW] is refusal
+
+
+def test_a_run_with_nothing_to_save_does_not_offer_the_save() -> None:
+    """Spec: reviews.md R-8 with this section's own rule: an offer and its command never
+    disagree. The save refuses every entry of such a Run, a fact of the Run's state, which the
+    web leaves out; a person who may not propose is still told of that first."""
+    log = LogBuilder().started(workflow=True)
+    decided = {}
+    for may_propose in (True, False):
+        viewer = thread_viewer(
+            fold_path(log.entries, OUTLINE, first_own_number=1),
+            str(HOST),
+            OUTLINE,
+            permissions=replace(_WRITES, may_propose=may_propose),
+            serves_participants=False,
+            needed_steps=NOTHING_NEEDED,
+            offers_a_save=False,
+        )
+        (save,) = (a for a in viewer.actions if a.action is ViewerActionName.SAVE_AS_WORKFLOW)
+        decided[may_propose] = (save.refusal, save.concern)
+
+    assert decided[True] == (ActionRefusal.NOTHING_TO_SAVE, RefusalConcern.STATE)
+    assert decided[False][0] is PermissionRefusal.MISSING_PERMISSION
 
 
 _HOSTING = frozenset(
@@ -323,6 +352,7 @@ def _hosting(
         permissions=permissions,
         serves_participants=False,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     return {a.action: a.refusal for a in viewer.actions if a.action in _HOSTING}
 

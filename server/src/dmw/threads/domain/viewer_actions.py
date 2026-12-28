@@ -95,7 +95,8 @@ class ViewerActionName(StrEnum):
     keeps. Refused for the process schema, Fork stays (an earlier entry may need nothing) but
     isn't offered as the way on."""
     SAVE_AS_WORKFLOW = "save_as_workflow"
-    """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project."""
+    """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project, and an
+    entry the save accepts."""
     REMOVE = "remove"
     """Remove the Run with everything it wrote, through the erasure of Runs (F158 part 3;
     Johannes, 3 Nov 23:45); by the erasure route's own guard. What keeps the Run, its dry run
@@ -231,9 +232,10 @@ def thread_viewer(  # noqa: PLR0913 - the Run, the person, and the Run's plan by
     permissions: ViewerPermissions,
     serves_participants: bool,
     needed_steps: NeededSteps,
+    offers_a_save: bool,
 ) -> ThreadViewer:
     """`needed_steps`: the later inputs only each step's output fills (the Run's plan), which
-    refuse its skip."""
+    refuse its skip. `offers_a_save`: whether a save accepts any entry of its path."""
     commenting = permissions.commenting
 
     def written(*refusals: ActionRefusal | None) -> _Refusal:
@@ -288,7 +290,10 @@ def thread_viewer(  # noqa: PLR0913 - the Run, the person, and the Run's plan by
         # (`fork_refusal`), which its preview serves for the entry chosen.
         _action(ViewerActionName.FORK, proposing),
         _action(ViewerActionName.FORK_AT_LATEST, _forking(permissions)),
-        _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
+        _action(
+            ViewerActionName.SAVE_AS_WORKFLOW,
+            proposing or (None if offers_a_save else ActionRefusal.NOTHING_TO_SAVE),
+        ),
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]
     return ThreadViewer(actions=actions)

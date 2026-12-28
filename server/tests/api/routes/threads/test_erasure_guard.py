@@ -71,7 +71,8 @@ def _overview(project: ProjectId) -> ThreadOverview:
         needed_steps=NOTHING_NEEDED,
         thread=SimpleNamespace(project_id=project),
     )
-    return cast("ThreadOverview", SimpleNamespace(loaded=loaded, serves_participants=False))
+    overview = SimpleNamespace(loaded=loaded, serves_participants=False, offers_a_save=False)
+    return cast("ThreadOverview", overview)
 
 
 @pytest.mark.parametrize(

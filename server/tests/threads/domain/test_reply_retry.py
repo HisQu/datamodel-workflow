@@ -36,6 +36,7 @@ def _retry_target(log: LogBuilder) -> str | None:
         permissions=ViewerPermissions(may_comment=True, may_propose=True, may_remove=False),
         serves_participants=False,
         needed_steps=NOTHING_NEEDED,
+        offers_a_save=True,
     )
     return next(
         action.target

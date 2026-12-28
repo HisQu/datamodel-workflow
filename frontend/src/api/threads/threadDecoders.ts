@@ -103,6 +103,7 @@ const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
   step_not_skippable: true,
   step_output_needed: true,
   step_already_ran: true,
+  nothing_to_save: true,
   missing_permission: true,
 });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({

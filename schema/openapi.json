@@ -644,7 +644,8 @@
           "no_active_workflow",
           "step_not_skippable",
           "step_output_needed",
-          "step_already_ran"
+          "step_already_ran",
+          "nothing_to_save"
         ],
         "title": "ActionRefusal",
         "type": "string"
@@ -15983,6 +15984,11 @@
         "title": "PickViewBody",
         "type": "object"
       },
+      "PickedKind": {
+        "enum": ["step_turn", "reply_turn", "human_step"],
+        "title": "PickedKind",
+        "type": "string"
+      },
       "PictureMediaType": {
         "enum": ["image/png", "image/jpeg", "image/webp"],
         "title": "PictureMediaType",
@@ -21401,11 +21407,57 @@
         "title": "RuntimeStatus",
         "type": "string"
       },
+      "SaveCandidateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "default_start": {
+            "$ref": "#/components/schemas/StepStart",
+            "description": "How the saved step starts unless changed."
+          },
+          "entry": {"title": "Entry", "type": "integer"},
+          "kind": {"$ref": "#/components/schemas/PickedKind"},
+          "preview": {
+            "description": "The start of a reply's first message; empty for a step.",
+            "title": "Preview",
+            "type": "string"
+          },
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The step key it ran under; null for a reply.",
+            "title": "Step Key"
+          }
+        },
+        "required": ["entry", "kind", "step_key", "preview", "default_start"],
+        "title": "SaveCandidateBody",
+        "type": "object"
+      },
       "SaveIntent": {
         "description": "What a new Workflow under a name one of the project's own Workflows holds is saved as\n(workflow-names WN-3a; the orchestrator's decision of 25 Nov on E3): the saver says it, so\nContent never turns a copy into another Workflow's version unasked.",
         "enum": ["continue", "new"],
         "title": "SaveIntent",
         "type": "string"
+      },
+      "SaveOfferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "description": "Every entry of the path the save accepts as a step, in path order.",
+            "items": {"$ref": "#/components/schemas/SaveCandidateBody"},
+            "title": "Candidates",
+            "type": "array"
+          },
+          "saved_at": {
+            "description": "The Run's last entry, which the save is made at.",
+            "title": "Saved At",
+            "type": "integer"
+          }
+        },
+        "required": ["saved_at", "candidates"],
+        "title": "SaveOfferBody",
+        "type": "object"
       },
       "SavedStepBody": {
         "additionalProperties": false,
@@ -62059,6 +62111,84 @@
           }
         },
         "summary": "Propose a Workflow made from entries of the Thread's path",
+        "tags": ["change sets"]
+      }
+    },
+    "/api/threads/{thread_id}/workflow-saves/candidates": {
+      "get": {
+        "operationId": "save_candidates_api_threads__thread_id__workflow_saves_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SaveOfferBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The entries of the Run's path a save as a Workflow accepts as steps",
         "tags": ["change sets"]
       }
     },

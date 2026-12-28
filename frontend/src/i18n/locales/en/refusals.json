@@ -33,6 +33,7 @@
   "not_its_curator": "You don't curate it.",
   "not_own_route": "This runs on your own agent: run the Run on your PC to run it.",
   "nothing_to_review": "There's nothing to review here.",
+  "nothing_to_save": "This Run has no step or reply that can be saved yet.",
   "person": {
     "administrator": "An administrator can add them.",
     "canAdd_one": "{{names}} can add them.",

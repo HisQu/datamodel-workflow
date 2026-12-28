@@ -1,5 +1,6 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readObject, readString } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 /**
  * "Save as Workflow" (FR-WF-3, `docs/components/reviews.md` R-8): picked entries of a
@@ -19,6 +20,51 @@ export interface WorkflowSave {
   readonly description: string;
   readonly savedAt: number;
   readonly steps: readonly WorkflowSavePick[];
+}
+
+/** An entry of the Run the save accepts as a step, as module C names it. */
+export interface SaveCandidate {
+  readonly entry: number;
+  readonly kind: ApiSchema<"PickedKind">;
+  readonly stepKey: string | null;
+  /** The start of a reply's first message; empty for a step. */
+  readonly preview: string;
+  readonly defaultStart: ApiSchema<"StepStart">;
+}
+
+export interface SaveOffer {
+  /** The Run's last entry, which the save is made at. */
+  readonly savedAt: number;
+  readonly candidates: readonly SaveCandidate[];
+}
+
+const CANDIDATE_KINDS = enumMembers<ApiSchema<"PickedKind">>({ step_turn: true, reply_turn: true, human_step: true });
+const STARTS = enumMembers<ApiSchema<"StepStart">>({ automatic: true, on_request: true });
+
+function readCandidate(value: unknown): SaveCandidate {
+  const candidate = readObject(value, "save candidate");
+  return {
+    entry: readInteger(candidate, "entry"),
+    kind: readOneOf(candidate, "kind", CANDIDATE_KINDS),
+    stepKey: readNullableString(candidate, "step_key"),
+    preview: readString(candidate, "preview"),
+    defaultStart: readOneOf(candidate, "default_start", STARTS),
+  };
+}
+
+export function getSaveOffer(threadId: string, signal?: AbortSignal): Promise<SaveOffer> {
+  return requestJson({
+    method: "GET",
+    path: `/threads/${encodeURIComponent(threadId)}/workflow-saves/candidates`,
+    signal,
+    decodeResponse: (body) => {
+      const offer = readObject(body, "save offer");
+      return {
+        savedAt: readInteger(offer, "saved_at"),
+        candidates: readArray(offer["candidates"], "save candidates", readCandidate),
+      };
+    },
+  });
 }
 
 /** Propose the Workflow; returns the ID of the change set to review. */

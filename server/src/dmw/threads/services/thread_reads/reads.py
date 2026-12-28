@@ -15,6 +15,7 @@ from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import UserAuthor
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.runner import run_skips
+from dmw.threads.domain.saved_picks import offers_a_save
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolCallPayload,
@@ -72,6 +73,8 @@ class ThreadOverview:
     """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
     route_unavailable_because: RouteUnavailability | None
     """Why the attached connector can't run the Thread's replies now (`ThreadFacts`)."""
+    offers_a_save: bool
+    """Whether a save as a Workflow takes any entry of the path (R-8)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
     open_records: Mapping[str, TurnRecord] = field(default_factory=dict)
@@ -163,6 +166,7 @@ class ThreadReads:
                 view.uncovered_messages, host=view.host, serves_participants=serves_participants
             ),
             route_unavailable_because=await self._reply_route_unavailability(view),
+            offers_a_save=offers_a_save(loaded.path),
             imported_example=await self._context.storage.imports.find(thread_id),
             open_records={str(record.turn_id): record for record in records},
         )

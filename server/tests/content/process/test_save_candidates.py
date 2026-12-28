@@ -1,0 +1,226 @@
+"""Spec: reviews.md R-8: what a Run offers to a save as a process schema is what the save
+accepts: "a `turn_requested` that finished `completed`, or a `human_step_requested` that was
+answered". One table holds both, so a Run never lists an entry its save refuses, or keeps back
+one it accepts. The Thread logs are synthetic, the content module is real. Fictional texts."""
+
+from __future__ import annotations
+
+from contextlib import nullcontext
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content.process.tool_file_texts import STARTER_TOOL
+from dmw.content.public.process import AgentStepDefinition, StepStart
+from dmw.content.public.project import CreateItem
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, TurnId
+from dmw.kernel.refs import VersionRef
+from dmw.threads import WorkflowPick
+from dmw.threads.domain.saved_picks import (
+    PickedKind,
+    SaveCandidate,
+    offers_a_save,
+    save_candidates,
+)
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.protocol.turns import TurnOutcome
+from tests.content.process.test_workflow_saving import AUTHOR, _pinned_review_step, _saving
+from tests.support import admit_any_pins
+from tests.threads.log_builder import LogBuilder
+from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from dmw.content import ContentModule
+    from dmw.threads import SavedWorkflow
+    from dmw.threads.domain.entries import ThreadEntry
+
+type _Entry = Callable[[LogBuilder, str], int]
+"""Writes one thing a Run may hold, with the step version it pins; gives its entry."""
+type _Offered = tuple[PickedKind, str | None, str, StepStart]
+"""What a listed entry says beside its number."""
+
+
+def _turn(step_key: str | None, outcome: TurnOutcome | None, *, says: str | None = None) -> _Entry:
+    """An agent's turn that ended with `outcome`, or is still open."""
+
+    def written(log: LogBuilder, step: str) -> int:
+        covers = () if says is None else (log.message(says),)
+        turn = TurnId.generate()
+        pinned = step if step_key else None
+        request = log.requested(turn, step_key=step_key, covers=covers, step=pinned)
+        if outcome is not None:
+            log.finished(turn, request, outcome=outcome)
+        return request
+
+    return written
+
+
+def _person_step(*, answered: bool) -> _Entry:
+    def written(log: LogBuilder, step: str) -> int:
+        request = log.human_step("check")
+        payload = log.entries[-1].payload.model_copy(update={"step": step})
+        log.entries[-1] = log.entries[-1].model_copy(update={"payload": payload})
+        if answered:
+            log.answered(request)
+        return request
+
+    return written
+
+
+def _tool_step(log: LogBuilder, _step: str) -> int:
+    turn = TurnId.generate()
+    request = log.appended(built_in_tool_request(turn, step_key="convert", based_on_entry=1))
+    log.appended(tool_turn_finished(turn, request))
+    return request
+
+
+_DONE = TurnOutcome.COMPLETED
+_ASKED = "Name the fictional abbey, as {{tag}}."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("written", "offered"),
+    [
+        (_turn("annotate", _DONE), (PickedKind.STEP_TURN, "annotate", "", StepStart.ON_REQUEST)),
+        (
+            _turn("outer.mark", _DONE),
+            (PickedKind.STEP_TURN, "outer.mark", "", StepStart.ON_REQUEST),
+        ),
+        (
+            _turn(None, _DONE, says=_ASKED),
+            (PickedKind.REPLY_TURN, None, _ASKED, StepStart.ON_REQUEST),
+        ),
+        (_person_step(answered=True), (PickedKind.HUMAN_STEP, "check", "", StepStart.AUTOMATIC)),
+        (_turn("annotate", TurnOutcome.FAILED), None),
+        (_turn("annotate", TurnOutcome.CANCELLED), None),
+        (_turn("annotate", None), None),
+        (_turn(None, _DONE), None),
+        (_person_step(answered=False), None),
+        (_tool_step, None),
+        (lambda log, _step: log.message("A message is no step."), None),
+    ],
+    ids=[
+        "step",
+        "step-of-a-sub-workflow",
+        "reply",
+        "answered-person-step",
+        "failed-step",
+        "cancelled-step",
+        "open-step",
+        "reply-to-no-message",
+        "unanswered-person-step",
+        "tool-step",
+        "message",
+    ],
+)
+async def test_a_run_offers_an_entry_exactly_when_its_save_accepts_it(
+    content_module: ContentModule,
+    written: _Entry,
+    offered: _Offered | None,
+) -> None:
+    project = ProjectId.generate()
+    log = LogBuilder().started(workflow=False)
+    entry = written(log, await _pinned_review_step(content_module, project))
+
+    await _offered_exactly_when_saved(content_module, project, log, entry, offered)
+
+
+async def _offered_exactly_when_saved(
+    content_module: ContentModule,
+    project: ProjectId,
+    log: LogBuilder,
+    entry: int,
+    offered: _Offered | None,
+) -> SavedWorkflow | None:
+    """The entry is listed as `offered` and saved, or neither."""
+    assert save_candidates(log.entries) == (
+        () if offered is None else (SaveCandidate(entry, *offered),)
+    )
+    assert offers_a_save(log.entries) is (offered is not None)
+
+    saved = None
+    refused = pytest.raises(DmwError) if offered is None else nullcontext()
+    with refused as error:
+        saved = await _saving(log, project, content_module).save_as_workflow(
+            log.thread_id,
+            saved_at=log.entries[-1].number,
+            picks=[WorkflowPick(entry, None, StepStart.ON_REQUEST)],
+            name="Fictional process",
+            description="Saved from a fictional Thread.",
+            actor=AUTHOR,
+        )
+        assert [step.entry_number for step in saved.steps] == [entry]
+    if error is not None:
+        assert error.value.code is ErrorCode.INVALID_VALUE
+    return saved
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("count", [50, 51])
+async def test_a_reply_is_offered_with_as_many_tools_as_a_step_can_name(
+    content_module: ContentModule, count: int
+) -> None:
+    """The table's rule at module B's limit of 50 tools in a step (workflows.md W-4): a reply has
+    the tools of every message it answers, so it may have more, and its step keeps each one."""
+    project = ProjectId.generate()
+    tools = await _published_tools(content_module, project, count)
+    log = LogBuilder().started(workflow=False)
+    entry = _turn(None, _DONE, says=_ASKED)(log, "")
+    request = log.entries[entry - 1]
+    assert isinstance(request.payload, TurnRequestedPayload)
+    given = request.payload.tools.model_copy(update={"dmw": ["run_tool"]})
+    payload = request.payload.model_copy(update={"item_tools": tools, "tools": given})
+    log.entries[entry - 1] = request.model_copy(update={"payload": payload})
+    fits = (PickedKind.REPLY_TURN, None, _ASKED, StepStart.ON_REQUEST) if count == 50 else None
+
+    saved = await _offered_exactly_when_saved(content_module, project, log, entry, fits)
+
+    if saved is not None:
+        step = await content_module.process_items.open_step(VersionRef.parse(saved.steps[0].step))
+        assert isinstance(step.definition, AgentStepDefinition)
+        assert step.definition.tools.item_tools == tools
+
+
+async def _published_tools(
+    content: ContentModule, project: ProjectId, count: int
+) -> tuple[str, ...]:
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Fictional tools",
+        edits=[
+            CreateItem(STARTER_TOOL.model_copy(update={"name": f"fictional_tool_{number}"}))
+            for number in range(count)
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Tools."
+    )
+    return tuple(str(item.new) for item in view.diff.items)
+
+
+def test_the_offer_is_read_only_up_to_the_first_entry_a_save_takes() -> None:
+    """Every read of a Run asks for the offer, so a long Run's tail costs it nothing; the list
+    has every entry once, in path order, whichever was settled first."""
+    log = LogBuilder().started(workflow=False)
+    waiting = log.human_step("check")
+    reply = _turn(None, _DONE, says="Name the fictional abbey.")(log, "")
+    settled = len(log.entries)
+    log.answered(waiting)
+    log.answered(waiting)
+    read: list[int] = []
+
+    def path() -> Iterator[ThreadEntry]:
+        for entry in log.entries:
+            read.append(entry.number)
+            yield entry
+
+    assert offers_a_save(path())
+
+    assert read == list(range(1, settled + 1))
+    assert [item.entry_number for item in save_candidates(log.entries)] == [waiting, reply]

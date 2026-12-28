@@ -1,35 +1,19 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { saveAsWorkflow } from "../../api/content/workflowSavesApi";
+import { getSaveOffer, saveAsWorkflow, type SaveCandidate } from "../../api/content/workflowSavesApi";
 import { listWorkflows } from "../../api/content/workflowsApi";
-import type { ThreadEntry } from "../../api/threads/liveMessages";
-import { readEntries } from "../../api/threads/threadsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
-import { saveCandidates, type SaveCandidate } from "./saveCandidates";
 import { nameOutcome, savesKnown, type NameAnswer } from "./nameOutcome";
 import Chip from "../../ui/feedback/Chip";
 import { stepKindText } from "../workflows/inputCards/typeWords";
 import Field from "../../ui/forms/Field";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-
-const PAGE_SIZE = 200;
-
-async function wholePath(threadId: string, signal: AbortSignal): Promise<readonly ThreadEntry[]> {
-  const entries: ThreadEntry[] = [];
-  for (;;) {
-    const page = await readEntries(threadId, entries.at(-1)?.number ?? 0, PAGE_SIZE, signal);
-    entries.push(...page.entries);
-    if (page.entries.length === 0 || (entries.at(-1)?.number ?? 0) >= page.lastEntryNumber) {
-      return entries;
-    }
-  }
-}
 
 interface Pick {
   readonly picked: boolean;
@@ -38,10 +22,11 @@ interface Pick {
 
 /**
  * "Save as Workflow" (FR-WF-3): pick the steps and replies of this Thread's path that made
- * the better path; they are proposed as a Workflow change set, and its review opens. A name a
- * current Workflow holds saves as its next version, or as the project's version of a library's
- * (workflow-names WN-4): one line under the name says which, as Content finds the name's
- * Workflow, and Save waits for it, so the dialog never compares names itself.
+ * the better path, from those module C says the save takes; they are proposed as a Workflow
+ * change set, and its review opens. A name a current Workflow holds saves as its next version,
+ * or as the project's version of a library's (workflow-names WN-4): one line under the name
+ * says which, as Content finds the name's Workflow, and Save waits for it, so the dialog never
+ * compares names itself.
  */
 export default function SaveAsWorkflowDialog({
   projectId,
@@ -54,7 +39,7 @@ export default function SaveAsWorkflowDialog({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const load = useCallback((signal: AbortSignal) => wholePath(threadId, signal), [threadId]);
+  const load = useCallback((signal: AbortSignal) => getSaveOffer(threadId, signal), [threadId]);
   const { state, reload } = useLoad(load);
   const submission = useSubmission();
   const [name, setName] = useState("");
@@ -73,19 +58,19 @@ export default function SaveAsWorkflowDialog({
   const { state: answer, reload: askAgain } = useLoad(loadAnswer);
   const outcome = nameOutcome(name, answer);
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({});
-  const candidates = state.status === "loaded" ? saveCandidates(state.value) : [];
+  const candidates = state.status === "loaded" ? state.value.candidates : [];
   const pickOf = (candidate: SaveCandidate): Pick =>
-    picks[candidate.entryNumber] ?? { picked: true, start: candidate.defaultStart };
+    picks[candidate.entry] ?? { picked: true, start: candidate.defaultStart };
   const chosen = candidates.filter((candidate) => pickOf(candidate).picked);
-  const lastEntry = state.status === "loaded" ? (state.value.at(-1)?.number ?? 1) : 1;
+  const savedAt = state.status === "loaded" ? state.value.savedAt : 1;
 
   const save = () => {
     submission.submit(async () => {
       const changeSetId = await saveAsWorkflow(threadId, {
         name: name.trim(),
         description: t("workflowSaving.description"),
-        savedAt: lastEntry,
-        steps: chosen.map((candidate) => ({ entry: candidate.entryNumber, key: null, start: pickOf(candidate).start })),
+        savedAt,
+        steps: chosen.map((candidate) => ({ entry: candidate.entry, key: null, start: pickOf(candidate).start })),
       });
       void navigate(appPaths.review(changeSetId));
     });
@@ -148,23 +133,20 @@ export default function SaveAsWorkflowDialog({
           />
         ) : null}
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-        {state.status === "loaded" && candidates.length === 0 ? (
-          <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p>
-        ) : null}
         <ol className="space-y-1">
           {candidates.map((candidate) => {
             const pick = pickOf(candidate);
             return (
               <li
-                key={candidate.entryNumber}
+                key={candidate.entry}
                 className="app-surface flex flex-wrap items-center gap-2 rounded border px-2 py-1.5 text-sm"
               >
                 <input
                   type="checkbox"
                   checked={pick.picked}
-                  aria-label={t("workflowSaving.pick", { number: candidate.entryNumber })}
+                  aria-label={t("workflowSaving.pick", { number: candidate.entry })}
                   onChange={(event) => {
-                    setPicks({ ...picks, [candidate.entryNumber]: { ...pick, picked: event.target.checked } });
+                    setPicks({ ...picks, [candidate.entry]: { ...pick, picked: event.target.checked } });
                   }}
                 />
                 <Chip>
@@ -173,7 +155,7 @@ export default function SaveAsWorkflowDialog({
                     : t(`workflowSaving.kinds.${candidate.kind}`)}
                 </Chip>
                 <span className="min-w-0 flex-1 truncate">
-                  {t("threads.log.entry", { entry: candidate.entryNumber })} {candidate.stepKey ?? candidate.preview}
+                  {t("threads.log.entry", { entry: candidate.entry })} {candidate.stepKey ?? candidate.preview}
                 </span>
                 <select
                   className="app-select rounded border px-1 py-0.5 text-xs"
@@ -182,7 +164,7 @@ export default function SaveAsWorkflowDialog({
                   onChange={(event) => {
                     setPicks({
                       ...picks,
-                      [candidate.entryNumber]: {
+                      [candidate.entry]: {
                         ...pick,
                         start: event.target.value === "automatic" ? "automatic" : "on_request",
                       },

@@ -406,11 +406,6 @@
       "reason": "The sidebar says allHidden only when corpora were loaded but none are shown. EmptyState size=small in ui/feedback replaces the padded paragraph beside ShownCorporaChoice; the visibility choice remains the next action."
     },
     {
-      "check": "empty-state",
-      "file": "features/workflowSaving/SaveAsWorkflowDialog.tsx",
-      "reason": "The save-as-Workflow dialog renders workflowSaving.nothing after its candidate entries load empty. EmptyState in ui/feedback replaces that paragraph while the dialog keeps its fields and candidate selection."
-    },
-    {
       "check": "request-lifecycle",
       "file": "features/threads/hosting/RefreshFactsButton.tsx",
       "reason": "After its useSubmission action succeeds, the button reloads route options every three seconds, at most twenty times, until a newer connector report arrives. shared/loading/ should own reusable bounded polling; RefreshFactsButton retains its report-arrival and reload-limit decisions."
