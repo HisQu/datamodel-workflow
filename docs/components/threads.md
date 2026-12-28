@@ -1231,7 +1231,8 @@ Thread, its log and the other participants' lists don't change.
   Johannes's 08:45 words), else its `display_status`. Live list lines stay the same for
   everyone; the web app joins the two in one place (`api/threads/statusForViewer.ts`). An inbox
   item whose Run the person settled is `set_aside`: it leaves the count and needs no
-  row of its own until that Run asks them again. Settle is one command for every caller
+  row of its own until that Run asks them again, also while they don't read the Run
+  (`settled_runs`). Settle is one command for every caller
   (`RunSettling`; `POST /projects/{id}/threads/settle` for many Runs, and the `settle` event
   of the placement route, whose answer carries `settle_outcome` and `end_problem`). It
   settles, then ends the Run (Close, which Reopen undoes) when the Run is the person's own,

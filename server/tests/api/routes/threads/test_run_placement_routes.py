@@ -15,8 +15,15 @@ from dmw.kernel.ids import ThreadId, UserId
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from dmw.threads.persistence.placements import PLACEMENTS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
+from tests.api.project_groups import curate_kind
 from tests.api.routes.threads.test_run_visibility_routes import _Member, _start, _switch_off
-from tests.api.routes.threads.test_thread_gaps_routes import _ok, _recipient, api_world
+from tests.api.routes.threads.test_thread_gaps_routes import (
+    _ok,
+    _recipient,
+    _review_in_the_run,
+    _waiting,
+    api_world,
+)
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -163,3 +170,22 @@ def test_a_place_in_a_run_its_person_stopped_reading_is_unlisted_until_they_read
     assert at(listed, "thread_id") == own
     _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose", "see_others_runs")
     assert each(_ok(world, "GET", placements, bea.headers)) == every
+
+
+def test_a_review_in_a_hidden_run_stays_set_aside_when_its_curator_stops_reading_the_run(
+    api_world: ApiWorld,
+) -> None:
+    """threads.md, What waits for the person: a review whose Run they settled or hid is set
+    aside until that Run asks them again, and losing sight of the Run is no such request."""
+    world = api_world
+    bea = _Member(world, "Bea", SystemGroup.CONTRIBUTORS)
+    curate_kind(world.client, world.headers, world.project_id, bea.user_id, "ontology_module")
+    _review_in_the_run(world, world.headers)
+    assert _waiting(world, bea.headers)[2] is False
+    assert _place(world, bea.headers, "hide") == "settled"
+    assert _waiting(world, bea.headers)[2] is True
+
+    _switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+    assert _ok(world, "GET", placements, bea.headers) == []
+    assert _waiting(world, bea.headers)[2] is True

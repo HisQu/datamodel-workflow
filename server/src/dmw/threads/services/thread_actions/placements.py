@@ -151,6 +151,14 @@ class ThreadPlacements:
             await storage.pin_orders.find(user_id, project_id),
         )
 
+    async def settled_runs(self, user_id: UserId, project_id: ProjectId) -> frozenset[ThreadId]:
+        """The Runs the person settled, read now or not: what waits in one stays set aside until
+        it asks them again. To decide by, never to name to them."""
+        placements = await self._context.storage.placements.of_project(user_id, project_id)
+        return frozenset(
+            place.thread_id for place in placements if place.state is PlacementState.SETTLED
+        )
+
     async def place(
         self,
         user_id: UserId,
