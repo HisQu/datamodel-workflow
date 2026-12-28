@@ -293,7 +293,9 @@ async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """While `mongot` takes in the records written anew, its index still holds the older ones,
-    which name the same version. A search neither finds nor counts them."""
+    which name the same version. A search neither finds nor counts them. Its hits and its total
+    are two reads, which may differ while the index changes, as only this test makes it do for a
+    prepared version: so the index says when it holds the older records, not the search."""
     clear_dmw_environment(monkeypatch)
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
@@ -306,8 +308,6 @@ async def test_a_record_of_an_older_format_the_index_still_holds_is_not_found(
             changed = await documents.update_many(
                 {"document_key": "1/1"}, {"$set": {"format": older}}
             )
-            # The index itself says when it holds the older records, not the search under test:
-            # its hits and its total are two reads, and the index may change between them.
             of_older_format: dict[str, object] = {"equals": {"path": "format", "value": older}}
             async with asyncio.timeout(SERVES_WITHIN_SECONDS):
                 while True:  # polled: mongot offers nothing to await

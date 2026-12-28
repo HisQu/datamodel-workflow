@@ -101,8 +101,9 @@ def connected_connector(
     """The connector socket, authenticated and after its hello, until the block ends; by default
     with run boxes (T-3b, `tests.api.draft_support`) and `capability_report()`. It sends a
     heartbeat every interval the server's welcome names while the test works elsewhere, as a
-    PC's connector does, and none while the test waits on it (`connector_frames`). After the
-    block the server is done with the connection, so it counts the connector offline."""
+    PC's connector does, and none while the test waits on it (`connector_frames`). After a
+    block that ends without an error the server is done with the connection, so it counts the
+    connector offline."""
     session = world.client.websocket_connect("/api/connectors/live", subprotocols=[SUBPROTOCOL])
     done = served(session)
     with session:
