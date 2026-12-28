@@ -222,6 +222,7 @@ class ThreadPlacements:
         settle, of the Runs the person reads: `_settle_if_inactive` decides it when it writes."""
         if self._auto_settle is None:
             return
+        self._scopes.forget_old()
         storage = self._context.storage
         now = self._context.now()
         cutoffs: dict[ProjectId, dict[UserId, datetime]] = {}

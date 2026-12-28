@@ -27,6 +27,7 @@ from dmw.threads.domain.placements import (
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.thread_records import QuietPosition, StoredThread
 from dmw.threads.ports import AutoSettlePolicy
+from dmw.threads.services.thread_actions import placement_scopes
 from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
 from dmw.threads.services.thread_log.log import ThreadLog
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -114,7 +115,6 @@ class _SweepStorage:
     """The Runs each person takes part in, for people who see no others'; `None`, they do."""
     asked: list[str] = field(default_factory=list)
     """What was asked about whose Runs a person reads."""
-    now: datetime = NOW
 
     async def quiet_page(
         self,
@@ -225,7 +225,7 @@ def _sweep(
     )
     context = cast(
         "ServiceContext",
-        SimpleNamespace(storage=storage, now=lambda: memory.now, runner=runner, log=log),
+        SimpleNamespace(storage=storage, now=lambda: NOW, runner=runner, log=log),
     )
     return ThreadPlacements(
         context,
@@ -346,9 +346,9 @@ async def test_a_round_reads_one_bounded_page_per_project_and_the_next_round_goe
 
 
 @pytest.mark.asyncio
-async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only_to_settle() -> (
-    None
-):
+async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only_to_settle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """The round runs every two seconds for everyone with the setting on. Others' quiet Threads
     stay on the page of someone who doesn't read them, so whose Runs they read is asked once a
     minute for each person, not once a round or a Thread; with nothing to settle, never."""
@@ -358,22 +358,23 @@ async def test_auto_settle_asks_whose_runs_a_person_reads_once_a_minute_and_only
     sweep = _sweep(memory, [ada, bea])
     questions = ["see_others_runs", "taken_part_in", "written_in"]
 
-    for second in range(0, 60, 2):
-        memory.now = NOW + timedelta(seconds=second)
+    async def round_at(second: float) -> None:
+        monkeypatch.setattr(placement_scopes, "monotonic", lambda: second)
         await sweep.settle_inactive()
+
+    for second in range(0, 60, 2):
+        await round_at(second)
     assert set(memory.saved) == {
         (person, own.thread_id, PlacementState.SETTLED) for person in (ada, bea)
     }
     assert memory.asked == questions * 2, "once for each of the two, in thirty rounds"
-    memory.now = NOW + timedelta(minutes=1)
-    await sweep.settle_inactive()
+    await round_at(60)
     assert memory.asked == questions * 4, "again after the minute"
 
     memory.asked.clear()
-    memory.now = NOW + timedelta(minutes=5)
     pin = placed(active_placement(own.thread_id), PlacementEvent.PIN, now=NOW, snoozed_until=None)
     memory.quiet, memory.scanned = [own], {own.thread_id: pin}
-    await sweep.settle_inactive()
+    await round_at(300)
     assert memory.asked == [], "nothing to settle"
 
     sees_all = _SweepStorage(quiet=[own, *others])
