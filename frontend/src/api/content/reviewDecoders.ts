@@ -213,7 +213,7 @@ export interface ReviewSubject {
   readonly stepKey: string;
 }
 
-function readReviewSubject(value: unknown): ReviewSubject | null {
+export function readReviewSubject(value: unknown): ReviewSubject | null {
   if (value === null || value === undefined) {
     return null;
   }

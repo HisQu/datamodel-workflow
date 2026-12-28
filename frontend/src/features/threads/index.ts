@@ -8,6 +8,8 @@ export { default as NewThreadButton } from "./list/NewThreadButton";
  * Runs they settled. */
 export { openHostOffers, useHostOfferInbox } from "./hosting/incomingHostOffers";
 export { default as RunsWaitingBadge } from "./list/RunsWaitingBadge";
+/** Whether a Run's page shows a change set's review, for the review's own address (ADR-0031 D4). */
+export { runShowsReview } from "./page/reviewInRun";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
 export { readPreparationAddress } from "./prepare/intentAddress";
 /** Starting work on an item (WA-11): how a form hands its draft or its item to the agent. */

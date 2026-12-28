@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { WorkspaceLink, usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink, usePaneQuery, useWorkspace } from "../../../shell/workspace";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { listReviewRequests, markUnitsOk } from "../../../api/content/reviewCollaborationApi";
@@ -41,13 +41,11 @@ import { chipClassName } from "../../../ui/styles/chipStyles";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { waitingReviewStep } from "../inbox/reviewAddress";
 
 /**
  * Where the review shows (ADR-0031 D4). `step`: in the current-step area of the Thread whose
- * step decides it. `address`: at `/reviews/<change set>`, which hands a change set with an
- * owning step to that Thread and step, and shows one made outside any Workflow (API,
- * companion apps, imports) on its own until ensured review Threads exist.
+ * step decides it. `address`: at `/reviews/<change set>`, on its own, for a change set whose
+ * owning Run can't show it, or that no step decides (`ReviewPage` says which).
  */
 export type ReviewPlace = { readonly kind: "step"; readonly threadId: string } | { readonly kind: "address" };
 
@@ -71,7 +69,6 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
-  const redirect = usePaneRedirect();
   const loadReview = useCallback(async (signal: AbortSignal) => withReaderNames(await getReview(changeSetId, signal), language), [changeSetId, language]);
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);
   const loadUnits = useCallback((signal: AbortSignal) => getUnits(changeSetId, signal), [changeSetId]);
@@ -302,15 +299,6 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   }, [isActive, row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing, openDecision]);
 
   const subject = loaded?.reviewSubject ?? null;
-  const waitingStep = loaded === null ? null : waitingReviewStep(loaded);
-  const handOver = place.kind === "address" && waitingStep !== null;
-  useEffect(() => {
-    if (handOver) {
-      redirect(appPaths.threadStep(waitingStep.threadId, waitingStep.stepKey, search.get("unit")));
-    }
-  }, [handOver, waitingStep, redirect, search]);
-
-  if (handOver) return <LoadingIndicator label={t("common.loading")} className="py-10" />;
   if (review.state.status !== "loaded") {
     const status = <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
     // A review that can't be read keeps its step's inputs in view under the failure; while it only loads, they wait.
