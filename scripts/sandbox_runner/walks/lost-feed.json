@@ -5,7 +5,7 @@
       "actions": [
         {
           "note": "The window reads each project's review inbox again every 120 s (useReviewInbox.ts), and a refused one would tell it of the loss too. So no inbox read reaches the server: only the live connection can tell it.",
-          "respond": "/\\/reviews\\/inbox/",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/reviews\\/inbox/",
           "with": "lost-feed/empty-inbox.json"
         },
         {"goto": "@chronicle-runs"},
@@ -20,7 +20,10 @@
     },
     {
       "actions": [
-        {"respond": "/\\/reviews\\/inbox/", "with": "lost-feed/empty-inbox.json"},
+        {
+          "respond": "/\\/api\\/projects\\/[^/]+\\/reviews\\/inbox/",
+          "with": "lost-feed/empty-inbox.json"
+        },
         {"goto": "@chronicle-runs"},
         {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
         {"until": "Date the charters", "within": 60000},
