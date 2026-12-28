@@ -365,20 +365,13 @@ def test_one_settle_says_per_run_what_it_did_and_refuses_others_runs(
     assert at(again, "end_problem") is None
 
 
-def test_a_change_set_waits_for_its_curator_in_the_one_run_that_decides_it(
-    api_world: ApiWorld,
-) -> None:
-    """WEB-1 and the orchestrator's rule of 20 Dec: a waiting item waits in the one Run whose
-    step decides it, and that Run answers the person's inbox everywhere: the entry's `run`,
-    the Runs that wait for them, and what settling that Run sets aside."""
-    world = api_world
-    _, recipient_headers = _recipient(world)
-    project = world.project_id
+def _review_in_the_run(world: ApiWorld, proposer: dict[str, str]) -> None:
+    """A change set of whoever `proposer` signs in, for the world's Run to decide."""
     proposed = _ok(
         world,
         "POST",
-        f"/api/projects/{project}/content/change-sets",
-        recipient_headers,
+        f"/api/projects/{world.project_id}/content/change-sets",
+        proposer,
         json={
             "title": "Fictional core",
             "edits": [
@@ -404,12 +397,25 @@ def test_a_change_set_waits_for_its_curator_in_the_one_run_that_decides_it(
     )
     world.client.portal.call(claim)
 
-    def waiting() -> tuple[object, object, object]:
-        inbox = _ok(world, "GET", f"/api/projects/{project}/reviews/inbox", world.headers)
-        (entry,) = each(inbox, "waiting_for_me")
-        return at(inbox, "runs_waiting_for_you"), at(entry, "run"), at(entry, "set_aside")
 
-    assert waiting() == ([world.thread_id], world.thread_id, False)
+def _waiting(world: ApiWorld, headers: dict[str, str]) -> tuple[object, object, object]:
+    """The Runs that wait for whoever `headers` sign in, and their one review's Run and whether
+    it is set aside."""
+    inbox = _ok(world, "GET", f"/api/projects/{world.project_id}/reviews/inbox", headers)
+    (entry,) = each(inbox, "waiting_for_me")
+    return at(inbox, "runs_waiting_for_you"), at(entry, "run"), at(entry, "set_aside")
+
+
+def test_a_change_set_waits_for_its_curator_in_the_one_run_that_decides_it(
+    api_world: ApiWorld,
+) -> None:
+    """WEB-1 and the orchestrator's rule of 20 Dec: a waiting item waits in the one Run whose
+    step decides it, and that Run answers the person's inbox everywhere: the entry's `run`,
+    the Runs that wait for them, and what settling that Run sets aside."""
+    world = api_world
+    _, recipient_headers = _recipient(world)
+    _review_in_the_run(world, recipient_headers)
+    assert _waiting(world, world.headers) == ([world.thread_id], world.thread_id, False)
     _ok(
         world,
         "PATCH",
@@ -417,9 +423,9 @@ def test_a_change_set_waits_for_its_curator_in_the_one_run_that_decides_it(
         world.headers,
         json={"settle_waiting": "keep_waiting"},
     )
-    settle = f"/api/projects/{project}/threads/settle"
+    settle = f"/api/projects/{world.project_id}/threads/settle"
     _ok(world, "POST", settle, world.headers, json={"thread_ids": [world.thread_id]})
-    assert waiting() == ([world.thread_id], world.thread_id, True)
+    assert _waiting(world, world.headers) == ([world.thread_id], world.thread_id, True)
 
 
 def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:

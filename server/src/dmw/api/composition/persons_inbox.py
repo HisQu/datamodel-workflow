@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Final
 from dmw.api.knowledge_inbox import KnowledgeInboxBody, KnowledgeInboxEntryBody, knowledge_inbox
 from dmw.content.public.reviews import InboxEntry, ReviewInbox, asked_by_open_runs
 from dmw.kernel.refs import ResultKey
-from dmw.threads import PlacementState
 from dmw.threads.public.viewer_waits import runs_waiting, waiting_run
 
 if TYPE_CHECKING:
@@ -80,12 +79,7 @@ async def persons_inbox(
         *(review_run(entry) for entry in (*inbox.waiting_for_me, *inbox.sent_back_to_me)),
         *(result_run(entry) for entry in knowledge.waiting_for_me),
     ]
-    placements = await resources.threads.placements.of_project(principal.user_id, project)
-    settled = frozenset(
-        listed.placement.thread_id
-        for listed in placements
-        if listed.placement.state is PlacementState.SETTLED
-    )
+    settled = await resources.threads.placements.settled_runs(principal.user_id, project)
     return PersonsInbox(
         reviews=inbox, knowledge=knowledge, waiting=runs_waiting(work), settled=settled
     )
