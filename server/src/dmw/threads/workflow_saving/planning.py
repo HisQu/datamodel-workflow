@@ -139,67 +139,77 @@ def _picked(index: _PathIndex, pick: WorkflowPick) -> PickedEntry:
     entry = index.by_number.get(pick.entry_number)
     payload = entry.payload if entry is not None else None
     if isinstance(payload, TurnRequestedPayload):
-        produced = {
-            item.number: item.payload.kind for item in index.turn_entries.get(payload.turn_id, [])
-        }
-        finished = [
-            item.payload
-            for item in index.turn_entries.get(payload.turn_id, [])
-            if isinstance(item.payload, TurnFinishedPayload)
-        ]
-        if not finished or finished[0].outcome is not TurnOutcome.COMPLETED:
-            message = f"Entry {pick.entry_number} is a turn that did not complete."
-            raise _invalid(message, field="steps")
-        if payload.turn_kind is TurnKind.REPLY:
-            messages = (index.by_number.get(number) for number in payload.covers)
-            covered = tuple(
-                message.payload.text
-                for message in messages
-                if message is not None and isinstance(message.payload, MessagePayload)
-            )
-            return PickedEntry(
-                pick=pick,
-                kind=PickedKind.REPLY_TURN,
-                step=None,
-                step_key=None,
-                input_entries={},
-                produced=produced,
-                covered_texts=covered,
-                # The Run gives every turn its reads (T-3a); the step names the rest.
-                dmw_tools=tuple(tool for tool in payload.tools.dmw if tool not in READ_REACH),
-                item_tools=payload.item_tools,
-            )
-        return PickedEntry(
-            pick=pick,
-            kind=PickedKind.STEP_TURN,
-            step=payload.step,
-            step_key=payload.step_key,
-            input_entries={
-                use.placeholder: use.input_entry
-                for use in payload.versions_used.placeholders
-                if use.source == "input" and use.input_entry is not None
-            },
-            produced=produced,
-        )
+        return _turn(index, pick, payload)
     if isinstance(payload, HumanStepRequestedPayload):
-        answer = index.answers.get(pick.entry_number)
-        if answer is None:
-            message = f"Entry {pick.entry_number} is a human step nobody answered."
-            raise _invalid(message, field="steps")
-        return PickedEntry(
-            pick=pick,
-            kind=PickedKind.HUMAN_STEP,
-            step=payload.step,
-            step_key=payload.step_key,
-            input_entries={
-                given.slot: given.from_entry
-                for given in payload.inputs
-                if given.from_entry is not None
-            },
-            produced={answer.number: "human_input"},
-        )
+        return _human_step(index, pick, payload)
     message = f"Entry {pick.entry_number} is not a turn or a human step on the path."
     raise _invalid(message, field="steps")
+
+
+def _turn(index: _PathIndex, pick: WorkflowPick, payload: TurnRequestedPayload) -> PickedEntry:
+    """A completed step turn pins its step; a completed reply turn carries its messages."""
+    produced = {
+        item.number: item.payload.kind for item in index.turn_entries.get(payload.turn_id, [])
+    }
+    finished = [
+        item.payload
+        for item in index.turn_entries.get(payload.turn_id, [])
+        if isinstance(item.payload, TurnFinishedPayload)
+    ]
+    if not finished or finished[0].outcome is not TurnOutcome.COMPLETED:
+        message = f"Entry {pick.entry_number} is a turn that did not complete."
+        raise _invalid(message, field="steps")
+    if payload.turn_kind is TurnKind.REPLY:
+        messages = (index.by_number.get(number) for number in payload.covers)
+        covered = tuple(
+            message.payload.text
+            for message in messages
+            if message is not None and isinstance(message.payload, MessagePayload)
+        )
+        return PickedEntry(
+            pick=pick,
+            kind=PickedKind.REPLY_TURN,
+            step=None,
+            step_key=None,
+            input_entries={},
+            produced=produced,
+            covered_texts=covered,
+            # The Run gives every turn its reads (T-3a); the step names the rest.
+            dmw_tools=tuple(tool for tool in payload.tools.dmw if tool not in READ_REACH),
+            item_tools=payload.item_tools,
+        )
+    return PickedEntry(
+        pick=pick,
+        kind=PickedKind.STEP_TURN,
+        step=payload.step,
+        step_key=payload.step_key,
+        input_entries={
+            use.placeholder: use.input_entry
+            for use in payload.versions_used.placeholders
+            if use.source == "input" and use.input_entry is not None
+        },
+        produced=produced,
+    )
+
+
+def _human_step(
+    index: _PathIndex, pick: WorkflowPick, payload: HumanStepRequestedPayload
+) -> PickedEntry:
+    """An answered person step pins its step."""
+    answer = index.answers.get(pick.entry_number)
+    if answer is None:
+        message = f"Entry {pick.entry_number} is a human step nobody answered."
+        raise _invalid(message, field="steps")
+    return PickedEntry(
+        pick=pick,
+        kind=PickedKind.HUMAN_STEP,
+        step=payload.step,
+        step_key=payload.step_key,
+        input_entries={
+            given.slot: given.from_entry for given in payload.inputs if given.from_entry is not None
+        },
+        produced={answer.number: "human_input"},
+    )
 
 
 def escaped_prompt_text(text: str) -> str:
