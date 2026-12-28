@@ -25,6 +25,7 @@ export default function ReviewPage() {
   const redirect = usePaneRedirect();
   const { state } = useLoad(
     useCallback((signal: AbortSignal) => stepShowingReview(changeSetId, signal), [changeSetId]),
+    { once: true },
   );
   const step = state.status === "loaded" ? state.value : null;
   const unit = search.get("unit");

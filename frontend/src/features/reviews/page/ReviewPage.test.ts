@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import i18next from "i18next";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -157,6 +158,20 @@ it.each([
     "reviews.curation.context.decides",
   ])
     expect(container.textContent).toContain(text);
+  // It is still open: nothing says it was decided.
+  expect(container.textContent).not.toContain("reviews.inThread.decidedIn");
+});
+
+// Requests carry the language, so a new one reads most things again; where the review shows is asked once a visit.
+it("moves nobody who reads the review here when the language changes", async () => {
+  served.run = null;
+  await open();
+  served.run = run({});
+  await act(async () => {
+    i18next.emit("languageChanged", "de");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(container.textContent).toContain("reviews.curation.columns.context");
 });
 
 it("keeps a change set no step decides at its address, reading no Run", async () => {

@@ -263,6 +263,8 @@ it("in a fork, names the owning Thread instead of offering an answer that would 
   await show({ kind: "step", threadId: "fork-of-thread-1" });
   expect(container.textContent).toContain("reviews.inThread.elsewhere");
   expect(container.textContent).not.toContain("decision");
+  // Its review's own address, which leads on to that Thread only for whoever it can show the review to.
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/reviews/cs");
 });
 
 // Spec: SOT-02 slice 1b: editing and asking for a review follow the change set's own project, which refuses them here,

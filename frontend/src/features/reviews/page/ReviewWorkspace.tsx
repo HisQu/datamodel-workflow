@@ -311,7 +311,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
       <>
         <p className="text-sm">
           {t("reviews.inThread.elsewhere")}{" "}
-          <WorkspaceLink route={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</WorkspaceLink>
+          <WorkspaceLink route={appPaths.review(changeSetId)} className="app-link underline">{t("reviews.inThread.openOwner")}</WorkspaceLink>
         </p>
         {evidence ?? null}
       </>
@@ -328,7 +328,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-0 flex-1">
             <ReviewHeader review={value} compact={place.kind === "step"} />
-            {place.kind === "address" && subject !== null ? (
+            {place.kind === "address" && subject !== null && value.changeSet.state !== "open" ? (
               <p className="text-sm">
                 <WorkspaceLink route={appPaths.thread(subject.threadId)} className="app-link underline">{t("reviews.inThread.decidedIn")}</WorkspaceLink>
               </p>

@@ -1,0 +1,155 @@
+{
+  "seed": "staged:tests.e2e.unread_run_review_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@run", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-1-the-run-is-not-theirs-to-read",
+          "until": "What you asked for does not exist, or not in this version. Check the link or the reference.",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@en-address", "wait": 2000},
+        {
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "en-2-old-address-shows-the-review",
+          "until": "Send back",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"click": "Send back", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Fictional: name the neighbouring term in each note.",
+          "label": "What should change?"
+        },
+        {"click": "Send back", "exact": true, "nth": 1, "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-3-sent-back",
+          "until": "Sent back: it is in review again once its revision arrives.",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@runs", "wait": 4000},
+        {
+          "shot": "en-4-the-review-waits-in-the-sidebar",
+          "until": "Scope notes, second round",
+          "wait": 500,
+          "within": 60000
+        },
+        {
+          "click": true,
+          "selector": "a.app-inbox-row:has-text('Scope notes, second round')",
+          "wait": 2000
+        },
+        {
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "en-5-its-row-shows-the-review",
+          "until": "Send back",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"click": "Merge this version", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "en-6-merged-from-the-row",
+          "until": "Findings below are as they were at the merge.",
+          "wait": 1500,
+          "within": 240000
+        }
+      ],
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@run", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-1-the-run-is-not-theirs-to-read",
+          "until": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@de-address", "wait": 2000},
+        {
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "de-2-old-address-shows-the-review",
+          "until": "Zurücksenden",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"click": "Zurücksenden", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Fiktiv: Bitte in jeder Notiz den Nachbarbegriff nennen.",
+          "label": "Was soll sich ändern?"
+        },
+        {"click": "Zurücksenden", "exact": true, "nth": 1, "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-3-sent-back",
+          "until": "Zurückgeschickt: Die Änderung ist wieder in Prüfung, sobald ihre Überarbeitung eintrifft.",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@runs", "wait": 4000},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']", "wait": 1000},
+        {
+          "shot": "de-4-the-review-waits-in-the-sidebar",
+          "until": "Scope notes, fourth round",
+          "wait": 500,
+          "within": 60000
+        },
+        {
+          "click": true,
+          "selector": "a.app-inbox-row:has-text('Scope notes, fourth round')",
+          "wait": 2000
+        },
+        {
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "de-5-its-row-shows-the-review",
+          "until": "Zurücksenden",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"click": "Zurücksenden", "exact": true, "nth": 0, "role": "button", "wait": 1500},
+        {
+          "fill": "Fiktiv: Bitte in jeder Notiz den Nachbarbegriff nennen.",
+          "label": "Was soll sich ändern?"
+        },
+        {"click": "Zurücksenden", "exact": true, "nth": 1, "role": "button", "wait": 2000},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "de-6-sent-back",
+          "until": "Zurückgeschickt: Die Änderung ist wieder in Prüfung, sobald ihre Überarbeitung eintrifft.",
+          "wait": 1500,
+          "within": 90000
+        }
+      ],
+      "as": "reader",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
