@@ -108,14 +108,15 @@ async def _pinned_review_step(content: ContentModule, project: ProjectId) -> str
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("said", [MESSAGE, "Show {{", "Show {{tag}}"])
 async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
-    content_module: ContentModule,
+    content_module: ContentModule, said: str
 ) -> None:
     project = ProjectId.generate()
     review_step = await _pinned_review_step(content_module, project)
     log = LogBuilder()
     log.started(workflow=False)
-    message = log.message(MESSAGE)
+    message = log.message(said)
     turn = TurnId.generate()
     reply = log.requested(turn, step_key=None, covers=(message,))
     log.finished(turn, reply)
@@ -160,7 +161,7 @@ async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
     prompt = await content_module.process_items.open_prompt(
         VersionRef.parse(new_step.definition.prompt)  # type: ignore[union-attr]
     )
-    assert prompt.template().render({}) == MESSAGE
+    assert prompt.template().render({}) == said
     assert [step.created_step is not None for step in saved.steps] == [True, False]
 
 

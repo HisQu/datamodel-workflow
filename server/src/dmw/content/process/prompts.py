@@ -41,6 +41,8 @@ PLACEHOLDER_NAME_PATTERN: Final = r"[a-z][a-z0-9_]{0,62}"
 _PLACEHOLDER: Final = re.compile(r"\{(" + PLACEHOLDER_NAME_PATTERN + r")\}")
 _ESCAPED_PLACEHOLDER: Final = re.compile(r"\{\{(" + PLACEHOLDER_NAME_PATTERN + r")\}\}")
 _ESCAPED_OPENING_BRACE: Final = "{{"
+_BRACE_TO_ESCAPE: Final = re.compile(r"\{(?:" + PLACEHOLDER_NAME_PATTERN + r"\})?")
+"""A placeholder-shaped `{name}`, else a lone `{`: what `literal_body` escapes."""
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
 _REQUIRED_HEADER_KEYS: Final = ("item_id", "name")
 _OPTIONAL_HEADER_KEYS: Final = ("description", *LIFECYCLE_HEADER_KEYS, KIND_OF_FIELD)
@@ -123,6 +125,14 @@ class PromptTemplate:
         if literal:
             parts.append(LiteralText("".join(literal)))
         return cls(tuple(parts))
+
+    @staticmethod
+    def literal_body(text: str) -> str:
+        """The body that `parse` reads as exactly `text`, with no placeholder: `{name}` is
+        written `{{name}}` and every other `{` as `{{`, the two escapes `parse` reads."""
+        return _BRACE_TO_ESCAPE.sub(
+            lambda brace: "{{" if brace.group(0) == "{" else "{" + brace.group(0) + "}", text
+        )
 
     @property
     def placeholder_names(self) -> frozenset[str]:

@@ -55,7 +55,6 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
 
 KEY_PATTERN: Final = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
-_PLACEHOLDER_IN_TEXT: Final = re.compile(r"\{([a-z][a-z0-9_]{0,62})\}")
 _NOT_KEY_CHARACTER: Final = re.compile(r"[^a-z0-9_]+")
 _MAXIMUM_KEY_LENGTH: Final = 63
 NONE_COMPACTION: Final = CompactionMethod(method="none", version=1, parameters={})
@@ -212,24 +211,16 @@ def _human_step(
     )
 
 
-def escaped_prompt_text(text: str) -> str:
-    """`text` as a prompt body that renders to exactly `text` (W-2): every `{name}` is
-    escaped as `{{name}}`."""
-    escaped = _PLACEHOLDER_IN_TEXT.sub(r"{{\1}}", text)
-    if PromptTemplate.parse(escaped).render({}) != text:
-        message = "A message cannot be written as a prompt without placeholders."
-        raise _invalid(message, field="steps")
-    return escaped
-
-
 def reply_prompt(workflow_name: str, key: str, picked: PickedEntry) -> PromptContent:
-    """The prompt a reply turn becomes: the messages it covered, in order."""
+    """The prompt a reply turn becomes: the messages it covered, in order, as literal text (W-2)."""
     text = "\n\n".join(picked.covered_texts)
     if not text.strip():
         message = f"Entry {picked.pick.entry_number} covered no message text."
         raise _invalid(message, field="steps")
     return PromptContent(
-        kind="prompt", name=fitted_name(f"{workflow_name} · {key}"), text=escaped_prompt_text(text)
+        kind="prompt",
+        name=fitted_name(f"{workflow_name} · {key}"),
+        text=PromptTemplate.literal_body(text),
     )
 
 
