@@ -106,7 +106,7 @@ DMW does not guess. The annual-report steps need 32,000 to 128,000 tokens.
    SPARQL as one change set, and runs the checks (about 4 minutes).
 4. **Reviews**: the curator reads the change set, its checks and conflicts; **Approve**,
    **Merge this version**.
-5. **Data model → Checks → Ready for its examples.** Green checks and a question that
+5. **Data model → Checks → Checks on the project's examples.** Green checks and a question that
    expects no answer on an empty sample do not show that a figure can be extracted
    (ADR-0045). The version is ready only once a reviewed example states a known figure
    with its amount, currency, scale and fiscal year, its quote is found in the passage it

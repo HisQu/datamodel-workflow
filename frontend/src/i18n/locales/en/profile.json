@@ -22,7 +22,7 @@
   },
   "connections": {
     "callback": {
-      "denied": "Nothing was connected: the authorization was cancelled or did not come back complete.",
+      "denied": "Nothing was connected: the authorization was cancelled or did not come back complete. Connect again from your account page.",
       "title": "Connecting",
       "working": "Finishing the connection…"
     },
@@ -74,7 +74,6 @@
     "locked_other": "Too many wrong passwords. Try again in {{count}} minutes.",
     "wrongCurrent": "The current password is not correct."
   },
-  "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your DMW Connector's permission profile, and when a Run asks you. See",
   "reasoningLevel": "Reasoning effort: {{agent}}",
   "rename": "Rename",
   "signUpEmails": {

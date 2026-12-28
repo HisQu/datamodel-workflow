@@ -73,7 +73,10 @@
   "ofTotal_one": "of {{count}} Run",
   "ofTotal_other": "of {{count}} Runs",
   "openThread": "Run",
+  "partResult": "Part result {{number}}",
   "partial": "Partial",
+  "partsMissing_one": "Partial: {{count}} part has no current result.",
+  "partsMissing_other": "Partial: {{count}} parts have no current result.",
   "pauseReason": {
     "connector_offline": "the DMW Connector is offline",
     "item_withdrawn": "an item the process schema uses was withdrawn; no further Run can start",
@@ -142,6 +145,6 @@
   "unknown": "not known yet",
   "unplannable": "Unplannable",
   "vitaAssemblies": "Vita assemblies",
-  "vitaNotFound": "This vita assembly is not available.",
+  "vitaNotFound": "This assembled document is not available.",
   "workflow": "Process schema"
 }

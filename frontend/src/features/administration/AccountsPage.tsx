@@ -81,6 +81,7 @@ export default function AccountsPage() {
         <RequestsToDecide
           projectId={null}
           namer={groupNamer(t, groups.value)}
+          changing={projectChanges.busy}
           onGranted={() => {
             refreshGroups();
             refreshAccounts();

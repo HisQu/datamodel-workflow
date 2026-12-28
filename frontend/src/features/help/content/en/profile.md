@@ -8,7 +8,9 @@ beside it. It is also in the help's top bar.
 
 ## Your account {#account}
 
-**Account** shows your name, your email address and your role.
+On **Account** you change your picture, your name and your password. It also shows your email
+address and your role. Changing the password signs you out everywhere else, and you connect
+your PCs again. If you forgot it, use **Forgot your password?** on the sign-in page.
 
 ## Personal preferences {#preferences}
 

@@ -173,8 +173,6 @@
     "close": "Close",
     "curates": "Curate {{kinds}}",
     "groupsHere": "Groups here",
-    "haveIt_one": "Granted by {{groups}}",
-    "haveIt_other": "Granted by {{groups}}",
     "here": "{{group}}, here",
     "inThisProject": "In this project",
     "inactive": "Can't sign in",

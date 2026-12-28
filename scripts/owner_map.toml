@@ -972,7 +972,7 @@ to_merge = [
 # `table` counts only that table where the file also keeps records that may grow.
 
 [baselines]
-"scripts/core_boundary_baseline.toml" = 2948
+"scripts/core_boundary_baseline.toml" = 2913
 "scripts/file_size_baseline.toml" = 3
 "scripts/line_length_baseline.toml" = 2533
 "frontend/.prettierignore" = { entries = 30, table = "packed" }
@@ -991,6 +991,6 @@ to_merge = [
 "frontend/scripts/screen-wording-baseline.json" = 31
 "frontend/scripts/ui-boundary-baseline.json" = 3
 "frontend/scripts/visible-ids-baseline.json" = 0
-"frontend/layers.json" = 374
+"frontend/layers.json" = 373
 "connector/layers.json" = 1
 "frontend/shared-components.json" = 205

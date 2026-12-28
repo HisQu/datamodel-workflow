@@ -47,7 +47,7 @@ export default function ServerKeysPage() {
         <>
           {!state.value.available ? (
             <StatusMessage tone="info" title={t("serverKeys.offTitle")}>
-              <p>{t("serverKeys.offBody", { reason: state.value.offReason ?? "" })}</p>
+              <p>{t("serverKeys.offBody")}</p>
             </StatusMessage>
           ) : null}
           <section className="space-y-3">
@@ -88,7 +88,8 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">
-            {serverKey.routeId} <span className="app-text-muted font-normal">· {serverKey.api}</span>
+            {serverKey.routeId}{" "}
+            <span className="app-text-muted font-normal">· {t(`serverKeys.api.${serverKey.api}`)}</span>
           </p>
           <p className="app-text-muted truncate text-xs">
             {t("serverKeys.keyDetails", {

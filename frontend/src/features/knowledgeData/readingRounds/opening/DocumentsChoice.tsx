@@ -12,7 +12,7 @@ import PickList from "../../../../ui/forms/PickList";
 import { ItemReferenceName } from "../../../items";
 import { CorpusSearch, NO_SEARCH_FILTERS, type SearchFilters } from "../../../search";
 import { DocumentList, useCorpusSelection, useDocumentList, usePartName } from "../../../sources";
-import { isVita, NEWLY_TICKED, resultsByPart, type TickedDocument } from "./roundOpening";
+import { readFromSeveralParts, NEWLY_TICKED, resultsByPart, type TickedDocument } from "./roundOpening";
 
 /** The data attached to a document that a round reads: statements a Run extracted. */
 const EXTRACTED_STATEMENTS = processTerm("ExtractedStatements");
@@ -46,7 +46,7 @@ export default function DocumentsChoice({ projectId, ticked, onChange }: Documen
       else next.delete(documentId);
     onChange(next);
   };
-  const vitas = [...ticked.values()].filter(isVita).length;
+  const inParts = [...ticked.values()].filter(readFromSeveralParts).length;
   return (
     <div className="space-y-3">
       <CorpusSearch
@@ -67,7 +67,7 @@ export default function DocumentsChoice({ projectId, ticked, onChange }: Documen
         ))}
       </div>
       <p className="text-sm" role="status">
-        {t("data.readingRounds.opening.ticked", { count: ticked.size, vitas })}
+        {t("data.readingRounds.opening.ticked", { count: ticked.size, inParts })}
       </p>
       <ul className="space-y-2">
         {[...ticked].map(([documentId, document]) => (
@@ -169,8 +169,8 @@ function TickedResults({
     <div className="space-y-1 text-sm">
       <p className="font-semibold">
         {name}
-        {parts.length > 1 ? (
-          <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.vita")}</span>
+        {readFromSeveralParts(document) ? (
+          <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.severalParts")}</span>
         ) : null}
       </p>
       <ul className="space-y-1 pl-4">

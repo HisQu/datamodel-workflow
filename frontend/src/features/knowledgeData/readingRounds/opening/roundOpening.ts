@@ -48,8 +48,8 @@ export function readResults(ticked: TickedDocument): readonly DocumentResult[] {
     );
 }
 
-/** A vita: a document read through several of its parts' results, as one. */
-export function isVita(ticked: TickedDocument): boolean {
+/** Whether a document is read through several of its parts' results, as one. */
+export function readFromSeveralParts(ticked: TickedDocument): boolean {
   return readResults(ticked).length > 1;
 }
 

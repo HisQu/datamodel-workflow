@@ -210,8 +210,9 @@ it("offers no accept for a vita assembled from only some of its parts", async ()
   vi.mocked(getExtraction).mockResolvedValue(part(true));
   await render(request(false));
 
-  expect(container.textContent).toContain("batches.partial");
-  expect(container.textContent).toContain("u2");
+  // Counted, never named by its key: P-F, no internal name on the screen.
+  expect(container.textContent).toContain("batches.partsMissing");
+  expect(container.textContent).not.toContain("u2");
   expect(button("data.lineage.merge")?.disabled).toBe(true);
   expect(button("data.curation.reject")).toBeDefined();
 });

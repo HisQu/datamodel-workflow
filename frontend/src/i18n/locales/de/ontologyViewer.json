@@ -30,13 +30,13 @@
     "dataModel": "Datenmodell-Prüfungen",
     "failsHere": "Hier schlägt eine Prüfung fehl",
     "process": "Prozessprüfungen",
-    "readiness": "Bereit für seine Beispiele",
+    "readiness": "Prüfungen an den Beispielen des Projekts",
     "readinessVerdict": {
       "cannotRun_one": "Nicht bereit: {{count}} von {{total}} Fällen konnte nicht geprüft werden.",
       "cannotRun_other": "Nicht bereit: {{count}} von {{total}} Fällen konnten nicht geprüft werden.",
       "fail_one": "Nicht bereit: {{count}} von {{total}} Fällen schlägt fehl.",
       "fail_other": "Nicht bereit: {{count}} von {{total}} Fällen schlagen fehl.",
-      "notShown": "Für seine Beispiele noch nicht gezeigt.",
+      "notShown": "Noch nicht gezeigt. Dafür braucht es ein Beispiel mit einem Zitat aus seinem Dokument, eine Frage, die ihre erwarteten Antworten nur mit diesem Beispiel findet, und keinen ungeprüften Fall.",
       "ready_one": "Bereit für diesen {{count}} Fall.",
       "ready_other": "Bereit für diese {{count}} Fälle."
     },

@@ -443,7 +443,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 |---|---|
 | `connector/layers.json` | 1 |
 | `frontend/.prettierignore` | 30 |
-| `frontend/layers.json` | 374 |
+| `frontend/layers.json` | 373 |
 | `frontend/scripts/entry-cycles-baseline.json` | 1 |
 | `frontend/scripts/model-wording-baseline.json` | 104 |
 | `frontend/scripts/permission-gates-baseline.json` | 15 |
@@ -452,7 +452,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `frontend/scripts/ui-boundary-baseline.json` | 3 |
 | `frontend/scripts/visible-ids-baseline.json` | 0 |
 | `frontend/shared-components.json` | 205 |
-| `scripts/core_boundary_baseline.toml` | 2948 |
+| `scripts/core_boundary_baseline.toml` | 2913 |
 | `scripts/file_size_baseline.toml` | 3 |
 | `scripts/line_length_baseline.toml` | 2533 |
 | `scripts/one_owner_baseline.toml` | 134 |
@@ -539,7 +539,7 @@ Baseline: 10 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 364 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 363 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

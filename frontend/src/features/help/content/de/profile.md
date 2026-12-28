@@ -8,7 +8,10 @@ daneben. Es steht auch in der oberen Leiste der Hilfe.
 
 ## Ihr Konto {#account}
 
-**Konto** zeigt Ihren Namen, Ihre E-Mail-Adresse und Rolle.
+Unter **Konto** ändern Sie Ihr Bild, Ihren Namen und Ihr Passwort. Dort stehen auch Ihre
+E-Mail-Adresse und Ihre Rolle. Ein neues Passwort meldet Sie überall sonst ab, und Sie
+verbinden Ihre PCs neu. Haben Sie es vergessen, nutzen Sie **Passwort vergessen?** auf der
+Anmeldeseite.
 
 ## Persönliche Einstellungen {#preferences}
 

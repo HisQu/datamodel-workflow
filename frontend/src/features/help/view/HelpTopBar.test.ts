@@ -7,8 +7,10 @@ import i18n from "../../../i18n";
 import { pressInEditor } from "../../../ui/content/source/monaco/editorInput.test.fixture";
 import HelpTopBar from "./HelpTopBar";
 
-vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedIn" } }) }));
+const session = vi.hoisted(() => ({ status: "signedIn" }));
+vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session }) }));
 vi.mock("../../../shell/AccountMenu", () => ({ default: () => null }));
+vi.mock("../../../ui/controls/LanguageThemeControls", () => ({ default: () => null }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -63,6 +65,26 @@ describe("the help's top bar", () => {
     expect(probe.address).toBe("/help/start");
     await click(container.querySelector("button[aria-pressed=true]"));
     expect(router.state.location.pathname).toBe("/threads/t-1");
+  });
+
+  // Spec: web-app.md WA-6: the help is open without signing in; whoever reads it signed out signs in from there.
+  it.each([
+    ["signedOut", ["/login"]],
+    ["signedIn", []],
+    ["checking", []],
+  ])("leads to the sign-in page only while signed out (%s)", async (status, links) => {
+    session.status = status;
+    const router = createMemoryRouter([{ path: "/help/:page", element: createElement(HelpPage) }], {
+      initialEntries: ["/help/threads"],
+    });
+    await act(async () => {
+      root.render(createElement(RouterProvider, { router }));
+      await Promise.resolve();
+    });
+    session.status = "signedIn";
+    expect(container.querySelector("header")).not.toBeNull();
+    const signIn = [...container.querySelectorAll("a")].filter((link) => link.textContent === i18n.t("app.toLogin"));
+    expect(signIn.map((link) => link.getAttribute("href"))).toEqual(links);
   });
 
   // Spec: HelpSearch: "/" jumps to the search, but is a character where the person types (#356).
