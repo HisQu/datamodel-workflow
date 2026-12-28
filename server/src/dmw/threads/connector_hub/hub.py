@@ -5,6 +5,7 @@ T-11).
 against `public_origin`, welcome, then every message in order, one at a time. One
 connection per connector: a newer one replaces the older (`replaced`, 4409). A connector
 counts as offline when its socket closes or stays silent for `missed_heartbeats` intervals.
+`serve` pairs each registration with its clean-up, however the connection ends.
 
 Turns go out as `turn.start` only after their record granted the frame (`TurnSender.offer`);
 a re-sent `turn.start` keeps its turn ID and attempt, so the connector answers it with the
@@ -15,9 +16,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final, override
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, generate_uuid7
 from dmw.kernel.keyed_locks import KeyedLocks
@@ -51,7 +54,7 @@ from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.services.turns.presence import OnlineConnector
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Iterator
     from contextlib import AbstractAsyncContextManager
     from datetime import datetime, timedelta
 
@@ -67,6 +70,9 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
+LEAVING_STALL_SECONDS: Final = 10.0
+"""How long a connection's clean-up, which no cancel ends, waits without getting on: a database
+that stops answering must not hold a server that shuts down. Each Run told starts it anew."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -146,12 +152,17 @@ class ConnectorHub(PcRequests):
     # ------------------------------------------------------------ serving
 
     async def serve(self, socket: ConnectorSocket) -> None:
-        """Run one connection until it closes."""
-        connection = await self._authenticate(socket)
-        if connection is None:
+        """Run one connection until it closes. From its registration on, its clean-up runs
+        however it ends, a cancel included (threads.md T-8)."""
+        authenticated = await self._authenticate(socket)
+        if authenticated is None:
             return
+        connection, welcome = authenticated
         try:
-            await self._receive_loop(connection)
+            await self._register(connection)
+            if await connection.send(welcome):
+                await self._tell_connected(connection)
+                await self._receive_loop(connection)
         except Exception:
             _logger.exception(
                 "A connector connection failed",
@@ -161,7 +172,11 @@ class ConnectorHub(PcRequests):
         finally:
             await self._unregister(connection)
 
-    async def _authenticate(self, socket: ConnectorSocket) -> ConnectorConnection | None:
+    async def _authenticate(
+        self, socket: ConnectorSocket
+    ) -> tuple[ConnectorConnection, str] | None:
+        """The authenticated connection, not registered yet, and its welcome frame; `None` if
+        it was refused."""
         now = self._now()
         try:
             nonce, origin = self._identity.issue_challenge()
@@ -220,24 +235,24 @@ class ConnectorHub(PcRequests):
             last_received_at=now,
             features=frozenset(response.payload.features) & SERVER_FEATURES,
         )
-        await self._register(connection)
-        await connection.send(
-            outbound.welcome(
-                now,
-                ConnectionWelcome(
-                    connection_id=connection.connection_id,
-                    protocol_version=max(set(response.payload.protocol_versions) & set(versions)),
-                    user_id=str(identity.user_id),
-                    heartbeat_interval_seconds=self._policy.heartbeat_interval_seconds,
-                    missed_heartbeats_before_offline=self._policy.missed_heartbeats_before_offline,
-                    maximum_frame_bytes=self._policy.maximum_frame_bytes,
-                    mcp_endpoint_url=self._policy.mcp_endpoint_url,
-                    features=sorted(connection.features),
-                    server_time=format_timestamp(now),
-                ),
-                response.message_id,
-            )
+        welcome = outbound.welcome(
+            now,
+            ConnectionWelcome(
+                connection_id=connection.connection_id,
+                protocol_version=max(set(response.payload.protocol_versions) & set(versions)),
+                user_id=str(identity.user_id),
+                heartbeat_interval_seconds=self._policy.heartbeat_interval_seconds,
+                missed_heartbeats_before_offline=self._policy.missed_heartbeats_before_offline,
+                maximum_frame_bytes=self._policy.maximum_frame_bytes,
+                mcp_endpoint_url=self._policy.mcp_endpoint_url,
+                features=sorted(connection.features),
+                server_time=format_timestamp(now),
+            ),
+            response.message_id,
         )
+        return connection, welcome
+
+    async def _tell_connected(self, connection: ConnectorConnection) -> None:
         _logger.info(
             "A connector connected",
             extra=log_fields(connector_id=str(connection.connector_id)),
@@ -250,7 +265,6 @@ class ConnectorHub(PcRequests):
                     "A connection listener failed",
                     extra=log_fields(connector_id=str(connection.connector_id)),
                 )
-        return connection
 
     async def _receive_loop(self, connection: ConnectorConnection) -> None:
         handlers = self._require_handlers()
@@ -308,24 +322,38 @@ class ConnectorHub(PcRequests):
             )
         )
         if previous is not None and not previous.closed:
-            await previous.send(outbound.closing(self._now(), ClosingReason.REPLACED, None))
-            await previous.close(CloseCode.REPLACED)
+            try:
+                await previous.send(outbound.closing(self._now(), ClosingReason.REPLACED, None))
+            finally:
+                await previous.close(CloseCode.REPLACED)
 
     async def _unregister(self, connection: ConnectorConnection) -> None:
-        await connection.close(CloseCode.NORMAL)
-        if self._connections.get(connection.connector_id) is connection:
-            del self._connections[connection.connector_id]
-            self._presence.went_offline(
-                connection.connector_id, connection.connection_id, self._now()
-            )
-            await self._storage.reports.mark_seen(
-                connection.connector_id, connection.last_received_at
-            )
-            _logger.info(
-                "A connector went offline",
-                extra=log_fields(connector_id=str(connection.connector_id)),
-            )
-            await self._require_handlers().connector_left(connection.connector_id)
+        """End the connection's registration, unless a newer connection replaced it. Offline
+        comes first, before anything is awaited. A cancel does not cut short what follows; a
+        socket still open closes last, outside that, so one that hangs can be cancelled."""
+        try:
+            if self._connections.get(connection.connector_id) is connection:
+                del self._connections[connection.connector_id]
+                self._presence.went_offline(
+                    connection.connector_id, connection.connection_id, self._now()
+                )
+                await finish_despite_cancellation(self._tell_left(connection))
+        finally:
+            await connection.close(CloseCode.NORMAL)
+
+    async def _tell_left(self, connection: ConnectorConnection) -> None:
+        """Store when the connector was last heard from, then tell the Runs it hosted."""
+        connector_id = connection.connector_id
+        _logger.info("A connector went offline", extra=log_fields(connector_id=str(connector_id)))
+        with _failure_logged(connector_id):
+            async with asyncio.timeout(LEAVING_STALL_SECONDS):
+                await self._storage.reports.mark_seen(connector_id, connection.last_received_at)
+        with _failure_logged(connector_id):
+            now = asyncio.get_running_loop().time
+            async with asyncio.timeout(LEAVING_STALL_SECONDS) as stall:
+                await self._require_handlers().connector_left(
+                    connector_id, told=lambda: stall.reschedule(now() + LEAVING_STALL_SECONDS)
+                )
 
     # ------------------------------------------------------------ for the services
 
@@ -413,3 +441,15 @@ class ConnectorHub(PcRequests):
         if self._sender is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "The hub's turn sender is missing.")
         return self._sender
+
+
+@contextmanager
+def _failure_logged(connector_id: ConnectorId) -> Iterator[None]:
+    """A step of a clean-up that fails, or stalls, does not keep the next from running."""
+    try:
+        yield
+    except Exception:
+        _logger.exception(
+            "A step of a connector's clean-up failed",
+            extra=log_fields(connector_id=str(connector_id)),
+        )

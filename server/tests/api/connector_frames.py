@@ -79,9 +79,9 @@ def served(session: WebSocketTestSession) -> threading.Event:
     """Set once the server is done with `session`'s connection; asked before it is entered.
 
     Leaving a test socket sends the disconnect and at once cancels the server's handler, which a
-    real server does not do. A handler still at work then never marked its connector offline
-    (`ConnectorHub._unregister`), so the server counted it online for good. A connector that
-    leaves waits for this first (`threads_setup.connected_connector`)."""
+    real server does not do. The hub cleans up after a cancel too (`ConnectorHub.serve`), but a
+    frame it was handling would be cut short. A connector that leaves waits for this first
+    (`threads_setup.connected_connector`)."""
     done = threading.Event()
     app = session.app
 
