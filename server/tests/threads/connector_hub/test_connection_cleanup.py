@@ -13,10 +13,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.threads import CloseCode, ThreadState
+from dmw.threads.connector_hub import connection, hub
 from dmw.threads.connector_hub.handlers import MessageHandlers
 from dmw.threads.connector_hub.transport import SocketClosed
 from dmw.threads.events import ThreadStateChanged
 from tests.threads.hub_support import connected
+from tests.threads.support import VALID_SIGNATURE, FakeConnectorSocket
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -44,6 +46,31 @@ async def _run(world: World) -> ThreadId:
         client_key="cleanup-start",
     )
     return loaded.thread.thread_id
+
+
+async def _connecting(
+    world: World, *, answer: bool = True
+) -> tuple[FakeConnectorSocket, asyncio.Task[None]]:
+    """A connector that has its challenge (and answered it), and the hub's task serving it."""
+    socket = FakeConnectorSocket()
+    serving = asyncio.create_task(world.threads.connector_hub.serve(socket))
+    await socket.wait_for("auth.challenge")
+    if answer:
+        _answer_challenge(world, socket)
+    return socket, serving
+
+
+def _answer_challenge(world: World, socket: FakeConnectorSocket) -> None:
+    socket.push(
+        "auth.response",
+        {
+            "connector_id": str(world.connector_id),
+            "signature": VALID_SIGNATURE,
+            "connector_version": "0.0.1-fictional",
+            "protocol_versions": [1],
+            "features": [],
+        },
+    )
 
 
 def _changes(world: World) -> list[ThreadId]:
@@ -149,6 +176,61 @@ async def test_a_cancel_inside_the_clean_up_does_not_cut_it_short(
     await _assert_left(world, thread_id, changed, heard_after=beat_after)
 
 
+async def test_a_store_that_never_answers_holds_neither_the_clean_up_nor_the_word_to_its_runs(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancelled twice, as by a server that stops, while the database never answers."""
+    monkeypatch.setattr(hub, "LEAVING_STEP_SECONDS", 0.2, raising=False)
+    thread_id = await _run(world)
+    async with connected(world):
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+    changed = _changes(world)
+    reached, released = asyncio.Event(), asyncio.Event()
+
+    async def stalled(*_: object) -> None:
+        reached.set()
+        await released.wait()
+
+    monkeypatch.setattr(type(world.threads.storage.reports), "mark_seen", stalled)
+    socket, serving = await _connecting(world)
+    await socket.wait_for("connection.welcome")
+    socket.inbound.put_nowait(SocketClosed())
+    await asyncio.wait_for(reached.wait(), HELD_WITHIN_SECONDS)
+    for _ in range(2):
+        serving.cancel()
+        await asyncio.sleep(0)
+    ended, _ = await asyncio.wait({serving}, timeout=HELD_WITHIN_SECONDS)
+    released.set()
+    assert ended, "the clean-up has a deadline of its own"
+    assert not world.threads.presence.is_online(world.connector_id)
+    assert changed == [thread_id]
+
+
+async def test_a_connection_whose_welcome_cannot_be_sent_is_offline_at_once(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its connection has ended already, so no listener works for it first."""
+    released = asyncio.Event()
+
+    async def hold(_connection: ConnectorConnection) -> None:
+        await released.wait()
+
+    async def broken(_connection: ConnectorConnection, _text: str) -> bool:
+        return False
+
+    world.threads.connector_hub.on_connected(hold)
+    socket, serving = await _connecting(world, answer=False)
+    monkeypatch.setattr(connection.ConnectorConnection, "send", broken)
+    _answer_challenge(world, socket)
+    ended, _ = await asyncio.wait({serving}, timeout=HELD_WITHIN_SECONDS)
+    online = world.threads.presence.is_online(world.connector_id)
+    released.set()
+    socket.inbound.put_nowait(SocketClosed())
+    await asyncio.wait({serving}, timeout=HELD_WITHIN_SECONDS)
+    assert not online
+    assert ended
+
+
 async def test_a_connection_cancelled_while_it_replaces_another_leaves_neither(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -161,8 +243,9 @@ async def test_a_connection_cancelled_while_it_replaces_another_leaves_neither(
             await asyncio.Event().wait()
 
         monkeypatch.setattr(first, "send", cancelled)
-        with pytest.raises(AssertionError, match="Socket closed before"):
-            async with connected(world):
-                pass
+        second, serving = await _connecting(world)
+        await asyncio.wait({serving}, timeout=HELD_WITHIN_SECONDS)
+        assert serving.cancelled()
         assert first.closed_with is CloseCode.REPLACED
-    assert not world.threads.presence.is_online(world.connector_id)
+        assert second.closed_with is CloseCode.NORMAL
+        assert not world.threads.presence.is_online(world.connector_id)

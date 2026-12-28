@@ -547,9 +547,11 @@ Code: `server/src/dmw/threads/connector_hub/`, the route in
 - `GET /connectors/server-address` returns `{origin}`: `threads.connector_hub.public_origin`,
   or `null` while unset, so the web app shows `dmw-connector pair <origin>` (Q-65).
 - A connector silent for `missed_heartbeats_before_offline` intervals is closed with 1001.
-- However a registered connection ends, a cancel of its server task included, the hub marks the
-  connector offline first, then stores when it was last heard from and tells the live Threads it
-  hosts; the grace runs from there ([threads.md T-8](threads.md#t-8--host-live-and-saved)).
+- However a connector's current connection ends, a cancel of its server task included, the hub
+  marks the connector offline first, and the grace runs from there
+  ([threads.md T-8](threads.md#t-8--host-live-and-saved)). Then it stores when the connector was
+  last heard from and tells the live Threads it hosts. A connection that a newer one replaced
+  leaves the connector online.
 - On every heartbeat the server checks that the device is still active and its user
   enabled; if not, it revokes the connector's tokens and closes with 4401. A revocation
   in the web app closes at once with `connector.revoked` and 4403.

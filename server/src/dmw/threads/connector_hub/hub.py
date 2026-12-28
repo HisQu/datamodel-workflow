@@ -69,6 +69,9 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
+LEAVING_STEP_SECONDS: Final = 10.0
+"""How long each step of a connection's clean-up may take: a database that stops answering must
+not hold a server that shuts down."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -156,9 +159,9 @@ class ConnectorHub(PcRequests):
         connection, welcome = authenticated
         try:
             await self._register(connection)
-            await connection.send(welcome)
-            await self._tell_connected(connection)
-            await self._receive_loop(connection)
+            if await connection.send(welcome):
+                await self._tell_connected(connection)
+                await self._receive_loop(connection)
         except Exception:
             _logger.exception(
                 "A connector connection failed",
@@ -325,8 +328,8 @@ class ConnectorHub(PcRequests):
 
     async def _unregister(self, connection: ConnectorConnection) -> None:
         """End the connection's registration, unless a newer connection replaced it. Offline
-        comes first, before anything is awaited. A cancel does not cut short what follows; the
-        socket closes last, outside that, so one that hangs can still be cancelled."""
+        comes first, before anything is awaited. A cancel does not cut short what follows; a
+        socket still open closes last, outside that, so one that hangs can be cancelled."""
         try:
             if self._connections.get(connection.connector_id) is connection:
                 del self._connections[connection.connector_id]
@@ -338,18 +341,28 @@ class ConnectorHub(PcRequests):
             await connection.close(CloseCode.NORMAL)
 
     async def _tell_left(self, connection: ConnectorConnection) -> None:
-        """Store when the connector was last heard from, then tell the Runs it hosted, also if
-        the storing failed."""
-        _logger.info(
-            "A connector went offline",
-            extra=log_fields(connector_id=str(connection.connector_id)),
+        """Store when the connector was last heard from, then tell the Runs it hosted."""
+        connector_id = connection.connector_id
+        _logger.info("A connector went offline", extra=log_fields(connector_id=str(connector_id)))
+        await self._leaving_step(
+            connector_id,
+            self._storage.reports.mark_seen(connector_id, connection.last_received_at),
         )
+        await self._leaving_step(
+            connector_id, self._require_handlers().connector_left(connector_id)
+        )
+
+    async def _leaving_step(self, connector_id: ConnectorId, step: Awaitable[None]) -> None:
+        """One step of a clean-up no cancel ends: so it has its own deadline, and one that
+        fails or runs out of time is logged and does not keep the next from running."""
         try:
-            await self._storage.reports.mark_seen(
-                connection.connector_id, connection.last_received_at
+            async with asyncio.timeout(LEAVING_STEP_SECONDS):
+                await step
+        except Exception:
+            _logger.exception(
+                "A step of a connector's clean-up failed",
+                extra=log_fields(connector_id=str(connector_id)),
             )
-        finally:
-            await self._require_handlers().connector_left(connection.connector_id)
 
     # ------------------------------------------------------------ for the services
 
