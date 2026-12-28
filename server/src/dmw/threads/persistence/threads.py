@@ -277,7 +277,8 @@ class ThreadRepository:
         (F69), read a page at a time. One with an open turn stays a candidate: a turn waiting
         for its tool's approval is not work (TR-B1-01), and only its record says so; the
         settle checks that and the folded log. A closed Run asks no one, whatever request it
-        left open (`thread_activity`)."""
+        left open (`thread_activity`). A start or import cut off before its first entry is none:
+        it has no log to settle by (a fork counts from its fork point, so it is never at 0)."""
         asks_no_one: list[Document] = [
             {"open_human_step_entry": None},
             {"state": ThreadState.CLOSED.value},
@@ -298,6 +299,7 @@ class ThreadRepository:
         query: Document = {
             "project_id": project_id.value,
             "last_entry_at": {"$lt": before},
+            "last_entry_number": {"$gt": 0},
             "$and": conditions,
         }
         found = await self._collection.find_many(

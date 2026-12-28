@@ -41,15 +41,16 @@ class PlacementScopes:
         """The person's scope, for auto-settle alone: asked at most once a minute of someone who
         doesn't read others' Runs. Those stay on its page round after round, as no place is
         written for them, so the question would never end. An answer a minute old is safe there:
-        it names only Runs they took part in, so at worst one they joined is placed a minute
-        late, where auto-settle times are days, and the list asks anew (`read_now`). Someone who
-        reads every Run is asked each time, so losing that counts at once; the places written
-        for them end the question."""
+        at worst a Run they joined is placed in a later round, where auto-settle times are days,
+        and the list asks anew (`read_now`). Someone who reads every Run is asked in each round
+        that settles some, which ends as the places are written."""
         remembered = self._remembered.get((person, project_id))
         if remembered is not None and monotonic() - remembered[0] < REMEMBERED_SECONDS:
             return remembered[1]
         asked_at = monotonic()
         runs = await self.read_now(person, project_id)
+        # A list of Runs can't grow while it is remembered. "Reads every Run" would also answer
+        # for Runs that didn't exist when it was given, such as an import with old times.
         if project_id not in runs.whole_projects:
             self._remembered[person, project_id] = (asked_at, runs)
         return runs

@@ -1851,6 +1851,7 @@ Built provisionally, awaiting acceptance.
   placement event, allowed only from an active, unpinned placement; a person's Settle still
   unpins. Under the Thread's lock, the folded log and the placement as they are then decide
   it. A round reads one page of 100 quiet, idle Threads per project (index `project_quiet`),
+  never a start or import cut off before its first entry,
   shared by everyone listing it, and the next round goes on after it. It asks whose Runs a
   person reads only to settle some, and at most once a minute for a person and project where
   they don't read others' Runs (`PlacementScopes`); the placement list asks each time.

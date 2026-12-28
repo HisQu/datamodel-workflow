@@ -405,6 +405,7 @@ def _stored_thread(
     open_turn: bool = False,
     asks: bool = False,
     state: ThreadState = ThreadState.SAVED,
+    last_entry_number: int = 1,
 ) -> StoredThread:
     return StoredThread(
         thread_id=ThreadId.generate().value,
@@ -425,7 +426,7 @@ def _stored_thread(
         open_human_step_entry=1 if asks else None,
         last_turn_failed=False,
         workflow_step_failed=False,
-        last_entry_number=1,
+        last_entry_number=last_entry_number,
         last_entry_at=last_entry_at,
     )
 
@@ -440,7 +441,8 @@ async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_sta
     without repeating one. One with an open turn is read too: only its turn's record says
     whether it works or waits for a tool's approval (TR-B1-01), and the settle decides. A Run
     closed while its person step waited asks no one (`activity_of`), so it is read; an open
-    one waiting for input is not."""
+    one waiting for input is not, nor an import cut off before its first entry, which has no log
+    to settle by and would otherwise end every round before the Threads after it."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection, NO_SCREENING)
@@ -456,6 +458,7 @@ async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_sta
             oldest,
             _stored_thread(NOW),
             _stored_thread(OLD, asks=True),
+            _stored_thread(OLD - timedelta(days=2), last_entry_number=0),
         ):
             await storage.threads.insert(stored)
         expected = [oldest.thread_id, *sorted(stored.thread_id for stored in same_time)]
