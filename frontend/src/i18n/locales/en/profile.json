@@ -22,7 +22,7 @@
   },
   "connections": {
     "callback": {
-      "denied": "Nothing was connected: the authorization was cancelled or did not come back complete.",
+      "denied": "Nothing was connected: the authorization was cancelled or did not come back complete. Connect again from your account page.",
       "title": "Connecting",
       "working": "Finishing the connection…"
     },
