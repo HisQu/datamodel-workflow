@@ -262,7 +262,7 @@ function DocumentName({
         name
       )}
       {opens && erased ? <Chip tone="warning">{t("data.readingRounds.resultErased")}</Chip> : null}
-      {document.assembled ? <Chip tone="neutral">{t("data.readingRounds.vita")}</Chip> : null}
+      {document.assembled ? <Chip tone="neutral">{t("data.readingRounds.severalParts")}</Chip> : null}
     </span>
   );
 }

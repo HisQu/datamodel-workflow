@@ -46,7 +46,7 @@ export default function DocumentsChoice({ projectId, ticked, onChange }: Documen
       else next.delete(documentId);
     onChange(next);
   };
-  const vitas = [...ticked.values()].filter(isVita).length;
+  const inParts = [...ticked.values()].filter(isVita).length;
   return (
     <div className="space-y-3">
       <CorpusSearch
@@ -67,7 +67,7 @@ export default function DocumentsChoice({ projectId, ticked, onChange }: Documen
         ))}
       </div>
       <p className="text-sm" role="status">
-        {t("data.readingRounds.opening.ticked", { count: ticked.size, vitas })}
+        {t("data.readingRounds.opening.ticked", { count: ticked.size, inParts })}
       </p>
       <ul className="space-y-2">
         {[...ticked].map(([documentId, document]) => (
@@ -170,7 +170,7 @@ function TickedResults({
       <p className="font-semibold">
         {name}
         {parts.length > 1 ? (
-          <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.vita")}</span>
+          <span className="app-text-muted font-normal"> · {t("data.readingRounds.opening.severalParts")}</span>
         ) : null}
       </p>
       <ul className="space-y-1 pl-4">
