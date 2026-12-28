@@ -166,17 +166,17 @@ def test_against_databases(
         "PYTHONUNBUFFERED": "1",
     }
     compose = [docker, "compose", "-f", "compose.exchange.yml", "-f", ".gate-override.yml"]
-    (snapshot / ".gate-override.yml").write_text(
-        exchange_override(
-            gate_run, exchange, mongo_search.free_subnet(docker, gate_run.exchange_project)
-        ),
-        encoding="utf-8",
-    )
     failure: BaseException | None = None
     watch = ContainerWatch(docker, gate_run)
     watch.start()
     try:
-        before()
+        before()  # it may build for minutes, and the subnet chosen next is not reserved
+        (snapshot / ".gate-override.yml").write_text(
+            exchange_override(
+                gate_run, exchange, mongo_search.free_subnet(docker, gate_run.exchange_project)
+            ),
+            encoding="utf-8",
+        )
         with phases.phase("databases"):
             start_databases(
                 docker,

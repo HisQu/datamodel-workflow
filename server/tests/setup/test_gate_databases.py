@@ -81,12 +81,19 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     gate_run = sample_run()
     monkeypatch.setattr(gate, "tool", lambda name: name)
 
+    def held() -> None:
+        assert not (tmp_path / ".gate-override.yml").exists()  # its subnet is chosen after
+        if before:
+            message = "no image to hold"
+            raise gate.GateError(message)
+
     def start_disposable(*_args: object) -> str:
+        assert not before
         assert (tmp_path / ".gate-override.yml").is_file()
         return "mongodb://127.0.0.1:1/?directConnection=true"
 
     def not_ready(*_args: object) -> None:
-        message = "it was not ready"
+        message = "MongoDB was not ready"
         raise gate.GateError(message)
 
     def remove_run(_docker: str, run_id: str) -> list[str]:
@@ -115,9 +122,9 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             rerun=["rerun"],
             profile=gate.mongo_search.PROFILES["full-suite"],
             with_exchange=True,
-            before=not_ready if before else lambda: None,
+            before=held,
         )
-    assert "it was not ready" in str(caught.value)
+    assert ("no image to hold" if before else "MongoDB was not ready") in str(caught.value)
     assert "compose cleanup failed" in str(caught.value)
     assert removed == [SAMPLE_RUN_ID]
 
