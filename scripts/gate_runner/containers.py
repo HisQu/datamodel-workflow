@@ -10,16 +10,17 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import deployed_release
 import mongo_search
 from docker_command import START_SECONDS
 from mongo_search import SearchStackError
-from nrese_artefact import copied_binary
+from nrese_artefact import copied_binary, held
 
 from .common import (
     CPU_LIMIT,
+    EXCHANGE_SERVICES,
     MEMORY_LIMIT,
     READY_TIMEOUT_SECONDS,
     ROOT,
@@ -33,13 +34,11 @@ from .runs import docker_lines, remove_run
 from .watch import ContainerWatch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
     from pathlib import Path
 
     from .phases import PhaseLog
     from .runs import GateRun
-
-EXCHANGE_SERVICES: Final = ("qlever", "nrese")
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,15 +253,16 @@ def rerun_failures(
     return rerun_verdict(failed, listed_outcomes(folder))
 
 
-def nrese_binary(
-    docker: str, image: str, gate_run: GateRun, snapshot: Path, environment: Mapping[str, str]
-) -> Path:
-    """NRESE's binary copied out of the image the stack runs, for the test that runs it as the
-    server's child (tests/data/nrese/test_nrese_child_binary.py), by the one copy step
-    (nrese_artefact.copied_binary) with the run's labels, so a run's cleanup finds what a cut
-    copy left. Docker runs with the stack's own `environment`."""
-    target = snapshot / ".local" / "nrese-server"
-    return copied_binary(docker, image, target, labels=gate_run.labels, environment=environment)
+def nrese_holder(gate_run: GateRun) -> str:
+    """The run's container that holds NRESE's image: Docker removes no image a container uses, so
+    from the look on none of our jobs takes it away (nrese_artefact.remove_older). It gives its
+    binary to the test that runs it as the server's child, and goes with the run's cleanup."""
+    return f"{gate_run.run_id}-nrese-copy"
+
+
+def nrese_held(docker: str, image: str, gate_run: GateRun) -> bool:
+    """Whether this host has `image`, held for this run if so."""
+    return held(docker, image, name=nrese_holder(gate_run), labels=gate_run.labels)
 
 
 def start_databases(
@@ -315,7 +315,7 @@ def start_databases(
             "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
             "DMW_TEST_NRESE_ROOT": nrese_url,
             "DMW_TEST_NRESE_BINARY": str(
-                nrese_binary(docker, nrese_image, gate_run, snapshot, compose_environment)
+                copied_binary(docker, nrese_holder(gate_run), snapshot / ".local" / "nrese-server")
             ),
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }

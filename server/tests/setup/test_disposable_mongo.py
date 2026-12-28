@@ -23,6 +23,11 @@ LABELS: Final[ModuleType] = importlib.import_module("docker_labels")
 PINNED: Final[ModuleType] = importlib.import_module("pinned_versions")
 OWNER: Final = "f144-disposable-proof"
 READY_MILLISECONDS: Final = 60000
+# As the gate's job declares this container (gate_runner/shards.py).
+(CONTAINER,) = importlib.import_module("gate_runner.shards").OWN_CONTAINER_TESTS[
+    "tests/setup/test_disposable_mongo.py"
+]
+LIMITS: Final = importlib.import_module("gate_runner.common").limit_arguments(CONTAINER)
 
 
 @pytest.fixture
@@ -37,7 +42,7 @@ def unmarked_mongod() -> Iterator[tuple[object, str]]:
     subprocess.run(  # noqa: S603 - argv built here, a container of this test's own
         [
             docker, "run", "--detach", "--rm", "--name", stack.mongo, *labels,
-            "--memory", "512m", "--cpus", "1", "--tmpfs", "/data/db",
+            *LIMITS, "--tmpfs", "/data/db",
             "--publish", "127.0.0.1::27017",
             image, "mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25",
         ],

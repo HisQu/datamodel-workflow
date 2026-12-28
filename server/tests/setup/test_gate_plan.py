@@ -30,7 +30,7 @@ EXCHANGE_TEST: Final = common.EXCHANGE_TEST
 EXCHANGE_TESTS: Final = common.EXCHANGE_TESTS
 # The server tests that start containers of their own beside the MongoDB stack, as the rest
 # shard's runs show them (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026): the F144 proof's
-# mongod and the backup proof's one-shot containers, whose limits no declaration can name.
+# mongod and the backup proof's one-shot containers.
 OWN_CONTAINER_TESTS: Final = (
     "tests/setup/test_deploy_setup.py",
     "tests/setup/test_disposable_mongo.py",
@@ -229,8 +229,10 @@ def test_named_stages_carry_a_purpose_and_named_tests_take_none(named: str) -> N
     [
         ("static", None, "dmw.gate", None),
         ("focused", None, "dmw.gate-db", ["docker"]),
-        ("server", "build", "dmw.gate-docker", ["docker"]),
-        ("server", "merge", "dmw.gate-docker", ["docker"]),
+        ("server", "build", "dmw.gate-db", ["docker"]),
+        ("server", "merge", "dmw.gate-db", ["docker"]),
+        # It builds NRESE's image where a host lacks it, so it asks for a host that may.
+        ("exchange", "merge", "dmw.gate-db", ["docker", "docker-build"]),
         ("packaged", "merge", "dmw.gate-full-merge", ["docker", "docker-privileged"]),
         # Its containers are its recipe's MongoDB stack, all declared: the declared kind, which
         # keeps Chromium's libraries among what it asks.
@@ -278,8 +280,8 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     # No option travels as text: the step names the gate, the unit is in the environment.
     assert step[step.index("scripts/gate.py") :] == ["scripts/gate.py", "--fleet-job"]
     sent = plan.GateUnit.from_json(spec["env"][fleet.UNIT_VARIABLE])
-    cores = spec["requires"]["cores"]
-    filled = gate_unit(lane, tests=tests, purpose=purpose, decides=decides, workers=cores)
+    workers = plan.LANES[lane].ask.cores  # the step's own share, its containers' apart
+    filled = gate_unit(lane, tests=tests, purpose=purpose, decides=decides, workers=workers)
     assert sent == filled
     # The kind owns roles and hosts; a job only adds to them and names no host.
     assert "roles" not in spec["requires"]
@@ -363,78 +365,79 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
         plan.GateUnit.from_json(text)
 
 
-# Spec: the fleet owner's F61 (31 Oct 2026), ported from its coder's 4aec883c8..4f90b017d: a
-# dmw.gate-docker job whose selection starts only the MongoDB stack declares that stack's
-# containers (spec 9) and takes the kind a host under an envelope (office-pc) takes. One whose
-# tests reach a file that starts containers of its own (OWN_CONTAINER_TESTS), by any alias, a
-# folder holding it or leaving server/, declares nothing and stays dmw.gate-docker. The fleet takes
-# declared containers off the step's limit, so the ask holds them too: 3 + 2 GB. Since fleet
-# 08655db a host under an envelope takes dmw.gate-docker too and refuses it undeclared (the
-# fleet owner's 6492190: until DMW's lanes declare): the rest of tests/setup declares.
+MONGO: Final = {"mongod": (1.0, 1.0), "mongot": (1.0, 1.0)}
+BACKUP: Final = {"backup-one-shot": (0.125, 1.0)}
+UNMARKED: Final = {"unmarked-mongod": (0.5, 1.0)}
+
+
+def declared(spec: dict[str, object]) -> dict[str, tuple[float, float]]:
+    """A job's declared containers: memory in GB and CPUs by name."""
+    containers = spec["containers"]
+    assert isinstance(containers, list)
+    return {each["name"]: (each["memory_gb"], each["cpus"]) for each in containers}
+
+
+# Spec: the fleet owner's F61 (31 Oct 2026) and the owner's word of 27 Dec 2026 (DMW's Docker jobs
+# on phuoc-yu and office-pc): a job of server tests declares its MongoDB stack and the containers
+# of each test file its selection reaches, by any alias, a folder holding it or leaving server/,
+# and takes the kind a host under an envelope takes. The fleet takes a declaration only within the
+# job's ask, memory and CPUs, so the ask holds the containers too.
 @pytest.mark.parametrize(
-    ("tests", "declared"),
+    ("tests", "own", "cores", "ram_gb"),
     [
-        (("tests/api/a.py", "tests/accounts"), True),
-        (("tests/test_mongo_databases.py::test_one",), True),
-        (("tests/setup/test_gate_plan.py", "tests/setup/test_mongo_search.py::test_x"), True),
-        (("tests/api/a.py", "tests/setup/test_deploy_setup.py::test_backup"), False),
-        (("tests/setup/test_disposable_mongo.py",), False),
-        (("tests/setup",), False),
-        (("tests",), False),
-        ((".",), False),
-        (("tests/./setup/test_deploy_setup.py",), False),
-        (("tests/accounts/../setup",), False),
-        (("../server/tests/setup",), False),
+        (("tests/api/a.py", "tests/accounts"), {}, 2, 5),
+        (("tests/test_mongo_databases.py::test_one",), {}, 2, 5),
+        (("tests/setup/test_gate_plan.py", "tests/setup/test_mongo_search.py::test_x"), {}, 2, 5),
+        (("tests/api/a.py", "tests/setup/test_deploy_setup.py::test_backup"), BACKUP, 3, 6),
+        (("tests/setup/test_disposable_mongo.py",), UNMARKED, 3, 6),
+        (("tests/setup",), BACKUP | UNMARKED, 4, 6),
+        ((".",), BACKUP | UNMARKED, 4, 6),
+        (("tests/./setup/test_deploy_setup.py",), BACKUP, 3, 6),
+        (("tests/accounts/../setup",), BACKUP | UNMARKED, 4, 6),
+        (("../server/tests/setup",), BACKUP | UNMARKED, 4, 6),
     ],
 )
-def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
-    fleet: ModuleType, tests: tuple[str, ...], *, declared: bool
+def test_a_selection_declares_the_mongodb_stack_and_the_containers_its_tests_start(
+    fleet: ModuleType,
+    tests: tuple[str, ...],
+    own: dict[str, tuple[float, float]],
+    cores: int,
+    ram_gb: int,
 ) -> None:
     # A selection holding the shipped library's modules runs them apart (selection.LIBRARY_APART).
     unit, *apart = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
     assert all(each.shard == "library" for each in apart)
     spec = fleet.job(unit, Path("/c"))
 
-    if declared:
-        assert (spec["kind"], spec["spec"]) == (fleet.DECLARED_KIND, fleet.DECLARED_CONTAINERS_SPEC)
-        assert spec["containers"] == [
-            {"name": "mongod", "memory_gb": 1.0, "cpus": 1.0},
-            {"name": "mongot", "memory_gb": 1.0, "cpus": 1.0},
-        ]
-        assert spec["requires"]["ram_gb"] == plan.LANES["focused"].ask.ram_gb + 2
-    else:
-        assert spec["kind"] == "dmw.gate-docker"
-        assert ("containers" not in spec, "spec" not in spec) == (True, True)
-        assert spec["requires"]["ram_gb"] == plan.LANES["focused"].ask.ram_gb
+    assert (spec["kind"], spec["spec"]) == (fleet.DECLARED_KIND, fleet.DECLARED_CONTAINERS_SPEC)
+    assert declared(spec) == MONGO | own
+    assert (spec["requires"]["cores"], spec["requires"]["ram_gb"]) == (cores, ram_gb)
 
 
-# Spec: the orchestrator, 31 Oct 2026, from S8's F61 review, and 4 Nov 2026 (the gate's declared
-# containers, after fleet 08655db refused undeclared Docker lanes): a full gate's shards declare
-# their stack and ask their measured ask (plan.SHARD_ASKS, 29 Nov 2026) + 2 GB, but the shard of
-# the own-container tests, which declares none. The visible-ids check declares its recipe's stack:
-# its step's measured 2.0 GB peak times 1.5, plus 2 GB. The exchange and packaged lanes declare
-# none: they build images, which run outside any job's limits.
-def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own(
+# Spec: the same, a full gate: every lane with Docker declares what it starts, so each can run on a
+# shared host, but the packaged lane, whose privileged container no declaration covers. The shards
+# ask their measured ask (plan.SHARD_ASKS, 29 Nov 2026) + 2 GB, the visible-ids check its step's
+# measured 2.0 GB peak times 1.5 + 2 GB. The exchange lane counts the container that holds NRESE's
+# image, though it never starts: the fleet counts it too.
+def test_a_full_gates_lanes_declare_all_they_start_but_the_packaged_install(
     fleet: ModuleType,
 ) -> None:
     request = plan.Request(purpose=plan.Purpose.BUILD)
     units = plan.units_for(request, FICTIONAL_COMMIT, found(packaged=True, tray=True))
     specs = {unit.label: fleet.job(unit, Path("/c")) for unit in units}
 
-    declared = {label for label, spec in specs.items() if "containers" in spec}
     shards = {f"server-{name}" for name in plan.SHARD_ASKS}
-    assert declared == {*shards, "visible-ids"}
-    asks = {label: plan.SHARD_ASKS[label.removeprefix("server-")].ram_gb + 2 for label in shards}
-    assert {label: specs[label]["requires"]["ram_gb"] for label in shards} == asks
-    assert specs["visible-ids"]["requires"]["ram_gb"] == 3 + 2
-    focused = mongo_search.PROFILES["focused"].declared()
-    assert all(specs[label]["containers"] == focused for label in declared)
-    assert specs["server-containers"]["requires"]["ram_gb"] == 4
-    assert specs["server-containers"]["kind"] == "dmw.gate-docker"
-    assert {label for label, spec in specs.items() if spec["kind"] == "dmw.gate-docker"} == {
-        "server-containers",
-        "exchange",
+    exchange = {"qlever": (1.0, 1.0), "nrese": (1.0, 1.0), "nrese-copy": (0.125, 0.1)}
+    assert {label: declared(spec) for label, spec in specs.items() if "containers" in spec} == {
+        **dict.fromkeys({*shards, "visible-ids"}, MONGO),
+        "server-containers": MONGO | BACKUP | UNMARKED,
+        "exchange": MONGO | exchange,
     }
+    asks = {label: plan.SHARD_ASKS[label.removeprefix("server-")].ram_gb + 2 for label in shards}
+    asks |= {"visible-ids": 3 + 2, "server-containers": 4 + 3, "exchange": 3 + 5}
+    assert {label: specs[label]["requires"]["ram_gb"] for label in asks} == asks
+    assert specs["exchange"]["requires"]["cores"] == 5
+    assert [label for label, spec in specs.items() if spec["kind"] == "dmw.gate-docker"] == []
 
 
 # Spec: the fleet's F61 contract (fleet-jobs SKILL.md; declared.py `check`): a declared step's

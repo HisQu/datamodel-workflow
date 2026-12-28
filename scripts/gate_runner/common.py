@@ -37,9 +37,25 @@ NRESE_BUILD_RECIPE: Final = "nrese-build"
 # The files the justfile reads as it loads, from the repository root: a justfile evaluated outside
 # a checkout needs them beside it, at the same commit.
 JUSTFILE_READS: Final = ("versions.toml", "scripts/tool_wheels.toml")
-# The exchange stack's limits; the MongoDB stack's are scripts/mongo_search.py's "full-suite".
-MEMORY_LIMIT: Final = "2g"
-CPU_LIMIT: Final = "2"
+# A container as a fleet job declares it (the fleet's F61): its name, memory in GiB and CPUs.
+type Container = dict[str, str | float]
+# The exchange stack's services and the limits of each; the MongoDB stack's are its profile's
+# (scripts/mongo_search.py). Read through their restarts, QLever peaked at 0.02 GB and NRESE at 0.03
+# (dmw-gate-exchange-24d474c0-fe709195, 28 Dec 2026).
+EXCHANGE_SERVICES: Final = ("qlever", "nrese")
+MEMORY_LIMIT: Final = "1g"
+CPU_LIMIT: Final = "1"
+# The container that holds NRESE's image and gives its binary (nrese_artefact.held); it never
+# starts, but the fleet counts it.
+NRESE_COPY: Final[Container] = {"name": "nrese-copy", "memory_gb": 0.125, "cpus": 0.1}
+
+
+def limit_arguments(container: Container) -> list[str]:
+    """`docker run`'s limits for a container, exactly as it is declared."""
+    memory = round(float(container["memory_gb"]) * 1024)
+    return [f"--memory={memory}m", f"--cpus={container['cpus']}"]
+
+
 READY_TIMEOUT_SECONDS: Final = 240
 # No server test runs longer: past it, pytest dumps every thread's traceback and ends that
 # worker, so a hang fails with evidence instead of holding the gate (a fleet proof on gamergrill

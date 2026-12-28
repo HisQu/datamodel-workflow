@@ -31,8 +31,9 @@ from typing import TYPE_CHECKING, Final, TextIO, override
 
 from . import avoided_hosts
 from .common import CHECK_OUTPUTS_RESULT, COORDINATOR_UNREACHABLE, GateError, capture
+from .declared import cores_with, declared_containers
 from .memory import memory_sampled
-from .plan import LANES, LONGEST_RUN, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose, declared_containers
+from .plan import LANES, LONGEST_RUN, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -82,27 +83,26 @@ LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec
 KINDS: Final[Mapping[frozenset[Need], str]] = {
     frozenset(): "dmw.gate",
     frozenset({Need.DOCKER}): "dmw.gate-docker",
+    frozenset({Need.DOCKER, Need.DOCKER_BUILD}): "dmw.gate-docker",
     frozenset({Need.DOCKER, Need.CHROMIUM}): "dmw.gate-full",
     frozenset({Need.DOCKER, Need.DOCKER_PRIVILEGED}): "dmw.gate-full",
     frozenset({Need.WINDOWS_RUST}): "dmw.gate-windows",
 }
 # Merge gates of this kind take its twin until the fleet folds it in (its F64).
 MERGE_TWINS: Final = {"dmw.gate-full": "dmw.gate-full-merge"}
-# A job-level `has` replaces its kind's, so it names every capability the lane needs.
+# A job's `has` replaces its kind's, so it names all the lane needs.
 CAPABILITIES: Final = {
     Need.DOCKER: "docker",
     Need.CHROMIUM: "chromium-deps",
     Need.DOCKER_PRIVILEGED: "docker-privileged",
+    Need.DOCKER_BUILD: "docker-build",
     Need.WINDOWS_RUST: "rust",
 }
 # Lifts a kind's ceiling for a gate that decides a merge (fleet F64); the grant sets its height.
 MERGE_GATE_CLASS: Final = "merge-gate"
 # Ranks with merge gates for a job that decides a deploy: a sandbox, a rehearsal (fleet's class).
 DEPLOY_CHECK_CLASS: Final = "deploy-check"
-# The fleet's job spec that reads a job's declared containers (fleet F61), and the kind of a
-# Docker job whose containers are all declared: the one a host the fleet keeps under an envelope
-# takes. The fleet refuses an undeclared Docker job such a host could take (since its 08655db,
-# whichever kind), so every lane that can declares (plan.declared_containers).
+# A job's declared containers (declared.py): the fleet's spec that reads them (F61), their kind.
 DECLARED_CONTAINERS_SPEC: Final = 9
 DECLARED_KIND: Final = "dmw.gate-db"
 
@@ -201,7 +201,7 @@ def job(  # noqa: PLR0913 - a unit, its checkout, input, ref, bounds and declara
     requirements: dict[str, object] = {
         **({"os": "linux"} if lane.linux else {}),
         **({"has": capabilities} if capabilities else {}),
-        "cores": ask.cores,
+        "cores": cores_with(ask.cores, held),
         "ram_gb": ram_gb,
     }
     spec: dict[str, object] = {

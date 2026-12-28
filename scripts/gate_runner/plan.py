@@ -18,7 +18,7 @@ import mongo_search
 from .common import EXCHANGE_TESTS, GateError
 from .phases import Scope
 from .selection import focused_parts, nested, reaches
-from .shards import OWN_CONTAINER_TESTS, SHARDS, WEB_PACKAGE_TESTS
+from .shards import SHARDS, WEB_PACKAGE_TESTS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -59,6 +59,7 @@ class Need(StrEnum):
 
     DOCKER = "docker"
     DOCKER_PRIVILEGED = "docker-privileged"
+    DOCKER_BUILD = "docker-build"
     CHROMIUM = "chromium"
     WINDOWS_RUST = "windows-rust"  # Windows with Rust's stable toolchain and node, for the tray
 
@@ -127,9 +128,9 @@ LANES: Final = {
     # The exchange test against its stack (QLever and NRESE) and a MongoDB. Measured at ccd657d89
     # (31 Oct 2026, the image built already): 0.8 min, 1.3 GB host rise. A host without the
     # pinned NRESE image builds it first, beyond est_min: 350 s and a 2.4 GB rise on GamerGrill
-    # (dmw-gate-server-d5fc4f34-7e7c), which ram_gb covers.
+    # (dmw-gate-server-d5fc4f34-7e7c), which ram_gb covers; so it needs a host that may build.
     "exchange": Lane(
-        needs=frozenset({Need.DOCKER}),
+        needs=frozenset({Need.DOCKER, Need.DOCKER_BUILD}),
         ask=Ask(cores=2, ram_gb=3, est_min=2),
         stages=frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}),
         profile="focused",
@@ -201,9 +202,9 @@ STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
 # the limit (ram_gb + 1) leaves: rest's total read 4.5-5.0 GB of 5.0. Peaks: api 3.2 GB
 # (dmw-gate-server-api-f13dbeb3-db12fa3a), seeding 2.8 (-seeding-e66274ff-872e800d), threads 1.8
 # and rest 4.2 (-threads- and -rest-7dbf9c6e-472716bb). est_min: the mean run, started to ended,
-# times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's: its tests' own
-# containers run outside its cgroup, undeclared. After gate-speed (1 Dec 2026), from the two
-# gates of its shards (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
+# times 1.5 (8.7, 6.0, 5.0, 18.8 min). The containers shard keeps the lane's. After gate-speed
+# (1 Dec 2026), from the two gates of its shards
+# (dmw-gate-server-<shard>-45821726-47547ea5 and -4f76bade-a987ec79): library
 # 1.5 GB anonymous peak, 6.2 and 13.2 min (two workers: one runs the install's chain, the other
 # its modules' other tests); content 2.2 GB, 4.8 and 3.7 min; rest 4.5 GB, 6.3 min, since each
 # worker builds the seeded library; seeding 2.7 GB, 1.5 and 3.7 min without the install. With all
@@ -221,27 +222,6 @@ SHARD_ASKS: Final[Mapping[str, Ask]] = {
 LONGEST_RUN: Final = max(
     ask.est_min for ask in (*SHARD_ASKS.values(), *(lane.ask for lane in LANES.values()))
 )
-
-
-def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
-    """The containers a unit's job declares to the fleet (its F61), only where all of them are
-    known: the visible-ids check, whose recipe starts one MongoDB stack; or a lane that needs
-    Docker alone and runs the server tests without the exchange stack, whose selection reaches no
-    test that starts containers of its own. Then its MongoDB stack's two, capped as the lane's
-    profile says (mongo_search), the same values its `docker run` passes. Elsewhere none, and the
-    fleet's rule for launches it can read stands. Ported from the fleet's F61 coder
-    (4aec883c8..4f90b017d).
-
-    A unit's selection is its named tests, or, naming none, the whole suite less its ignores: the
-    rest shard ignores every other shard's paths, the own-container tests' too."""
-    lane = LANES[unit.lane]
-    if unit.stages == {Stage.VISIBLE_IDS}:
-        return mongo_search.PROFILES[lane.profile].declared()
-    if lane.needs != {Need.DOCKER} or unit.stages - {Stage.PROOF} != {Stage.SERVER_TESTS}:
-        return None
-    if selection_reaches(unit, OWN_CONTAINER_TESTS):
-        return None
-    return mongo_search.PROFILES[lane.profile].declared()
 
 
 def needs_web_packages(unit: GateUnit) -> bool:

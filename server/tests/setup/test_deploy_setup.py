@@ -29,6 +29,11 @@ docker_labels: Final = importlib.import_module("docker_labels")
 DOMAIN: Final = "dmw.example.org"
 WEB_ADDRESS: Final = "127.0.0.1:3012"
 BACKUP_PROOF_OWNER: Final = "pi8-backup-mount"
+# As the gate's job declares this file's containers, one at a time (gate_runner/shards.py).
+(CONTAINER,) = importlib.import_module("gate_runner.shards").OWN_CONTAINER_TESTS[
+    "tests/setup/test_deploy_setup.py"
+]
+LIMITS: Final = importlib.import_module("gate_runner.common").limit_arguments(CONTAINER)
 
 
 def _configure(directory: Path, *arguments: str) -> int:
@@ -184,7 +189,15 @@ def test_backup_and_restore_preserve_server_files_and_replace_old_files(
     image = deploy_setup.pinned_versions.load().images["mongo"].reference
     labels = docker_labels.label_arguments(docker_labels.owned(BACKUP_PROOF_OWNER))
     docker = ["docker", "run", "--rm", "--network", "none"]
-    docker.extend(["--memory", "128m", "--cpus", "1", *labels])
+    docker.extend([*LIMITS, *labels])
+    # The backup's and the restore's own commands, with the limits a declared job needs beside
+    # them; a deploy starts them without (the orchestrator, 27 Dec 2026).
+    real = deploy_setup._archive_container  # noqa: SLF001
+    monkeypatch.setattr(
+        deploy_setup,
+        "_archive_container",
+        lambda volume, image, *options: real(volume, image, *LIMITS, *options),
+    )
     installations = [deploy_installation.Installation(tmp_path / name) for name in ("a", "b")]
     seeds = (
         "mkdir /fixture/nested && printf 'alpha\\n' > /fixture/note.txt"

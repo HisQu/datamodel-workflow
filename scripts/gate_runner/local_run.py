@@ -18,6 +18,7 @@ import mongo_search
 import pinned_versions
 from docker_command import COMMAND_SECONDS, DockerUnanswered, run_docker
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
+from nrese_artefact import remove_older
 
 from . import fleet, gta_input, packaged_install, proof_run
 from .common import (
@@ -43,7 +44,7 @@ from .common import (
     run,
     tool,
 )
-from .containers import Exchange, test_against_databases
+from .containers import Exchange, nrese_held, test_against_databases
 from .outcomes import RERUN_LIMIT, forbidden_outcomes
 from .phases import PhaseLog
 from .plan import LANES, GateUnit, Stage, needs_web_packages
@@ -298,9 +299,11 @@ def server_tests(  # noqa: PLR0913
             if web_packages:
                 with phases.phase("node-packages") as phase:
                     install_node_packages(checkout, phase, ("frontend",))
-            if build_nrese:
+            if with_exchange and not nrese_held(docker, nrese_image, gate_run):
                 with phases.phase(NRESE_BUILD_RECIPE) as phase:
                     run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
+                nrese_held(docker, nrese_image, gate_run)
+                remove_older(docker, versions.built_images["nrese"])
             test_against_databases(
                 checkout,
                 pytest,

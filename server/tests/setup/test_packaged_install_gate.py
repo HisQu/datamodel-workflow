@@ -130,6 +130,9 @@ def server_lane(
 
     monkeypatch.setattr(local_run, "tool", lambda name: name)
     monkeypatch.setattr(local_run, "nrese_built", lambda *_a: False)
+    # The host lacks the image until its build; a lane that found it holds it from there on.
+    monkeypatch.setattr(local_run, "nrese_held", lambda *_a: "nrese" in dispatched)
+    monkeypatch.setattr(local_run, "remove_older", lambda *_a: dispatched.append("older images"))
     monkeypatch.setattr(local_run, "nrese_image_tag", lambda _commit: "nrese")
     monkeypatch.setattr(local_run, "tracked_at", lambda _commit, _name: True)
     monkeypatch.setattr(
@@ -157,8 +160,8 @@ def server_lane(
 @pytest.mark.parametrize(
     ("lane", "failure", "expected"),
     [
-        ("exchange", None, ["nrese", "databases"]),
-        ("exchange", "databases", ["nrese", "databases"]),
+        ("exchange", None, ["nrese", "older images", "databases"]),
+        ("exchange", "databases", ["nrese", "older images", "databases"]),
         ("server", None, ["databases"]),
         ("focused", None, ["databases"]),
     ],

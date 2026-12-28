@@ -174,7 +174,11 @@ class _Host:
     def docker_lines(self, _docker: str, *argv: str, **_kw: object) -> list[str]:
         if argv[0] == "cp":
             Path(argv[2]).write_bytes(b"fictional NRESE")
-        return [self.image] if argv[0] in {"image", "create"} else []
+        return []
+
+    def run_docker(self, argv: list[str]) -> subprocess.CompletedProcess[str]:
+        said = self.image if argv[1] == "create" else ""
+        return subprocess.CompletedProcess(argv, 0, said, "")
 
 
 @pytest.mark.parametrize("named", ["the pin", "another revision"])
@@ -187,6 +191,8 @@ def test_the_job_builds_the_pin_itself_and_records_only_a_binary_naming_it(
     host = _Host(pin if named == "the pin" else "f" * 40)
     monkeypatch.setattr(artefact, "run", host.run)
     monkeypatch.setattr(artefact, "docker_lines", host.docker_lines)
+    monkeypatch.setattr(artefact, "run_docker", host.run_docker)
+    monkeypatch.setenv("FLEET_JOB", "fictional-job")
     monkeypatch.setattr(artefact, "_git", lambda *_arguments: b"Fictional licence\n")
     monkeypatch.setattr(artefact, "tool", lambda name: name)
 
@@ -209,11 +215,13 @@ def test_a_build_on_another_host_records_the_same_bytes(
     pin = artefact.pinned_versions.load().built_images["nrese"]
     monkeypatch.setattr(artefact, "_git", lambda *_arguments: b"Fictional licence\n")
     monkeypatch.setattr(artefact, "tool", lambda name: name)
+    monkeypatch.setenv("FLEET_JOB", "fictional-job")
     kept = []
     for image in ("sha256:one-host", "sha256:another-host"):
         host = _Host(pin, image)
         monkeypatch.setattr(artefact, "run", host.run)
         monkeypatch.setattr(artefact, "docker_lines", host.docker_lines)
+        monkeypatch.setattr(artefact, "run_docker", host.run_docker)
         (tmp_path / image[7:]).mkdir()
         artefact.collect(tmp_path / image[7:])
         kept.append({name: (tmp_path / image[7:] / name).read_bytes() for name in artefact.PARTS})
@@ -239,3 +247,97 @@ def test_a_build_with_other_bytes_than_the_commit_records_is_not_kept(
     assert f"is sha256 {built}; versions.toml at" in (said := capsys.readouterr().err)
     assert f"records {other}" in said
     assert not (artefact.ARTEFACTS / PIN).exists()
+
+
+class _Images:
+    """A host's Docker images: by id, the pin of our label (None without the label) and whether a
+    container uses it. It refuses what Docker refuses, and lets a forced removal or a prune show."""
+
+    def __init__(self, images: dict[str, tuple[str | None, bool]]) -> None:
+        self.images = images
+        self.commands: list[list[str]] = []
+
+    def run_docker(self, argv: list[str]) -> subprocess.CompletedProcess[str]:
+        self.commands.append(argv[1:])
+        code, said, error = 0, "", ""
+        match argv[1:]:
+            case ["image", "ls", *options]:
+                ours = "--filter=label=dmw.nrese-artefact" in options
+                said = "\n".join(i for i, (pin, _) in self.images.items() if pin or not ours)
+            case ["image", "inspect", _, image]:
+                said = self.images[image][0] or ""
+            case ["image", "rm", image] if self.images[image][1]:
+                code, error = 1, "conflict: unable to delete, image is being used by a container"
+            case ["image", "rm", image]:
+                del self.images[image]
+            case other:
+                pytest.fail(f"not a command for this: {other}")
+        return subprocess.CompletedProcess(argv, code, said, error)
+
+
+# Spec: the fleet's owner, 27 Dec 2026 (office-pc's grant for image builds): after a build, only our
+# own older images go: those with our label and another pin, by their exact id, never forced and
+# never by a prune. Another owner's image, this pin's, one whose label is no pin, and one that a
+# container of a running job uses all stay.
+def test_a_build_removes_only_our_images_of_another_pin_that_nothing_uses(
+    artefact: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    older, used = "e" * 40, "f" * 40
+    host = _Images(
+        {
+            "sha256:this-pin": (PIN, False),
+            "sha256:older": (older, False),
+            "sha256:older-used": (used, True),
+            "sha256:no-pin": ("latest", False),
+            "sha256:colleagues": (None, False),
+        }
+    )
+    monkeypatch.setattr(artefact, "run_docker", host.run_docker)
+
+    artefact.remove_older("docker", PIN)
+
+    assert sorted(host.images) == [
+        "sha256:colleagues", "sha256:no-pin", "sha256:older-used", "sha256:this-pin",
+    ]  # fmt: skip
+    removals = [command for command in host.commands if command[1] not in {"ls", "inspect"}]
+    assert removals == [["image", "rm", "sha256:older"], ["image", "rm", "sha256:older-used"]]
+    said = capsys.readouterr().out
+    assert "removed" in said
+    assert "being used by a container" in said
+
+
+# Spec: the same: a job that found an image holds it from that look on, by a container made from it
+# that Docker counts; the fleet counts it too, so it has the limits its job declares. A host without
+# the image is told apart from a Docker that failed, and never fetches one of that name.
+@pytest.mark.parametrize(
+    ("code", "error", "found"),
+    [(0, "", True), (1, "Error response from daemon: No such image: dmw-nrese:x", False)],
+)
+def test_a_found_image_is_held_by_a_declared_container(
+    artefact: ModuleType, monkeypatch: pytest.MonkeyPatch, code: int, error: str, *, found: bool
+) -> None:
+    made: list[list[str]] = []
+
+    def run_docker(argv: list[str]) -> subprocess.CompletedProcess[str]:
+        made.append(argv)
+        return subprocess.CompletedProcess(argv, code, "", error)
+
+    monkeypatch.setattr(artefact, "run_docker", run_docker)
+
+    labels = {"fleet.job": "fictional-job"}
+    assert artefact.held("docker", "dmw-nrese:x", name="holder", labels=labels) is found
+
+    ((_docker, verb, *options, image),) = made
+    assert (verb, image) == ("create", "dmw-nrese:x")
+    assert {"--pull=never", "--name=holder", "--memory=128m", "--cpus=0.1"} < set(options)
+    assert "fleet.job=fictional-job" in options
+
+
+def test_a_docker_that_fails_is_no_missing_image(
+    artefact: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    down = subprocess.CompletedProcess(["docker"], 1, "", "Cannot connect to the Docker daemon")
+    monkeypatch.setattr(artefact, "run_docker", lambda _argv: down)
+
+    with pytest.raises(artefact.GateError, match="Cannot connect"):
+        artefact.held("docker", "dmw-nrese:x", name="holder", labels={})
