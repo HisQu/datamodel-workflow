@@ -107,7 +107,7 @@ def parser() -> argparse.ArgumentParser:
         type=positive_integer,
         help=(
             "pytest-xdist workers for the server tests (default: half the CPUs here, "
-            f"{default_workers()}; in a fleet job, the cores it asks for)"
+            f"{default_workers()}; in a fleet job, its lane's cores)"
         ),
     )
     parser.add_argument(

@@ -16,7 +16,6 @@ import contextlib
 import datetime
 import io
 import json
-import math
 import os
 import shutil
 import subprocess
@@ -31,9 +30,9 @@ from typing import TYPE_CHECKING, Final, TextIO, override
 
 from . import avoided_hosts
 from .common import CHECK_OUTPUTS_RESULT, COORDINATOR_UNREACHABLE, GateError, capture
-from .declared import cores_with, declared_containers
+from .declared import cores_with, declared_containers, holding
 from .memory import memory_sampled
-from .plan import LANES, LONGEST_RUN, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose
+from .plan import BUILD_HOST, LANES, LONGEST_RUN, SHARD_ASKS, UNIT_VARIABLE, Need, Purpose
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -157,13 +156,6 @@ class Deadlines:
         return self.start_minutes + self.run_minutes + WAIT_MARGIN_MINUTES
 
 
-def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int:
-    """A job's ram_gb with its declared containers' memory in it. The fleet takes declared
-    containers off the step's limit (ask plus a tenth, at least 1 GB), so the ask holds them too
-    and the step keeps the limit its own peak was sized for. The gate and the sandbox ask so."""
-    return ram_gb + math.ceil(sum(float(each["memory_gb"]) for each in containers))
-
-
 def job_stem(unit: GateUnit) -> str:
     """A unit's job id before its set's suffix: its lane and commit."""
     return f"dmw-gate-{unit.label}-{unit.revision[:8]}"
@@ -201,6 +193,7 @@ def job(  # noqa: PLR0913 - a unit, its checkout, input, ref, bounds and declara
     requirements: dict[str, object] = {
         **({"os": "linux"} if lane.linux else {}),
         **({"has": capabilities} if capabilities else {}),
+        **({"hosts": [BUILD_HOST]} if lane.pinned else {}),
         "cores": cores_with(ask.cores, held),
         "ram_gb": ram_gb,
     }
@@ -213,6 +206,7 @@ def job(  # noqa: PLR0913 - a unit, its checkout, input, ref, bounds and declara
         "est_min": ask.est_min,
         "steps": [step],
         "requires": requirements,
+        **({"pin_reason": lane.pinned} if lane.pinned else {}),
         "inputs": [{"name": "checkout", "source": source}],
         "env": {UNIT_VARIABLE: unit.to_json()},
     }

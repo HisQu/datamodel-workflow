@@ -283,9 +283,12 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     workers = plan.LANES[lane].ask.cores  # the step's own share, its containers' apart
     filled = gate_unit(lane, tests=tests, purpose=purpose, decides=decides, workers=workers)
     assert sent == filled
-    # The kind owns roles and hosts; a job only adds to them and names no host.
+    # The kind owns roles and hosts; a job only adds to them and names no host, but the lane that
+    # may build NRESE's image: its build cache has a host with room for it (28 Dec 2026).
     assert "roles" not in spec["requires"]
-    assert "hosts" not in spec["requires"]
+    pinned = lane == "exchange"
+    assert spec["requires"].get("hosts") == (["khaleesi-wsl"] if pinned else None)
+    assert ("leaves cache" in spec.get("pin_reason", "")) is pinned
     assert "prefer" not in spec
 
 
@@ -392,6 +395,7 @@ def declared(spec: dict[str, object]) -> dict[str, tuple[float, float]]:
         (("tests/setup/test_disposable_mongo.py",), UNMARKED, 3, 6),
         (("tests/setup",), BACKUP | UNMARKED, 4, 6),
         ((".",), BACKUP | UNMARKED, 4, 6),
+        (("tests/setup", "tests/api"), BACKUP | UNMARKED, 4, 6),
         (("tests/./setup/test_deploy_setup.py",), BACKUP, 3, 6),
         (("tests/accounts/../setup",), BACKUP | UNMARKED, 4, 6),
         (("../server/tests/setup",), BACKUP | UNMARKED, 4, 6),
@@ -412,6 +416,14 @@ def test_a_selection_declares_the_mongodb_stack_and_the_containers_its_tests_sta
     assert (spec["kind"], spec["spec"]) == (fleet.DECLARED_KIND, fleet.DECLARED_CONTAINERS_SPEC)
     assert declared(spec) == MONGO | own
     assert (spec["requires"]["cores"], spec["requires"]["ram_gb"]) == (cores, ram_gb)
+
+
+# Spec: the same: a folder that leaves out the own-container tests, as a large selection's rest part
+# does, declares none of theirs.
+def test_a_folder_less_the_own_container_tests_declares_the_stack_alone(fleet: ModuleType) -> None:
+    unit = gate_unit("server", tests=("tests",), ignores=OWN_CONTAINER_TESTS)
+
+    assert declared(fleet.job(unit, Path("/c"))) == MONGO
 
 
 # Spec: the same, a full gate: every lane with Docker declares what it starts, so each can run on a

@@ -254,9 +254,8 @@ def rerun_failures(
 
 
 def nrese_holder(gate_run: GateRun) -> str:
-    """The run's container that holds NRESE's image: Docker removes no image a container uses, so
-    from the look on none of our jobs takes it away (nrese_artefact.remove_older). It gives its
-    binary to the test that runs it as the server's child, and goes with the run's cleanup."""
+    """The run's container that holds NRESE's image from the first look on (nrese_artefact.held);
+    a test of the server's child takes its binary, and the run's cleanup removes it."""
     return f"{gate_run.run_id}-nrese-copy"
 
 

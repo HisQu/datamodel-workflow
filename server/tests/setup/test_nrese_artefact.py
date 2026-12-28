@@ -333,6 +333,48 @@ def test_a_found_image_is_held_by_a_declared_container(
     assert "fleet.job=fictional-job" in options
 
 
+# Spec: the orchestrator, 28 Dec 2026: between a build and its hold another job's build of another
+# pin may remove the image as an older one; then it is built again, three times at most, and a lane
+# never goes on without its image.
+@pytest.mark.parametrize("removed", [0, 2, 3])
+def test_an_image_another_job_removed_before_its_hold_is_built_again(
+    artefact: ModuleType, removed: int
+) -> None:
+    built: list[str] = []
+
+    def build_and_hold() -> None:
+        artefact.build_and_hold(lambda: built.append("image"), lambda: len(built) > removed)
+
+    if removed < 3:
+        build_and_hold()
+    else:
+        with pytest.raises(artefact.GateError, match="another job removed it"):
+            build_and_hold()
+    assert len(built) == min(removed + 1, 3)
+
+
+# Spec: the justfile's `just nrese-artefact <commit>`, "for an older commit whose build is gone from
+# the store", a rollback's: the job runs that commit's code. One from before 28 Dec 2026 sets no
+# limits on its container, so its job declares none and keeps the kind it had.
+@pytest.mark.parametrize("older", [True, False])
+def test_an_older_commits_job_declares_nothing_its_code_does_not_limit(
+    artefact: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, older: bool
+) -> None:
+    code = "docker create" if older else "docker create, limited as NRESE_COPY declares it"
+    committed(tmp_path / "of", {"versions.toml": VERSIONS, "scripts/nrese_artefact.py": code})
+    monkeypatch.setattr(artefact, "REPOSITORY_ROOT", tmp_path / "of")
+    fleet = _Fleet("done", "whole")
+
+    assert _run(artefact, monkeypatch, fleet) == 0
+
+    assert fleet.spec["kind"] == ("dmw.gate-docker" if older else "dmw.gate-db")
+    copy = {"name": "nrese-copy", "memory_gb": 0.125, "cpus": 0.1}
+    assert fleet.spec.get("containers") == (None if older else [copy])
+    requires = fleet.spec["requires"]
+    assert isinstance(requires, dict)
+    assert requires["hosts"] == ["khaleesi-wsl"]
+
+
 def test_a_docker_that_fails_is_no_missing_image(
     artefact: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -18,7 +18,7 @@ import mongo_search
 import pinned_versions
 from docker_command import COMMAND_SECONDS, DockerUnanswered, run_docker
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
-from nrese_artefact import remove_older
+from nrese_artefact import build_and_hold, remove_older
 
 from . import fleet, gta_input, packaged_install, proof_run
 from .common import (
@@ -299,10 +299,11 @@ def server_tests(  # noqa: PLR0913
             if web_packages:
                 with phases.phase("node-packages") as phase:
                     install_node_packages(checkout, phase, ("frontend",))
-            if with_exchange and not nrese_held(docker, nrese_image, gate_run):
+            hold = partial(nrese_held, docker, nrese_image, gate_run)
+            if with_exchange and not hold():
                 with phases.phase(NRESE_BUILD_RECIPE) as phase:
-                    run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
-                nrese_held(docker, nrese_image, gate_run)
+                    recipe = [tool("just"), NRESE_BUILD_RECIPE]
+                    build_and_hold(partial(run, recipe, checkout, phase=phase), hold)
                 remove_older(docker, versions.built_images["nrese"])
             test_against_databases(
                 checkout,
@@ -318,7 +319,11 @@ def server_tests(  # noqa: PLR0913
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
             if skipped:
                 message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
-                raise GateError(message)
+                raise GateError(message)  # noqa: TRY301 - the lane's failure, as any other
+        except BaseException:
+            # Also what was made before the databases' own cleanup began, the image's holder.
+            remove_run(docker, gate_run.run_id)
+            raise
         finally:
             remove_tree(temporary)
 

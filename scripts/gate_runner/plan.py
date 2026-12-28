@@ -81,10 +81,17 @@ class Lane:
     stall_after_min: int | None = None  # minutes without progress before the fleet says stalled
     profile: str = "full-suite"  # its MongoDB stack, scripts/mongo_search.py PROFILES
     linux: bool = True
+    pinned: str | None = None  # why it names BUILD_HOST alone
     ships_gta: bool = False  # the pinned GTA carried in its checkout, for hosts that can't read it
     node: bool = False  # its checks need the connector's and the web app's Node packages
 
 
+# Where a job that builds NRESE's image runs until its build cache is bounded, and why.
+BUILD_HOST: Final = "khaleesi-wsl"
+BUILD_PIN: Final = (
+    "it may build NRESE's image, and a build leaves cache that no job of ours may remove; the "
+    "other host that allows builds, office-pc, has no room for it yet"
+)
 # How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
 # (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
 # host's eviction floor and a sampling margin; est_min is the measured average run, started to
@@ -133,6 +140,7 @@ LANES: Final = {
         needs=frozenset({Need.DOCKER, Need.DOCKER_BUILD}),
         ask=Ask(cores=2, ram_gb=3, est_min=2),
         stages=frozenset({Stage.SERVER_TESTS, Stage.EXCHANGE}),
+        pinned=BUILD_PIN,
         profile="focused",
         ships_gta=True,
     ),
@@ -150,7 +158,7 @@ LANES: Final = {
     # `mongo_search.py run`, its default profile, which the lane declares) and the pinned browser.
     # ram_gb: the step's own cgroup peak, 1.6 to 2.0 GB in four runs (dmw-gate-visible-ids-
     # fae790cb-9457, -e653a91c-a24c, -fe91d922-9cfd, -faedd3be-fe09, 2-4 Nov 2026), times 1.5; the
-    # declared containers come on top (fleet.holding). est_min: 50.5 s inside dmw-gate-5d6aadc9.
+    # declared containers come on top (declared.holding). est_min: 50.5 s inside dmw-gate-5d6aadc9.
     "visible-ids": Lane(
         needs=frozenset({Need.DOCKER, Need.CHROMIUM}),
         ask=Ask(cores=2, ram_gb=3, est_min=6),
@@ -182,7 +190,7 @@ LANES: Final = {
     # A proof that names server tests: they run beside the focused MongoDB stack, as the focused
     # lane's do, which may need it. Measured in dmw-gate-proof-db-527edf6c-6a316fa7 (7 Nov 2026,
     # office-pc, a server and a connector test): the step's cgroup peak 2.3 GB (npm ci of the
-    # connector), mongod 0.54 and mongot 0.23 GB of their declared caps (fleet.holding adds
+    # connector), mongod 0.54 and mongot 0.23 GB of their declared caps (declared.holding adds
     # those), 116 s started to ended; ram_gb and est_min that times 1.5.
     "proof-db": Lane(
         needs=frozenset({Need.DOCKER}),
@@ -231,16 +239,15 @@ def needs_web_packages(unit: GateUnit) -> bool:
 
 def selection_reaches(unit: GateUnit, areas: Sequence[str]) -> bool:
     """Whether the unit's server tests may include one of `areas`: its named tests, or, naming
-    none, the whole suite less its ignores."""
+    none, the whole suite, less its ignores."""
     # A proof names its tests from the repository root; the server's, as the others, under server/.
     tests = (
         tuple(test.removeprefix("server/") for test in unit.tests if test.startswith("server/"))
         if Stage.PROOF in unit.stages
         else unit.tests
     )
-    if tests:
-        return any(reaches(test, area) for test in tests for area in areas)
-    return any(not any(reaches(ignored, area) for ignored in unit.ignores) for area in areas)
+    left = [area for area in areas if not any(reaches(each, area) for each in unit.ignores)]
+    return any(not tests or any(reaches(test, area) for test in tests) for area in left)
 
 
 @dataclass(frozen=True, slots=True)

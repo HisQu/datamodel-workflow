@@ -1,8 +1,9 @@
 """The containers a unit's job declares to the fleet (its F61), each with the limits it starts with.
 
 A host the fleet keeps under an envelope takes a Docker job only with every container declared, and
-stops a step that starts another: its lane then ends failed, never passed. So whoever starts a
-container owns its limits, and this module only gathers them: the MongoDB stack's from its profile
+stops a step in which it sees another: its lane then ends failed, never passed. It looks every two
+seconds, so a container that lives for less can escape it. Whoever starts a container owns its
+limits, and this module only gathers them: the MongoDB stack's from its profile
 (mongo_search), a test's own beside its path (shards.OWN_CONTAINER_TESTS), the exchange stack's from
 the constants its Compose override writes (common). Ported from the fleet's F61 coder
 (4aec883c8..4f90b017d)."""
@@ -53,6 +54,13 @@ def declared_containers(unit: GateUnit) -> list[Container] | None:
         if selection_reaches(unit, (test,)):
             stack += containers
     return [*stack, *(EXCHANGE_CONTAINERS if Stage.EXCHANGE in unit.stages else ())]
+
+
+def holding(ram_gb: int, containers: Sequence[Container]) -> int:
+    """A job's ram_gb with its declared containers' memory in it. The fleet takes declared
+    containers off the step's limit (ask plus a tenth, at least 1 GB), so the ask holds them too
+    and the step keeps the limit its own peak was sized for. The gate and the sandbox ask so."""
+    return ram_gb + math.ceil(sum(float(each["memory_gb"]) for each in containers))
 
 
 def cores_with(cores: int, containers: Sequence[Container] | None) -> int:
