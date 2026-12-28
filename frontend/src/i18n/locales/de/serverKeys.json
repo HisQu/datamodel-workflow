@@ -19,7 +19,7 @@
   "geminiBilledOnly": "Nutzen Sie einen Schlüssel eines Cloud-Projekts mit Abrechnung. Kostenlose Schlüssel dürfen nicht anderen dienen; sie gehören in den eigenen DMW Connector einer Person.",
   "hostOffline": "DMW-Server offline",
   "hostOnline": "DMW-Server online",
-  "hostsHint": "Eine Person erhält einen über die Gruppenberechtigung „$t(access.permissions.server_keys)“: für eine Gruppe unter $t(administration.title) › $t(administration.pages.groups) oder für eine eigene Gruppe eines Projekts unter dessen $t(projects.menu.settings) › $t(projects.settings.tabs.access).",
+  "hostsHint": "Eine Person erhält einen, wenn eine Gruppe ihr in einem Projekt „$t(access.permissions.server_keys)“ erlaubt: unter $t(administration.title) › $t(administration.pages.groups) oder im Projekt unter $t(projects.menu.settings) › $t(projects.settings.tabs.access).",
   "hostsTitle": "DMW-Server",
   "intro": "Schlüssel werden verschlüsselt und nur beim Eingeben angezeigt.",
   "keyDetails": "Schlüssel endet auf {{hint}} · {{models}} · hinzugefügt {{time}}",

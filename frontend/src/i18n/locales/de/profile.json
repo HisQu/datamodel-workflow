@@ -22,7 +22,7 @@
   },
   "connections": {
     "callback": {
-      "denied": "Nichts wurde verbunden: Die Freigabe wurde abgebrochen oder kam nicht vollständig zurück. Verbinden Sie es auf Ihrer Kontoseite erneut.",
+      "denied": "Nichts wurde verbunden: Die Freigabe wurde abgebrochen oder kam nicht vollständig zurück. Stellen Sie die Verbindung auf Ihrer Kontoseite erneut her.",
       "title": "Verbinden",
       "working": "Die Verbindung wird abgeschlossen …"
     },

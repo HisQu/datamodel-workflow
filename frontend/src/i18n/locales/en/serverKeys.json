@@ -19,7 +19,7 @@
   "geminiBilledOnly": "Use a key of a Cloud project with billing. Free-tier keys may not serve other people; they belong in a person's own DMW Connector.",
   "hostOffline": "DMW server offline",
   "hostOnline": "DMW server online",
-  "hostsHint": "A person gets one through the group permission “$t(access.permissions.server_keys)”: for a group under $t(administration.title) › $t(administration.pages.groups), or for a project's own group under its $t(projects.menu.settings) › $t(projects.settings.tabs.access).",
+  "hostsHint": "A person gets one when a group gives them “$t(access.permissions.server_keys)” in a project: under $t(administration.title) › $t(administration.pages.groups), or the project's $t(projects.menu.settings) › $t(projects.settings.tabs.access).",
   "hostsTitle": "DMW servers",
   "intro": "Keys are encrypted and shown only when you enter them.",
   "keyDetails": "Key ends in {{hint}} · {{models}} · added {{time}}",
