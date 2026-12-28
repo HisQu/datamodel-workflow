@@ -55,14 +55,18 @@ class InMemoryIssueRecords:
         subjects: Sequence[DiscussionSubject] | None,
         state: IssueState | None,
         limit: int,
+        *,
+        after: Issue | None = None,
     ) -> list[Issue]:
-        return [
+        found = [
             issue
             for issue in self.issues.values()
             if issue.project_id == project_id
             and (subjects is None or issue.subject in subjects)
             and (state is None or issue.state is state)
-        ][:limit]
+        ]
+        start = 0 if after is None else found.index(after) + 1
+        return found[start : start + limit]
 
     async def replace(self, issue: Issue) -> None:
         stored = self.issues.get(issue.issue_id)

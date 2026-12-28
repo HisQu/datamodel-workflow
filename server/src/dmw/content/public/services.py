@@ -142,7 +142,12 @@ from dmw.content.services.reviews.candidates import (
     ModuleSummary,
     TermSummary,
 )
-from dmw.content.services.reviews.discussions import DiscussionService, review_subjects
+from dmw.content.services.reviews.discussions import (
+    EVERY_SUBJECT,
+    DiscussionService,
+    SubjectReading,
+    review_subjects,
+)
 from dmw.content.services.reviews.review_history import (
     HistoricalAccount,
     HistoricalActorAccounts,
@@ -159,6 +164,7 @@ from dmw.content.services.reviews.system_changes import SystemMergeStanding
 from dmw.content.upgrades.process_ontology_1.upgrade import StartHold
 
 __all__ = [
+    "EVERY_SUBJECT",
     "NO_LIBRARY_PINS",
     "NO_MAINTAINED_BLOCKS",
     "AnnotationSetState",
@@ -259,6 +265,7 @@ __all__ = [
     "StepListing",
     "StepListingEntry",
     "StoredCapabilityOverrides",
+    "SubjectReading",
     "SystemMergeStanding",
     "TakenOver",
     "TermAlignmentService",

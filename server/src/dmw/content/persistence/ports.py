@@ -300,8 +300,11 @@ class IssueRecords(Protocol):
         subjects: Sequence[DiscussionSubject] | None,
         state: IssueState | None,
         limit: int,
+        *,
+        after: Issue | None = None,
     ) -> list[Issue]:
-        """Issues on any of the subjects (all subjects if `None`), oldest first."""
+        """Issues on any of the subjects (all subjects if `None`), oldest first; with
+        `after`, only those that follow that issue."""
         ...
 
     async def replace(self, issue: Issue) -> None:

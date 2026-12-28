@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field
 
 from dmw.accounts import Action
+from dmw.api.discussion_reading import subjects_read_by
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.change_set_digest import (
     ChangeSetDigest,
@@ -110,7 +111,9 @@ class ReadChangeSet(TypedTool[ReadChangeSetInput]):
             units=await content.review_marks.units_and_marks(change_set_id),
             candidates=await content.candidates.list_candidates(change_set_id),
             discussion=await content.discussions.discussion_of(
-                view.project_id, review_subjects(view)
+                view.project_id,
+                review_subjects(view),
+                reads=subjects_read_by(context.threads, context.principal.user_id),
             ),
             opened_here=await context.threads.tool_support.change_set_opened_here(
                 context.loaded.thread.thread_id, str(change_set_id)

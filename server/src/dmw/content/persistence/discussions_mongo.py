@@ -153,6 +153,8 @@ class MongoIssueRecords:
         subjects: Sequence[DiscussionSubject] | None,
         state: IssueState | None,
         limit: int,
+        *,
+        after: Issue | None = None,
     ) -> list[Issue]:
         if subjects is not None and not subjects:
             return []
@@ -163,6 +165,14 @@ class MongoIssueRecords:
         )
         if state is not None:
             query["state"] = state.value
+        if after is not None:
+            following: Document = {
+                "$or": [
+                    {"opened_at": {"$gt": after.opened_at}},
+                    {"opened_at": after.opened_at, "_id": {"$gt": after.issue_id.value}},
+                ]
+            }
+            query = {"$and": [query, following]}
         documents = await self._collection.find_many(
             query,
             sort=[("opened_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],

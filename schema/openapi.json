@@ -44593,7 +44593,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A picture on an issue, for whoever may read the issue's project",
+        "summary": "A picture on an issue, for whoever may read the issue",
         "tags": ["discussions"]
       }
     },
@@ -52827,7 +52827,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The project's issues, oldest first",
+        "summary": "The project's issues the caller may read, oldest first",
         "tags": ["discussions"]
       },
       "post": {

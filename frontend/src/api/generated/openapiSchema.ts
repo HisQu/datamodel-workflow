@@ -3007,7 +3007,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A picture on an issue, for whoever may read the issue's project */
+        /** A picture on an issue, for whoever may read the issue */
         get: operations["read_issue_image_api_issues__issue_id__images__image_id__get"];
         put?: never;
         post?: never;
@@ -4405,7 +4405,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's issues, oldest first */
+        /** The project's issues the caller may read, oldest first */
         get: operations["list_issues_api_projects__project_id__issues_get"];
         put?: never;
         /** Open an issue on a subject */
