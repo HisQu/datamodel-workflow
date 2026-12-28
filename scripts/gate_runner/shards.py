@@ -10,15 +10,22 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-# Server tests that start containers of their own beside the MongoDB stack, with limits no
-# declaration names (deploy_setup's one-shot archive containers have none): a unit whose selection
-# reaches them declares none (fleet F61). The rest shard's runs list them in gate-phases.json's
-# container events (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026: the F144 proof's mongod and
-# the backup proof's five one-shot containers), and a declared job that starts another is stopped.
-OWN_CONTAINER_TESTS: Final = (
-    "tests/setup/test_deploy_setup.py",
-    "tests/setup/test_disposable_mongo.py",
-)
+    from .common import Container
+
+# Server tests that start containers of their own beside the MongoDB stack, each with what it runs
+# at one time and the limits it starts them with: a unit whose selection reaches one declares them
+# too (declared.py). The fleet stops a declared job that starts another container, so a new test
+# that starts one adds its row here. gate-phases.json's container events list them as they end.
+OWN_CONTAINER_TESTS: Final[Mapping[str, tuple[Container, ...]]] = {
+    # The backup proof's one-shot containers, one after another.
+    "tests/setup/test_deploy_setup.py": (
+        {"name": "backup-one-shot", "memory_gb": 0.125, "cpus": 1.0},
+    ),
+    # The F144 proof's own mongod.
+    "tests/setup/test_disposable_mongo.py": (
+        {"name": "unmarked-mongod", "memory_gb": 0.5, "cpus": 1.0},
+    ),
+}
 # Server tests of checks that read TypeScript through the web app's compiler: a unit whose
 # selection reaches them installs the web app's packages first, so they never find them missing
 # (server-rest of merge gate b7ee0d6c6 failed 7 of them in a slot without them, 16 Nov 2026).
@@ -60,8 +67,7 @@ SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "threads": ("tests/threads",),  # 25.3
     "library": SHIPPED_LIBRARY_TESTS,  # one install, then 1-2 minutes of its tests
     "content": ("tests/content",),  # 17.7
-    # Its own shard, the one that declares no containers, so the rest declares its stack (fleet
-    # 08655db refuses an undeclared Docker job a host under an envelope could take).
-    "containers": OWN_CONTAINER_TESTS,
+    # Its own shard, so no other asks for these containers' limits.
+    "containers": tuple(OWN_CONTAINER_TESTS),
     "rest": (),  # 27.0: e2e, data, setup, accounts, source_control, kernel, the top level
 }

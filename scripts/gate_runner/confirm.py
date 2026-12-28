@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Final
 from . import fleet
 from .avoided_hosts import AVOIDED_HOSTS, NEVER, split_avoided
 from .common import GateError
-from .plan import declared_containers
+from .declared import declared_containers
 
 if TYPE_CHECKING:
     import argparse

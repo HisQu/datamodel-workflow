@@ -70,16 +70,30 @@ def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -
         gate.forbidden_outcomes(tmp_path / "missing.xml")
 
 
-# Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
+@pytest.fixture(autouse=True)
+def _a_free_subnet_without_docker(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("mongo_search.free_subnet", lambda *_args: "10.213.0.0/24")
+
+
+# Spec: finding 1 requires cleanup after readiness failure and preserves both failures; so does a
+# failure before the databases (28 Dec 2026), where a lane holds NRESE's image by a container.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
+@pytest.mark.parametrize("before", [True, False])
 def test_readiness_and_cleanup_errors_are_both_reported(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, before: bool
 ) -> None:
     removed: list[str] = []
     gate_run = sample_run()
     monkeypatch.setattr(gate, "tool", lambda name: name)
 
+    def held() -> None:
+        assert not (tmp_path / ".gate-override.yml").exists()  # its subnet is chosen after
+        if before:
+            message = "no image to hold"
+            raise gate.GateError(message)
+
     def start_disposable(*_args: object) -> str:
+        assert not before
         assert (tmp_path / ".gate-override.yml").is_file()
         return "mongodb://127.0.0.1:1/?directConnection=true"
 
@@ -112,8 +126,9 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             rerun=["rerun"],
             profile=gate.mongo_search.PROFILES["full-suite"],
             with_exchange=True,
+            before=held,
         )
-    assert "MongoDB was not ready" in str(caught.value)
+    assert ("no image to hold" if before else "MongoDB was not ready") in str(caught.value)
     assert "compose cleanup failed" in str(caught.value)
     assert removed == [SAMPLE_RUN_ID]
 
@@ -152,7 +167,7 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
 
     monkeypatch.setattr(gate, "docker_lines", docker_lines)
     # The binary's copy (one step, nrese_artefact) runs Docker the same way.
-    monkeypatch.setattr(importlib.import_module("nrese_artefact"), "docker_lines", docker_lines)
+    monkeypatch.setattr(importlib.import_module("nrese_artefact"), "docker_lines", lambda *_a: [])
     monkeypatch.setattr(gate, "run", run)
 
     gate.test_against_databases(

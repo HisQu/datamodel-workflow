@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from gate_runner import checkout_commit, fleet
+from gate_runner.declared import holding
 
 from . import SandboxError
 from .stack import STACK_PROFILE
@@ -189,7 +190,7 @@ def common(sources: Sources, decides: str | None, *, on: str | None = None) -> d
         "requires": {
             "os": "linux",
             "cores": CORES,
-            "ram_gb": fleet.holding(RAM_GB, containers),
+            "ram_gb": holding(RAM_GB, containers),
             **({"hosts": [on]} if on is not None else {}),
         },
         "inputs": [{"name": "checkout", "source": source}],

@@ -377,7 +377,7 @@ qlever-down:
 
 # Build the official NRESE Dockerfile from the upstream OWL-RS repository at the pinned commit, and only there, naming that commit as its revision (`/version`'s `build_revision`, which the server's NRESE child checks) and the CPU level it is built for: x86-64-v3 (AVX2), performance first; NRESE refuses, in its own words, to start on a CPU without it.
 nrese-build:
-    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} --build-arg NRESE_BUILD_REVISION={{nrese_commit}} --build-arg NRESE_TARGET_CPU={{nrese_target_cpu}} -t {{nrese_image}} "{{nrese_source}}#{{nrese_commit}}"
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} --build-arg NRESE_BUILD_REVISION={{nrese_commit}} --build-arg NRESE_TARGET_CPU={{nrese_target_cpu}} --label dmw.nrese-artefact={{nrese_commit}} -t {{nrese_image}} "{{nrese_source}}#{{nrese_commit}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese

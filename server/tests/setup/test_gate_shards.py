@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 plan: ModuleType = importlib.import_module("gate_runner.plan")
 selecting: ModuleType = importlib.import_module("gate_runner.selection")
-OWN_CONTAINER_TESTS = plan.OWN_CONTAINER_TESTS
+OWN_CONTAINER_TESTS = tuple(importlib.import_module("gate_runner.shards").OWN_CONTAINER_TESTS)
 
 
 # Spec: slice 3 (S8, 31 Oct 2026), and gate-speed (the orchestrator's brief, 1 Dec 2026): each

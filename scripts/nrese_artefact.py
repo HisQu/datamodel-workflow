@@ -25,18 +25,22 @@ import subprocess
 import sys
 import tempfile
 import time
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pinned_versions
+from docker_command import DockerUnanswered, run_docker
+from docker_labels import label_arguments, owned
 from gate_runner import fleet
-from gate_runner.common import GateError, run, tool
-from gate_runner.plan import LANES, Need
+from gate_runner.common import NRESE_COPY, GateError, capture, limit_arguments, run, tool
+from gate_runner.declared import holding
+from gate_runner.plan import BUILD_HOST, BUILD_PIN, LANES
 from gate_runner.runs import docker_lines
 from local_setup import REPOSITORY_ROOT
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
 ARTEFACTS: Final = Path("~/fleet/cache/dmw-gate/nrese-artefacts")
 """One store per PC beside GTA's mirror (gate_runner.gta_input.MIRROR), whichever checkout packs."""
@@ -49,6 +53,10 @@ DIGEST_FILE: Final = "nrese-server.sha256"
 LICENCES: Final = ("LICENSE-MIT", "LICENSE-APACHE")
 BUILD_FILE: Final = "build.json"
 PARTS: Final = (BINARY, DIGEST_FILE, *LICENCES, BUILD_FILE)
+IMAGE_LABEL: Final = "dmw.nrese-artefact"
+"""The pin on each image `just nrese-build` makes (the justfile writes it)."""
+BUILD_TRIES: Final = 3
+NO_IMAGE: Final = re.compile(r"No such image", re.IGNORECASE)
 BINARY_IN_IMAGE: Final = "/usr/local/bin/nrese-server"
 """Where OWL-RS's image keeps the binary (its Dockerfile's last stage)."""
 PIN_FORM: Final = re.compile(r"[0-9a-f]{40}")
@@ -66,26 +74,57 @@ RECIPE: Final = "just nrese-artefact"
 """Built in a checkout of the commit it is given, so a build for an older commit is its pin's."""
 
 
-def copied_binary(
-    docker: str,
-    image: str,
-    target: Path,
-    *,
-    labels: Mapping[str, str],
-    environment: Mapping[str, str] | None = None,
-) -> Path:
-    """NRESE's binary copied out of `image` to `target`: the one copy step (the exchange lane's
-    test of the child takes it too). The container made for the copy never starts; it carries
-    `labels`, so a cleanup finds it if the copy is cut short, and goes with its image's volume."""
+def held(docker: str, image: str, *, name: str, labels: Mapping[str, str]) -> bool:
+    """A container `name` made from this host's `image`, never started: while it stands, Docker
+    refuses to remove the image. False when the host lacks the image. It carries `labels`, so a
+    cleanup finds it, and the limits a fleet job declares it with (NRESE_COPY)."""
+    made = run_docker(
+        [
+            docker, "create", "--pull=never", f"--name={name}",
+            *limit_arguments(NRESE_COPY), *label_arguments(labels), image,
+        ]
+    )  # fmt: skip
+    if made.returncode and not NO_IMAGE.search(made.stderr):
+        message = f"`docker create {image}` failed: {made.stderr.strip()[-500:]}"
+        raise GateError(message)
+    return made.returncode == 0
+
+
+def copied_binary(docker: str, container: str, target: Path) -> Path:
+    """NRESE's binary copied to `target` out of the `container` that holds its image (held)."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    named = [f"--label={key}={value}" for key, value in labels.items()]
-    created = docker_lines(docker, "create", *named, image, env=environment)[-1].strip()
-    try:
-        source = f"{created}:{BINARY_IN_IMAGE}"
-        docker_lines(docker, "cp", source, str(target), env=environment)
-    finally:
-        docker_lines(docker, "rm", "--volumes", created, env=environment)
+    docker_lines(docker, "cp", f"{container}:{BINARY_IN_IMAGE}", str(target))
     return target
+
+
+def build_and_hold(build: Callable[[], object], hold: Callable[[], bool]) -> None:
+    """NRESE's image built and held (held). Between the two another job's build of another pin may
+    remove it as an older one: then it is built again, from the cache."""
+    for _ in range(BUILD_TRIES):
+        build()
+        if hold():
+            return
+    message = f"NRESE's image was built {BUILD_TRIES} times; another job removed it each time"
+    raise GateError(message)
+
+
+def remove_older(docker: str, pin: str) -> None:
+    """After a build of `pin`: this host's images that `just nrese-build` labelled with another
+    pin go, each by its own id. Docker refuses one that a container uses, and none is forced; what
+    stays is said. Nothing else is touched: no image without our label, no build cache."""
+    try:
+        listing = [docker, "image", "ls", "--quiet", "--no-trunc", f"--filter=label={IMAGE_LABEL}"]
+        for image in dict.fromkeys(run_docker(listing).stdout.split()):
+            shown = f'{{{{index .Config.Labels "{IMAGE_LABEL}"}}}}'
+            labelled = run_docker([docker, "image", "inspect", f"--format={shown}", image])
+            other = labelled.stdout.strip()
+            if PIN_FORM.fullmatch(other) is None or other == pin:
+                continue
+            gone = run_docker([docker, "image", "rm", image])
+            outcome = "removed" if gone.returncode == 0 else f"kept: {gone.stderr.strip()[-200:]}"
+            sys.stdout.write(f"NRESE's image of pin {other[:7]} ({image[:19]}): {outcome}\n")
+    except DockerUnanswered as error:
+        sys.stdout.write(f"NRESE's older images were not looked at: {error}\n")
 
 
 def _just(name: str) -> str:
@@ -115,8 +154,17 @@ def collect(out: Path) -> None:
     image, docker = _just("nrese_image"), tool("docker")
     # Always: an image under the tag may have been made some other way (by hand, an older
     # recipe); this build of the pin's source points the tag at what it built.
-    run([tool("just"), "nrese-build"], REPOSITORY_ROOT)  # within the job's run deadline
-    binary = copied_binary(docker, image, out / BINARY, labels={"dmw.nrese-artefact": pin})
+    holder = f"dmw-nrese-artefact-{secrets.token_hex(4)}"
+    labels = {**owned("nrese"), "fleet.job": os.environ["FLEET_JOB"]}  # by which the fleet knows it
+    build_and_hold(
+        partial(run, [tool("just"), "nrese-build"], REPOSITORY_ROOT),
+        partial(held, docker, image, name=holder, labels=labels),
+    )
+    try:
+        binary = copied_binary(docker, holder, out / BINARY)
+    finally:
+        docker_lines(docker, "rm", "--volumes", holder)
+    remove_older(docker, pin)
     named = run([str(binary), "--version"], REPOSITORY_ROOT, quiet=True).strip()
     if named.split()[-1:] != [pin]:
         message = f"the binary of {image} names itself {named!r}, not the pin {pin}"
@@ -183,13 +231,20 @@ def submit(revision: str) -> int:
     shown = run([tool("git"), "show", f"{commit}:versions.toml"], REPOSITORY_ROOT, quiet=True)
     pins = pinned_versions.parse(shown)
     pin, recorded = pins.built_images["nrese"], pins.built_digests.get("nrese")
-    ask = LANES["exchange"].ask  # the lane that builds the same image where its host lacks it
+    exchange = LANES["exchange"]  # the lane that builds the same image where its host lacks it
+    ask = exchange.ask
     step = ["sh", "-c", fleet.LINUX_STEP, "artefact", "scripts/nrese_artefact.py", "collect"]
     checkout = {"git": REPOSITORY_ROOT.as_posix(), "rev": commit}
+    # The job runs the commit's own code; an older one's, for a rollback, limits no container.
+    code = [tool("git"), "show", f"{commit}:scripts/nrese_artefact.py"]
+    limited, needs = "NRESE_COPY" in capture(code, cwd=REPOSITORY_ROOT).stdout, exchange.needs
+    declared = {"spec": fleet.DECLARED_CONTAINERS_SPEC, "containers": [NRESE_COPY]}
     spec: dict[str, object] = {
         "id": f"dmw-nrese-artefact-{pin[:7]}-{secrets.token_hex(2)}",
         "group": fleet.GROUP,
-        "kind": fleet.KINDS[frozenset({Need.DOCKER})],
+        "kind": fleet.DECLARED_KIND if limited else fleet.KINDS[needs],
+        **(declared if limited else {}),
+        "pin_reason": BUILD_PIN,
         "priority": fleet.PRIORITY,
         "priority_reason": f"NRESE's binary for DMW's deploy archive at pin {pin[:7]}",
         "est_min": ESTIMATE_MINUTES,
@@ -198,9 +253,10 @@ def submit(revision: str) -> int:
         "steps": [step],
         "requires": {
             "os": "linux",
-            "has": [fleet.CAPABILITIES[Need.DOCKER]],
+            "hosts": [BUILD_HOST],
+            "has": sorted(fleet.CAPABILITIES[need] for need in needs),
             "cores": ask.cores,
-            "ram_gb": ask.ram_gb,
+            "ram_gb": holding(ask.ram_gb, [NRESE_COPY]),
         },
         "inputs": [{"name": "checkout", "source": checkout}],
         "owner": owner,

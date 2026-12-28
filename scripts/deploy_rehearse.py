@@ -42,6 +42,7 @@ import deploy_rehearsal_way_back as way_back
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample
 from gate_runner import checkout_commit, fleet
 from gate_runner.common import run, tool
+from gate_runner.declared import holding
 from gate_runner.snapshot import commit_files
 from sandbox_runner import job as sandbox_job
 from sandbox_runner import seeds
@@ -142,7 +143,7 @@ def submit(arguments: argparse.Namespace) -> int:
             "os": "linux",
             "has": ["docker-build"],
             "cores": OWN_CORES + math.ceil(sum(float(each["cpus"]) for each in containers)),
-            "ram_gb": fleet.holding(OWN_RAM_GB, containers),
+            "ram_gb": holding(OWN_RAM_GB, containers),
         },
         "inputs": [{"name": "checkout", "source": source}],
         "owner": owner,
