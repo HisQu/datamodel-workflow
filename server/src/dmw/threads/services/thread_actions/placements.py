@@ -40,7 +40,7 @@ from dmw.threads.domain.placements import (
     settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
-from dmw.threads.services.run_visibility import RunVisibility
+from dmw.threads.services.thread_actions.placement_scopes import PlacementScopes
 from dmw.threads.services.thread_log.guards import may_write
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
@@ -118,7 +118,7 @@ class ThreadPlacements:
         "_memory_answers",
         "_permissions",
         "_quiet_positions",
-        "_visibility",
+        "_scopes",
     )
 
     def __init__(
@@ -133,7 +133,7 @@ class ThreadPlacements:
         self._context = context
         self._events = events
         self._permissions = permissions
-        self._visibility = RunVisibility(context.storage, permissions)
+        self._scopes = PlacementScopes(context, permissions)
         self._memory_answers = memory_answers
         self._auto_settle = auto_settle
         self._quiet_positions: dict[ProjectId, QuietPosition] = {}
@@ -144,7 +144,7 @@ class ThreadPlacements:
         places; the others are active and unpinned. A place in a Run they stopped reading stays
         stored, and is listed again once they read it."""
         storage = self._context.storage
-        runs = await self._visibility.scope(user_id, (project_id,))
+        runs = await self._scopes.read_now(user_id, project_id)
         placements = await storage.placements.of_project(user_id, project_id)
         return listed_placements(
             [place for place in placements if runs.covers(project_id, place.thread_id)],
@@ -281,7 +281,7 @@ class ThreadPlacements:
         ]
         if not proposed:
             return  # most rounds: whose Runs the person reads is asked only to settle some
-        runs = await self._visibility.scope(user_id, (project_id,))
+        runs = await self._scopes.read_lately(user_id, project_id)
         for record in proposed:
             if runs.covers(project_id, record.thread_id):
                 await self._settle_if_inactive(user_id, record, cutoff)
