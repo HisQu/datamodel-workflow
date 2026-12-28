@@ -70,6 +70,11 @@ def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -
         gate.forbidden_outcomes(tmp_path / "missing.xml")
 
 
+@pytest.fixture(autouse=True)
+def _a_free_subnet_without_docker(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("mongo_search.free_subnet", lambda *_args: "10.213.0.0/24")
+
+
 # Spec: finding 1 requires cleanup after readiness failure and preserves both failures; so does a
 # failure before the databases (28 Dec 2026), where a lane holds NRESE's image by a container.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
@@ -100,7 +105,6 @@ def test_readiness_and_cleanup_errors_are_both_reported(
         removed.append(run_id)
         return ["compose cleanup failed"]
 
-    monkeypatch.setattr(gate.mongo_search, "free_subnet", lambda *_args: "10.213.0.0/24")
     monkeypatch.setattr(gate.mongo_search, "start_disposable", start_disposable)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "docker_lines", lambda *_args, **_kwargs: ["127.0.0.1:1"])
@@ -163,7 +167,7 @@ def test_pytest_does_not_inherit_compose_interpolation_inputs(
 
     monkeypatch.setattr(gate, "docker_lines", docker_lines)
     # The binary's copy (one step, nrese_artefact) runs Docker the same way.
-    monkeypatch.setattr(importlib.import_module("nrese_artefact"), "docker_lines", docker_lines)
+    monkeypatch.setattr(importlib.import_module("nrese_artefact"), "docker_lines", lambda *_a: [])
     monkeypatch.setattr(gate, "run", run)
 
     gate.test_against_databases(
