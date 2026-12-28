@@ -98,3 +98,15 @@ it("connects at once when asked, and follows again what is still watched", () =>
   made[1]?.fire("open");
   expect(made[1]?.sent.map(({ type }) => type)).toEqual(["subscribe", "subscribe_project"]);
 });
+
+it("drops the error of a refused Run once it is followed again", () => {
+  live.watch("run-1", 0);
+  made[0]?.fire("open");
+  says(liveError({ thread_id: "run-1" }, "content_limit_exceeded", 413));
+  expect(live.thread("run-1")?.entries).toMatchObject({ delivery: "failed", error: { kind: "problem" } });
+  made[0]?.fire("close");
+  live.retryNow();
+  made[1]?.fire("open");
+  says(JSON.stringify({ type: "entries", thread_id: "run-1", entries: [] }));
+  expect(live.thread("run-1")?.entries).toMatchObject({ delivery: "following", error: null });
+});

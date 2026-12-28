@@ -233,7 +233,9 @@ export class ThreadLiveClient {
       return;
     }
     if (this.send({ type: "subscribe", thread_id: threadId, after_entry: lastNumberOf(watched.live.entries.log) })) {
-      this.update(threadId, { entries: { delivery: "subscribing" } });
+      // A refusal is over once it is followed again; an error of reading earlier entries stays.
+      const { delivery, error } = watched.live.entries;
+      this.update(threadId, { entries: { delivery: "subscribing", error: delivery === "failed" ? null : error } });
     }
   }
 
