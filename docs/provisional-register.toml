@@ -330,6 +330,14 @@ decision = "Where a refusal of a project and an answer that opens it were on the
 source = "web-app.md WA-15; the orchestrator's approval of the rule, 27 Dec"
 exit = "He or the orchestrator accepts it; undo: in `projectBelief.ts`, of two such answers the one sent last counts again, and the window asks nothing"
 
+[[open]]
+id = "PRV-195"
+date = 2026-12-28
+owner = "Johannes"
+decision = "A Run page that holds entries says that it is not live and that they may be out of date once it has had no open live connection for 10 seconds, with a way to try again. A shorter drop says nothing."
+source = "The orchestrator's answer of 28 Dec to the design note on entries without a live connection (T-2); threads.md T-15"
+exit = "He accepts it or overrules it, the 10 seconds and the wording included; undo: `EntriesMayBeOutOfDate` and its text `threads.log.notLive` go"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

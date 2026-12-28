@@ -559,6 +559,7 @@
     "newEntries": "Neue Einträge ↓",
     "newProblem": "Was schiefging",
     "noConnection": "Einträge können nicht geladen werden: keine Live-Verbindung zum Server.",
+    "notLive": "Diese Seite ist nicht live: Die Einträge sind möglicherweise veraltet.",
     "orderBrokenBody_one": "Der Server hat einen Eintrag in falscher Reihenfolge oder doppelt geschickt. Er steht an seinem richtigen Platz; bitte melden Sie das.",
     "orderBrokenBody_other": "Der Server hat {{count}} Einträge in falscher Reihenfolge oder doppelt geschickt. Sie stehen an ihrem richtigen Platz; bitte melden Sie das.",
     "orderBrokenTitle": "Einträge kamen in falscher Reihenfolge",

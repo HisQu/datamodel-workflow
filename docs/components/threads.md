@@ -747,6 +747,12 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
   when nothing is followed any more and a page then opens that follows something. Each refused subscription and
   each 4403 makes the window ask for its projects
   ([WA-15](web-app.md#wa-15--what-the-window-believes-about-each-project)).
+- The server logs each refused connection as `Live connection refused` with its `kind`: `origin_refused`,
+  `session_ended`, `another_session`, `session_tag_required` (a tab of a build from before session tags), or the error
+  code when its storage can't be reached. The line names no person. A browser tries again by itself, so it counts tries.
+  A connection stopped on its way to the server leaves no line.
+- A Run page that holds entries and has had no open connection for 10 seconds says that it is not live and that its
+  entries may be out of date, with a way to try again, until a connection opens (PRV-195).
 - Also pushed: `thread_state` (state, host, connector online, open turn, Workflow
   progress) and the ephemeral `turn_progress` and `turn_snapshot` (text so far, tool call
   states) for running turns. Progress is kept in memory only; the result is the entry.
@@ -893,7 +899,7 @@ partly open (Q-42); the proposal:
 | Route | Needs |
 |---|---|
 | `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer, `POST /threads/{t}/host-requests` | `propose_change` (hosting runs an agent that may propose changes) |
-| `GET /projects/{p}/threads` · `GET /projects/{p}/threads/count` · `GET /projects/{p}/thread-placements` · `POST /projects/{p}/threads/recent-workflows` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project`; another's Run also `read_others_runs`, unless the reader started, hosts or wrote in it (`RunVisibility`; built provisionally, awaiting acceptance) |
+| `GET /projects/{p}/threads` · `GET /projects/{p}/threads/count` · `GET /projects/{p}/thread-placements` · `POST /projects/{p}/threads/recent-workflows` · `GET /threads/{t}` · `…/entries?after=` · `GET /search/threads` | `read_project`; another's Run also `read_others_runs`, unless the reader started, hosts or wrote in it (`RunVisibility`; built provisionally, awaiting acceptance) |
 | `POST /threads/{t}/messages` · `…/human-inputs` · `…/turns` · `…/turns/{u}/cancel` | `comment`, plus T-8's rule (only the host while saved) |
 | `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` · `POST /host-offers/{o}/approve` | the host (close also project administrators) |
 | `GET /threads/live` (WebSocket) | as the reads above, per subscribed Thread and listed line, rechecked while it stays open |

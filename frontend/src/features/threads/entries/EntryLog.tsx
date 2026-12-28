@@ -34,6 +34,7 @@ import {
   type LogFollowPlace,
   type PaneSpot,
 } from "./logFollow";
+import NoLiveConnection, { EntriesMayBeOutOfDate } from "./NoLiveConnection";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import UnrecordedOutputsProvider from "./UnrecordedOutputsProvider";
@@ -247,23 +248,7 @@ export default function EntryLog({
 
   if (live === undefined || start !== "started") {
     return start === "noConnection" ? (
-      <StatusMessage tone="warning">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>{t("threads.log.noConnection")}</span>
-          {/* A try under way needs no second one. */}
-          {connection.status === "connecting" ? null : (
-            <AppButton
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                client.retryNow();
-              }}
-            >
-              {t("errors.retry")}
-            </AppButton>
-          )}
-        </div>
-      </StatusMessage>
+      <NoLiveConnection text={t("threads.log.noConnection")} />
     ) : (
       <LoadingIndicator label={t("threads.log.loading")} className="py-10" />
     );
@@ -271,6 +256,7 @@ export default function EntryLog({
 
   return (
     <div ref={logRef} className="space-y-2">
+      {connection.status !== "open" && live.log.entries.length > 0 ? <EntriesMayBeOutOfDate /> : null}
       {live.log.base > 0 ? (
         <div className="flex justify-center">
           <AppButton
