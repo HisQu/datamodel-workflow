@@ -29,7 +29,7 @@
   "llmCount_other": "{{count}} LLMs",
   "noHosts": "No one has a DMW server yet.",
   "noKeys": "No keys yet.",
-  "offBody": "The server has no readable key file to encrypt them with. Whoever runs the server sets it in the server's configuration (Help: Server keys).",
+  "offBody": "The key files the server encrypts them with are missing or can't be used. Whoever runs the server sets them in the server's configuration (Help: Server keys).",
   "offTitle": "Server keys are off",
   "pairedAt": "since {{time}}",
   "provider": "Provider",

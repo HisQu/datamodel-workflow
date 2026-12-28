@@ -97,7 +97,9 @@ describe("the hint under DMW servers", () => {
     const hint = t("serverKeys.hostsHint");
     for (const key of [
       "access.permissions.server_keys",
+      "administration.title",
       "administration.pages.groups",
+      "projects.menu.settings",
       "projects.settings.tabs.access",
     ])
       expect(hint).toContain(t(key));

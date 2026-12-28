@@ -29,7 +29,7 @@
   "llmCount_other": "{{count}} LLMs",
   "noHosts": "Noch hat niemand einen DMW-Server.",
   "noKeys": "Noch keine Schlüssel.",
-  "offBody": "Dem Server fehlt eine lesbare Schlüsseldatei, um sie zu verschlüsseln. Wer den Server betreibt, legt sie in der Serverkonfiguration fest (Hilfe: Serverschlüssel).",
+  "offBody": "Die Schlüsseldateien, mit denen der Server sie verschlüsselt, fehlen oder sind nicht nutzbar. Wer den Server betreibt, legt sie in der Serverkonfiguration fest (Hilfe: Serverschlüssel).",
   "offTitle": "Serverschlüssel sind aus",
   "pairedAt": "seit {{time}}",
   "provider": "Anbieter",
@@ -39,7 +39,7 @@
   "revoked": "Widerrufen",
   "routeName": "Name",
   "routeNameHelp": "Geben Sie einen Namen ein, etwa Anthropic Server. Leerzeichen werden zu Bindestrichen.",
-  "routeNameInvalid": "Beginne den Namen mit einem Buchstaben (A–Z) oder einer Ziffer (0–9).",
+  "routeNameInvalid": "Beginnen Sie den Namen mit einem Buchstaben (A–Z) oder einer Ziffer (0–9).",
   "routeNameSavedAs": "Wird gespeichert als: {{routeId}}",
   "saveBudget": "Budget speichern",
   "spend": {

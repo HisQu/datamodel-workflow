@@ -16,8 +16,9 @@ manage server keys give, and each key has a monthly budget.
 Use a key of its own for DMW, and set a spend limit for it at the provider as well. Revoking
 it in DMW deletes DMW's copy; revoke it at the provider too.
 
-If the page says server keys are off, the server still lacks a key-encryption key: whoever
-runs the server sets `[vault] key_encryption_key_file` in its configuration.
+If the page says server keys are off, a file with a key-encryption key is missing or can't be
+used: whoever runs the server sets them in `[vault]` in its configuration, the current one as
+`key_encryption_key_file`.
 
 ## Who may use them {#who-may-use-them}
 
