@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import CorpusDocument, Segment
     from dmw.content.public.process import ItemSelector, Selector
     from dmw.content.public.project import CompetencyQuestionContent
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.storage import ThreadsStorage
@@ -139,8 +140,11 @@ class SelectorReader:
         bindings: ThreadBindings,
         subject: Subject | None,
         ranking: Ranking | None = None,
+        *,
+        project_id: ProjectId,
     ) -> RenderedSelector:
-        """`ranking`: the input a `few_shot_examples` selector's ranked source names."""
+        """`ranking`: the input a `few_shot_examples` selector's ranked source names;
+        `project_id`: the reading Run's project, whose earlier results alone are read."""
         content_version = CollectionVersionRef.parse(bindings.content_version)
         subject_text_or_none = subject.text if subject is not None else None
         match selector:
@@ -149,7 +153,9 @@ class SelectorReader:
                     raise DmwError(
                         ErrorCode.DEFINITION_INVALID, "Earlier-result reads are unavailable."
                     )
-                text = await read_context(self._storage, bindings.context_outputs)
+                text = await read_context(
+                    self._storage, bindings.context_outputs, project_id=project_id
+                )
                 return RenderedSelector((text,), bindings.context_outputs, None)
             case (
                 SourceScopeSelector()

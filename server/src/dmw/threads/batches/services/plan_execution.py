@@ -105,7 +105,9 @@ class PlanExecution:
                 )
                 return None
             references.append(output[0])
-        rendered = await read_context(self._context.storage, references)
+        rendered = await read_context(
+            self._context.storage, references, project_id=batch.project_id
+        )
         if len(rendered) / 4 > plan.budget.earlier_context_tokens:
             await self.fail(
                 item,

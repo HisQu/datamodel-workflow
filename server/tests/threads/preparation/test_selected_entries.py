@@ -107,12 +107,12 @@ async def test_catalogue_text_eligibility_matches_selector_rendering(world: Worl
             }
         )
         if entry.renders_text:
-            await reader.render(selector, world.bindings, subject)
+            await reader.render(selector, world.bindings, subject, project_id=world.project_id)
         else:
             with pytest.raises(
                 DmwError, match=f"Selector '{entry.kind}' is a tool input"
             ) as refused:
-                await reader.render(selector, world.bindings, subject)
+                await reader.render(selector, world.bindings, subject, project_id=world.project_id)
             assert refused.value.code is ErrorCode.DEFINITION_INVALID
 
 
@@ -137,7 +137,7 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
     )
     reader = SelectorReader(world.content)
     subject = await reader.subject(bindings)
-    rendered = await reader.render(selector, bindings, subject)
+    rendered = await reader.render(selector, bindings, subject, project_id=world.project_id)
     # Spec: run-view-polish, fault 7: the heading names the entry; its document's reference, as an
     # anchor names it, stands on its own line, never glued into the heading as one long token.
     first, second = (entry.document_reference for entry in await reader.selection(bindings))
@@ -152,7 +152,8 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
     )
     assert isinstance(units.value, list)
     assert len(units.value) == 2
-    fallback = await reader.render(selector, world.bindings, await reader.subject(world.bindings))
+    bound = await reader.subject(world.bindings)
+    fallback = await reader.render(selector, world.bindings, bound, project_id=world.project_id)
     assert fallback.levels[0].count("## Entry") == 1
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)

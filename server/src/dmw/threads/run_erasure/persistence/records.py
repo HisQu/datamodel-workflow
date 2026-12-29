@@ -119,11 +119,12 @@ class ErasureRecords:
 
     async def naming_proposals(
         self,
+        project_id: ProjectId,
         change_set_ids: Sequence[ChangeSetId],
         thread_ids: Sequence[ThreadId],
         batches: Sequence[BatchId],
     ) -> list[str]:
-        """Module C's records that name these change sets and do not go with the Runs, as
+        """Module C's records of the project that name these change sets and stay, as
         `<collection>/<id>`: another Thread's entry (a tool call's arguments or result, a notice,
         a reviewed input) or open review step, another batch's chunk,
         or a maintained rebuild. Each keeps the change set, and with it the Runs."""
@@ -136,6 +137,7 @@ class ErasureRecords:
             (
                 ENTRIES_COLLECTION_NAME,
                 {
+                    "project_id": project_id.value,
                     "thread_id": {"$nin": runs},
                     "$or": [
                         {path: {"$in": texts}}
@@ -151,7 +153,11 @@ class ErasureRecords:
             ),
             (
                 THREADS_COLLECTION_NAME,
-                {"_id": {"$nin": runs}, "open_human_step_change_set": {"$in": texts}},
+                {
+                    "project_id": project_id.value,
+                    "_id": {"$nin": runs},
+                    "open_human_step_change_set": {"$in": texts},
+                },
             ),
             (
                 CHUNKS_COLLECTION_NAME,

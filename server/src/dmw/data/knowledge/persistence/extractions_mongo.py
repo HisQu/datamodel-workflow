@@ -169,11 +169,16 @@ class MongoExtractionRecords:
         )
         return [_record(document) for document in documents]
 
-    async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:
-        """Every result of one lineage, oldest first: the first result is found by its
+    async def list_of_lineage(self, project_id: ProjectId, lineage: str) -> list[ExtractionRecord]:
+        """The project's results of one lineage, oldest first: the first result is found by its
         `_id`, which is the lineage key, the revisions by their `lineage` field."""
         documents = await self._collection.find_many(
-            {"$or": [{"_id": lineage}, {"lineage": lineage}]},
+            {
+                "$or": [
+                    {"_id": lineage, "project_id": project_id.value},
+                    {"lineage": lineage, "project_id": project_id.value},
+                ]
+            },
             sort=[("recorded_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],
             limit=None,
         )

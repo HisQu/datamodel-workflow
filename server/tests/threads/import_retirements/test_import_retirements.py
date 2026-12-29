@@ -16,11 +16,13 @@ import asyncio
 import dataclasses
 import logging
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 import pytest
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryDraft, SourceDraft
@@ -41,6 +43,7 @@ if TYPE_CHECKING:
     from contextlib import AbstractAsyncContextManager
 
     from dmw.kernel.ids import ThreadId
+    from dmw.kernel.persistence.documents import Document
     from dmw.threads import LoadedThread, RetirementReport
     from tests.threads.support import World
 
@@ -213,6 +216,70 @@ async def test_another_threads_reference_keeps_a_retired_run(world: World) -> No
 
     assert (report.retired, report.kept, report.built_on.references) == (0, 1, 1)
     assert await _stored(world, referenced) == before
+
+
+async def _name_in_every_kind(world: World, project_id: ProjectId, run: ThreadId) -> None:
+    """Stored records of a project that build on the Run or name it, one of each kind."""
+    entry, batch = f"{run}#1", uuid4()
+    named: Document = {"bindings": {"context_outputs": [entry]}}
+    documents: dict[str, Document] = {
+        "threads_entries": {"thread_id": uuid4(), "number": 1, "payload": named},
+        "threads_threads": {"parent_thread_id": run.value, "start_intent": named},
+        "threads_memories": {"sources": [{"entry": entry}]},
+        "threads_batches": {"_id": batch, "plan_source": {"reference": entry}},
+    }
+    for name, document in documents.items():
+        await world.connection.document_collection(name).insert_one(
+            {"_id": uuid4(), "project_id": project_id.value, **document}
+        )
+    await world.connection.document_collection("threads_batch_items").insert_one(
+        {"_id": f"{batch}#0", "batch_id": batch, "thread_id": run.value}
+    )
+
+
+async def test_every_kind_of_record_of_its_project_keeps_a_run(world: World) -> None:
+    run = await _imported(world, await _finished_thread(world))
+    await _name_in_every_kind(world, world.project_id, run)
+
+    report = await _retire(world)
+
+    built_on = report.built_on
+    assert (report.kept, built_on.forks, built_on.memories, built_on.references) == (1, 1, 1, 4)
+
+
+async def test_no_record_of_another_project_keeps_a_run(world: World) -> None:
+    # Spec: a Run is kept by what its own project built on it (`RunRecords.built_on`).
+    run = await _imported(world, await _finished_thread(world))
+    await _name_in_every_kind(world, ProjectId.generate(), run)
+
+    report = await _retire(world)
+
+    assert (report.retired, report.kept) == (1, 0)
+    assert await _stored(world, run) == GONE
+
+
+async def test_a_batch_planned_while_the_check_reads_keeps_a_run(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A batch stored after one check first read the project's batches still counts in it."""
+    run = await _imported(world, await _finished_thread(world))
+    batches = world.connection.document_collection("threads_batches")
+    read_items = RunRecords._ids  # noqa: SLF001 - the reads after the first one
+    planned: Document = {
+        "_id": uuid4(),
+        "project_id": world.project_id.value,
+        "plan_source": {"reference": f"{run}#1"},
+    }
+
+    async def planned_meanwhile(records: RunRecords, name: str, query: Document) -> list[str]:
+        if name == "threads_entries":
+            await batches.insert_one(planned)
+        return await read_items(records, name, query)
+
+    monkeypatch.setattr(RunRecords, "_ids", planned_meanwhile)
+    _, _, named = await RunRecords(world.connection).built_on(world.project_id, [run], [])
+
+    assert named == [f"threads_batches/{planned['_id']}"]
 
 
 async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World) -> None:

@@ -395,6 +395,7 @@ describe("a refused value", () => {
   it.each([
     ["round_person_not_allowed", { annotator: "fictional-person" }],
     ["error_type_not_applicable", { error_type: "wrong_word" }],
+    ["earlier_results_unavailable", {}],
     ["scope", { field: "scope" }],
     ["thread_settings_route", { field: "thread_settings.route" }],
   ])("says its own case: %s", (reason, facts) => {

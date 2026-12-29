@@ -13,19 +13,25 @@ from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.kernel.ids import ProjectId
     from dmw.threads.persistence.storage import ThreadsStorage
 
 HEADING = "Earlier parts of this vita (context, not a source to quote)"
 
 
-async def read_context(storage: ThreadsStorage, references: Sequence[str]) -> str:
+async def read_context(
+    storage: ThreadsStorage, references: Sequence[str], *, project_id: ProjectId
+) -> str:
+    """The earlier outputs a Run of `project_id` reads: outputs of that project's own Runs, by
+    the project each entry was stored with. Any other entry reads as a missing one."""
     if not references:
         return ""
     blocks = [HEADING]
     for reference in references:
         ref = ThreadEntryRef.parse(reference)
         stored = await storage.entries.find(ref.thread_id, ref.entry_number)
-        payload = stored.entry().payload if stored else None
+        own = stored is not None and stored.project_id == project_id.value
+        payload = stored.entry().payload if stored is not None and own else None
         output = (
             payload.output
             if isinstance(payload, StepOutputPayload)
@@ -35,7 +41,9 @@ async def read_context(storage: ThreadsStorage, references: Sequence[str]) -> st
         )
         if not isinstance(output, InstanceDataSet):
             raise DmwError(
-                ErrorCode.INVALID_VALUE, "Earlier context must name checked instance data."
+                ErrorCode.INVALID_VALUE,
+                "Earlier context must name checked instance data.",
+                details={"reason": "earlier_results_unavailable"},
             )
         blocks.append(render_output(reference, output))
     return "\n\n".join(blocks)

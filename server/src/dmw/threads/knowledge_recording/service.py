@@ -11,10 +11,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
-from dmw.data import ResultKey
+from dmw.data import ResultKey, result_not_found
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ThreadId, TurnId
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     CorrectionBase,
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 
     from dmw.data import (
         ExtractionFacts,
+        ExtractionRecord,
         InstanceDataFacts,
         RecordedExtraction,
         RecordedPlacement,
@@ -61,6 +62,7 @@ if TYPE_CHECKING:
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_reads.reads import ThreadReads
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 PROBLEM_KEY_PREFIX: Final = "knowledge-data:"
 _CANDIDATE_PREFIX: Final = "knowledge_data:"
@@ -125,26 +127,48 @@ class KnowledgeHandoff:
             loaded.path,
             project_id=project_id,
             label_list=label_list,
-            entity_root=await self._entity_root(output, loaded.path),
+            entity_root=await self._entity_root(output, loaded),
         )
 
-    async def _entity_root(self, output: HumanOutput, path: Sequence[ThreadEntry]) -> str | None:
+    async def _entity_root(self, output: HumanOutput, loaded: LoadedThread) -> str | None:
         """Whose individuals a reviewed ABox keeps (Q-118 (b)): those of the lineage's first
-        result. Edits of a recorded result follow it back; of an unrecorded one, start there."""
-        if not isinstance(output.annotations, InstanceDataSet):
-            return None
-        reviewed = reviewed_output_of(output, path)
+        result. Edits of a recorded result follow it back; of an unrecorded one, start there.
+        The reviewed result, of either kind, and the root are the Run's project's, or this
+        refuses."""
+        reviewed = reviewed_output_of(output, loaded.path)
         if reviewed is None:
             return None
-        key = ResultKey.parse(reviewed)
+        key, project_id = ResultKey.parse(reviewed), loaded.thread.project_id
+        base = await self._of_project(key, project_id)
+        if not isinstance(output.annotations, InstanceDataSet):
+            return None
+        instance = base.facts.instance_data if base is not None else None
         # A root names an output entry, never a carried revision of it.
-        entry = str(ThreadEntryRef(key.thread_id, key.entry_number))
+        root = ResultKey(key.thread_id, key.entry_number)
+        if instance is not None and instance.entity_root is not None:
+            root = ResultKey.parse(instance.entity_root)
+        if root != key:
+            await self._of_project(root, project_id)
+        return str(root)
+
+    async def _of_project(self, key: ResultKey, project_id: ProjectId) -> ExtractionRecord | None:
+        """The result, if the project recorded it; `None` where module D has no record but the
+        log holds its entry as the project's (its recording failed, say), never for a carried
+        revision. Anything else is refused as missing, another project's result too."""
+        record = None
+        owner = None
         try:
             record = await self._intake.view(key)
-        except DmwError:
-            return entry
-        instance = record.facts.instance_data
-        return instance.entity_root or str(record.facts.source) if instance else entry
+            owner = ProjectId.parse(record.facts.project_id)
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            stored = await self._context.storage.entries.find(key.thread_id, key.entry_number)
+            if stored is not None and not key.revision:
+                owner = ProjectId(stored.project_id)
+        if owner != project_id:
+            raise result_not_found(key)
+        return record
 
     async def instance_data_at(self, thread_id: ThreadId, number: int) -> InstanceDataFacts:
         """The instance data entry `number` on the Thread's path holds, recorded or not: a

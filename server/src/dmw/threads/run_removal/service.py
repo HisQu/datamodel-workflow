@@ -98,9 +98,9 @@ class RunRemoval:
         *,
         own_batches: Sequence[BatchId] = (),
     ) -> BuiltOn:
-        """What people or agents built on these Runs of the project from outside them; the
-        batches the Runs' own steps started (`own_batches`) are not outside them."""
-        forks, memories, named = await self._records.built_on(thread_ids, own_batches)
+        """What people or agents built, in the project, on these Runs of it from outside them;
+        the batches the Runs' own steps started (`own_batches`) are not outside them."""
+        forks, memories, named = await self._records.built_on(project_id, thread_ids, own_batches)
         entries = await self._records.entries(thread_ids)
         comments: tuple[str, ...] = ()
         if entries:

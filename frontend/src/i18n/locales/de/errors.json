@@ -228,6 +228,10 @@
     "invalid_value": {
       "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
       "reasons": {
+        "earlier_results_unavailable": {
+          "message": "Prüfen Sie den Kontext des Durchlaufs, bevor Sie es erneut versuchen.",
+          "title": "Frühere Ergebnisse sind nicht verfügbar"
+        },
         "error_type_not_applicable": {
           "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
           "title": "Keine Fehlerart für diese Aussage"

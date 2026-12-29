@@ -30,7 +30,7 @@ from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.kernel.ids import BatchId
+    from dmw.kernel.ids import BatchId, ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -52,20 +52,24 @@ live: who hosted it last, its agent sessions."""
 
 
 def named_elsewhere(
-    thread_ids: Sequence[ThreadId], *, own_batches: Sequence[BatchId] = ()
+    project_id: ProjectId,
+    thread_ids: Sequence[ThreadId],
+    *,
+    own_batches: Sequence[BatchId],
+    batches: Sequence[object],
 ) -> list[tuple[str, Document]]:
-    """Queries for records outside these Runs that name them or their entries: another
-    Thread's entry or start bindings, a batch, or a batch item, but those of `own_batches`
-    (batches the Runs' own steps started). Each is a reason to keep the Runs."""
+    """Queries for the project's records outside these Runs that name them or their entries:
+    another Thread's entry or start bindings, a batch but `own_batches`, or an item of its
+    `batches` (an item stores no project). Each is a reason to keep the Runs; a record of
+    another project never is."""
     values = [thread_id.value for thread_id in thread_ids]
     texts = [str(thread_id) for thread_id in thread_ids]
     entry_of_them = re.compile("^(?:" + "|".join(re.escape(text) for text in texts) + ")#")
-    batches = [batch.value for batch in own_batches]
-    not_own: Document = {"_id": {"$nin": batches}} if batches else {}
     return [
         (
             ENTRIES_COLLECTION_NAME,
             {
+                "project_id": project_id.value,
                 "thread_id": {"$nin": values},
                 "$or": [
                     {"payload.mentions.entry": entry_of_them},
@@ -77,12 +81,17 @@ def named_elsewhere(
         ),
         (
             THREADS_COLLECTION_NAME,
-            {"_id": {"$nin": values}, "start_intent.bindings.context_outputs": entry_of_them},
+            {
+                "project_id": project_id.value,
+                "_id": {"$nin": values},
+                "start_intent.bindings.context_outputs": entry_of_them,
+            },
         ),
         (
             BATCHES_COLLECTION_NAME,
             {
-                **not_own,
+                "project_id": project_id.value,
+                "_id": {"$nin": [batch.value for batch in own_batches]},
                 "$or": [
                     {"plan_source.reference": entry_of_them},
                     {"assemblies.part_outputs": entry_of_them},
@@ -92,7 +101,7 @@ def named_elsewhere(
         (
             ITEMS_COLLECTION_NAME,
             {
-                **({"batch_id": {"$nin": batches}} if batches else {}),
+                "batch_id": {"$in": batches},
                 "$or": [
                     {"thread_id": {"$in": values}},
                     {"earlier_attempts.thread_id": {"$in": values}},
@@ -119,24 +128,42 @@ class RunRecords:
         await self._collection(IMPORTS_COLLECTION_NAME).delete_many({"_id": value})
 
     async def built_on(
-        self, thread_ids: Sequence[ThreadId], own_batches: Sequence[BatchId]
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId], own_batches: Sequence[BatchId]
     ) -> tuple[list[str], list[str], list[str]]:
-        """Module C's records outside these Runs that people or agents built on them, each by
-        ID: the forks, the memories kept in them or quoting them, and the records that name
-        them (`named_elsewhere`) as `<collection>/<id>`."""
+        """Module C's records of the project outside these Runs that people or agents built on
+        them, each by ID: the forks, the memories kept in them or quoting them, and the records
+        that name them (`named_elsewhere`) as `<collection>/<id>`, but those of `own_batches`
+        (batches the Runs' own steps started)."""
+        in_project: Document = {"project_id": project_id.value}
         values = [thread_id.value for thread_id in thread_ids]
         texts = "|".join(re.escape(str(thread_id)) for thread_id in thread_ids)
         entry_of_them = re.compile(f"^(?:{texts})#")
         forks = await self._ids(
-            THREADS_COLLECTION_NAME, {"parent_thread_id": {"$in": values}, "_id": {"$nin": values}}
+            THREADS_COLLECTION_NAME,
+            {**in_project, "parent_thread_id": {"$in": values}, "_id": {"$nin": values}},
         )
         memories = await self._ids(
             MEMORIES_COLLECTION_NAME,
-            {"$or": [{"attached_to.thread_id": {"$in": values}}, {"sources.entry": entry_of_them}]},
+            {
+                **in_project,
+                "$or": [
+                    {"attached_to.thread_id": {"$in": values}},
+                    {"sources.entry": entry_of_them},
+                ],
+            },
+        )
+        batches = await self._collection(BATCHES_COLLECTION_NAME).find_many(
+            {**in_project, "_id": {"$nin": [batch.value for batch in own_batches]}},
+            sort=(),
+            limit=None,
+            fields=("_id",),
+        )
+        queries = named_elsewhere(
+            project_id, thread_ids, own_batches=own_batches, batches=[b["_id"] for b in batches]
         )
         named = [
             f"{name}/{found_id}"
-            for name, query in named_elsewhere(thread_ids, own_batches=own_batches)
+            for name, query in queries
             for found_id in await self._ids(name, query)
         ]
         return forks, memories, named

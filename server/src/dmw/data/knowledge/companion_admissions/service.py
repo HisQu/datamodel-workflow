@@ -139,7 +139,9 @@ class ConnectedApps:
                     entity_iris=entity_iris,
                 ),
             )
-            parent_id, candidate_head = await self._pending_candidate(app_id, lineages[graph])
+            parent_id, candidate_head = await self._pending_candidate(
+                app_id, ProjectId.parse(release.project_id), lineages[graph]
+            )
         evidence = (
             tuple(
                 dict.fromkeys(
@@ -304,15 +306,19 @@ class ConnectedApps:
         raise _unknown_publication()
 
     async def _pending_candidate(
-        self, app_id: str, entity_root: str
+        self, app_id: str, project_id: ProjectId, entity_root: str
     ) -> tuple[str | None, str | None]:
-        for admission in await self._records.of_lineage(app_id, entity_root):
+        for admission in await self._records.of_lineage(app_id, project_id, entity_root):
             if admission.answer_ref is None:
                 continue
             result = await self._context.records.extractions.find(
                 ThreadEntryRef.parse(admission.answer_ref)
             )
-            if result is not None and result.state is CurationState.PROPOSED:
+            if (
+                result is not None
+                and result.facts.project_id == str(project_id)
+                and result.state is CurationState.PROPOSED
+            ):
                 return admission.proposal.proposal_id, result.digests.assertion
         return None, None
 

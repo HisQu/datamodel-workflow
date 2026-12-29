@@ -311,7 +311,7 @@ function PartText({ part, title }: { part: PromptPart; title: string }) {
 }
 
 /** Why a part isn't filled: the problem its run would fail with, or that it isn't filled yet. */
-function Unfilled({ part }: { part: PromptPart }) {
+export function Unfilled({ part }: { part: PromptPart }) {
   const { t } = useTranslation();
   return part.problem === null ? (
     <p className="app-text-muted text-xs">{t("threads.plan.parts.notFilled")}</p>

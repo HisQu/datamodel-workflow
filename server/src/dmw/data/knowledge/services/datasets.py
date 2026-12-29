@@ -316,7 +316,11 @@ class Datasets:
         for lineage, sources in sorted(by_lineage.items()):
             if len(sources) < 2:
                 continue
-            head = accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
+            head = accepted_head(
+                await self._context.records.extractions.list_of_lineage(
+                    ProjectId.parse(dataset.project_id), lineage
+                )
+            )
             problems.append(
                 {
                     "lineage": lineage,

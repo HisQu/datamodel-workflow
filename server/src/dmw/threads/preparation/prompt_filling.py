@@ -209,6 +209,7 @@ class PromptFiller:
                 context.view.bindings,
                 subject,
                 ranking,
+                project_id=context.plan.project_id,
             )
             return FilledPart(
                 texts=rendered.levels,

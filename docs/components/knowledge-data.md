@@ -543,6 +543,13 @@ the decision rights below, awaiting acceptance.
   and every revision whose `entity_root` names it (`model/lineages.py`). Records carry an
   indexed `lineage` key. Its accepted head is the result accepted last
   (`extractions.lineage_head(source)`).
+  - *One project.* A lineage holds one project's results. Reading, deciding, releasing and
+    erasing ask for it with the project, so a base or root another project recorded is never
+    followed, shown or closed. New facts that name one are refused as a missing result
+    (`services/result_projects.py`). For a review, module C takes a base or root without a
+    record only where its log holds the entry as the same project's; a carried revision needs
+    its record. A carry-forward, which module D makes from a recorded result, keeps that
+    result's root also where the root has no record.
   - *Any version.* A curator may accept any proposed result of the lineage. The only refusal
     is a **stale base**, `409 correction_base_stale`. Follow the candidate's
     `reviewed_output` back through proposed results. While the lineage has an accepted head,

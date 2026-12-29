@@ -22,6 +22,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.companion_admissions.models import AdmissionEvent
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 ADMISSIONS_COLLECTION_NAME: Final = "data_companion_admissions"
@@ -83,9 +84,15 @@ class MongoAdmissionRecords:
         )
         return tuple(_admission(document) for document in documents)
 
-    async def of_lineage(self, app_id: str, entity_root: str) -> tuple[Admission, ...]:
+    async def of_lineage(
+        self, app_id: str, project_id: ProjectId, entity_root: str
+    ) -> tuple[Admission, ...]:
         documents = await self._collection.find_many(
-            {"app_id": app_id, "admission.proposal.base_results.entity_root": entity_root},
+            {
+                "app_id": app_id,
+                "admission.proposal.project_id": str(project_id),
+                "admission.proposal.base_results.entity_root": entity_root,
+            },
             sort=[
                 ("admission.proposal.received_at", SortDirection.DESCENDING),
                 ("_id", SortDirection.DESCENDING),

@@ -107,6 +107,8 @@ class TurnPlan:
     """What to prepare: a reply, a Workflow step by key, or a step version ad hoc."""
 
     turn_id: str
+    project_id: ProjectId
+    """The Run's project, from its record."""
     turn_kind: TurnKind
     step_key: str | None
     step: VersionRef | None

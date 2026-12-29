@@ -228,6 +228,10 @@
     "invalid_value": {
       "message": "One of the values does not meet the server's rules. Correct it and try again.",
       "reasons": {
+        "earlier_results_unavailable": {
+          "message": "Check the Run's context before trying again.",
+          "title": "Earlier results are unavailable"
+        },
         "error_type_not_applicable": {
           "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
           "title": "Not an error type for this statement"

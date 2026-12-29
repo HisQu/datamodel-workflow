@@ -76,8 +76,9 @@ class ExtractionRecords(Protocol):
         """The project's results on any version of the document, newest first."""
         ...
 
-    async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:
-        """Every result of one lineage, its first result and its revisions, oldest first."""
+    async def list_of_lineage(self, project_id: ProjectId, lineage: str) -> list[ExtractionRecord]:
+        """The project's results of one lineage, its first result and its revisions, oldest
+        first: a lineage never holds another project's result, whatever a record names."""
         ...
 
     async def list_of_threads(
@@ -223,7 +224,9 @@ class AdmissionRecords(Protocol):
         """Admissions still to deliver or to open modelling for."""
         ...
 
-    async def of_lineage(self, app_id: str, entity_root: str) -> tuple[Admission, ...]:
+    async def of_lineage(
+        self, app_id: str, project_id: ProjectId, entity_root: str
+    ) -> tuple[Admission, ...]:
         """The app's admissions on one entity, newest first."""
         ...
 
