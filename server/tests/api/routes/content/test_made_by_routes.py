@@ -210,6 +210,14 @@ def test_no_workflow_is_named_where_the_maker_is_not_certain(made: Made) -> None
     assert at(told, "workflow") == made.first, "an agent's artifact, proposed without a key"
 
 
+def test_an_unmerged_artifact_has_no_made_by_at_all(made: Made) -> None:
+    draft = _artifact("# Draft").model_dump(mode="json", by_alias=True)
+    body = {"title": "Fictional draft", "edits": [{"operation": "create", "content": draft}]}
+    path = f"/api/projects/{made.world.project_id}/content/change-sets"
+    view = _ok(made.world.client.post(path, json=body, headers=made.cleo.headers), 201)
+    assert made.read(made.cleo, f"/content/items/{at(view, 'items', 0, 'new')}")["made_by"] is None
+
+
 def test_a_usage_of_three_versions_asks_module_a_once(
     made: Made, monkeypatch: pytest.MonkeyPatch
 ) -> None:
