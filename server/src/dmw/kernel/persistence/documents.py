@@ -163,6 +163,14 @@ class DocumentCollection(Protocol):
 
     async def count(self, query: Document) -> int: ...
 
+    async def count_by(
+        self, query: Document, fields: Sequence[str]
+    ) -> dict[tuple[object, ...], int]:
+        """How many matching documents hold each combination of values of `fields`, in their
+        order; a combination no document holds is absent. The fields hold plain values, never
+        lists or nested documents."""
+        ...
+
     async def update_one(self, query: Document, update: Document) -> bool:
         """Apply `update` to the first document matching `query`. True if one matched."""
         ...

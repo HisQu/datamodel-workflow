@@ -14,6 +14,7 @@ from dmw.threads.batches import (
     HumanStepHandling,
     ItemProblem,
     PauseReason,
+    ProjectBatches,
     RouteCondition,
     UsageSum,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "HumanStepHandling",
     "ItemProblem",
     "PauseReason",
+    "ProjectBatches",
     "RouteCondition",
     "UsageSum",
     "WaitingAcceptances",

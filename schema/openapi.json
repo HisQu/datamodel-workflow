@@ -2393,6 +2393,7 @@
             "type": "object"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "created_by": {"title": "Created By", "type": "string"},
           "document_count": {
             "anyOf": [
               {"type": "integer"},
@@ -2420,6 +2421,7 @@
           "unit_count",
           "document_count",
           "counts",
+          "created_by",
           "created_at"
         ],
         "title": "BatchListingBody",
@@ -15279,6 +15281,18 @@
         "title": "OverrideRouteKind",
         "type": "string"
       },
+      "OwnBatchesBody": {
+        "additionalProperties": false,
+        "description": "How many of the reader's own unfinished batches, listed or not, have a Run that waits for\na person, are paused, are running; one may count twice.",
+        "properties": {
+          "paused": {"title": "Paused", "type": "integer"},
+          "running": {"title": "Running", "type": "integer"},
+          "waiting_for_human": {"title": "Waiting For Human", "type": "integer"}
+        },
+        "required": ["waiting_for_human", "paused", "running"],
+        "title": "OwnBatchesBody",
+        "type": "object"
+      },
       "PackageFormat": {
         "enum": ["nquads", "trig"],
         "title": "PackageFormat",
@@ -17190,6 +17204,35 @@
         },
         "required": ["library_version", "release", "update_change_set_id"],
         "title": "ProjectBasisBody",
+        "type": "object"
+      },
+      "ProjectBatchesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "finished": {
+            "items": {"$ref": "#/components/schemas/BatchListingBody"},
+            "title": "Finished",
+            "type": "array"
+          },
+          "older": {
+            "additionalProperties": {"type": "boolean"},
+            "propertyNames": {
+              "enum": ["unfinished", "finished"]
+            },
+            "title": "Older",
+            "type": "object"
+          },
+          "own": {"$ref": "#/components/schemas/OwnBatchesBody"},
+          "restarted": {"title": "Restarted", "type": "boolean"},
+          "total": {"title": "Total", "type": "integer"},
+          "unfinished": {
+            "items": {"$ref": "#/components/schemas/BatchListingBody"},
+            "title": "Unfinished",
+            "type": "array"
+          }
+        },
+        "required": ["total", "own", "unfinished", "finished", "older", "restarted"],
+        "title": "ProjectBatchesBody",
         "type": "object"
       },
       "ProjectBody": {
@@ -47464,6 +47507,7 @@
     },
     "/api/projects/{project_id}/batches": {
       "get": {
+        "description": "The unfinished ones come whole up to the server's page limit; those beyond it can't be\nopened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a\nfinished batch's ID: only the finished ones older than it. A batch that finishes while\nsomeone pages can be missing from the pages already read; a reload shows it.",
         "operationId": "list_batches_api_projects__project_id__batches_get",
         "parameters": [
           {
@@ -47477,17 +47521,25 @@
             "name": "limit",
             "required": false,
             "schema": {"default": 100, "minimum": 1, "title": "Limit", "type": "integer"}
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Before"
+            }
           }
         ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/BatchListingBody"},
-                  "title": "Response List Batches Api Projects  Project Id  Batches Get",
-                  "type": "array"
-                }
+                "schema": {"$ref": "#/components/schemas/ProjectBatchesBody"}
               }
             },
             "description": "Successful Response"
@@ -47537,7 +47589,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A project's batches, newest first, with their item counts",
+        "summary": "A project's batches of several documents, unfinished and finished, newest first",
         "tags": ["batches"]
       },
       "post": {

@@ -54,7 +54,7 @@ export const BATCH_ITEM_STATES = enumMembers<BatchItemState>({
   failed: true,
   cancelled: true,
 });
-const BATCH_STATES = enumMembers<BatchState>({
+export const BATCH_STATES = enumMembers<BatchState>({
   planned: true,
   running: true,
   paused: true,
@@ -62,7 +62,7 @@ const BATCH_STATES = enumMembers<BatchState>({
   failed: true,
   cancelled: true,
 });
-const PAUSE_REASONS = enumMembers<PauseReason>({ requested: true, connector_offline: true, route_blocked: true, repeated_failures: true, item_withdrawn: true });
+export const PAUSE_REASONS = enumMembers<PauseReason>({ requested: true, connector_offline: true, route_blocked: true, repeated_failures: true, item_withdrawn: true });
 const ROUTE_CONDITIONS = enumMembers<RouteCondition>({ usable: true, rate_limited: true, blocked: true });
 const CHUNK_STATES = enumMembers<ChunkState>({ proposing: true, proposed: true, failed: true, empty: true });
 const HUMAN_STEP_HANDLINGS = enumMembers<HumanStepHandling>({ queue: true, skip: true });
@@ -131,19 +131,6 @@ export interface Batch {
   readonly chunks: readonly BatchChunk[];
 }
 
-export interface BatchListing {
-  readonly batchId: string;
-  readonly title: string;
-  readonly workflow: string;
-  readonly state: BatchState;
-  readonly pauseReason: PauseReason | null;
-  readonly unitCount: number;
-  /** The documents a reviewed plan's units take; `null` for a scope batch. */
-  readonly documentCount: number | null;
-  readonly counts: Readonly<Record<BatchItemState, number>>;
-  readonly createdAt: string;
-}
-
 export interface BatchStepTurn {
   readonly stepKey: string;
   readonly turnId: string;
@@ -200,12 +187,16 @@ function decodeUsage(value: unknown): Usage {
   };
 }
 
-function decodeCounts(value: unknown): Readonly<Record<BatchItemState, number>> {
+export function decodeCounts(value: unknown): Readonly<Record<BatchItemState, number>> {
   const counts = readObject(value, "counts");
   return Object.fromEntries(BATCH_ITEM_STATES.map((state) => [state, readInteger(counts, state)])) as Record<BatchItemState, number>;
 }
 
-function nullableOneOf<const T extends string>(object: JsonObject, member: string, allowed: readonly T[]): T | null {
+export function nullableOneOf<const T extends string>(
+  object: JsonObject,
+  member: string,
+  allowed: readonly T[],
+): T | null {
   return object[member] === null ? null : readOneOf(object, member, allowed);
 }
 
@@ -268,21 +259,6 @@ function decodeBatch(body: unknown): Batch {
   };
 }
 
-function decodeListing(value: unknown): BatchListing {
-  const batch = readObject(value, "batch listing");
-  return {
-    batchId: readString(batch, "batch_id"),
-    title: readString(batch, "title"),
-    workflow: readString(batch, "workflow"),
-    state: readOneOf(batch, "state", BATCH_STATES),
-    pauseReason: nullableOneOf(batch, "pause_reason", PAUSE_REASONS),
-    unitCount: readInteger(batch, "unit_count"),
-    documentCount: readNullableInteger(batch, "document_count"),
-    counts: decodeCounts(batch["counts"]),
-    createdAt: readString(batch, "created_at"),
-  };
-}
-
 function decodeItem(value: unknown): BatchItem {
   const item = readObject(value, "batch item");
   return {
@@ -323,7 +299,7 @@ function batchPath(batchId: string, rest = ""): `/${string}` {
   return `/batches/${encodeURIComponent(batchId)}${rest}`;
 }
 
-function projectBatches(projectId: string, rest = ""): `/${string}` {
+export function projectBatches(projectId: string, rest = ""): `/${string}` {
   return `/projects/${encodeURIComponent(projectId)}/batches${rest}`;
 }
 
@@ -371,15 +347,6 @@ export function planBatch(request: PlanBatchRequest): Promise<Batch> {
 
 export function readBatch(batchId: string, signal?: AbortSignal): Promise<Batch> {
   return requestJson({ method: "GET", path: batchPath(batchId), signal, decodeResponse: decodeBatch });
-}
-
-export function listBatches(projectId: string, signal?: AbortSignal): Promise<readonly BatchListing[]> {
-  return requestJson({
-    method: "GET",
-    path: projectBatches(projectId),
-    signal,
-    decodeResponse: (body) => readArray(body, "batches", decodeListing),
-  });
 }
 
 export function listBatchItems(batchId: string, fromIndex: number, state: BatchItemState | null, signal?: AbortSignal): Promise<readonly BatchItem[]> {

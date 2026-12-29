@@ -30,6 +30,7 @@ from dmw.threads.public.batches import (
     HumanStepHandling,
     ItemProblem,
     PauseReason,
+    ProjectBatches,
     RouteCondition,
     UsageSum,
     WaitingAcceptances,
@@ -265,6 +266,7 @@ class BatchListingBody(_Body):
     document_count: int | None
     """The documents a reviewed plan's units take; `null` for a scope batch."""
     counts: dict[BatchItemState, int]
+    created_by: str
     created_at: datetime
 
     @classmethod
@@ -277,9 +279,48 @@ class BatchListingBody(_Body):
             state=batch.state,
             pause_reason=batch.pause_reason,
             unit_count=batch.unit_count,
-            document_count=batch.document_count,
+            document_count=listing.document_count,
             counts={state: listing.counts.of(state) for state in BatchItemState},
+            created_by=str(batch.created_by),
             created_at=batch.created_at,
+        )
+
+
+class OwnBatchesBody(_Body):
+    """How many of the reader's own unfinished batches, listed or not, have a Run that waits for
+    a person, are paused, are running; one may count twice."""
+
+    waiting_for_human: int
+    paused: int
+    running: int
+
+
+class ProjectBatchesBody(_Body):
+    total: int
+    """All the batches of several documents the reader reads in the project."""
+    own: OwnBatchesBody
+    unfinished: list[BatchListingBody]
+    """Planned, running or paused; none on a later page (`before`)."""
+    finished: list[BatchListingBody]
+    older: dict[Literal["unfinished", "finished"], bool]
+    """Whether a group has more after the last one listed."""
+    restarted: bool
+    """`before` was deleted or retried since: these finished ones are the newest again and
+    replace the pages read."""
+
+    @classmethod
+    def of(cls, listed: ProjectBatches) -> Self:
+        return cls(
+            total=listed.total,
+            own=OwnBatchesBody(
+                waiting_for_human=listed.own_waiting_for_human,
+                paused=listed.own_paused,
+                running=listed.own_running,
+            ),
+            unfinished=[*map(BatchListingBody.of, listed.unfinished)],
+            finished=[*map(BatchListingBody.of, listed.finished)],
+            older={"unfinished": listed.more_unfinished, "finished": listed.more_finished},
+            restarted=listed.restarted,
         )
 
 

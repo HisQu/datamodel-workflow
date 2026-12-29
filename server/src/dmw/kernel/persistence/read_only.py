@@ -104,6 +104,11 @@ class ReadOnlyDocumentCollection:
     async def count(self, query: Document) -> int:
         return await self._collection.count(query)
 
+    async def count_by(
+        self, query: Document, fields: Sequence[str]
+    ) -> dict[tuple[object, ...], int]:
+        return await self._collection.count_by(query, fields)
+
     def stored_size(self, document: Document) -> int:
         return self._collection.stored_size(document)
 

@@ -1,5 +1,5 @@
 """What the batch page shows: progress (done, failed, cost so far, ETA), the connector's
-part, the items and the change-set chunks."""
+part, the items and the change-set chunks; and a project's list of batches."""
 
 from __future__ import annotations
 
@@ -8,18 +8,19 @@ from functools import reduce
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import BatchId
 from dmw.threads.batches.domain.observation import UsageSum
 from dmw.threads.batches.domain.progress import FinishedSpan, batch_progress
 from dmw.threads.batches.domain.scheduling import ItemCounts, RouteCondition
-from dmw.threads.batches.domain.states import BatchItemState
+from dmw.threads.batches.domain.states import BatchItemState, BatchState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.batches.domain.progress import BatchProgress
-    from dmw.threads.batches.persistence.batches import BatchRecord
+    from dmw.threads.batches.persistence.batches import BatchRecord, ListedBatch
     from dmw.threads.batches.persistence.chunks import ChunkRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
@@ -45,8 +46,29 @@ class BatchView:
 
 @dataclass(frozen=True, slots=True)
 class BatchListing:
-    batch: BatchRecord
+    batch: ListedBatch
+    document_count: int | None
     counts: ItemCounts
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectBatches:
+    """The batches of several documents one reader reads in a project, all from one read of
+    them, so each stands in one group."""
+
+    total: int
+    own_waiting_for_human: int
+    """The reader's own unfinished batches, listed or not, with an item that waits for a
+    person; one of them may be paused or running too."""
+    own_paused: int
+    own_running: int
+    unfinished: Sequence[BatchListing]
+    more_unfinished: bool
+    """Whether there are more than the configured page holds."""
+    finished: Sequence[BatchListing]
+    more_finished: bool
+    restarted: bool
+    """Whether the finished ones start at the newest again: their cursor is none any more."""
 
 
 @final
@@ -64,11 +86,7 @@ class BatchReads:
         await self._storage.ensure_ready()
         found = await self._storage.batches.find(batch_id)
         if found is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No batch has this ID.",
-                details={"resource_kind": "batch", "batch_id": str(batch_id)},
-            )
+            raise _not_found(batch_id)
         return found
 
     async def runs_in_batch(self, thread_id: ThreadId) -> bool:
@@ -124,21 +142,70 @@ class BatchReads:
         )
 
     async def list_of_project(
-        self, project_id: ProjectId, *, started_by: UserId | None, limit: int
-    ) -> list[BatchListing]:
-        """The project's batches, or only those `started_by` started."""
+        self,
+        project_id: ProjectId,
+        *,
+        reader: UserId,
+        sees_all: bool,
+        limit: int,
+        before: BatchId | None = None,
+    ) -> ProjectBatches:
+        """The project's batches of several documents, or only those the reader started: the
+        unfinished ones up to the configured page, and the newest finished ones; or, with
+        `before`, only the finished ones older than that batch, by creation, then ID. A batch
+        that finishes while someone pages can be missing from the pages already read; a reload
+        shows it. A cursor deleted or retried since restarts the finished ones; one that
+        is none of this list is not found."""
         await self._storage.ensure_ready()
-        page_limit = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        batches = await self._storage.batches.list_of_project(
-            project_id, started_by=started_by, limit=page_limit
+        listed = await self._storage.batches.list_of_several_documents(
+            project_id, started_by=None if sees_all else reader
         )
-        return [
-            BatchListing(
-                batch=batch,
-                counts=ItemCounts(by_state=await self._storage.items.counts(batch.batch_id)),
-            )
-            for batch in batches
+        if (
+            before is not None
+            and all(batch.batch_id != before.value for batch in listed)
+            and await self._storage.batches.exists(before)
+        ):
+            raise _not_found(before)
+        cap = self._context.policy.maximum_entries_per_page
+        unfinished = [batch for batch in listed if not batch.state.is_final]
+        finished = [batch for batch in listed if batch.state.is_final]
+        places = [BatchId(batch.batch_id) for batch in finished]
+        start = places.index(before) + 1 if before in places else 0
+        end = start + min(max(limit, 1), cap)
+        first = unfinished[:cap] if before is None else []
+        shown = [BatchId(batch.batch_id) for batch in (*first, *finished[start:end])]
+        own = {
+            BatchId(batch.batch_id): batch.state
+            for batch in unfinished
+            if batch.created_by == reader.value
+        }
+        counts = await self._storage.items.counts_of({*shown, *own})
+        documents = await self._storage.batches.plan_document_counts(shown)
+        lines = [
+            BatchListing(batch, documents.get(batch_id), counts[batch_id])
+            for batch_id, batch in zip(shown, (*first, *finished[start:end]), strict=True)
         ]
+        return ProjectBatches(
+            total=len(listed),
+            own_waiting_for_human=sum(
+                counts[batch_id].of(BatchItemState.WAITING_FOR_HUMAN) > 0 for batch_id in own
+            ),
+            own_paused=list(own.values()).count(BatchState.PAUSED),
+            own_running=list(own.values()).count(BatchState.RUNNING),
+            unfinished=lines[: len(first)],
+            more_unfinished=before is None and len(unfinished) > cap,
+            finished=lines[len(first) :],
+            more_finished=len(finished) > end,
+            restarted=before is not None and start == 0,
+        )
+
+
+def _not_found(batch_id: BatchId) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "No batch has this ID.",
+        details={"resource_kind": "batch", "batch_id": str(batch_id)},
+    )
 
 
 def _counts(items: Sequence[BatchItemRecord]) -> ItemCounts:
