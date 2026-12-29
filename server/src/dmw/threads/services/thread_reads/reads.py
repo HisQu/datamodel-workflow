@@ -231,18 +231,19 @@ class ThreadReads:
         thread_id: ThreadId,
         step_key: str,
         *,
+        reader: UserId,
         values: Mapping[str, JsonValue] | None = None,
     ) -> PromptParts:
-        """Each part an agent step's prompt fills itself, and the prompt, as its run would
-        fill them now (F148): with `values` for its inputs as the run would take them, else
-        the Run's own values for it. Writes nothing."""
+        """Each part an agent step's prompt fills itself, and the prompt, as `reader`'s run
+        would fill them now (F148): with `values` for its inputs as the run would take them,
+        else the Run's own values for it. Writes nothing."""
         loaded = await self._context.runner.load(thread_id)
         plan = self._context.runner.plan(
             loaded,
             turn_kind=TurnKind.STEP,
             step_key=step_key,
             covers=(),
-            requested_by=None,
+            requested_by=reader,
             input_values=values,
         )
         return await self._context.runner.prompt_parts(loaded, plan)

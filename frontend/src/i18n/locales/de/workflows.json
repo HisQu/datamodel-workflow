@@ -252,6 +252,7 @@
       "agent": "Agent",
       "answer": "Antwort",
       "asks": "Bittet",
+      "canBeBuiltBy": "Kann erstellt werden von",
       "does": "Tut",
       "filled": "Gefüllt mit",
       "from": "Aus",
@@ -476,7 +477,6 @@
   },
   "node": {
     "allQuestions": "Alle Kompetenzfragen",
-    "builtBy": "Erstellt von einem Durchlauf von „{{workflow}}“; diese Version wurde von Hand erstellt",
     "builtInTool": "Eingebautes Werkzeug {{tool}}",
     "collapse": "Zuklappen",
     "collapseNamed": "{{name}} zuklappen",
@@ -536,6 +536,7 @@
     },
     "madeBy": "Erstellt von einem Durchlauf von „{{workflow}}“",
     "madeByHand": "Von Hand erstellt",
+    "madeInRun": "In einem Durchlauf erstellt",
     "number": "Schritt {{number}}",
     "onRequest": "Optional, auf Anfrage",
     "openProducer": "Prozessschema",

@@ -37,9 +37,9 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
-async def unit_pipeline(proposal: Proposal, *, review: bool) -> str:
+async def unit_pipeline(proposal: Proposal, *, review: bool, session: str = "isolated") -> str:
     """A fictional unit Workflow: extract one unit's instance data from its selection and
-    earlier parts, then, with `review`, review it."""
+    earlier parts, in the agent session `session`, then, with `review`, review it."""
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Extract fictional units", text="{document}\n{earlier}")
     )
@@ -58,6 +58,7 @@ async def unit_pipeline(proposal: Proposal, *, review: bool) -> str:
         "earlier": {"source": "selector", "selector": {"kind": "earlier_results", "version": 1}},
     }
     definition["context_compaction"]["parameters"]["reduce_in_order"] = []
+    definition["session"] = {"mode": session}
     extraction = await proposal.add(StepContent.model_validate(step))
     steps = [use("extract", extraction)]
     if review:

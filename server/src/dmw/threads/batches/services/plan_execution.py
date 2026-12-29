@@ -15,7 +15,6 @@ from dmw.threads.batches.domain.states import BatchItemEvent, BatchItemState
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import InstanceDataSet
 from dmw.threads.extraction_planning.currency import vita_parts
-from dmw.threads.preparation.earlier_results import read_context
 from dmw.threads.services.tool_turns.batch_steps import UnitParts
 
 if TYPE_CHECKING:
@@ -23,12 +22,16 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
+    from dmw.threads.preparation.earlier_results import EarlierResults
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 class PlanExecution:
-    def __init__(self, context: ServiceContext, storage: BatchStorage) -> None:
+    def __init__(
+        self, context: ServiceContext, storage: BatchStorage, earlier_results: EarlierResults
+    ) -> None:
+        self._earlier_results = earlier_results
         self._context = context
         self._storage = storage
 
@@ -78,6 +81,8 @@ class PlanExecution:
         return UnitParts(current=current, made_from=made_from, depends_on=depends_on)
 
     async def bindings(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadBindings | None:
+        """What the item's child Thread binds; a plan unit's earlier parts are read for the
+        batch's starter, who starts and hosts it."""
         unit = item.plan_unit
         if unit is None:
             return unit_bindings(batch.content_version, batch.corpus_version, item.unit)
@@ -89,9 +94,14 @@ class PlanExecution:
             for other in await self._storage.items.all_of(batch.batch_id)
             if other.plan_unit is not None
         }
+        earlier = [predecessors[dependency] for dependency in unit.depends_on]
+        await self._earlier_results.admit(
+            [part.thread_id for part in earlier if part.thread_id is not None],
+            project_id=batch.project_id,
+            reader=batch.created_by,
+        )
         references: list[str] = []
-        for dependency in unit.depends_on:
-            predecessor = predecessors[dependency]
+        for predecessor in earlier:
             if predecessor.state is not BatchItemState.DONE:
                 return None
             output = await self.final_output(predecessor)
@@ -105,8 +115,8 @@ class PlanExecution:
                 )
                 return None
             references.append(output[0])
-        rendered = await read_context(
-            self._context.storage, references, project_id=batch.project_id
+        rendered = await self._earlier_results.text(
+            references, project_id=batch.project_id, reader=batch.created_by
         )
         if len(rendered) / 4 > plan.budget.earlier_context_tokens:
             await self.fail(

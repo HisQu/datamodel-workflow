@@ -101,7 +101,6 @@
     "withAgent": "Agent fragen"
   },
   "artifactPage": {
-    "byHand": "Von Hand gemacht: keine Quellen festgehalten.",
     "byPerson": "von einer Person gemacht",
     "byWorkflow": "gemacht vom Prozessschema",
     "changeSet": "Änderungssatz",
@@ -118,9 +117,10 @@
     "madeFrom": "Gemacht aus",
     "newerExists": "neuere Version vorhanden",
     "noMerge": "Nicht aus einem Änderungssatz übernommen (mit dem Projekt geladen).",
+    "noSources": "Keine Quellen festgehalten",
     "notCurrent": "eine frühere Version",
     "openCurrent": "Aktuelle Version öffnen",
-    "outdatedHint": "Etwas, woraus es gemacht wurde, hat sich seitdem geändert. Starten Sie einen neuen Durchlauf des Prozessschemas, das es gemacht hat; die Konfliktprüfung führt es als „Bitte ansehen“.",
+    "outdatedHint": "Etwas, woraus es gemacht wurde, hat sich seitdem geändert. Starten Sie einen neuen Durchlauf, der es erneut erstellt; die Konfliktprüfung führt es als „Bitte ansehen“.",
     "pinned": "fixiert",
     "readBy": "Gelesen von",
     "readByNone": "Noch liest es kein Schritt, Skill oder Prozessschema.",

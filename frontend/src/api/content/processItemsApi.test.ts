@@ -263,24 +263,22 @@ describe("decodeProcessItem", () => {
     });
   });
 
-  it("reads an artifact and the Workflow that made it", () => {
-    const madeBy = { workflow: "0192f0e2-aaaa-7000-8000-000000000003@c0ffee3", thread: null };
-    expect(decodeProcessItem(itemBody("artifact", null, { made_by: madeBy }))).toMatchObject({
+  // Spec: processes.md P-13: an artifact's version names the Run that made it and the Workflow that Run followed.
+  // A Run can be known without its Workflow; there is no maker only where neither is known.
+  it.each([
+    ["a Run of a Workflow", "guideline@c0ffee3", "run-1", { workflow: "guideline@c0ffee3", thread: "run-1" }],
+    ["a Run without a Workflow", null, "run-1", { workflow: null, thread: "run-1" }],
+    ["neither", null, null, null],
+  ])("reads what made an artifact: %s", (_maker, workflow, thread, madeBy) => {
+    const served = { change_set_id: "change-1", thread, workflow, origin_entries: [] };
+    expect(decodeProcessItem(itemBody("artifact", null, { made_by: served }))).toMatchObject({
       kind: "artifact",
       artifact: { madeBy },
     });
-    expect(decodeProcessItem(itemBody("artifact", null))).toMatchObject({
-      kind: "artifact",
-      artifact: { madeBy: null },
-    });
-    const byHand = {
-      change_set_id: "0192f0e2-aaaa-7000-8000-000000000004",
-      thread: null,
-      workflow: null,
-      origin_entries: [],
-    };
-    expect(decodeProcessItem(itemBody("artifact", null, { made_by: byHand }))).toMatchObject({
-      kind: "artifact",
+  });
+
+  it("reads no maker where an artifact was not merged from a change set", () => {
+    expect(decodeProcessItem(itemBody("artifact", null, { made_by: null }))).toMatchObject({
       artifact: { madeBy: null },
     });
   });

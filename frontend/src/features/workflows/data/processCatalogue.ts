@@ -185,7 +185,8 @@ class CatalogueReader {
     if (pending.key !== null) {
       if (item.kind === "artifact") {
         this.artifacts.set(pending.key, item.artifact);
-        return item.artifact.madeBy === null ? [] : [{ kind: "process", reference: item.artifact.madeBy.workflow }];
+        const workflow = item.artifact.madeBy?.workflow ?? null;
+        return workflow === null ? [] : [{ kind: "process", reference: workflow }];
       }
       // A selector may name any item: a step, a Workflow or a tool is named like the rest.
       this.namedItems.set(pending.key, namedItemOf(item));
@@ -284,7 +285,7 @@ function followStep(step: StepSummary): Wanted[] {
 }
 
 /**
- * For each artifact no Workflow run made (seeded, or edited by hand): the project's
+ * For each artifact without a recorded maker (seeded, or edited by hand): the project's
  * Workflow with a step that proposes it, read like any other input so that it opens in
  * place. The first in the project's listing wins.
  */

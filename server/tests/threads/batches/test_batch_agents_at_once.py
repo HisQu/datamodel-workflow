@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.batches.services.chunks import ChunkProposals
     from dmw.threads.batches.services.items import BatchItems
+    from dmw.threads.batches.services.plan_execution import PlanExecution
     from dmw.threads.batches.services.route_budget import RouteBudget
     from dmw.threads.services.dependencies import ServiceContext
 
@@ -36,6 +37,7 @@ def _scheduler(reported: int | None, *, has_report: bool = True) -> BatchSchedul
         cast("ServiceContext", context),
         cast("BatchStorage", None),
         items=cast("BatchItems", None),
+        execution=cast("PlanExecution", None),
         chunks=cast("ChunkProposals", None),
         policy=cast("BatchRunSettings", SimpleNamespace(maximum_concurrency=CAP)),
         budget=cast("RouteBudget", None),

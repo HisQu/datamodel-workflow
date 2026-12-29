@@ -70,6 +70,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads import RunPermission, ThreadsModule
+    from dmw.threads.ports import PeoplePermissions, ProjectReaders
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 VALID_SIGNATURE: Final = "valid-fictional-signature"
@@ -295,9 +296,15 @@ class World:
         for module in modules.values():  # by identity: a module holds unhashable fakes
             await module.shut_down()
 
-    def restarted(self, *, run_permissions: FakeRunPermissions | None = None) -> ThreadsModule:
+    def restarted(
+        self,
+        *,
+        run_permissions: FakeRunPermissions | None = None,
+        people_permissions: PeoplePermissions | None = None,
+        project_readers: ProjectReaders | None = None,
+    ) -> ThreadsModule:
         """A new module over the same database and fakes: the server after a restart; with
-        `run_permissions`, one where module A decides what a Run's Workflow needs."""
+        one of module A's ports given, one where that port decides."""
         module = build_threads_module(
             self.connection,
             self.dmw_settings.threads,
@@ -316,7 +323,8 @@ class World:
             result_curation=self.curation,
             memory_permissions=self.memory_permissions,
             removed_projects=self.removed_projects,
-            project_readers=self.project_readers,
+            project_readers=project_readers or self.project_readers,
+            people_permissions=people_permissions,
             run_permissions=run_permissions,
         )
         module.batches.large_batches.attach(FakeLargeBatchRule())
