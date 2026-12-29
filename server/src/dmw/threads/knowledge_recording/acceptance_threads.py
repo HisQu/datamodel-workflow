@@ -101,7 +101,7 @@ class AcceptanceThreads:
             unclaimed = record.acceptance_subject is None
             return unclaimed and await self._start_refusal(record, actor) is None
         except DmwError as error:
-            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
+            if error.details.get("resource_kind") == "thread":  # `thread_not_found`
                 return False  # its Run is gone: the list goes on without it
             raise
 
