@@ -121,8 +121,7 @@ class ThreadImports:
 
     async def import_recording(self, request: ThreadImportRequest) -> LoadedThread:
         """Import the recording; an earlier whole import of it is returned as it is, a
-        partial one is completed by who began it, each only while they read its Run
-        (`earlier_import`)."""
+        partial one is completed, each only for a person who reads its Run (`earlier_import`)."""
         recording = request.recording
         require_gap_free_start(recording)
         require_recorded_digests(entries_as_recorded(recording))

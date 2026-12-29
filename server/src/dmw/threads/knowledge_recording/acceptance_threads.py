@@ -97,9 +97,13 @@ class AcceptanceThreads:
     async def startable(self, record: ExtractionRecord, actor: UserId) -> bool:
         """Whether `actor` may start a run that decides the result now, as `ensure` would:
         what a result picker offers (A8). One a step claimed is decided there instead."""
-        return (
-            record.acceptance_subject is None and await self._start_refusal(record, actor) is None
-        )
+        try:
+            unclaimed = record.acceptance_subject is None
+            return unclaimed and await self._start_refusal(record, actor) is None
+        except DmwError as error:
+            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
+                return False  # its Run is gone: the list goes on without it
+            raise
 
     async def _start_refusal(self, record: ExtractionRecord, actor: UserId) -> DmwError | None:
         """Why no run deciding the unclaimed result may start for `actor`, or `None`. Only its

@@ -351,10 +351,7 @@ class ResultAcceptances:
         generation = record.facts.generation
         if not isinstance(generation, AgentGeneration) or generation.step_key is None:
             return False
-        source = ThreadId.parse(record.facts.thread_id)
-        if await self._context.storage.threads.find(source) is None:
-            return True  # its Run is gone, and with it the review that decides it
-        loaded = await self._context.runner.load(source)
+        loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
         reviews = (
             loaded.outline.reviews_of(generation.step_key) if loaded.outline is not None else ()
         )
