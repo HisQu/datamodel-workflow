@@ -23,14 +23,16 @@ interface Served {
   subject: ReviewSubject | null;
   run: Partial<ThreadOverview> | null;
   state: ChangeSetState;
+  /** Why module C's step refuses every decision; `null` while it takes them. */
+  refusal: "step_not_answerable" | null;
 }
-const served = vi.hoisted((): Served => ({ subject: null, run: null, state: "open" }));
+const served = vi.hoisted((): Served => ({ subject: null, run: null, state: "open", refusal: null }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }),
 }));
 vi.mock("../../../api/content/reviewsApi", async (original) => {
-  const { fictionalReview } = await import("../state/reviewFixtures");
+  const { fictionalReview, servedActions } = await import("../state/reviewFixtures");
   const base = fictionalReview();
   return {
     ...(await original<object>()),
@@ -38,6 +40,12 @@ vi.mock("../../../api/content/reviewsApi", async (original) => {
       Promise.resolve({
         ...base,
         reviewSubject: served.subject,
+        actions: servedActions({
+          approve: served.refusal,
+          request_changes: served.refusal,
+          scrap: served.refusal,
+          merge: served.refusal,
+        }),
         changeSet: { ...base.changeSet, state: served.state },
       }),
   };
@@ -140,7 +148,7 @@ async function open(): Promise<string> {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  Object.assign(served, { subject: { threadId: "thread-1", stepKey: "review" }, state: "open" });
+  Object.assign(served, { subject: { threadId: "thread-1", stepKey: "review" }, state: "open", refusal: null });
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -216,4 +224,17 @@ it("keeps a change set no step decides at its address, reading no Run", async ()
   served.run = run({});
   expect(await open()).toBe("/reviews/change-1?unit=item%3Acore");
   expect(container.textContent).toContain("reviews.merge.action");
+});
+
+// Spec: a review whose step takes no decision now links its Run only where this viewer could read that Run.
+it.each([
+  ["links the Run it could read", run({ asks: null }), "/threads/thread-1"],
+  ["links no Run it could not read", null, undefined],
+])("says a review can't be decided now and %s", async (_case, answered, link) => {
+  served.refusal = "step_not_answerable";
+  served.run = answered;
+  await open();
+  const bar = container.querySelector('[aria-label="reviews.decisions.barLabel"]');
+  expect(bar?.textContent).toContain("refusals.step_not_answerable");
+  expect(bar?.querySelector("a")?.getAttribute("href")).toBe(link);
 });

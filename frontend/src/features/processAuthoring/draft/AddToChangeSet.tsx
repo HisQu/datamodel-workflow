@@ -92,7 +92,7 @@ export default function AddToChangeSet({
           const outcome = await step.save(projectId, shownChoice, commits(), saves);
           setSaved(outcome);
           onSaved?.();
-          if (outcome.kind === "answered" || outcome.kind === "committed") {
+          if ("changeSetId" in outcome) {
             setChoice({ kind: "existing", changeSetId: outcome.changeSetId });
             await onAdded?.(outcome.changeSetId);
           }

@@ -1,0 +1,59 @@
+{
+  "seed": "staged:tests.e2e.unread_run_ways_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@run", "wait": 1500},
+        {
+          "shot": "en-1-run-refused",
+          "until": "Could not open this Run",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@result", "wait": 1500},
+        {"shot": "en-2-result", "until": "Ortwin Fabelmann", "wait": 1500, "within": 90000},
+        {"goto": "@revised", "wait": 1500},
+        {"shot": "en-3-revised-result", "until": "Carried forward", "wait": 1500, "within": 90000}
+      ],
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@ada-edit", "wait": 1500},
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "shot": "en-4-own-edit-run",
+          "until": "Merge this version",
+          "wait": 1500,
+          "within": 90000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@rita-edit", "wait": 1500},
+        {"click": "Add to an open change set", "shot": "en-5-into-open-change-set", "wait": 500},
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {"shot": "en-6-review-joined", "until": "Changed items", "wait": 1500, "within": 90000}
+      ],
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@revised", "wait": 1500},
+        {"shot": "de-1-revised-result", "until": "Fortgeführt", "wait": 1500, "within": 90000}
+      ],
+      "as": "reader",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

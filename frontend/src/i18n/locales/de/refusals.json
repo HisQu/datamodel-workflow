@@ -46,7 +46,7 @@
   "result_decided": "Es ist schon entschieden.",
   "saved_not_host": "Dieser Durchlauf ist nicht verbunden: Bis er es wieder ist, kann das nur die Person, auf deren PC er läuft.",
   "step_already_ran": "Der Durchlauf läuft nur bis zu einem Schritt, der noch nicht gelaufen ist.",
-  "step_not_answerable": "Sein Durchlauf wartet nicht mehr auf diese Antwort.",
+  "step_not_answerable": "Über dieses Review kann derzeit nicht entschieden werden.",
   "step_not_skippable": "Dieser Schritt kann gerade nicht übersprungen werden.",
   "step_output_needed": "Ein späterer Schritt braucht das Ergebnis dieses Schritts.",
   "step_refused": "Sein Schritt hat die Antwort nicht angenommen: einzeln entscheiden.",

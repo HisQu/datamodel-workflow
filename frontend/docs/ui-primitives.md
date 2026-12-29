@@ -286,7 +286,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `DefinitionPanel` | `features/processAuthoring/draft/DefinitionPanel.tsx` | Beside every form (AU-3): the stored file the draft becomes, its changes against the version it started from, and the server's checks, so people see that a step is data. | — | 8 |
 | `ItemTextFields` | `features/processAuthoring/draft/ItemTextFields.tsx` | An item's name and description in both languages side by side, the reader's first (WD-1+3 D-9). | — | 3 |
 | `RefusedSave` | `features/processAuthoring/draft/RefusedSave.tsx` | A save the server refused. | — | 2 |
-| `StepSaveNotice` | `features/processAuthoring/draft/StepSaveNotice.tsx` | What a save did, after every editor's save (ADR-0031 D2): an edit is reviewed in its step's Thread, the one shown (`shownIn`) or the one its save started; a change set saved outside an edit step is reviewed on its own. | — | 4 |
+| `StepSaveNotice` | `features/processAuthoring/draft/StepSaveNotice.tsx` | What a save did, after every editor's save (ADR-0031 D2): an edit is reviewed in its step's Thread, the one shown (`shownIn`) or the one its save started; a change set saved outside an edit step, or already in review elsewhere, is opened as its review. | — | 4 |
 | `UnsavedDraftGuard` | `features/processAuthoring/draft/UnsavedDraftGuard.tsx` | One router blocker for every editor, including editors nested in a drawer. | — | 1 |
 | `NewLabelListPage` | `features/processAuthoring/labelLists/NewLabelListPage.tsx` | **No doc comment.** | — | 1 |
 | `NewSkillPage` | `features/processAuthoring/skills/NewSkillPage.tsx` | `/workflows/new/skill`: the form for a new skill. | — | 1 |

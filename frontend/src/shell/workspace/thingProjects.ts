@@ -6,7 +6,7 @@ import { getReview } from "../../api/content/reviewsApi";
 import { findDocumentCorpus } from "../../api/content/sourcesApi";
 import { listContentVersions } from "../../api/content/workflowsApi";
 import { withinDeadline } from "../../api/http/deadline";
-import { getDataset } from "../../api/knowledgeData/knowledgeDataApi";
+import { getDataset, getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import type { ProjectSummary } from "../../api/projectsApi";
 import { readBatch } from "../../api/threads/batchesApi";
 import { readThread } from "../../api/threads/threadsApi";
@@ -14,6 +14,7 @@ import { isProblemWithCode, toUiError, UiErrorException } from "../../errors/uiE
 import { readPreparationAddress } from "../../features/threads";
 import { SharedReads } from "../../shared/loading/sharedReads";
 import { parseDocumentAddress } from "../../shared/references/contentReferences";
+import { parseResultKey } from "../../shared/references/threadReferences";
 import type { ThingNamed } from "../../shared/routing/routeScopes";
 
 /**
@@ -46,7 +47,7 @@ export const PROJECT_LOOKUP_DEADLINE_MS = 15_000;
 
 /**
  * Which projects hold `thing`, by its kind's read: a Run, preparation, batch, review, import
- * proposal and release name their project, a document its corpus, which names its project; an
+ * proposal, result and release name their project, a document its corpus, which names its project; an
  * item's projects are those that show it to the person. A data model version names none: each project
  * among `readable` is asked whether it holds that commit, `preferred` first and the others only
  * when it doesn't. Throws when a read failed or found nothing, or gave no answer within
@@ -100,6 +101,8 @@ async function namedProjects(thing: ThingNamed, signal: AbortSignal): Promise<re
       return [(await getReview(thing.id, signal)).changeSet.projectId];
     case "importProposal":
       return [(await getImportProposal(thing.id, signal)).changeSet.projectId];
+    case "result":
+      return [parseResultKey(thing.id) === null ? unreadable() : (await getExtraction(thing.id, signal)).projectId];
     case "release":
       return [(await getDataset(thing.id, signal)).projectId];
     case "document": {
