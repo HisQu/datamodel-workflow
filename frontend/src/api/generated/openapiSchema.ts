@@ -10832,6 +10832,11 @@ export interface components {
             /** @description The output part kind the tool submits; null if it only reads. */
             submits: components["schemas"]["ValueKind"] | null;
             /**
+             * Title
+             * @description Its name as people read it, in the person's language.
+             */
+            title: string;
+            /**
              * Writes
              * @description Whether the tool writes: proposes or submits.
              */
@@ -44572,7 +44577,9 @@ export interface operations {
     read_step_catalogue_api_projects__project_id__content_step_catalogue_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };

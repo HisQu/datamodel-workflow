@@ -40,6 +40,8 @@ export interface PlaceholderContext {
 /** `declared`: the step names it; `skills`: on for every step with skills. */
 export interface OfferedTool {
   readonly name: string;
+  /** Its name as people read it. */
+  readonly title: string;
   readonly resource: ResourceKind;
   readonly writes: boolean;
   readonly grant: "declared" | "skills";
@@ -272,7 +274,7 @@ function offeredTools(step: AgentStepDefinition, catalogue: ReadonlyMap<string, 
     const tool = catalogue.get(name);
     // A step names only catalogue tools (W-12); one the catalogue lacks is not offered.
     if (tool !== undefined && !offered.has(name)) {
-      offered.set(name, { name, resource: tool.resource, writes: tool.writes, grant });
+      offered.set(name, { name, title: tool.title, resource: tool.resource, writes: tool.writes, grant });
     }
   };
   for (const name of step.tools.dmw) {

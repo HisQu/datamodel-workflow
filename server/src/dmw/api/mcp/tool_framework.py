@@ -83,10 +83,24 @@ class ToolResult:
     references_read: tuple[str, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class ToolTitle:
+    """A tool's name as people read it, in each UI language."""
+
+    en: str
+    de: str
+
+    def shown(self, language: str | None) -> str:
+        """The name for a reader's language, such as `de-at`; English for any other."""
+        return self.de if language is not None and language.split("-")[0] == "de" else self.en
+
+
 class McpTool(ABC):
     """One tool of the endpoint, whatever its input type."""
 
     name: ClassVar[str]
+    title: ClassVar[ToolTitle]
+    """Shown where a person sees what a step may call; never sent to an agent."""
     description: ClassVar[str]
     action: ClassVar[Action | None]
     """The project action the host needs, or `None` when the turn's step decides."""

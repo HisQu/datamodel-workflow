@@ -1,4 +1,4 @@
-import { readStepCatalogue, type StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
+import { dmwToolTitles, readStepCatalogue, type StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
 import { builtInToolName, selectorVersionKey, type ToolSummary } from "../../../api/content/processDefinitions";
 import {
   readItemListing,
@@ -15,8 +15,8 @@ import type { ProcessReader } from "./processCatalogue";
  * to the latest version in `projectId`, or in its content version `commit`, the one a
  * Thread runs at (F103); without a project they stay unresolved. The
  * project's item listing is read once per load, for the latest versions, the role
- * bindings and the counts alike, and so is the step catalogue, for the built-in tools and
- * the selectors' value kinds.
+ * bindings and the counts alike, and so is the step catalogue, for the built-in tools, the
+ * DMW tools' names and the selectors' value kinds.
  */
 export function projectProcessReader(
   projectId: string | null,
@@ -61,6 +61,7 @@ export function projectProcessReader(
         ]),
       );
     },
+    readDmwToolTitles: async () => dmwToolTitles(await stepCatalogue()),
     readSelectorValueKinds: async () =>
       new Map(
         ((await stepCatalogue())?.selectors ?? []).map((selector) => [

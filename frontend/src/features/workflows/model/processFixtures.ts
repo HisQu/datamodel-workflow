@@ -284,6 +284,7 @@ export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): Pro
     workflows: new Map(WORKFLOWS.map((workflow) => [workflow.reference, workflow])),
     steps: new Map(STEPS.map((summary) => [summary.reference, summary])),
     tools: new Map(TOOLS.map((summary) => [summary.reference, summary])),
+    dmwToolTitles: new Map(),
     artifacts: new Map([
       [GUIDELINE_ITEM, GUIDELINE],
       ["role:corpus_description", CORPUS_DESCRIPTION],

@@ -15,6 +15,7 @@ from dmw.api.mcp.tool_framework import (
     CallLine,
     McpToolSchema,
     ToolResult,
+    ToolTitle,
     TypedTool,
     found_call_line,
 )
@@ -90,6 +91,9 @@ class SearchDmwVocabularyOutput(McpToolSchema):
 
 class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
     name: ClassVar[str] = "search_dmw_vocabulary"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Search DMW's vocabularies", "DMW-Vokabulare durchsuchen"
+    )
     description: ClassVar[str] = (
         "Search DMW's own vocabularies, the process ontology dmwp: and the terms "
         "vocabulary dmwt:, by label, another field's word (such as pipeline or pull request), "
@@ -167,6 +171,7 @@ class ReadDmwTermOutput(McpToolSchema):
 
 class ReadDmwTerm(TypedTool[ReadDmwTermInput]):
     name: ClassVar[str] = "read_dmw_term"
+    title: ClassVar[ToolTitle] = ToolTitle("Look up a DMW term", "DMW-Begriff nachschlagen")
     description: ClassVar[str] = (
         "Read one term of DMW's own vocabularies (dmwp:, dmwt:) by IRI, with its parents, "
         "children, siblings and the properties that use it. The core only: for a project's "

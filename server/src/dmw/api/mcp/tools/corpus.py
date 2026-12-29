@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.content.public.corpus import describe_corpus_version
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
@@ -49,6 +49,7 @@ class ReadSourceTextOutput(McpToolSchema):
 
 class ReadSourceText(TypedTool[ReadSourceTextInput]):
     name: ClassVar[str] = "read_source_text"
+    title: ClassVar[ToolTitle] = ToolTitle("Read a document", "Dokument lesen")
     description: ClassVar[str] = (
         "Read a document or one segment of it, at an exact version, in pages. Name it by "
         "version reference, segment reference or document key."
@@ -273,6 +274,7 @@ class SearchCorpusOutput(McpToolSchema):
 
 class SearchCorpus(TypedTool[SearchCorpusInput]):
     name: ClassVar[str] = "search_corpus"
+    title: ClassVar[ToolTitle] = ToolTitle("Search the corpus", "Korpus durchsuchen")
     description: ClassVar[str] = (
         "Search the Thread's corpus version (each of the project's corpora where it binds "
         "none): documents that hold every word of the query, each with the segment where it "
@@ -343,6 +345,7 @@ class DescribeCorpusOutput(McpToolSchema):
 
 class DescribeCorpus(TypedTool[DescribeCorpusInput]):
     name: ClassVar[str] = "describe_corpus"
+    title: ClassVar[ToolTitle] = ToolTitle("Describe the corpus", "Korpus beschreiben")
     description: ClassVar[str] = (
         "What the Thread's corpus version holds (each of the project's corpora where it binds "
         "none), in counts and kinds only: documents, segments by type, metadata keys. No text. "

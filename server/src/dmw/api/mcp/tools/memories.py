@@ -13,12 +13,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import (
-    CallLine,
-    McpToolSchema,
-    ToolResult,
-    TypedTool,
-)
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.kernel.ids import MemoryId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryAttachment, MemoryDraft, SourceDraft
@@ -55,6 +50,7 @@ class SearchMemoriesOutput(McpToolSchema):
 
 class SearchMemories(TypedTool[SearchMemoriesInput]):
     name: ClassVar[str] = "search_memories"
+    title: ClassVar[ToolTitle] = ToolTitle("Search memories", "Erinnerungen durchsuchen")
     description: ClassVar[str] = (
         "Search the titles and notes of your host's memories in this project: notes and exact "
         "Thread passages they or their agents kept. Cheaper than search_threads; read a hit "
@@ -123,6 +119,7 @@ class ReadMemoriesOutput(McpToolSchema):
 
 class ReadMemories(TypedTool[ReadMemoriesInput]):
     name: ClassVar[str] = "read_memories"
+    title: ClassVar[ToolTitle] = ToolTitle("Read memories", "Erinnerungen lesen")
     description: ClassVar[str] = (
         "Read your host's memories in this project by ID: each one's note and the exact "
         "Thread passages it rests on."
@@ -198,6 +195,7 @@ class SaveMemoryOutput(McpToolSchema):
 
 class SaveMemory(TypedTool[SaveMemoryInput]):
     name: ClassVar[str] = "save_memory"
+    title: ClassVar[ToolTitle] = ToolTitle("Save a memory", "Erinnerung speichern")
     description: ClassVar[str] = (
         "Save a memory for your host's later turns: a title, an optional note, and the exact "
         "Thread passages it rests on, quoted from their entries. Only your host and their "

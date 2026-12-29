@@ -67,6 +67,7 @@ function fixtureReader(
       Promise.resolve(
         new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool])),
       ),
+    readDmwToolTitles: () => Promise.resolve(new Map([["read_source_text", "Read a document"]])),
     readSelectorValueKinds: () => Promise.resolve(new Map([["label_list@1", null]])),
     countItemsByKind: () => Promise.resolve(new Map([["competency_question", 4]])),
     readVersions: (references) =>

@@ -16,6 +16,7 @@ import KindOfLine from "./KindOfLine";
 import { ItemOriginLine } from "./home/ItemOrigin";
 import UpstreamFileLine from "./home/UpstreamFileLine";
 import ItemTakeOver from "./ItemTakeOver";
+import ItemVersions from "./ItemVersions";
 import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -38,8 +39,8 @@ import ToolDetails from "./tool/ToolDetails";
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
  * comments and issues (FR-VERSION-6). Reviews link here for connected items. Process items
  * offer Edit and Ask the agent; any item whose pins, or the pins to it, are behind the project's versions offers
- * "Take over new versions" (`ItemTakeOver`); an artifact shows its versions, who or what made each, what
- * it was made from and what reads it (authoring-ui.md AU-5, AU-7); a tool shows its
+ * "Take over new versions" (`ItemTakeOver`); every item lists its versions (`ItemVersions`); an artifact also shows
+ * who or what made each, what it was made from and what reads it (authoring-ui.md AU-5, AU-7); a tool shows its
  * declaration and its code (`tool/ToolDetails`).
  */
 export default function ItemPage() {
@@ -83,6 +84,10 @@ export default function ItemPage() {
         )}
       </header>
       {ITEM_VIEWERS[viewer]({ item, projectId })}
+      {/* An artifact's own viewer lists them with who or what made each. */}
+      {projectId === null || viewer === "artifact_content" ? null : (
+        <ItemVersions projectId={projectId} itemId={item.itemId} shown={item.reference} />
+      )}
       {projectId !== null ? (
         <DiscussionPanel
           projectId={projectId}

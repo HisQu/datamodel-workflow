@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.api.mcp.tools.item_names import item_name
 from dmw.content.public.process import FloatingItemSelector, PinnedItemSelector
 from dmw.content.public.project import ProjectItemKind
@@ -60,6 +60,7 @@ class FindProcessItemsOutput(McpToolSchema):
 
 class FindProcessItems(TypedTool[FindProcessItemsInput]):
     name: ClassVar[str] = "find_process_items"
+    title: ClassVar[ToolTitle] = ToolTitle("Search process items", "Prozesselemente suchen")
     description: ClassVar[str] = (
         "Before creating a process item, search for reusable steps, sub-Workflows, tools, "
         "skills, artifacts, prompts and label lists. Lexically ranked at the Thread's "
@@ -136,6 +137,9 @@ class ItemUsagesOutput(McpToolSchema):
 
 class ItemUsages(TypedTool[ItemUsagesInput]):
     name: ClassVar[str] = "item_usages"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Find where a process item is used", "Verwendung eines Prozesselements finden"
+    )
     description: ClassVar[str] = (
         "Before extending or replacing an item, see which steps, Workflows, skills and "
         "other process definitions pin or bind it at the Thread's model version, the "
@@ -213,6 +217,7 @@ class ReadProcessGraphOutput(McpToolSchema):
 
 class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):
     name: ClassVar[str] = "read_process_graph"
+    title: ClassVar[ToolTitle] = ToolTitle("Read the process graph", "Prozessgraph lesen")
     description: ClassVar[str] = (
         "Read the process graph of the Thread's model version: every Workflow, step, prompt, "
         "tool, skill, artifact, label list and binding, with those of the libraries the "
