@@ -1,4 +1,5 @@
 import { matchRoutes, type Params } from "react-router";
+import { resultKeyAt } from "../references/threadReferences";
 import { PREPARATION_INTENT_PARAMETER, ROUTE_PATTERNS } from "./appPaths";
 import { ONTOLOGY_SLICE_PARAMETER, parseSliceAddress } from "./sliceAddress";
 
@@ -6,11 +7,21 @@ export type RouteKey = keyof typeof ROUTE_PATTERNS;
 
 /** A thing an address names that belongs to one project, and can be asked which. */
 export type ThingKind =
-  "run" | "preparation" | "batch" | "review" | "importProposal" | "release" | "document" | "dataModelVersion" | "item";
+  | "run"
+  | "preparation"
+  | "batch"
+  | "review"
+  | "importProposal"
+  | "result"
+  | "release"
+  | "document"
+  | "dataModelVersion"
+  | "item";
 
 /**
  * Where a route lives (Q-37): a page outside every project, a section of a project, or a
- * thing of one kind, named by its route parameter `by` (a preparation by its query parameter).
+ * thing of one kind, named by its route parameter `by` (a preparation by its query parameter,
+ * a result by its whole key).
  * A thing is shown only in its own project's address (`PlaceGate`).
  */
 export type RouteScope = "outside" | "section" | { readonly thing: ThingKind; readonly by: string };
@@ -74,7 +85,8 @@ export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
   ontologyTerm: dataModelVersion,
   ontologyVersionOverview: dataModelVersion,
   instances: "section",
-  extraction: run,
+  // Its own thing, not its Run's: whoever may read the result may not read the Run that made it.
+  extraction: { thing: "result", by: "entry" },
   formerChecks: "section",
   legacyRegests: "section",
   formerReleases: "section",
@@ -135,7 +147,7 @@ export function isOutsideProjects(pathname: string): boolean {
   return route !== null && ROUTE_SCOPES[route.key] === "outside";
 }
 
-/** A thing a place names: its kind and what names it (a preparation: the place's whole query). */
+/** A thing a place names: its kind and what names it (a preparation: the place's whole query; a result: its key). */
 export interface ThingNamed {
   readonly kind: ThingKind;
   readonly id: string;
@@ -154,5 +166,8 @@ export function thingNamedBy(pathname: string, search = ""): ThingNamed | null {
   if (scope.thing === "preparation")
     return new URLSearchParams(search).has(scope.by) ? { kind: "preparation", id: search } : null;
   const id = route.params[scope.by];
-  return id === undefined || id === "" ? null : { kind: scope.thing, id };
+  if (id === undefined || id === "") return null;
+  if (scope.thing !== "result") return { kind: scope.thing, id };
+  const { threadId = "" } = route.params;
+  return { kind: "result", id: resultKeyAt(threadId, id, new URLSearchParams(search).get("revision")) };
 }

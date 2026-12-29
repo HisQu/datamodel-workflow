@@ -41,6 +41,12 @@ export interface ResultKey {
 
 const REVISION_SEPARATOR = "/r";
 
+/** The key of the result at its page's address: its Run and entry, and `?revision=` (none and 0: the result itself). */
+export function resultKeyAt(threadId: string, entry: string, revision: string | null): string {
+  const result = `${threadId}${ENTRY_SEPARATOR}${entry}`;
+  return revision === null || revision === "0" ? result : `${result}${REVISION_SEPARATOR}${revision}`;
+}
+
 /** Read `<thread id>#<number>` or `<thread id>#<number>/r<n>`; `null` for anything else. */
 export function parseResultKey(text: string): ResultKey | null {
   const [entryText = "", revisionText, ...rest] = text.trim().split(REVISION_SEPARATOR);
