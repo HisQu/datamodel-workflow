@@ -1,0 +1,13 @@
+{
+  "code": "invalid_value",
+  "detail": "Account 0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a may not take this part in this project (read_project).",
+  "details": {
+    "annotator": "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
+    "reason": "round_person_not_allowed"
+  },
+  "instance": "/api",
+  "request_id": "",
+  "status": 422,
+  "title": "Invalid value",
+  "type": "urn:dmw:error:invalid_value"
+}

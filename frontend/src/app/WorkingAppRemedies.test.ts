@@ -85,13 +85,16 @@ async function show(language: string, element: ReactElement): Promise<string> {
   return container.textContent;
 }
 
-// Spec: NFR-5 with J2-09: a library's refusal names the library by the name the projects list gives it, never its ID or the server's English.
-it("names the library a refused item belongs to, in German and English, without its ID or the server's English", async () => {
+// Spec: NFR-5 with J2-09: a library's refusal names the library by the name the projects list gives it, never its ID; the server's English
+// waits folded (PRV-196).
+it("names the library a refused item belongs to, in German and English, without its ID or the server's English in the open", async () => {
   const german = await show("de", inWorkingApp(notice(REFUSAL)));
   expect(german).toContain("Gehört zur Bibliothek Fictional basis");
   expect(german).toContain("Ändern Sie es in dieser Bibliothek.");
   expect(german).not.toContain(LIBRARY_ID);
-  expect(german).not.toContain("which this project pins");
+  expect(container.querySelector("details")?.textContent).toContain("which this project pins");
+  container.querySelector("details")?.remove();
+  expect(container.textContent).not.toContain("which this project pins");
   expect(container.querySelector("a")).toBeNull();
   expect(await show("en", inWorkingApp(notice(REFUSAL)))).toContain("Belongs to the library Fictional basis");
 });

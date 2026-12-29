@@ -1,5 +1,13 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readBoolean, readNullableString, readObject, readOneOf, readString, readInteger } from "../http/jsonDecoding";
+import {
+  readBoolean,
+  readNullableString,
+  readObject,
+  readOneOf,
+  readString,
+  readInteger,
+  type JsonObject,
+} from "../http/jsonDecoding";
 import { readDatasetVersionSummary, type DatasetVersionSummary } from "./knowledgeDataDecoders";
 
 /**
@@ -28,7 +36,7 @@ export interface Publication {
   readonly state: PublicationState;
   readonly requestedAt: string;
   readonly finishedAt: string | null;
-  readonly problem: { readonly code: string; readonly detail: string } | null;
+  readonly problem: { readonly code: string; readonly detail: string; readonly details: JsonObject } | null;
 }
 
 /** A release of the project: a dataset version, with its newest publication. */
@@ -64,7 +72,14 @@ export function readPublication(value: unknown): Publication {
     state: readOneOf(body, "state", PUBLICATION_STATES),
     requestedAt: readString(body, "requested_at"),
     finishedAt: readNullableString(body, "finished_at"),
-    problem: problem === null ? null : { code: readString(problem, "code"), detail: readString(problem, "detail") },
+    problem:
+      problem === null
+        ? null
+        : {
+            code: readString(problem, "code"),
+            detail: readString(problem, "detail"),
+            details: readObject(problem["details"], "publication problem's facts"),
+          },
   };
 }
 

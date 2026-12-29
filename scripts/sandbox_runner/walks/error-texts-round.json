@@ -1,0 +1,107 @@
+{
+  "seed": "staged:tests.e2e.reading_round_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "method": "PUT",
+          "respond": "/\\/api\\/.*\\/people$/",
+          "status": 422,
+          "with": "error-texts/person.json"
+        },
+        {"goto": "@round", "wait": 6000},
+        {"label": "Lesende Person hinzufügen", "select": "Ada Fictional", "wait": 2500},
+        {"full": true, "shot": "de-360-4-person-not-allowed", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "method": "PUT",
+          "respond": "/\\/api\\/.*\\/verdicts$/",
+          "status": 422,
+          "with": "error-texts/error-type.json"
+        },
+        {"goto": "@document-1", "wait": 6000},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) label:has-text(\"X0\")",
+          "wait": 300
+        },
+        {
+          "fill": "A fictional remark.",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) textarea",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) button:has-text(\"Speichern\")",
+          "wait": 2000
+        },
+        {"full": true, "shot": "de-360-5-error-type", "wait": 300}
+      ],
+      "as": "rita",
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {
+          "method": "PUT",
+          "respond": "/\\/api\\/.*\\/people$/",
+          "status": 422,
+          "with": "error-texts/person.json"
+        },
+        {"goto": "@round", "wait": 6000},
+        {"label": "Add a reader", "select": "Ada Fictional", "wait": 2500},
+        {"full": true, "shot": "en-1280-4-person-not-allowed", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {
+          "method": "PUT",
+          "respond": "/\\/api\\/.*\\/verdicts$/",
+          "status": 422,
+          "with": "error-texts/error-type.json"
+        },
+        {"goto": "@document-1", "wait": 6000},
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) [role=group] > button:nth-of-type(2)",
+          "wait": 1500
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) label:has-text(\"X0\")",
+          "wait": 300
+        },
+        {
+          "fill": "A fictional remark.",
+          "selector": ":nth-match(li.app-statement-card:visible, 1) textarea",
+          "wait": 300
+        },
+        {
+          "click": true,
+          "selector": ":nth-match(li.app-statement-card:visible, 1) button:has-text(\"Save\")",
+          "wait": 2000
+        },
+        {"full": true, "shot": "en-1280-5-error-type", "wait": 300}
+      ],
+      "as": "rita",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

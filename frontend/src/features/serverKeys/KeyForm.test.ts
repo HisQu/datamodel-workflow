@@ -127,24 +127,23 @@ it.each([
   expect(requests).toHaveLength(0);
 });
 
-// Spec: F124 review S1 requires the server's existing instruction to revoke the key first
-// to remain visible in either locale, without a second local recovery formatter.
+// Spec: F124 review S1: the way out, revoking the key that holds the name first, stays visible; in the reader's
+// language, with the server's sentence behind the details (PRV-196).
 it.each([
-  ["en", "Something with this name or address exists already."],
-  ["de", "Etwas mit diesem Namen oder dieser Adresse gibt es bereits."],
-])("preserves the server's conflict recovery instruction in the %s form", async (language, message) => {
+  ["en", "Revoke it first, or choose another name."],
+  ["de", "Widerrufen Sie ihn zuerst, oder wählen Sie einen anderen Namen."],
+])("says how to get past a name an active key holds, in %s", async (language, message) => {
   conflict = true;
   await render(language);
   await type(nameInput(), "Anthropic Server");
   await type(host.querySelector("input[type=password]") as HTMLInputElement, "fictional-key-0000");
   await submit();
   const alert = host.querySelector("[role=alert]");
+  const folded = alert?.querySelector("details");
+  expect(folded?.textContent).toContain("An active server key has this route name; revoke it first.");
+  folded?.remove();
   expect(alert?.textContent).toContain(message);
-  const explanation = [...(alert?.querySelectorAll("p") ?? [])].find((paragraph) =>
-    paragraph.textContent.includes("An active server key has this route name; revoke it first."),
-  );
-  expect(explanation).toBeDefined();
-  expect(explanation?.closest("details")).toBeNull();
+  expect(alert?.textContent).not.toContain("route name");
   expect(nameInput().value).toBe("Anthropic Server");
   expect(added).not.toHaveBeenCalled();
 });

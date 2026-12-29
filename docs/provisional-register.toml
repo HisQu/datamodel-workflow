@@ -338,6 +338,14 @@ decision = "A Run page that holds entries says that it is not live and that they
 source = "The orchestrator's answer of 28 Dec to the design note on entries without a live connection (T-2); threads.md T-15"
 exit = "He accepts it or overrules it, the 10 seconds and the wording included; undo: `EntriesMayBeOutOfDate` and its text `threads.log.notLive` go"
 
+[[open]]
+id = "PRV-196"
+date = 2026-12-29
+owner = "Johannes"
+decision = "The server's English sentence stands folded behind Technical details wherever DMW words the case itself; a case without words keeps its sentence visible until it has them. So no way out is hidden."
+source = "The orchestrator's rulings of 29 Dec after the design review and the package's first review; architecture §7 (Errors, Texts), NFR-5, IM-RULES P-B and P-C"
+exit = "The cases without words are worded: invalid_value, resource_already_exists, content_limit_exceeded, capability_mismatch, agent_unavailable and content_version_conflict each leave `CODES_WITH_UNWORDED_CASES` once every case `unwordedCases.test.ts` lists for it has words, and the constant goes with the last; or he overrules it"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

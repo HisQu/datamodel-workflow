@@ -1,0 +1,10 @@
+{
+  "code": "invalid_value",
+  "detail": "This error type does not apply to this kind of statement.",
+  "details": {"error_type": "X0", "reason": "error_type_not_applicable"},
+  "instance": "/api",
+  "request_id": "",
+  "status": 422,
+  "title": "Invalid value",
+  "type": "urn:dmw:error:invalid_value"
+}

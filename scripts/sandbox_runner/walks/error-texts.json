@@ -1,0 +1,59 @@
+{
+  "seed": "staged:tests.e2e.import_major_release_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/profile", "wait": 4000},
+        {"click": "Umbenennen", "exact": true, "role": "button", "wait": 800},
+        {"fill": "   ", "selector": "form input:visible"},
+        {"click": "Speichern", "exact": true, "role": "button", "wait": 2500},
+        {"full": true, "shot": "de-360-1-blank-name", "wait": 300},
+        {"full": true, "goto": "@blocked", "shot": "de-360-3-review-opening", "wait": 9000},
+        {"respond": "/\\/api\\/projects$/", "with": "error-texts/projects.json"},
+        {
+          "respond": "/\\/api\\/projects\\/0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b01$/",
+          "with": "error-texts/project.json"
+        },
+        {"respond": "/\\/api\\/datasets\\/fictional-series$/", "with": "error-texts/dataset.json"},
+        {"respond": "/\\/api\\/projects\\/[^/]+\\/releases$/", "with": "error-texts/releases.json"},
+        {
+          "respond": "/\\/api\\/projects\\/[^/]+\\/knowledge-data\\/researchspace$/",
+          "with": "error-texts/researchspace.json"
+        },
+        {"goto": "/data-model/releases/fictional-series#version-1", "wait": 6000},
+        {"until": "ResearchSpace", "within": 20000},
+        {"full": true, "shot": "de-360-2-failed-publication", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    },
+    {
+      "actions": [
+        {"goto": "/profile", "wait": 4000},
+        {"click": "Rename", "exact": true, "role": "button", "wait": 800},
+        {"fill": "   ", "selector": "form input:visible"},
+        {"click": "Save", "exact": true, "role": "button", "wait": 2500},
+        {"full": true, "shot": "en-1280-1-blank-name", "wait": 300},
+        {"full": true, "goto": "@blocked", "shot": "en-1280-3-review-opening", "wait": 9000},
+        {"respond": "/\\/api\\/projects$/", "with": "error-texts/projects.json"},
+        {
+          "respond": "/\\/api\\/projects\\/0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b01$/",
+          "with": "error-texts/project.json"
+        },
+        {"respond": "/\\/api\\/datasets\\/fictional-series$/", "with": "error-texts/dataset.json"},
+        {"respond": "/\\/api\\/projects\\/[^/]+\\/releases$/", "with": "error-texts/releases.json"},
+        {
+          "respond": "/\\/api\\/projects\\/[^/]+\\/knowledge-data\\/researchspace$/",
+          "with": "error-texts/researchspace.json"
+        },
+        {"goto": "/data-model/releases/fictional-series#version-1", "wait": 6000},
+        {"until": "ResearchSpace", "within": 20000},
+        {"full": true, "shot": "en-1280-2-failed-publication", "wait": 300}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    }
+  ]
+}

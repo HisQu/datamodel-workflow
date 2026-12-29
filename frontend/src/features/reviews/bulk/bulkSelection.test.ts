@@ -1,3 +1,4 @@
+import i18n from "../../../i18n";
 import { describe, expect, it } from "vitest";
 import type { BulkRefusal, CandidateView, ReviewUnit } from "../../../api/content/curationApi";
 import { outlineRows } from "../outline/reviewOutline";
@@ -61,6 +62,7 @@ describe("bulk decisions", () => {
       language: "en",
       termNames: {},
       unnamedTerm: "Without a label",
+      t: i18n.getFixedT("en"),
     });
 
     const markable = bulkMarkableRows(rows, review);

@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "dataset_id": "fictional-series",
+      "live_in_researchspace": false,
+      "researchspace": {
+        "dataset_id": "fictional-series",
+        "finished_at": "2026-12-20T10:02:00Z",
+        "problem": {
+          "code": "researchspace_unavailable",
+          "detail": "ResearchSpace did not answer after its restart; it may still be starting.",
+          "details": {
+            "setting": "data.researchspace.runtime.ready_timeout_seconds",
+            "step": "ready"
+          }
+        },
+        "publication_id": "fictional-publication",
+        "requested_at": "2026-12-20T10:00:00Z",
+        "state": "failed",
+        "version": 1
+      },
+      "title": "Fictional benefices",
+      "version": {
+        "checked_against": null,
+        "checks_status": "pass",
+        "created_at": "2026-12-20T10:00:00Z",
+        "created_by": "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b02",
+        "iri": "https://example.invalid/datasets/fictional-series/v1",
+        "members": 2,
+        "number": 1,
+        "package_digest": "sha256:fictional",
+        "package_quads": 40
+      }
+    }
+  ]
+}

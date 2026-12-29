@@ -10,7 +10,7 @@ describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () 
   // follows where it names what to fix (the items changed on both sides, where the Turtle fails).
   it.each([
     ["change_set_merge_conflict", 409, "English detail"],
-    ["merge_blocked_by_inconsistency", 409, null],
+    ["merge_blocked_by_inconsistency", 409, "English detail"],
     ["rdf_syntax_invalid", 422, "English detail"],
   ] as const)("words %s itself", (code, status, technicalDetail) => {
     expect(describeUiError({ kind: "problem", problem: problem(code, status) })).toMatchObject({
@@ -117,7 +117,7 @@ describe("describeUiError", () => {
     );
   });
 
-  // Spec: J2-09, PK-4+5: a refusal's reason says what to do; a library's item names its library, the server's English stays out.
+  // Spec: J2-09, PK-4+5: a refusal's reason says what to do; a library's item names its library, the server's English folds behind Details.
   it("reads a refusal by its code and reason, before its kind of record", () => {
     const library = {
       ...problem("resource_not_found", 404),
@@ -127,7 +127,7 @@ describe("describeUiError", () => {
       titleKey: "errors.problem.resource_not_found.reasons.held_by_library.title",
       messageKey: "errors.problem.resource_not_found.reasons.held_by_library.message",
       namedProject: "fictional-library",
-      technicalDetail: null,
+      technicalDetail: "English detail",
     });
     const other = { ...problem("resource_not_found", 404), details: { resource_kind: "thread", reason: "unlisted" } };
     expect(describeUiError({ kind: "problem", problem: other })).toMatchObject({
@@ -199,7 +199,6 @@ describe("describeUiError", () => {
       titleKey: "errors.problem.merge_blocked_unchecked.reasons.checks_failed.title",
       messageKey: "errors.problem.merge_blocked_unchecked.reasons.checks_failed.message",
       technicalDetail: "English detail",
-      technicalDetailFolded: true,
     });
     const texts = englishErrors.problem.merge_blocked_unchecked.reasons;
     expect(texts.checks_running.message).toMatch(/running now/);
@@ -237,7 +236,6 @@ describe("describeUiError", () => {
     const limited = { ...problem("agent_failed", 502), details: { reason: "usage_limit", limit: "weekly" } };
     expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({
       titleKey: "errors.problem.agent_failed.reasons.usage_limit.title",
-      ownReason: true,
     });
     const failed = { ...problem("agent_failed", 502), details: { reason: "error" } };
     expect(describeUiError({ kind: "problem", problem: failed }).titleKey).toBe("errors.problem.agent_failed.title");
@@ -315,7 +313,6 @@ it("names the Workflow holding the name from the refusal's details, the English 
   expect(describeUiError({ kind: "problem", problem: held })).toMatchObject({
     messageKey: "errors.problem.definition_invalid.reasons.workflow_name_held.message",
     messageValues: { name: "Straße lesen" },
-    technicalDetailFolded: true,
   });
   expect(englishErrors.problem.definition_invalid.reasons.workflow_name_held.message).toContain("{{name}}");
 });
@@ -330,7 +327,6 @@ it("words an ungranted repository's refusal itself, naming the repository", () =
   expect(describeUiError({ kind: "problem", problem: refused })).toMatchObject({
     messageKey: "errors.problem.permission_denied.reasons.repository_not_granted.message",
     messageValues: { name: "other-org/letters" },
-    ownReason: true,
   });
   expect(englishErrors.problem.permission_denied.reasons.repository_not_granted.message).toContain("{{name}}");
 });
@@ -343,7 +339,6 @@ describe("a tool that failed (tool_failed, round-B release test)", () => {
     });
     expect(description.titleKey).toBe("errors.problem.tool_failed.title");
     expect(description.technicalDetail).toBe("fictional_tool.py: line 12: KeyError 'regest'");
-    expect(description.technicalDetailFolded).toBe(true);
     // Spec: #208: a tool stopped at its memory limit says so in the step, not only behind Details.
     // says a tool reached its memory limit, with the limit behind Details.
     {
@@ -388,6 +383,41 @@ describe("problems batches and rebuilds record", () => {
       titleKey: "errors.problem.item_withdrawn.title",
       technicalDetail: "English detail",
     });
+  });
+});
+
+// Spec: #350 row 13 (NFR-5: a refusal says its own case): both refusals of a reading round state a `reason`, as
+// `reading_rounds.py` builds them; a value refused without one is still read by its field.
+describe("a refused value", () => {
+  const refused = (details: Record<string, string | number>) =>
+    describeUiError({ kind: "problem", problem: { ...problem("invalid_value", 422), details } });
+
+  it.each([
+    ["round_person_not_allowed", { annotator: "fictional-person" }],
+    ["error_type_not_applicable", { error_type: "wrong_word" }],
+    ["scope", { field: "scope" }],
+    ["thread_settings_route", { field: "thread_settings.route" }],
+  ])("says its own case: %s", (reason, facts) => {
+    const stated = "field" in facts ? facts : { ...facts, reason };
+    expect(refused(stated).messageKey).toBe(`errors.problem.invalid_value.reasons.${reason}.message`);
+  });
+
+  it("puts a stated reason before the field, and passes over one it has no text for", () => {
+    expect(refused({ reason: "error_type_not_applicable", field: "scope" }).messageKey).toContain("not_applicable");
+    expect(refused({ reason: "invalid_input", field: "scope" }).messageKey).toContain("reasons.scope");
+  });
+
+  // Spec: #345 row 1: the rule and its limit are worded as a definition's field checks are; where they do not say what
+  // the value must be, the code's own text stands.
+  it.each([
+    [{ rule: "required" }, "Darf nicht leer sein."],
+    [{ rule: "maximum_length", limit: 100 }, "Höchstens 100 Zeichen."],
+    [{ rule: "minimum_length", limit: 12 }, "Mindestens 12 Zeichen."],
+    [{ rule: "maximum_length" }, "Einer der Werte erfüllt die Regeln des Servers nicht."],
+    [{ rule: "no_cycle" }, "Einer der Werte erfüllt die Regeln des Servers nicht."],
+  ])("words the rule %j in the reader's language", (facts, words) => {
+    const { messageKey, messageValues } = refused({ field: "display_name", ...facts });
+    expect(i18n.getFixedT("de")(messageKey, messageValues)).toContain(words);
   });
 });
 

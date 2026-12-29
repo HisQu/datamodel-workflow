@@ -96,21 +96,33 @@ it("renames the account and the session shows the name the server kept", async (
   expect(container.textContent).toBe("Erika KeptRename");
 });
 
-it("keeps the field open with the reason when the server refuses the name", async () => {
-  const problem = { type: "", title: "", status: 422, detail: "Too long.", instance: "", code: "invalid_value" };
+// Spec: #345 row 1: the refusal as `values.py` builds it, in the reader's language with the field's label and
+// its limit; the server's English waits behind the details.
+it.each([
+  ["en", { rule: "required" }, "Name: Must not be empty."],
+  ["de", { rule: "required" }, "Name: Darf nicht leer sein."],
+  ["de", { rule: "maximum_length", limit: 100 }, "Name: Höchstens 100 Zeichen."],
+])("keeps the field open and says in %s what a refused name must be (%j)", async (language, facts, words) => {
+  const problem = { type: "", title: "", status: 422, detail: "English detail", instance: "", code: "invalid_value" };
+  const details = { field: "display_name", ...facts };
   vi.mocked(renameOwnAccount).mockRejectedValue(
-    new UiErrorException({ kind: "problem", problem: { ...problem, requestId: "", details: {} } }),
+    new UiErrorException({ kind: "problem", problem: { ...problem, requestId: "", details } }),
   );
-
   await renameTo("Erika Neu");
+  await act(async () => {
+    await i18n.changeLanguage(language);
+  });
 
   expect(container.querySelector("input")?.value).toBe("Erika Neu");
-  const reason = container.querySelector('[role="alert"]')?.textContent;
-  expect(reason).toContain("One of the values does not meet the server's rules. Correct it and try again.");
-  expect(reason).toContain("Too long.");
+  const notice = container.querySelector('[role="alert"]');
+  expect(notice?.querySelector("details")?.textContent).toContain("English detail");
+  notice?.querySelector("details")?.remove();
+  expect(notice?.textContent).toContain(words);
+  expect(notice?.textContent).not.toContain("English detail");
   await act(async () => {
-    button("Cancel").click();
+    button(i18n.t("common.cancel")).click();
     await Promise.resolve();
   });
-  expect(container.textContent).toBe("Erika BeispielRename");
+  expect(container.querySelector("input")).toBeNull();
+  expect(container.textContent).toContain("Erika Beispiel");
 });

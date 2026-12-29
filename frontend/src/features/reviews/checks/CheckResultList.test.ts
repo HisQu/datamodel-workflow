@@ -292,8 +292,12 @@ describe("the one list of check results", () => {
   });
 
   // Spec: Sol r1 P2 (8 Dec): a tool's own check report may name its own reason (value_kinds.py CheckReportValue allows
-  // extra fields); it is read, and shows the report's sentence as written, never a DMW reason it did not give.
-  it("reads a tool report with its own stop reason and shows its sentence", () => {
+  // extra fields); it is read, and shows the report's sentence as written, never a DMW reason it did not give; a report
+  // that also names its rules keeps both.
+  it.each([
+    ["no rules", null, ""],
+    ["its rules", { name: "Language checks", rules: ["fictional-rule"] }, "fictional-rule"],
+  ])("reads a tool report with its own stop reason and %s, and shows its sentence", (_named, ruleSet, rules) => {
     const [result] = readCheckResults([
       {
         check_id: "tool-check",
@@ -301,12 +305,15 @@ describe("the one list of check results", () => {
         status: "cannot_run",
         summary: "Stopped after 60 s.",
         cannot_run_reason: "timeout",
+        rule_set: ruleSet,
         finding_count: 0,
         findings: [],
       },
     ]);
     expect(result?.cannotRunReason).toBeNull();
-    expect(text(result === undefined ? [] : [result])).toContain("Stopped after 60 s.");
+    const shown = text(result === undefined ? [] : [result]);
+    expect(shown.split("Stopped after 60 s.")).toHaveLength(2);
+    expect(shown).toContain(rules);
   });
 
   // Spec: Johannes, 30 Nov 10:40 (gap 1): a Run's check of its extraction says which of the data model's questions

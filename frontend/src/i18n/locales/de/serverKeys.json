@@ -27,6 +27,7 @@
   "keysTitle": "Schlüssel",
   "llmCount_one": "{{count}} LLM",
   "llmCount_other": "{{count}} LLMs",
+  "nameHeld": "Ein aktiver Serverschlüssel hat diesen Namen. Widerrufen Sie ihn zuerst, oder wählen Sie einen anderen Namen.",
   "noHosts": "Noch hat niemand einen DMW-Server.",
   "noKeys": "Noch keine Schlüssel.",
   "offBody": "Die Schlüsseldateien, mit denen der Server sie verschlüsselt, fehlen oder sind nicht nutzbar. Wer den Server betreibt, legt sie in der Serverkonfiguration fest (Hilfe: Serverschlüssel).",

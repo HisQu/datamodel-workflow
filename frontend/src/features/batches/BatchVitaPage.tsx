@@ -8,6 +8,7 @@ import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import { ABoxView } from "../knowledgeData";
 import { usePartName } from "../sources";
+import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 
@@ -18,52 +19,53 @@ export default function BatchVitaPage() {
     async (signal: AbortSignal) => {
       const batch = await readBatch(batchId, signal);
       const manifest = batch.assemblies.find((assembly) => assembly.vita === document);
-      if (manifest === undefined) throw new Error(t("batches.vitaNotFound"));
+      if (manifest === undefined) return null;
       const results = await Promise.all(manifest.partOutputs.map((source) => getExtraction(source, signal)));
       return { project: batch.projectId, manifest, results };
     },
-    [batchId, document, t],
+    [batchId, document],
   );
   const { state, reload } = useLoad(load);
   const { name } = usePartName(document);
   useTabTitle(document === "" ? null : { kind: "other", name });
+  const loaded = state.status === "loaded" ? state.value : null;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{name}</h2>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-      {state.status === "loaded" ? (
+      {state.status === "loaded" && loaded === null ? <EmptyState>{t("batches.vitaNotFound")}</EmptyState> : null}
+      {loaded !== null ? (
         <>
-          {!state.value.manifest.complete ? (
+          {!loaded.manifest.complete ? (
             <p role="status" className="app-card p-3">
-              {t("batches.partsMissing", { count: state.value.manifest.missingUnits.length })}
+              {t("batches.partsMissing", { count: loaded.manifest.missingUnits.length })}
             </p>
           ) : null}
           <ul>
-            {state.value.results.map((result, index) => (
+            {loaded.results.map((result, index) => (
               <li key={result.source}>
                 <PartResultLink result={result} index={index} />
               </li>
             ))}
           </ul>
           {/* A vita none of whose parts has finished shows only what it waits for. */}
-          {state.value.manifest.partOutputs.length === 0 ? null : (
+          {loaded.manifest.partOutputs.length === 0 ? null : (
             <ABoxView
               subject={{
-                project: state.value.project,
+                project: loaded.project,
                 document,
-                sources: state.value.manifest.partOutputs,
+                sources: loaded.manifest.partOutputs,
                 assembled: true,
-                accepted:
-                  state.value.results.length > 0 && state.value.results.every((result) => result.state === "accepted"),
+                accepted: loaded.results.length > 0 && loaded.results.every((result) => result.state === "accepted"),
                 askInProject: undefined,
               }}
               statementParts={(number) => (
                 <div>
                   <span className="app-text-muted text-xs">{t("batches.statementParts")}</span>
                   <ul className="flex flex-wrap gap-2 text-xs">
-                    {state.value.manifest.membership[number - 1]?.map((source) => {
-                      const index = state.value.results.findIndex((result) => result.source === source);
-                      const result = state.value.results[index];
+                    {loaded.manifest.membership[number - 1]?.map((source) => {
+                      const index = loaded.results.findIndex((result) => result.source === source);
+                      const result = loaded.results[index];
                       return result === undefined ? null : (
                         <li key={source}>
                           <PartResultLink result={result} index={index} />

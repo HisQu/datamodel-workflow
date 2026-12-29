@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ProblemPayload } from "../../../api/threads/liveMessages";
-import ErrorNotice, { AgentWords } from "../../../errors/ErrorNotice";
+import ErrorNotice, { ServerWords } from "../../../errors/ErrorNotice";
 import { causeOf } from "../../../errors/problemCauses";
 import { FollowPcProvider, OpenOnPc } from "../../connectors";
 import { recordedProblemError, testedProgramAgent } from "./recordedProblems";
@@ -32,7 +32,7 @@ export default function RecordedProblemNotice({
         <div className="flex flex-wrap items-center gap-x-2">
           <RouteNotReady problem={notReady} />
         </div>
-        {words == null ? null : <AgentWords words={words} className="mt-1 text-xs app-text-muted" />}
+        {words == null ? null : <ServerWords detail={null} agentWords={words} />}
       </div>
     );
   }

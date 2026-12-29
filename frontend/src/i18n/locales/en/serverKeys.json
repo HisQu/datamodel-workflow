@@ -27,6 +27,7 @@
   "keysTitle": "Keys",
   "llmCount_one": "{{count}} LLM",
   "llmCount_other": "{{count}} LLMs",
+  "nameHeld": "An active server key has this name. Revoke it first, or choose another name.",
   "noHosts": "No one has a DMW server yet.",
   "noKeys": "No keys yet.",
   "offBody": "The key files the server encrypts them with are missing or can't be used. Whoever runs the server sets them in the server's configuration (Help: Server keys).",

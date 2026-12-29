@@ -1,5 +1,6 @@
 import type { ProblemPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { causeOf } from "../../../errors/problemCauses";
+import { storedProblemError } from "../../../errors/storedProblem";
 import type { UiError } from "../../../errors/uiError";
 
 type RecordedProblem = ProblemPayload["problem"];
@@ -15,19 +16,7 @@ export function recordsProblem(entry: ThreadEntry): boolean {
  * failed request: it has no request to quote.
  */
 export function recordedProblemError(problem: RecordedProblem): UiError {
-  return {
-    kind: "problem",
-    problem: {
-      type: `urn:dmw:error:${problem.code}`,
-      title: problem.title,
-      status: problem.status,
-      detail: problem.detail,
-      instance: "",
-      code: problem.code,
-      requestId: "",
-      details: problem.details,
-    },
-  };
+  return storedProblemError(problem);
 }
 
 /**

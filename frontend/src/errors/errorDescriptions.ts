@@ -1,6 +1,7 @@
 import type { ApiSchema } from "../api/apiSchema";
 import { RETRY_HELPS_CODES } from "../api/generated/problemCodes";
 import type { ProblemDetails } from "../api/http/problemDetails";
+import { brokenRuleWords } from "./definitionProblems";
 import { causeOf } from "./problemCauses";
 import { isFaultOfDmw, type SignInRefusal, type UiError } from "./uiError";
 
@@ -117,6 +118,13 @@ export const DESCRIBED_PROBLEM_CODES = [
   "tool_environment_failed",
   "tool_model_unavailable",
   "tool_output_upload_failed",
+  // A release's publication to ResearchSpace, on the release page and before anyone asks (`publishRefusal.ts`).
+  "researchspace_not_configured",
+  "researchspace_not_enabled",
+  "researchspace_projects_conflict",
+  "researchspace_configuration_failed",
+  "researchspace_unavailable",
+  "researchspace_interrupted",
 ] as const satisfies readonly ServerProblemCode[];
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
@@ -143,16 +151,10 @@ export const UNDESCRIBED_PROBLEM_CODES = [
   "companion_edit_unsupported",
   "companion_publication_unknown",
   "item_retired",
-  // Releases, exports and ResearchSpace: administrators' pages, still to word.
+  // Releases and exports: administrators' pages, still to word.
   "correction_base_stale",
   "export_target_changed",
   "export_interrupted",
-  "researchspace_not_configured",
-  "researchspace_not_enabled",
-  "researchspace_projects_conflict",
-  "researchspace_configuration_failed",
-  "researchspace_unavailable",
-  "researchspace_interrupted",
 ] as const satisfies readonly ServerProblemCode[];
 
 /** The compiler's check that both lists together cover every server code, and don't overlap. */
@@ -183,8 +185,8 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = [
 /**
  * Refusals whose reason changes what to do: each has its own title and text,
  * `errors.problem.<code>.reasons.<reason>.title` and `.message`, before any kind-of-record
- * text. Any other reason keeps its code's text. The reason is `details.reason`, or where the
- * server names it otherwise, the rule or the field it refuses (`reasonOf`).
+ * text. Any other reason keeps its code's text. The reason is `details.reason`, else the rule, the
+ * field or the refusal the server names in its place (`ownReason`).
  */
 export const REASONS_WITH_OWN_TEXT = {
   // A library's item, which the project derives instead of replacing (ADR-0037 D7, J2-09).
@@ -230,73 +232,18 @@ export const REASONS_WITH_OWN_TEXT = {
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
 
 /**
- * Own reasons whose text names the item from the problem's `details.name` in the reader's
- * language: the server's English sentence only repeats it, so it waits behind Details.
+ * Codes with cases that have no words here yet: the server's sentence, which says what to do, stays in the open
+ * (PRV-196). A name marks only the case whose details hold that fact. `unwordedCases.test.ts` says when a code leaves.
  */
-const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set([
-  "errors.problem.definition_invalid.reasons.workflow_name_held",
-]);
-
-/**
- * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
- * an import or the rule a password breaks. It is shown as technical detail under the text.
- */
-const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
-  // The title is generic; the server names the service: the database, the sign-in engine, B's checks.
-  "dependency_unavailable",
-  // The server names the conflict and its remedy, such as revoking an existing server key (F124).
-  "resource_already_exists",
-  "invalid_value",
-  // The server names what clashes, such as the items changed on both sides, or where the Turtle fails (REV-02).
-  "change_set_merge_conflict",
-  "rdf_syntax_invalid",
-  "request_validation_failed",
-  "corpus_import_invalid",
-  "segmentation_configuration_invalid",
-  "content_limit_exceeded",
-  "connector_limit_reached",
-  "project_limit_reached",
-  "definition_invalid",
-  "capability_mismatch",
-  "context_limit_exceeded",
-  "secret_detected",
-  "output_invalid",
-  // The server names the output the turn did not hand in, and the withdrawn items (Sol round 1 of #15, P2-6).
-  "output_missing",
-  "item_withdrawn",
-  "agent_failed",
-  // The connector says why: not logged in, adapter missing, chosen permission mode not offered (F-2).
-  "agent_unavailable",
-  "provider_request_failed",
-  // The connector names the command that approves the tool version on the host's PC.
-  "tool_consent_required",
-  // The tool's own message (F-2): technical, so it is folded behind Details.
-  "tool_failed",
-  // The connector's or server's plain reason, which says which of two causes it was (Sol N1, N5).
-  "item_tools_denied",
-  "tool_timed_out",
-  // What the connector or tool says went wrong: named in the text, folded behind Details.
-  "tool_environment_failed",
-  "tool_input_unavailable",
-  "tool_model_unavailable",
-  "tool_output_too_large",
-  "tool_output_upload_failed",
-  "tool_runtime_unavailable",
-  // Why the last check of an unchecked head could not run, as the server's check start said (R-3).
-  "merge_blocked_unchecked",
-]);
-
-/** Codes whose server explanation is technical: shown folded behind Details, not in the main text. */
-const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
-  "tool_failed",
-  "tool_environment_failed",
-  "tool_input_unavailable",
-  "tool_model_unavailable",
-  "tool_output_too_large",
-  "tool_output_upload_failed",
-  "tool_runtime_unavailable",
-  "merge_blocked_unchecked",
-]);
+export const CODES_WITH_UNWORDED_CASES = {
+  invalid_value: true,
+  resource_already_exists: true,
+  content_limit_exceeded: true,
+  capability_mismatch: true,
+  agent_unavailable: true,
+  // A step was given a change set that has moved on (`change_set_inputs.py`); any other conflict is worded by its code.
+  content_version_conflict: "head",
+} as const satisfies Partial<Record<DescribedProblemCode, true | string>>;
 
 export interface UiErrorDescription {
   readonly titleKey: string;
@@ -305,16 +252,16 @@ export interface UiErrorDescription {
   readonly tone: "error" | "warning";
   /** Offer "Try again" when the caller can retry. */
   readonly retryable: boolean;
-  /** The text words the problem's own reason (`REASONS_WITH_OWN_TEXT`): it says more than the server's sentence. */
-  readonly ownReason: boolean;
+  /** The text says what a value must be ("At most 100 characters."): the field's label goes before it. */
+  readonly aboutField?: true;
   /** A fault of DMW's own (`isFaultOfDmw`, PRV-182): the notice offers to report it, with its reference. */
   readonly reportable: boolean;
   /** Quote this when reporting the problem; it is in every server log line. */
   readonly requestId: string | null;
-  /** The server's own explanation, in English, where it helps the user fix the input. */
+  /** The server's own sentence, in English: folded behind "Technical details" unless `unworded` (PRV-196). */
   readonly technicalDetail: string | null;
-  /** The explanation is technical, such as a tool's own message: it waits behind Details. */
-  readonly technicalDetailFolded?: boolean;
+  /** The text words only the code, not this case: the server's sentence stays visible. */
+  readonly unworded?: true;
   /** The agent's own failure words, redacted and bounded by the server (D-4): behind Details, beside DMW's cause. */
   readonly agentMessage?: string;
   /** A project the text names as `{{project}}`, by its ID: shown by its name (J2-09). */
@@ -334,6 +281,8 @@ function describeByKind(error: UiError): Omit<UiErrorDescription, "reportable"> 
       const { code, requestId, status, detail, details } = error.problem;
       const described = isDescribedProblemCode(code);
       const reason = ownReason(error.problem);
+      const rule =
+        reason === null && code === "invalid_value" ? brokenRuleWords(details["rule"], details["limit"]) : null;
       const project = details["owning_project_id"];
       const connector = details["connector_id"];
       const agentMessage = causeOf(error.problem, "agent_failed")?.agent_message;
@@ -349,25 +298,22 @@ function describeByKind(error: UiError): Omit<UiErrorDescription, "reportable"> 
           reason !== null
             ? `${reason}.message`
             : described
-              ? problemMessageKey(error.problem)
+              ? (rule?.key ?? problemMessageKey(error.problem))
               : "errors.problem.unknown.message",
         messageValues: {
           code,
           status,
           ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}),
           ...limitValues(details),
+          ...(rule?.count === undefined ? {} : { count: rule.count }),
           ...(unread === undefined ? {} : { unread }),
         },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRY_HELPS_CODES.has(code),
-        ownReason: reason !== null,
+        ...(rule === null ? {} : { aboutField: true }),
         requestId: requestId === "" ? null : requestId,
-        technicalDetail:
-          PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== ""
-            ? withNamedItems(detail, details["items"])
-            : null,
-        technicalDetailFolded:
-          PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
+        technicalDetail: detail === "" ? null : withNamedItems(detail, details["items"]),
+        ...(reason === null && rule === null && (!described || isUnworded(error.problem)) ? { unworded: true } : {}),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
         ...(agentMessage == null ? {} : { agentMessage }),
@@ -415,7 +361,6 @@ function simpleDescription(
     messageValues: {},
     tone,
     retryable,
-    ownReason: false,
     requestId: null,
     technicalDetail: null,
   };
@@ -444,21 +389,24 @@ function limitValues(details: ProblemDetails["details"]): { readonly seconds?: n
 
 /** The i18n key prefix of a refusal's own reason text, `errors.problem.<code>.reasons.<reason>`; `null` for any other. */
 function ownReason(problem: ProblemDetails): string | null {
-  const reason = reasonOf(problem);
-  if (!(problem.code in REASONS_WITH_OWN_TEXT) || typeof reason !== "string") return null;
+  if (!(problem.code in REASONS_WITH_OWN_TEXT)) return null;
   const listed: readonly string[] = REASONS_WITH_OWN_TEXT[problem.code as ReasonCode];
-  return listed.includes(reason) ? `errors.problem.${problem.code}.reasons.${reason}` : null;
+  const { reason, rule, field, refusal } = problem.details;
+  // A stated reason comes first. Without one, a definition names its rule, a refused value its field (as a key:
+  // `thread_settings.route` is `thread_settings_route`) and a refused action its refusal.
+  const inItsPlace =
+    problem.code === "definition_invalid"
+      ? rule
+      : problem.code === "invalid_value" && typeof field === "string"
+        ? field.replaceAll(".", "_")
+        : refusal;
+  const named = [reason, inItsPlace].filter((name) => typeof name === "string").find((name) => listed.includes(name));
+  return named === undefined ? null : `errors.problem.${problem.code}.reasons.${named}`;
 }
 
-/** What a problem names as its reason: the process ontology upgrade names its `rule`, a refused value its `field`
- * (as a key: `thread_settings.route` is `thread_settings_route`), a refusal without a reason its `refusal`, any
- * other its `reason`. */
-function reasonOf(problem: ProblemDetails): unknown {
-  const { details } = problem;
-  if (problem.code === "definition_invalid") return details["rule"];
-  const field = details["field"];
-  if (problem.code === "invalid_value") return typeof field === "string" ? field.replaceAll(".", "_") : null;
-  return details["reason"] ?? details["refusal"];
+function isUnworded({ code, details }: ProblemDetails): boolean {
+  const mark = (CODES_WITH_UNWORDED_CASES as Readonly<Record<string, true | string>>)[code];
+  return mark === true || (mark !== undefined && mark in details);
 }
 
 /** The server's sentence with the items it names in `details.items`, such as those a process ontology hold waits on,
