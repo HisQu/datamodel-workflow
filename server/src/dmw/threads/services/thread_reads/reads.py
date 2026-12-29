@@ -369,7 +369,7 @@ class ThreadReads:
             path = await self._context.log.read_path(thread, limit=last)
             for entry in asked:
                 prefix = path[: entry.entry_number]
-                if not prefix or prefix[-1].number != entry.entry_number:
+                if len(prefix) < entry.entry_number or prefix[-1].number != entry.entry_number:
                     continue
                 outline = await self._context.outlines.path_outline(prefix)
                 view = fold_path(prefix, outline, first_own_number=thread.first_own_number)

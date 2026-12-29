@@ -331,7 +331,8 @@ async def test_a_batch_items_thread_keeps_its_batchs_workflow(world: World) -> N
 async def test_the_workflow_at_an_entry_is_the_one_followed_there(processes_world: World) -> None:
     """Spec: processes.md, "made by": a Run that drafted, then switched to reviewing and left it,
     followed each at its own entries, and none after leaving. A fork answers for the entries it
-    inherits and for its own; an entry no Run has, or a free Run's, is left out."""
+    inherits and for its own; an entry no Run has, or a free Run's, is left out. So are an entry
+    lost from a damaged log and those after it: the lost one may have changed the Workflow."""
     world = processes_world
     threads, host = world.threads, world.host
     drafting, reviewing, _labelling, version = await _workflows(world)
@@ -398,3 +399,10 @@ async def test_the_workflow_at_an_entry_is_the_one_followed_there(processes_worl
     found = await threads.reads.workflows_at(world.project_id, [*expected, *without], host)
 
     assert found == expected
+    after = await threads.conversation.append_message(
+        thread_id, text="Fictional words", mentions=(), client_key="after", actor=host
+    )
+    entries = world.connection.document_collection("threads_entries")
+    assert await entries.delete_one({"_id": f"{thread_id}#{left.number}"})
+    asked = [ThreadEntryRef(thread_id, n) for n in (switched.number, left.number, after.number)]
+    assert await threads.reads.workflows_at(world.project_id, asked, host) == {asked[0]: reviewing}
