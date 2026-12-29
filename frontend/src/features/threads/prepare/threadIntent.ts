@@ -27,7 +27,7 @@ export interface ThreadSubject {
 
 /** A quoted passage of a Thread entry, as memory.md MEM-1 cites it. */
 export interface EntryPassageRef {
-  /** The entry's `ThreadEntryRef` in the Thread it was selected in, a fork's inherited entry too (`entryReferenceIn`). */
+  /** The entry's `ThreadEntryRef` in the Thread it was selected in, an inherited entry too (`entryReferenceIn`). */
   readonly entry: string;
   readonly quote: string;
   readonly occurrence: number;
