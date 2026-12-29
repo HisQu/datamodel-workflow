@@ -306,7 +306,8 @@ class ProjectBatchesBody(_Body):
     older: dict[BatchGroup, bool]
     """Whether a group has more after the last one listed."""
     membership: str
-    """Goes with a page's cursor; another one once a batch came, went or changed its group."""
+    """Goes with a page's cursor; another one once a batch of the first page or an older one went
+    or changed its group."""
 
     @classmethod
     def of(cls, listed: ProjectBatches) -> Self:

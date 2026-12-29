@@ -143,8 +143,8 @@ async def list_batches(  # noqa: PLR0913, PLR0917 - the route and its page's coo
 ) -> ProjectBatchesBody:
     """`limit`: the most finished ones; the unfinished ones only have the server's own page
     limit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that
-    group's batches after it. An answer with another `membership` starts both groups at their
-    newest and replaces the pages read."""
+    group's batches after it. The `membership` is tied to the newest batch of the first page, so
+    later arrivals change nothing; an answer with another one starts both groups again."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     after = None

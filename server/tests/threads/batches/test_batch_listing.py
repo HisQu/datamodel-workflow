@@ -191,10 +191,33 @@ async def test_pages_start_again_once_a_batch_leaves_its_group(world: World, cha
         stored = world.connection.document_collection(BATCHES_COLLECTION_NAME)
         assert await stored.delete_one({"_id": u3.value})
         now = [[u4, u2]], [[f6, f5], [f1]]
-    again = await _listed(world, (UNFINISHED, u3, first.membership))
+    # The retried and the deleted batch are the cursor itself.
+    cursor = (FINISHED, f5) if change == "is retried" else (UNFINISHED, u3)
+    again = await _listed(world, (*cursor, first.membership))
     assert again.membership != first.membership
     assert (_ids(again, UNFINISHED), _ids(again, FINISHED)) == (now[0][0], now[1][0])
     assert (await _walk(world, UNFINISHED), await _walk(world, FINISHED)) == now
+
+
+async def test_later_arrivals_never_keep_a_reader_from_an_older_batch(world: World) -> None:
+    """Two to a page and one more batch started before every next page: the oldest is reached
+    all the same, and an arrival that finishes restarts no one either."""
+    u1, u2, u3, u4, u5 = [await _batch(world, minute) for minute in range(5)]
+    first = await _listed(world)
+    arrived = await _batch(world, 10)
+    second = await _listed(world, (UNFINISHED, u4, first.membership))
+    await _batch(world, 11, BatchState.FAILED)
+    await _set_state(world, arrived, BatchState.COMPLETED)
+    third = await _listed(world, (UNFINISHED, u2, second.membership))
+    pages = [_ids(page, UNFINISHED) for page in (first, second, third)]
+    assert pages == [[u5, u4], [u3, u2], [u1]]
+    assert not third.older[UNFINISHED]
+
+    # An older one's change restarts, and the new pages are tied to today's newest.
+    await _set_state(world, u3, BatchState.COMPLETED)
+    again = await _listed(world, (UNFINISHED, u2, third.membership))
+    assert _ids(again, UNFINISHED) == [u5, u4]
+    assert again.membership == (await _listed(world)).membership
 
 
 async def test_a_cursor_that_is_no_batch_of_the_readers_list_is_not_found(world: World) -> None:
@@ -258,6 +281,7 @@ async def test_the_runs_of_all_listed_batches_are_counted_in_one_read(world: Wor
     third = await _batch(world, 2, BatchState.PLANNED)
     done = await _batch(world, 3, BatchState.COMPLETED, items={BatchItemState.DONE: 2})
 
+    await world.threads.batches.storage.ensure_ready()  # creates the indexes, once
     _SENT.counting = sent = Counter[str]()
     try:
         page = await _listed(world)

@@ -151,9 +151,10 @@ class BatchReads:
     ) -> ProjectBatches:
         """The project's batches of several documents, or only those the reader started: of each
         group the newest or, in the group `after` names, those after its batch, if the
-        `membership` it was listed under still holds. Once a batch came, went or changed its
-        group, pages no longer fit together, and both groups start again. A batch in `after` that
-        exists but is none of this list is not found."""
+        `membership` it was listed under still holds. That is tied to the newest batch of the
+        first page, so later arrivals restart no one; once an older one went or changed its
+        group, both groups start again. A batch in `after` that exists but is none of this list
+        is not found."""
         await self._storage.ensure_ready()
         listed = await self._storage.batches.list_of_several_documents(
             project_id, started_by=None if sees_all else reader
@@ -164,7 +165,9 @@ class BatchReads:
             and await self._storage.batches.exists(after[1])
         ):
             raise _not_found(after[1])
-        now = jcs_digest([[str(batch.batch_id), batch.state.is_final] for batch in listed])
+        now = _membership(listed, after[2].partition(":")[0] if after else "")
+        if after is None or now != after[2]:
+            now = _membership(listed, "")
         cap = self._context.policy.maximum_entries_per_page
         sizes = {BatchGroup.UNFINISHED: cap, BatchGroup.FINISHED: min(max(limit, 1), cap)}
         pages: dict[BatchGroup, list[ListedBatch]] = {}
@@ -201,6 +204,14 @@ class BatchReads:
             older=older,
             membership=now,
         )
+
+
+def _membership(listed: Sequence[ListedBatch], newest: str) -> str:
+    """Which of the batches from `newest` on, else from the first, are in which group."""
+    places = [str(batch.batch_id) for batch in listed]
+    held = listed[places.index(newest) if newest in places else 0 :]
+    digest = jcs_digest([[str(batch.batch_id), batch.state.is_final] for batch in held])
+    return f"{held[0].batch_id if held else ''}:{digest}"
 
 
 def _not_found(batch_id: BatchId) -> DmwError:

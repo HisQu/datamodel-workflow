@@ -311,7 +311,7 @@ def test_a_batch_is_listed_to_who_started_it_and_to_who_sees_every_run(world: Ap
     """Spec: workflows.md, As built: batch runs: a batch lists its Runs, so without See others'
     Runs a reader finds only the batches they started, whatever child Run of another's they
     read: in the lines, the numbers, `older` and as a page's cursor."""
-    client, host = world.client, str(at(world.thread_body, "facts", "projection", "host"))
+    client = world.client
     bea = Member(world, "Bea", SystemGroup.CONTRIBUTORS)
     cleo = Member(world, "Cleo", SystemGroup.CONTRIBUTORS)
     dan = Member(world, "Dan", SystemGroup.READERS, SystemGroup.CURATORS)
@@ -325,6 +325,8 @@ def test_a_batch_is_listed_to_who_started_it_and_to_who_sees_every_run(world: Ap
         items = each(client.get(f"/api/batches/{adas}/items", headers=world.headers).json())
         child = next(str(run) for run in (at(item, "thread_id") for item in items) if run)
         _say(world, bea, child, "A fictional remark")
+    adas_page = client.get(f"/api/batches/{adas}", headers=world.headers)
+    host = str(at(adas_page.json(), "created_by"))
     connector_id, private_key = pair_connector(client, bea.headers)
     hers = replace(world, headers=bea.headers, connector_id=connector_id, private_key=private_key)
     with connected_connector(hers):

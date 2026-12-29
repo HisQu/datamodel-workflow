@@ -3502,8 +3502,8 @@ export interface paths {
          * A project's batches of several documents, unfinished and finished, newest first
          * @description `limit`: the most finished ones; the unfinished ones only have the server's own page
          *     limit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that
-         *     group's batches after it. An answer with another `membership` starts both groups at their
-         *     newest and replaces the pages read.
+         *     group's batches after it. The `membership` is tied to the newest batch of the first page, so
+         *     later arrivals change nothing; an answer with another one starts both groups again.
          */
         get: operations["list_batches_api_projects__project_id__batches_get"];
         put?: never;
