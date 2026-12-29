@@ -3,7 +3,7 @@ import type { PromptPart } from "../../../api/threads/promptPartsApi";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { spaced, useItemFacts } from "../../workflows";
 import FilledText from "../stepPlans/FilledText";
-import type { GivenValues } from "../stepPlans/PlannedInputsList";
+import { type GivenValues, Unfilled } from "../stepPlans/PlannedInputsList";
 import { partItemReference, promptPartTitle } from "../stepPlans/promptPartWords";
 import { usePromptParts } from "../stepPlans/usePromptParts";
 
@@ -49,9 +49,10 @@ export default function RunStepParts({ threadId, projectId, plan, beforeItRuns, 
           {parts.parts.map((part) => (
             <li key={part.name}>
               {part.text === null ? (
-                <span>
-                  {titleOf(part)} <span className="app-text-muted">{t("threads.plan.parts.notFilled")}</span>
-                </span>
+                <>
+                  <span>{titleOf(part)}</span>
+                  <Unfilled part={part} />
+                </>
               ) : (
                 <FilledText summary={titleOf(part)} text={part.text} />
               )}
