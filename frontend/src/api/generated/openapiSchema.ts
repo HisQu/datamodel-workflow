@@ -3498,7 +3498,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A project's batches, newest first, with their item counts */
+        /**
+         * A project's batches of several documents, unfinished and finished, newest first
+         * @description `limit`: the most finished ones; the unfinished ones only have the server's own page
+         *     limit. `before`, a batch's ID, with its `group`: that group's batches after it; the other
+         *     group starts at its newest. Where that batch was deleted or left the group, the group starts
+         *     at its newest again.
+         */
         get: operations["list_batches_api_projects__project_id__batches_get"];
         put?: never;
         /** Plan a batch: one Workflow over the documents or segments of a scope */
@@ -7500,6 +7506,12 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        /**
+         * BatchGroup
+         * @description The two groups a project's batches are listed in, by `BatchState.is_final`.
+         * @enum {string}
+         */
+        BatchGroup: "unfinished" | "finished";
         /** BatchItemBody */
         BatchItemBody: {
             /** Attempt */
@@ -7551,6 +7563,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Created By */
+            created_by: string;
             /** Document Count */
             document_count: number | null;
             pause_reason: components["schemas"]["PauseReason"] | null;
@@ -15696,6 +15710,19 @@ export interface components {
          */
         OverrideRouteKind: "agent" | "api_key";
         /**
+         * OwnBatchesBody
+         * @description How many of the reader's own unfinished batches, on whatever page, have a Run that waits
+         *     for a person, are paused, are running; one may count twice.
+         */
+        OwnBatchesBody: {
+            /** Paused */
+            paused: number;
+            /** Running */
+            running: number;
+            /** Waiting For Human */
+            waiting_for_human: number;
+        };
+        /**
          * PackageFormat
          * @enum {string}
          */
@@ -16829,6 +16856,20 @@ export interface components {
              * @description The open change set that offers the newer DMW library; null if none waits.
              */
             update_change_set_id: string | null;
+        };
+        /** ProjectBatchesBody */
+        ProjectBatchesBody: {
+            /** Finished */
+            finished: components["schemas"]["BatchListingBody"][];
+            /** Older */
+            older: {
+                [key: string]: boolean;
+            };
+            own: components["schemas"]["OwnBatchesBody"];
+            /** Total */
+            total: number;
+            /** Unfinished */
+            unfinished: components["schemas"]["BatchListingBody"][];
         };
         /** ProjectBody */
         ProjectBody: {
@@ -41935,6 +41976,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                before?: string | null;
+                group?: components["schemas"]["BatchGroup"] | null;
             };
             header?: never;
             path: {
@@ -41950,7 +41993,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BatchListingBody"][];
+                    "application/json": components["schemas"]["ProjectBatchesBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

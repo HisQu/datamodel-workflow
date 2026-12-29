@@ -17,6 +17,7 @@ from dmw.content.public.process import AboxBatchContent, BatchUnit
 from dmw.data import BulkDecisionRefusal
 from dmw.threads import RecordedProblem, StartRoutes, ThreadSettings, TurnOutcome
 from dmw.threads.public.batches import (
+    BatchGroup,
     BatchItemRecord,
     BatchItemState,
     BatchListing,
@@ -30,6 +31,7 @@ from dmw.threads.public.batches import (
     HumanStepHandling,
     ItemProblem,
     PauseReason,
+    ProjectBatches,
     RouteCondition,
     UsageSum,
     WaitingAcceptances,
@@ -265,6 +267,7 @@ class BatchListingBody(_Body):
     document_count: int | None
     """The documents a reviewed plan's units take; `null` for a scope batch."""
     counts: dict[BatchItemState, int]
+    created_by: str
     created_at: datetime
 
     @classmethod
@@ -277,9 +280,44 @@ class BatchListingBody(_Body):
             state=batch.state,
             pause_reason=batch.pause_reason,
             unit_count=batch.unit_count,
-            document_count=batch.document_count,
+            document_count=listing.document_count,
             counts={state: listing.counts.of(state) for state in BatchItemState},
+            created_by=str(batch.created_by),
             created_at=batch.created_at,
+        )
+
+
+class OwnBatchesBody(_Body):
+    """How many of the reader's own unfinished batches, on whatever page, have a Run that waits
+    for a person, are paused, are running; one may count twice."""
+
+    waiting_for_human: int
+    paused: int
+    running: int
+
+
+class ProjectBatchesBody(_Body):
+    total: int
+    """All the batches of several documents the reader reads in the project."""
+    own: OwnBatchesBody
+    unfinished: list[BatchListingBody]
+    """Planned, running or paused."""
+    finished: list[BatchListingBody]
+    older: dict[BatchGroup, bool]
+    """Whether a group has more after the last one listed."""
+
+    @classmethod
+    def of(cls, listed: ProjectBatches) -> Self:
+        return cls(
+            total=listed.total,
+            own=OwnBatchesBody(
+                waiting_for_human=listed.own_waiting_for_human,
+                paused=listed.own_paused,
+                running=listed.own_running,
+            ),
+            unfinished=[*map(BatchListingBody.of, listed.pages[BatchGroup.UNFINISHED])],
+            finished=[*map(BatchListingBody.of, listed.pages[BatchGroup.FINISHED])],
+            older=dict(listed.older),
         )
 
 

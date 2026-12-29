@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -19,7 +20,7 @@ import pytest
 from dmw.api.resources import ApplicationResources
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.ids import ThreadId
+from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.json_forms import jcs_text
 from dmw.threads.domain.lifecycles import TurnState
 from tests.api.draft_support import draft_text, draft_tool
@@ -377,27 +378,33 @@ def _failed(demo: Demo, thread_id: str, step_key: str) -> str:
 
 def _unit_start(demo: Demo, connector: WebSocketTestSession, thread: str) -> dict[str, JsonValue]:
     """The first turn of the unit Run the step started. If none comes, the failure also names
-    the project's batches: each one's state and its units' states, problems and child Runs."""
+    the project's batches, one-unit ones included: each one's state and its units' states,
+    problems and child Runs, as the store holds them."""
     try:
         return demo.next_start(connector, thread)
     except AssertionError as missing:
-        client, headers = demo.world.client, demo.world.headers
-        listed = client.get(f"/api/projects/{demo.project_id}/batches", headers=headers).json()
-        found: list[dict[str, object]] = []
-        for batch in listed:
-            items = client.get(f"/api/batches/{batch['batch_id']}/items", headers=headers).json()
-            for item in items:
-                child = item.get("thread_id")
-                progress = step_progress(demo.get(f"/threads/{child}")) if child else None
-                found.append(
-                    {
-                        "batch": batch.get("state"),
-                        "item": item.get("state"),
-                        "problem": item.get("problem"),
-                        "child": child,
-                        "steps": progress,
-                    }
-                )
+        client = demo.world.client
+        resources = client.app_state["application_resources"]
+        assert isinstance(resources, ApplicationResources)
+        assert client.portal is not None
+        stored = resources.threads.batches.storage
+        listed = client.portal.call(
+            partial(stored.batches.list_of_project, started_by=None, limit=100),
+            ProjectId.parse(demo.project_id),
+        )
+        found = [
+            {
+                "batch": batch.state,
+                "item": item.state,
+                "problem": item.problem,
+                "child": item.thread_id,
+                "steps": step_progress(demo.get(f"/threads/{item.thread_id}"))
+                if item.thread_id
+                else None,
+            }
+            for batch in listed
+            for item in client.portal.call(stored.items.all_of, batch.batch_id)
+        ]
         turns = _server_turns(demo, thread)
         message = f"{missing}; batches: {found or listed}; server turns: {turns}"
         raise AssertionError(message) from missing

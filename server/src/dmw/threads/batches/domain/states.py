@@ -37,6 +37,13 @@ class BatchState(StrEnum):
         return self in {BatchState.COMPLETED, BatchState.FAILED, BatchState.CANCELLED}
 
 
+class BatchGroup(StrEnum):
+    """The two groups a project's batches are listed in, by `BatchState.is_final`."""
+
+    UNFINISHED = "unfinished"
+    FINISHED = "finished"
+
+
 class BatchEvent(StrEnum):
     START = "start"
     PAUSE = "pause"

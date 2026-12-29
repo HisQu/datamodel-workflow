@@ -22,7 +22,7 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.batches.domain.parent import ParentStep
 from dmw.threads.batches.domain.settings import BatchSettings
-from dmw.threads.batches.domain.source import PlanBatchSource, plan_document_count
+from dmw.threads.batches.domain.source import PLAN_DOCUMENTS_PATH, PlanBatchSource
 from dmw.threads.batches.domain.states import (
     BATCH_STATE_MACHINE,
     BatchEvent,
@@ -32,9 +32,9 @@ from dmw.threads.batches.domain.states import (
 from dmw.threads.domain.settings import ThreadSettings
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping, Sequence
 
-    from dmw.kernel.persistence.documents import DocumentCollection
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 BATCHES_COLLECTION_NAME: Final = "threads_batches"
@@ -77,6 +77,33 @@ class StoredBatch(StoredDocument):
     updated_at: datetime
 
 
+class ListedBatch(StoredDocument):
+    """The fields of a `StoredBatch` that a project's list shows, read without its plan."""
+
+    batch_id: uuid.UUID = Field(alias="_id")
+    title: str
+    created_by: uuid.UUID
+    created_at: datetime
+    workflow: str
+    unit_count: int
+    state: BatchState
+    pause_reason: PauseReason | None
+
+
+_PLAN_DOCUMENTS: Final[Document] = {
+    "$reduce": {
+        "input": {"$ifNull": [f"${PLAN_DOCUMENTS_PATH}", []]},
+        "initialValue": [],
+        "in": {"$setUnion": ["$$value", "$$this"]},
+    }
+}
+_SEVERAL_DOCUMENTS: Final[Document] = {
+    "$or": [{"unit_count": {"$gt": 1}}, {"$expr": {"$gt": [{"$size": _PLAN_DOCUMENTS}, 1]}}]
+}
+"""A batch, not a Run's own step on one document: more than one unit, or a plan that takes more
+than one document, each counted once (without a plan, none)."""
+
+
 @dataclass(frozen=True, slots=True)
 class BatchRecord:
     batch_id: BatchId
@@ -113,12 +140,6 @@ class BatchRecord:
     @property
     def plan_digest(self) -> str | None:
         return self.plan.plan_digest if self.plan else None
-
-    @property
-    def document_count(self) -> int | None:
-        """The documents its reviewed plan takes; None for a scope batch, whose record holds its
-        scope, not the documents its units resolved to."""
-        return None if self.plan is None else plan_document_count(self.plan.units)
 
     @classmethod
     def of(cls, stored: StoredBatch) -> BatchRecord:
@@ -287,3 +308,46 @@ class BatchRepository:
             limit=limit,
         )
         return [BatchRecord.of(StoredBatch.from_document(document)) for document in found]
+
+    async def list_of_several_documents(
+        self, project_id: ProjectId, *, started_by: UserId | None
+    ) -> list[ListedBatch]:
+        """The project's batches that take several documents, newest first by creation, then ID;
+        with `started_by`, only that person's. All of them in one read, so each has one state
+        in whatever the caller makes of the list."""
+        query: Document = {"project_id": project_id.value, **_SEVERAL_DOCUMENTS}
+        if started_by is not None:
+            query["created_by"] = started_by.value
+        fields = [field.alias or name for name, field in ListedBatch.model_fields.items()]
+        found = await self._collection.find_many(query, sort=(), limit=None, fields=fields)
+        return sorted(
+            map(ListedBatch.from_document, found),
+            key=lambda batch: (batch.created_at, batch.batch_id),
+            reverse=True,
+        )
+
+    async def plan_document_counts(self, batch_ids: Sequence[BatchId]) -> dict[BatchId, int]:
+        """How many documents each batch's plan takes, each counted once. A scope batch is left
+        out: its record holds its scope, not the documents its units resolved to."""
+        found = await self._collection.find_many(
+            {"_id": {"$in": [batch_id.value for batch_id in batch_ids]}, "plan": {"$ne": None}},
+            sort=(),
+            limit=None,
+            fields=(PLAN_DOCUMENTS_PATH,),
+        )
+        path = PLAN_DOCUMENTS_PATH.split(".")
+        return {
+            BatchId.parse(str(document["_id"])): len(set(_values_at(document, path)))
+            for document in found
+        }
+
+
+def _values_at(value: object, path: Sequence[str]) -> Iterator[object]:
+    """What a stored document holds at a path, through every list on the way."""
+    if isinstance(value, list):
+        for entry in value:
+            yield from _values_at(entry, path)
+    elif not path:
+        yield value
+    elif isinstance(value, dict):
+        yield from _values_at(value.get(path[0]), path[1:])

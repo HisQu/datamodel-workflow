@@ -140,10 +140,18 @@ def test_a_batch_runs_on_the_starters_connector_and_reports_its_progress(
     assert at(item, "turns", 0, "turn_id") == turn_id
     assert at(item, "turns", 0, "key") == f"batch:{batch_id}:0:1:annotate"
     _no_waiting_results_and_bulk_refusals(world, batch_id, str(item["thread_id"]))
-    listed = world.client.get(f"/api/projects/{world.project_id}/batches", headers=world.headers)
-    assert [at(entry, "batch_id") for entry in listed.json()] == [batch_id]
-    # A scope batch's record holds no plan: its listing names no document count (#209 6.1).
-    assert [at(entry, "document_count") for entry in listed.json()] == [None]
+    # One document run by itself is no batch in the project's list (#209 6.1).
+    batches = f"/api/projects/{world.project_id}/batches"
+    assert world.client.get(batches, headers=world.headers).json() == {
+        "total": 0,
+        "own": {"waiting_for_human": 0, "paused": 0, "running": 0},
+        "unfinished": [],
+        "finished": [],
+        "older": {"unfinished": False, "finished": False},
+    }
+    for half in ({"before": batch_id}, {"group": "finished"}):
+        refused = world.client.get(batches, params=half, headers=world.headers)
+        assert refused.status_code == 422, "a page names its cursor and its group"
 
 
 def _no_waiting_results_and_bulk_refusals(world: ApiWorld, batch_id: str, run: str) -> None:

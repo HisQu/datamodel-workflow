@@ -1,8 +1,7 @@
 import { WorkspaceLink } from "../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { listBatches } from "../../api/threads/batchesApi";
-import { batchesOfSeveralDocuments } from "./batchDocuments";
+import { listBatches } from "../../api/threads/batchListingApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -11,7 +10,10 @@ import { useLoad } from "../../shared/loading/useLoad";
 export default function ProjectBatches({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const load = useCallback(
-    async (signal: AbortSignal) => batchesOfSeveralDocuments(await listBatches(projectId, signal)),
+    async (signal: AbortSignal) => {
+      const { unfinished, finished } = await listBatches(projectId, signal);
+      return [...unfinished, ...finished].sort((one, other) => Date.parse(other.createdAt) - Date.parse(one.createdAt));
+    },
     [projectId],
   );
   const { state, reload } = useLoad(load);

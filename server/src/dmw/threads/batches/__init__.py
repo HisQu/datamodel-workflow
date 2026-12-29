@@ -24,7 +24,7 @@ from dmw.threads.batches.domain.settings import (
     PerItemChangeSets,
 )
 from dmw.threads.batches.domain.source import BatchSource
-from dmw.threads.batches.domain.states import BatchItemState, BatchState, PauseReason
+from dmw.threads.batches.domain.states import BatchGroup, BatchItemState, BatchState, PauseReason
 from dmw.threads.batches.persistence.batches import BatchRecord
 from dmw.threads.batches.persistence.chunks import ChunkRecord, ChunkState
 from dmw.threads.batches.persistence.items import BatchItemRecord, StoredAttempt
@@ -40,7 +40,7 @@ from dmw.threads.batches.services.items import BatchItems
 from dmw.threads.batches.services.large_batches import LargeBatches
 from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.batches.services.planning import BatchPlanning, BatchRequest
-from dmw.threads.batches.services.reads import BatchListing, BatchReads, BatchView
+from dmw.threads.batches.services.reads import BatchListing, BatchReads, BatchView, ProjectBatches
 from dmw.threads.batches.services.route_budget import RouteBudget, UnlimitedRouteBudget
 from dmw.threads.batches.services.scheduler import BatchScheduler, ParentFollower
 
@@ -133,6 +133,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
 
 __all__ = [
     "BatchAttemptKey",
+    "BatchGroup",
     "BatchItemKey",
     "BatchItemRecord",
     "BatchItemState",
@@ -157,6 +158,7 @@ __all__ = [
     "PerItemChangeSets",
     "ProblemsKeptWholeReport",
     "ProblemsKeptWholeUpgrade",
+    "ProjectBatches",
     "RouteBudget",
     "RouteCondition",
     "StepTurn",

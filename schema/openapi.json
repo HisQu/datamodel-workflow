@@ -2276,6 +2276,12 @@
         "title": "BatchBody",
         "type": "object"
       },
+      "BatchGroup": {
+        "description": "The two groups a project's batches are listed in, by `BatchState.is_final`.",
+        "enum": ["unfinished", "finished"],
+        "title": "BatchGroup",
+        "type": "string"
+      },
       "BatchItemBody": {
         "additionalProperties": false,
         "properties": {
@@ -2393,6 +2399,7 @@
             "type": "object"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "created_by": {"title": "Created By", "type": "string"},
           "document_count": {
             "anyOf": [
               {"type": "integer"},
@@ -2420,6 +2427,7 @@
           "unit_count",
           "document_count",
           "counts",
+          "created_by",
           "created_at"
         ],
         "title": "BatchListingBody",
@@ -15246,6 +15254,18 @@
         "title": "OverrideRouteKind",
         "type": "string"
       },
+      "OwnBatchesBody": {
+        "additionalProperties": false,
+        "description": "How many of the reader's own unfinished batches, on whatever page, have a Run that waits\nfor a person, are paused, are running; one may count twice.",
+        "properties": {
+          "paused": {"title": "Paused", "type": "integer"},
+          "running": {"title": "Running", "type": "integer"},
+          "waiting_for_human": {"title": "Waiting For Human", "type": "integer"}
+        },
+        "required": ["waiting_for_human", "paused", "running"],
+        "title": "OwnBatchesBody",
+        "type": "object"
+      },
       "PackageFormat": {
         "enum": ["nquads", "trig"],
         "title": "PackageFormat",
@@ -17157,6 +17177,32 @@
         },
         "required": ["library_version", "release", "update_change_set_id"],
         "title": "ProjectBasisBody",
+        "type": "object"
+      },
+      "ProjectBatchesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "finished": {
+            "items": {"$ref": "#/components/schemas/BatchListingBody"},
+            "title": "Finished",
+            "type": "array"
+          },
+          "older": {
+            "additionalProperties": {"type": "boolean"},
+            "propertyNames": {"$ref": "#/components/schemas/BatchGroup"},
+            "title": "Older",
+            "type": "object"
+          },
+          "own": {"$ref": "#/components/schemas/OwnBatchesBody"},
+          "total": {"title": "Total", "type": "integer"},
+          "unfinished": {
+            "items": {"$ref": "#/components/schemas/BatchListingBody"},
+            "title": "Unfinished",
+            "type": "array"
+          }
+        },
+        "required": ["total", "own", "unfinished", "finished", "older"],
+        "title": "ProjectBatchesBody",
         "type": "object"
       },
       "ProjectBody": {
@@ -47431,6 +47477,7 @@
     },
     "/api/projects/{project_id}/batches": {
       "get": {
+        "description": "`limit`: the most finished ones; the unfinished ones only have the server's own page\nlimit. `before`, a batch's ID, with its `group`: that group's batches after it; the other\ngroup starts at its newest. Where that batch was deleted or left the group, the group starts\nat its newest again.",
         "operationId": "list_batches_api_projects__project_id__batches_get",
         "parameters": [
           {
@@ -47444,17 +47491,37 @@
             "name": "limit",
             "required": false,
             "schema": {"default": 100, "minimum": 1, "title": "Limit", "type": "integer"}
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"$ref": "#/components/schemas/BatchGroup"},
+                {"type": "null"}
+              ],
+              "title": "Group"
+            }
           }
         ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {
-                  "items": {"$ref": "#/components/schemas/BatchListingBody"},
-                  "title": "Response List Batches Api Projects  Project Id  Batches Get",
-                  "type": "array"
-                }
+                "schema": {"$ref": "#/components/schemas/ProjectBatchesBody"}
               }
             },
             "description": "Successful Response"
@@ -47504,7 +47571,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A project's batches, newest first, with their item counts",
+        "summary": "A project's batches of several documents, unfinished and finished, newest first",
         "tags": ["batches"]
       },
       "post": {

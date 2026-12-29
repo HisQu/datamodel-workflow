@@ -17,11 +17,11 @@ from dmw.api.routes.threads.batch_bodies import (
     BatchAcceptancesBody,
     BatchBody,
     BatchItemBody,
-    BatchListingBody,
     BatchSettingsChangeBody,
     BulkOutcomeBody,
     DecideTogetherBody,
     PlanBatchBody,
+    ProjectBatchesBody,
     ScopePreviewBody,
     ScopePreviewRequestBody,
 )
@@ -29,7 +29,13 @@ from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_R
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.public.batches import BatchItemState, BatchRecord, BatchRequest, ChosenAcceptance
+from dmw.threads.public.batches import (
+    BatchGroup,
+    BatchItemState,
+    BatchRecord,
+    BatchRequest,
+    ChosenAcceptance,
+)
 
 DEFAULT_PAGE: Final = 100
 batches_router = APIRouter(tags=["batches"])
@@ -124,20 +130,38 @@ async def plan_batch(project_id: str, body: PlanBatchBody, caller: Caller) -> Ba
 
 @batches_router.get(
     "/projects/{project_id}/batches",
-    summary="A project's batches, newest first, with their item counts",
+    summary="A project's batches of several documents, unfinished and finished, newest first",
     responses=THREAD_RESPONSES,
 )
 async def list_batches(
-    project_id: str, caller: Caller, limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE
-) -> list[BatchListingBody]:
+    project_id: str,
+    caller: Caller,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
+    before: str | None = None,
+    group: BatchGroup | None = None,
+) -> ProjectBatchesBody:
+    """`limit`: the most finished ones; the unfinished ones only have the server's own page
+    limit. `before`, a batch's ID, with its `group`: that group's batches after it; the other
+    group starts at its newest. Where that batch was deleted or left the group, the group starts
+    at its newest again."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
+    if (before is None) is not (group is None):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A page of batches needs both `before` and the `group` it continues.",
+            details={"field": "group" if group is None else "before"},
+        )
     reader = caller.principal.user_id
-    sees_all = await caller.threads.reads.visibility.sees_all(reader, project)
-    listings = await caller.threads.batches.reads.list_of_project(
-        project, started_by=None if sees_all else reader, limit=limit
+    return ProjectBatchesBody.of(
+        await caller.threads.batches.reads.list_of_project(
+            project,
+            reader=reader,
+            sees_all=await caller.threads.reads.visibility.sees_all(reader, project),
+            limit=limit,
+            after=None if before is None or group is None else (group, BatchId.parse(before)),
+        )
     )
-    return [BatchListingBody.of(listing) for listing in listings]
 
 
 @batches_router.get(

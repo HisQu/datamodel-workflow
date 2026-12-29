@@ -20,12 +20,13 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.batches.domain.identity import BatchAttemptKey, BatchItemKey
 from dmw.threads.batches.domain.observation import ItemProblem, StepTurn, UsageSum
+from dmw.threads.batches.domain.scheduling import ItemCounts
 from dmw.threads.batches.domain.states import BATCH_ITEM_STATE_MACHINE, BatchItemState
 from dmw.threads.persistence.former_problems import upcast_step_problem
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from dmw.kernel.persistence.documents import DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -240,6 +241,19 @@ class BatchItemRepository:
 
     async def counts(self, batch_id: BatchId) -> dict[BatchItemState, int]:
         return {state: await self.count(batch_id, state) for state in BatchItemState}
+
+    async def counts_of(self, batch_ids: Collection[BatchId]) -> dict[BatchId, ItemCounts]:
+        """Each batch's items by state, every state named, in one grouped read."""
+        found = await self._collection.count_by(
+            {"batch_id": {"$in": [batch_id.value for batch_id in batch_ids]}},
+            ("batch_id", "state"),
+        )
+        return {
+            batch_id: ItemCounts(
+                {state: found.get((batch_id.value, state.value), 0) for state in BatchItemState}
+            )
+            for batch_id in batch_ids
+        }
 
     async def list_in_states(
         self, batch_id: BatchId, states: Sequence[BatchItemState], *, limit: int | None

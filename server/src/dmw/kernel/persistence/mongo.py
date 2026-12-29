@@ -255,6 +255,21 @@ class MongoDocumentCollection:
         with self._driver_errors_translated("count"):
             return await self._collection.count_documents(query)
 
+    async def count_by(
+        self, query: Document, fields: Sequence[str]
+    ) -> dict[tuple[object, ...], int]:
+        pipeline: list[Document] = [
+            {"$match": query},
+            {"$group": {"_id": [f"${field}" for field in fields], "count": {"$sum": 1}}},
+        ]
+        with self._driver_errors_translated("count_by"):
+            groups = await (await self._collection.aggregate(pipeline)).to_list()
+        return {
+            tuple(values): count
+            for group in groups
+            if isinstance(values := group["_id"], list) and isinstance(count := group["count"], int)
+        }
+
     async def update_one(self, query: Document, update: Document) -> bool:
         with self._driver_errors_translated("update_one"):
             result = await self._collection.update_one(query, update)

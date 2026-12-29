@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
@@ -11,10 +11,9 @@ from dmw.kernel.reference_texts import ThreadEntryRefText, VersionRefText
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.values import ThreadsModel
 
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    from dmw.content.public.process import BatchUnit
+PLAN_DOCUMENTS_PATH: Final = "plan.units.vitae.vita"
+"""Where a stored batch names the documents its reviewed plan's units take, each a source
+document's version; one split into parts stands there once for each part."""
 
 
 class ScopeBatchSource(ThreadsModel):
@@ -36,9 +35,3 @@ def unit_bindings(content_version: str, corpus_version: str, unit: str) -> Threa
     return ThreadBindings(
         content_version=content_version, corpus_version=corpus_version, subject=unit
     )
-
-
-def plan_document_count(units: Iterable[BatchUnit]) -> int:
-    """How many documents a reviewed plan's units take: their distinct vitae, each a source
-    document's version, a vita split into parts counted once."""
-    return len({vita.vita for unit in units for vita in unit.vitae})

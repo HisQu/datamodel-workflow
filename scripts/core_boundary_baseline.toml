@@ -62,7 +62,7 @@ reason = "Web app feature (WEB-2): tests and examples name the genre's segment t
 
 [[folders]]
 folder = "frontend/src/features/batches"
-count = 22
+count = 21
 reason = "Web app, batches (WEB-2): the assembled document's route and page. Wave 3 of the consolidation plan renames it with the server; the old route stays for one release."
 
 [[folders]]
@@ -402,7 +402,7 @@ reason = "Module C, threads (SRD-2): run code that names the genre's document. W
 
 [[folders]]
 folder = "server/src/dmw/threads/batches/domain"
-count = 16
+count = 12
 reason = "Module C, batches (SRD-2, SC-6): batch sources and their assembly name the genre's document. Wave 3 of the consolidation plan renames it with the batch-plan schema."
 
 [[folders]]
@@ -577,7 +577,7 @@ reason = "Tests (SC-7): they test code that still carries the genre's names, or 
 
 [[folders]]
 folder = "server/tests/threads/batches"
-count = 86
+count = 83
 reason = "Tests (SC-7): they test code that still carries the genre's names, or use its shapes as fixtures. Wave 3 of the consolidation plan renames it; fixtures become fictional."
 
 [[folders]]

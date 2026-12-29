@@ -1,6 +1,7 @@
 """Batch runs and their results decided together (public, Q-132)."""
 
 from dmw.threads.batches import (
+    BatchGroup,
     BatchItemRecord,
     BatchItemState,
     BatchListing,
@@ -14,6 +15,7 @@ from dmw.threads.batches import (
     HumanStepHandling,
     ItemProblem,
     PauseReason,
+    ProjectBatches,
     RouteCondition,
     UsageSum,
 )
@@ -21,6 +23,7 @@ from dmw.threads.batches.services.acceptances import BulkOutcome, ChosenAcceptan
 from dmw.threads.knowledge_recording.bulk_acceptances import BulkStepRefusal, WaitingAcceptances
 
 __all__ = [
+    "BatchGroup",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",
@@ -37,6 +40,7 @@ __all__ = [
     "HumanStepHandling",
     "ItemProblem",
     "PauseReason",
+    "ProjectBatches",
     "RouteCondition",
     "UsageSum",
     "WaitingAcceptances",
