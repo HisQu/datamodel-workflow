@@ -35,6 +35,7 @@
       "pending": "Aktualisierung vorgemerkt",
       "proposed": "Aktualisierung wartet auf Review",
       "running": "Aktualisierungs-Durchlauf läuft",
+      "started": "Aktualisierung gestartet",
       "up_to_date": "Auf dem neuesten Stand",
       "update_available": "Aktualisierung verfügbar",
       "waiting_for_approval": "Aktualisierung wartet auf die Freigabe eines Werkzeugs auf dem PC, auf dem sie läuft",
@@ -229,6 +230,7 @@
       "overdue": "Nach {{minutes}} Minuten ist noch nichts angekommen. Die Quellverbindungen zeigen es, sobald es da ist.",
       "started": "Der Import läuft als Durchlauf des Import-Prozessschemas.",
       "starting": "Der Import-Durchlauf startet …",
+      "unavailable": "Import-Durchlauf nicht verfügbar",
       "unknown": "Der Durchlauf des Imports erscheint unter Quellverbindungen."
     },
     "segmentation": "Segmentierung",

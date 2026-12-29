@@ -62,9 +62,10 @@ vi.mock("../connections/sourceConnectionsApi", () => ({
   listSourceConnections: vi.fn(() => Promise.resolve([{
     connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
       requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }], state: "update_running" },
-    thread: { status: "working", connectorOnline: true },
+    thread: { status: "working", connectorOnline: true }, runCheck: "readable",
   }])),
   requestSourceUpdate: vi.fn(() => Promise.resolve()),
+  readUpdateRun: vi.fn((threadId: string) => Promise.resolve({ threadId, check: "readable" })),
 }));
 vi.mock("../../../api/content/hostingApi", () => ({
   readUploadWorkflow: vi.fn(() => Promise.resolve(null)),
@@ -80,9 +81,7 @@ vi.mock("../../../api/externalConnectionsApi", () => ({
     installationUrl: fixture.repository === "not_visible" ? "https://github.example.invalid/apps/dmw/installations/new" : null,
   })),
 }));
-vi.mock("../../../api/content/corporaApi", () => ({
-  createCorpus: vi.fn(),
-}));
+vi.mock("../../../api/content/corporaApi", () => ({ createCorpus: vi.fn() }));
 
 let host: HTMLDivElement;
 let root: Root;

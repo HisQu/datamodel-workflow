@@ -1,5 +1,5 @@
-import { requestJson } from "../../../api/http/httpClient";
-import { toUiError } from "../../../errors/uiError";
+import { isAbortError, requestJson } from "../../../api/http/httpClient";
+import { isProblemWithCode, reportUiError, toUiError } from "../../../errors/uiError";
 import { readArray, readNullableString, readObject, readOneOf, readString } from "../../../api/http/jsonDecoding";
 import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectPeople } from "../../../api/access/accessApi";
@@ -61,17 +61,24 @@ export const FETCH_FAILURES = enumMembers<FetchFailure>({
 export interface ConnectionStatusView {
   readonly connection: SourceConnection;
   readonly thread: UpdateThread | null;
+  /** What reading the newest request's Run came to; absent where it started none. */
+  readonly runCheck?: RunCheck;
 }
+
+/** What reading an import's Run came to: the person reads it, they can't or it is gone, or no answer came. */
+export type RunCheck = "readable" | "unavailable" | "failed";
 
 function connectionPath(sourceId: string) {
   return `/sources/${encodeURIComponent(sourceId)}/connections` as const;
 }
 
+/** Every connection of the project, or only those of `onlySource`, so that no other source's failure hides them. */
 export async function listSourceConnections(
   projectId: string,
   signal: AbortSignal,
+  onlySource: string | null = null,
 ): Promise<readonly ConnectionStatusView[]> {
-  const [sources, members] = await Promise.all([
+  const [all, members] = await Promise.all([
     requestJson({
       method: "GET",
       path: `/projects/${encodeURIComponent(projectId)}/sources`,
@@ -88,6 +95,7 @@ export async function listSourceConnections(
     }),
     listProjectPeople(projectId, signal),
   ]);
+  const sources = all.filter(({ id }) => onlySource === null || id === onlySource);
   const lists = await Promise.all(
     sources.map(async (source) => {
       const connections = await requestJson({
@@ -132,9 +140,9 @@ export async function listSourceConnections(
       return Promise.all(
         connections.map(async (connection): Promise<ConnectionStatusView> => {
           const request = latestUpdateRequest(connection);
-          const thread =
-            request?.state === "started" && request.thread !== null ? await updateThread(request.thread, signal) : null;
-          return { connection, thread };
+          if (request?.state !== "started" || request.thread === null) return { connection, thread: null };
+          const { thread, check } = await readUpdateRun(request.thread, signal);
+          return { connection, thread, runCheck: check };
         }),
       );
     }),
@@ -142,14 +150,24 @@ export async function listSourceConnections(
   return lists.flat();
 }
 
-/** A removed update Run reads as none: the server withdraws its request at its next sweep. */
-async function updateThread(threadId: string, signal: AbortSignal): Promise<UpdateThread | null> {
+/**
+ * An import's Run as its receipt and its connection show it. A Run that can't be read never fails what stands around
+ * it, which has its own recorded state; only a read called off is thrown.
+ */
+export async function readUpdateRun(
+  threadId: string,
+  signal: AbortSignal,
+): Promise<{ readonly threadId: string; readonly thread: UpdateThread | null; readonly check: RunCheck }> {
   try {
-    return updateThreadOf(await readThread(threadId, signal));
+    return { threadId, thread: updateThreadOf(await readThread(threadId, signal)), check: "readable" };
   } catch (caught: unknown) {
+    if (isAbortError(caught)) throw caught;
     const error = toUiError(caught);
-    if (error.kind === "problem" && error.problem.code === "resource_not_found") return null;
-    throw caught;
+    reportUiError(error);
+    // A Run whose start is still being written is "not found" too, marked `starting`: that says nothing of the person.
+    const isStarting = error.kind === "problem" && error.problem.details["starting"] === true;
+    const isRefused = isProblemWithCode(error, "resource_not_found") && !isStarting;
+    return { threadId, thread: null, check: isRefused ? "unavailable" : "failed" };
   }
 }
 

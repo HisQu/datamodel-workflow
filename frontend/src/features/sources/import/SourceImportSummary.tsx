@@ -1,13 +1,12 @@
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportedSource, SourceUpload } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import type { UiError } from "../../../errors/uiError";
 import { shortReference } from "../../../shared/references/shortReferences";
-import { appPaths } from "../../../shared/routing/appPaths";
-import { WorkspaceLink } from "../../../shell/workspace";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import ImportRunLine from "./ImportRunLine";
 import ImportRunStatus from "./ImportRunStatus";
+import { useHandOver } from "./useHandOver";
 
 /** What the update request answered: the fetch is `asked`; `pending` when no answer arrived, so it may be asked all the same. */
 export type FirstFetch = { readonly kind: "asked" | "pending" } | { readonly kind: "failed"; readonly error: UiError };
@@ -93,6 +92,7 @@ export default function SourceImportSummary({
         <ImportRunStatus
           projectId={projectId}
           sourceId={outcome.source.sourceId}
+          connectionId={outcome.source.connectionId}
           onStarted={onStarted}
           firstFetch={firstFetch.kind === "asked" ? "asked" : "unanswered"}
           patienceMinutes={FETCH_PATIENCE_MINUTES}
@@ -103,8 +103,8 @@ export default function SourceImportSummary({
 }
 
 /**
- * The upload's import Run, as the upload's answer names it (M2-2): handed to `onStarted` once, so the preparation turns
- * into it (WA-12); without `onStarted` only linked. No Run: why it can never start by itself, or, while the server
+ * The upload's import Run, as the upload's answer names it (M2-2): the preparation turns into it (`useHandOver`);
+ * without `onStarted` it is only linked. No Run: why it can never start by itself, or, while the server
  * starts it at a next round, the Run of the upload's commit followed until it does.
  */
 function UploadRun({
@@ -118,19 +118,13 @@ function UploadRun({
 }) {
   const { t } = useTranslation();
   const { threadId, runFailure } = upload;
-  // Once per Run: the caller may pass a new handler with each render.
-  const handedOver = useRef<string | null>(null);
-  useEffect(() => {
-    if (onStarted !== undefined && threadId !== null && handedOver.current !== threadId) {
-      handedOver.current = threadId;
-      onStarted(threadId);
-    }
-  }, [threadId, onStarted]);
+  const run = useHandOver({ request: threadId ?? "", threadId, isStart: true, onStarted });
   if (threadId === null && runFailure === null) {
     return (
       <ImportRunStatus
         projectId={projectId}
         sourceId={upload.sourceId}
+        connectionId={upload.connectionId}
         commit={upload.importCommit}
         onStarted={onStarted}
       />
@@ -143,12 +137,5 @@ function UploadRun({
       </p>
     );
   }
-  return (
-    <p role="status">
-      {t("sources.import.run.started")}{" "}
-      <WorkspaceLink className="app-link font-medium underline" route={appPaths.thread(threadId)}>
-        {t("sources.import.run.open")}
-      </WorkspaceLink>
-    </p>
-  );
+  return <ImportRunLine threadId={threadId} run={run} />;
 }

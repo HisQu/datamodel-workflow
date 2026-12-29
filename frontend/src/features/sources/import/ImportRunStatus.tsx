@@ -1,19 +1,19 @@
-import { WorkspaceLink } from "../../../shell/workspace";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
-import { appPaths } from "../../../shared/routing/appPaths";
 import { connectionStatus, latestUpdateRequest } from "../connections/connectionState";
 import { listSourceConnections } from "../connections/sourceConnectionsApi";
+import ImportRunLine from "./ImportRunLine";
+import { useHandOver } from "./useHandOver";
 
 /** How often the form looks whether the import's Thread has started. */
 const POLL_MILLISECONDS = 3000;
 
 /**
  * A Cloud import as a Workflow run (F16): waits for the Thread the source's connection starts
- * for the commit the server's first fetch brings, and hands it to `onStarted` as soon as it
- * exists, so the preparation turns into that Thread instead of making a second one (WA-12). An
+ * for the commit the server's first fetch brings, so the preparation turns into that Thread
+ * (`useHandOver`) instead of making a second one (WA-12). An
  * upload's answer names its Run (M2-2); only one the server could not start yet is followed
  * here, by its `commit`. Without one it follows the connection's newest request. With
  * `firstFetch` it watches the server's first fetch and says how it ended:
@@ -24,6 +24,7 @@ const POLL_MILLISECONDS = 3000;
 export default function ImportRunStatus({
   projectId,
   sourceId,
+  connectionId,
   commit = null,
   onStarted,
   firstFetch = null,
@@ -31,6 +32,8 @@ export default function ImportRunStatus({
 }: {
   projectId: string;
   sourceId: string;
+  /** The connection the import's answer named: a source has one for each corpus it feeds. */
+  connectionId: string;
   commit?: string | null;
   onStarted?: (threadId: string) => void;
   firstFetch?: "asked" | "unanswered" | null;
@@ -41,14 +44,14 @@ export default function ImportRunStatus({
   const load = useCallback(
     (signal: AbortSignal) => {
       const readAt = Date.now();
-      return listSourceConnections(projectId, signal).then((views) => ({ views, readAt }));
+      return listSourceConnections(projectId, signal, sourceId).then((views) => ({ views, readAt }));
     },
-    [projectId],
+    [projectId, sourceId],
   );
   const { state, refresh } = useLoad(load);
   const [watchedSince] = useState(() => Date.now());
   const read = state.status === "loaded" ? state.value : null;
-  const view = read?.views.find((candidate) => candidate.connection.sourceId === sourceId) ?? null;
+  const view = read?.views.find((candidate) => candidate.connection.connectionId === connectionId) ?? null;
   const awaiting = firstFetch !== null && read !== null && view?.connection.upstream == null;
   const fetchState = awaiting ? (view?.connection.state ?? null) : null;
   const ended =
@@ -79,14 +82,16 @@ export default function ImportRunStatus({
     overdue ||
     ended !== null;
   useRefreshWhileVisible(refresh, settled ? null : POLL_MILLISECONDS);
-  // Once per Thread: the caller may pass a new handler with each render.
-  const handedOver = useRef<string | null>(null);
-  useEffect(() => {
-    if (onStarted !== undefined && thread !== null && handedOver.current !== thread) {
-      handedOver.current = thread;
-      onStarted(thread);
-    }
-  }, [thread, onStarted]);
+  // Only a start hands over; a wait that ended without one hands nothing over later. The list read the newest start.
+  const isStart = request?.state === "started";
+  const isRead = isStart && view !== null && request === latestUpdateRequest(view.connection);
+  const run = useHandOver({
+    request: `${connectionId} ${commit ?? ""}`,
+    threadId: thread,
+    isStart,
+    check: thread === null && settled ? "ended" : isRead ? view.runCheck : undefined,
+    onStarted,
+  });
 
   if (view === null || request === null || thread === null) {
     const waiting =
@@ -108,12 +113,8 @@ export default function ImportRunStatus({
       ? connectionStatus(view.connection, view.thread)
       : null;
   return (
-    <p role="status">
-      {t("sources.import.run.started")}{" "}
-      <WorkspaceLink className="app-link font-medium underline" route={appPaths.thread(thread)}>
-        {t("sources.import.run.open")}
-      </WorkspaceLink>
+    <ImportRunLine threadId={thread} run={run}>
       {status === null ? null : <span className="app-text-muted"> · {t(`sources.connections.states.${status}`)}</span>}
-    </p>
+    </ImportRunLine>
   );
 }
