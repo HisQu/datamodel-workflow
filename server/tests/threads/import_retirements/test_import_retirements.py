@@ -261,7 +261,7 @@ async def test_no_record_of_another_project_keeps_a_run(world: World) -> None:
 async def test_a_batch_planned_while_the_check_reads_keeps_a_run(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A batch stored after the check first read the project's batches still counts."""
+    """A batch stored after one check first read the project's batches still counts in it."""
     run = await _imported(world, await _finished_thread(world))
     batches = world.connection.document_collection("threads_batches")
     read_items = RunRecords._ids  # noqa: SLF001 - the reads after the first one
@@ -277,9 +277,9 @@ async def test_a_batch_planned_while_the_check_reads_keeps_a_run(
         return await read_items(records, name, query)
 
     monkeypatch.setattr(RunRecords, "_ids", planned_meanwhile)
-    report = await _retire(world)
+    _, _, named = await RunRecords(world.connection).built_on(world.project_id, [run], [])
 
-    assert (report.kept, report.built_on.references) == (1, 1)
+    assert named == [f"threads_batches/{planned['_id']}"]
 
 
 async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World) -> None:
