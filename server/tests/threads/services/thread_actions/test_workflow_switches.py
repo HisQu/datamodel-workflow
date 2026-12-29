@@ -364,6 +364,7 @@ async def test_the_workflow_at_an_entry_is_the_one_followed_there(processes_worl
     )
     fork = await threads.starts.fork(
         thread_id,
+        project_id=world.project_id,
         at_entry=answer.number,
         title="Fictional fork",
         bindings=None,
