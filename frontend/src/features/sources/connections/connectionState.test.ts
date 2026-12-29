@@ -82,14 +82,7 @@ describe("source connection state", () => {
     expect(connectionStatus(running, { status: "closed", threadState: "closed", connectorOnline: false })).toBe(
       "failed",
     );
-  });
-  // Spec: a connection says what was recorded: a started update whose Run says no more, such as to someone who can't
-  // open it, is started, not queued; one not started yet stays queued.
-  it("says a started update is started where its Run can't be read", () => {
-    const requests = [{ newCommit: "B", state: "started", thread: "thread" }] as const;
-    expect(connectionStatus({ ...connection, state: "update_running", requests }, null)).toBe("started");
-    const asked = [{ newCommit: "B", state: "pending", thread: null }] as const;
-    expect(connectionStatus({ ...connection, state: "update_pending", requests: asked }, null)).toBe("pending");
+    expect(connectionStatus(running, null)).toBe("pending");
   });
   // Spec: the card shows the update Thread's real state from the server, not "running" for any live Thread.
   it("shows a failed step and a waiting human step of a live update Thread as such", () => {

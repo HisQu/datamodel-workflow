@@ -35,7 +35,6 @@
       "pending": "Update queued",
       "proposed": "Update awaiting review",
       "running": "Update Run running",
-      "started": "Update started",
       "up_to_date": "Up to date",
       "update_available": "Update available",
       "waiting_for_approval": "Update waits for a tool's approval on the PC it runs on",
@@ -230,7 +229,6 @@
       "overdue": "Nothing has arrived within {{minutes}} minutes. Source connections show it once it does.",
       "started": "The import runs as a Run of the import process schema.",
       "starting": "Starting the import Run…",
-      "unavailable": "Import Run unavailable",
       "unknown": "The import's Run appears under Source connections."
     },
     "segmentation": "Segmentation",

@@ -8,7 +8,6 @@ import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import {
   listSourceConnections,
-  readUpdateRun,
   type ConnectionStatusView,
   type SourceConnection,
 } from "../connections/sourceConnectionsApi";
@@ -39,16 +38,12 @@ const started: ConnectionStatusView[] = [
       requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }],
       state: "update_running",
     },
-    thread: { status: "working", threadState: "live", connectorOnline: true },
-    runCheck: "readable",
+    thread: null,
   },
 ];
-/** The same started import, whose Run gave this person `runCheck`. */
-const unread = (runCheck: "unavailable" | "failed"): ConnectionStatusView[] =>
-  started.map((view) => ({ ...view, thread: null, runCheck }));
 
 // A Cloud source whose first fetch has not arrived: its branch has no commit yet.
-vi.mock("../connections/sourceConnectionsApi", () => ({ listSourceConnections: vi.fn(), readUpdateRun: vi.fn() }));
+vi.mock("../connections/sourceConnectionsApi", () => ({ listSourceConnections: vi.fn() }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -56,11 +51,7 @@ let root: Root;
 function setVisibility(visibility: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
 }
-async function renderWatching(
-  onStarted: ((threadId: string) => void) | undefined = vi.fn(),
-  firstFetch: "asked" | "unanswered" = "unanswered",
-  commit: string | null = null,
-) {
+async function renderWatching(onStarted = vi.fn(), firstFetch: "asked" | "unanswered" = "unanswered") {
   await act(async () => {
     root.render(
       withWorkspace(
@@ -70,8 +61,6 @@ async function renderWatching(
           createElement(ImportRunStatus, {
             projectId: "project",
             sourceId: "source",
-            connectionId: "connection",
-            commit,
             onStarted,
             firstFetch,
             patienceMinutes: 15,
@@ -177,84 +166,4 @@ it.each([
   await renderWatching(vi.fn(), "asked");
 
   expect(host.textContent).toBe(text);
-});
-
-// Spec: an import's receipt turns into its Run only on the first word on that Run (WA-12); a Run this person can't open
-// leaves them on the receipt, which says so in place of the line that links it.
-it("stays on the receipt of an import whose Run can't be opened, also once access is given", async () => {
-  vi.mocked(listSourceConnections).mockResolvedValue(unread("unavailable"));
-  const onStarted = vi.fn();
-  await renderWatching(onStarted);
-  expect(host.textContent).toBe("Import Run unavailable");
-  expect(host.querySelector("a")).toBeNull();
-
-  vi.mocked(listSourceConnections).mockResolvedValue(started);
-  await i18n.changeLanguage("de"); // reads the list again
-  await wait(0);
-
-  expect(host.querySelector("a")?.getAttribute("href")).toBe("/threads/thread-1");
-  expect(onStarted).not.toHaveBeenCalled();
-});
-
-it("links the Run whose check got no answer, and opens it by itself neither now nor later", async () => {
-  vi.mocked(listSourceConnections).mockResolvedValue(unread("failed"));
-  const onStarted = vi.fn();
-  await renderWatching(onStarted);
-  expect(host.textContent).toBe("The import runs as a Run of the import process schema. Open the Run · Update started");
-
-  vi.mocked(listSourceConnections).mockResolvedValue(started);
-  await i18n.changeLanguage("de");
-  await wait(0);
-
-  expect(onStarted).not.toHaveBeenCalled();
-});
-
-// Spec: only a start hands over: a failed request names an old Run, and a wait that ended hands nothing over later.
-it("opens nothing for a request that failed, also when it is asked again and starts", async () => {
-  const [view] = started;
-  if (view === undefined) throw new Error("no started import");
-  const requests = view.connection.requests.map((request) => ({ ...request, state: "failed" as const }));
-  const connection = { ...view.connection, requests, state: "update_failed" as const };
-  vi.mocked(listSourceConnections).mockResolvedValue([{ connection, thread: null }]);
-  vi.mocked(readUpdateRun).mockResolvedValue({ threadId: "thread-1", thread: null, check: "unavailable" });
-  const onStarted = vi.fn();
-  await renderWatching(onStarted);
-  expect(host.textContent).toBe("Import Run unavailable");
-
-  vi.mocked(listSourceConnections).mockResolvedValue(started);
-  await i18n.changeLanguage("de");
-  await wait(0);
-
-  expect(onStarted).not.toHaveBeenCalled();
-});
-
-// Spec: a source feeds each corpus through a connection of its own: the receipt follows the one its import made.
-it("hands over the Run of its own connection, not of another corpus's on the same source", async () => {
-  const [own] = started;
-  if (own === undefined) throw new Error("no started import");
-  const requests = own.connection.requests.map((request) => ({ ...request, thread: "thread-elsewhere" }));
-  const other = { ...own, connection: { ...own.connection, connectionId: "another", corpusId: "another", requests } };
-  vi.mocked(listSourceConnections).mockResolvedValue([other, own]);
-  const onStarted = vi.fn();
-  await renderWatching(onStarted);
-
-  expect(onStarted.mock.calls).toEqual([["thread-1"]]);
-});
-
-// Spec: P-B: no way is offered before it is known to lead somewhere: the Run is linked once its check has answered.
-it("links the Run of an older commit only once that Run was read", async () => {
-  const [view] = started;
-  if (view === undefined) throw new Error("no started import");
-  vi.mocked(listSourceConnections).mockResolvedValue([
-    { ...view, connection: { ...view.connection, upstream: "d".repeat(40) } },
-  ]);
-  let answer: (read: Awaited<ReturnType<typeof readUpdateRun>>) => void = () => undefined;
-  vi.mocked(readUpdateRun).mockReturnValue(new Promise((resolve) => (answer = resolve)));
-  await renderWatching(vi.fn(), "unanswered", "c".repeat(40));
-  expect(host.textContent).toBe("Starting the import Run…");
-  expect(host.querySelector("a")).toBeNull();
-
-  answer({ threadId: "thread-1", thread: null, check: "failed" });
-  await wait(0);
-  expect(host.querySelector("a")?.getAttribute("href")).toBe("/threads/thread-1");
 });

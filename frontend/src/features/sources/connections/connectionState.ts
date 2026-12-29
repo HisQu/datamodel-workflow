@@ -6,7 +6,6 @@ export type UpdateStatus =
   | "up_to_date"
   | "update_available"
   | "pending"
-  | "started"
   | "waiting_for_host"
   | "waiting_for_approval"
   | "running"
@@ -62,12 +61,8 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
       return "pending";
     case "update_failed":
       return "failed";
-    case "update_running": {
-      const recorded = latestUpdateRequest(connection)?.state;
-      if (recorded === "proposed") return "proposed";
-      // Its Run says no more, such as to someone who can't open it: what was recorded stands.
-      return thread === null && recorded === "started" ? "started" : runStatus(thread);
-    }
+    case "update_running":
+      return latestUpdateRequest(connection)?.state === "proposed" ? "proposed" : runStatus(thread);
   }
 }
 
