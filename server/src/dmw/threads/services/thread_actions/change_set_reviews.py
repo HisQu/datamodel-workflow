@@ -272,13 +272,16 @@ class ChangeSetReviewAnswers:
         self, change_set_id: ChangeSetId
     ) -> tuple[LoadedThread, OpenHumanStep] | None:
         """The Run whose step decides the change set and the request that step waits on;
-        `None` if no Thread step decides it. Refused if that step isn't waiting."""
+        `None` if no Thread step decides it. Refused if that step isn't waiting, as where its
+        Run was removed."""
         subject = await self._context.content.review_subjects.find(change_set_id)
         if subject is None:
             return None
-        loaded = await self._context.runner.load(subject.thread_id)
-        waiting = loaded.view.open_human_step
-        if waiting is None or waiting.step_key != subject.step_key:
+        runs = self._context.storage.threads
+        removed = await runs.find(subject.thread_id) is None
+        loaded = None if removed else await self._context.runner.load(subject.thread_id)
+        waiting = None if loaded is None else loaded.view.open_human_step
+        if loaded is None or waiting is None or waiting.step_key != subject.step_key:
             raise TakesNoAnswerError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION, "The review step is not waiting for an answer."
             )

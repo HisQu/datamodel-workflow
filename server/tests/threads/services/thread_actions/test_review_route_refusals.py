@@ -15,7 +15,7 @@ from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.services.reviews.reviews import ReviewService
 from dmw.kernel.action_decisions import StepRefusal
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ItemId, UserId
+from dmw.kernel.ids import ChangeSetId, ItemId, ThreadId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import ReviewAnswer
 from dmw.threads.domain.lifecycles import ThreadState
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
+GONE: Final = ThreadId.generate()
 STOPPED: Final = (
     ErrorCode.ILLEGAL_STATE_TRANSITION,
     "The step that decides this change set takes no answer now.",
@@ -51,7 +52,7 @@ async def _decide(
     return await world.threads.change_set_reviews.answer_subject(
         change_set,
         answer=ReviewAnswer(decision=kind, reviewed_head=GitObjectId.parse(head), comment="Seen."),
-        client_key=f"route-{kind.value}",
+        client_key=f"route-{kind.value}-{by}",
         actor=by,
     )
 
@@ -78,17 +79,18 @@ async def _refusals(world: World, change_set: ChangeSetId, head: str, by: UserId
 
 
 async def test_the_routes_give_one_reason(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    """For a step that reviews another change set now, one whose Run is closed, and one that
-    ended; the Run's own answer still says which. While it waits, the route's decision counts."""
+    """For a step that reviews another change set now, and one whose Run is gone or closed; the
+    Run's own answer still says which. While it waits, the route's decision counts."""
     loaded, request, reviewed = await _review_waiting(world)
     thread_id, reviews = loaded.thread.thread_id, world.threads.change_set_reviews
     curator, change_set = UserId.generate(), ChangeSetId.parse(reviewed.change_set_id)
     late_by = UserId.generate()
     world.curation.curators.update({curator, late_by})
-    replaced = ChangeSetId.generate()  # as a rerun leaves it: its subject still names the step
-    await world.content.review_subjects.claim(replaced, thread_id=thread_id, step_key="review")
-
-    assert await _refusals(world, replaced, reviewed.head, curator) == [STOPPED] * 3
+    # As a rerun leaves it, its subject still naming the step; and with its Run removed.
+    for earlier, run in ((ChangeSetId.generate(), thread_id), (ChangeSetId.generate(), GONE)):
+        await world.content.review_subjects.claim(earlier, thread_id=run, step_key="review")
+        assert await _refusals(world, earlier, reviewed.head, curator) == [STOPPED] * 3
+        assert await reviews.subject_refusal(earlier) is StepRefusal.STEP_NOT_ANSWERABLE
     assert await reviews.subject_refusal(change_set) is None, "the step waits"
     assert await _decide(world, change_set, ReviewDecisionKind.APPROVE, reviewed.head, curator)
 

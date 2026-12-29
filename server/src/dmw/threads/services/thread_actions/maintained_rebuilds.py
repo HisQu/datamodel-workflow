@@ -182,15 +182,21 @@ class MaintainedRebuilds:
     async def _cancel_unsent(
         self, record: MaintainedRebuild, thread_id: ThreadId, turn_id: TurnId
     ) -> None:
-        """Cancel an open turn the host's PC was never sent; `THREAD_BUSY` for one it was."""
+        """Cancel an open turn the host's PC was never sent; `THREAD_BUSY` for one it was, and
+        for one the record's host may no longer cancel, as its Run has another host now."""
         turn = await self._context.storage.turns.find(turn_id)
         if turn is not None and turn.is_open and turn.state is TurnState.QUEUED:
-            with contextlib.suppress(IllegalStateTransitionError):  # decided meanwhile
+            try:
                 turn = await self._conversation.cancel_turn(thread_id, turn_id, record.host)
+            except IllegalStateTransitionError:
+                pass  # decided meanwhile
+            except DmwError as error:
+                if error.code is not ErrorCode.THREAD_NOT_LIVE:
+                    raise
         if turn is not None and turn.is_open:
             raise DmwError(
                 ErrorCode.THREAD_BUSY,
-                "Its host's PC was sent this rebuild and may have run it: wait until it ends, "
+                "Another PC may be running this rebuild: wait until it ends, "
                 "or cancel it, then rebuild it on your PC.",
                 details={"reason": "rebuild_running", "thread_id": str(thread_id)},
             )

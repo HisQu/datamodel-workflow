@@ -18,11 +18,13 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.threads import ThreadRepository
+from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.services.thread_actions.fork_planning import ForkRequest
+from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_log.log import ThreadLog
 from tests.api.run_members import Member, start_run, switch_off
 from tests.api.threads_setup import ApiWorld, _ok
-from tests.support import at, each, facts_of
+from tests.support import each, facts_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -104,10 +106,11 @@ def _recorded(world: ApiWorld, member: Member, title: str) -> dict[str, JsonValu
     bindings = facts["bindings"]
     assert isinstance(bindings, dict)
     free = {**facts, "bindings": {**bindings, "corpus_version": None, "subject": None}}
-    run = start_run(replace(world, thread_body=free), member.headers, title, None)
+    run = start_run(replace(world, thread_body={"facts": free}), member.headers, title, None)
     log = _ok(world.client.get(f"/api/threads/{run}/entries?after=0", headers=member.headers))
     (first,) = each(log, "entries")
-    start = {key: facts_of(first)[key] for key in ("number", "at", "author", "payload")}
+    assert isinstance(first, dict)
+    start = {key: first[key] for key in ("number", "at", "author", "payload")}
     message: JsonValue = {"kind": "message", "text": "A fictional question.", "mentions": []}
     version = str(bindings["content_version"])
     return {
@@ -163,6 +166,7 @@ def _unavailable(*_args: object, **_kwargs: object) -> None:
     raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional storage is down.")
 
 
+DOWN: Final[object] = (503, "dependency_unavailable", {})
 IMPORTED: Final = (409, "resource_already_exists", {"reason": "recording_imported"})
 
 
@@ -182,11 +186,22 @@ def test_a_repeated_import_returns_only_a_readable_run(
 
     with monkeypatch.context() as patch:
         patch.setattr(ThreadLog, "append", stops_after_one)
-        assert at(_import(world, dora, body), 1) == "dependency_unavailable"
+        assert _import(world, dora, body) == DOWN
     ((run, last),) = _imported(world).items()
     assert last == 1
 
     assert _import(world, ben, body) == IMPORTED
+    assert _imported(world) == {run: 1}
+
+    async def removed_meanwhile(*_args: object) -> None:
+        state = world.client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+        connection = cast("ApplicationResources", state).database_connection
+        await RunRecords(connection).remove(ThreadId.parse(run))
+
+    with monkeypatch.context() as patch:  # a retirement removes the Run: it is imported anew
+        patch.setattr(ThreadImports, "_require_importable", removed_meanwhile)
+        patch.setattr(ThreadLog, "append", stops_after_one)
+        assert _import(world, dora, body) == DOWN
     assert _imported(world) == {run: 1}
     assert _import(world, dora, body) == run, "completed by its importer"
     assert _import(world, ben, body) == IMPORTED
@@ -206,7 +221,7 @@ def test_an_import_under_way_answers_the_same_and_a_storage_failure_its_own(
     run = _import(world, dora, whole)
     with monkeypatch.context() as patch:  # stopped between the import's mark and its Run
         patch.setattr(ThreadRepository, "insert", _unavailable)
-        assert at(_import(world, dora, begun), 1) == "dependency_unavailable"
+        assert _import(world, dora, begun) == DOWN
     marked = _imported(world)
     assert sorted(marked.values(), key=str) == [2, None]
     assert _import(world, ben, begun) == _import(world, dora, begun) == IMPORTED
@@ -219,6 +234,6 @@ def test_an_import_under_way_answers_the_same_and_a_storage_failure_its_own(
         assert _import(world, ben, whole) == _import(world, dora, whole) == IMPORTED
     with monkeypatch.context() as patch:
         patch.setattr(ThreadRepository, "find", _unavailable)
-        assert _import(world, ben, whole) == (503, "dependency_unavailable", {})
+        assert _import(world, ben, whole) == DOWN
     assert _imported(world) == marked
     assert _import(world, dora, whole) == run

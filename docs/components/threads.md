@@ -669,9 +669,10 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
 - A fork hands its parent's path to the forker, so the fork and its preview first ask whether
   they read the parent in the project (`ForkPlanning`, `RunVisibility`). If not, both answer as
   for a Run that does not exist. A companion app's correction, which forks, is then kept as a
-  failed delivery. Importing a recording again returns or completes its Run only for a person
-  who reads it; to anyone else, and while an import of it is under way, it is 409
-  `resource_already_exists`, reason `recording_imported`, and nothing is written.
+  failed delivery. Importing a recording again returns its Run only to a person who reads
+  it, and who began a stopped import completes it. To anyone else, and until the import has
+  written its Run's record, it is 409 `resource_already_exists`, reason `recording_imported`,
+  and nothing is written.
 - A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
   people fork at an output or a message.
 - With another Workflow version, `fork_origin` records the step key to continue with;

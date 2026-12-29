@@ -206,6 +206,14 @@ async def test_curating_is_asked_first(world: World, monkeypatch: pytest.MonkeyP
     assert str(source) not in world.knowledge.subjects
     record = await world.knowledge.view(source)
     assert not await acceptances.startable(record, CURATOR)
+    decided = await recorded_result(world)  # as decided before a step did: found as history
+    await world.knowledge.decide(
+        decided, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
+    )
+    for actor in (world.host, CURATOR):
+        with pytest.raises(DmwError) as history:
+            await acceptances.ensure(decided, actor)
+        assert history.value.details == {"state": "accepted", "extraction": str(decided)}
 
     async def unavailable(*_args: object) -> None:
         raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional storage is down.")

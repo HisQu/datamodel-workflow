@@ -16,7 +16,7 @@ import pytest
 from dmw.content.public.project import ReplaceItem
 from dmw.content.public.services import MaintainedState
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
+from dmw.kernel.ids import ConnectorId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.maintained_rebuilds import ItemRebuildState, RebuildState
@@ -261,12 +261,19 @@ async def test_rebuild_on_my_pc_moves_a_rebuild_its_hosts_pc_was_not_sent_to_the
         with pytest.raises(DmwError) as sent:
             await rebuilds.rebuild_here(change_set, actor=world.host)
         assert sent.value.code is ErrorCode.THREAD_BUSY, "a sent turn is not moved"
-        assert dict(sent.value.details) == {
-            "reason": "rebuild_running",
-            "thread_id": at(first, "thread_id"),
-        }, "it names the Run and no turn"
+        busy = {"reason": "rebuild_running", "thread_id": at(first, "thread_id")}
+        assert dict(sent.value.details) == busy, "it names the Run and no turn"
         _refuse(author_pc, first, "connector_busy", retriable=True)  # queued again, never run
         await author_pc.until_handled()
+        # The Run was handed over meanwhile and is saved: the record's host cancels nothing there.
+        await world.threads.hosting.detach(ThreadId.parse(str(busy["thread_id"])), AUTHOR)
+        record, stored = await _record(world, view), world.threads.storage.maintained_rebuilds
+        away = replace(record, host=UserId.generate(), revision=record.revision + 1)
+        assert await stored.replace(away)
+        with pytest.raises(DmwError) as elsewhere:
+            await rebuilds.rebuild_here(change_set, actor=world.host)
+        assert (elsewhere.value.code, dict(elsewhere.value.details)) == (sent.value.code, busy)
+        assert await stored.replace(replace(record, revision=away.revision + 1))
         moved = await rebuilds.rebuild_here(change_set, actor=world.host)
 
     assert (moved.host, moved.attempt) == (world.host, 2)
