@@ -1,8 +1,8 @@
 import { enumMembers } from "../../apiSchema";
 import { requestJson } from "../../http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString } from "../../http/jsonDecoding";
+import { decodeMadeBy, type ItemMadeBy } from "../itemOrigin";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
-import { decodeMadeBy, type ItemMadeBy } from "./processAuthoringApi";
 
 /**
  * An item's usage (authoring-ui.md AU-5, build plan B5), from

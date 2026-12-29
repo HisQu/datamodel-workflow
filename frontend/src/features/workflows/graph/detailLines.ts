@@ -5,13 +5,20 @@ import type {
   HumanStepDefinition,
   ToolStepDefinition,
 } from "../../../api/content/authoring/stepDecoders";
+import { artifactOrigin } from "../../../api/content/itemOrigin";
 import type { OutputPartReference, ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { builtInToolName, targetKey } from "../../../api/content/processDefinitions";
 import { selectorTargets } from "../../../api/content/processItemsApi";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { PlacementAxes } from "../model/placementAxes";
-import type { GraphNode, SelectionGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
+import type {
+  ArtifactGraphNode,
+  GraphNode,
+  SelectionGraphNode,
+  StepGraphNode,
+  TermsGraphNode,
+} from "../model/workflowGraph";
 import { humanResponseFact, labelListReadNote, nodeText, propertyName, sparqlNote } from "./nodeText";
 import { itemKindText } from "../inputCards/typeWords";
 
@@ -52,6 +59,7 @@ export type DetailKey =
   | "tool"
   | "starts"
   | "madeBy"
+  | "canBeBuiltBy"
   | "holds"
   | "kind"
   | "from"
@@ -89,12 +97,8 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
       return [line("does", node.description)];
     case "artifact":
       return [
-        line(
-          "madeBy",
-          node.producedBy === "declared" && node.producer !== null
-            ? t("workflows.node.builtBy", { workflow: node.producer.name })
-            : (nodeText(node, null, t).fact ?? ""),
-        ),
+        line("madeBy", makerOf(node, t)),
+        line("canBeBuiltBy", node.producedBy === "declared" ? (node.producer?.name ?? "") : ""),
         line("version", shortReference("version", node.artifact.reference)),
       ];
     case "selection":
@@ -107,6 +111,13 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
         line("version", shortReference("version", node.item.reference)),
       ];
   }
+}
+
+/** Under "Made by": the Workflow whose run made the version, else a Run, else a hand. The card's row links them. */
+function makerOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): string {
+  const origin = artifactOrigin(artifact.madeBy, producer?.name ?? null);
+  if (origin.kind === "workflow") return origin.name;
+  return t(origin.kind === "run" ? "workflows.node.openProducerThread" : "workflows.node.madeByHand");
 }
 
 function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): DetailLine[] {

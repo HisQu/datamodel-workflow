@@ -178,8 +178,8 @@ export interface ArtifactGraphNode extends SourceNodeBase {
   /** The Workflow version that made the artifact, or that has a step proposing it. */
   readonly producer: WorkflowDefinition | null;
   /**
-   * `made`: a run of `producer` made the version shown; `declared`: the version was made
-   * by hand, and `producer` has a step that proposes it; `null` without a producer.
+   * `made`: a run of `producer` made the version shown; `declared`: no maker is recorded,
+   * and `producer` has a step that proposes it; `null` without a producer.
    */
   readonly producedBy: "made" | "declared" | null;
   readonly expandable: boolean;

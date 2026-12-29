@@ -3,6 +3,7 @@ import type { ApiSchema } from "../apiSchema";
 import type { InputSlot, Selector, ValueKind } from "./authoring/selectorDecoders";
 import type { ModelUse } from "./authoring/stepCatalogueApi";
 import type { StepDefinition } from "./authoring/stepDecoders";
+import type { ItemMadeBy } from "./itemOrigin";
 
 /**
  * Process items as the Workflow view reads them (`docs/components/processes.md` P-1, P-7,
@@ -293,13 +294,13 @@ export interface SelectorRead {
   readonly targets: readonly ItemTarget[];
 }
 
-/** An artifact a step reads, and the Workflow version whose run proposed it (P-13). */
+/** An artifact a step reads, and what is recorded of the Run that made it (P-13). */
 export interface ArtifactSummary {
   /** `VersionRef` of the version the view shows. */
   readonly reference: string;
   readonly name: string;
-  /** From the origin entry of the change set that brought this version; `null` if made by hand. */
-  readonly madeBy: { readonly workflow: string; readonly thread: string | null } | null;
+  /** The Run that made this version and the Workflow version it followed, each where known; `null` if neither is. */
+  readonly madeBy: Pick<ItemMadeBy, "workflow" | "thread"> | null;
 }
 
 /** An item other than an artifact that a selector names, such as a label list. */
