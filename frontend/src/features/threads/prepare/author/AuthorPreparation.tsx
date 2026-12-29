@@ -30,7 +30,7 @@ import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
+import { ChangeSetStepContext, type ChangeSetStep, type StepSave } from "../../../processAuthoring/draft/changeSetStep";
 import { hasHandEditor, hasNewEditor } from "../../../processAuthoring/itemEditForms";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import NewThreadBlocked from "../../list/NewThreadBlocked";
@@ -417,10 +417,12 @@ interface EditByHandProps {
 /**
  * The "Edit an item" step's view before its Thread: the save starts it, then the Thread opens in
  * place of the preparation, once the saved editor has left, so its draft guard has nothing to ask.
+ * Saved into a change set already in review, no Thread started: that review opens instead.
  */
 function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: EditByHandProps) {
   const { t } = useTranslation();
-  const [opened, setOpened] = useState<string | null>(null);
+  const workspace = useWorkspace();
+  const [opened, setOpened] = useState<Extract<StepSave, { kind: "answered" | "joined" }> | null>(null);
   const beforeThread = useStepBeforeThread({
     projectId: intent.projectId,
     title,
@@ -432,16 +434,17 @@ function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: Ed
       shownIn: beforeThread.shownIn,
       save: async (projectId, choice, builders, own) => {
         const saved = await beforeThread.save(projectId, choice, builders, own);
-        if (saved.kind === "answered") setOpened(saved.threadId);
+        if (saved.kind === "answered" || saved.kind === "joined") setOpened(saved);
         return saved;
       },
       ...(intent.into === undefined ? {} : { into: intent.into }),
     }),
     [beforeThread, intent.into],
   );
-  // Once per Thread: the page's own `onStarted` is new on each of its renders.
-  const open = useEffectEvent((threadId: string) => {
-    onStarted(threadId);
+  // Once per save: the page's own `onStarted` is new on each of its renders.
+  const open = useEffectEvent((saved: NonNullable<typeof opened>) => {
+    if (saved.kind === "joined") workspace.open(appPaths.review(saved.changeSetId));
+    else onStarted(saved.threadId);
   });
   useEffect(() => {
     if (opened !== null) open(opened);

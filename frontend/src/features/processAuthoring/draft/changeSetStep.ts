@@ -6,13 +6,15 @@ import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../
 import { OwnSaves } from "../../changeSets";
 
 /**
- * What a save did: nothing to change; the change set an edit step was answered with, or whose
- * review the edit joined, in the Thread that reviews it; or, outside an edit step, only the
- * change set.
+ * What a save did: nothing to change; the change set an edit step was answered with, in the
+ * Thread that reviews it; the change set whose review elsewhere the edit joined; or, outside an
+ * edit step, only the change set.
  */
 export type StepSave =
   | { readonly kind: "nothingToChange" }
   | { readonly kind: "answered"; readonly changeSetId: string; readonly threadId: string }
+  /** Another Thread reviews it, which this person may not be able to open: its review has its own address. */
+  | { readonly kind: "joined"; readonly changeSetId: string }
   | { readonly kind: "committed"; readonly changeSetId: string }
   /** The edit step was answered before, such as from another tab: its Run reviews that save, and nothing was written now. */
   | { readonly kind: "savedBefore"; readonly threadId: string };
@@ -104,7 +106,7 @@ export function answeringStep(
       }
       const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;
       if (changeSetId === null) return { kind: "nothingToChange" };
-      if (reviewedIn !== null && reviewedIn !== shownIn) return { kind: "answered", changeSetId, threadId: reviewedIn };
+      if (reviewedIn !== null && reviewedIn !== shownIn) return { kind: "joined", changeSetId };
       memory.unanswered = changeSetId;
       const threadId = await answer(changeSetId);
       memory.unanswered = null;

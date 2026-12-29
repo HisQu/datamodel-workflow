@@ -48,6 +48,13 @@ export function offeredActions(review: Review, viewer: string | null = null): re
   });
 }
 
+/** Whether the Run step that decides the change set takes no decision now; a merge of nothing is refused as that. */
+export function stepTakesNoDecision(review: Review): boolean {
+  return (["approve", "request_changes", "scrap"] as const).every(
+    (action) => servedAction(review, action)?.refusal === "step_not_answerable",
+  );
+}
+
 /** Whether the server refuses the caller a decision because they curate none of the changed items. */
 export function curatesNone(review: Review): boolean {
   // An author merging their own routine work (F-A) decides by merging, though they curate none.

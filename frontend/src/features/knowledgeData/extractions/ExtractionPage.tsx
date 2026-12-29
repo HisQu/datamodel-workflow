@@ -4,6 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { resultKeyAt } from "../../../shared/references/threadReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -25,9 +26,7 @@ import LineageNotice from "./LineageNotice";
 export default function ExtractionPage() {
   const { threadId = "", entry = "" } = useParams();
   const [search] = useSearchParams();
-  const revision = search.get("revision");
-  // Revision 0 is the result itself, as the route reads it; a key names only a later one.
-  const source = `${threadId}#${entry}${revision === null || revision === "0" ? "" : `/r${revision}`}`;
+  const source = resultKeyAt(threadId, entry, search.get("revision"));
   const load = useCallback((signal: AbortSignal) => getExtraction(source, signal), [source]);
   const { state, reload } = useLoad(load);
   const { t } = useTranslation();

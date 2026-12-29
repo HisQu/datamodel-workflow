@@ -33,7 +33,7 @@ describe("where routes live (Q-37)", () => {
       ["/threads/run-1", "run", "run-1"],
       ["/threads/run-1/graph", "run", "run-1"],
       ["/threads/run-1/host-offers/offer-1", "run", "run-1"],
-      ["/data-model/instances/run-1/4", "run", "run-1"],
+      ["/data-model/instances/run-1/4", "result", "run-1#4"],
       ["/batches/batch-1/vitae/2", "batch", "batch-1"],
       ["/reviews/change-1", "review", "change-1"],
       ["/import-proposals/change-2", "importProposal", "change-2"],
@@ -44,6 +44,9 @@ describe("where routes live (Q-37)", () => {
       ["/workflows/flow@v3", "item", "flow@v3"],
     ];
     for (const [path, kind, id] of named) expect(thingNamedBy(path)).toEqual({ kind, id });
+    // A result is named by its whole key, so a later revision is another thing; revision 0 is the result itself.
+    expect(thingNamedBy("/data-model/instances/run-1/4", "?revision=2")).toEqual({ kind: "result", id: "run-1#4/r2" });
+    expect(thingNamedBy("/data-model/instances/run-1/4", "?revision=0")).toEqual({ kind: "result", id: "run-1#4" });
     // Work in preparation is no Run yet: its query names its project.
     expect(thingNamedBy("/threads/new/", "?intent=%7B%7D&request=r1")).toEqual({
       kind: "preparation",
