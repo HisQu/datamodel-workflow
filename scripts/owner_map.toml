@@ -991,6 +991,6 @@ to_merge = [
 "frontend/scripts/screen-wording-baseline.json" = 31
 "frontend/scripts/ui-boundary-baseline.json" = 3
 "frontend/scripts/visible-ids-baseline.json" = 0
-"frontend/layers.json" = 374
+"frontend/layers.json" = 373
 "connector/layers.json" = 1
 "frontend/shared-components.json" = 205

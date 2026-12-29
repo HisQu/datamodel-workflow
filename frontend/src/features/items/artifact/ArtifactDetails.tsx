@@ -7,7 +7,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ItemReferenceName from "../ItemReferenceName";
 import ArtifactContentView from "./ArtifactContentView";
-import ArtifactVersions from "./ArtifactVersions";
+import ItemVersions from "../ItemVersions";
 import MadeByText from "./MadeByText";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -113,7 +113,9 @@ export default function ArtifactDetails({
           <p className="app-help-text text-xs">{t("authoring.artifactPage.outdatedHint")}</p>
         ) : null}
       </section>
-      {usage === null ? null : <ArtifactVersions versions={usage.versions} shown={reference} />}
+      {usage === null ? null : (
+        <ItemVersions projectId={projectId} itemId={itemId} shown={reference} origins={usage.versions} />
+      )}
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.readBy")}</h3>
         {usage === null || usage.readBy.length === 0 ? (

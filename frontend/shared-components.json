@@ -517,7 +517,7 @@
     },
     {
       "check": "card",
-      "file": "features/items/artifact/ArtifactVersions.tsx",
+      "file": "features/items/ItemVersions.tsx",
       "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
     },
     {

@@ -8,7 +8,8 @@ is installed; her project "Letters of Sonstwo", which pins it as every new proje
 Quellenfeld as its contributor. Ada merges the project's person step "Check our draft", a
 Workflow that runs it, then the step's next version, so the Workflow still runs the older one.
 Pages: the step's page at its newest version (`step`), which offers "Take over new versions",
-and the Workflow's page (`workflow`), which offers taking over the step's new version it uses.
+and the Workflow's page (`workflow`), which offers taking over the step's new version it uses;
+and the DMW library's Workflow whose agent step is fed the most tools and skills (`improve`).
 Fictional people and texts only.
 """
 
@@ -29,6 +30,7 @@ from tests.e2e.sandbox_seed import (
     staged_over_api,
     text_at,
 )
+from tests.support import each
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -137,6 +139,13 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         name: f"{address}/items/{quote(_reference(administrator, project, item), safe='@')}"
         for name, item in (("step", STEP), ("workflow", WORKFLOW))
     }
+    listed = administrator.json("GET", f"/projects/{project}/content/workflows")
+    improve = next(
+        text_at(entry, "reference")
+        for entry in each(listed, "workflows")
+        if text_at(entry, "name") == "Improve this process"
+    )
+    pages["improve"] = f"{address}/workflows/{quote(improve, safe='@')}"
     return Seed({"administrator": ada, "contributor": konrad}, pages)
 
 

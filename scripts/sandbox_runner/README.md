@@ -326,6 +326,7 @@ package's scratch, not here.
 | `picked-set.json` | Run preparation over several ticked search hits: ticks and their cards, a tick that narrows or replaces another, the batch notice, Start's place after the first tick; and a second query in the Documents sidebar | `picked_set_world` |
 | `own-password.json` | A person changes their own password: the current one asked, a wrong one refused; then their other sessions end, their PC is revoked, and only the new password signs in through the form; an administrator disables and enables them, which ends their session, and they sign in again | `own_password_world` |
 | `item-take-over.json` | An item page offers to take over a newer version | `take_over_world` |
+| `step-tools-and-versions.json` | An agent step's card names its tools and opens a skill; an item's page lists its versions and opens an earlier one; 1280 English, 360 German | `take_over_world` |
 | `workflow-lifecycle.json`, `item-home.json` | Workflows found, starred, derived, retired; the item page's home line | `workflow_lifecycle_world` |
 | `import-self-service.json`, `import-access.json`, `import-runs-merge.json`, `live-import-failures.json` | A contributor's own imports: first upload, re-import, refusals, a merge in a Run, failures in their own words | `import_self_service_world` |
 | `improve-segmentation.json` | A flat upload's segmentation improved with a real agent | `import_self_service_world` |
