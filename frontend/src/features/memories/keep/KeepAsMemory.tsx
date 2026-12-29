@@ -2,7 +2,7 @@ import { BookmarkIcon } from "@heroicons/react/24/outline";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
-import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
+import { entryReferenceIn } from "../../../shared/references/threadReferences";
 import { clearSelection } from "../../../shared/selection/selectedRange";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useThreadPreparation } from "../../threads/prepare";
@@ -16,8 +16,8 @@ const ACTION_GAP = 8;
 /**
  * **Keep as memory** (memory.md MEM-2, ADR-0031 D5): select text in the Thread log and an
  * action appears beside the selection. It prepares "Keep a memory" beside this Thread, with
- * the selected passages quoted from their entries, each by its exact reference (an entry a
- * fork inherited names the Thread that holds it); Start there makes the memory's own small
+ * the selected passages quoted from their entries, each by its reference in this Thread (an
+ * entry a fork inherited too: `entryReferenceIn`); Start there makes the memory's own small
  * Thread. Preparing writes nothing. Only a selection in `log`, this Thread's log, counts.
  */
 export default function KeepAsMemory({
@@ -56,7 +56,7 @@ export default function KeepAsMemory({
       returnTo: appPaths.thread(threadId),
       threadId,
       passages: chosen.passages.map((passage) => ({
-        entry: formatThreadEntryRef({ threadId: passage.entry.thread_id, number: passage.entry.number }),
+        entry: entryReferenceIn(threadId, passage.entry),
         quote: passage.quote,
         occurrence: passage.occurrence,
       })),

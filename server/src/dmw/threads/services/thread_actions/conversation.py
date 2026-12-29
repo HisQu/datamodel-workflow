@@ -59,6 +59,7 @@ from dmw.threads.services.turns.preparation_problems import (
 )
 from dmw.threads.services.turns.rerun_rules import (
     names_human_step,
+    require_named_run,
     takes_late_answer,
     withdrawn_by_rerun,
 )
@@ -80,6 +81,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.agent_talks import TalkRequest
     from dmw.threads.services.thread_actions.change_set_reviews import (
         ChangeSetReviewAnswers,
@@ -106,11 +108,13 @@ class Conversation:
         "_memory_answers",
         "_releases",
         "_reviews",
+        "_visibility",
     )
 
     def __init__(  # noqa: PLR0913 - the answers it composes, by keyword
         self,
         context: ServiceContext,
+        visibility: RunVisibility,
         *,
         maximum_output_items: int,
         reviews: ChangeSetReviewAnswers,
@@ -119,6 +123,7 @@ class Conversation:
         releases: KnowledgeReleases | None,
     ) -> None:
         self._context = context
+        self._visibility = visibility
         self._maximum_output_items = maximum_output_items
         self._reviews = reviews
         self._memory_answers = memory_answers
@@ -150,7 +155,9 @@ class Conversation:
         async with context.runner.locks.held(thread_id):
             loaded = await context.runner.load(thread_id)
             require_writer(loaded.view, actor)
-            await check_mentions(context, loaded.thread.project_id, mentions)
+            await check_mentions(
+                context, self._visibility, loaded.thread.project_id, mentions, reader=actor
+            )
             appended = await context.log.append(
                 loaded.thread,
                 EntryDraft(
@@ -216,20 +223,7 @@ class Conversation:
                     await context.content.collection_versions.require_in_project(
                         loaded.thread.project_id, named
                     )
-            if tool is not None and (
-                turn_kind is not TurnKind.STEP or step_key is not None or step is not None
-            ):
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "A tool run names the tool alone: a step turn without a step.",
-                    details={"field": "tool"},
-                )
-            if turn_kind is TurnKind.STEP and step_key is None and step is None and tool is None:
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "A step turn names a step key or a step version.",
-                    details={"field": "step_key"},
-                )
+            require_named_run(turn_kind, step_key, step, tool)
             supersedes = withdrawn_by_rerun(loaded, turn_kind, step_key)
             if names_human_step(loaded, turn_kind, step_key, step):
                 # A human step has no turn: running it again asks the participants again

@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
@@ -83,12 +84,15 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
     *,
     context: ServiceContext,
     starts: ThreadStarts,
+    visibility: RunVisibility,
     source_inputs: SourceInputs,
     hosting: Hosting,
     conversation: Conversation,
 ) -> BatchRuns:
     storage = BatchStorage(connection)
-    planning = BatchPlanning(context, starts, storage, policy, source_inputs=source_inputs)
+    planning = BatchPlanning(
+        context, starts, storage, policy, source_inputs=source_inputs, visibility=visibility
+    )
     chunks = ChunkProposals(context, storage)
     background = BackgroundTasks()
     scheduler = BatchScheduler(

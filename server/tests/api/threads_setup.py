@@ -208,7 +208,7 @@ def _commit(
     headers: dict[str, str],
     change_set_id: str,
     view: dict[str, JsonValue],
-    content: StepContent | PromptContent,
+    content: StepContent | PromptContent | WorkflowContent,
 ) -> tuple[dict[str, JsonValue], str]:
     """`content` created in the change set: the new view and the new item's reference."""
     known = {str(item["new"]) for item in each(view, "items") if isinstance(item, dict)}

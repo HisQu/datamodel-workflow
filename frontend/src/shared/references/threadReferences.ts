@@ -16,6 +16,14 @@ export function formatThreadEntryRef(reference: ThreadEntryRef): string {
   return `${reference.threadId}${ENTRY_SEPARATOR}${String(reference.number)}`;
 }
 
+/**
+ * An entry as the open Run shows it: that Run and the entry's number on its path. An entry a fork inherited is cited by
+ * the fork too, so whoever reads the open Run may use the reference (threads.md T-13).
+ */
+export function entryReferenceIn(openThreadId: string, entry: { readonly number: number }): string {
+  return formatThreadEntryRef({ threadId: openThreadId, number: entry.number });
+}
+
 /** Read `<thread id>#<number>`; `null` for anything else. The server checks the ID itself. */
 export function parseThreadEntryRef(text: string): ThreadEntryRef | null {
   const parts = text.trim().split(ENTRY_SEPARATOR);

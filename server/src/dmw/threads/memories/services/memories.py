@@ -207,7 +207,7 @@ class Memories:
             title=draft.title.strip(),
             note=draft.note.strip() if draft.note and draft.note.strip() else None,
             reason=reason,
-            sources=await self._sources.anchor(project_id, draft.sources),
+            sources=await self._sources.anchor(project_id, draft.sources, reader=origin.user_id),
             origin=origin,
             state=state,
             confirmed_by=None,

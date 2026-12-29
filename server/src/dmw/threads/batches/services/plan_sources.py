@@ -24,19 +24,22 @@ if TYPE_CHECKING:
     from dmw.threads.batches.services.planning import BatchRequest
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 
-async def reviewed_plan(
+async def reviewed_plan(  # noqa: PLR0913 - the services a plan is checked with, by keyword
     context: ServiceContext,
     starts: ThreadStarts,
     request: BatchRequest,
     source: PlanBatchSource,
+    *,
     source_inputs: SourceInputs,
+    visibility: RunVisibility,
 ) -> BatchPlanContent:
     """Admit only complete plans over the independently rebound frozen selection."""
     try:
-        plan = await _reviewed_plan(context, starts, request, source)
+        plan = await _reviewed_plan(context, starts, request, source, visibility)
         frozen = await source_inputs.freeze(
             SourceScopeSelector.for_documents(tuple(s.vita for s in plan.sources)),
             ThreadBindings(
@@ -59,13 +62,20 @@ async def reviewed_plan(
 
 
 async def _reviewed_plan(
-    context: ServiceContext, starts: ThreadStarts, request: BatchRequest, source: PlanBatchSource
+    context: ServiceContext,
+    starts: ThreadStarts,
+    request: BatchRequest,
+    source: PlanBatchSource,
+    visibility: RunVisibility,
 ) -> BatchPlanContent:
     reference = source.reference
     if "#" in reference:
         ref = ThreadEntryRef.parse(reference)
         thread = await context.storage.threads.find(ref.thread_id)
-        if thread is None or thread.project_id != request.project_id:
+        # One answer for no Run, another project's and one the planner may not read.
+        if thread is None or not await visibility.sees_in(
+            request.actor, request.project_id, thread
+        ):
             msg = "The reviewed plan must belong to this project."
             raise _invalid(msg)
         entry = await context.log.entry_on_path(thread, ref.entry_number)

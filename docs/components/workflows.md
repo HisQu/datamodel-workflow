@@ -1428,8 +1428,8 @@ built (web entry selection, above; `frontend/src/features/threads/prepare/run/Do
 
 **As built: E-1..E-6 (2026-10-21).** The existing batch runner now accepts a scope
 or a plan source: a merged artifact version (including retained older merged versions),
-or a confirmed `review_output` entry of the same project. It stores the validated plan,
-reference and digest. Items retain ordered unit definitions, vita parts, dependencies
+or a confirmed `review_output` entry of a Run of the same project that the planner reads (any
+other Run answers as a missing plan). It stores the validated plan, reference and digest. Items retain ordered unit definitions, vita parts, dependencies
 and context heads. Child Threads bind the plan and ordered head/regest selection.
 The scheduler waits for completed predecessors and fails blocked dependents with
 `predecessor_failed` after independent work finishes. Earlier outputs resolve from the

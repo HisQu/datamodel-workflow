@@ -1,4 +1,6 @@
-import { createElement } from "react";
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
@@ -8,6 +10,7 @@ import { entry } from "./logFixtures";
 const NAMES: Record<string, string> = { "ada-1": "Ada Curator", "bo-2": "Bo Reader" };
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
+    threadId: "fork",
     highlightedEntry: null,
     onForkAt: null,
     currentUserId: "ada-1",
@@ -22,10 +25,30 @@ function message(number: number, userId: string): ThreadEntry {
   return { ...entry(number, { ...WORDS, mentions: [] }), author: { kind: "user", user_id: userId } };
 }
 
-const render = (shown: ThreadEntry, tone: "person" | "agent") =>
-  renderToStaticMarkup(
-    createElement(EntryFrame, { entry: shown, authorLabel: "Someone", layout: "card", tone, children: "body" }),
-  );
+const frame = (shown: ThreadEntry, tone: "person" | "agent") =>
+  createElement(EntryFrame, { entry: shown, authorLabel: "Someone", layout: "card", tone, children: "body" });
+const render = (shown: ThreadEntry, tone: "person" | "agent") => renderToStaticMarkup(frame(shown, tone));
+
+// Spec: threads.md T-13: a reader of the open Run may use the reference it copies.
+it("copies an entry a fork inherited by the open Run, not by the Run that stores it", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(frame({ ...message(2, "bo-2"), thread_id: "origin" }, "person"));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    host.querySelector<HTMLButtonElement>("button")?.click();
+    await Promise.resolve();
+  });
+  expect(write).toHaveBeenCalledExactlyOnceWith("fork#2");
+  act(() => {
+    root.unmount();
+  });
+  vi.unstubAllGlobals();
+});
 
 describe("avatars beside a Thread's messages (F14)", () => {
   it("puts the viewer's own on the right and another person's on the left", () => {

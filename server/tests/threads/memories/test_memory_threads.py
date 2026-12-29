@@ -361,7 +361,9 @@ async def test_a_retried_keep_answer_keeps_one_memory(world: World) -> None:
     fresh = await world.threads.runner.load(loaded.thread.thread_id)
     request = next(item for item in fresh.path if item.number == request_number)
     assert isinstance(request.payload, HumanStepRequestedPayload)
-    answers = MemoryStepAnswers(world.threads.memories.memories, world.threads.storage)
+    answers = MemoryStepAnswers(
+        world.threads.memories.memories, world.threads.storage, world.threads.reads.visibility
+    )
 
     first, racing = await asyncio.gather(
         answers.keep(fresh, request.payload, _answer(entry), world.host),

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
-import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
+import { entryReferenceIn } from "../../../shared/references/threadReferences";
 import AgentAvatar from "../../../ui/avatars/AgentAvatar";
 import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
@@ -33,7 +33,7 @@ interface EntryFrameProps {
  * One entry of the log: its author, time and number, and what anyone can do with it: copy
  * its exact reference `<thread>#<n>` (FR-THREAD-8) and fork the Thread there (FR-THREAD-2).
  * A card's content is marked so selected text can be kept as a memory (memory.md MEM-2).
- * The entry's own Thread is named, so an inherited entry of a fork cites its parent.
+ * The open Thread is named, for an entry a fork inherited too (`entryReferenceIn`).
  * A person's card has their avatar beside it, the viewer's own on the right (F14); an agent's
  * answer has the agent's, so who answered is always shown (F70).
  */
@@ -125,10 +125,10 @@ export function EntryHeading({ entry, children }: { entry: ThreadEntry; children
 /** An entry's copy and fork buttons (shown on hover or focus), its time and number, kept together at the row's end. */
 export function EntryTools({ entry }: { entry: ThreadEntry }) {
   const { t, i18n } = useTranslation();
-  const { onForkAt } = useThreadContext();
+  const { threadId, onForkAt } = useThreadContext();
   const { status: copyStatus, copy } = useCopyToClipboard();
   const copyOutcome = copyStatus === "idle" ? null : t(`common.copyReference.${copyStatus}`);
-  const reference = formatThreadEntryRef({ threadId: entry.thread_id, number: entry.number });
+  const reference = entryReferenceIn(threadId, entry);
 
   const actions = (
     <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
