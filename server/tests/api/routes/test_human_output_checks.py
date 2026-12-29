@@ -22,7 +22,7 @@ from dmw.kernel.checks import (
     CheckResult,
     CheckStatus,
 )
-from dmw.kernel.ids import ThreadId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
 from tests.api.companion_captures_setup import NAME, accept_in_module_d
@@ -60,6 +60,7 @@ def _review(world: CaptureWorld) -> tuple[str, int, dict[str, JsonValue]]:
         partial(
             world.resources.threads.starts.fork,
             ThreadId.parse(source),
+            project_id=ProjectId.parse(api.project_id),
             at_entry=int(str(at(world.base, "facts", "generation", "result_entry"))),
             title="Fictional human check",
             bindings=None,
