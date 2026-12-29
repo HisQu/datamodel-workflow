@@ -68,7 +68,9 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
       ? stepLinkInThread(node.progressKey)
       : null;
   const hasControls =
-    isExpandable(node) || threadLink !== null || (node.kind === "artifact" && producerOf(node) !== null);
+    isExpandable(node) ||
+    threadLink !== null ||
+    (node.kind === "artifact" && (producerOf(node) !== null || node.artifact.madeBy !== null));
   if (!hasControls) {
     return null;
   }

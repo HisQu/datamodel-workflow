@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.item_reads import item_read_inputs, item_read_selector, selector_inputs
 from dmw.content.public.process import InputSource, SelectorSource, step_declarations
 from dmw.kernel.errors import DmwError
+from dmw.kernel.ids import UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
 from dmw.threads.preparation.compaction import compact
@@ -204,12 +205,15 @@ class PromptFiller:
         the version an input's value was read in place of (`_read_from`)."""
         if isinstance(source, SelectorSource):
             ranking = ranking_for(context, step, source)
+            plan = context.plan
             rendered = await self._selectors.render(
-                _selector_read(name, source, step, context.plan.input_values),
+                _selector_read(name, source, step, plan.input_values),
                 context.view.bindings,
                 subject,
                 ranking,
-                project_id=context.plan.project_id,
+                project_id=plan.project_id,
+                # Who asked for the turn, or views its preview; else the Run's host now.
+                reader=UserId.parse(plan.requested_by or context.view.host),
             )
             return FilledPart(
                 texts=rendered.levels,

@@ -209,7 +209,10 @@ async def read_prompt_parts(
 ) -> PromptPartsBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     filled = await caller.threads.reads.prompt_parts(
-        thread.thread_id, body.step_key, values=body.input_values
+        thread.thread_id,
+        body.step_key,
+        reader=caller.principal.user_id,
+        values=body.input_values,
     )
     return PromptPartsBody.of(filled)
 

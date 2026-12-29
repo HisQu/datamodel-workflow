@@ -53,13 +53,15 @@ async def test_a_run_reads_the_label_list_it_picked_before_and_when_its_step_run
     loaded, ships = await _start(world)
     thread_id = loaded.thread.thread_id
 
-    own = await world.threads.reads.prompt_parts(thread_id, "annotate")
+    own = await world.threads.reads.prompt_parts(thread_id, "annotate", reader=world.host)
     own_labels = {part.use.placeholder: part for part in own.parts}["labels"]
     assert own_labels.input == "labels"
     assert own_labels.text is not None
     assert "- person (Person)" in own_labels.text
 
-    picked = await world.threads.reads.prompt_parts(thread_id, "annotate", values={"labels": ships})
+    picked = await world.threads.reads.prompt_parts(
+        thread_id, "annotate", reader=world.host, values={"labels": ships}
+    )
     picked_labels = {part.use.placeholder: part for part in picked.parts}["labels"]
     assert picked_labels.text is not None
     assert "- ship (Ship): An invented ship." in picked_labels.text

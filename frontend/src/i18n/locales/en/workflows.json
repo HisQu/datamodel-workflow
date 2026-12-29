@@ -252,6 +252,7 @@
       "agent": "Agent",
       "answer": "Answer",
       "asks": "Asks",
+      "canBeBuiltBy": "Can be built by",
       "does": "Does",
       "filled": "Filled with",
       "from": "From",
@@ -476,7 +477,6 @@
   },
   "node": {
     "allQuestions": "All competency questions",
-    "builtBy": "Built by a Run of “{{workflow}}”; this version was made by hand",
     "builtInTool": "Built-in tool {{tool}}",
     "collapse": "Collapse",
     "collapseNamed": "Collapse {{name}}",
@@ -536,6 +536,7 @@
     },
     "madeBy": "Made by a Run of “{{workflow}}”",
     "madeByHand": "Made by hand",
+    "madeInRun": "Made in a Run",
     "number": "Step {{number}}",
     "onRequest": "Optional, on request",
     "openProducer": "Process schema",

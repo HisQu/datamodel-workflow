@@ -4,7 +4,6 @@ import {
   isJsonObject,
   readArray,
   readInteger,
-  readNullableString,
   readObject,
   readOneOf,
   readString,
@@ -23,6 +22,7 @@ import {
   type PlaceholderSource,
   type Selector,
 } from "./authoring/selectorDecoders";
+import { decodeMadeBy } from "./itemOrigin";
 import {
   workflowStepView,
   type ArtifactSummary,
@@ -231,7 +231,7 @@ export function decodeProcessItem(body: unknown): ProcessItem {
     return { kind: "tool", tool: decodeTool(reference, definition) };
   }
   if (kind === "artifact") {
-    return { kind: "artifact", artifact: { reference, name, madeBy: decodeMadeBy(item["made_by"]) } };
+    return { kind: "artifact", artifact: { reference, name, madeBy: decodeMaker(item["made_by"]) } };
   }
   const labels = kind === "label_list" && definition !== null ? definition["labels"] : undefined;
   return { kind: "other", item: { reference, name, kind, labelCount: Array.isArray(labels) ? labels.length : null } };
@@ -380,14 +380,10 @@ function decodeTool(reference: string, content: JsonObject): ToolSummary {
   };
 }
 
-/** A version merged from a change set that names no Workflow (seeded, or edited by hand) has no producer. */
-function decodeMadeBy(value: unknown): ArtifactSummary["madeBy"] {
-  if (value === undefined || value === null) {
-    return null;
-  }
-  const madeBy = readObject(value, "made by");
-  const workflow = readNullableString(madeBy, "workflow");
-  return workflow === null ? null : { workflow, thread: readNullableString(madeBy, "thread") };
+/** A change set that names neither a Workflow nor a Run (seeded, or edited by hand) records no maker. */
+function decodeMaker(value: unknown): ArtifactSummary["madeBy"] {
+  const { workflow = null, thread = null } = decodeMadeBy(value) ?? {};
+  return workflow === null && thread === null ? null : { workflow, thread };
 }
 
 /** How many items of each kind the project's latest content version holds. */

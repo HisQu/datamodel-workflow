@@ -11,6 +11,7 @@ from dmw.kernel.errors import DmwError
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemConcern, ProblemPayload
 from dmw.threads.domain.turn_entries import RecordedProblem
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.turn_access import ProjectHeldError
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -28,9 +29,12 @@ async def prepared_or_problem(
 ) -> EntryDraft:
     """The prepared entry, or a `problem` entry naming the candidate when preparing failed,
     whatever failed: the Run's log says what failed, the candidate waits for Run or Try
-    again, and nothing is tried again on its own."""
+    again, and nothing is tried again on its own. A project deleted meanwhile holds the
+    candidate as it is, for a restore."""
     try:
         return await preparing
+    except ProjectHeldError:
+        raise
     except DmwError as error:
         return _problem(error, candidate, step_key)
 
@@ -41,9 +45,11 @@ async def recorded_if_failed[T](
     step_key: str | None,
 ) -> T:
     """A person's run whose preparation failed: the `problem` entry is recorded, blocking no
-    candidate, and the person still gets the error (Sol r1 R1-04)."""
+    candidate, and the person still gets the error (Sol r1 R1-04). A deleted project's is not."""
     try:
         return await preparing
+    except ProjectHeldError:
+        raise
     except DmwError as error:
         await record(_problem(error, None, step_key))
         raise

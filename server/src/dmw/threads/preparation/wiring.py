@@ -17,8 +17,8 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
     from dmw.threads.frozen_scopes.service import SourceInputs
-    from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import MemoryPermissions, ReasoningLevelPreferences
+    from dmw.threads.preparation.earlier_results import EarlierResults
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,13 +31,13 @@ def build_turn_preparation(  # noqa: PLR0913 - the parts, by keyword
     settings: ThreadsSettings,
     *,
     content: ContentModule,
-    storage: ThreadsStorage,
+    earlier_results: EarlierResults,
     source_inputs: SourceInputs,
     saving_permissions: MemoryPermissions | None,
     reasoning_levels: ReasoningLevelPreferences | None,
     server_version: str,
 ) -> TurnPreparation:
-    selectors = SelectorReader(content, storage)
+    selectors = SelectorReader(content, earlier_results)
     return TurnPreparation(
         agent_turns=TurnBuilder(
             content,

@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import { artifactOrigin, type ItemOrigin } from "../../../api/content/itemOrigin";
+import type { ArtifactSummary } from "../../../api/content/processDefinitions";
 import { readProcessItem, type ProcessItem } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -18,9 +20,6 @@ export interface ItemFacts {
   readonly origin: ItemOrigin | null;
 }
 
-/** What made an item's version: a person by hand, or a run of a Workflow. */
-export type ItemOrigin = { readonly kind: "hand" } | { readonly kind: "workflow"; readonly name: string };
-
 /** The facts of each reference that names an item; one that names none, or fails to read, is left out. */
 export async function readItemFacts(
   projectId: string,
@@ -37,7 +36,7 @@ export async function readItemFacts(
   for (const [reference, item] of items) {
     if (item === null) continue;
     const { kind, name } = kindAndName(item);
-    const origin = item.kind === "artifact" ? await artifactOrigin(item.artifact.madeBy, signal) : null;
+    const origin = item.kind === "artifact" ? await readOrigin(item.artifact.madeBy, signal) : null;
     facts.set(reference, { kind, name, reference, version: labels?.get(reference)?.version ?? null, origin });
   }
   return facts;
@@ -78,11 +77,11 @@ function kindAndName(item: ProcessItem): { readonly kind: string; readonly name:
   }
 }
 
-/** By hand, or by the Workflow whose run made it, by name where it can be read. */
-async function artifactOrigin(madeBy: { readonly workflow: string } | null, signal: AbortSignal): Promise<ItemOrigin> {
-  if (madeBy === null) return { kind: "hand" };
-  const workflow = await orNothing(readProcessItem(madeBy.workflow, signal));
-  return { kind: "workflow", name: workflow?.kind === "workflow" ? workflow.workflow.name : madeBy.workflow };
+/** The artifact's origin, with its Workflow's name read where one is recorded. */
+async function readOrigin(madeBy: ArtifactSummary["madeBy"], signal: AbortSignal): Promise<ItemOrigin> {
+  const reference = madeBy?.workflow ?? null;
+  const item = reference === null ? null : await orNothing(readProcessItem(reference, signal));
+  return artifactOrigin(madeBy, item?.kind === "workflow" ? item.workflow.name : null);
 }
 
 /** A read the card can do without: it shows less, never an error. */
