@@ -451,7 +451,9 @@
     "badge_other": "{{count}} Durchläufe werden Ihnen angeboten",
     "expires": "Läuft ab {{expires}}",
     "hostOffer": "{{from}} bietet an, Ihnen „{{title}}“ zu übergeben",
+    "hostOfferUnopened": "{{from}} bietet Ihnen einen Durchlauf an, den Sie nicht öffnen können",
     "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
+    "hostRequestUnopened": "{{from}} möchte einen Durchlauf übernehmen, den Sie nicht öffnen können",
     "title": "Angebote für Sie",
     "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen"
   },

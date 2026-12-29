@@ -52,7 +52,6 @@ export default function MemoryPreparation({ intent, requestKey, onStarted }: Pre
       <p className={FORM_HELP_TEXT_CLASS}>{t("memories.keep.explanation")}</p>
       <PassageList
         passages={intent.passages.map((passage) => ({
-          key: `${passage.entry}:${String(passage.occurrence)}:${passage.quote}`,
           quote: passage.quote,
           entry: parseThreadEntryRef(passage.entry)?.number ?? passage.entry,
         }))}

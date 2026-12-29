@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IncomingHostOffer } from "../../../api/threads/threadDecoders";
+import { decodeIncomingHostOffers, type IncomingHostOffer } from "../../../api/threads/threadDecoders";
 import { EMPTY_HOST_OFFER_INBOX, hostOfferInboxAfter, openHostOffers } from "./incomingHostOffers";
 
 function offer(offerId: string, expiresAt: string): IncomingHostOffer {
@@ -23,6 +23,24 @@ const SOON = offer("soon", "2026-10-19T12:30:00Z");
 const LATER = offer("later", "2026-10-20T12:00:00Z");
 
 describe("the host offer inbox", () => {
+  // Spec: threads.md, "Host offers (Q-60)": the title is null where the person can't open the Run.
+  it("reads an offer without a title as one", () => {
+    const served = {
+      offer_id: "soon",
+      thread_id: "run-1",
+      from_user: "ada",
+      to_user: "bo",
+      state: "pending",
+      expires_at: SOON.expiresAt,
+      project_id: "project-a",
+      thread_title: null,
+      from_display_name: "Ada Fictional",
+      to_display_name: "Bo Fictional",
+      taker_refusal: null,
+    };
+    expect(decodeIncomingHostOffers([served])).toMatchObject([{ offerId: "soon", threadTitle: null }]);
+  });
+
   it("drops an offer decided here at once, and one past its expiry at the next check", () => {
     const inbox = hostOfferInboxAfter(EMPTY_HOST_OFFER_INBOX, {
       type: "read",

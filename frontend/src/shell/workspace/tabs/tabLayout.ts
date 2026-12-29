@@ -111,7 +111,8 @@ export function tabPlace(tab: TabNode): TabPlace | null {
 /** The Run whose own page a tab shows, or `null`; a Data model tab showing a Run's slice is no Run's page. */
 export function runOfTab(tab: TabNode): string | null {
   const thing = thingNamedBy(placePathnameOf(tabPlace(tab)?.route ?? ""));
-  return thing?.kind === "run" ? thing.id : null;
+  // An offer's address shows the Run it is about, whose ID comes first (`thingNamedBy`).
+  return thing?.kind === "run" || thing?.kind === "hostOffer" ? (thing.id.split("/")[0] ?? null) : null;
 }
 
 const sidebarOf = (open: boolean): Pick<TabPlace, "sidebarClosed"> => (open ? {} : { sidebarClosed: true });

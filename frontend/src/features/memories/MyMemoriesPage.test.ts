@@ -37,9 +37,10 @@ const memory = (projectId: string, title: string, state: Memory["state"] = "acti
   state,
   lastUsedAt: null,
   useCount: 0,
-  sources: [{ entry: "run-1#2", threadTitle: "Calendar", text: "follow the Julian calendar" }],
+  sources: [{ entry: "run-1#2", passage: { threadTitle: "Calendar", text: "follow the Julian calendar" } }],
   mayChange: true,
   mayConfirm: false,
+  mayDiscard: false,
   keptIn: "run-2",
   attachedTo: null,
 });

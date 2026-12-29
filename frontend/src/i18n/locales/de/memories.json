@@ -36,6 +36,7 @@
   "neverUsed": "nie genutzt",
   "openThread": "Ihren Durchlauf öffnen",
   "origin": {"agent": "von einem Agenten gespeichert", "person": "von einer Person behalten"},
+  "passageUnavailable": "Passage nicht verfügbar",
   "reason": "Warum: {{reason}}",
   "saved": {
     "kept": "Der Agent hat eine Erinnerung behalten: {{title}}.",

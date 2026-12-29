@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { PaneSidebarContext } from "../../../shell/workspace/paneSidebar";
+import { hostOfferAddressed } from "../hosting/incomingHostOffers";
 import ThreadView from "./ThreadView";
 
 const answer = vi.hoisted((): { details: Record<string, unknown> } => ({ details: {} }));
@@ -27,6 +29,10 @@ vi.mock("../data/useThreadOverview", () => ({
     reload: () => undefined,
   }),
 }));
+vi.mock("../hosting/incomingHostOffers", async (original) => ({
+  ...(await original<object>()),
+  hostOfferAddressed: vi.fn(),
+}));
 vi.mock("../live/threadLiveContext", () => ({
   useWatchThread: () => undefined,
   useLiveRunFacts: () => null,
@@ -34,7 +40,9 @@ vi.mock("../live/threadLiveContext", () => ({
   useThreadLiveClient: () => ({}),
 }));
 
-async function shown(details: Record<string, unknown>): Promise<string> {
+const openSidebar = vi.fn();
+
+async function shown(details: Record<string, unknown>, hostOfferId: string | null = null): Promise<string> {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   answer.details = details;
@@ -44,18 +52,22 @@ async function shown(details: Record<string, unknown>): Promise<string> {
     threadId: "fictional-run",
     highlightedEntry: null,
     addressKey: "fictional",
-    hostOfferId: null,
+    hostOfferId,
   });
   await act(async () => {
     root.render(
       createElement(
-        MemoryRouter,
-        { initialEntries: ["/threads/fictional-run"] },
+        PaneSidebarContext.Provider,
+        { value: { isOpen: false, open: openSidebar } },
         createElement(
-          Routes,
-          null,
-          createElement(Route, { path: "/threads/:threadId", element: view }),
-          createElement(Route, { path: appPaths.threads(), element: createElement("p", null, "the Runs list") }),
+          MemoryRouter,
+          { initialEntries: ["/threads/fictional-run"] },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, { path: "/threads/:threadId", element: view }),
+            createElement(Route, { path: appPaths.threads(), element: createElement("p", null, "the Runs list") }),
+          ),
         ),
       ),
     );
@@ -73,6 +85,14 @@ async function shown(details: Record<string, unknown>): Promise<string> {
 // orchestrator's brief: a removed Run's page goes to the Runs list instead of showing an error.
 it("goes to the Runs list when the Run is gone, instead of showing an error", async () => {
   expect(await shown({})).toBe("the Runs list");
+  expect(openSidebar).not.toHaveBeenCalled();
+});
+
+// Spec: Q-60: who follows the link of an offer whose Run they can't open finds the offer itself, in the sidebar.
+it("opens the sidebar beside the Runs list for an offer's link, on that offer", async () => {
+  expect(await shown({}, "fictional-offer")).toBe("the Runs list");
+  expect(openSidebar).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(hostOfferAddressed).mock.calls).toEqual([["fictional-offer"]]);
 });
 
 // Sol r1 S1: a Run whose start is still being written answers "not found" too ("No Thread has this ID yet",

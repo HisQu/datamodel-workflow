@@ -1,4 +1,5 @@
 import type { Memory, MemoryAction, MemoryState } from "../../api/threads/memoriesApi";
+import type { UiError } from "../../errors/uiError";
 
 /** The catalogue's views, in the order of their tabs (memory.md MEM-7). */
 export const CATALOGUE_STATES: readonly MemoryState[] = ["active", "proposed", "stale", "retired"];
@@ -11,7 +12,10 @@ export const CATALOGUE_STATES: readonly MemoryState[] = ["active", "proposed", "
 export function memoryActions(memory: Memory): readonly MemoryAction[] {
   switch (memory.state) {
     case "proposed":
-      return memory.mayConfirm ? ["confirm", "discard"] : [];
+      return [
+        ...(memory.mayConfirm ? (["confirm"] as const) : []),
+        ...(memory.mayDiscard ? (["discard"] as const) : []),
+      ];
     case "active":
       return memory.mayChange ? ["retire"] : [];
     case "stale":
@@ -21,6 +25,15 @@ export function memoryActions(memory: Memory): readonly MemoryAction[] {
     case "discarded":
       return [];
   }
+}
+
+/** Whether Confirm was refused because a passage is not available: what is shown of the memory is out of date. */
+export function refusedForPassages(error: UiError): boolean {
+  return (
+    error.kind === "problem" &&
+    error.problem.code === "invalid_value" &&
+    error.problem.details["reason"] === "passages_unavailable"
+  );
 }
 
 /**

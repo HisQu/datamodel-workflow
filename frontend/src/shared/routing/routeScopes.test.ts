@@ -32,7 +32,7 @@ describe("where routes live (Q-37)", () => {
     const named: [string, string, string][] = [
       ["/threads/run-1", "run", "run-1"],
       ["/threads/run-1/graph", "run", "run-1"],
-      ["/threads/run-1/host-offers/offer-1", "run", "run-1"],
+      ["/threads/run-1/host-offers/offer-1", "hostOffer", "run-1/offer-1"],
       ["/data-model/instances/run-1/4", "result", "run-1#4"],
       ["/batches/batch-1/vitae/2", "batch", "batch-1"],
       ["/reviews/change-1", "review", "change-1"],

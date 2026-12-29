@@ -23,6 +23,7 @@ const fictional: Memory = {
   sources: [],
   mayChange: true,
   mayConfirm: false,
+  mayDiscard: false,
   keptIn: "01a15d66-5e00-7000-8000-000000000001",
   attachedTo: null,
 };

@@ -742,7 +742,8 @@ Documents, Threads, Workflows and Data model.
   modal). Start makes the memory's own Thread and asks its keep step with `passages` (JSON text,
   `features/memories/keep/passageInput.ts`, a seam until ADR-0032's open types) and `origin`.
   The keep form and the memory review (Confirm or Discard, also for approvers who are not the
-  host) are step views. A Thread lists the memories kept from it, editable in place, each
+  host) are step views. A passage that is not available is one plain line; Confirm then waits for it,
+  while the wording, the comment and Discard stay. A Thread lists the memories kept from it, editable in place, each
   linked to its own Thread. The Memories page goes; "My memories" stays in the profile (WA-8).
   The person's own memory policy is in the profile; who may keep, edit and approve project
   memories, and the project-memory policy, are in the project's settings (built

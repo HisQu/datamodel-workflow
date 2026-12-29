@@ -36,6 +36,7 @@
   "neverUsed": "never used",
   "openThread": "Open its Run",
   "origin": {"agent": "saved by an agent", "person": "kept by a person"},
+  "passageUnavailable": "Passage unavailable",
   "reason": "Why: {{reason}}",
   "saved": {
     "kept": "The agent kept a memory: {{title}}.",

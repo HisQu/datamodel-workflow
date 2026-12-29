@@ -46,7 +46,6 @@ export default function KeepMemoryForm({ sources, onKeep }: KeepMemoryFormProps)
       <PassageList
         className="max-h-48 space-y-2 overflow-auto"
         passages={sources.map((source) => ({
-          key: `${source.entry}:${String(source.occurrence)}:${source.quote}`,
           quote: source.quote,
           entry: parseThreadEntryRef(source.entry)?.number ?? source.entry,
         }))}

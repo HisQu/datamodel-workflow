@@ -39,9 +39,10 @@ const TAKES_FILES = workflow(["version", "folder", "add", "retire"]);
 
 const prepared: [string, Readonly<Record<string, string>>][] = [];
 
+const still = () => undefined;
 function importRun(read: ImportRun["shipped"]["state"], starting: Decision = ALLOWED): ImportRun {
   return {
-    shipped: { state: read, reload: () => undefined, refresh: () => undefined, poll: () => undefined },
+    shipped: { state: read, reload: still, refresh: still, poll: still, failure: null, settled: true },
     workflow: read.status === "loaded" ? read.value.workflow : undefined,
     starting,
     prepare: (contentVersion, inputValues) => prepared.push([contentVersion, inputValues]),

@@ -76,20 +76,23 @@ export default function MemoryRow({
         <p className="app-text-muted text-xs">{t("memories.reason", { reason: memory.reason })}</p>
       )}
       <ul className="space-y-1">
-        {memory.sources.map((source) => (
-          <li key={`${source.entry}:${source.text}`} className="text-sm">
-            <q>{passagePreview(source.text)}</q>{" "}
-            <WorkspaceLink
-              route={placeAddress(
-                projectId,
-                appPaths.thread(parseThreadEntryRef(source.entry)?.threadId ?? source.entry),
-              )}
-              className="app-link text-xs underline"
-            >
-              {source.threadTitle}
-            </WorkspaceLink>
-          </li>
-        ))}
+        {memory.sources.map(({ entry, passage }, place) =>
+          passage === null ? (
+            <li key={place} className="app-text-muted text-sm">
+              {t("memories.passageUnavailable")}
+            </li>
+          ) : (
+            <li key={place} className="text-sm">
+              <q>{passagePreview(passage.text)}</q>{" "}
+              <WorkspaceLink
+                route={placeAddress(projectId, appPaths.thread(parseThreadEntryRef(entry)?.threadId ?? entry))}
+                className="app-link text-xs underline"
+              >
+                {passage.threadTitle}
+              </WorkspaceLink>
+            </li>
+          ),
+        )}
       </ul>
       {underReview ? null : (
         <div className="flex flex-wrap gap-2">

@@ -1,0 +1,112 @@
+{
+  "seed": "staged:tests.e2e.missing_passages_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@review-en"},
+        {"until": "Julian dates", "within": 60000},
+        {"fill": "Matches the register.", "selector": "textarea[placeholder]"},
+        {
+          "exact": true,
+          "role": "button",
+          "shot": "en-1-all-passages",
+          "until": "Confirm",
+          "within": 60000
+        }
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"drop": "/\\/api\\/host-offers$/", "first": "@own-runs-only", "method": "GET"},
+        {"goto": "@runs", "wait": 1500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"click": "Confirm", "exact": true, "role": "button"},
+        {"until": "You can confirm only when all passages are available", "within": 20000},
+        {"exact": true, "gone": true, "role": "button", "until": "Confirm", "within": 5000},
+        {
+          "full": true,
+          "shot": "en-2-confirm-refused",
+          "until": "Passage unavailable",
+          "within": 5000
+        },
+        {"click": "Discard", "exact": true, "role": "button"},
+        {
+          "exact": true,
+          "gone": true,
+          "role": "button",
+          "shot": "en-3-discarded",
+          "until": "Discard",
+          "within": 20000
+        },
+        {"goto": "@my-memories"},
+        {"shot": "en-4-my-memories", "until": "Passage unavailable", "within": 60000},
+        {"goto": "@offer-en"},
+        {
+          "full": true,
+          "shot": "en-5-offer-address",
+          "until": "Ada Fictional offers you a Run you can't open",
+          "within": 60000
+        },
+        {"click": true, "selector": "li[aria-current] button:text-is('Decline')", "wait": 1500},
+        {"press": "Reload"},
+        {"until": "Ada Fictional offers you a Run you can't open", "within": 60000},
+        {
+          "gone": true,
+          "nth": 1,
+          "shot": "en-6-declined",
+          "until": "Ada Fictional offers you a Run you can't open",
+          "within": 20000
+        },
+        {"goto": "@offer-en"},
+        {"shot": "en-7-that-offer-is-gone", "until": "Could not open this offer", "within": 60000}
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@review-de"},
+        {"until": "Alte Datierung", "within": 60000},
+        {"fill": "Nicht mehr nötig.", "selector": "textarea[placeholder]"},
+        {
+          "full": true,
+          "shot": "de-360-1-review",
+          "until": "Zum Bestätigen müssen alle Passagen verfügbar sein",
+          "within": 60000
+        },
+        {"goto": "@my-memories"},
+        {
+          "full": true,
+          "shot": "de-360-2-my-memories",
+          "until": "Passage nicht verfügbar",
+          "within": 60000
+        },
+        {"goto": "@offer-de"},
+        {
+          "shot": "de-360-3-offer-address",
+          "until": "Ada Fictional bietet Ihnen einen Durchlauf an, den Sie nicht öffnen können",
+          "within": 60000
+        },
+        {"click": true, "selector": "li[aria-current] button:text-is('Ablehnen')", "wait": 1500},
+        {"goto": "@runs", "wait": 3000},
+        {"click": "Seitenleiste öffnen", "role": "button"},
+        {
+          "gone": true,
+          "shot": "de-360-4-declined",
+          "until": "Ada Fictional bietet Ihnen",
+          "within": 20000
+        }
+      ],
+      "as": "reader",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}
