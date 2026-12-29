@@ -1,7 +1,8 @@
 """A server installation's commands behind the justfile's deploy-* recipes (docs/deploy.md):
 configure, check, up, setup-token, backup, restore and retain (deploy_retention.py). The
 installation itself (its folder, its front and its compose command line) is
-deploy_installation.py's, so every recipe runs the same files. Standard library only; it never prints a secret, except `setup-token` on request.
+deploy_installation.py's, so every recipe runs the same files. Standard library only; it never
+prints a secret, except `setup-token` on request.
 """
 
 from __future__ import annotations
