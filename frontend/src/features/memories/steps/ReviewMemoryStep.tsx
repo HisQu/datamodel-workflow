@@ -33,7 +33,15 @@ type MemoryDecision = "confirm" | "discard";
  * quotes, its wording editable by whoever may edit it, and Confirm or Discard for someone who may approve, through the
  * memories service. The server decides who may; the buttons follow what the memory says. Confirm needs every passage:
  * without one the step says so in its place, and all else stays. A refused Confirm reads the memory again, its
- * passages and its actions in one answer; until then the refusal says why.
+ * passages and its actions in one answer.
+ *
+ * What a memory shows and offers while it is read again, here and on its cards (`useLoad`'s `keep` and `settled`):
+ *
+ * | State          | Shown                                          | Confirm                |
+ * | settled        | the memory, and what the person typed          | as the memory allows   |
+ * | re-reading     | the same                                       | off                    |
+ * | re-read failed | the same, and the failure once, with its retry | off                    |
+ * | fresh, settled | the new answer, and what the person typed      | as the new one allows  |
  */
 export default function ReviewMemoryStep({ threadId, projectId, entry, payload }: ReviewMemoryStepProps) {
   const { t } = useTranslation();
@@ -45,11 +53,10 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
     (signal: AbortSignal) => (memoryId === null ? Promise.resolve(null) : readMemory(projectId, memoryId, signal)),
     [projectId, memoryId],
   );
-  const { state, reload, refresh, poll } = useLoad(load);
+  const { state, failure, settled, reload, refresh } = useLoad(load, { keep: true });
   const { state: answer, submit, reset } = useSubmission();
-  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision. A read that
-  // fails leaves the memory, and what the person typed, in view.
-  useEffect(() => onMemoriesChanged(poll), [poll]);
+  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision.
+  useEffect(() => onMemoriesChanged(refresh), [refresh]);
   const keptFocus = useKeptFocus<HTMLDivElement>();
   const reasonId = useId();
   if (memoryId === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.noMemory")}</p>;
@@ -61,8 +68,8 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
     );
   const memory = state.value;
   if (memory === null) return null;
-  // Read again, the memory says itself why Confirm is gone (state adjusted while rendering).
-  if (answer.status === "failed" && refusedForPassages(answer.error) && !memory.mayConfirm) reset();
+  // Read again, the memory says itself whether it can be confirmed (state adjusted while rendering).
+  if (answer.status === "failed" && refusedForPassages(answer.error) && settled) reset();
   const busy = answer.status === "submitting" || answer.status === "succeeded";
   const blocked = busy || (commentRequired && comment.trim() === "");
   const decide = (choice: MemoryDecision) => {
@@ -112,7 +119,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
               <AppButton
                 variant="primary"
                 size="sm"
-                disabled={blocked}
+                disabled={blocked || !settled}
                 onClick={() => {
                   decide("confirm");
                 }}
@@ -136,6 +143,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
         <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.waitsForOwner")}</p>
       )}
       {answer.status === "failed" ? <ErrorNotice error={answer.error} compact={true} /> : null}
+      {failure === null ? null : <ErrorNotice error={failure} compact={true} onRetry={refresh} />}
     </div>
   );
 }

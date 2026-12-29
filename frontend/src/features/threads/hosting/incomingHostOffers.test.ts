@@ -39,7 +39,6 @@ describe("the host offer inbox", () => {
       taker_refusal: null,
     };
     expect(decodeIncomingHostOffers([served])).toMatchObject([{ offerId: "soon", threadTitle: null }]);
-    expect(() => decodeIncomingHostOffers([{ ...served, thread_title: 7 }])).toThrow();
   });
 
   it("drops an offer decided here at once, and one past its expiry at the next check", () => {

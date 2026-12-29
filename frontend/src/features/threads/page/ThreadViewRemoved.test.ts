@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { PaneSidebarContext } from "../../../shell/workspace/paneSidebar";
-import { refreshHostOfferInbox } from "../hosting/incomingHostOffers";
+import { hostOfferAddressed } from "../hosting/incomingHostOffers";
 import ThreadView from "./ThreadView";
 
 const answer = vi.hoisted((): { details: Record<string, unknown> } => ({ details: {} }));
@@ -31,7 +31,7 @@ vi.mock("../data/useThreadOverview", () => ({
 }));
 vi.mock("../hosting/incomingHostOffers", async (original) => ({
   ...(await original<object>()),
-  refreshHostOfferInbox: vi.fn(),
+  hostOfferAddressed: vi.fn(),
 }));
 vi.mock("../live/threadLiveContext", () => ({
   useWatchThread: () => undefined,
@@ -89,10 +89,10 @@ it("goes to the Runs list when the Run is gone, instead of showing an error", as
 });
 
 // Spec: Q-60: who follows the link of an offer whose Run they can't open finds the offer itself, in the sidebar.
-it("opens the sidebar beside the Runs list for an offer's link, and reads the offers again", async () => {
+it("opens the sidebar beside the Runs list for an offer's link, on that offer", async () => {
   expect(await shown({}, "fictional-offer")).toBe("the Runs list");
   expect(openSidebar).toHaveBeenCalledTimes(1);
-  expect(refreshHostOfferInbox).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(hostOfferAddressed).mock.calls).toEqual([["fictional-offer"]]);
 });
 
 // Sol r1 S1: a Run whose start is still being written answers "not found" too ("No Thread has this ID yet",

@@ -1,6 +1,7 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { listMemories, type Memory } from "../../api/threads/memoriesApi";
+import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { deferredToItsThread } from "./memoryActions";
@@ -31,24 +32,30 @@ interface ThreadMemoryLists {
 export default function ThreadMemories({ projectId, threadId, revision, reviewedHere }: ThreadMemoriesProps) {
   const { t } = useTranslation();
   const load = useCallback(
-    async (signal: AbortSignal): Promise<ThreadMemoryLists & { readonly revision: number }> => {
+    async (signal: AbortSignal): Promise<ThreadMemoryLists> => {
       const [keptHere, keptFromHere] = await Promise.all([
         listMemories(projectId, null, signal, { keptIn: threadId }),
         listMemories(projectId, null, signal, { attachedTo: threadId }),
       ]);
       // Only this Thread's own memory, whatever the catalogue returns for the filter.
-      return { keptHere: keptHere.filter((memory) => memory.keptIn === threadId), keptFromHere, revision };
+      return { keptHere: keptHere.filter((memory) => memory.keptIn === threadId), keptFromHere };
     },
-    [projectId, threadId, revision],
+    [projectId, threadId],
   );
-  const { state, reload, refresh } = useLoad(load);
+  const { state, failure, settled, reload, refresh } = useLoad(load, { keep: true });
   useEffect(() => onMemoriesChanged(refresh), [refresh]);
+  const readAt = useRef(revision);
+  useEffect(() => {
+    if (readAt.current !== revision) refresh();
+    readAt.current = revision;
+  }, [revision, refresh]);
   if (state.status === "failed")
     return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   if (state.status !== "loaded") return null;
   const { keptHere, keptFromHere } = state.value;
   return (
     <>
+      {failure === null ? null : <ErrorNotice error={failure} compact={true} onRetry={refresh} />}
       {keptHere.length === 0 ? null : (
         <section className="app-card space-y-2 p-3" aria-label={t("memories.inThread.keptHere")}>
           <h3 className="app-title text-sm font-semibold">{t("memories.inThread.keptHere")}</h3>
@@ -58,6 +65,7 @@ export default function ThreadMemories({ projectId, threadId, revision, reviewed
                 key={memory.memoryId}
                 projectId={projectId}
                 memory={memory}
+                settled={settled}
                 onChanged={refresh}
                 underReview={memory.memoryId === reviewedHere}
               />
@@ -76,6 +84,7 @@ export default function ThreadMemories({ projectId, threadId, revision, reviewed
                 key={memory.memoryId}
                 projectId={projectId}
                 memory={memory}
+                settled={settled}
                 onChanged={refresh}
                 underReview={deferredToItsThread(memory)}
               />

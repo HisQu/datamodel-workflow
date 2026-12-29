@@ -12,7 +12,7 @@ import { listIncomingHostOffers } from "../../../api/threads/threadHostingApi";
 import { RequestsWaitingCard } from "../../access";
 import { ReviewInboxBadge } from "../../reviews";
 import HostOfferInbox from "./HostOfferInbox";
-import { hostOfferDecided } from "./incomingHostOffers";
+import { hostOfferAddressed, hostOfferDecided } from "./incomingHostOffers";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import ProjectProvider from "../../../projects/ProjectProvider";
@@ -330,4 +330,24 @@ it("reads no reviews of a project believed refused, and reads them anew once it 
   vi.mocked(getInbox).mockResolvedValue({ ...REVIEWS, waitingForMe: REVIEWS.waitingForMe.slice(1) });
   await refusal();
   expect(reviews()).toContain("2");
+});
+
+// Spec: Q-60: an offer's link means one offer, also beside another from the same person that reads the same.
+it("marks the offer whose link was followed, once a read brings it, and jumps to it once", async () => {
+  server.set(true);
+  await open(true);
+  const like = { ...offer(CHRONICLE), threadTitle: null };
+  vi.mocked(listIncomingHostOffers).mockResolvedValue([like, { ...like, offerId: "followed" }]);
+  document.body.append(host);
+  act(() => {
+    hostOfferAddressed("followed");
+  });
+  await settle();
+  const rows = [...host.querySelectorAll("section li")].filter((row) => row.textContent.includes("can't open"));
+  expect(rows.map((row) => row.getAttribute("aria-current"))).toEqual([null, "true"]);
+  expect(document.activeElement).toBe(rows[1]);
+  rows[1]?.querySelector("button")?.focus();
+  await poll();
+  expect(document.activeElement).toBe(rows[1]?.querySelector("button"));
+  host.remove();
 });

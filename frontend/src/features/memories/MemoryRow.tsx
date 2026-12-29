@@ -18,24 +18,27 @@ import { useKeptFocus } from "./steps/useKeptFocus";
  * One memory: its wording (editable where the reader may), who kept it, its passages, its own
  * Thread, and what the reader may do. In a Thread's memories and in "My memories".
  * `underReview`: its review step decides, beside it or in its own Thread; the card only shows
- * it and links to that Thread (OW-07).
+ * it and links to that Thread (OW-07). `settled`: Confirm is offered (the table of `ReviewMemoryStep`).
  * Deleting asks first, since nothing brings a deleted memory back (MEM-5); its links name the
  * memory's project, which the page around it may not be in.
  */
 export default function MemoryRow({
   projectId,
   memory,
+  settled,
   onChanged,
   underReview = false,
 }: {
   projectId: string;
   memory: Memory;
+  settled: boolean;
   onChanged: () => void;
   underReview?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [askingDelete, setAskingDelete] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const keptFocus = useKeptFocus<HTMLLIElement>();
   const busy = state.status === "submitting";
   const actions = memoryActions(memory);
@@ -47,9 +50,12 @@ export default function MemoryRow({
   };
   const remove = async () => {
     await deleteMemory(projectId, memory.memoryId);
+    setDeleted(true);
     onChanged();
     notifyMemoriesChanged();
   };
+  // Also while the list that showed it can't be read again.
+  if (deleted) return null;
   const lastUsed =
     memory.lastUsedAt === null
       ? t("memories.neverUsed")
@@ -102,7 +108,7 @@ export default function MemoryRow({
               key={action}
               size="sm"
               variant={action === "confirm" ? "primary" : "secondary"}
-              disabled={busy}
+              disabled={busy || (action === "confirm" && !settled)}
               onClick={() => {
                 act(action);
               }}

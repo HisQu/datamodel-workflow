@@ -5,9 +5,9 @@ while See others' Runs changes for her project (accounts.md), with no LLM.
 
 Rita Fictional ("reader") contributes to the Fictional project. She keeps a memory of a passage of
 Ada's Run and one of her own; two more, proposed by an agent, each wait for her in a Run of their
-own: `review-en` and `review-de`. Ada ("administrator") offers her two Runs: `offer-en` and
-`offer-de`. `own-runs-only` is the call by which Ada ends See others' Runs for Contributors (a
-walk's `drop` with `first`). Fictional people and texts only.
+own: `review-en` and `review-de`. Ada ("administrator") offers her two Runs, `offer-de` first and
+then `offer-en`, which read the same without a title. `own-runs-only` is the call by which Ada
+ends See others' Runs for Contributors (a walk's `drop` with `first`). Fictional people only.
 """
 
 from __future__ import annotations
@@ -109,7 +109,7 @@ def _stage(client: TestClient) -> Seed:
         "my-memories": "/profile/memories",
         "runs": f"/p/{world.project_id}/threads",
     }
-    for name, run in zip(("offer-en", "offer-de"), offered, strict=True):
+    for name, run in zip(("offer-de", "offer-en"), offered, strict=True):
         path = f"/api/threads/{run}/host-offers"
         made = client.post(path, json={"to_user": rita.user_id}, headers=world.headers)
         address = f"/threads/{run}/host-offers/{_ok(made, 201)['offer_id']}"

@@ -54,7 +54,7 @@
           "until": "Ada Fictional offers you a Run you can't open",
           "within": 60000
         },
-        {"click": "Decline", "nth": 0, "role": "button", "wait": 1500},
+        {"click": true, "selector": "li[aria-current] button:text-is('Decline')", "wait": 1500},
         {"press": "Reload"},
         {"until": "Ada Fictional offers you a Run you can't open", "within": 60000},
         {
@@ -63,7 +63,9 @@
           "shot": "en-6-declined",
           "until": "Ada Fictional offers you a Run you can't open",
           "within": 20000
-        }
+        },
+        {"goto": "@offer-en"},
+        {"shot": "en-7-that-offer-is-gone", "until": "Could not open this offer", "within": 60000}
       ],
       "as": "reader",
       "locale": "en-GB"
@@ -92,7 +94,7 @@
           "until": "Ada Fictional bietet Ihnen einen Durchlauf an, den Sie nicht öffnen können",
           "within": 60000
         },
-        {"click": "Ablehnen", "nth": 0, "role": "button", "wait": 1500},
+        {"click": true, "selector": "li[aria-current] button:text-is('Ablehnen')", "wait": 1500},
         {"goto": "@runs", "wait": 3000},
         {"click": "Seitenleiste öffnen", "role": "button"},
         {

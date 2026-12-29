@@ -22,6 +22,10 @@ export interface LoadHandle<T> {
    * keeps the value shown, and what a person is typing in the pane, and is reported.
    */
   readonly poll: () => void;
+  /** Under `keep`: why the newest read brought nothing, beside the value it left shown. */
+  readonly failure: UiError | null;
+  /** The value shown answers the newest read: none is under way, and it did not fail. */
+  readonly settled: boolean;
 }
 
 export interface LoadPolicy {
@@ -33,6 +37,8 @@ export interface LoadPolicy {
    * the pane still aborts it.
    */
   readonly once?: boolean;
+  /** A failed `refresh` leaves the value shown, as a poll's does, and is given as `failure` for the pane to show. */
+  readonly keep?: boolean;
 }
 
 interface Request<T> {
@@ -53,7 +59,7 @@ interface Request<T> {
  */
 export function useLoad<T>(
   load: (signal: AbortSignal) => Promise<T>,
-  { once = false }: LoadPolicy = {},
+  { once = false, keep = false }: LoadPolicy = {},
 ): LoadHandle<T> {
   const [request, setRequest] = useState<Request<T>>({ load, sequence: 0, asked: false });
   const [state, setState] = useState<LoadState<T>>({ status: "loading" });
@@ -62,6 +68,7 @@ export function useLoad<T>(
     readonly answer: Promise<T>;
     readonly controller: AbortController;
   } | null>(null);
+  const [newest, setNewest] = useState<{ readonly request: Request<T>; readonly failure: UiError | null } | null>(null);
   /** The request answered last: one a caller asked for is owed an answer until then. */
   const answered = useRef<Request<T> | null>(null);
   const mounts = useRef(0);
@@ -95,6 +102,7 @@ export function useLoad<T>(
       (value) => {
         if (shown && !controller.signal.aborted) {
           answered.current = request;
+          setNewest({ request, failure: null });
           setState({ status: "loaded", value });
         }
       },
@@ -105,8 +113,9 @@ export function useLoad<T>(
         const error = toUiError(caught);
         reportUiError(error);
         answered.current = request;
+        setNewest({ request, failure: error });
         // Still loaded means it was read again: a first load, a reload and a new load set `loading` before they ask.
-        const kept = !request.asked && !isAnswerAboutTheThing(error);
+        const kept = (keep || !request.asked) && !isAnswerAboutTheThing(error);
         setState((current) => (kept && current.status === "loaded" ? current : { status: "failed", error }));
       },
     );
@@ -114,7 +123,7 @@ export function useLoad<T>(
       shown = false;
       if (!once) controller.abort();
     };
-  }, [request, once]);
+  }, [request, once, keep]);
 
   const reload = useCallback(() => {
     setRequest((current) => ({ load: current.load, sequence: current.sequence + 1, asked: true }));
@@ -144,5 +153,7 @@ export function useLoad<T>(
     };
   }, [poll]);
 
-  return { state, reload, refresh, poll };
+  const answer = newest?.request === request ? newest : null;
+  const failure = keep && state.status === "loaded" ? (answer?.failure ?? null) : null;
+  return { state, reload, refresh, poll, failure, settled: answer !== null && answer.failure === null };
 }

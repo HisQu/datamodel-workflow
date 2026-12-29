@@ -21,6 +21,8 @@ export interface HostOfferInbox {
   /** Milliseconds since the epoch of the last read or check; `null` before the first. */
   readonly checkedAt: number | null;
   readonly error: UiError | null;
+  /** The offer whose link the user followed last to a Run they can't open, new each time: its row is marked. */
+  readonly addressed?: { readonly offerId: string };
 }
 
 export type HostOfferInboxEvent =
@@ -33,6 +35,7 @@ export type HostOfferInboxEvent =
   | { readonly type: "readFailed"; readonly error: UiError }
   /** Time passed: offers past their expiry leave. */
   | { readonly type: "checked"; readonly at: number }
+  | { readonly type: "addressed"; readonly offerId: string }
   /** Accepted or declined here. */
   | { readonly type: "decided"; readonly offerId: string };
 
@@ -41,11 +44,13 @@ export const EMPTY_HOST_OFFER_INBOX: HostOfferInbox = { offers: [], sentAt: 0, c
 export function hostOfferInboxAfter(inbox: HostOfferInbox, event: HostOfferInboxEvent): HostOfferInbox {
   switch (event.type) {
     case "read":
-      return { offers: event.offers, sentAt: event.sentAt, checkedAt: event.at, error: null };
+      return { ...inbox, offers: event.offers, sentAt: event.sentAt, checkedAt: event.at, error: null };
     case "readFailed":
       return { ...inbox, error: event.error };
     case "checked":
       return { ...inbox, checkedAt: event.at };
+    case "addressed":
+      return { ...inbox, addressed: { offerId: event.offerId } };
     case "decided":
       return { ...inbox, offers: inbox.offers.filter((offer) => offer.offerId !== event.offerId) };
   }
@@ -94,6 +99,12 @@ export function refreshHostOfferInbox(): void {
       apply({ type: "readFailed", error });
     },
   );
+}
+
+/** The user followed the offer's link to a Run they can't open: the inbox marks its row, and may not have it yet. */
+export function hostOfferAddressed(offerId: string): void {
+  apply({ type: "addressed", offerId });
+  refreshHostOfferInbox();
 }
 
 export function hostOfferDecided(offerId: string): void {

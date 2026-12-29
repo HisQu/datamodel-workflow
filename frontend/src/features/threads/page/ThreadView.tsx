@@ -27,7 +27,7 @@ import { usePaneSidebar } from "../../../shell/workspace";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { StepDetail } from "../../../api/threads/liveMessages";
 import { lastNumberOf } from "../live/threadLog";
-import { refreshHostOfferInbox } from "../hosting/incomingHostOffers";
+import { hostOfferAddressed } from "../hosting/incomingHostOffers";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { useThreadForks } from "./threadForks";
@@ -77,21 +77,20 @@ export default function ThreadView(props: ThreadViewProps) {
 
   // A Run that is gone, removed here or in another tab, has no page: the Runs list (Johannes, 4 Nov 23:01). One whose
   // start is still being written answers "not found" too, marked `starting`: it stays, to try again.
-  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found") && overview.error.kind === "problem" && overview.error.problem.details["starting"] !== true) return <ToRunsList offered={props.hostOfferId !== null} />;
+  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found") && overview.error.kind === "problem" && overview.error.problem.details["starting"] !== true) return <ToRunsList hostOfferId={props.hostOfferId} />;
   if (overview.status !== "loaded") return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
   return <LoadedThreadView {...props} overview={overview.value} />;
 }
 
-/** The Runs list in place of a Run's page; from an offer's link with the sidebar open, its offers read now. */
-function ToRunsList({ offered }: { offered: boolean }) {
+/** The Runs list in place of a Run's page; from an offer's link with the sidebar open, on that offer. */
+function ToRunsList({ hostOfferId }: { hostOfferId: string | null }) {
   const sidebar = usePaneSidebar();
-  const showOffers = useEffectEvent(() => {
-    sidebar?.open();
-    refreshHostOfferInbox();
-  });
+  const openSidebar = useEffectEvent(() => sidebar?.open());
   useEffect(() => {
-    if (offered) showOffers();
-  }, [offered]);
+    if (hostOfferId === null) return;
+    openSidebar();
+    hostOfferAddressed(hostOfferId);
+  }, [hostOfferId]);
   return <Navigate to={appPaths.threads()} replace />;
 }
 

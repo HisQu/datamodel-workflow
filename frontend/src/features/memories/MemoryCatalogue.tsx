@@ -21,7 +21,7 @@ export default function MemoryCatalogue() {
   const [view, setView] = useState<MemoryState>("active");
   // Kept while the page is open, so its projects don't change places under the reader.
   const [lastProject] = useState(readLastProject);
-  const { memories, projects, status, retry, refresh } = useOwnMemories(view);
+  const { memories, projects, status, settled, retry, refresh } = useOwnMemories(view);
   const groups = memoriesByProject(memories ?? [], projects, lastProject);
 
   return (
@@ -45,6 +45,7 @@ export default function MemoryCatalogue() {
                 key={memory.memoryId}
                 projectId={project.projectId}
                 memory={memory}
+                settled={settled}
                 onChanged={refresh}
                 underReview={deferredToItsThread(memory)}
               />

@@ -55,6 +55,8 @@ function request(comment: string | null): HumanStepRequestedPayload {
   } as unknown as HumanStepRequestedPayload;
 }
 
+const UNREACHABLE = refused("dependency_unavailable", {}, 503);
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -168,8 +170,8 @@ async function typeDrafts(): Promise<void> {
     title?.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-const commentField = () => container.querySelector<HTMLTextAreaElement>("textarea[placeholder]");
-const drafts = () => [container.querySelector("input")?.value, commentField()?.value];
+const drafts = () =>
+  [...container.querySelectorAll<HTMLInputElement>("input, textarea[placeholder]")].map((f) => f.value);
 const DRAFTS = ["Dates in letters", "Matches the fictional letters."];
 
 it("shows each missing passage as a plain line, says once why Confirm is absent, and takes a Discard", async () => {
@@ -234,28 +236,52 @@ describe("a Confirm refused for a missing passage", () => {
     elsewhere.remove();
   });
 
-  it("keeps the memory, the drafts and the refusal's words when the new read overtakes another and fails", async () => {
-    api.readMemory.mockReturnValueOnce(new Promise<Memory>(() => undefined));
-    await settle(notifyMemoriesChanged);
-    api.readMemory.mockRejectedValue(refused("dependency_unavailable", {}, 503));
+  it("keeps the memory and the drafts when the new read fails, and offers its retry before any Confirm", async () => {
+    api.readMemory.mockRejectedValue(UNREACHABLE);
     await press(confirmButton());
     expect(drafts()).toEqual(DRAFTS);
+    expect(isOff(confirmButton())).toBe(true);
+    expect(isOff(button("Discard"))).toBe(false);
+    expect(labels().filter((label) => label === "Try again")).toHaveLength(1);
+    expect(api.readMemory).toHaveBeenCalledTimes(2);
+
+    api.readMemory.mockResolvedValue(proposed);
+    await press(button("Try again"));
+    expect(drafts()).toEqual(DRAFTS);
     expect(isOff(confirmButton())).toBe(false);
-    expect(container.querySelector("[role=alert]")?.textContent).toContain("Some passages are unavailable");
+    expect(container.querySelector("[role=alert]")).toBeNull();
   });
 
   it("ignores a late answer to a read asked before the refusal", async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    api.answerHumanStep.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    await press(confirmButton());
     let late: (memory: Memory) => void = () => undefined;
     api.readMemory.mockReturnValueOnce(new Promise<Memory>((resolve) => (late = resolve)));
     await settle(notifyMemoriesChanged);
     api.readMemory.mockResolvedValue(partly);
-    await press(confirmButton());
+    await settle(() => {
+      refuse(refused("invalid_value", { reason: "passages_unavailable" }));
+    });
     await settle(() => {
       late(proposed);
     });
     expect(labels()).not.toContain("Confirm");
     expect(lines("Passage unavailable")).toHaveLength(2);
   });
+});
+
+// Its wording may have changed in another tab: Confirm takes what the person has seen.
+it("offers no Confirm on wording it could not read again, and offers it on the new wording", async () => {
+  await show(request(null));
+  api.readMemory.mockRejectedValue(UNREACHABLE);
+  await settle(notifyMemoriesChanged);
+  expect(container.textContent).toContain("Julian dates");
+  expect(isOff(confirmButton())).toBe(true);
+  api.readMemory.mockResolvedValue({ ...proposed, title: "Gregorian dates" });
+  await press(button("Try again"));
+  expect(container.textContent).toContain("Gregorian dates");
+  expect(isOff(confirmButton())).toBe(false);
 });
 
 it("reads nothing again after another refusal, which stays in view", async () => {
