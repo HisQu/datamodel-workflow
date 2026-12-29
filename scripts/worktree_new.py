@@ -7,9 +7,17 @@ import os
 from typing import TYPE_CHECKING, Final
 
 from gate_runner.levels import INTEGRATION_REF
-from worktree_guards import BESIDE, Refused, git, is_link, succeeds, worktree_root
+from worktree_guards import (
+    BESIDE,
+    RETIRED_FOLDER,
+    Refused,
+    git,
+    is_link,
+    succeeds,
+    worktree_root,
+)
 from worktree_listing import today
-from worktree_marks import RETIRED_FOLDER, RETIRED_MARK
+from worktree_marks import RETIRED_MARK
 
 if TYPE_CHECKING:
     import datetime
