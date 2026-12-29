@@ -18,7 +18,7 @@ from tests.api.routes.threads.test_run_visibility_routes import _fork, _hand_ove
 from tests.api.routes.threads.test_writes_name_their_reader import _online, _post, _say, _start
 from tests.api.run_members import Member, switch_off
 from tests.api.threads_setup import _ok, connected_connector
-from tests.support import at, facts_of
+from tests.support import at, workflow_of
 
 if TYPE_CHECKING:
     from dmw.api.resources import ApplicationResources
@@ -105,7 +105,7 @@ def test_every_way_of_asking_agrees_for_every_way_of_being_a_reader(world: ApiWo
 
     # The Workflow a Run followed is told to its readers, in its own project.
     started = ThreadEntryRef(ThreadId.parse(world.thread_id), 1)
-    followed = {started: str(facts_of(world.thread_body)["workflow"])}
+    followed = {started: workflow_of(world.thread_body)}
     at_entries = threads.reads.workflows_at
     switch_off(world, contributors, *own_runs)
     assert portal.call(at_entries, project, [started], UserId.parse(dan.user_id)) == followed
