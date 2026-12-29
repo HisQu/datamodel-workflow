@@ -112,7 +112,7 @@ def _passage_in(world: ApiWorld, headers: dict[str, str], project: str, name: st
                     "subject": None,
                 },
                 "settings": None,
-                "client_request_id": f"calendar-{name}",
+                "client_request_id": f"calendar-{name.replace(' ', '-')}",
             },
         ),
         201,
