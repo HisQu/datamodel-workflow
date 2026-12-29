@@ -8,7 +8,7 @@ Monatsbudget.
 ## Einen Schlüssel hinzufügen {#add-a-key}
 
 1. Öffnen Sie **Administration › Serverschlüssel** und füllen Sie **Schlüssel hinzufügen**
-   aus: einen LLM-Routennamen, den Anbieter und den API-Schlüssel.
+   aus: einen Namen, den Anbieter und den API-Schlüssel.
 2. Geben Sie dem Schlüssel ein Budget in Aufrufen und Tokens je Monat, oder lassen Sie ein
    Feld leer für keine Grenze. DMW zählt jeden Turn dagegen und lehnt einen Turn ab, sobald
    das Budget aufgebraucht ist.
@@ -19,9 +19,9 @@ Nutzen Sie für DMW einen eigenen Schlüssel und setzen Sie auch beim Anbieter e
 Ausgabengrenze dafür. Ein Widerruf in DMW löscht DMWs Kopie; widerrufen Sie ihn auch beim
 Anbieter.
 
-Sagt die Seite, dass Serverschlüssel aus sind, fehlt dem Server noch ein
-Schlüsselverschlüsselungsschlüssel: Wer den Server betreibt, setzt
-`[vault] key_encryption_key_file` in seiner Konfiguration.
+Sagt die Seite, dass Serverschlüssel aus sind, fehlt eine Datei mit einem
+Schlüsselverschlüsselungsschlüssel oder ist nicht nutzbar: Wer den Server betreibt, legt sie
+unter `[vault]` in seiner Konfiguration fest, die aktuelle als `key_encryption_key_file`.
 
 ## Wer sie nutzen darf {#who-may-use-them}
 

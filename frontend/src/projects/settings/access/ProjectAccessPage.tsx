@@ -105,7 +105,7 @@ export default function ProjectAccessPage() {
 
   return (
     <div className="space-y-4">
-      <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
+      <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} changing={changes.busy} />
       {/* Change rules is its own permission, apart from Manage people: the rule shows to all, editable by its decision. */}
       <NewMemberGroupSetting
         projectId={projectId}

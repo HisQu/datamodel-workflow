@@ -160,10 +160,7 @@ function Why({ row, namer }: { row: PanelRow; namer: GroupNamer }) {
   if (row.withIt.length === 0) return null;
   return (
     <span className="app-text-muted">
-      {t("access.panel.haveIt", {
-        groups: row.withIt.map((groupId) => namer.name(groupId)).join(", "),
-        count: row.withIt.length,
-      })}
+      {t("refusals.blocked.haveIt", { groups: row.withIt.map((groupId) => namer.name(groupId)).join(", ") })}
     </span>
   );
 }

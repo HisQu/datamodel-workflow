@@ -263,11 +263,6 @@
         "reason": "import ItemReferenceName from \"../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
       },
       {
-        "file": "features/batches/BatchVitaPage.tsx",
-        "imports": "features/knowledgeData",
-        "reason": "import ABoxView from \"../knowledgeData/abox/ABoxView\"; import { assembleResults } from \"../knowledgeData/abox/aboxViewModel\"; export these bindings from features/knowledgeData/index.ts."
-      },
-      {
         "file": "features/chatReferences/SelectionToChat.test.ts",
         "imports": "features/threads",
         "reason": "vi.mock(\"../threads/prepare\") mocks useThreadPreparation, useHerePath; export useThreadPreparation, useHerePath from features/threads/index.ts and mock that public entry."

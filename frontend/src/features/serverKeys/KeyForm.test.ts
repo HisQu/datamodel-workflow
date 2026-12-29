@@ -111,7 +111,7 @@ it.each([
 
 it.each([
   ["en", "Use a name that starts with a letter (A–Z) or digit (0–9)."],
-  ["de", "Beginne den Namen mit einem Buchstaben (A–Z) oder einer Ziffer (0–9)."],
+  ["de", "Beginnen Sie den Namen mit einem Buchstaben (A–Z) oder einer Ziffer (0–9)."],
 ])("explains an unusable name before submission in %s", async (language, message) => {
   await render(language);
   for (const name of ["💡", "_Server", "   "]) {

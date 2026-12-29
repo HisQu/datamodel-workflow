@@ -4,7 +4,9 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
+import { WorkspaceLink } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import MergeActions from "../extractions/MergeActions";
@@ -114,7 +116,12 @@ export default function ResultDecision({
           </div>
         </div>
       ) : notCurator !== null ? (
-        <p className="app-text-muted text-sm">{notCurator}</p>
+        <p className="app-text-muted text-sm">
+          {notCurator}{" "}
+          <WorkspaceLink route={appPaths.projectSettingsAccess()} className="app-link underline">
+            {t("data.lineage.whoCurates")}
+          </WorkspaceLink>
+        </p>
       ) : recorded !== undefined ? (
         // Decided, but the step still waits (a stop between the two writes): its answer is
         // recorded with the same key, and the server finds the decision instead of deciding again.

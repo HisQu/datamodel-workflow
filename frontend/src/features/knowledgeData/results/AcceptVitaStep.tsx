@@ -43,7 +43,7 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
     <div className="space-y-3">
       {!assembly.complete ? (
         <p role="status" className="app-card p-3">
-          {t("batches.partial")}: {t("batches.missingUnits")} {assembly.missingUnits.join(", ")}
+          {t("batches.partsMissing", { count: assembly.missingUnits.length })}
         </p>
       ) : null}
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>

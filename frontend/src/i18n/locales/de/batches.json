@@ -81,7 +81,10 @@
   "ofTotal_one": "von {{count}} Durchlauf",
   "ofTotal_other": "von {{count}} Durchläufen",
   "openThread": "Durchlauf",
+  "partResult": "Teilergebnis {{number}}",
   "partial": "Unvollständig",
+  "partsMissing_one": "Unvollständig: {{count}} Teil hat kein aktuelles Ergebnis.",
+  "partsMissing_other": "Unvollständig: {{count}} Teile haben kein aktuelles Ergebnis.",
   "pauseReason": {
     "connector_offline": "der DMW Connector ist offline",
     "item_withdrawn": "ein Element, das das Prozessschema verwendet, wurde zurückgezogen; kein weiterer Durchlauf kann starten",
@@ -150,6 +153,6 @@
   "unknown": "noch nicht bekannt",
   "unplannable": "Nicht planbar",
   "vitaAssemblies": "Zusammengeführte Vitae",
-  "vitaNotFound": "Diese Vita-Zusammenstellung ist nicht verfügbar.",
+  "vitaNotFound": "Dieses zusammengeführte Dokument ist nicht verfügbar.",
   "workflow": "Prozessschema"
 }
