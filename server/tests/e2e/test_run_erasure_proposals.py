@@ -185,25 +185,44 @@ def test_a_proposal_reopened_after_the_dry_run_refuses_and_stays(extracted_world
     assert stays.status_code == 200, stays.text
 
 
-def test_another_runs_tool_call_that_read_the_proposal_keeps_it(extracted_world: ApiWorld) -> None:
-    """Sol r1 S1 (hookup): another Run's `read_change_set` call records the change set in its
-    arguments without claiming its review; that reference stays, so it keeps the Runs."""
-    root = _root(extracted_world)
-    change_set = _proposed(extracted_world, _unit_entry(extracted_world, root))
-    _scrapped(extracted_world, change_set)
-    connection = _resources(extracted_world).database_connection
+def _read_elsewhere(world: ApiWorld, change_set: str, project_id: ProjectId) -> None:
+    """Another Run's `read_change_set` call of the change set, stored in a project's log."""
+    connection = _resources(world).database_connection
 
     async def read_elsewhere() -> None:
         await connection.document_collection(ENTRIES_COLLECTION_NAME).insert_one(
             {
                 "_id": uuid.uuid4(),
                 "thread_id": uuid.uuid4(),
+                "project_id": project_id.value,
                 "payload": {"kind": "tool_call", "arguments": {"change_set_id": change_set}},
             }
         )
 
-    assert extracted_world.client.portal is not None
-    extracted_world.client.portal.call(read_elsewhere)
+    assert world.client.portal is not None
+    world.client.portal.call(read_elsewhere)
+
+
+def test_another_projects_record_of_the_proposal_keeps_nothing(extracted_world: ApiWorld) -> None:
+    """A Run and its proposals are kept only by records of their own project."""
+    root = _root(extracted_world)
+    change_set = _proposed(extracted_world, _unit_entry(extracted_world, root))
+    _scrapped(extracted_world, change_set)
+    _read_elsewhere(extracted_world, change_set, ProjectId.generate())
+
+    status, dry = _erasure(extracted_world, {"thread_ids": [root], "dry_run": True})
+
+    assert status == 200, dry
+    assert at(dry, "erasable") is True, at(dry, "inventory", "kept")
+
+
+def test_another_runs_tool_call_that_read_the_proposal_keeps_it(extracted_world: ApiWorld) -> None:
+    """Sol r1 S1 (hookup): another Run's `read_change_set` call records the change set in its
+    arguments without claiming its review; that reference stays, so it keeps the Runs."""
+    root = _root(extracted_world)
+    change_set = _proposed(extracted_world, _unit_entry(extracted_world, root))
+    _scrapped(extracted_world, change_set)
+    _read_elsewhere(extracted_world, change_set, ProjectId.parse(extracted_world.project_id))
 
     status, dry = _erasure(extracted_world, {"thread_ids": [root], "dry_run": True})
 

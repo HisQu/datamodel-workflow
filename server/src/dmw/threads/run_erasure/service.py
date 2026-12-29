@@ -399,7 +399,7 @@ class RunErasure:
             for found in await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
             if found.change_set_id not in going
         ]
-        if named := await self._records.naming_proposals(list(own), runs, batches):
+        if named := await self._records.naming_proposals(project_id, list(own), runs, batches):
             kept[ErasureKeptKind.NAMED_ELSEWHERE] = (
                 *kept.get(ErasureKeptKind.NAMED_ELSEWHERE, ()),
                 *named,
