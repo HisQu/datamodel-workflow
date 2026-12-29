@@ -29,14 +29,14 @@ const CASES: Readonly<Record<Code, readonly (readonly [string, JsonObject])[]>> 
     ["corpus_search_request.py: two kinds of scoring", { field: "scoring" }],
   ],
   content_limit_exceeded: [
-    ["memories.py: no room", { setting: "threads.memories.maximum_active_personal_memories", limit: 50 }],
+    ["memories.py: no room", { setting: "threads.memories.maximum_active_personal_memories", limit: 200 }],
   ],
   capability_mismatch: [
     ["input_features.py: a host that runs no tools", { missing: ["tool_runs"], features: "tool_runs/2" }],
     ["input_features.py: a host that keeps no drafts", { missing: ["run_boxes"], features: "run_boxes/1" }],
     ["sessions.py: skill servers on an API-key route or outside the profile", { missing: ["skill_server:fictional"] }],
   ],
-  agent_unavailable: [["input_features.py: a connector older than the input", { features: "fictional_input/1" }]],
+  agent_unavailable: [["input_features.py: a connector older than the input", { features: "step_instructions/1" }]],
   content_version_conflict: [
     ["change_set_inputs.py: a change set that moved on", { change_set_id: "fictional-change", head: "1111" }],
   ],
