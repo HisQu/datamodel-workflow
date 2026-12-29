@@ -22,6 +22,7 @@ from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.services.thread_actions.fork_planning import ForkRequest
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_log.log import ThreadLog
+from tests.api.routes.threads import test_run_visibility_routes as visibility
 from tests.api.run_members import Member, start_run, switch_off
 from tests.api.threads_setup import ApiWorld, _ok
 from tests.support import each, facts_of
@@ -30,10 +31,10 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.api.resources import ApplicationResources
-    from dmw.threads import ThreadsModule
+    from dmw.threads import ThreadImportRequest
 
-pytest_plugins = ("tests.api.routes.threads.test_run_visibility_routes",)  # its `world`
 pytestmark = pytest.mark.mongo_integration
+settings, world = visibility.settings, visibility.world  # fixtures, for this file alone
 
 NEVER: Final = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a"  # no Run ever had this ID
 GROUP: Final = SystemGroup.CONTRIBUTORS
@@ -41,16 +42,16 @@ WITHOUT: Final = ("view", "propose", "manage_people")
 """What both members hold: they may import into the project, and neither administers it."""
 
 
-def _threads(world: ApiWorld) -> ThreadsModule:
+def _resources(world: ApiWorld) -> ApplicationResources:
     state = world.client.app_state[APPLICATION_RESOURCES_STATE_KEY]
-    return cast("ApplicationResources", state).threads
+    return cast("ApplicationResources", state)
 
 
 def _fork_answers(
     world: ApiWorld, member: Member, run: str, at_entry: int = 1, project: str | None = None
 ) -> list[object]:
     """What module C itself answers the member's fork preview, then their fork."""
-    starts, parent = _threads(world).starts, ThreadId.parse(run)
+    starts, parent = _resources(world).threads.starts, ThreadId.parse(run)
     project_id, reader = ProjectId.parse(project or world.project_id), UserId.parse(member.user_id)
     request = ForkRequest(at_entry=at_entry, bindings=None, workflow=None, continue_with_step=None)
     fork = partial(
@@ -154,7 +155,7 @@ def _imported(world: ApiWorld) -> dict[str, int | None]:
     """Every Run an import marked in the project, with its last entry's number."""
 
     async def read() -> dict[str, int | None]:
-        storage = _threads(world).storage
+        storage = _resources(world).threads.storage
         marked = await storage.imports.imported_thread_ids(ProjectId.parse(world.project_id))
         return {str(run): await storage.entries.last_number(ThreadId(run)) for run in marked}
 
@@ -193,16 +194,21 @@ def test_a_repeated_import_returns_only_a_readable_run(
     assert _import(world, ben, body) == IMPORTED
     assert _imported(world) == {run: 1}
 
-    async def removed_meanwhile(*_args: object) -> None:
-        state = world.client.app_state[APPLICATION_RESOURCES_STATE_KEY]
-        connection = cast("ApplicationResources", state).database_connection
-        await RunRecords(connection).remove(ThreadId.parse(run))
+    removed: list[str] = []
 
-    with monkeypatch.context() as patch:  # a retirement removes the Run: it is imported anew
-        patch.setattr(ThreadImports, "_require_importable", removed_meanwhile)
+    async def replaced(imports: ThreadImports, request: ThreadImportRequest, _: object) -> None:
+        if not removed:  # a retirement removes the Run, and the recording is imported anew
+            await RunRecords(_resources(world).database_connection).remove(ThreadId.parse(run))
+            removed.append(run)
+            with pytest.raises(DmwError):
+                await imports.import_recording(request)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ThreadImports, "_require_importable", replaced)
         patch.setattr(ThreadLog, "append", stops_after_one)
-        assert _import(world, dora, body) == DOWN
-    assert _imported(world) == {run: 1}
+        assert _import(world, dora, body) == IMPORTED
+    ((run, last),) = _imported(world).items()
+    assert (last, run in removed) == (1, False), "nothing is written into the new Run"
     assert _import(world, dora, body) == run, "completed by its importer"
     assert _import(world, ben, body) == IMPORTED
     assert _imported(world) == {run: 2}

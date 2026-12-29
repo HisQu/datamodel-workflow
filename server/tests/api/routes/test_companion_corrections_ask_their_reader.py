@@ -11,14 +11,15 @@ import pytest
 from dmw.accounts import SystemGroup
 from dmw.data import AdmissionState
 from tests.api.library_extraction import extractions
+from tests.api.routes import test_companion_captures as captures
 from tests.api.routes.test_companion_captures import _answer
 from tests.api.run_members import switch_off
 
 if TYPE_CHECKING:
     from tests.api.companion_captures_setup import CaptureWorld
 
-pytest_plugins = ("tests.api.routes.test_companion_captures",)  # its `world`
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.xdist_group("companion_captures")]
+world = captures.world  # the fixture, for this file alone
 
 
 def test_a_correction_of_an_unreadable_run_is_kept_and_not_delivered(world: CaptureWorld) -> None:

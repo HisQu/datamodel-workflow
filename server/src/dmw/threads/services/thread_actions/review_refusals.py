@@ -13,8 +13,8 @@ if TYPE_CHECKING:
 
 
 class TakesNoAnswerError(DmwError):
-    """The review step doesn't wait, its Run is closed, or it reviews another change set now:
-    an answer inside the Run is told which, a review route one reason (`one_reason`)."""
+    """The review step doesn't wait, its Run is closed or gone, or it reviews another change set
+    now: an answer inside the Run is told which, a review route one reason (`one_reason`)."""
 
 
 @contextmanager

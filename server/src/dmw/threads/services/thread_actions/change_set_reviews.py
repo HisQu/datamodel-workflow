@@ -95,7 +95,7 @@ class ChangeSetReviewAnswers:
             existing = await context.storage.entries.find_by_key(thread_id, idempotency_key)
             if existing is not None:
                 return existing.entry()
-            loaded = await runner.load(thread_id)
+            loaded = await self._loaded(thread_id)
             request, change_set_id = await self._reviewed_request(
                 loaded, answers_entry, change_set_id
             )
@@ -268,6 +268,16 @@ class ChangeSetReviewAnswers:
             return StepRefusal.STEP_NOT_ANSWERABLE
         return None
 
+    async def _loaded(self, thread_id: ThreadId) -> LoadedThread:
+        """The Run a review is answered in. One that is gone, also since it was looked up, takes
+        no answer; any other failure is raised."""
+        try:
+            return await self._context.runner.load(thread_id)
+        except DmwError as error:
+            if await self._context.storage.threads.find(thread_id) is not None:
+                raise
+            raise TakesNoAnswerError(error.code, error.message, details=error.details) from error
+
     async def _waiting_subject(
         self, change_set_id: ChangeSetId
     ) -> tuple[LoadedThread, OpenHumanStep] | None:
@@ -277,11 +287,9 @@ class ChangeSetReviewAnswers:
         subject = await self._context.content.review_subjects.find(change_set_id)
         if subject is None:
             return None
-        runs = self._context.storage.threads
-        removed = await runs.find(subject.thread_id) is None
-        loaded = None if removed else await self._context.runner.load(subject.thread_id)
-        waiting = None if loaded is None else loaded.view.open_human_step
-        if loaded is None or waiting is None or waiting.step_key != subject.step_key:
+        loaded = await self._loaded(subject.thread_id)
+        waiting = loaded.view.open_human_step
+        if waiting is None or waiting.step_key != subject.step_key:
             raise TakesNoAnswerError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION, "The review step is not waiting for an answer."
             )
@@ -320,7 +328,7 @@ class ChangeSetReviewAnswers:
                 written = await storage.entries.find_by_key(thread_id, draft.idempotency_key)
                 if written is not None:
                     return written.entry()
-            loaded = await self._context.runner.load(thread_id)
+            loaded = await self._loaded(thread_id)
             try:
                 _open_review_request(loaded, answers_entry)
             except DmwError:

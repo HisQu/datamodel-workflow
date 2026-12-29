@@ -132,10 +132,21 @@ class ThreadImports:
             connector_version=request.provenance.connector_version,
             recording_sha256=jcs_digest(recording.model_dump(mode="json")),
         )
-        earlier = await self._earlier(request, example)
+        earlier = await earlier_import(
+            self._context.storage,
+            self._visibility,
+            request.actor,
+            request.project_id,
+            example.recording_sha256,
+        )
         if earlier is not None and earlier.last_entry_number == len(recording.entries):
             # Imported whole before: the same Thread, as it was mapped then.
-            return await self._context.runner.load(earlier.thread_id)
+            try:
+                return await self._context.runner.load(earlier.thread_id)
+            except DmwError as error:
+                if await self._context.storage.threads.find(earlier.thread_id) is not None:
+                    raise
+                raise recording_imported() from error  # removed since
         thread_id = earlier.thread_id if earlier is not None else ThreadId.generate()
         replacements = await self._replacements(request, thread_id)
         entries = tuple(
@@ -144,24 +155,17 @@ class ThreadImports:
         )
         await self._require_resolvable(request, entries)
         await self._require_importable(request, entries)
-        if earlier is not None:  # its Run may have been removed while this was checked
-            earlier = await self._earlier(request, example)
-        record = earlier or await self._insert(request, thread_id, example, entries)
+        record = (
+            await self._insert(request, thread_id, example, entries)
+            if earlier is None
+            else await self._context.storage.threads.find(thread_id)
+        )
+        if record is None:  # that Run was removed while the recording was checked
+            raise recording_imported()
         for entry in entries:
             await self._context.log.append(record, _draft(entry), expected_last=entry.number - 1)
         await self._context.runner.refresh(thread_id)
         return await self._context.runner.load(thread_id)
-
-    async def _earlier(
-        self, request: ThreadImportRequest, example: ImportedExample
-    ) -> ThreadRecord | None:
-        return await earlier_import(
-            self._context.storage,
-            self._visibility,
-            request.actor,
-            request.project_id,
-            example.recording_sha256,
-        )
 
     async def _replacements(
         self, request: ThreadImportRequest, thread_id: ThreadId

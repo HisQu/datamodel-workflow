@@ -35,7 +35,8 @@ async def earlier_import(
 
 
 def recording_imported() -> DmwError:
-    """One answer for a Run the person may not read and for an import under way."""
+    """One answer for a Run the person may not read, one removed meanwhile and an import under
+    way."""
     return DmwError(
         ErrorCode.RESOURCE_ALREADY_EXISTS,
         "This recording is in the project already, or is being imported now.",

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Final
+from uuid import uuid4
 
 import pytest
 
@@ -20,6 +21,8 @@ from dmw.kernel.refs import GitObjectId
 from dmw.threads import ReviewAnswer
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.persistence.threads import ThreadRepository
+from dmw.threads.run_removal.persistence.records import RunRecords
+from dmw.threads.services.thread_log.log import ThreadLog
 from tests.support import decisions_of
 from tests.threads.services.thread_actions.test_change_set_reviews import _answer, _review_waiting
 from tests.threads.waiting import wait_until
@@ -27,6 +30,7 @@ from tests.threads.waiting import wait_until
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from tests.threads.support import World
 
     type Refusal = tuple[ErrorCode, str, dict[str, JsonValue]]
@@ -52,7 +56,7 @@ async def _decide(
     return await world.threads.change_set_reviews.answer_subject(
         change_set,
         answer=ReviewAnswer(decision=kind, reviewed_head=GitObjectId.parse(head), comment="Seen."),
-        client_key=f"route-{kind.value}-{by}",
+        client_key=uuid4().hex,  # one for each request, as the routes make it
         actor=by,
     )
 
@@ -64,7 +68,7 @@ async def _refusals(world: World, change_set: ChangeSetId, head: str, by: UserId
         fold=QuestionFold(keep=ItemId.generate(), fold=(ItemId.generate(),), question=None),
         reviewed_head=GitObjectId.parse(head),
         comment=None,
-        client_key="route-fold",
+        client_key=uuid4().hex,
         actor=by,
     )
     approve = _decide(world, change_set, ReviewDecisionKind.APPROVE, head, by)
@@ -119,6 +123,29 @@ async def test_the_routes_give_one_reason(world: World, monkeypatch: pytest.Monk
         await _answer(world, loaded, request, ReviewDecisionKind.APPROVE, reviewed.head, by=curator)
     assert inside.value.code is ErrorCode.THREAD_NOT_LIVE
     assert inside.value.message == "The Thread is closed; its review can no longer be answered."
+
+
+@pytest.mark.parametrize("nth", [1, 2])
+async def test_a_run_removed_while_it_is_read_takes_no_answer(
+    world: World, monkeypatch: pytest.MonkeyPatch, nth: int
+) -> None:
+    """At the route's first read of the Run, and at the one the answer is decided on."""
+    _, _, reviewed = await _review_waiting(world)
+    curator, change_set = UserId.generate(), ChangeSetId.parse(reviewed.change_set_id)
+    world.curation.curators.add(curator)
+    read, reads = ThreadLog.read_path, []
+
+    async def removed_at_nth(log: ThreadLog, run: ThreadRecord) -> object:
+        reads.append(run)
+        if len(reads) == nth:
+            await RunRecords(world.connection).remove(run.thread_id)
+        return await read(log, run)
+
+    monkeypatch.setattr(ThreadLog, "read_path", removed_at_nth)
+    with pytest.raises(DmwError) as gone:
+        await _decide(world, change_set, ReviewDecisionKind.APPROVE, reviewed.head, curator)
+    assert (gone.value.code, gone.value.message, dict(gone.value.details)) == STOPPED
+    assert not await decisions_of(world.content, change_set)
 
 
 async def test_a_storage_failure_keeps_its_code(
