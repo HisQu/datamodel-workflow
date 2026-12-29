@@ -87,8 +87,14 @@ const listed = () => [...container.querySelectorAll("ol > li")];
 const names = () => listed().map((row) => row.querySelector("a")?.textContent);
 const marked = () => listed().map((row) => row.querySelector('[aria-current="page"]') !== null);
 
-async function openItem(history: VersionLabel[], shown: string) {
+async function openItem(
+  history: VersionLabel[],
+  shown: string,
+  first = history.findLast((label) => label.reference === shown),
+) {
   server.history = history;
+  // The exact version's own label: the first release that content got (`by_blob`).
+  server.labels = first === undefined ? [] : [first];
   await render(createElement(ItemVersions, { projectId: "fictional-project", itemId: "prompt", shown }));
 }
 
@@ -124,6 +130,14 @@ it("marks one release of content the item returned to", async () => {
   await openItem([release("prompt", "2.0.0", "aaa", "Back to the first"), REWORDED, FIRST], FIRST.reference);
   expect(names()).toEqual(["Version 2.0.0", "Version 1.1.0", "Version 1.0.0"]);
   expect(marked()).toEqual([false, false, true]);
+});
+
+it("marks no release where the one its header names is older than the list goes", async () => {
+  const later = Array.from({ length: 49 }, (_, at) => release("returned", `1.${String(49 - at)}.0`, String(at)));
+  const history = [release("returned", "1.50.0", "first"), ...later];
+  await openItem(history, "returned@first", release("returned", "1.0.0", "first"));
+  expect(names()[0]).toBe("Version 1.50.0");
+  expect(marked()).not.toContain(true);
 });
 
 it.each([

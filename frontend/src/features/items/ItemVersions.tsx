@@ -39,21 +39,22 @@ export default function ItemVersions({
     [projectId, itemId],
   );
   const { state, reload } = useLoad(load);
+  // Content an item returned to has a release per return and is named by its first, which may be older than the list
+  // goes: the exact version's own label says which, as in the page's header.
+  const shownLabel = labelOf(useVersionLabels(projectId, { itemVersions: [shown], collectionVersions: [] }), shown);
   if (state.status !== "loaded")
     return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const labels = state.value;
   if (labels.every((label) => label.reference === shown)) return null;
-  // Content an item returned to has a release per return, and is named by its first, as the page's header names it.
-  const shownAt = labels.findLastIndex((label) => label.reference === shown);
   return (
     <VersionList>
       <ol className="space-y-2">
-        {labels.map((label, index) => (
+        {labels.map((label) => (
           <VersionEntry
             key={label.version}
             reference={label.reference}
             name={t("authoring.item.version", { version: label.version })}
-            shown={index === shownAt}
+            shown={label.version === shownLabel?.version}
           >
             <p className="app-text-muted text-xs">
               {[label.changeLine, formatDateTime(label.labelledAt, i18n.resolvedLanguage)]
