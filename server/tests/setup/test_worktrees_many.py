@@ -5,15 +5,17 @@ worktree that isn't retired. What that look finds: test_worktrees_exemptions.py.
 from __future__ import annotations
 
 import importlib
+import io
 import os
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import FakeLords, git, link, made
+from tests.setup.worktree_support import FakeLords, expire, git, link, made
 
 if TYPE_CHECKING:
-    import subprocess
     from pathlib import Path
     from types import ModuleType
 
@@ -69,6 +71,70 @@ def test_a_bad_name_among_several_stops_the_retire_before_it_begins(
         "a package name is lower-case letters, digits and dashes: ../c" in capsys.readouterr().err
     )
     assert not (shared.parent / ".local" / "wt-retired").exists()
+
+
+# Spec: review r1 S1 (29 Dec 2026): a guard that can't be checked, here a git that hangs once Lords
+# took its copies back, keeps that tree alone: it is named with how to put the copies back, the
+# others move and the total is printed, in a retire of several names as in a `tidy`.
+@pytest.mark.parametrize(
+    ("command", "code"), [(["retire", "a", "b", "c", "--yes"], 1), (["tidy"], 0)], ids=str
+)
+def test_a_git_that_hangs_keeps_its_tree_and_the_others_move(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    command: list[str],
+    code: int,
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    for package in ("a", "b", "c"):
+        made(worktrees, shared, package)
+        expire(shared, package)
+    tree_guard = importlib.import_module("tree_guard")
+    real_state = tree_guard.tree_state
+    looks: list[str] = []
+
+    def hangs_at_the_second_look(tree: Path) -> object:
+        looks.append(tree.name)
+        if tree.name == "b" and looks.count("b") == 2:
+            raise subprocess.TimeoutExpired(["git", "add"], 120)
+        return real_state(tree)
+
+    monkeypatch.setattr(tree_guard, "tree_state", hangs_at_the_second_look)
+
+    assert worktrees.main(command) == code
+
+    said = "".join(capsys.readouterr())
+    assert "timed out after 120 seconds" in said
+    assert "puts them back" in said
+    assert "Moved 2 of 3 trees: " in said
+    retired = shared.parent / ".local" / "wt-retired"
+    assert [(retired / package).is_dir() for package in ("a", "b", "c")] == [True, False, True]
+
+
+# Spec: review r1 S2 (29 Dec 2026): a background command here is killed after 40 minutes, so each
+# tree's line is written before the next tree is begun, also to a file.
+@pytest.mark.usefixtures("three")
+def test_a_retire_that_is_killed_has_said_what_it_moved(
+    worktrees: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(log, encoding="utf-8"))
+    real_retire = worktrees.retire
+
+    def killed_at_c(repository: Path, package: str, *, act: bool) -> int:
+        if package == "c":
+            raise KeyboardInterrupt
+        return int(real_retire(repository, package, act=act))
+
+    monkeypatch.setattr(worktrees, "retire", killed_at_c)
+
+    with pytest.raises(KeyboardInterrupt):
+        worktrees.main(["retire", "a", "c", "--yes"])
+
+    assert log.getvalue().startswith(b"Moved ")
 
 
 # Spec: the review of the design (29 Dec 2026, finding 4): `new` runs beside a retire, so a

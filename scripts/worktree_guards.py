@@ -253,7 +253,7 @@ def links_into(registered: dict[Path, Registration], tree: Path, retired: Path) 
     is seen, such as PK-4+5's `frontend/node_modules` junction into permissions-page (31 Oct 2026).
     A link anywhere else is not: once the tree moves it dangles, which costs an install or a new
     link, never work. Trees in `retired` aren't opened: `scan` let none with a link in there. A
-    place that can't be read refuses."""
+    `node_modules` that can't be read refuses."""
     inside = Path(os.path.realpath(tree))
     found: list[str] = []
     for other in registered:

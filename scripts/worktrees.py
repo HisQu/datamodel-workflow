@@ -11,13 +11,13 @@ with its full `commit` and a `reason`. `purge` removes what was retired before t
 after the same guards again, so what they can't see stays recoverable until then. `tidy` retires
 packages merged and past their owner files' dates, beginning none after SWEEP_SECONDS, and purges
 one that is due (`on_the_way`): a scheduled run calls `just wt tidy`; anyone may also call it. It
-and a `just wt new` meet at Lords' ledger, and the retire is the side refused (TR-334): one line,
-and the next run takes the tree. `new` runs none, so it returns once its tree is made. A mark
-beside each retired tree names its stage and date; a retire or purge that stops part way leaves its
-stage for the same command to finish under the same guards, a purge also for the next `tidy`. What
-moves or deletes runs one at a time (`acting`), so a purge that stopped is never one still running;
-`new` holds a lock of its own only while it makes its tree. Retire and purge are dry runs unless
---yes.
+and a `just wt new` meet at Lords' ledger, where the retire is the side that can be refused
+(TR-334): one line, and the next run takes the tree. `new` runs none, so it returns once its tree
+is made. A mark beside each retired tree names its stage and date; a retire or purge that stops
+part way leaves its stage for the same command to finish under the same guards, a purge also for
+the next `tidy`. What moves or deletes runs one at a time (`acting`), so a purge that stopped is
+never one still running; `new` holds a lock of its own only while it makes its tree. Retire and
+purge are dry runs unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package>... [--yes]
@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import io
 import math
 import os
 import re
@@ -86,6 +87,8 @@ LOCK_WAIT_SECONDS: Final = 600
 # background command that runs it ends after 40 minutes.
 SWEEP_SECONDS: Final = 20 * 60
 ON_THE_WAY_SECONDS: Final = 30
+# What keeps a tree: a guard that refuses, or one that can't be checked, a git that hangs included.
+KEPT: Final = (Refused, OSError, subprocess.SubprocessError)
 
 
 def remove(path: Path) -> None:
@@ -142,7 +145,7 @@ def guarded(
         refuse_occupied(root.parent / RETIRED_FOLDER, [checked[0], *checked[1]])
         if automatic:
             refuse_unless_due(root, package)  # the last read, right before the move
-    except Refused as refusal:  # what keeps the tree once Lords took its copies back
+    except KEPT as refusal:  # what keeps the tree once Lords took its copies back
         again = f"lords sync --repo {worktree_lords.REPOSITORY} --place {tree} --apply"
         message = f"{refusal}\n(Lords took back its copies just before: `{again}` puts them back)"
         raise Refused(message) from refusal
@@ -233,7 +236,7 @@ def retire_each(repository: Path, packages: list[str], *, act: bool) -> bool:
     for package in packages:
         try:
             sizes.append(retire(repository, package, act=act))
-        except (Refused, OSError, subprocess.CalledProcessError) as error:
+        except KEPT as error:
             name = f"{package}: " if len(packages) > 1 else ""
             print(f"Refused: {name}{error}", file=sys.stderr)  # noqa: T201
     if len(packages) > 1:
@@ -303,7 +306,7 @@ def purge_one(repository: Path, retired: Path, package: str, days: int, *, act: 
     stopped = stage[0] is Stage.PURGING
     try:
         tree, beside, size = retirement(repository, retired, package, purge_stopped=stopped)
-    except (Refused, OSError, subprocess.CalledProcessError) as error:
+    except KEPT as error:
         # A guard that can't be checked keeps the package as a refusal does.
         hint = f" (`just wt purge --finish {package}`)" if stopped else ""
         return Purged(f"kept: {error}{hint}")
@@ -402,7 +405,7 @@ def retire_expired(repository: Path, deadline: float = math.inf) -> None:
             continue
         try:
             sizes.append(retire(repository, tree.name, act=True, automatic=True))
-        except (Refused, OSError, subprocess.CalledProcessError) as error:
+        except KEPT as error:
             kept += 1
             print(f"{tree.name}: expired and merged, kept: {error}")  # noqa: T201
     if sizes or kept:
@@ -417,7 +420,7 @@ def on_the_way(repository: Path) -> None:
         retire_expired(repository, time.monotonic() + SWEEP_SECONDS)
         deadline = time.monotonic() + ON_THE_WAY_SECONDS
         purge(repository, RETENTION_DAYS, act=True, on_the_way=True, deadline=deadline)
-    except (Refused, OSError, subprocess.CalledProcessError) as error:
+    except KEPT as error:
         print(f"Kept on the way: {error}", file=sys.stderr)  # noqa: T201
 
 
@@ -457,9 +460,11 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser(
         "tidy",
         help="retire expired, merged packages for up to 20 minutes and purge one due; beside a `wt"
-        " new`, Lords refuses the retire, and the next run takes the tree",
+        " new`, Lords can refuse the retire, and the next run takes the tree",
     )
     options = parser.parse_args(arguments)
+    if isinstance(sys.stdout, io.TextIOWrapper):  # each line is out before the next tree is begun
+        sys.stdout.reconfigure(line_buffering=True)
     if CONTROL.search(getattr(options, "owner", "")):
         parser.error("--owner is one line of text")
     named = [getattr(options, "package", None), getattr(options, "finish", None)]
