@@ -19,7 +19,8 @@ import CardDetails from "./CardDetails";
 import { GraphActionsContext } from "./graphActions";
 import { NodeControls } from "./NodeControls";
 
-const SCHEMA = `Build the annotation guideline → /workflows/${BUILD_GUIDELINE}`;
+const NAME = "Build the annotation guideline";
+const SCHEMA = `Open the process schema that makes Annotation guideline → /workflows/${BUILD_GUIDELINE}`;
 const RUN = "Open the Run that made Annotation guideline → /threads/run-1";
 
 function guideline(madeBy: ArtifactSummary["madeBy"], declared: boolean) {
@@ -42,35 +43,33 @@ function render(page: ReactElement): HTMLElement {
   shown.innerHTML = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, page)));
   return shown;
 }
-/** Each link as a screen reader names it, and where it goes. */
 const links = (shown: Element) =>
   [...shown.querySelectorAll("a")].map(
     (link) => `${link.getAttribute("aria-label") ?? link.textContent} → ${link.getAttribute("href") ?? ""}`,
   );
 
-// Spec: processes.md P-13: the open card links what made the version, the Workflow and the Run, each once, under
-// "Made by"; that a Workflow can build the artifact is a statement of its own and names no maker.
+// Spec: processes.md P-13: the open card names what made the version, and its row links the Workflow and the Run once;
+// that a Workflow can build the artifact is a statement of its own and names no maker.
 it.each<[string, ArtifactSummary["madeBy"], boolean, string[], string[]]>([
-  ["a run of a Workflow", { workflow: BUILD_GUIDELINE, thread: "run-1" }, false, ["Made by"], [SCHEMA, RUN]],
-  ["a Run alone", { workflow: null, thread: "run-1" }, true, ["Made by"], [RUN]],
-  ["nothing recorded, but a Workflow can build it", null, true, ["Made by", "Can be built by"], [SCHEMA]],
-  ["nothing recorded", null, false, ["Made by"], []],
-])("says on the open card what made an artifact: %s", (_maker, madeBy, declared, terms, linked) => {
+  ["a Workflow", { workflow: BUILD_GUIDELINE, thread: "run-1" }, false, [`Made by: ${NAME}`], [SCHEMA, RUN]],
+  ["a Run alone", { workflow: null, thread: "run-1" }, true, ["Made by: Run"], [RUN]],
+  ["nothing, but buildable", null, true, ["Made by: Made by hand", `Can be built by: ${NAME}`], [SCHEMA]],
+  ["nothing recorded", null, false, ["Made by: Made by hand"], []],
+])("says on the open card what made an artifact: %s", (_maker, madeBy, declared, lines, linked) => {
   const { node, catalogue } = guideline(madeBy, declared);
   const context = { catalogue, numberOf: () => null, previousStep: null, axes: null };
-  const card = render(createElement(CardDetails, { node, context, style: {} }));
-  expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([...terms, "Version"]);
+  const card = render(createElement(CardDetails, { node, title: GUIDELINE.name, context, style: {} }));
+  const shown = [...card.querySelectorAll("dt")].map(
+    (term) => `${term.textContent}: ${term.nextElementSibling?.textContent ?? ""}`,
+  );
+  expect(shown.slice(0, -1)).toEqual(lines);
   expect(links(card)).toEqual(linked);
-  expect(card.querySelector("dd")?.textContent === "Made by hand").toBe(madeBy === null);
 });
 
 // Spec: P-B (actions, not dead displays): the Run that made an artifact is one link away, with or without a Workflow.
-it.each<[string, ArtifactSummary["madeBy"], string[]]>([
-  ["the Run alone", { workflow: null, thread: "run-1" }, [RUN]],
-  ["nothing", null, []],
-])("offers %s beside an artifact in the list", (_links, madeBy, linked) => {
-  const { node } = guideline(madeBy, false);
+it("links a Run alone beside an artifact in the list", () => {
+  const { node } = guideline({ workflow: null, thread: "run-1" }, false);
   const actions = { toggle: () => undefined, toggleCard: () => undefined, edit: null, stepLinkInThread: null };
   const controls = createElement(NodeControls, { node, title: GUIDELINE.name });
-  expect(links(render(createElement(GraphActionsContext.Provider, { value: actions }, controls)))).toEqual(linked);
+  expect(links(render(createElement(GraphActionsContext.Provider, { value: actions }, controls)))).toEqual([RUN]);
 });

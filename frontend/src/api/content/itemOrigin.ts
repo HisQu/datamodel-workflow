@@ -29,13 +29,8 @@ export function decodeMadeBy(value: unknown): ItemMadeBy | null {
 
 /** What made a version: a run of a Workflow; a Run whose Workflow is not known; or, with neither recorded, a hand. */
 export type ItemOrigin =
-  | {
-      readonly kind: "workflow";
-      readonly name: string;
-      readonly reference: string;
-      readonly thread: string | null;
-    }
-  | { readonly kind: "run"; readonly thread: string }
+  | { readonly kind: "workflow"; readonly name: string; readonly reference: string }
+  | { readonly kind: "run" }
   | { readonly kind: "hand" };
 
 /** The one place that decides it. `workflowName`: the Workflow's name, where it could be read. */
@@ -44,6 +39,6 @@ export function artifactOrigin(
   workflowName: string | null,
 ): ItemOrigin {
   const { workflow = null, thread = null } = madeBy ?? {};
-  if (workflow !== null) return { kind: "workflow", name: workflowName ?? workflow, reference: workflow, thread };
-  return thread === null ? { kind: "hand" } : { kind: "run", thread };
+  if (workflow !== null) return { kind: "workflow", name: workflowName ?? workflow, reference: workflow };
+  return thread === null ? { kind: "hand" } : { kind: "run" };
 }

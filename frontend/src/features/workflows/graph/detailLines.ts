@@ -36,8 +36,6 @@ export interface DetailValue {
   readonly code?: boolean;
   /** An address in the app it opens. */
   readonly link?: string;
-  /** The link's name for a screen reader, where `text` alone doesn't say what it opens. */
-  readonly linkName?: string;
   /** An item version it names: shown by the item's own name, linking to its page; `text` while the name is read or can't be. */
   readonly item?: string;
 }
@@ -99,11 +97,8 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
       return [line("does", node.description)];
     case "artifact":
       return [
-        { key: "madeBy", values: makersOf(node, t) },
-        {
-          key: "canBeBuiltBy",
-          values: node.producedBy === "declared" && node.producer !== null ? [workflowLink(node.producer)] : [],
-        },
+        line("madeBy", makerOf(node, t)),
+        line("canBeBuiltBy", node.producedBy === "declared" ? (node.producer?.name ?? "") : ""),
         line("version", shortReference("version", node.artifact.reference)),
       ];
     case "selection":
@@ -118,25 +113,11 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
   }
 }
 
-/** Under "Made by": the Workflow and the Run that made the version, each linked where recorded; else a hand. */
-function makersOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): DetailValue[] {
+/** Under "Made by": the Workflow whose run made the version, else a Run, else a hand. The card's row links them. */
+function makerOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): string {
   const origin = artifactOrigin(artifact.madeBy, producer?.name ?? null);
-  if (origin.kind === "hand") return [{ text: t("workflows.node.madeByHand") }];
-  const run =
-    origin.thread === null
-      ? []
-      : [
-          {
-            text: t("workflows.node.openProducerThread"),
-            link: appPaths.thread(origin.thread),
-            linkName: t("workflows.node.openProducerThreadNamed", { name: artifact.name }),
-          },
-        ];
-  return origin.kind === "run" ? run : [workflowLink(origin), ...run];
-}
-
-function workflowLink({ reference, name }: { readonly reference: string; readonly name: string }): DetailValue {
-  return { text: name, link: appPaths.workflow(reference) };
+  if (origin.kind === "workflow") return origin.name;
+  return t(origin.kind === "run" ? "workflows.node.openProducerThread" : "workflows.node.madeByHand");
 }
 
 function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): DetailLine[] {

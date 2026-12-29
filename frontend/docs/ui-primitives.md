@@ -354,7 +354,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `WorkflowChangeList` | `features/workflows/edit/WorkflowChangeList.tsx` | The draft's changes, naming pinned steps and the ports their cards show (AU-6). | — | 2 |
 | `PlacedUseName` | `features/workflows/edit/WorkflowChangeList.tsx` | A placement's pinned version, or an abstract step's label (ADR-0043 D1). | — | 1 |
 | `WorkflowEditMode` | `features/workflows/edit/WorkflowEditMode.tsx` | Reads what edit mode starts from: the Workflow's own definition, and the forms' options. | — | 1 |
-| `NodeControls` | `features/workflows/graph/NodeControls.tsx` | A node's other controls, the same in the graph and in the list: open or close it in place, and the links to where it is used or was made. | — | 5 |
+| `NodeControls` | `features/workflows/graph/NodeControls.tsx` | A node's other controls, the same in the graph and in the list: open or close it in place, and the links to where it is used or was made. | — | 6 |
 | `StepNumber` | `features/workflows/graph/NodeControls.tsx` | A step's number in its Workflow, the same in the graph, the list and a Thread. | — | 3 |
 | `OptionalChip` | `features/workflows/graph/NodeControls.tsx` | Marks a step that runs only when someone starts it. | — | 4 |
 | `StepStateChip` | `features/workflows/graph/NodeControls.tsx` | A step's state in a Run; with `link`, it opens the Run view beside the graph at that step (WD-4). | — | 4 |

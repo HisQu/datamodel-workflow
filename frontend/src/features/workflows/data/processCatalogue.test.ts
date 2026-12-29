@@ -147,8 +147,7 @@ describe("loadProcess", () => {
   it("looks for no producer of an artifact a Run without a Workflow made", async () => {
     const guideline = { ...GUIDELINE, madeBy: { workflow: null, thread: "run-1" } };
     const reads: string[] = [];
-    const reader = fixtureReader(reads, { guideline, roles: new Map() });
-    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, reader);
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader(reads, { guideline, roles: new Map() }));
     expect(reads).toContain(GUIDELINE.reference);
     expect(reads).not.toContain(BUILD_GUIDELINE);
     expect(reads).not.toContain(null);

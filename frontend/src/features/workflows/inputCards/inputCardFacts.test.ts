@@ -51,7 +51,7 @@ it.each<[string, ArtifactSummary["madeBy"], string, string]>([
 // Spec: the same for a step's input card, which reads the Workflow's name itself, and only where one is recorded.
 it.each<[string, ArtifactSummary["madeBy"], object, number]>([
   ["a run of a Workflow", { workflow: "maker@1", thread: null }, { kind: "workflow", name: "Build the guide" }, 2],
-  ["a Run without a Workflow", { workflow: null, thread: "run-1" }, { kind: "run", thread: "run-1" }, 1],
+  ["a Run without a Workflow", { workflow: null, thread: "run-1" }, { kind: "run" }, 1],
   ["nothing recorded", null, { kind: "hand" }, 1],
 ])("reads the origin of a step's item: %s", async (_maker, madeBy, origin, reads) => {
   readProcessItem.mockImplementation((reference: string) =>

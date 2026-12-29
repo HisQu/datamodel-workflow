@@ -52,6 +52,7 @@ it.each([
               { value: names },
               createElement(CardDetails, {
                 node,
+                title: node.step.definition.name,
                 context: { catalogue, numberOf: () => null, previousStep: null, axes: null },
                 style: {},
               }),
@@ -112,6 +113,7 @@ it("puts the Run's lines in the card's one scrolling list", async () => {
                 { value: runLines },
                 createElement(CardDetails, {
                   node,
+                  title: "A step",
                   context: { catalogue, numberOf: () => null, previousStep: null, axes: null },
                   style: {},
                 }),
