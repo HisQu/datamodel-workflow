@@ -11,7 +11,7 @@ own setting. Routes and tools add no second check.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -419,13 +419,13 @@ class Memories:
         missing = [memory_id for memory_id in memory_ids if memory_id not in found]
         if missing:
             raise not_found(missing[0])
-        used = [
-            await self._apply(memory, MemoryEvent.USE, None)
-            if memory.state is MemoryState.STALE
-            else memory
-            for memory in (found[memory_id] for memory_id in dict.fromkeys(memory_ids))
+        asked = [found[memory_id] for memory_id in dict.fromkeys(memory_ids)]
+        readings = [
+            replace(reading, memory=await self._apply(reading.memory, MemoryEvent.USE, None))
+            if reading.memory.state is MemoryState.STALE
+            else reading
+            for reading in await self._readings(asked, host)
         ]
-        readings = await self._readings(used, host)
         await self._storage.memories.record_use(list(found), self._now())
         return readings
 

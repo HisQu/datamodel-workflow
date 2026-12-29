@@ -16,10 +16,11 @@ import pytest
 from dmw.accounts import SystemGroup
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
 from dmw.content.public.process import WorkflowPurpose
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import MemoryId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads import MemoryDraft, SourceDraft
-from tests.api.project_groups import leave_project_group
+from dmw.threads import MemoryDraft, MemoryState, SourceDraft
+from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from tests.api.routes.threads.test_run_visibility_routes import _fork, _hand_over
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.routes.threads.test_writes_name_their_reader import (
@@ -176,6 +177,7 @@ def test_a_run_or_entry_that_is_gone_leaves_the_list_readable_and_a_damaged_log_
     beyond = ThreadEntryRef(ThreadId.parse(bens), 999)
     source = replace(memory.sources[1], entry=beyond)
     planted = replace(memory, memory_id=MemoryId.generate(), sources=(source,), kept_in=None)
+    planted = replace(planted, state=MemoryState.STALE)
     portal.call(stored.insert, planted)
 
     shared.remove(shared.run)
@@ -187,12 +189,21 @@ def test_a_run_or_entry_that_is_gone_leaves_the_list_readable_and_a_damaged_log_
     }
 
     fork = _fork(world, ben.headers, "Fictional fork", bens)
-    shared.keep((f"{fork}#{_ok(_say(world, ben, fork), 201)['number']}", QUOTE))
+    forks = shared.keep((f"{fork}#{_ok(_say(world, ben, fork), 201)['number']}", QUOTE))
     assert len(shared.listed()) == 3
     shared.remove(bens)
     path = f"/api/projects/{world.project_id}/memories"
     damaged = world.client.get(path, headers=ben.headers)
     assert (damaged.status_code, damaged.json()["code"]) == (500, "thread_log_invalid")
+    # An agent's reading that fails is no use of the memories beside the damaged one.
+    read = shared.resources.threads.memories.memories.read_for_turn
+    asked = [MemoryId.parse(str(forks["memory_id"])), planted.memory_id]
+    with pytest.raises(DmwError) as failed:
+        portal.call(read, memory.project_id, memory.owner_user_id, asked)
+    assert failed.value.code is ErrorCode.THREAD_LOG_INVALID
+    unused = portal.call(stored.find, planted.memory_id)
+    assert unused is not None
+    assert (unused.state, unused.use_count) == (MemoryState.STALE, 0)
 
 
 def _review(world: ApiWorld) -> tuple[str, str]:
@@ -251,8 +262,9 @@ def _waiting(shared: Shared, review: tuple[str, str], memory_id: MemoryId) -> Pr
     return Proposal(shared, memory_id, run, asked["number"])
 
 
-def _proposal(shared: Shared, review: tuple[str, str]) -> Proposal:
-    """An agent's proposal for Ben on a passage of Cleo's Run and one of his own."""
+def _proposal(shared: Shared, review: tuple[str, str], *, in_its_run: bool) -> Proposal:
+    """An agent's proposal for Ben on a passage of Cleo's Run and one of his own; `in_its_run`:
+    the waiting Run is the memory's own, so the memory's route answers its step."""
     portal, memories = shared.world.client.portal, shared.resources.threads.memories.memories
     assert portal is not None
     entries = (shared.entry, shared.own)
@@ -267,22 +279,28 @@ def _proposal(shared: Shared, review: tuple[str, str]) -> Proposal:
         replaces=None,
     )
     waiting = _waiting(shared, review, portal.call(save).memory_id)
-    portal.call(memories.name_keep_thread, waiting.memory_id, ThreadId.parse(waiting.run))
+    if in_its_run:
+        portal.call(memories.name_keep_thread, waiting.memory_id, ThreadId.parse(waiting.run))
     return waiting
 
 
-@pytest.mark.parametrize("by_step", [False, True], ids=["route", "step"])
+@pytest.mark.parametrize(
+    ("by_step", "in_its_run"),
+    [(False, True), (False, False), (True, True)],
+    ids=["route to the step", "route alone", "step"],
+)
 def test_confirming_needs_every_passage_and_discarding_none(
-    shared: Shared, *, by_step: bool
+    shared: Shared, *, by_step: bool, in_its_run: bool
 ) -> None:
-    """The two decisions are served as they are taken, by the memory's route and by the review
-    step. A refused one writes nothing; a settled one is given back whatever Ben reads since."""
+    """The two decisions are served as they are taken, by the memory's route, with its review step
+    waiting or without, and by that step. A refused one writes nothing; a settled one is given
+    back whatever Ben reads since."""
     world, ben = shared.world, shared.ben
     policy = {"personal_memory_policy": "confirm"}
     path = "/api/accounts/users/me/preferences"
     _ok(world.client.patch(path, json=policy, headers=ben.headers))
     review = _review(world)
-    kept, dropped = _proposal(shared, review), _proposal(shared, review)
+    kept, dropped = (_proposal(shared, review, in_its_run=in_its_run) for _ in range(2))
     decide, discard = (
         (kept.by_step, dropped.by_step) if by_step else (kept.by_route, dropped.by_route)
     )
@@ -367,10 +385,16 @@ def test_an_offer_has_no_title_for_who_cannot_read_its_run(shared: Shared) -> No
 
 
 def test_a_request_to_a_former_host_tells_nothing_of_a_run_they_cannot_read(
-    shared: Shared,
+    shared: Shared, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Ben hosts Cleo's Run, Eve asks him for the role and leaves the project, and Fay takes the
-    role at his offer: he neither started, hosts nor wrote in the Run Eve's request is about."""
+    """Ben hosts Cleo's Run, Eve asks him for the role, and Fay takes it at his offer: he neither
+    started, hosts nor wrote in the Run Eve's request is about. Module A's refusal of Eve, which
+    names what the Run's Workflow needs, is stubbed: a free Run needs nothing."""
+
+    async def refused(*_: object) -> dict[str, JsonValue]:
+        return {"action": "make_release", "refusal": "missing_permission"}
+
+    monkeypatch.setattr(RunAdmission, "host_refusal", refused)
     world, ben, run = shared.world, shared.ben, shared.run
     eve, fay = (Member(world, name, CONTRIBUTORS) for name in ("Eve", "Fay"))
     _hand_over(replace(world, headers=shared.cleo.headers), run, ben)
@@ -378,7 +402,6 @@ def test_a_request_to_a_former_host_tells_nothing_of_a_run_they_cannot_read(
     with connected_connector(eves):
         asked = {"connector_id": eves.connector_id}
         _ok(_post(world, eve, f"/threads/{run}/host-requests", **asked), 201)
-    leave_project_group(world.client, world.headers, world.project_id, CONTRIBUTORS, eve.user_id)
     offered = _ok(_post(world, ben, f"/threads/{run}/host-offers", to_user=fay.user_id), 201)
     thread = _ok(world.client.get(f"/api/threads/{run}", headers=ben.headers))
     with connected_connector(fays):
@@ -388,7 +411,7 @@ def test_a_request_to_a_former_host_tells_nothing_of_a_run_they_cannot_read(
 
     (readable,) = shared.offers()
     assert (at(readable, "state"), at(readable, "thread_title")) == ("requested", CLEOS)
-    assert at(readable, "taker_refusal", "refusal") == "missing_permission"
+    assert at(readable, "taker_refusal", "action") == "make_release"
     assert isinstance(readable, dict)
     shared.grant(OWN_RUNS)
     assert shared.offers() == [{**readable, "thread_title": None, "taker_refusal": None}]

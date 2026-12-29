@@ -112,7 +112,7 @@ def _passage_in(world: ApiWorld, headers: dict[str, str], project: str, name: st
                     "subject": None,
                 },
                 "settings": None,
-                "client_request_id": f"calendar-{project}-{name}",
+                "client_request_id": f"calendar-{name}",
             },
         ),
         201,
@@ -255,20 +255,22 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
 def test_a_passage_of_anothers_run_costs_one_decision_for_its_project(api_world: ApiWorld) -> None:
     """Spec: the cost bound of a mixed list. Beside a passage from the reader's own Run in each
     project, one from another's Run adds its own read, one look for all together at where the
-    reader wrote, and module A's decision once a project; more passages there add only theirs."""
+    reader wrote, and module A's decision once a project; a second Run there adds only its read."""
     world = api_world
     bo, bo_id = member(world, "bo.reader@example.invalid", None)
     mine: list[Place] = []
     others: list[Place] = []
+    more_others: list[Place] = []
     for number in range(OTHERS_RUN_PROJECTS):
         place = _project_with_a_passage(world, f"Fictional project {number}")
         others.append(place)
+        more_others.append(_passage_in(world, world.headers, place[0], f"Fictional more {number}"))
         contributors = SystemGroup.CONTRIBUTORS
         join_project_group(world.client, world.headers, place[0], contributors, bo_id)
         mine.append(_passage_in(world, bo, place[0], f"Fictional own {number}"))
 
     totals: list[int] = []
-    for places in (mine, others, others):
+    for places in (mine, others, more_others):
         for place in places:
             _keep(world, bo, place, f"Memory {len(totals)}")
         totals.append(_commands(world, bo).total())

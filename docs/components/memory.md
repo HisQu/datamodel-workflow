@@ -192,6 +192,8 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
   `MemoryPermissions` port and decides there; routes and tools add no second check.
   Every passage, and a step's `origin`, lies in a Run its keeper reads (for `save_memory`, the
   person the agent works for; `RunVisibility`). Any other Run answers as one that never was.
+  Running the cleanup stays with project administrators (`manage_members`). The three
+  project memory actions and rules of ADR-0031 D5 are gone.
 - **What a reader gets** is asked again at each read, for the person reading. A passage in a
   Run they may not read, or whose Run or entry is gone, is missing: its source keeps the
   entry reference, and title, offsets and text are null together. The memory's own title and
@@ -199,8 +201,6 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
 - **Confirming** needs every passage readable (else `invalid_value`, reason
   `passages_unavailable`, and nothing is written); **discarding** needs none. Each memory is
   served with both decisions, `may_confirm` and `may_discard`.
-  Running the cleanup stays with project administrators (`manage_members`). The three
-  project memory actions and rules of ADR-0031 D5 are gone.
 - **Replacing.** `save_memory` may name `replaces`, one of the host's own memories: when
   the new memory becomes active, the old one is retired (Copilot's self-healing).
 - **Keep as memory (web).** A person selects text in the Thread log; an action appears

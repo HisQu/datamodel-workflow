@@ -4,7 +4,6 @@ Spec: threads.md T-13, `read_others_runs`. Fictional people and texts only."""
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -16,9 +15,9 @@ from dmw.kernel.refs import ThreadEntryRef
 from tests.api.project_groups import leave_project_group
 from tests.api.routes.threads.test_own_memories_routes import _project_with_a_passage
 from tests.api.routes.threads.test_run_visibility_routes import _fork, _hand_over
-from tests.api.routes.threads.test_writes_name_their_reader import _say, _start
+from tests.api.routes.threads.test_writes_name_their_reader import _online, _post, _say, _start
 from tests.api.run_members import Member, switch_off
-from tests.api.threads_setup import _ok
+from tests.api.threads_setup import _ok, connected_connector
 from tests.support import at, facts_of
 
 if TYPE_CHECKING:
@@ -59,9 +58,11 @@ def test_every_way_of_asking_agrees_for_every_way_of_being_a_reader(world: ApiWo
     bea, cleo, eve, fay = (Member(world, name, contributors) for name in names)
     dan = Member(world, "Dan", contributors, SystemGroup.CURATORS)
     pia = Member(world, "Pia", administrators)
-    run = _start(world, cleo)
-    _ok(_say(world, eve, run), 201)
-    _hand_over(replace(world, headers=cleo.headers), run, fay)
+    cleos, run = _online(world, cleo), _start(world, cleo)
+    with connected_connector(cleos):
+        _ok(_post(world, cleo, f"/threads/{run}/attach", connector_id=cleos.connector_id))
+        _ok(_say(world, eve, run), 201)
+    _hand_over(cleos, run, fay)
     fork = _fork(world, bea.headers, "Fictional fork", run)
     other_project, entry, _quote = _project_with_a_passage(world, "Fictional elsewhere")
     elsewhere = entry.partition("#")[0]
