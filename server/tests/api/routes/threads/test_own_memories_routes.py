@@ -37,6 +37,9 @@ PROJECTS = 20
 QUERIES_PER_PROJECT = 7
 """At most: six to decide whether the caller may read it, one for its memory's passage in a Run
 that is no fork (a fork's passage also reads the Runs it came from)."""
+OTHERS_RUN_PROJECTS = 5
+QUERIES_PER_DECISION = 7
+"""What it takes module A to decide whether the caller sees others' Runs in one project."""
 READ_COLLECTIONS = ("accounts_", "threads_")
 """How the names start of every collection the read touches: who may read what, and the memories,
 Runs and entries."""
@@ -88,10 +91,13 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
 
 def _project_with_a_passage(world: ApiWorld, name: str) -> Place:
     """A project of the administrator's with one free Run and its one message."""
-    client, headers = world.client, world.headers
-    project = str(
-        _ok(client.post("/api/projects", json={"name": name}, headers=headers), 201)["id"]
-    )
+    made = world.client.post("/api/projects", json={"name": name}, headers=world.headers)
+    return _passage_in(world, world.headers, str(_ok(made, 201)["id"]), name)
+
+
+def _passage_in(world: ApiWorld, headers: dict[str, str], project: str, name: str) -> Place:
+    """A free Run in the project, started by who `headers` signs in, and its one message."""
+    client = world.client
     content = _ok(client.post(f"/api/projects/{project}/content", headers=headers))
     thread = _ok(
         client.post(
@@ -106,7 +112,7 @@ def _project_with_a_passage(world: ApiWorld, name: str) -> Place:
                     "subject": None,
                 },
                 "settings": None,
-                "client_request_id": f"calendar-{project}",
+                "client_request_id": f"calendar-{project}-{name}",
             },
         ),
         201,
@@ -131,6 +137,19 @@ def _keep(world: ApiWorld, headers: dict[str, str], place: Place, title: str) ->
     body = {"title": title, "note": None, "sources": [{"entry": entry, "quote": quote}]}
     kept = world.client.post(f"/api/projects/{project}/memories", headers=headers, json=body)
     return str(_ok(kept, 201)["memory_id"])
+
+
+def _commands(world: ApiWorld, headers: dict[str, str]) -> Counter[str]:
+    """What one read sends to its collections. Work beside it there, such as the Threads'
+    sweep, only adds commands, so the lower of two reads in a row bounds the read's own."""
+    reads: list[Counter[str]] = []
+    for _ in range(2):
+        _SENT.counting = Counter()
+        response = world.client.get("/api/memories", headers=headers)
+        reads.append(_SENT.counting)
+        _SENT.counting = None
+        assert response.status_code == 200
+    return min(reads, key=Counter.total)
 
 
 def _own(world: ApiWorld, headers: dict[str, str], query: str = "") -> list[tuple[object, object]]:
@@ -214,29 +233,16 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
     """Spec: the package's cost bound: with a memory in each of 20 projects, each project adds
     at most `QUERIES_PER_PROJECT` commands, and a second memory there only its passage's."""
     world = api_world
-
-    def commands() -> Counter[str]:
-        """What one read sends to its collections. Work beside it there, such as the Threads'
-        sweep, only adds commands, so the lower of two reads in a row bounds the read's own."""
-        reads: list[Counter[str]] = []
-        for _ in range(2):
-            _SENT.counting = Counter()
-            response = world.client.get("/api/memories", headers=world.headers)
-            reads.append(_SENT.counting)
-            _SENT.counting = None
-            assert response.status_code == 200
-        return min(reads, key=Counter.total)
-
-    without = commands()
+    without = _commands(world, world.headers)
     places = [
         _project_with_a_passage(world, f"Fictional project {number}") for number in range(PROJECTS)
     ]
     for place in places:
         _keep(world, world.headers, place, "First")
-    one_each = commands()
+    one_each = _commands(world, world.headers)
     for place in places:
         _keep(world, world.headers, place, "Second")
-    two_each = commands()
+    two_each = _commands(world, world.headers)
 
     assert len(_own(world, world.headers)) == 2 * PROJECTS
     assert without.total() > 0, "the listener counts the app's commands"
@@ -244,3 +250,30 @@ def test_the_read_costs_a_few_queries_for_each_project(api_world: ApiWorld) -> N
     added = one_each.total() - without.total()
     assert added <= PROJECTS * QUERIES_PER_PROJECT + 1, one_each - without
     assert two_each.total() - one_each.total() == PROJECTS, two_each - one_each
+
+
+def test_a_passage_of_anothers_run_costs_one_decision_for_its_project(api_world: ApiWorld) -> None:
+    """Spec: the cost bound of a mixed list. Beside a passage from the reader's own Run in each
+    project, one from another's Run adds its own read, one look for all together at where the
+    reader wrote, and module A's decision once a project; more passages there add only theirs."""
+    world = api_world
+    bo, bo_id = member(world, "bo.reader@example.invalid", None)
+    mine: list[Place] = []
+    others: list[Place] = []
+    for number in range(OTHERS_RUN_PROJECTS):
+        place = _project_with_a_passage(world, f"Fictional project {number}")
+        others.append(place)
+        contributors = SystemGroup.CONTRIBUTORS
+        join_project_group(world.client, world.headers, place[0], contributors, bo_id)
+        mine.append(_passage_in(world, bo, place[0], f"Fictional own {number}"))
+
+    totals: list[int] = []
+    for places in (mine, others, others):
+        for place in places:
+            _keep(world, bo, place, f"Memory {len(totals)}")
+        totals.append(_commands(world, bo).total())
+
+    assert len(_own(world, bo)) == 3 * OTHERS_RUN_PROJECTS
+    own, mixed, more = totals
+    assert mixed - own == OTHERS_RUN_PROJECTS * (1 + QUERIES_PER_DECISION) + 1, totals
+    assert more - mixed == OTHERS_RUN_PROJECTS, totals

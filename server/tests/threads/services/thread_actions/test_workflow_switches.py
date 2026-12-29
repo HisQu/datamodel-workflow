@@ -18,11 +18,16 @@ from dmw.content.public.process import (
     WorkflowInputDeclaration,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.ids import ThreadId
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import SwitchRefusal, TurnKind
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.workflow_event_entries import CarriedOutput, WorkflowEventPayload
+from dmw.threads.domain.workflow_event_entries import (
+    CarriedOutput,
+    WorkflowEventKind,
+    WorkflowEventPayload,
+)
 from tests.threads.batch_support import planned_batch, settle, with_entries
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
@@ -31,7 +36,6 @@ from tests.threads.services.turns.test_lifecycle_runs import DEPRECATED, RETIRED
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread
     from dmw.threads.domain.entries import ThreadEntry
     from tests.threads.support import World
@@ -322,3 +326,75 @@ async def test_a_batch_items_thread_keeps_its_batchs_workflow(world: World) -> N
             )
     assert refused.value.code is ErrorCode.INVALID_VALUE
     assert refused.value.details["rule"] == "batch_item"
+
+
+async def test_the_workflow_at_an_entry_is_the_one_followed_there(processes_world: World) -> None:
+    """Spec: processes.md, "made by": a Run that drafted, then switched to reviewing and left it,
+    followed each at its own entries, and none after leaving. A fork answers for the entries it
+    inherits and for its own; an entry no Run has, or a free Run's, is left out."""
+    world = processes_world
+    threads, host = world.threads, world.host
+    drafting, reviewing, _labelling, version = await _workflows(world)
+    thread_id = (await _started(world, drafting, version)).thread.thread_id
+    answer = await threads.conversation.record_human_input(
+        thread_id,
+        answers_entry=await _asked(world, thread_id, "write"),
+        comment="Three fictional notes",
+        choice=None,
+        result=None,
+        client_key="notes",
+        actor=host,
+    )
+    last = (await threads.runner.load(thread_id)).view.last_number
+    switched = await threads.switches.switch(
+        thread_id,
+        workflow=VersionRef.parse(reviewing),
+        carried={},
+        values={},
+        expected_last_entry=last,
+        actor=host,
+    )
+    left = await threads.hosting.workflow_action(
+        thread_id,
+        event=WorkflowEventKind.LEFT,
+        step_key=None,
+        expected_last_entry=switched.number,
+        actor=host,
+    )
+    fork = await threads.starts.fork(
+        thread_id,
+        at_entry=answer.number,
+        title="Fictional fork",
+        bindings=None,
+        workflow=None,
+        continue_with_step=None,
+        actor=host,
+        client_key="fork",
+    )
+    free = await threads.starts.start(
+        project_id=world.project_id,
+        title="Fictional talk",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=host,
+        client_key="free",
+    )
+    forked = fork.thread.thread_id
+    expected = {
+        ThreadEntryRef(thread_id, 1): drafting,
+        ThreadEntryRef(thread_id, answer.number): drafting,
+        ThreadEntryRef(thread_id, switched.number): reviewing,
+        ThreadEntryRef(forked, 1): drafting,
+        ThreadEntryRef(forked, answer.number + 1): drafting,
+    }
+    without = [
+        ThreadEntryRef(thread_id, left.number),
+        ThreadEntryRef(thread_id, 999),
+        ThreadEntryRef(free.thread.thread_id, 1),
+        ThreadEntryRef(ThreadId.generate(), 1),
+    ]
+
+    found = await threads.reads.workflows_at(world.project_id, [*expected, *without], host)
+
+    assert found == expected

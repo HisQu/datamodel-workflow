@@ -12958,7 +12958,7 @@ export interface components {
             /** Thread Id */
             thread_id: string;
             /** Thread Title */
-            thread_title: string;
+            thread_title: string | null;
             /** To Display Name */
             to_display_name: string;
             /** To User */
@@ -14821,6 +14821,8 @@ export interface components {
             may_change: boolean;
             /** May Confirm */
             may_confirm: boolean;
+            /** May Discard */
+            may_discard: boolean;
             /** Memory Id */
             memory_id: string;
             /** Note */
@@ -14859,18 +14861,22 @@ export interface components {
             /** User Id */
             user_id: string;
         };
-        /** MemorySourceBody */
+        /**
+         * MemorySourceBody
+         * @description A source and its passage, read from its entry now. The passage's four values are null
+         *     together when you may not read the Run, or when the Run or its entry is gone.
+         */
         MemorySourceBody: {
             /** End */
-            end: number;
+            end: number | null;
             /** Entry */
             entry: string;
             /** Start */
-            start: number;
+            start: number | null;
             /** Text */
-            text: string;
+            text: string | null;
             /** Thread Title */
-            thread_title: string;
+            thread_title: string | null;
         };
         /** MemorySourceRequestBody */
         MemorySourceRequestBody: {

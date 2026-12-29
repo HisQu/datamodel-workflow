@@ -20,6 +20,7 @@ from tests.threads.services.thread_actions.test_fork_onto_new_versions import (
     DESCRIBE,
     _answer,
 )
+from tests.threads.support import every_project
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -60,7 +61,8 @@ async def test_an_offer_on_a_completed_open_run_is_accepted_and_one_on_a_closed_
     assert completed.view.workflow_completed
 
     listed = [
-        str(open_offer.offer.offer_id) for open_offer in await offers.open_offers_to(recipient)
+        str(open_offer.offer.offer_id)
+        for open_offer in await offers.open_offers_to(recipient, readable=every_project)
     ]
     assert listed == [str(offer.offer_id)], "completion doesn't end the Run"
     async with connected(world, connector_id=connector):
@@ -73,6 +75,8 @@ async def test_an_offer_on_a_completed_open_run_is_accepted_and_one_on_a_closed_
     assert taken.view.host == str(recipient), "the same Run goes on with its new host"
 
     await offers.offer_host(thread_id, world.host, recipient)
-    assert len(await offers.open_offers_to(world.host)) == 1
+    assert len(await offers.open_offers_to(world.host, readable=every_project)) == 1
     await world.threads.hosting.close(thread_id, recipient, actor_administers_project=False)
-    assert await offers.open_offers_to(world.host) == [], "a closed Run takes no hand-off"
+    assert await offers.open_offers_to(world.host, readable=every_project) == [], (
+        "a closed Run takes no hand-off"
+    )

@@ -480,6 +480,11 @@ async def build_world(
         raise
 
 
+async def every_project(project_ids: Collection[ProjectId]) -> Collection[ProjectId]:
+    """Which of them someone may read who reads every project (`Offers.open_offers_to`)."""
+    return project_ids
+
+
 def threads_settings_toml() -> str:
     return f"""
         [threads]

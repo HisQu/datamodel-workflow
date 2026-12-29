@@ -31,7 +31,13 @@ from tests.threads.hub_support import connected
 from tests.threads.services.thread_actions.test_change_set_reviews import _answer, _review_waiting
 from tests.threads.services.tool_turns.test_release_workflow import release_pipeline, release_steps
 from tests.threads.source_update_support import connect, connection_view, source, update_now
-from tests.threads.support import FakeRunPermissions, World, build_world, threads_settings_toml
+from tests.threads.support import (
+    FakeRunPermissions,
+    World,
+    build_world,
+    every_project,
+    threads_settings_toml,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -343,11 +349,11 @@ async def test_the_host_reads_beside_a_request_that_its_asker_may_no_longer_rele
         await offers.request_host(
             run.thread.thread_id, connector_id=connector, settings=None, actor=taker
         )
-    (admitted_request,) = await offers.open_offers_to(world.host)
+    (admitted_request,) = await offers.open_offers_to(world.host, readable=every_project)
     assert admitted_request.taker_refusal is None
 
     admitted.permissions.holders.discard(taker)
-    (refused_request,) = await offers.open_offers_to(world.host)
+    (refused_request,) = await offers.open_offers_to(world.host, readable=every_project)
 
     served = IncomingHostOfferBody.of_open(refused_request, {}, world.clock.now())
     assert served.taker_refusal is not None

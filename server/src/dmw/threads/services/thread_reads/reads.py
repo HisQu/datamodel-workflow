@@ -9,11 +9,12 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.capabilities.route_status import turn_route_unavailability
 from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import UserAuthor
 from dmw.threads.domain.message_entries import MessagePayload
+from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import run_skips
 from dmw.threads.domain.saved_picks import offers_a_save
 from dmw.threads.domain.turn_entries import (
@@ -273,11 +274,6 @@ class ThreadReads:
         """Which of these Runs are closed, in one read (`closed_of`)."""
         return closed_of(await self._context.storage.threads.find_many(thread_ids))
 
-    async def records(self, thread_ids: Collection[ThreadId]) -> dict[ThreadId, ThreadRecord]:
-        """The records of these Threads that exist, in one read."""
-        found = await self._context.storage.threads.find_many(list(thread_ids))
-        return {record.thread_id: record for record in found}
-
     async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
         """A page of the path after entry `after`."""
         return await self.entries_of(await self.record(thread_id), after=after, limit=limit)
@@ -355,6 +351,30 @@ class ThreadReads:
             for record in found
             if runs.covers(record.project_id, record.thread_id)
         }
+
+    async def workflows_at(
+        self, project_id: ProjectId, entries: Collection[ThreadEntryRef], reader: UserId
+    ) -> dict[ThreadEntryRef, str]:
+        """The Workflow version each entry's Run followed at that entry, whatever it follows now.
+        An entry is left out when it is on no Run of this project the reader reads, or when its
+        Run followed no Workflow there."""
+        runs = await self.visibility.readable(
+            {(project_id, entry.thread_id) for entry in entries}, reader
+        )
+        followed: dict[ThreadEntryRef, str] = {}
+        for thread in runs.values():
+            asked = {entry for entry in entries if entry.thread_id == thread.thread_id}
+            last = max(entry.entry_number for entry in asked)
+            path = await self._context.log.read_path(thread, limit=last)
+            for entry in asked:
+                prefix = path[: entry.entry_number]
+                if len(prefix) < entry.entry_number:
+                    continue
+                outline = await self._context.outlines.path_outline(prefix)
+                view = fold_path(prefix, outline, first_own_number=thread.first_own_number)
+                if view.workflow is not None and view.workflow_active:
+                    followed[entry] = view.workflow
+        return followed
 
     async def html_pages(
         self, project_id: ProjectId, filters: HtmlPageFilter, *, reader: UserId, limit: int

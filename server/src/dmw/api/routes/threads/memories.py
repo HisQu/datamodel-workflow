@@ -24,7 +24,7 @@ from dmw.api.routes.threads.memory_bodies import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import MemoryId, ProjectId, ThreadId
-from dmw.threads import Memory, MemoryReading, MemoryState, may_change, may_confirm
+from dmw.threads import Memory, MemoryReading, MemoryState, may_change
 
 DEFAULT_STATES: Final = (MemoryState.PROPOSED, MemoryState.ACTIVE, MemoryState.STALE)
 memories_router = APIRouter(tags=["memories"])
@@ -45,12 +45,19 @@ async def _memory(caller: Caller, project: ProjectId, memory_id: str) -> Memory:
     return memory
 
 
+async def _read(memory: Memory, caller: Caller) -> MemoryBody:
+    """The memory with the passages the caller may read."""
+    memories = caller.threads.memories.memories
+    return _body(await memories.reading(memory, caller.principal.user_id), caller)
+
+
 def _body(reading: MemoryReading, caller: Caller) -> MemoryBody:
     user = caller.principal.user_id
     return MemoryBody.of(
         reading,
         may_change=may_change(reading.memory, user),
-        may_confirm=may_confirm(reading.memory, user),
+        may_confirm=reading.may_confirm(user),
+        may_discard=reading.may_discard(user),
     )
 
 
@@ -112,8 +119,7 @@ async def keep_memory(project_id: str, body: KeepMemoryBody, caller: Caller) -> 
     project = ProjectId.parse(project_id)
     memories = caller.threads.memories.memories
     kept = await memories.keep(project, body.draft(), caller.principal.user_id)
-    memory = await caller.threads.memory_threads.ensure_keep_thread(kept)
-    return _body(await memories.reading(memory), caller)
+    return await _read(await caller.threads.memory_threads.ensure_keep_thread(kept), caller)
 
 
 @memories_router.get(
@@ -123,9 +129,7 @@ async def keep_memory(project_id: str, body: KeepMemoryBody, caller: Caller) -> 
 )
 async def read_memory(project_id: str, memory_id: str, caller: Caller) -> MemoryBody:
     project = ProjectId.parse(project_id)
-    memory = await _memory(caller, project, memory_id)
-    memories = caller.threads.memories.memories
-    return _body(await memories.reading(memory), caller)
+    return await _read(await _memory(caller, project, memory_id), caller)
 
 
 @memories_router.patch(
@@ -142,7 +146,7 @@ async def edit_memory(
     edited = await memories.edit(
         memory.memory_id, title=body.title, note=body.note, actor=caller.principal.user_id
     )
-    return _body(await memories.reading(edited), caller)
+    return await _read(edited, caller)
 
 
 @memories_router.post(
@@ -163,7 +167,7 @@ async def change_memory(
         if action in {MemoryAction.CONFIRM, MemoryAction.DISCARD}
         else await memories.change(memory.memory_id, action.event, actor)
     )
-    return _body(await memories.reading(changed), caller)
+    return await _read(changed, caller)
 
 
 @memories_router.delete(

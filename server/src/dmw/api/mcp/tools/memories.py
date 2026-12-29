@@ -101,9 +101,9 @@ class ReadMemoriesInput(McpToolSchema):
 class SourceCard(McpToolSchema):
     entry: str
     """`<thread id>#<entry number>`; read around it with read_thread_entries."""
-    thread_title: str
-    text: str
-    """The passage, verbatim."""
+    thread_title: str | None
+    text: str | None
+    """The passage, verbatim; null with the title when your host may not read it or it is gone."""
 
 
 class MemoryCard(McpToolSchema):
@@ -153,7 +153,9 @@ class ReadMemories(TypedTool[ReadMemoriesInput]):
                 note=reading.memory.note,
                 sources=[
                     SourceCard(
-                        entry=str(source.entry), thread_title=source.thread_title, text=source.text
+                        entry=str(source.entry),
+                        thread_title=source.passage.thread_title if source.passage else None,
+                        text=source.passage.text if source.passage else None,
                     )
                     for source in reading.sources
                 ],

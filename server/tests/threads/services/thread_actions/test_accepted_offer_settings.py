@@ -13,6 +13,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
 from dmw.threads.domain.entries import HostChangedPayload
 from tests.threads.hub_support import connected
+from tests.threads.support import every_project
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -65,7 +66,7 @@ async def test_an_accepted_offer_sets_the_takers_settings_before_anything_runs(
                 settings=unusable,
             )
         assert refused.value.code is ErrorCode.INVALID_VALUE
-        still_open = await world.threads.offers.open_offers_to(taker)
+        still_open = await world.threads.offers.open_offers_to(taker, readable=every_project)
         assert [str(o.offer.offer_id) for o in still_open] == [str(offer.offer_id)], "undecided"
         async with asyncio.timeout(APPROVED_WITHIN):
             taken = await offers.accept(

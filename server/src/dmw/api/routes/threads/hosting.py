@@ -245,9 +245,9 @@ async def list_thread_host_offers(thread_id: str, caller: Caller) -> list[HostOf
 )
 async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBody]:
     """Offers in projects you can no longer read are left out (Q-60)."""
-    open_offers = await caller.threads.offers.open_offers_to(caller.principal.user_id)
-    readable = await caller.readable_projects({offer.thread.project_id for offer in open_offers})
-    shown = [offer for offer in open_offers if offer.thread.project_id in readable]
+    shown = await caller.threads.offers.open_offers_to(
+        caller.principal.user_id, readable=caller.readable_projects
+    )
     found = await caller.accounts.users.display_names(
         {UserId(user) for offer in shown for user in (offer.offer.from_user, offer.offer.to_user)}
     )
