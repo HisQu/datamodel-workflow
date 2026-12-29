@@ -329,7 +329,17 @@ class ResultAcceptances:
         return source, record
 
     async def require_reviewed(self, record: ExtractionRecord) -> None:
-        """Refuse an agent's output that a review step of its own Workflow still reviews: that
+        """Refuse an agent's output that waits for its review (`waits_for_its_review`)."""
+        if await self.waits_for_its_review(record):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This output waits for its review in its Thread; the reviewed result is "
+                "accepted there.",
+                details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
+            )
+
+    async def waits_for_its_review(self, record: ExtractionRecord) -> bool:
+        """Whether a review step of the agent's output's own Workflow still reviews it: that
         review decides what is proposed, and the reviewed result is accepted after it, in
         its Thread (ADR-0026 D2 and the gap it names at :52). Every review of its chain
         counts, a review of a review included. Once each was skipped or deferred ("review
@@ -340,23 +350,16 @@ class ResultAcceptances:
         this."""
         generation = record.facts.generation
         if not isinstance(generation, AgentGeneration) or generation.step_key is None:
-            return
+            return False
         loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
         reviews = (
             loaded.outline.reviews_of(generation.step_key) if loaded.outline is not None else ()
         )
         progress = loaded.view.step_progress
-        if all(
+        return not all(
             (found := progress.get(step.key)) is not None
             and found.state is StepProgressState.SKIPPED
             for step in reviews
-        ):
-            return
-        raise DmwError(
-            ErrorCode.ILLEGAL_STATE_TRANSITION,
-            "This output waits for its review in its Thread; the reviewed result is "
-            "accepted there.",
-            details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
         )
 
     async def require_given_by(

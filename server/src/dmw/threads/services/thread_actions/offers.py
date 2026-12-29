@@ -400,6 +400,7 @@ class Offers:
             )
         return await self._starts.fork(
             thread_id,
+            project_id=loaded.thread.project_id,
             at_entry=entry.payload.at_entry,
             title=title,
             bindings=None,

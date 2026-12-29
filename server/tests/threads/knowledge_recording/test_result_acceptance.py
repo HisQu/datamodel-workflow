@@ -22,6 +22,7 @@ from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
+from dmw.threads.persistence.threads import ThreadRepository
 from tests.threads.knowledge_recording.acceptance_support import (
     CURATOR,
     accept_workflow,
@@ -33,6 +34,7 @@ from tests.threads.process_support import Proposal, use, workflow
 from tests.threads.start_support import cut_off_after_the_record
 
 if TYPE_CHECKING:
+    from dmw.data import ResultKey
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -148,14 +150,8 @@ async def test_an_answer_that_is_neither_accept_nor_reject_decides_nothing(world
     assert str(source) not in world.knowledge.decided
 
 
-async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_review(
-    world: World,
-) -> None:
-    """Spec: ADR-0026 D2 and its gap at :52: the participant's review decides what is
-    proposed; no curator accepts the raw output beside it, not even in a run of the
-    acceptance Workflow started by hand."""
-    accept = await accept_workflow(world)
-    world.curation.curators.add(CURATOR)
+async def _result_waiting_for_its_review(world: World) -> tuple[ResultKey, str]:
+    """An output whose own Workflow still reviews it, and that Workflow's content version."""
     agent = (await world.content.process_items.open_workflow(world.workflow)).steps[0]
     assert isinstance(agent, StepUse)
     proposal = Proposal(world)
@@ -188,12 +184,48 @@ async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_re
     )
     version = str(await proposal.merge())
     source = await recorded_result(world, workflow=VersionRef.parse(pipeline), version=version)
+    return source, version
 
-    with pytest.raises(DmwError) as refused:
-        await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
 
-    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+async def test_curating_is_asked_first(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only a result's curator learns that its own review comes first; a storage failure is
+    neither answer, to who opens the review and to the picker of results."""
+    await accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    source, _ = await _result_waiting_for_its_review(world)
+    acceptances = world.threads.knowledge.acceptance_threads
+    told = []
+    for actor in (world.host, CURATOR):
+        with pytest.raises(DmwError) as refused:
+            await acceptances.ensure(source, actor)
+        told.append((refused.value.code, dict(refused.value.details)))
+    assert told == [
+        (ErrorCode.PERMISSION_DENIED, {"extraction": str(source)}),
+        (ErrorCode.ILLEGAL_STATE_TRANSITION, {"reason": "waits_for_its_review"}),
+    ]
     assert str(source) not in world.knowledge.subjects
+    record = await world.knowledge.view(source)
+    assert not await acceptances.startable(record, CURATOR)
+
+    async def unavailable(*_args: object) -> None:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional storage is down.")
+
+    monkeypatch.setattr(ThreadRepository, "find", unavailable)
+    for asked in (acceptances.ensure(source, CURATOR), acceptances.startable(record, CURATOR)):
+        with pytest.raises(DmwError) as failed:
+            await asked
+        assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+
+
+async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_review(
+    world: World,
+) -> None:
+    """Spec: ADR-0026 D2 and its gap at :52: the participant's review decides what is
+    proposed; no curator accepts the raw output beside it, not even in a run of the
+    acceptance Workflow started by hand."""
+    accept = await accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    source, version = await _result_waiting_for_its_review(world)
     by_hand = await world.threads.starts.start(
         project_id=world.project_id,
         title="Accept it anyway",

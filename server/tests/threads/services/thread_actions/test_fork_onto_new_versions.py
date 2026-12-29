@@ -104,6 +104,7 @@ async def test_a_fork_onto_a_new_corpus_version_rebinds_the_subject_and_keeps_th
 
     fork = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=at_entry,
         title="The same entry, newer text",
         bindings=None,
@@ -143,6 +144,7 @@ async def test_a_corpus_version_without_the_document_is_refused(world: World) ->
     with pytest.raises(DmwError) as refused:
         await world.threads.starts.fork(
             parent.thread.thread_id,
+            project_id=world.project_id,
             at_entry=parent.view.last_number,
             title="An entry that is gone",
             bindings=None,
@@ -171,6 +173,7 @@ async def test_a_fork_onto_a_new_workflow_version_keeps_the_unchanged_step(world
 
     fork = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=parent.view.last_number,
         title="The reworded confirmation",
         bindings=parent.view.bindings.model_copy(update={"content_version": str(version)}),

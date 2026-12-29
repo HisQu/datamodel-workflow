@@ -26,6 +26,7 @@ from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import AdmissionState, ItemVersionIri, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import Literal, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -53,7 +54,7 @@ if TYPE_CHECKING:
         RecordedStatement,
     )
     from dmw.kernel.config import CompanionAppDataSettings
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import UserId
     from dmw.threads import ThreadsModule
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -304,6 +305,7 @@ class CompanionProposals:
         key = proposal.delegation_ref
         loaded = await self._threads.starts.fork(
             base.thread_id,
+            project_id=ProjectId.parse(facts.project_id),
             at_entry=at_entry,
             title="Correct knowledge data",
             bindings=None,

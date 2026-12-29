@@ -103,6 +103,7 @@ async def rerun_items(
         raise DmwError(ErrorCode.CONNECTOR_OFFLINE, message)
     forked = await threads.starts.fork(
         run.thread_id,
+        project_id=run.project_id,
         at_entry=review,
         title=run.title,
         bindings=None,

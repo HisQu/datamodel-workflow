@@ -37,6 +37,7 @@ from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
 from dmw.threads.services.thread_actions.human_responses import comment_rule_problem
 from dmw.threads.services.thread_actions.review_folds import fold_in_review
+from dmw.threads.services.thread_actions.review_refusals import TakesNoAnswerError, one_reason
 from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
@@ -200,18 +201,19 @@ class ChangeSetReviewAnswers:
     ) -> ThreadEntry | None:
         """Answer the change set's review in the Thread step that decides it: the review
         routes act through it (ADR-0026-D6). `None` if no Thread step decides it yet."""
-        found = await self._waiting_subject(change_set_id)
-        if found is None:
-            return None
-        loaded, waiting = found
-        return await self.answer(
-            loaded.thread.thread_id,
-            answers_entry=waiting.request_entry,
-            answer=answer,
-            idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}{client_key}",
-            actor=actor,
-            change_set_id=change_set_id,
-        )
+        with one_reason():
+            found = await self._waiting_subject(change_set_id)
+            if found is None:
+                return None
+            loaded, waiting = found
+            return await self.answer(
+                loaded.thread.thread_id,
+                answers_entry=waiting.request_entry,
+                answer=answer,
+                idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}{client_key}",
+                actor=actor,
+                change_set_id=change_set_id,
+            )
 
     async def fold_subject(  # noqa: PLR0913 - one fold, by keyword
         self,
@@ -229,13 +231,17 @@ class ChangeSetReviewAnswers:
         subject = await self._context.content.review_subjects.find(change_set_id)
         if subject is not None:
             async with self._context.runner.locks.held(subject.thread_id):
-                if (found := await self._waiting_subject(change_set_id)) is not None:
-                    loaded, waiting = found
-                    await self._reviewed_request(loaded, waiting.request_entry, change_set_id)
+                with one_reason():
+                    found = await self._waiting_subject(change_set_id)
+                    if found is not None:
+                        await self._reviewed_request(
+                            found[0], found[1].request_entry, change_set_id
+                        )
+                if found is not None:
                     return await fold_in_review(
                         self._context,
                         self._curation,
-                        loaded.thread.project_id,
+                        found[0].thread.project_id,
                         change_set_id,
                         fold=fold,
                         reviewed_head=reviewed_head,
@@ -258,7 +264,7 @@ class ChangeSetReviewAnswers:
             if found is not None:
                 loaded, waiting = found
                 await self._reviewed_request(loaded, waiting.request_entry, change_set_id)
-        except DmwError:
+        except TakesNoAnswerError:
             return StepRefusal.STEP_NOT_ANSWERABLE
         return None
 
@@ -273,10 +279,8 @@ class ChangeSetReviewAnswers:
         loaded = await self._context.runner.load(subject.thread_id)
         waiting = loaded.view.open_human_step
         if waiting is None or waiting.step_key != subject.step_key:
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "The change set's review step is not waiting for an answer; open its Thread.",
-                details={"review_thread_id": str(subject.thread_id), "step_key": subject.step_key},
+            raise TakesNoAnswerError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION, "The review step is not waiting for an answer."
             )
         return loaded, waiting
 
@@ -294,13 +298,9 @@ class ChangeSetReviewAnswers:
             reviewed.value if reviewed is not None else None,
         )
         if change_set_id is not None and reviewed_id != change_set_id:
-            raise DmwError(
+            raise TakesNoAnswerError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "The Thread's review step now reviews another change set; open its Thread.",
-                details={
-                    "review_thread_id": str(loaded.thread.thread_id),
-                    "step_key": request.step_key,
-                },
+                "The Thread's review step now reviews another change set.",
             )
         return request, reviewed_id
 
@@ -426,7 +426,7 @@ def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepR
     reviews answers while the Thread is saved; a closed Thread is read-only."""
     view = loaded.view
     if closed_refusal(view):
-        raise DmwError(
+        raise TakesNoAnswerError(
             ErrorCode.THREAD_NOT_LIVE,
             "The Thread is closed; its review can no longer be answered.",
             details={"state": view.state.value},
@@ -440,7 +440,7 @@ def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepR
         or not isinstance(request.payload, HumanStepRequestedPayload)
         or request.payload.response.get("kind") != REVIEW_CHANGE_SET_RESPONSE
     ):
-        raise DmwError(
+        raise TakesNoAnswerError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
             "This entry is no change set review waiting for an answer.",
             details={"entry_number": answers_entry},

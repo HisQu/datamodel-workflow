@@ -63,6 +63,7 @@ async def test_a_fork_at_an_earlier_entry_inherits_the_bindings_there(world: Wor
 
     inherited = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=earlier,
         title="As at this entry",
         bindings=None,
@@ -74,6 +75,7 @@ async def test_a_fork_at_an_earlier_entry_inherits_the_bindings_there(world: Wor
     assert inherited.view.bindings.corpus_version == older.corpus_version
     chosen = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=earlier,
         title="On the version shown",
         bindings=None,
@@ -92,6 +94,7 @@ async def test_an_entry_before_a_corpus_fork_has_the_older_corpus(world: World) 
     newer = await _newer_corpus(world, parent)
     fork = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=parent.view.last_number,
         title="On the newer corpus",
         bindings=None,

@@ -261,6 +261,10 @@ async def test_rebuild_on_my_pc_moves_a_rebuild_its_hosts_pc_was_not_sent_to_the
         with pytest.raises(DmwError) as sent:
             await rebuilds.rebuild_here(change_set, actor=world.host)
         assert sent.value.code is ErrorCode.THREAD_BUSY, "a sent turn is not moved"
+        assert dict(sent.value.details) == {
+            "reason": "rebuild_running",
+            "thread_id": at(first, "thread_id"),
+        }, "it names the Run and no turn"
         _refuse(author_pc, first, "connector_busy", retriable=True)  # queued again, never run
         await author_pc.until_handled()
         moved = await rebuilds.rebuild_here(change_set, actor=world.host)

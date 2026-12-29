@@ -1224,7 +1224,8 @@ a result through one rule (`principal_curates`), the same for the routes and the
   given the result's key, started by the curator who opens its review:
   `POST /knowledge-data/extractions/{t}/{e}/review` answers with its Thread and step. An
   agent's output that a review step of its own Workflow reviews gets none: the reviewed
-  result is accepted after that review, in its Thread (ADR-0026 D2 and the gap at :52).
+  result is accepted after that review, in its Thread (ADR-0026 D2 and the gap at :52). Only a
+  curator of the result learns that (409, reason `waits_for_its_review`); anyone else gets 403.
 - In a fork, a request's reviewed output is the result of the Thread that entry belongs to.
   An answer keeps its key across retries, so a decision D already made is recorded once.
 - **Decided together** (#100, #180; built provisionally, awaiting acceptance; Johannes, 13 Nov

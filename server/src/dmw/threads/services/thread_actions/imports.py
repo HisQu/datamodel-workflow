@@ -62,6 +62,7 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.thread_records import StoredThread
+from dmw.threads.services.thread_actions.earlier_imports import earlier_import, recording_imported
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
@@ -74,7 +75,9 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import RecordedThread
     from dmw.threads.domain.turn_entries import ToolCallLine
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 IMPORT_KEY_PREFIX: Final = "import:"
@@ -110,14 +113,15 @@ class ThreadImportRequest:
 
 @final
 class ThreadImports:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_visibility")
 
-    def __init__(self, context: ServiceContext) -> None:
+    def __init__(self, context: ServiceContext, visibility: RunVisibility) -> None:
         self._context = context
+        self._visibility = visibility
 
     async def import_recording(self, request: ThreadImportRequest) -> LoadedThread:
         """Import the recording; an earlier whole import of it is returned as it is, a
-        partial one is completed."""
+        partial one is completed, each only for a person who reads its Run (`earlier_import`)."""
         recording = request.recording
         require_gap_free_start(recording)
         require_recorded_digests(entries_as_recorded(recording))
@@ -127,14 +131,17 @@ class ThreadImports:
             connector_version=request.provenance.connector_version,
             recording_sha256=jcs_digest(recording.model_dump(mode="json")),
         )
-        storage = self._context.storage
-        earlier = await self._thread_of_earlier_import(request, example)
-        if earlier is not None:
-            record = await storage.threads.find(earlier)
-            if record is not None and record.last_entry_number == len(recording.entries):
-                # Imported whole before: the same Thread, as it was mapped then.
-                return await self._context.runner.load(earlier)
-        thread_id = earlier or ThreadId.generate()
+        earlier = await earlier_import(
+            self._context.storage,
+            self._visibility,
+            request.actor,
+            request.project_id,
+            example.recording_sha256,
+        )
+        if earlier is not None and earlier.last_entry_number == len(recording.entries):
+            # Imported whole before: the same Thread, as it was mapped then.
+            return await self._context.runner.load(earlier.thread_id)
+        thread_id = earlier.thread_id if earlier is not None else ThreadId.generate()
         replacements = await self._replacements(request, thread_id)
         entries = tuple(
             _with_call_line(entry, request.call_line)
@@ -142,23 +149,11 @@ class ThreadImports:
         )
         await self._require_resolvable(request, entries)
         await self._require_importable(request, entries)
-        if await storage.imports.thread_of(request.project_id, example.recording_sha256) is None:
-            await self._insert(request, thread_id, example, entries)
-        record = await storage.threads.find(thread_id)
-        if record is None:
-            raise DmwError(ErrorCode.INTERNAL_ERROR, "An imported Thread's record vanished.")
+        record = earlier or await self._insert(request, thread_id, example, entries)
         for entry in entries:
             await self._context.log.append(record, _draft(entry), expected_last=entry.number - 1)
         await self._context.runner.refresh(thread_id)
         return await self._context.runner.load(thread_id)
-
-    async def _thread_of_earlier_import(
-        self, request: ThreadImportRequest, example: ImportedExample
-    ) -> ThreadId | None:
-        found = await self._context.storage.imports.thread_of(
-            request.project_id, example.recording_sha256
-        )
-        return ThreadId(found) if found is not None else None
 
     async def _replacements(
         self, request: ThreadImportRequest, thread_id: ThreadId
@@ -357,7 +352,7 @@ class ThreadImports:
         thread_id: ThreadId,
         example: ImportedExample,
         entries: tuple[ThreadEntry, ...],
-    ) -> None:
+    ) -> ThreadRecord:
         """The import record first: of two imports of one recording at once, one wins."""
         storage = self._context.storage
         now = self._context.now()
@@ -371,11 +366,7 @@ class ThreadImports:
             )
         )
         if marked is InsertOutcome.DUPLICATE_KEY:
-            raise DmwError(
-                ErrorCode.RESOURCE_ALREADY_EXISTS,
-                "This recording is being imported into the project already; try again.",
-                details={"recording_sha256": example.recording_sha256},
-            )
+            raise recording_imported()
         started = started_payload(entries)
         await storage.threads.insert(
             StoredThread(
@@ -401,6 +392,10 @@ class ThreadImports:
                 last_entry_at=entries[0].at,
             )
         )
+        record = await storage.threads.find(thread_id)
+        if record is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "An imported Thread's record vanished.")
+        return record
 
 
 def _with_call_line(

@@ -192,7 +192,7 @@ class MaintainedRebuilds:
                 ErrorCode.THREAD_BUSY,
                 "Its host's PC was sent this rebuild and may have run it: wait until it ends, "
                 "or cancel it, then rebuild it on your PC.",
-                details={"thread_id": str(thread_id), "turn_id": str(turn_id)},
+                details={"reason": "rebuild_running", "thread_id": str(thread_id)},
             )
 
     async def _settle(self, record: MaintainedRebuild) -> None:

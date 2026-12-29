@@ -3,7 +3,8 @@ T-10, As built: fork continuation and reruns; D6, D37).
 
 `ForkPlanning.plan` reads the fork point, re-binds onto another corpus version if asked,
 checks the bindings and the Workflow, decides the continuation (`plan_continuation`) and
-finds the notes on kept steps whose data has changed (`fork_notes`). `ForkPlan.origin` is
+finds the notes on kept steps whose data has changed (`fork_notes`). It first asks whether
+the person reads the parent, which a fork hands over to them (`RunVisibility`). `ForkPlan.origin` is
 the `fork_origin` entry the fork appends. The preview folds that same entry onto the path
 without writing anything, so the preview and the fork cannot differ.
 """
@@ -15,22 +16,23 @@ from typing import TYPE_CHECKING, Protocol, final
 
 from dmw.content.public.services import RunScope
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import ForkOriginPayload, ThreadEntry, user_author
 from dmw.threads.domain.fork_continuation import plan_continuation
 from dmw.threads.domain.fork_notes import kept_input_changes, recorded_reads
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.services.thread_log.guards import thread_not_found
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ItemId, ThreadId, UserId
+    from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.threads.domain.entries import CorrectionBase, KeptInputChange
     from dmw.threads.domain.fork_continuation import ForkContinuation
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 _NOT_COMPARABLE = frozenset(
@@ -123,11 +125,14 @@ class ForkPreview:
 
 @final
 class ForkPlanning:
-    __slots__ = ("_checks", "_context")
+    __slots__ = ("_checks", "_context", "_visibility")
 
-    def __init__(self, context: ServiceContext, checks: ForkChecks) -> None:
+    def __init__(
+        self, context: ServiceContext, checks: ForkChecks, visibility: RunVisibility
+    ) -> None:
         self._context = context
         self._checks = checks
+        self._visibility = visibility
 
     async def fork_point(self, thread_id: ThreadId, at_entry: int) -> ForkPoint:
         """The Thread as it was at entry `at_entry`, where a fork of it starts: the
@@ -146,16 +151,20 @@ class ForkPlanning:
             )
         return ForkPoint(source=source, view=view, outline=outline)
 
-    async def plan(self, reader: UserId, thread_id: ThreadId, request: ForkRequest) -> ForkPlan:
-        """`reader`: who forks or previews the fork. `corpus_version`: fork onto another
-        version of the Thread's corpus; the subject and selection follow their documents into
-        it (D6)."""
+    async def plan(
+        self, reader: UserId, project_id: ProjectId, thread_id: ThreadId, request: ForkRequest
+    ) -> ForkPlan:
+        """`reader`: who forks or previews the fork; a Run they do not read in this project
+        answers as one that never was. `corpus_version`: fork onto another version of the
+        Thread's corpus; the subject and selection follow their documents into it (D6)."""
+        parent = await self._context.storage.threads.find(thread_id)
+        if not await self._visibility.sees_in(reader, project_id, parent):
+            raise thread_not_found(thread_id)
         point = await self.fork_point(thread_id, request.at_entry)
         view = point.view
         bindings = request.bindings or view.bindings
         if request.corpus_version is not None:
             bindings = await self._onto_corpus_version(bindings, request.corpus_version)
-        project_id = ProjectId.parse(view.project_id)
         await self._checks.check_bindings(project_id, bindings, reader=reader)
         await self._checks.check_references(project_id, request.workflow)
         workflow = str(request.workflow) if request.workflow is not None else view.workflow
@@ -193,10 +202,10 @@ class ForkPlanning:
         )
 
     async def preview(
-        self, thread_id: ThreadId, request: ForkRequest, actor: UserId
+        self, project_id: ProjectId, thread_id: ThreadId, request: ForkRequest, actor: UserId
     ) -> ForkPreview:
         """The fork as it would start, written nowhere (D37)."""
-        plan = await self.plan(actor, thread_id, request)
+        plan = await self.plan(actor, project_id, thread_id, request)
         origin = ThreadEntry(
             thread_id=str(thread_id),
             number=request.at_entry + 1,

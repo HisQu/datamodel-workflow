@@ -666,6 +666,12 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
 - `fork(thread, at entry n, title, optional bindings and Workflow override)`: a new
   Thread whose host is the forker, in state `saved` until they attach. The parent is the
   Thread that owns entry `n` on the path.
+- A fork hands its parent's path to the forker, so the fork and its preview first ask whether
+  they read the parent in the project (`ForkPlanning`, `RunVisibility`). If not, both answer as
+  for a Run that does not exist. A companion app's correction, which forks, is then kept as a
+  failed delivery. Importing a recording again returns or completes its Run only for a person
+  who reads it; to anyone else, and while an import of it is under way, it is 409
+  `resource_already_exists`, reason `recording_imported`, and nothing is written.
 - A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
   people fork at an output or a message.
 - With another Workflow version, `fork_origin` records the step key to continue with;
@@ -2109,7 +2115,8 @@ date and commits the rebuild; module C runs it
   recovery at startup.
 - **"Rebuild on my PC"** (`MaintainedRebuilds.rebuild_here`): the caller becomes the record's
   host in a new attempt, with a Thread of their own. A turn the old host's PC was not sent yet
-  is cancelled first; one it was sent may have run, so it is not moved (`thread_busy`). The
+  is cancelled first; one it was sent may have run, so it is not moved (`thread_busy`, reason
+  `rebuild_running`, with the Run and no turn). The
   move is conditional on the record's revision: of two callers the first wins. A failed record
   may move too, so another PC can try.
 - **"Update from main"** (`MaintainedRebuilds.update_from_main`): module B updates the change set

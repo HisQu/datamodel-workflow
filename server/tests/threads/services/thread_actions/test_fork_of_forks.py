@@ -53,6 +53,7 @@ async def _fork(
 ) -> LoadedThread:
     return await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=parent.view.last_number,
         title=f"Fork {key}",
         bindings=parent.view.bindings.model_copy(update={"content_version": str(version)}),
