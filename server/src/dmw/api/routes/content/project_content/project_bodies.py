@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import ProcessContent
     from dmw.content.public.project import ProjectItemListing, ProjectItemVersion
-    from dmw.content.public.versioning import CollectionRecord
+    from dmw.content.public.versioning import ChangeSetRecord, CollectionRecord
     from dmw.kernel.refs import CollectionVersionRef
 
 
@@ -126,13 +126,26 @@ class RdfItemBody(_Body):
 
 
 class ItemMadeByBody(_Body):
-    """Where an artifact version came from: the merged change set that brought it, and
-    the Workflow and Thread its origin names (processes.md P-13)."""
+    """Where an artifact version came from: the merged change set that brought it, the
+    Thread its origin names, and the Workflow that made it (processes.md P-13)."""
 
     change_set_id: str
     thread: str | None
-    workflow: str | None = Field(description="The Workflow version the Thread followed.")
+    workflow: str | None = Field(
+        description="The Workflow version that made it, where that is certain and the caller "
+        "reads the Thread; else null."
+    )
     origin_entries: list[str] = Field(description="`<thread id>#<entry number>` each.")
+
+    @classmethod
+    def of(cls, change_set: ChangeSetRecord, workflow: str | None) -> Self:
+        entries = change_set.origin.thread_entries if change_set.origin is not None else ()
+        return cls(
+            change_set_id=str(change_set.change_set_id),
+            thread=str(entries[0].thread_id) if entries else None,
+            workflow=workflow,
+            origin_entries=[str(entry) for entry in entries],
+        )
 
 
 class StepPortsBody(_Body):

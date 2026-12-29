@@ -11,14 +11,19 @@ from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.project.item_kinds import item_paths
 from dmw.content.services.change_sets.dependent_moves import taken_over_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.item_usage_reads import held_versions, item_readers
+from dmw.content.versioning.branch_operations import first_commit_after
+from dmw.content.versioning.main_history import FirstParentHistory
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.change_sets.dependent_moves import TakenOver
@@ -119,6 +124,25 @@ class ItemUsageService:
                 for held in versions
             ),
             readers=tuple(readers),
+        )
+
+    async def first_written(
+        self, kind: ProjectItemKind, brought: Mapping[VersionRef, ChangeSetRecord]
+    ) -> frozenset[VersionRef]:
+        """Of these item versions of one kind, each with the merged change set that brought it,
+        those its proposal's first commit wrote. The others came with a later commit, by hand
+        or by another turn, which the change set's origin does not name."""
+
+        def written(item: VersionRef, record: ChangeSetRecord) -> bool:
+            if record.merge is None:
+                return False
+            store, head = self._context.open_store(record.collection_id), record.merge
+            first = first_commit_after(store, base=record.base_commit, head=head.change_set_head)
+            held = FirstParentHistory(store, first, 1).held
+            return held(item_paths(kind, item.item_id), item.version)
+
+        return await in_worker_thread(
+            lambda: frozenset(item for item, record in brought.items() if written(item, record))
         )
 
     async def take_over(self, model_version: CollectionVersionRef, item_id: ItemId) -> TakenOver:

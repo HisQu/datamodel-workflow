@@ -7,6 +7,7 @@ Thread does.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request, Response
@@ -39,6 +40,7 @@ from dmw.api.routes.content.project_content.project_bodies import (
     ProjectItemListingBody,
     StepPortsBody,
 )
+from dmw.api.run_reading import made_under
 from dmw.content.public.presentations import item_viewer
 from dmw.content.public.process import RoleItemSelector, StepContent
 from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
@@ -46,6 +48,7 @@ from dmw.content.public.versioning import ChangeSetRecord
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.threads.public.change_set_origins import producing_entry
 
 DEFAULT_PAGE_SIZE: Final = 50
 ITEM_FILE_MEDIA_TYPE: Final = "application/octet-stream"
@@ -271,10 +274,9 @@ async def read_item_usage(
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     report = await caller.content.item_usage.item_usage(model_version, ItemId.parse(item_id))
-    made_by = [
-        None if origin.change_set is None else await _made_by_change_set(origin.change_set, request)
-        for origin in report.versions
-    ]
+    collection = await caller.content.project_content.collection_of_item(report.reference.item_id)
+    brought = [(origin.reference, origin.change_set) for origin in report.versions]
+    made_by = await _made_by(brought, report.kind, collection.project_id, caller, request)
     return ItemUsageBody.of(report, made_by)
 
 
@@ -336,8 +338,10 @@ async def _item_version_body(
     reference: VersionRef, caller: Caller, request: Request, language: str | None
 ) -> ItemVersionBody:
     item_version = await caller.content.project_content.open_item(reference)
+    collection = await caller.content.project_content.collection_of_item(reference.item_id)
+    holder = collection.project_id
     body = ItemVersionBody.of(item_version, language).model_copy(
-        update={"home": await _item_home(reference, caller)}
+        update={"home": await _item_home(holder, caller)}
     )
     if isinstance(item_version, ProcessItemVersion) and isinstance(
         item_version.content, StepContent
@@ -350,13 +354,14 @@ async def _item_version_body(
         return body.model_copy(update={"ports": StepPortsBody.of(step, parts)})
     if body.kind is not ProjectItemKind.ARTIFACT:
         return body
-    return body.model_copy(update={"made_by": await _made_by(reference, caller, request)})
+    merged = await caller.content.process_items.merged_change_set_of(reference)
+    (made_by,) = await _made_by([(reference, merged)], body.kind, holder, caller, request)
+    return body.model_copy(update={"made_by": made_by})
 
 
-async def _item_home(reference: VersionRef, caller: Caller) -> ItemHomeBody:
+async def _item_home(holder: ProjectId, caller: Caller) -> ItemHomeBody:
     """The project holding the item (F63): its name is shown to whoever may read the item,
     a pinned library's to a member of the project pinning it."""
-    holder = (await caller.content.project_content.collection_of_item(reference.item_id)).project_id
     names = await caller.accounts.projects.names([holder])
     basis = await caller.accounts.installation.dmw_project()
     return ItemHomeBody(
@@ -365,30 +370,24 @@ async def _item_home(reference: VersionRef, caller: Caller) -> ItemHomeBody:
 
 
 async def _made_by(
-    reference: VersionRef, caller: Caller, request: Request
-) -> ItemMadeByBody | None:
-    """The change set that merged this artifact version and the Thread and Workflow its
-    origin names (processes.md P-13); `None` if it was not merged from a Thread."""
-    change_set = await caller.content.process_items.merged_change_set_of(reference)
-    if change_set is None:
-        return None
-    return await _made_by_change_set(change_set, request)
-
-
-async def _made_by_change_set(change_set: ChangeSetRecord, request: Request) -> ItemMadeByBody:
-    """The merged change set, and the Thread and Workflow its origin names, if any."""
-    entries = change_set.origin.thread_entries if change_set.origin is not None else ()
-    thread = entries[0].thread_id if entries else None
-    workflow: str | None = None
-    if thread is not None:
-        try:
-            loaded = await application_resources(request).threads.runner.load(thread)
-            workflow = loaded.view.workflow
-        except DmwError:
-            workflow = None
-    return ItemMadeByBody(
-        change_set_id=str(change_set.change_set_id),
-        thread=str(thread) if thread is not None else None,
-        workflow=workflow,
-        origin_entries=[str(entry) for entry in entries],
+    brought: Sequence[tuple[VersionRef, ChangeSetRecord | None]],
+    kind: ProjectItemKind,
+    holder: ProjectId,
+    caller: Caller,
+    request: Request,
+) -> list[ItemMadeByBody | None]:
+    """Per item version of project `holder`, with the merged change set that brought it: that
+    change set, the entries its origin names, and the Workflow that certainly made the version
+    (P-13), if the caller reads its Run. `None` for a version no change set brought."""
+    merged = {reference: record for reference, record in brought if record is not None}
+    makers = {item: entry for item in merged if (entry := producing_entry(merged[item], kind))}
+    first = await caller.content.item_usage.first_written(
+        kind, {item: merged[item] for item in makers}
     )
+    threads, origins = application_resources(request).threads, {makers[item] for item in first}
+    followed = await made_under(caller.accounts, threads, caller.principal, holder, origins)
+    workflows = {item: followed.get(makers[item]) for item in first}
+    return [
+        None if record is None else ItemMadeByBody.of(record, workflows.get(reference))
+        for reference, record in brought
+    ]
