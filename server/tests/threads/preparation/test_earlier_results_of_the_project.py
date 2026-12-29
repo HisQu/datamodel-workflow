@@ -1,7 +1,6 @@
-"""Spec: workflows.md E-4: a step reads earlier outputs that its Run's own project stored; any
-other reference reads as a missing one, and the step does not run. Imported Runs, whose
-bindings no start checked, and plan units, over a disposable MongoDB with a fake connector.
-Fictional data only."""
+"""Spec: workflows.md E-4: a plan unit reads earlier outputs that its batch's own project stored,
+and any other fails it; with the Runs and outputs `test_earlier_results_of_a_reader.py` names.
+Over a disposable MongoDB with a fake connector. Fictional data only."""
 
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import RecordedThread
 from dmw.threads.batches.domain.states import BatchItemState
-from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemPayload, ThreadEntry
+from dmw.threads.domain.entries import SYSTEM_AUTHOR, ThreadEntry
 from dmw.threads.domain.turn_entries import (
     InstanceDataSet,
     InstanceEvidence,
@@ -24,16 +23,14 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.persistence.entries import stored_entry
 from tests.support import at
-from tests.threads.batch_support import settle, started_turns
+from tests.threads.batch_support import started_turns
 from tests.threads.batches.test_plan_executor import RDFS_LABEL, planned, submit, unit_pipeline
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal
 from tests.threads.services.thread_actions.test_thread_import import _recording, _request
-from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
-    from dmw.threads import LoadedThread
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -133,25 +130,6 @@ async def imported_with(world: World, *outputs: str, by: UserId | None = None) -
         assert loaded.view.bindings.context_outputs == (output,)
         imported.append(loaded.thread.thread_id)
     return imported
-
-
-async def test_a_run_that_names_another_projects_output_sends_no_turn(world: World) -> None:
-    (run,) = await imported_with(world, await store_output(world, ProjectId.generate(), NAME))
-
-    async def decided() -> LoadedThread | None:
-        loaded = await world.threads.runner.load(run)
-        kinds = {entry.payload.kind for entry in loaded.path}
-        return loaded if kinds & {"problem", "turn_requested"} else None
-
-    async with connected(world) as socket:
-        await world.threads.hosting.attach(run, world.connector_id, world.host)
-        loaded = await wait_until(decided, "the step to be requested or refused")
-        await settle(world, socket)
-        assert started_turns(socket) == []
-
-    (problem,) = [e.payload for e in loaded.path if isinstance(e.payload, ProblemPayload)]
-    assert problem.problem.details == UNAVAILABLE
-    assert NAME not in str([entry.model_dump(mode="json") for entry in loaded.path])
 
 
 async def test_a_unit_whose_earlier_part_is_another_projects_starts_no_run(world: World) -> None:

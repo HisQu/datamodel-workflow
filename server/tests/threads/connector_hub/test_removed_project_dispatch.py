@@ -4,12 +4,14 @@ turn whose host may no longer read the project ends instead (SOT-01b). Fictional
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock
 
 import pytest
 
 from dmw.kernel.events import ProjectLifecycleChanged
 from dmw.threads import TurnState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.services.turns.turn_access import TurnAccess
 from tests.support import at
 from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread
 from tests.threads.connector_hub.test_connector_hub import _kinds, _turn_state, _workflow_thread
@@ -120,3 +122,25 @@ async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(
         await world.events.publish(ProjectLifecycleChanged(project_id=world.project_id))
         # publish above awaited the restore handler and its runner pass.
         assert "workflow_event" in await _kinds(world.threads, loaded), "goes on after restore"
+
+
+@pytest.mark.parametrize(
+    ("deleted", "refused"),
+    [
+        ((True, False), "resource_not_found"),  # restored between the questions
+        ((False, True), "resource_not_found"),  # deleted between them
+        ((False, False), "permission_denied"),
+    ],
+)
+async def test_a_deletion_or_restore_between_two_questions_is_no_lost_access(
+    world: World, *, deleted: tuple[bool, bool], refused: str
+) -> None:
+    """Spec: F121: a project deleted before the asking or during it holds the turn. Deleted and
+    restored within one single question is not told apart: Run or Try again recovers that."""
+    readers, removed = AsyncMock(), AsyncMock()
+    readers.may_read.return_value = False
+    removed.is_removed.side_effect = deleted
+    access = TurnAccess(readers, world.threads.storage, world.threads.results, removed)
+    error = await access.reading_refusal(world.project_id, world.host)
+    assert error is not None
+    assert error.code.identifier == refused

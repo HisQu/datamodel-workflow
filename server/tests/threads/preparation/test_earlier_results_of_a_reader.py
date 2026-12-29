@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -118,11 +119,6 @@ async def people(
         await world.shut_down_threads()
 
 
-class ServesParticipants:
-    async def serves_participants(self, connector_id: ConnectorId) -> bool:  # noqa: ARG002 - every host does
-        return True
-
-
 async def recorded_problem(world: World, run: ThreadId) -> tuple[str, dict[str, object]]:
     """The code and details of the one problem in the Run's log, once it is there."""
 
@@ -176,6 +172,7 @@ async def test_access_given_back_takes_effect_by_run_never_by_itself(
     async with connected(world) as socket:
         await world.threads.hosting.attach(run, world.connector_id, people.ben.id)
         assert await recorded_problem(world, run) == problem
+        assert NAME not in str((await world.threads.runner.load(run)).path)
 
         await change(allowed=True)
         assert NAME in (await people.previewed(run, people.ben))[0]
@@ -221,7 +218,9 @@ async def test_an_asked_step_reads_for_who_asked(people: People) -> None:
     (cleos_run,) = await imported_with(world, adas, by=people.cleo.id)
     await people.let_ben_see_others_runs(allowed=False)
 
-    world.threads.runner.route_sharing.connect(ServesParticipants())
+    routes = AsyncMock()
+    routes.serves_participants.return_value = True
+    world.threads.runner.route_sharing.connect(routes)
     async with connected(world) as bens, connected(world, connector_id=people.cleos_pc) as cleos:
         await world.threads.hosting.attach(bens_run, world.connector_id, people.ben.id)
         assert await recorded_problem(world, bens_run) == ("invalid_value", UNAVAILABLE)
@@ -324,25 +323,26 @@ async def test_a_plan_unit_reads_for_the_batchs_starter(people: People) -> None:
 async def test_a_project_deleted_during_preparation_holds_step_and_unit(
     people: People, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: F121: what a deleted project holds goes on after its restore. Deleted while a step
-    and a plan unit are prepared, neither records a problem, and both then run by themselves."""
+    """Spec: F121: what a deleted project holds goes on after its restore. Deleted while module A
+    is asked about Ada's Run for a step, or about the project for a plan unit, neither records a
+    problem, and both then run by themselves."""
     world, removed = people.world, people.world.removed_projects.removed
-    (run,) = await imported_with(world, await store_output(world, world.project_id, NAME))
+    adas = await store_output(world, world.project_id, NAME, by=people.ada.id)
+    (run,) = await imported_with(world, adas)
 
-    async def deleted_meanwhile(
-        _self: AccountsProjectReaders, project_id: ProjectId, _user: UserId
-    ) -> bool:
-        removed.add(project_id)
-        return False  # a deleted project admits nobody
+    async def deleted_when_asked(*_asked: object) -> frozenset[UserId]:
+        removed.add(world.project_id)
+        return frozenset()  # a deleted project grants nobody anything, nor admits them
 
     batch = await planned(world)  # its plan's own Run uses the connector first
     async with connected(world) as socket:
         await first_unit_done(world, socket, batch)
         with monkeypatch.context() as patched:
-            patched.setattr(AccountsProjectReaders, "may_read", deleted_meanwhile)
+            patched.setattr(AccountsPeoplePermissions, "see_others_runs", deleted_when_asked)
             await world.threads.hosting.attach(run, world.connector_id, people.ben.id)
             assert removed == {world.project_id}
             removed.clear()
+            patched.setattr(AccountsProjectReaders, "may_read", deleted_when_asked)
             held = await second_unit_after_a_round(world, batch)
             assert removed == {world.project_id}
         assert (held.state, held.problem) == (BatchItemState.RUNNING, None)

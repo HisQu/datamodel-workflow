@@ -56,12 +56,14 @@ class TurnAccess:
 
     async def reading_refusal(self, project_id: ProjectId, reader: UserId) -> DmwError | None:
         """Why nothing of the project may be read for `reader` now; `None` if it may. A deleted
-        project admits nobody, so the hold is asked last and tells a deletion from access lost."""
-        admitted = await self._readers.may_read(project_id, reader)
-        if await self.held(project_id):
-            return ProjectHeldError()
-        if admitted:
+        project admits nobody, so a refusal asks once more whether it was deleted meanwhile."""
+        # Deleted and restored within one of these questions reads as access lost: a blocked step
+        # or a failed unit, which Run, Try again or a new attempt recovers.
+        held = await self.held(project_id)
+        if not held and await self._readers.may_read(project_id, reader):
             return None
+        if held or await self.held(project_id):
+            return ProjectHeldError()
         return DmwError(
             ErrorCode.PERMISSION_DENIED,
             "The person this is read for may no longer read this project.",

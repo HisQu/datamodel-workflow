@@ -58,7 +58,9 @@ class EarlierResults:
         for run in dict.fromkeys(runs):
             record = await self._storage.threads.find(run)
             if not await self._runs.sees_in(reader, project_id, record):
-                raise _unavailable()
+                # The project is asked again: deleted or lost meanwhile, it answers for the Run.
+                refusal = await self._projects.reading_refusal(project_id, reader)
+                raise refusal or _unavailable()
 
     async def text(
         self, references: Sequence[str], *, project_id: ProjectId, reader: UserId
