@@ -18,7 +18,7 @@ from dmw.accounts import SystemGroup
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.json_forms import compact_json_text
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
-from tests.api.routes.threads.test_run_visibility_routes import _hand_over
+from tests.api.routes.threads.test_run_visibility_routes import _fork, _hand_over
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.run_members import Member, switch_off
 from tests.api.threads_setup import (
@@ -50,8 +50,7 @@ if TYPE_CHECKING:
 pytest_plugins = ("tests.api.routes.threads.test_run_visibility_routes",)  # its `world`
 pytestmark = pytest.mark.mongo_integration
 
-NEVER: Final = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a"
-"""The ID of a Run that never was."""
+NEVER: Final = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a"  # no Run ever had this ID
 PASSAGE: Final = "Dates before 1582 follow the Julian calendar in this fictional register."
 QUOTE: Final = "follow the Julian calendar"
 
@@ -62,12 +61,12 @@ class Cast:
     Runs through the Curators, so it stays theirs when the Contributors lose it."""
 
     world: ApiWorld
-    keep: tuple[str, str]
-    """The "Keep a memory" Workflow and the content version it is in."""
+    keep: tuple[str, str]  # the "Keep a memory" Workflow and its content version
     run: str
+    fork: str
+    """The stranger's own fork of the Run, from when they read it: it holds the Run's entry 1."""
     cases: tuple[tuple[object, str], ...]
-    """Entry and quote: a passage; a quote it lacks; an entry of another kind; a missing one;
-    the confirmed plan."""
+    """Entry and quote: a passage; a quote it lacks; another kind; a missing one; the plan."""
     stranger: Member
     readers: tuple[Member, ...]
     """The Run's starter, a writer in it, its host, and the curator."""
@@ -179,9 +178,10 @@ def cast(world: ApiWorld) -> Cast:
         passage = _ok(_say(world, eve, run), 201)["number"]
         plan = _confirmed(world, cleo, run)
     _hand_over(cleos, run, fay)
+    fork = _fork(world, bea.headers, "Fictional fork", run)
     lacking = (passage, "follow no calendar")
     cases = ((passage, QUOTE), lacking, (1, QUOTE), (999, QUOTE), (plan, QUOTE))
-    return Cast(world, keep, run, cases, stranger=bea, readers=(cleo, eve, fay, dan))
+    return Cast(world, keep, run, fork, cases, stranger=bea, readers=(cleo, eve, fay, dan))
 
 
 def _memory(reference: str, quote: str) -> dict[str, JsonValue]:
@@ -285,31 +285,31 @@ def _by_batch(cast: Cast, member: Member) -> Iterator[Ask]:
 
 
 @pytest.mark.parametrize(
-    ("write", "read"),
+    ("write", "refused", "read"),
     [
-        pytest.param(_by_route, [201, 422, 422, 404, 422], id="memory by the route"),
-        pytest.param(_by_step, [201, 422, 422, 404, 422], id="memory by the step"),
-        pytest.param(_by_agent, [201, 422, 422, 404, 422], id="memory by the agent"),
-        pytest.param(_as_origin, [201, 201, 201, 201, 201], id="origin of the step"),
-        pytest.param(_by_mention, [201, 201, 201, 404, 201], id="mention"),
-        pytest.param(_by_batch, [422, 422, 422, 422, 201], id="batch from a plan"),
+        pytest.param(_by_route, 404, [201, 422, 422, 404, 422], id="memory by the route"),
+        pytest.param(_by_step, 404, [201, 422, 422, 404, 422], id="memory by the step"),
+        pytest.param(_by_agent, 404, [201, 422, 422, 404, 422], id="memory by the agent"),
+        pytest.param(_as_origin, 422, [201, 201, 201, 201, 201], id="origin of the step"),
+        pytest.param(_by_mention, 404, [201, 201, 201, 404, 201], id="mention"),
+        pytest.param(_by_batch, 422, [422, 422, 422, 422, 201], id="batch from a plan"),
     ],
 )
 def test_a_write_answers_for_a_run_its_actor_may_not_read_as_for_one_that_never_was(
-    cast: Cast, write: Write, read: list[int]
+    cast: Cast, write: Write, refused: int, read: list[int]
 ) -> None:
-    """Whoever may not read the Run gets one answer whatever entry and quote they name, the one
-    for an ID that never was, and that follows See others' Runs as it is taken away and given
-    back. The Run's starter, a writer in it, its host and a member with See others' Runs get
-    `read`, the status of each case for someone who reads the Run."""
+    """Whoever may not read the Run gets one answer whatever entry and quote they name, `refused`
+    as for an ID that never was, and that follows See others' Runs as it is taken away and given
+    back; an entry their own fork inherited stays theirs by the fork. The Run's starter, a writer
+    in it, its host and a member with See others' Runs get `read`, a status for each case."""
     group, granted = SystemGroup.CONTRIBUTORS, ("view", "propose")
     with contextmanager(write)(cast, cast.stranger) as ask:
         never = cast.answers(ask, NEVER)
-        assert len(set(never)) == 1, never
-        assert never[0][0] in {404, 422}
+        assert (len(set(never)), never[0][0]) == (1, refused), never
         assert [status for status, _ in cast.answers(ask, cast.run)] == read
         switch_off(cast.world, group, *granted)
         assert cast.answers(ask, cast.run) == never
+        assert ask(f"{cast.fork}#1", QUOTE)[0] == read[2]
         switch_off(cast.world, group, *granted, "see_others_runs")
         assert [status for status, _ in cast.answers(ask, cast.run)] == read
     switch_off(cast.world, group, *granted)
