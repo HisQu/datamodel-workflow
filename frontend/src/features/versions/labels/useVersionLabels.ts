@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { getVersionLabels, type LabelQuery } from "../../../api/content/versionsApi";
-import type { VersionLabel } from "../../../api/content/versionDecoders";
+import type { LabelledReference, VersionLabel } from "../../../api/content/versionDecoders";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 
 /**
@@ -9,6 +9,9 @@ import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
  */
 const knownLabels = new Map<string, VersionLabel>();
 const cacheKey = (projectId: string, reference: string) => `${projectId} ${reference}`;
+
+/** The references of each kind one request takes (`MAXIMUM_REFERENCES` of the route). */
+const REFERENCES_PER_REQUEST = 100;
 
 /** The label of each reference, `null` where it has none; read outside React too (a Workflow's catalogue). */
 export async function resolveVersionLabels(
@@ -23,12 +26,17 @@ export async function resolveVersionLabels(
       if (known !== undefined) labels.set(reference, known);
       return known === undefined;
     });
-  // One request: the server owns how many references it takes; the views ask for one page at most.
   const itemVersions = unknown(query.itemVersions);
   const collectionVersions = unknown(query.collectionVersions);
   if (itemVersions.length === 0 && collectionVersions.length === 0) return labels;
-  const answers = await getVersionLabels(projectId, { itemVersions, collectionVersions }, signal);
-  for (const { reference, label } of answers) {
+  const requests: Promise<readonly LabelledReference[]>[] = [];
+  const most = Math.max(itemVersions.length, collectionVersions.length);
+  for (let start = 0; start < most; start += REFERENCES_PER_REQUEST) {
+    const page = (references: readonly string[]) => references.slice(start, start + REFERENCES_PER_REQUEST);
+    const query = { itemVersions: page(itemVersions), collectionVersions: page(collectionVersions) };
+    requests.push(getVersionLabels(projectId, query, signal));
+  }
+  for (const { reference, label } of (await Promise.all(requests)).flat()) {
     labels.set(reference, label);
     if (label !== null) knownLabels.set(cacheKey(projectId, reference), label);
   }

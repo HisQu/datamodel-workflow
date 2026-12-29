@@ -47,9 +47,7 @@ class CorrectReviewedResultOutput(McpToolSchema):
 
 class CorrectReviewedResult(TypedTool[CorrectReviewedResultInput]):
     name: ClassVar[str] = CORRECT_RESULT_TOOL
-    title: ClassVar[ToolTitle] = ToolTitle(
-        "Correct a reviewed result", "Geprüftes Ergebnis korrigieren"
-    )
+    title: ClassVar[ToolTitle] = ToolTitle("Request a correction", "Korrektur anfordern")
     description: ClassVar[str] = (
         "Hand the person's request to correct the result their waiting review shows to the "
         "agent that made it: name the entry numbers of their messages that ask for the change. "
