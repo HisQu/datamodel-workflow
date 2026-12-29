@@ -605,7 +605,7 @@
       "title": "Turn took too long"
     },
     "unknown": {
-      "message": "DMW has no text for this case yet (code “{{code}}”, HTTP {{status}}). The technical details say what happened.",
+      "message": "DMW has no text for this case yet (code “{{code}}”, HTTP {{status}}).",
       "title": "The server reported a problem"
     },
     "workspace_access_denied": {

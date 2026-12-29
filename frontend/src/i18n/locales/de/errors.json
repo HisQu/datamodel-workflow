@@ -605,7 +605,7 @@
       "title": "Zug dauerte zu lange"
     },
     "unknown": {
-      "message": "Für diesen Fall hat DMW noch keinen Text (Code „{{code}}“, HTTP {{status}}). Die technischen Details sagen, was geschehen ist.",
+      "message": "Für diesen Fall hat DMW noch keinen Text (Code „{{code}}“, HTTP {{status}}).",
       "title": "Der Server meldet ein Problem"
     },
     "workspace_access_denied": {

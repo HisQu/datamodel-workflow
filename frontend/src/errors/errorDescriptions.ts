@@ -313,7 +313,7 @@ function describeByKind(error: UiError): Omit<UiErrorDescription, "reportable"> 
         ...(rule === null ? {} : { aboutField: true }),
         requestId: requestId === "" ? null : requestId,
         technicalDetail: detail === "" ? null : withNamedItems(detail, details["items"]),
-        ...(reason === null && rule === null && isUnworded(error.problem) ? { unworded: true } : {}),
+        ...(reason === null && rule === null && (!described || isUnworded(error.problem)) ? { unworded: true } : {}),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
         ...(agentMessage == null ? {} : { agentMessage }),
