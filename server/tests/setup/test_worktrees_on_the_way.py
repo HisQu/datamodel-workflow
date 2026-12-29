@@ -61,6 +61,28 @@ def test_a_steps_purge_finishes_a_stopped_purge_first(
     assert (retired / "a-due").is_dir()
 
 
+# Spec: the orchestrator's ruling (29 Dec 2026): a `tidy` begins retires for 20 minutes, so it ends
+# before the 40 minutes a background command here may run; what waits is counted for the next one.
+def test_a_tidy_begins_no_retire_after_its_twenty_minutes(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    for package in ("a", "b", "c"):
+        made(worktrees, shared, package)
+        expire(shared, package)
+    begins, last_try, over = 0.0, 20 * 60 - 1.0, 20 * 60.0
+    clock(worktrees, monkeypatch, [begins, begins, last_try, over])
+
+    assert worktrees.main(["tidy"]) == 0
+
+    retired = shared.parent / ".local" / "wt-retired"
+    assert [(retired / package).is_dir() for package in ("a", "b", "c")] == [True, True, False]
+    assert "On the way: 1 more expired worktrees wait" in capsys.readouterr().out
+
+
 # Spec: Sol's fix check (P1, 18 Nov 2026), Johannes's decision of 19 Nov: on the way, nothing
 # touches a package whose owner renewed it after the expiry scan: its owner file is read again
 # before its guards and right before the move.

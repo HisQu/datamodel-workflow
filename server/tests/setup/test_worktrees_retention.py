@@ -1,5 +1,5 @@
 """`just wt` retire and purge (BV-11 option D): a retired worktree waits in .local/wt-retired
-for the retention, a purge guards it again, each `just wt tidy` retires and purges one, and
+for the retention, a purge guards it again, a `just wt tidy` retires many and purges one, and
 a mark's stage lets a retire that stopped part way be finished by the next. A purge that stopped
 part way: test_worktrees_finish.py."""
 
@@ -124,11 +124,11 @@ def test_each_tidy_purges_one_due_package_and_new_and_retire_none(
     assert "Kept on the way: links a delete could follow" in capsys.readouterr().err
 
 
-# Spec: the orchestrator (30 Oct, PI-11; 19 Nov): each `just wt tidy` retires one package worktree
-# that is merged into origin/v2 and past its owner file's date, under retire's guards; `new`
-# retires none. One its guards keep, like batch 3's with an owner note inside the tree, is named
-# with where such files belong; unmerged or unexpired trees are left alone.
-def test_each_tidy_retires_one_merged_expired_worktree(
+# Spec: the orchestrator (30 Oct, PI-11; 29 Dec): a `just wt tidy` retires every package worktree
+# merged into origin/v2 and past its owner file's date, under retire's guards, and ends with their
+# total; `new` retires none. One its guards keep, like batch 3's with an owner note inside the
+# tree, is named with where such files belong; unmerged or unexpired trees are left alone.
+def test_a_tidy_retires_each_merged_expired_worktree(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -154,9 +154,8 @@ def test_each_tidy_retires_one_merged_expired_worktree(
     out = capsys.readouterr().out
     assert "a-noted: expired and merged, kept: changes or untracked files" in out
     assert "a-noted.scratch or a-noted.logs beside the tree" in out
+    assert "Moved 2 of 3 trees: " in out
     assert (retired / "c-done").is_dir()
-    assert not (retired / "d-done").exists()
-    assert worktrees.main(["tidy"]) == 0
     assert (retired / "d-done").is_dir()
     assert (shared.parent / ".local" / "wt" / "e-active").is_dir()
     assert (noted / "OWNER.txt").is_file()
