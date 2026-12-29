@@ -18,8 +18,11 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
 from dmw.threads.domain.entries import CorrectionBase, ProblemPayload
 from tests.data.knowledge.test_lineages import _correction, _first
+from tests.threads.preparation.test_earlier_results_of_the_project import (
+    instance_data,
+    store_output,
+)
 from tests.threads.process_support import Proposal, use, workflow
-from tests.threads.stored_outputs import instance_data, store_output
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

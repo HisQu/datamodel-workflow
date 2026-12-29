@@ -5,22 +5,29 @@ Fictional data only."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import RecordedThread
 from dmw.threads.batches.domain.states import BatchItemState
-from dmw.threads.domain.entries import ProblemPayload
+from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemPayload, ThreadEntry
+from dmw.threads.domain.turn_entries import (
+    InstanceDataSet,
+    InstanceEvidence,
+    InstanceStatement,
+    StepOutputPayload,
+)
+from dmw.threads.persistence.entries import stored_entry
 from tests.support import at
 from tests.threads.batch_support import settle, started_turns
-from tests.threads.batches.test_plan_executor import planned, submit, unit_pipeline
+from tests.threads.batches.test_plan_executor import RDFS_LABEL, planned, submit, unit_pipeline
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal
 from tests.threads.services.thread_actions.test_thread_import import _recording, _request
-from tests.threads.stored_outputs import store_output
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
@@ -36,6 +43,49 @@ UNAVAILABLE: Final = {"reason": "earlier_results_unavailable"}
 @pytest.fixture
 def world(processes_world: World) -> World:
     return processes_world
+
+
+def instance_data(world: World, name: str) -> InstanceDataSet:
+    """One fictional person named `name`, said by the world's document."""
+    return InstanceDataSet(
+        output_kind="instance_data",
+        document=str(world.document),
+        model=world.bindings.content_version,
+        statements=(
+            InstanceStatement(
+                triples=(f'<urn:dmw:entity:person> <{RDFS_LABEL}> "{name}" .',),
+                evidence=(
+                    InstanceEvidence(
+                        segment=f"{world.document}#head", start=0, end=8, quote="Invented"
+                    ),
+                ),
+                note="",
+            ),
+        ),
+    )
+
+
+async def store_output(world: World, project_id: ProjectId, name: str) -> str:
+    """A step's output in a Run of `project_id`, as its log stores it; its reference."""
+    turn_id = TurnId.generate()
+    entry = ThreadEntry(
+        thread_id=str(ThreadId.generate()),
+        number=3,
+        at=datetime.now(UTC),
+        author=SYSTEM_AUTHOR,
+        payload=StepOutputPayload(
+            kind="step_output",
+            turn_id=str(turn_id),
+            part="result",
+            output=instance_data(world, name),
+        ),
+    )
+    await world.threads.storage.entries.insert(
+        stored_entry(
+            entry, project_id=project_id, idempotency_key=None, search_text=None, turn_id=turn_id
+        )
+    )
+    return f"{entry.thread_id}#{entry.number}"
 
 
 async def _imported_with(world: World, *outputs: str) -> list[ThreadId]:
