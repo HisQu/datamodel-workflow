@@ -23,6 +23,7 @@ import {
 } from "./processContentDecoders";
 import { decodeLabelTexts, type ServedLabelTexts } from "./labelTexts";
 import { decodeRecord, oneOf } from "./selectorDecoders";
+import { decodeMadeBy, type ItemMadeBy } from "../itemOrigin";
 import { itemIdOf } from "../processDefinitions";
 import { decodeQuestionContent, type QuestionContent } from "../questionContent";
 
@@ -45,14 +46,6 @@ export interface AuthoredItem {
   readonly madeBy: ItemMadeBy | null;
   /** Label lists only: each label's texts by key, in the person's language where the list has one (P-21). */
   readonly labelTexts: ServedLabelTexts | null;
-}
-
-export interface ItemMadeBy {
-  readonly changeSetId: string;
-  readonly thread: string | null;
-  readonly workflow: string | null;
-  /** `<thread id>#<entry number>` each. */
-  readonly originEntries: readonly string[];
 }
 
 /** One problem a definition check found, at a dotted path into the definition (W-12). */
@@ -116,23 +109,6 @@ export function readAuthoredItem(reference: string, signal?: AbortSignal): Promi
       };
     },
   });
-}
-
-/** Who or what made an artifact version (P-13); `null` if no merge from a Thread brought it. */
-export function decodeMadeBy(value: unknown): ItemMadeBy | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  const madeBy = readObject(value, "made by");
-  const optional = (member: string) => (typeof madeBy[member] === "string" ? madeBy[member] : null);
-  return {
-    changeSetId: readString(madeBy, "change_set_id"),
-    thread: optional("thread"),
-    workflow: optional("workflow"),
-    originEntries: readArray(madeBy["origin_entries"] ?? [], "origin entries", (entry) =>
-      readString({ entry }, "entry"),
-    ),
-  };
 }
 
 /** Every item of the project at a commit (a change set's head), or at `main` with `null`. */

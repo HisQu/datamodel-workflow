@@ -405,7 +405,7 @@
   cursor: auto;
 }
 
-/* The settings scroll inside their block; the actions stay above them. */
+/* The settings scroll inside their block. */
 .app-flow-details-lines {
   display: grid;
   min-height: 0;
@@ -434,11 +434,6 @@
 
 .app-flow-details-lines code {
   font-size: 11.5px;
-}
-
-/* The actions come first, so Edit… is in view however far the lines scroll. */
-.app-flow-details-actions {
-  padding-bottom: 6px;
 }
 
 /*

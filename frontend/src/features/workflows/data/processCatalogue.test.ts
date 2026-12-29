@@ -146,8 +146,12 @@ describe("loadProcess", () => {
   // Spec: processes.md P-13: a Run made this version, so no Workflow that could propose it is named in its place.
   it("looks for no producer of an artifact a Run without a Workflow made", async () => {
     const guideline = { ...GUIDELINE, madeBy: { workflow: null, thread: "run-1" } };
-    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { guideline }));
-    expect(catalogue.artifacts.get(GUIDELINE_ITEM)?.madeBy).toEqual({ workflow: null, thread: "run-1" });
+    const reads: string[] = [];
+    const reader = fixtureReader(reads, { guideline, roles: new Map() });
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, reader);
+    expect(reads).toContain(GUIDELINE.reference);
+    expect(reads).not.toContain(BUILD_GUIDELINE);
+    expect(reads).not.toContain(null);
     expect(catalogue.declaredProducers.has(GUIDELINE_ITEM)).toBe(false);
   });
 

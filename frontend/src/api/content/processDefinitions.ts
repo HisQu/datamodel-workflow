@@ -3,6 +3,7 @@ import type { ApiSchema } from "../apiSchema";
 import type { InputSlot, Selector, ValueKind } from "./authoring/selectorDecoders";
 import type { ModelUse } from "./authoring/stepCatalogueApi";
 import type { StepDefinition } from "./authoring/stepDecoders";
+import type { ItemMadeBy } from "./itemOrigin";
 
 /**
  * Process items as the Workflow view reads them (`docs/components/processes.md` P-1, P-7,
@@ -299,17 +300,7 @@ export interface ArtifactSummary {
   readonly reference: string;
   readonly name: string;
   /** The Run that made this version and the Workflow version it followed, each where known; `null` if neither is. */
-  readonly madeBy: { readonly workflow: string | null; readonly thread: string | null } | null;
-}
-
-/** What made an artifact's version: a run of a Workflow, by its name; a Run alone; with neither recorded, a hand. */
-export type ItemOrigin =
-  { readonly kind: "workflow"; readonly name: string } | { readonly kind: "run" } | { readonly kind: "hand" };
-
-/** `workflowName`: the name of the Workflow in `madeBy`, where it could be read. */
-export function artifactOrigin(madeBy: ArtifactSummary["madeBy"], workflowName: string | null): ItemOrigin {
-  if (madeBy === null) return { kind: "hand" };
-  return madeBy.workflow === null ? { kind: "run" } : { kind: "workflow", name: workflowName ?? madeBy.workflow };
+  readonly madeBy: Pick<ItemMadeBy, "workflow" | "thread"> | null;
 }
 
 /** An item other than an artifact that a selector names, such as a label list. */

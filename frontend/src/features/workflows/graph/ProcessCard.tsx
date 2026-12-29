@@ -195,7 +195,6 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           <Suspense fallback={null}>
             <CardDetails
               node={node}
-              title={text.title}
               context={details}
               style={{ top: geometry.details.top, height: geometry.details.height }}
             />

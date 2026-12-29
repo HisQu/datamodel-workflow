@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
-import type { ItemMadeBy } from "../../../api/content/authoring/processAuthoringApi";
+import type { ItemMadeBy } from "../../../api/content/itemOrigin";
 import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import MadeByText from "./MadeByText";
@@ -35,12 +35,7 @@ it.each<[string, ItemMadeBy | null, string[], string[]]>([
     ["Änderungssatz", "Durchlauf-Eintrag 7"],
   ],
   ["a Run without a Workflow", made({ thread: RUN }), ["Change set", "Run"], ["Änderungssatz", "Durchlauf"]],
-  [
-    "a change set without a Run",
-    made({}),
-    ["Change set", "made by a person"],
-    ["Änderungssatz", "von einer Person gemacht"],
-  ],
+  ["no Run", made({}), ["Change set", "made by a person"], ["Änderungssatz", "von einer Person gemacht"]],
 ])("names what made a version: %s", async (_maker, madeBy, english, german) => {
   for (const [language, words] of [
     ["en", english],

@@ -116,7 +116,7 @@
     "noSources": "No sources recorded",
     "notCurrent": "an earlier version",
     "openCurrent": "Open the current version",
-    "outdatedHint": "Something it was made from changed since. Start a new Run of the process schema that made it to bring it in step; the conflict check lists it as “needs inspection”.",
+    "outdatedHint": "Something it was made from changed since. Start a new Run that makes it again to bring it in step; the conflict check lists it as “needs inspection”.",
     "pinned": "pinned",
     "readBy": "Read by",
     "readByNone": "No step, skill or process schema reads it yet.",

@@ -1,6 +1,6 @@
 import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import type { ItemMadeBy } from "../../../api/content/authoring/processAuthoringApi";
+import { artifactOrigin, type ItemMadeBy } from "../../../api/content/itemOrigin";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import ItemReferenceName from "../ItemReferenceName";
@@ -11,23 +11,21 @@ export default function MadeByText({ madeBy }: { madeBy: ItemMadeBy | null }) {
   if (madeBy === null) {
     return <p className="app-text-muted text-sm">{t("authoring.artifactPage.noMerge")}</p>;
   }
+  const maker = artifactOrigin(madeBy, null);
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <WorkspaceLink route={appPaths.review(madeBy.changeSetId)} className="app-link underline">
         {t("authoring.artifactPage.changeSet")}
       </WorkspaceLink>
-      {madeBy.workflow === null ? (
-        madeBy.thread === null ? (
-          <span className="app-text-muted">{t("authoring.artifactPage.byPerson")}</span>
-        ) : null
-      ) : (
+      {maker.kind === "hand" ? <span className="app-text-muted">{t("authoring.artifactPage.byPerson")}</span> : null}
+      {maker.kind === "workflow" ? (
         <span>
           {t("authoring.artifactPage.byWorkflow")}{" "}
-          <WorkspaceLink route={appPaths.workflow(madeBy.workflow)} className="app-link underline">
-            <ItemReferenceName reference={madeBy.workflow} link={false} />
+          <WorkspaceLink route={appPaths.workflow(maker.reference)} className="app-link underline">
+            <ItemReferenceName reference={maker.reference} link={false} />
           </WorkspaceLink>
         </span>
-      )}
+      ) : null}
       {madeBy.originEntries.map((origin) => {
         const entry = parseThreadEntryRef(origin);
         return entry === null ? null : (

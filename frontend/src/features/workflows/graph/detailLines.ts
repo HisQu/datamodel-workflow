@@ -5,6 +5,7 @@ import type {
   HumanStepDefinition,
   ToolStepDefinition,
 } from "../../../api/content/authoring/stepDecoders";
+import { artifactOrigin } from "../../../api/content/itemOrigin";
 import type { OutputPartReference, ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { builtInToolName, targetKey } from "../../../api/content/processDefinitions";
 import { selectorTargets } from "../../../api/content/processItemsApi";
@@ -96,7 +97,7 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
       return [line("does", node.description)];
     case "artifact":
       return [
-        { key: "madeBy", values: [makerOf(node, t)] },
+        { key: "madeBy", values: makersOf(node, t) },
         {
           key: "canBeBuiltBy",
           values: node.producedBy === "declared" && node.producer !== null ? [workflowLink(node.producer)] : [],
@@ -115,12 +116,15 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
   }
 }
 
-/** Under "Made by": the Workflow whose run made the version, else just the Run, else a hand. */
-function makerOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): DetailValue {
-  const { workflow = null, thread = null } = artifact.madeBy ?? {};
-  if (workflow !== null) return workflowLink({ reference: workflow, name: producer?.name ?? workflow });
-  if (thread !== null) return { text: t("workflows.node.openProducerThread"), link: appPaths.thread(thread) };
-  return { text: t("workflows.node.madeByHand") };
+/** Under "Made by": the Workflow and the Run that made the version, each linked where recorded; else a hand. */
+function makersOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): DetailValue[] {
+  const origin = artifactOrigin(artifact.madeBy, producer?.name ?? null);
+  if (origin.kind === "hand") return [{ text: t("workflows.node.madeByHand") }];
+  const run =
+    origin.thread === null
+      ? []
+      : [{ text: t("workflows.node.openProducerThread"), link: appPaths.thread(origin.thread) }];
+  return origin.kind === "run" ? run : [workflowLink(origin), ...run];
 }
 
 function workflowLink({ reference, name }: { readonly reference: string; readonly name: string }): DetailValue {

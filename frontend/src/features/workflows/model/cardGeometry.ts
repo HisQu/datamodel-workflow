@@ -62,8 +62,6 @@ export const CARD = {
     abstract_step: 100,
     unreadable: 80,
   },
-  /** The row of links above an open artifact card's settings: the Workflow and Thread that made it. */
-  actions: 40,
   /**
    * The words a card must not cut: its kind and chips in the header, its port names in the
    * rows. A card is widened for them, estimated generously at 12 px, by at most `maxWiden`.
@@ -209,10 +207,7 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const portsTop = rows === 0 ? null : body + CARD.portsGap;
   const rowY = (index: number) => (portsTop ?? 0) + CARD.portsInset + CARD.portRow * index + CARD.portRow / 2;
   const contentBottom = portsTop === null ? body : portsTop + CARD.portsInset + CARD.portRow * rows + CARD.portsBottom;
-  // Only an artifact has links above its settings (the Workflow and Thread that made it); Edit is in the header.
-  const detailsHeight = options.open
-    ? CARD.details[detailsKind(node)] + (node.kind === "artifact" ? CARD.actions : 0)
-    : 0;
+  const detailsHeight = options.open ? CARD.details[detailsKind(node)] : 0;
   const details = options.open ? { top: contentBottom + CARD.portsBottom, height: detailsHeight } : null;
   const height =
     details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.border;

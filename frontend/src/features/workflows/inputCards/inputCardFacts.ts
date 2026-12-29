@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { artifactOrigin, type ItemOrigin } from "../../../api/content/processDefinitions";
+import { artifactOrigin, type ItemOrigin } from "../../../api/content/itemOrigin";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { ItemAtVersion } from "../../threads/prepare";

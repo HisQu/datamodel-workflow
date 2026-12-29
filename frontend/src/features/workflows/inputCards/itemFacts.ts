@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { artifactOrigin, type ArtifactSummary, type ItemOrigin } from "../../../api/content/processDefinitions";
+import { artifactOrigin, type ItemOrigin } from "../../../api/content/itemOrigin";
+import type { ArtifactSummary } from "../../../api/content/processDefinitions";
 import { readProcessItem, type ProcessItem } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { useLoad } from "../../../shared/loading/useLoad";

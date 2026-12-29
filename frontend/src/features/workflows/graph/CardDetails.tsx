@@ -7,22 +7,19 @@ import { ItemReferenceName } from "../../items";
 import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
-import { ArtifactLinksOf } from "./NodeControls";
 import { RunStepDetails } from "./runStepDetails";
 
 /**
  * An open card's settings (P-14; design D14): readable lines in a block of fixed height
- * that scrolls inside, under an artifact's links to what made it. Viewing only (F51): the
- * card's Edit, in its header, opens the edit Thread; the card's title opens what it names.
+ * that scrolls inside. Viewing only (F51): the card's Edit, in its header, opens the edit
+ * Thread; the card's title opens what it names.
  */
 export default function CardDetails({
   node,
-  title,
   context,
   style,
 }: {
   node: GraphNode;
-  title: string;
   context: Omit<DetailContext, "promptSections">;
   style: CSSProperties;
 }) {
@@ -35,11 +32,6 @@ export default function CardDetails({
   const runDetails = useContext(RunStepDetails);
   return (
     <div className="app-flow-details nodrag nopan nowheel" style={style}>
-      {node.kind === "artifact" ? (
-        <div className="app-flow-details-actions flex flex-wrap items-center gap-1.5">
-          <ArtifactLinksOf node={node} title={title} />
-        </div>
-      ) : null}
       <dl className="app-flow-details-lines">
         {lines.map((line) => (
           <div key={line.key} className="contents">

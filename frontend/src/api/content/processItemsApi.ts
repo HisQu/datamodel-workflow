@@ -10,7 +10,6 @@ import {
   readStringRecord,
   type JsonObject,
 } from "../http/jsonDecoding";
-import { decodeMadeBy } from "./authoring/processAuthoringApi";
 import { MODEL_USES } from "./authoring/stepCatalogueApi";
 import { decodeStepDefinition, type StepDefinition, type ToolStepDefinition } from "./authoring/stepDecoders";
 import { decodeWorkflowStep } from "./authoring/processContentDecoders";
@@ -23,6 +22,7 @@ import {
   type PlaceholderSource,
   type Selector,
 } from "./authoring/selectorDecoders";
+import { decodeMadeBy } from "./itemOrigin";
 import {
   workflowStepView,
   type ArtifactSummary,
