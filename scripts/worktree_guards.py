@@ -6,8 +6,8 @@ reflogs keep add nothing to origin/v2 (merged by content), its index and its tre
 file, it holds no other repository, bare ones and names by case included, it isn't locked, no
 other worktree sits where its files would go, and nothing on the way to it, in it or beside it
 is a link a delete could follow.
-It lets pass the commits the owner file records as proofs, and refuses while a link in another
-worktree leads into the tree (WT-L). A retire runs them first with what Lords Command would take
+It lets pass the commits the owner file records as proofs, and refuses while an install in another
+worktree is a link into the tree (WT-L). A retire runs them first with what Lords Command would take
 back set aside, and again once it took it (worktree_lords.py, PI-13); what looks like one of
 Lords' copies but stays still refuses.
 A purge that stopped part way is finished under the same guards, with only removed tracked files
@@ -28,11 +28,13 @@ from typing import Final
 
 import tree_guard
 from gate_runner.levels import INTEGRATION_REF
-from gate_runner.snapshot import CHECK_ENVIRONMENTS
+from gate_runner.snapshot import CHECK_ENVIRONMENTS, preserved_folders
 from static_passes import RECORD
 from worktree_hints import lords_hint, scratch_hint, settings_hint
 
 SHARED_BRANCH: Final = "refs/heads/v2"
+# Retired worktrees wait here, beside .local/wt, until a purge after the retention removes them.
+RETIRED_FOLDER: Final = "wt-retired"
 # Ignored folders a retire may move and a purge remove: installs and caches a package makes again.
 BUILD_FOLDERS: Final = frozenset(
     {
@@ -57,8 +59,7 @@ REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 # A folder holding these is a git repository, a bare one without a working tree too. Compared
 # casefolded: on Windows `head` is a repository's HEAD; elsewhere the match only refuses more.
 BARE_REPOSITORY: Final = frozenset({"head", "objects", "refs"})
-# Inside a build folder, links sit in its packages and scoped packages (`npm link`), so a search
-# for links into a retiring tree looks there and no deeper.
+# A `node_modules` keeps scoped packages one folder deeper, `@scope/<package>`.
 SCOPED_PACKAGE: Final = "@"
 COMMIT_ID: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 # Names Windows reads as a device, also with an extension (`aux`, `nul.txt`), though Git Bash makes
@@ -214,7 +215,7 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
                 if read_as_another(entry.name):
                     rename = "a name Windows reads as another (rename it by hand)"
                     found.append(f'{rename}: "{entry.path}"')
-                elif is_link(Path(entry.path)):
+                elif is_link(entry):
                     found.append(f"a link: {entry.path}")
                 elif name == ".git" and not (own_git and current == tree):
                     found.append(f"another repository: {entry.path}")
@@ -230,32 +231,42 @@ def scan(repository: Path, tree: Path, beside: list[Path]) -> Contents:
     return Contents(found, size + sum(path.stat().st_size for path in loose), files)
 
 
-def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
-    """Links in other worktrees that lead into `tree` or to a folder holding it: an install one
-    borrows from it, such as PK-4+5's `frontend/node_modules` junction into permissions-page (31
-    Oct 2026), or a package `npm link` put in an install. Every folder but `.git` is searched; a
-    build folder's packages and scoped packages are looked at, never into (Sol r1 and r2 on WT-L):
-    `npm link` writes no deeper. One that can't be read refuses."""
+def linked_packages(modules: Path) -> list[str]:
+    """The links among the packages and scoped packages of a `node_modules`."""
+    found: list[str] = []
+    folders = [modules]
+    while folders:
+        folder = folders.pop()
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if is_link(entry):
+                    found.append(entry.path)
+                elif folder == modules and entry.name.startswith(SCOPED_PACKAGE):
+                    folders += [Path(entry.path)] if entry.is_dir(follow_symlinks=False) else []
+    return found
+
+
+def links_into(registered: dict[Path, Registration], tree: Path, retired: Path) -> list[str]:
+    """Links in other worktrees that lead into `tree` or to a folder holding it, looked for where
+    installs are: the gate's list of them (`preserved_folders`) and, in a `node_modules`, its
+    packages and scoped packages, where `npm link` writes. So an install one borrows from the tree
+    is seen, such as PK-4+5's `frontend/node_modules` junction into permissions-page (31 Oct 2026).
+    A link anywhere else is not: once the tree moves it dangles, which costs an install or a new
+    link, never work. Trees in `retired` aren't opened: `scan` let none with a link in there. A
+    `node_modules` that can't be read refuses."""
     inside = Path(os.path.realpath(tree))
     found: list[str] = []
-    # Each folder with whether it lies in a build folder: there only scoped packages are opened.
-    stack = [(other, False) for other in registered if other != tree and other.is_dir()]
-    while stack:
-        folder, built = stack.pop()
+    for other in registered:
+        if other == tree or other.is_relative_to(retired):
+            continue
         try:
-            with os.scandir(folder) as entries:
-                for entry in entries:
-                    # One lstat per entry over 325 trees took 592 s on 19 Nov; the entry knows.
-                    if is_link(entry):
-                        target = Path(os.path.realpath(entry.path))
-                        if target.is_relative_to(inside) or inside.is_relative_to(target):
-                            found.append(entry.path)
-                    elif not entry.is_dir(follow_symlinks=False) or entry.name == ".git":
-                        continue
-                    elif not built:
-                        stack.append((Path(entry.path), entry.name in BUILD_FOLDERS))
-                    elif entry.name.startswith(SCOPED_PACKAGE) and folder.name in BUILD_FOLDERS:
-                        stack.append((Path(entry.path), True))
+            for place in preserved_folders(other):
+                paths = [str(other / place)]
+                paths += linked_packages(other / place) if place.name == "node_modules" else []
+                for path in paths:
+                    target = Path(os.path.realpath(path))
+                    if target.is_relative_to(inside) or inside.is_relative_to(target):
+                        found.append(path)
         except OSError as error:
             message = f"another worktree can't be searched for links into {tree}: {error}"
             raise Refused(message) from error
@@ -477,9 +488,8 @@ def retirement(  # noqa: PLR0912, PLR0913 - every guard a retire or purge runs, 
     if contents.found:
         message = "what a delete must not touch:\n  " + "\n  ".join(contents.found[:10])
         raise Refused(message)
-    # Last: it reads every other worktree, so a tree another guard refuses never pays for it
-    # (`retire_expired` tries one candidate after another; Sol r2 on WT-L).
-    if borrowed := links_into(registered, tree):
+    # Last, so what it saw is seconds old when the tree moves or goes.
+    if borrowed := links_into(registered, tree, root.parent / RETIRED_FOLDER):
         message = "links in other worktrees lead into it (remove them first):\n  "
         raise Refused(message + "\n  ".join(borrowed))
     return tree, beside, contents.size

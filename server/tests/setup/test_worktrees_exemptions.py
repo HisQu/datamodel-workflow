@@ -1,10 +1,11 @@
 """`just wt retire` (scripts/worktrees.py, WT-L): what a retire refuses and lets pass that it
-didn't before. A link from another worktree into the tree refuses it, a commit the owner file
+didn't before. An install another worktree borrows from the tree refuses it, a commit the owner file
 records as a proof passes the reflog guard, and Lords Command's copies still refuse, with the
 command that removes them named. Every other guard: test_worktrees.py."""
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 
 import pytest
@@ -18,16 +19,18 @@ if TYPE_CHECKING:
 
 # Spec: WT-L, from the orchestrator's note of 31 Oct 2026: PK-4+5's `frontend/node_modules` is a
 # junction into permissions-page's tree, so retiring permissions-page would pull an install from
-# under it. A link in another worktree that leads into the tree refuses its retire, by name:
-# the install itself, a package `npm link` put in one, a link deep in its folders (Sol r1), or a
-# link to the folder that holds the tree (Sol r2).
+# under it. An install in another worktree that is a link into the tree refuses its retire, by
+# name: each place the gate keeps installs in, a package or scoped package `npm link` put in one,
+# or a link there to the folder that holds the tree (Sol r2).
 @pytest.mark.parametrize(
     ("borrowed", "into"),
     [
         ("frontend/node_modules", "node_modules"),
         ("frontend/node_modules/dependency", "node_modules"),
-        ("tools/a/b/c/dependency", "node_modules"),
-        ("tools/trees", ".."),
+        ("frontend/node_modules/@scope/dependency", "node_modules"),
+        ("connector/packaging/tray/node_modules", "node_modules"),
+        ("tools/reader/.venv", "node_modules"),
+        ("frontend/node_modules/trees", ".."),
     ],
 )
 def test_retire_refuses_while_another_worktree_links_into_it(
@@ -43,6 +46,22 @@ def test_retire_refuses_while_another_worktree_links_into_it(
         worktrees.retire(shared, "pkg", act=True)
     assert str(borrower / borrowed) in str(refused.value)
     assert (tree / "node_modules").is_dir()
+
+
+# Spec: the orchestrator's ruling (29 Dec 2026): the search looks where installs are and nowhere
+# else. A link anywhere else dangles once the tree moves, which costs a link, never work.
+def test_a_link_outside_the_places_of_installs_does_not_keep_the_tree(
+    worktrees: ModuleType, shared: Path
+) -> None:
+    tree = made(worktrees, shared)
+    borrower = made(worktrees, shared, "borrower")
+    (borrower / "tools" / "a" / "b").mkdir(parents=True)
+    link(tree, borrower / "tools" / "a" / "b" / "dependency")
+
+    worktrees.retire(shared, "pkg", act=True)
+
+    assert (shared.parent / ".local" / "wt-retired" / "pkg" / "notes.txt").is_file()
+    assert os.path.lexists(borrower / "tools" / "a" / "b" / "dependency")
 
 
 def red_check(tree: Path) -> str:
