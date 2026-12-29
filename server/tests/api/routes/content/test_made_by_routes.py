@@ -22,6 +22,7 @@ from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.tool_turns.change_set_keys import step_change_set_key
+from dmw.threads.services.turns.outlines import OutlineReader
 from tests.api import project_groups as groups
 from tests.api.routes.threads.test_writes_name_their_reader import _publish, _start
 from tests.api.run_members import Member, switch_off
@@ -75,6 +76,7 @@ class Made:
         path = "/api/accounts/sessions/current"
         session = self.world.client.get(path, headers=self.world.headers)
         self.ada = str(at(_ok(session), "user", "id"))
+        self.change_sets: dict[str, str] = {}
 
     async def _switch(self) -> int:
         threads, thread_id = self.resources.threads, ThreadId.parse(self.run)
@@ -121,6 +123,7 @@ class Made:
             await self.resources.content.change_sets.merge_change_set(
                 opened, reviewed_head=view.diff.head, actor=actor, reason="Fictional."
             )
+            self.change_sets[str(view.diff.items[0].new)] = str(opened)
             return str(view.diff.items[0].new)
 
         return self.portal.call(merge)
@@ -154,9 +157,8 @@ def test_each_read_names_the_workflow_followed_when_the_version_was_made(made: M
         answers = [at(made.read(reader, path), "made_by") for path in paths]
         return [*answers, *made.usage(reader, reference)]
 
-    maker = told(made.cleo)[0]
-    assert isinstance(maker, dict)
-    named = {**maker, "thread": made.run, "origin_entries": [made.start], "workflow": made.first}
+    references: dict[str, object] = {"thread": made.run, "origin_entries": [made.start]}
+    named = {**references, "change_set_id": made.change_sets[reference], "workflow": made.first}
     assert told(made.bea) == [named] * 4
     switch_off(world, CONTRIBUTORS, "view", "propose")
     assert told(made.bea) == [{**named, "workflow": None}] * 4
@@ -190,6 +192,7 @@ def test_no_workflow_is_named_where_the_maker_is_not_certain(made: Made) -> None
     prompt = PromptContent(kind="prompt", name="Fictional prompt", text="Name the letters.")
     read = step_change_set_key(ThreadId.parse(made.run), "write", "guide")
     cases = (
+        ("no Run", list[str](), made.merged()),
         ("a free Run", [free], made.merged(free)),
         ("no such Run", [never], made.merged(never)),
         ("two outputs", [start, switched], made.merged(start, switched)),
@@ -201,7 +204,7 @@ def test_no_workflow_is_named_where_the_maker_is_not_certain(made: Made) -> None
     for case, entries, reference in cases:
         (told,) = made.usage(made.cleo, reference)
         assert at(told, "workflow") is None, case
-        assert at(told, "thread") == entries[0].partition("#")[0], case
+        assert at(told, "thread") == (entries[0].partition("#")[0] if entries else None), case
         assert at(told, "origin_entries") == entries, case
     (told,) = made.usage(made.cleo, made.merged(start, key=None))
     assert at(told, "workflow") == made.first, "an agent's artifact, proposed without a key"
@@ -213,7 +216,7 @@ def test_a_usage_of_three_versions_asks_module_a_once(
     """One decision on the project and one on others' Runs, though each version has its maker."""
     reference = made.merged(made.start)
     made.merged(made.switched, content=_artifact("# Second"), replaces=reference)
-    made.merged(made.start, content=_artifact("# Third"), replaces=reference)
+    made.merged(f"{_start(made.world, made.cleo)}#1", content=_artifact("# 3"), replaces=reference)
     asked: list[Action] = []
     can = AccessControl.can
 
@@ -225,7 +228,7 @@ def test_a_usage_of_three_versions_asks_module_a_once(
 
     monkeypatch.setattr(AccessControl, "can", counted)
     told = made.usage(made.bea, reference)
-    assert [at(maker, "workflow") for maker in told] == [made.first, made.second, made.first]
+    assert [at(maker, "workflow") for maker in told] == [None, made.second, made.first]
     assert asked == [Action.READ_PROJECT, Action.READ_OTHERS_RUNS]
 
 
@@ -238,3 +241,16 @@ def test_a_storage_failure_keeps_its_code(made: Made, monkeypatch: pytest.Monkey
     monkeypatch.setattr(ThreadLog, "read_path", failing)
     answer = made.world.client.get(path, headers=made.cleo.headers)
     assert (answer.status_code, answer.json()["code"]) == (500, "thread_log_invalid")
+
+
+def test_an_item_opens_though_its_makers_workflow_no_longer_resolves(
+    made: Made, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Run's log names the Workflow; its definition is not needed to say who made the item."""
+    path = f"/content/items/{made.merged(made.start)}"
+
+    async def unresolved(*_: object, **__: object) -> None:
+        raise DmwError(ErrorCode.DEFINITION_INVALID, "The fictional Workflow does not resolve.")
+
+    monkeypatch.setattr(OutlineReader, "planned", unresolved)
+    assert at(made.read(made.cleo, path), "made_by", "workflow") == made.first

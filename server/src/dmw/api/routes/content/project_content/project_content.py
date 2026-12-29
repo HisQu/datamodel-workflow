@@ -386,8 +386,5 @@ async def _made_by(
     )
     threads, origins = application_resources(request).threads, {makers[item] for item in first}
     followed = await made_under(caller.accounts, threads, caller.principal, holder, origins)
-    workflows = {item: followed.get(makers[item]) for item in first}
-    return [
-        None if record is None else ItemMadeByBody.of(record, workflows.get(reference))
-        for reference, record in brought
-    ]
+    made = {item: followed.get(makers[item]) for item in first}
+    return [None if of is None else ItemMadeByBody.of(of, made.get(item)) for item, of in brought]

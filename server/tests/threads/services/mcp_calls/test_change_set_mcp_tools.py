@@ -195,6 +195,7 @@ async def test_follow_on_proposals_keep_the_producing_run_reference(world: World
         )
         (asked,) = view.record.origin.thread_entries
         assert producing_entry(view.record, ProjectItemKind.ARTIFACT) == asked
+        assert producing_entry(view.record, ProjectItemKind.ONTOLOGY_MODULE) is None
         assert await world.content.review_subjects.find(change_set) is None
 
 

@@ -515,9 +515,10 @@ sequenceDiagram
   version as the Run followed it at that entry, only to a person who may read the project that
   holds the item and the Run (threads.md T-13), and only where it is certain: the change set's
   one origin entry is a tool step's proposed output, an annotation set or an agent's proposal
-  of an artifact, and the version is the one first proposed. Otherwise the Run stays named, and
-  no Workflow: the entries a tool or an import read, those picked for a saved Workflow, several
-  outputs, a proposal with a key of the agent's own, and a version edited in the change set.
+  of an artifact without a retry key, made in a step of the Workflow, and the change set's first
+  commit wrote the version. Otherwise the Run stays named, and no Workflow: for a reply or a
+  step run on its own, the entries a tool or an import read, those picked for a saved Workflow,
+  several outputs, and a version edited or put back in the change set.
 - **Kept up to date** (ADR-0044, 3 Nov; Johannes: "The update all the parts that depend on
   ontology together would make most sense"). Where a project's bindings declare a role
   `maintained` by a tool step whose output is a function of project content alone, that item is

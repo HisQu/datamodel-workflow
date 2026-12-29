@@ -358,7 +358,7 @@ class ThreadReads:
     ) -> dict[ThreadEntryRef, str]:
         """The Workflow version each entry's Run followed at that entry, whatever it follows now.
         An entry is left out when it is on no Run of this project the reader reads, or when its
-        Run followed no Workflow there."""
+        Run followed no Workflow there. So is one of a turn that ran no step of the Workflow."""
         runs = await self.visibility.readable(
             {(project_id, entry.thread_id) for entry in entries}, reader
         )
@@ -371,9 +371,8 @@ class ThreadReads:
                 prefix = path[: entry.entry_number]
                 if len(prefix) < entry.entry_number or prefix[-1].number != entry.entry_number:
                     continue
-                outline = await self._context.outlines.path_outline(prefix)
-                view = fold_path(prefix, outline, first_own_number=thread.first_own_number)
-                if view.workflow is not None and view.workflow_active:
+                view = fold_path(prefix, None, first_own_number=thread.first_own_number)
+                if view.workflow and view.workflow_active and not _ran_no_step(prefix):
                     followed[entry] = view.workflow
         return followed
 
@@ -471,3 +470,12 @@ def _turn_of(entry: ThreadEntry) -> str | None:
     if isinstance(payload, TurnFinishedPayload | ToolCallPayload | StepOutputPayload):
         return payload.turn_id
     return None
+
+
+def _ran_no_step(path: Sequence[ThreadEntry]) -> bool:
+    """Whether the last entry is of an agent's turn asked for outside the Workflow's steps: a
+    reply, or a step version run on its own."""
+    asked = [entry.payload for entry in path if isinstance(entry.payload, TurnRequestedPayload)]
+    last = path[-1].payload
+    turn = last.turn_id if isinstance(last, TurnRequestedPayload) else _turn_of(path[-1])
+    return any(request.turn_id == turn and request.step_key is None for request in asked)

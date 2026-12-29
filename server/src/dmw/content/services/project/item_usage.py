@@ -130,16 +130,21 @@ class ItemUsageService:
         self, kind: ProjectItemKind, brought: Mapping[VersionRef, ChangeSetRecord]
     ) -> frozenset[VersionRef]:
         """Of these item versions of one kind, each with the merged change set that brought it,
-        those its proposal's first commit wrote. The others came with a later commit, by hand
-        or by another turn, which the change set's origin does not name."""
+        those its proposal's first commit wrote, as whoever opened it. The others came with a
+        later commit, by hand or by another turn, which the change set's origin does not name."""
 
         def written(item: VersionRef, record: ChangeSetRecord) -> bool:
             if record.merge is None:
                 return False
-            store, head = self._context.open_store(record.collection_id), record.merge
-            first = first_commit_after(store, base=record.base_commit, head=head.change_set_head)
-            held = FirstParentHistory(store, first, 1).held
-            return held(item_paths(kind, item.item_id), item.version)
+            store, base = self._context.open_store(record.collection_id), record.base_commit
+            first = first_commit_after(store, base=base, head=record.merge.change_set_head)
+            summary, paths = store.commit_summary(first), item_paths(kind, item.item_id)
+            return (
+                summary is not None
+                and summary.author == record.opened_by
+                and FirstParentHistory(store, first, 1).held(paths, item.version)
+                and not FirstParentHistory(store, base, 1).held(paths, item.version)
+            )
 
         return await in_worker_thread(
             lambda: frozenset(item for item, record in brought.items() if written(item, record))

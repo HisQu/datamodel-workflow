@@ -28,9 +28,8 @@ MAXIMUM_CLIENT_KEY: Final = 200
 _TURN_ROOM: Final = len("@") + 36
 """What a commit key adds to its step's part: `@` and the turn's ID, a UUID."""
 _KEYS_OF_AN_OUTPUT: Final = ("tool-turn:", "annotation-set:", "annotation-chunk:")
-"""How the keys start under which a tool step's output and annotation sets are proposed: the
-origin cites the outputs themselves. A `tool-turn:` change set that cites what its run read
-has no origin, as a run outside a step reads no entry."""
+"""How the keys start whose origin cites the proposed outputs themselves. (Staged edits outside
+a step are keyed `tool-turn:` too, but have no origin: such a run reads no entry.)"""
 
 
 def producing_entry(record: ChangeSetRecord, kind: ProjectItemKind) -> ThreadEntryRef | None:

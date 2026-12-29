@@ -131,10 +131,7 @@ class ItemMadeByBody(_Body):
 
     change_set_id: str
     thread: str | None
-    workflow: str | None = Field(
-        description="The Workflow version that made it, where that is certain and the caller "
-        "reads the Thread; else null."
-    )
+    workflow: str | None = Field(description="The Workflow that made it, if certain and readable.")
     origin_entries: list[str] = Field(description="`<thread id>#<entry number>` each.")
 
     @classmethod

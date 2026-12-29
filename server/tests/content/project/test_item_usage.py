@@ -4,6 +4,7 @@ it, directly or through what they pin. Fictional definitions only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -123,3 +124,44 @@ async def test_an_artifact_is_read_by_the_skill_that_bundles_it(
     (version,) = usage.versions
     assert version.change_set is not None
     assert version.change_set.change_set_id == view.record.change_set_id
+
+
+@pytest.mark.asyncio
+async def test_a_version_is_its_proposals_only_if_its_first_commit_wrote_it(
+    content_module: ContentModule,
+) -> None:
+    """Spec: P-13: the proposal adds a skill while the glossary goes on without it; then a person
+    puts the old glossary back in its change set. The skill is the proposal's, the glossary not."""
+    project, glossary = ProjectId.generate(), ItemId.generate()
+    service = content_module.project_change_sets
+
+    async def proposed(edit: CreateItem | ReplaceItem) -> ChangeSetView:
+        return await service.propose_change_set(
+            project_id=project, title="A", edits=[edit], actor=AUTHOR, admit_pins=admit_any_pins
+        )
+
+    first = await proposed(CreateItem(GLOSSARY, item_id=glossary))
+    await _merged(content_module, first)
+    ours = await proposed(CreateItem(_skill(str(glossary))))
+    newer = GLOSSARY.model_copy(update={"content": "# Newer"})
+    await _merged(content_module, await proposed(ReplaceItem(glossary, newer, None)))
+    opened = ours.record.change_set_id
+    updated = await service.update_from_main(opened, expected_head=ours.diff.head, actor=AUTHOR)
+    restored = await service.commit_item_edits(
+        opened,
+        expected_head=updated.diff.head,
+        edits=[ReplaceItem(glossary, GLOSSARY, None)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await _merged(content_module, restored)
+    record = (await service.change_set_view(opened)).record
+    old, skill = first.diff.items[0].new, ours.diff.items[0].new
+    assert old is not None
+    assert skill is not None
+
+    written = content_module.item_usage.first_written
+    assert await written(ProjectItemKind.ARTIFACT, {old: record}) == frozenset()
+    assert await written(ProjectItemKind.SKILL, {skill: record}) == {skill}
+    another = replace(record, opened_by=UserId.generate())
+    assert await written(ProjectItemKind.SKILL, {skill: another}) == frozenset()

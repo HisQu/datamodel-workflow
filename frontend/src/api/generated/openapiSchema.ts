@@ -13677,7 +13677,7 @@ export interface components {
             thread: string | null;
             /**
              * Workflow
-             * @description The Workflow version that made it, where that is certain and the caller reads the Thread; else null.
+             * @description The Workflow that made it, if certain and readable.
              */
             workflow: string | null;
         };
