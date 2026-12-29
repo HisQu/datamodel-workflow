@@ -11,10 +11,11 @@ from dmw.data import DatasetId
 from dmw.data.knowledge.companion_admissions import AdmissionState
 from dmw.data.knowledge.companion_admissions.models import (
     CompanionProposal,
+    CompanionProposalId,
     payload_digest,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import RDFS
@@ -299,3 +300,42 @@ async def test_pending_candidate_records_its_parent_and_exact_assertion_head(
     )
     assert second.proposal.parent_proposal_id == first.proposal.proposal_id
     assert second.proposal.expected_candidate_head == candidate.record.digests.assertion
+
+
+async def test_a_pending_candidate_is_one_of_the_publications_project(
+    knowledge: KnowledgeData,
+) -> None:
+    # Spec: knowledge-data.md K-9b, "One project".
+    version = await published(knowledge)
+    marker = _marker(knowledge, version.release.dataset_id, 1)
+    edits = [
+        capture(
+            marker,
+            replace_value(marker, _entity(knowledge), RDFS["label"].value, '"Ada"@en', name),
+        )
+        for name in ('"A"@en', '"B"@en')
+    ]
+    first = await _admit(knowledge, edits[0])
+    candidate = instance_facts(entry=20, entity_root=str(instance_facts().source))
+    await knowledge.extractions.record(candidate)
+    elsewhere = {
+        "proposal_id": str(CompanionProposalId.generate()),
+        "delegation_ref": "fictional-elsewhere",
+        "project_id": str(ProjectId.generate()),
+    }
+    await knowledge.records.admissions.insert(
+        first.model_copy(
+            update={
+                "proposal": first.proposal.model_copy(update=elsewhere),
+                "state": AdmissionState.DELIVERED,
+                "answer_ref": str(candidate.source),
+            }
+        )
+    )
+
+    second = await _admit(knowledge, edits[1])
+
+    assert (second.proposal.parent_proposal_id, second.proposal.expected_candidate_head) == (
+        None,
+        None,
+    )

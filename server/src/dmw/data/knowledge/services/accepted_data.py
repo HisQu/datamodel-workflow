@@ -88,7 +88,7 @@ class AcceptedData:
         }
         heads = []
         for lineage in sorted(lineages):
-            head = await self._extractions.accepted_head_of_lineage(lineage)
+            head = await self._extractions.accepted_head_of_lineage(project_id, lineage)
             if head is not None and str(document) in (
                 head.facts.documents or (head.facts.document,)
             ):

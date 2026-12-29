@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
 from dmw.data.knowledge.domain.bulk_decisions import bulk_refusal, refused_together, replay_refusal
 from dmw.data.knowledge.domain.curation import (
@@ -33,9 +33,15 @@ from dmw.data.knowledge.graphs.packages import (
 )
 from dmw.data.knowledge.services.acceptance_checks import require_checks_pass
 from dmw.data.knowledge.services.encoding import resolve_encoding
+from dmw.data.knowledge.services.result_projects import (
+    RESOURCE_KIND,
+    require_one_project,
+    result_not_found,
+)
 from dmw.data.knowledge.services.term_uses import TermUse
 from dmw.data.knowledge.services.term_uses import uses_of_term as _uses_of_term
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
@@ -45,10 +51,9 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.checks import ReasoningProfile
-    from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import ItemId, ThreadId, UserId
     from dmw.kernel.rdf import Iri, Quad
 
-RESOURCE_KIND: Final = "extraction"
 __all__ = ["DecidedExtraction", "Extractions", "RecordedExtraction", "TermUse"]
 
 
@@ -81,6 +86,7 @@ class Extractions:
         existing = await context.records.extractions.find(facts.key)
         if existing is not None:
             return RecordedExtraction(_same_facts(existing, facts), created=False)
+        await require_one_project(context.records.extractions, facts)
         graphs = self._graphs(facts)
         record = ExtractionRecord(
             facts=facts,
@@ -260,7 +266,7 @@ class Extractions:
             ),
         )
         if claimed is None:
-            raise _not_found(source)
+            raise result_not_found(source)
         return claimed
 
     async def require_checks_pass(
@@ -287,13 +293,16 @@ class Extractions:
         )
 
     async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
-        key = lineage_of((await self.view(source)).facts)
-        return [] if key is None else await self._context.records.extractions.list_of_lineage(key)
+        facts = (await self.view(source)).facts
+        key = lineage_of(facts)
+        project = ProjectId.parse(facts.project_id)
+        records = self._context.records.extractions
+        return [] if key is None else await records.list_of_lineage(project, key)
 
     async def view(self, source: ResultReference) -> ExtractionRecord:
         record = await self._context.records.extractions.find(source)
         if record is None:
-            raise _not_found(source)
+            raise result_not_found(source)
         return record
 
     async def decision(
@@ -318,12 +327,14 @@ class Extractions:
         """The accepted head of the lineage `source` belongs to (K-9, CP-9): what a
         correction of it must be made against. `None` for annotations or while nothing of
         the lineage is accepted."""
-        lineage = lineage_of((await self.view(source)).facts)
-        return None if lineage is None else await self.accepted_head_of_lineage(lineage)
+        return accepted_head(await self.lineage(source))
 
-    async def accepted_head_of_lineage(self, lineage: str) -> ExtractionRecord | None:
-        """The accepted head of the whole lineage: every revision, whatever it names."""
-        return accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
+    async def accepted_head_of_lineage(
+        self, project_id: ProjectId, lineage: str
+    ) -> ExtractionRecord | None:
+        """The accepted head of the project's whole lineage: every revision, whatever it names."""
+        records = self._context.records.extractions
+        return accepted_head(await records.list_of_lineage(project_id, lineage))
 
     async def list_of_project(
         self,
@@ -464,14 +475,6 @@ class Extractions:
             iris.extraction(source): graphs.assertion,
             iris.provenance_graph(source): graphs.provenance,
         }
-
-
-def _not_found(source: ResultReference) -> DmwError:
-    return DmwError(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        "No extraction result comes from this Thread entry.",
-        details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
-    )
 
 
 def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionRecord:

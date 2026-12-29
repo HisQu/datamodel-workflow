@@ -54,7 +54,7 @@ class ResultErasure:
         records = self._context.records
         await records.ensure_ready()
         own = await records.extractions.list_of_threads(project_id, thread_ids)
-        return await self._kept(own)
+        return await self._kept(project_id, own)
 
     async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
         """Erase exactly these results of the project, their records, then their two graphs;
@@ -69,7 +69,7 @@ class ResultErasure:
         keys = [ResultKey.parse(key) for key in results]
         found = await records.extractions.find_many(keys)
         own = [record for record in found if record.facts.project_id == str(project_id)]
-        kept = await self._kept(own)
+        kept = await self._kept(project_id, own)
         if kept.kept:
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
@@ -91,9 +91,9 @@ class ResultErasure:
             )
         return len(own)
 
-    async def _kept(self, own: Sequence[ExtractionRecord]) -> RunResults:
-        """The results, and what keeps them: releases holding one, other Runs' results in
-        their lineages."""
+    async def _kept(self, project_id: ProjectId, own: Sequence[ExtractionRecord]) -> RunResults:
+        """The project's results, and what keeps them: releases holding one, other Runs'
+        results in their lineages."""
         records = self._context.records
         own_keys = {str(record.facts.key) for record in own}
         lineages = sorted({lineage for record in own if (lineage := lineage_of(record.facts))})
@@ -101,7 +101,7 @@ class ResultErasure:
             {
                 str(other.facts.key)
                 for lineage in lineages
-                for other in await records.extractions.list_of_lineage(lineage)
+                for other in await records.extractions.list_of_lineage(project_id, lineage)
                 if str(other.facts.key) not in own_keys
             }
         )

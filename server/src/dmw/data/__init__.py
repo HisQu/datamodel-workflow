@@ -206,6 +206,7 @@ from dmw.data.knowledge.services.result_counts import (
     accepted_result_counts,
 )
 from dmw.data.knowledge.services.result_erasure import RunResults
+from dmw.data.knowledge.services.result_projects import result_not_found
 from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
 from dmw.data.rdf_answers import SolutionTable
@@ -370,6 +371,7 @@ __all__ = [
     "project_regest_turtle",
     "regest_sources",
     "replay_refusal",
+    "result_not_found",
     "revision_base",
     "round_not_found",
     "run_provenance_quads",

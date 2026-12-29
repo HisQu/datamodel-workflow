@@ -19,6 +19,7 @@ from uuid import uuid4
 
 from dmw.api.companion_proposals import CompanionProposals
 from dmw.data import AdmissionState
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Literal, Quad
 from dmw.kernel.rdf_vocabularies import RDFS
@@ -238,9 +239,10 @@ def _lineage_admissions(state: RoundTrip, result_key: str) -> tuple[Admission, .
     assert isinstance(facts, dict)
     instance_data = facts["instance_data"]
     assert isinstance(instance_data, dict)
+    project = ProjectId.parse(str(facts["project_id"]))
     root = str(instance_data["entity_root"] or str(facts["source"]))
     records = state.resources.knowledge.connected_apps._records  # noqa: SLF001
-    return state.run_on_server(lambda: records.of_lineage(APP_ID, root))
+    return state.run_on_server(lambda: records.of_lineage(APP_ID, project, root))
 
 
 def _date_triple(state: RoundTrip) -> tuple[str, str]:
