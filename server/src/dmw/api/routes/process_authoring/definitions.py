@@ -22,6 +22,7 @@ from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, 
 from dmw.api.routes.process_authoring.bodies import (
     DefinitionValidationBody,
     DefinitionValidationResultBody,
+    DmwToolWords,
     StarterToolFileBody,
     StepCatalogueBody,
     ToolFileReadingBody,
@@ -210,7 +211,11 @@ async def read_step_catalogue(
 ) -> StepCatalogueBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    return StepCatalogueBody.of(caller.content.process_items.step_catalogue(), MCP_TOOLS, language)
+    words = {
+        name: DmwToolWords(title=tool.title.shown(language), description=tool.description)
+        for name, tool in MCP_TOOLS.items()
+    }
+    return StepCatalogueBody.of(caller.content.process_items.step_catalogue(), words)
 
 
 @process_authoring_router.get(
