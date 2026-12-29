@@ -143,6 +143,14 @@ describe("loadProcess", () => {
     expect(catalogue.workflows.has(BUILD_GUIDELINE)).toBe(true);
   });
 
+  // Spec: processes.md P-13: a Run made this version, so no Workflow that could propose it is named in its place.
+  it("looks for no producer of an artifact a Run without a Workflow made", async () => {
+    const guideline = { ...GUIDELINE, madeBy: { workflow: null, thread: "run-1" } };
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { guideline }));
+    expect(catalogue.artifacts.get(GUIDELINE_ITEM)?.madeBy).toEqual({ workflow: null, thread: "run-1" });
+    expect(catalogue.declaredProducers.has(GUIDELINE_ITEM)).toBe(false);
+  });
+
   it("reads at most MAXIMUM_PROCESS_READS items, the root and tools included", async () => {
     const width = 250;
     const root: WorkflowDefinition = {

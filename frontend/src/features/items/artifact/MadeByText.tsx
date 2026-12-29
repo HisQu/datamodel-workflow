@@ -5,7 +5,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import ItemReferenceName from "../ItemReferenceName";
 
-/** "Merged in change set …; made by Workflow … in Thread …, entry 7", or "by hand". */
+/** The change set, then the Workflow and the Run that made the version, where recorded; without a Run, a person. */
 export default function MadeByText({ madeBy }: { madeBy: ItemMadeBy | null }) {
   const { t } = useTranslation();
   if (madeBy === null) {
@@ -17,7 +17,9 @@ export default function MadeByText({ madeBy }: { madeBy: ItemMadeBy | null }) {
         {t("authoring.artifactPage.changeSet")}
       </WorkspaceLink>
       {madeBy.workflow === null ? (
-        <span className="app-text-muted">{t("authoring.artifactPage.byPerson")}</span>
+        madeBy.thread === null ? (
+          <span className="app-text-muted">{t("authoring.artifactPage.byPerson")}</span>
+        ) : null
       ) : (
         <span>
           {t("authoring.artifactPage.byWorkflow")}{" "}

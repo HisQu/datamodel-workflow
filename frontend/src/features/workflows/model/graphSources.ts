@@ -272,7 +272,8 @@ function addArtifactNode(
 ): void {
   const { artifact } = source;
   const { workflows, declaredProducers } = builder.catalogue;
-  const made = artifact.madeBy === null ? null : (workflows.get(artifact.madeBy.workflow) ?? null);
+  const maker = artifact.madeBy?.workflow ?? null;
+  const made = maker === null ? null : (workflows.get(maker) ?? null);
   const declaredReference = artifact.madeBy === null ? declaredProducers.get(itemIdOf(artifact.reference)) : undefined;
   const declared = declaredReference === undefined ? null : (workflows.get(declaredReference) ?? null);
   const producer = made ?? declared;

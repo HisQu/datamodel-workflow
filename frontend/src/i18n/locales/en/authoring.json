@@ -97,7 +97,6 @@
     "withAgent": "Ask the agent"
   },
   "artifactPage": {
-    "byHand": "Made by hand: no sources recorded.",
     "byPerson": "made by a person",
     "byWorkflow": "made by the process schema",
     "changeSet": "Change set",
@@ -114,6 +113,7 @@
     "madeFrom": "Made from",
     "newerExists": "newer version exists",
     "noMerge": "Not merged from a change set (loaded with the project).",
+    "noSources": "No sources recorded",
     "notCurrent": "an earlier version",
     "openCurrent": "Open the current version",
     "outdatedHint": "Something it was made from changed since. Start a new Run of the process schema that made it to bring it in step; the conflict check lists it as “needs inspection”.",

@@ -1,11 +1,12 @@
 import type { TFunction } from "i18next";
+import { artifactOrigin, type ItemOrigin } from "../../../api/content/processDefinitions";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { ItemAtVersion } from "../../threads/prepare";
 import { editTarget } from "../graph/editTarget";
 import { sourceItemKind } from "../model/graphSources";
 import type { SourceGraphNode } from "../model/workflowGraph";
-import type { ItemFacts, ItemOrigin } from "./itemFacts";
+import type { ItemFacts } from "./itemFacts";
 import { itemTypeText, typesHint, typesText } from "./typeWords";
 import { presentationOf } from "../../../api/content/typePresentations";
 
@@ -13,7 +14,7 @@ import { presentationOf } from "../../../api/content/typePresentations";
  * One input card's facts (F61, F56), built here once for both places that show inputs: the
  * Workflow graph's input band and a step's inputs in a Thread. Each card shows its type in
  * DMW's ontology, never "Item" or "Type not declared"; its readable version (ADR-0033),
- * never a hash; whether it was made by hand or by a Workflow; and Edit, which opens the
+ * never a hash; whether it was made by hand, by a Workflow or in a Run; and Edit, which opens the
  * edit Thread on the item (F51, F36). The graph lays the facts out on its fixed-size cards,
  * a step on `InputCard`.
  */
@@ -24,7 +25,7 @@ export interface InputCardFacts {
   readonly typeHint?: string | null;
   /** Such as `1.2.0`; `null` where the item has none. */
   readonly version: string | null;
-  /** "Made by hand" or "Made by ‹Workflow›"; `null` where DMW doesn't record it. */
+  /** "Made by hand", "Made by a Run of ‹Workflow›" or "Made in a Run"; `null` where DMW doesn't record it. */
   readonly origin: string | null;
   /** The item Edit opens the edit Thread on; `null`: no Edit. */
   readonly edit: ItemAtVersion | null;
@@ -92,21 +93,20 @@ export function inputCardMeta(facts: Pick<InputCardFacts, "version" | "origin">,
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
-/** "Made by hand" or "Made by ‹Workflow›". */
-export function originText(origin: ItemOrigin, t: TFunction): string {
-  return origin.kind === "hand"
-    ? t("workflows.node.madeByHand")
-    : t("workflows.node.madeBy", { workflow: origin.name });
-}
-
 function originOf(origin: ItemOrigin | null, t: TFunction): string | null {
-  return origin === null ? null : originText(origin, t);
+  switch (origin?.kind) {
+    case undefined:
+      return null;
+    case "hand":
+      return t("workflows.node.madeByHand");
+    case "run":
+      return t("workflows.node.madeInRun");
+    case "workflow":
+      return t("workflows.node.madeBy", { workflow: origin.name });
+  }
 }
 
-/** Only an artifact records what made its version: a Workflow run, or a person by hand. */
+/** Only an artifact records what made its version. A Workflow that could build it (`declared`) is no maker. */
 function sourceOrigin(node: SourceGraphNode): ItemOrigin | null {
-  if (node.kind !== "artifact") return null;
-  const { madeBy } = node.artifact;
-  // A Workflow that only proposes the artifact (`declared`) did not make this version: it opens in place.
-  return madeBy === null ? { kind: "hand" } : { kind: "workflow", name: node.producer?.name ?? madeBy.workflow };
+  return node.kind === "artifact" ? artifactOrigin(node.artifact.madeBy, node.producer?.name ?? null) : null;
 }

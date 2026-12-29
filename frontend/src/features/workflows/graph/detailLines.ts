@@ -11,7 +11,13 @@ import { selectorTargets } from "../../../api/content/processItemsApi";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { PlacementAxes } from "../model/placementAxes";
-import type { GraphNode, SelectionGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
+import type {
+  ArtifactGraphNode,
+  GraphNode,
+  SelectionGraphNode,
+  StepGraphNode,
+  TermsGraphNode,
+} from "../model/workflowGraph";
 import { humanResponseFact, labelListReadNote, nodeText, propertyName, sparqlNote } from "./nodeText";
 import { itemKindText } from "../inputCards/typeWords";
 
@@ -52,6 +58,7 @@ export type DetailKey =
   | "tool"
   | "starts"
   | "madeBy"
+  | "canBeBuiltBy"
   | "holds"
   | "kind"
   | "from"
@@ -89,12 +96,11 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
       return [line("does", node.description)];
     case "artifact":
       return [
-        line(
-          "madeBy",
-          node.producedBy === "declared" && node.producer !== null
-            ? t("workflows.node.builtBy", { workflow: node.producer.name })
-            : (nodeText(node, null, t).fact ?? ""),
-        ),
+        { key: "madeBy", values: [makerOf(node, t)] },
+        {
+          key: "canBeBuiltBy",
+          values: node.producedBy === "declared" && node.producer !== null ? [workflowLink(node.producer)] : [],
+        },
         line("version", shortReference("version", node.artifact.reference)),
       ];
     case "selection":
@@ -107,6 +113,18 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
         line("version", shortReference("version", node.item.reference)),
       ];
   }
+}
+
+/** Under "Made by": the Workflow whose run made the version, else just the Run, else a hand. */
+function makerOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): DetailValue {
+  const { workflow = null, thread = null } = artifact.madeBy ?? {};
+  if (workflow !== null) return workflowLink({ reference: workflow, name: producer?.name ?? workflow });
+  if (thread !== null) return { text: t("workflows.node.openProducerThread"), link: appPaths.thread(thread) };
+  return { text: t("workflows.node.madeByHand") };
+}
+
+function workflowLink({ reference, name }: { readonly reference: string; readonly name: string }): DetailValue {
+  return { text: name, link: appPaths.workflow(reference) };
 }
 
 function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): DetailLine[] {
