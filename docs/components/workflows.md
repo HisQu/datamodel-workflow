@@ -1015,7 +1015,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
     comes whole up to `maximum_entries_per_page`; `older.unfinished` says if there are more,
     which this list can't open. `finished` is paged: `before`, a finished batch, answers only
     the finished ones older than it. A cursor deleted or retried since starts them at the newest
-    again, and the answer says so (`restarted`). A batch that changes its group while someone
+    again, and the answer says so (`restarted`). A batch that finishes while someone
     pages can be missing from the pages already read; a reload shows it. `total` and `own` (the
     reader's unfinished batches that wait for a person, are paused, are running) count beyond
     what is listed.

@@ -3502,8 +3502,8 @@ export interface paths {
          * A project's batches of several documents, unfinished and finished, newest first
          * @description The unfinished ones come whole up to the server's page limit; those beyond it can't be
          *     opened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a
-         *     finished batch's ID: only the finished ones older than it. A batch that changes its group
-         *     while someone pages can be missing from the pages already read; a reload shows it.
+         *     finished batch's ID: only the finished ones older than it. A batch that finishes while
+         *     someone pages can be missing from the pages already read; a reload shows it.
          */
         get: operations["list_batches_api_projects__project_id__batches_get"];
         put?: never;

@@ -153,8 +153,8 @@ class BatchReads:
         """The project's batches of several documents, or only those the reader started: the
         unfinished ones up to the configured page, and the newest finished ones; or, with
         `before`, only the finished ones older than that batch, by creation, then ID. A batch
-        that changes its group while someone pages can be missing from the pages already read; a
-        reload shows it. A cursor deleted or retried since restarts the finished ones; one that
+        that finishes while someone pages can be missing from the pages already read; a reload
+        shows it. A cursor deleted or retried since restarts the finished ones; one that
         is none of this list is not found."""
         await self._storage.ensure_ready()
         listed = await self._storage.batches.list_of_several_documents(

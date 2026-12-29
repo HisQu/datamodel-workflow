@@ -47474,7 +47474,7 @@
     },
     "/api/projects/{project_id}/batches": {
       "get": {
-        "description": "The unfinished ones come whole up to the server's page limit; those beyond it can't be\nopened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a\nfinished batch's ID: only the finished ones older than it. A batch that changes its group\nwhile someone pages can be missing from the pages already read; a reload shows it.",
+        "description": "The unfinished ones come whole up to the server's page limit; those beyond it can't be\nopened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a\nfinished batch's ID: only the finished ones older than it. A batch that finishes while\nsomeone pages can be missing from the pages already read; a reload shows it.",
         "operationId": "list_batches_api_projects__project_id__batches_get",
         "parameters": [
           {

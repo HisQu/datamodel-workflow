@@ -173,7 +173,8 @@ async def test_both_groups_are_cut_at_the_page_whatever_runs_of_one_document_lie
 
 async def test_batches_created_at_the_same_time_are_paged_by_their_ids(world: World) -> None:
     first, second, third = [await _batch(world, 0, BatchState.COMPLETED) for _ in range(3)]
-    assert await _walk(world) == [[third, second], [first]]
+    oldest = await _batch(world, -1, BatchState.COMPLETED)  # with the newest ID
+    assert await _walk(world) == [[third, second], [first, oldest]]
 
 
 async def test_a_later_page_holds_older_finished_batches_whatever_arrives(world: World) -> None:

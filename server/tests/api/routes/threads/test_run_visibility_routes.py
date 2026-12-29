@@ -339,6 +339,10 @@ def test_a_batch_is_listed_to_who_started_it_and_to_who_sees_every_run(world: Ap
     assert at(page, "older", "finished") is True
     page = _project_batches(world, bea, limit=1, before=beas)
     assert _starters(page) == {older: host}, "only the finished one before hers"
+    assert (page["unfinished"], page["restarted"]) == ([], False)
+    page = _project_batches(world, bea, limit=1, before=adas)
+    assert at(page, "finished", 0, "batch_id") == beas, "Ada's never finished: from the newest"
+    assert (page["unfinished"], page["restarted"]) == ([], True)
 
     switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     switch_off(world, SystemGroup.READERS, "view")
