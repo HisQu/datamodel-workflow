@@ -25,7 +25,7 @@ from dmw.threads.domain.turn_entries import without_echoed_words
 from dmw.threads.persistence.thread_records import run_scope_query
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from dmw.kernel.ids import ProjectId, TurnId, UserId
     from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
@@ -182,11 +182,22 @@ class EntryRepository:
         self, project_ids: Sequence[ProjectId], writer: UserId
     ) -> frozenset[ThreadId]:
         """The projects' Threads the person wrote an entry in."""
+        return await self._written(
+            writer, {"project_id": {"$in": [project_id.value for project_id in project_ids]}}
+        )
+
+    async def written_among(
+        self, runs: Collection[tuple[ProjectId, ThreadId]], writer: UserId
+    ) -> frozenset[ThreadId]:
+        """Those of these Threads, each named with its project, the person wrote an entry in."""
+        if not runs:
+            return frozenset()
+        pairs = [{"project_id": project.value, "thread_id": run.value} for project, run in runs]
+        return await self._written(writer, {"$or": pairs})
+
+    async def _written(self, writer: UserId, where: Document) -> frozenset[ThreadId]:
         found = await self._collection.find_many(
-            {
-                "author.user_id": str(writer),
-                "project_id": {"$in": [project_id.value for project_id in project_ids]},
-            },
+            {"author.user_id": str(writer), **where},
             sort=[("_id", SortDirection.ASCENDING)],
             limit=None,
             fields=("thread_id",),

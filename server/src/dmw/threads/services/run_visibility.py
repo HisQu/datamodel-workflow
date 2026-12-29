@@ -15,7 +15,7 @@ from dmw.threads.domain.run_scope import RunScope
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.ports import PeoplePermissions
@@ -64,6 +64,42 @@ class RunVisibility:
             and record.project_id == project_id
             and await self.sees(reader, record)
         )
+
+    async def among(
+        self, records: Collection[ThreadRecord], reader: UserId
+    ) -> dict[ThreadId, ThreadRecord]:
+        """Those of these Runs the reader reads: the rule of `sees` for many, with one query for
+        those they wrote in, and module A asked once for each project a Run is still open in."""
+        read = {
+            record.thread_id for record in records if reader in (record.created_by, record.host)
+        }
+        others = [record for record in records if record.thread_id not in read]
+        read |= await self._storage.entries.written_among(
+            {(record.project_id, record.thread_id) for record in others}, reader
+        )
+        whole = {
+            project_id
+            for project_id in {
+                record.project_id for record in others if record.thread_id not in read
+            }
+            if await self.sees_all(reader, project_id)
+        }
+        return {
+            record.thread_id: record
+            for record in records
+            if record.thread_id in read or record.project_id in whole
+        }
+
+    async def readable(
+        self, runs: Collection[tuple[ProjectId, ThreadId]], reader: UserId
+    ) -> dict[tuple[ProjectId, ThreadId], ThreadRecord]:
+        """The records of these Runs, each named with its project, that the reader reads. One
+        that never was, is gone or belongs to another project is left out like an unreadable one."""
+        found = await self._storage.threads.find_many(list({thread_id for _, thread_id in runs}))
+        read = await self.among(
+            [record for record in found if (record.project_id, record.thread_id) in runs], reader
+        )
+        return {(record.project_id, record.thread_id): record for record in read.values()}
 
     async def sees_all(self, reader: UserId, project_id: ProjectId) -> bool:
         """Whether the reader reads every Run in the project, and every batch."""

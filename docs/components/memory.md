@@ -194,6 +194,13 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
   person the agent works for; `RunVisibility`). Any other Run answers as one that never was.
   Running the cleanup stays with project administrators (`manage_members`). The three
   project memory actions and rules of ADR-0031 D5 are gone.
+- **What a reader gets** is asked again at each read, for the person reading. A passage in a
+  Run they may not read, or whose Run or entry is gone, is missing: its source keeps the
+  entry reference, and title, offsets and text are null together. The memory's own title and
+  note stay. A damaged log still fails.
+- **Confirming** needs every passage readable (else `invalid_value`, reason
+  `passages_unavailable`, and nothing is written); **discarding** needs none. Each memory is
+  served with both decisions, `may_confirm` and `may_discard`.
 - **Replacing.** `save_memory` may name `replaces`, one of the host's own memories: when
   the new memory becomes active, the old one is retired (Copilot's self-healing).
 - **Keep as memory (web).** A person selects text in the Thread log; an action appears
@@ -264,8 +271,8 @@ sequenceDiagram
   the defaults, the form removes them and says so. A Thread that starts with no route
   keeps the defaults until one is chosen. Tools the host added are never removed; a route
   without tools stays unusable for such a Thread, and the route picker names the gap.
-- **Exact reads.** `read_memories` returns the note, each source's verbatim text, entry
-  ref and Thread title. `read_thread_entries` widens the view around a source.
+- **Exact reads.** `read_memories` returns the note, each source's entry ref and, where the
+  host may read it, its verbatim text and Thread title. `read_thread_entries` widens the view around a source.
 
 ### MEM-4 · MCP tools
 
@@ -274,7 +281,7 @@ Listed in [mcp-endpoint.md's tools](mcp-endpoint.md#tools).
 | Tool | Input | Output | Action |
 |---|---|---|---|
 | `search_memories` | `query`, `limit` (≤ 20) | `hits: [{memory_id, title, note snippet, last_used_at}]` | `read_project` |
-| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, sources: [{entry, thread_title, text}]}]` | `read_project` |
+| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, sources: [{entry, thread_title \| null, text \| null}]}]` | `read_project` |
 | `save_memory` | `title`, `note` (optional), `reason`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | `read_project`; the memory is the host's (MEM-2) |
 
 - A turn sees only its host's memories, never another person's (J-01 (a)).
@@ -428,7 +435,7 @@ the memory rules' defaults are gone (J-01 (a)).
 |---|---|---|
 | `memories.keep` | project, title, note, sources, actor, kept in, attached to → memory | `secret_detected`, `content_limit_exceeded`, `invalid_value`, `permission_denied` |
 | `memories.save_from_turn` | turn, title, note, reason, sources, replaces, attached to → memory | same, `permission_denied` (the host's setting `off`, or no `read_project`), `tool_call_limit_exceeded` |
-| `memories.change` (`confirm`, `discard`, `keep`, `retire`, `restore`) | memory, event, owner → memory | `illegal_state_transition`, `resource_not_found` (not the owner's) |
+| `memories.change` (`confirm`, `discard`, `keep`, `retire`, `restore`) | memory, event, owner → memory | `illegal_state_transition`, `resource_not_found` (not the owner's), `invalid_value` (`passages_unavailable`) |
 | `memories.edit` | memory, title, note, owner → memory | `illegal_state_transition`, `resource_not_found`, `secret_detected` |
 | `memories.delete` | memory, owner | `resource_not_found` |
 | `memories.catalogue` · `search` · `read_for_turn` | project, filters (attached to), reader → memories | |

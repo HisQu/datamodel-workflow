@@ -97,8 +97,10 @@ async def test_a_kept_passage_is_read_back_verbatim_and_never_invented(world: Wo
     kept = await memories.keep(world.project_id, _draft(entry), world.host)
     assert kept.state is MemoryState.ACTIVE
     (reading,) = await memories.read_for_turn(world.project_id, world.host, [kept.memory_id])
-    assert [source.text for source in reading.sources] == [QUOTE]
-    assert reading.sources[0].thread_title == "Petitioner modelling (fictional)"
+    (source,) = reading.sources
+    assert source.passage is not None
+    passage = source.passage
+    assert (passage.thread_title, passage.text) == ("Petitioner modelling (fictional)", QUOTE)
 
     invented = MemoryDraft(
         title="Invented",

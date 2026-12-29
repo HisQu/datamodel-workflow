@@ -26,6 +26,7 @@ from dmw.threads.persistence.last_hosts import LastHost
 from tests.content.mongo_support import mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
+from tests.threads.removed_projects import every_project
 from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
@@ -65,7 +66,7 @@ async def _start(world: World) -> LoadedThread:
 
 
 async def _open_to(world: World, user: UserId) -> list[str]:
-    open_offers = await world.threads.offers.open_offers_to(user)
+    open_offers = await world.threads.offers.open_offers_to(user, readable=every_project)
     return [str(open_offer.offer.offer_id) for open_offer in open_offers]
 
 
@@ -158,9 +159,9 @@ async def test_an_offer_is_listed_for_its_recipient_until_decided_or_expired(wor
     bystander = UserId.generate()
 
     declined = await offers.offer_host(thread_id, recipient, world.host)
-    (listed,) = await offers.open_offers_to(recipient)
+    (listed,) = await offers.open_offers_to(recipient, readable=every_project)
     assert str(listed.offer.offer_id) == str(declined.offer_id)
-    assert listed.thread.title == "Hand over the fictional entry"
+    assert listed.title == "Hand over the fictional entry"
     assert await _open_to(world, bystander) == []
     assert await _open_to(world, world.host) == [], "the host's own offer is not their inbox"
     assert await _open_in(world, thread_id) == [str(declined.offer_id)]

@@ -30,7 +30,7 @@ from dmw.threads.memories.services.memories import (
     MemoryDraft,
     MemoryReading,
 )
-from dmw.threads.memories.services.memory_rules import may_change, may_confirm
+from dmw.threads.memories.services.memory_rules import may_change
 from dmw.threads.memories.services.sources import MemorySources, ResolvedSource, SourceDraft
 from dmw.threads.memories.upgrades.personal_only import PersonalOnlyReport, PersonalOnlyUpgrade
 
@@ -106,5 +106,4 @@ __all__ = [
     "ThreadMemories",
     "build_thread_memories",
     "may_change",
-    "may_confirm",
 ]

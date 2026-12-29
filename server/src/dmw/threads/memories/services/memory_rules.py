@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.memories.domain.states import MemoryState
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import MemoryId, UserId
@@ -28,11 +27,6 @@ def may_change(memory: Memory, user: UserId) -> bool:
     """Whether `user` may edit, keep, retire, restore, confirm, discard and delete the
     memory: whoever may see it, its owner alone (J-01 (a), `Memory.visible_to`)."""
     return memory.visible_to(user)
-
-
-def may_confirm(memory: Memory, user: UserId) -> bool:
-    """Whether the memory is proposed and `user`, its owner, may confirm or discard it."""
-    return memory.state is MemoryState.PROPOSED and may_change(memory, user)
 
 
 def denied(*, message: str, rule: str = "memory_owner_only") -> DmwError:

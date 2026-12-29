@@ -1163,7 +1163,8 @@ open, or differs, it is listed here.
 - **Host offers (Q-60).** `GET /host-offers` lists what waits for the caller to decide,
   unexpired: offers made to them (`pending`) and requests for their role (`requested`, F55),
   with the Thread's title, project and both display names, leaving out projects the caller
-  cannot read. The web app polls it, so it is the host's notification of a request.
+  cannot read. In a Run the caller may not read (`RunVisibility`), the title and a request's
+  `taker_refusal` are null; the offer stays, to decline. The web app polls it, so it is the host's notification of a request.
   `GET /threads/{t}/host-offers` lists the caller's own open offers and requests in that
   Thread, to withdraw one after a reload. `POST /threads/{t}/host-requests` asks;
   `POST /host-offers/{o}/approve` approves; decline and withdraw serve both ways. No entry is appended for an

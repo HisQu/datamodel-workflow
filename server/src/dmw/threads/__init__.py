@@ -134,7 +134,6 @@ from dmw.threads.memories import (
     SourceDraft,
     ThreadMemories,
     may_change,
-    may_confirm,
 )
 from dmw.threads.module import ThreadsModule, build_threads_module
 from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing
@@ -485,7 +484,6 @@ __all__ = [
     "found_call_line",
     "is_release_version",
     "may_change",
-    "may_confirm",
     "nothing_newer",
     "read_instance_data_draft",
     "rendered_turn_skills",

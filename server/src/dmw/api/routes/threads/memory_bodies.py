@@ -18,6 +18,7 @@ from dmw.threads import (
     MemoryState,
     OriginKind,
     PassageAnswer,
+    ResolvedSource,
     SourceDraft,
 )
 
@@ -98,12 +99,27 @@ class MemoryAction(StrEnum):
 
 
 class MemorySourceBody(_Body):
+    """A source and its passage, read from its entry now. The passage's four values are null
+    together when you may not read the Run, or when the Run or its entry is gone."""
+
     entry: str
-    start: int
-    end: int
-    thread_title: str
-    text: str
-    """The passage, read from its entry now."""
+    start: int | None
+    end: int | None
+    thread_title: str | None
+    text: str | None
+
+    @classmethod
+    def of(cls, source: ResolvedSource) -> Self:
+        passage = source.passage
+        if passage is None:
+            return cls(entry=str(source.entry), start=None, end=None, thread_title=None, text=None)
+        return cls(
+            entry=str(source.entry),
+            start=passage.start,
+            end=passage.end,
+            thread_title=passage.thread_title,
+            text=passage.text,
+        )
 
 
 class MemoryOriginBody(_Body):
@@ -146,10 +162,14 @@ class MemoryBody(_Body):
     may_change: bool
     """The caller may edit, keep, retire, restore and delete it: its owner."""
     may_confirm: bool
-    """It is proposed and the caller, its owner, may confirm or discard it."""
+    """The caller may discard it, and every passage it rests on can be read."""
+    may_discard: bool
+    """It is proposed and the caller is its owner."""
 
     @classmethod
-    def of(cls, reading: MemoryReading, *, may_change: bool, may_confirm: bool) -> Self:
+    def of(
+        cls, reading: MemoryReading, *, may_change: bool, may_confirm: bool, may_discard: bool
+    ) -> Self:
         memory = reading.memory
         return cls(
             memory_id=str(memory.memory_id),
@@ -172,16 +192,7 @@ class MemoryBody(_Body):
             use_count=memory.use_count,
             stale_since=memory.stale_since,
             retired_at=memory.retired_at,
-            sources=[
-                MemorySourceBody(
-                    entry=str(source.entry),
-                    start=stored.start,
-                    end=stored.end,
-                    thread_title=source.thread_title,
-                    text=source.text,
-                )
-                for source, stored in zip(reading.sources, memory.sources, strict=True)
-            ],
+            sources=[MemorySourceBody.of(source) for source in reading.sources],
             kept_in=str(memory.kept_in) if memory.kept_in is not None else None,
             attached_to=(
                 MemoryAttachmentBody(
@@ -193,6 +204,7 @@ class MemoryBody(_Body):
             ),
             may_change=may_change,
             may_confirm=may_confirm,
+            may_discard=may_discard,
         )
 
 

@@ -11004,7 +11004,13 @@
             ]
           },
           "thread_id": {"title": "Thread Id", "type": "string"},
-          "thread_title": {"title": "Thread Title", "type": "string"},
+          "thread_title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Thread Title"
+          },
           "to_display_name": {"title": "To Display Name", "type": "string"},
           "to_user": {"title": "To User", "type": "string"}
         },
@@ -13863,6 +13869,7 @@
           },
           "may_change": {"title": "May Change", "type": "boolean"},
           "may_confirm": {"title": "May Confirm", "type": "boolean"},
+          "may_discard": {"title": "May Discard", "type": "boolean"},
           "memory_id": {"title": "Memory Id", "type": "string"},
           "note": {
             "anyOf": [
@@ -13933,7 +13940,8 @@
           "kept_in",
           "attached_to",
           "may_change",
-          "may_confirm"
+          "may_confirm",
+          "may_discard"
         ],
         "title": "MemoryBody",
         "type": "object"
@@ -13957,12 +13965,37 @@
       },
       "MemorySourceBody": {
         "additionalProperties": false,
+        "description": "A source and its passage, read from its entry now. The passage's four values are null\ntogether when you may not read the Run, or when the Run or its entry is gone.",
         "properties": {
-          "end": {"title": "End", "type": "integer"},
+          "end": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "End"
+          },
           "entry": {"title": "Entry", "type": "string"},
-          "start": {"title": "Start", "type": "integer"},
-          "text": {"title": "Text", "type": "string"},
-          "thread_title": {"title": "Thread Title", "type": "string"}
+          "start": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Start"
+          },
+          "text": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Text"
+          },
+          "thread_title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Thread Title"
+          }
         },
         "required": ["entry", "start", "end", "thread_title", "text"],
         "title": "MemorySourceBody",

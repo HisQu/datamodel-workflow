@@ -374,7 +374,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         conversation=conversation,
         hosting=hosting,
         switches=WorkflowSwitches(context, starts, batches.reads.runs_in_batch),
-        offers=Offers(context, starts),
+        offers=Offers(context, starts, visibility),
         reads=reads,
         placements=placements,
         auto_settle=AutoSettle(context, visibility, events, auto_settle),

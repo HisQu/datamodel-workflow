@@ -11,7 +11,7 @@ own setting. Routes and tools add no second check.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -34,7 +34,7 @@ from dmw.threads.memories.domain.states import (
     MemoryEvent,
     MemoryState,
 )
-from dmw.threads.memories.services.memory_rules import check_text, denied, not_found
+from dmw.threads.memories.services.memory_rules import check_text, denied, may_change, not_found
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Sequence
@@ -70,8 +70,18 @@ class MemoryDraft:
 
 @dataclass(frozen=True, slots=True)
 class MemoryReading:
+    """A memory as one reader has it: a passage they can't read is missing from its source."""
+
     memory: Memory
     sources: tuple[ResolvedSource, ...]
+
+    def may_discard(self, user: UserId) -> bool:
+        """Whether the memory is proposed and `user` its owner."""
+        return self.memory.state is MemoryState.PROPOSED and may_change(self.memory, user)
+
+    def may_confirm(self, user: UserId) -> bool:
+        """Whether `user` may discard it and every passage it rests on can be read."""
+        return self.may_discard(user) and all(source.passage for source in self.sources)
 
 
 @final
@@ -238,7 +248,8 @@ class Memories:
     # ------------------------------------------------------------ changing
 
     async def change(self, memory_id: MemoryId, event: MemoryEvent, actor: UserId) -> Memory:
-        """Confirm, discard, keep, retire or restore, as its owner `actor`."""
+        """Confirm, discard, keep, retire or restore, as its owner `actor`; confirming needs
+        every passage readable for them (`MemoryReading.may_confirm`)."""
         memory = await self.visible(memory_id, actor)
         if event not in _HAND_EVENTS:
             raise denied(message=f"No one applies '{event.value}' by hand; the cleanup does.")
@@ -287,6 +298,14 @@ class Memories:
 
     async def _apply(self, memory: Memory, event: MemoryEvent, actor: UserId | None) -> Memory:
         target = MEMORY_STATE_MACHINE.apply(memory.state, event)
+        if event is MemoryEvent.CONFIRM and not (
+            actor is not None and (await self.reading(memory, actor)).may_confirm(actor)
+        ):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A memory is confirmed only while all its passages can be read.",
+                details={"reason": "passages_unavailable"},
+            )
         moved = await self._storage.memories.move(
             memory, event, target, actor=actor, now=self._now()
         )
@@ -335,7 +354,7 @@ class Memories:
         memories = await self._storage.memories.list_visible(
             project_id, reader, states=states, attached_to=attached_to, kept_in=kept_in
         )
-        return await self._readings(memories)
+        return await self._readings(memories, reader)
 
     async def catalogue_of_every_project(
         self,
@@ -350,19 +369,20 @@ class Memories:
         owned = await self._storage.memories.list_owned(reader, states=states)
         open_to_reader = await readable({memory.project_id for memory in owned})
         return await self._readings(
-            [memory for memory in owned if memory.project_id in open_to_reader]
+            [memory for memory in owned if memory.project_id in open_to_reader], reader
         )
 
-    async def _readings(self, memories: Sequence[Memory]) -> list[MemoryReading]:
-        passages = await self._sources.read_each(memories)
+    async def _readings(self, memories: Sequence[Memory], reader: UserId) -> list[MemoryReading]:
+        passages = await self._sources.read_each(memories, reader)
         return [
             MemoryReading(memory, sources)
             for memory, sources in zip(memories, passages, strict=True)
         ]
 
-    async def reading(self, memory: Memory) -> MemoryReading:
-        """The memory with its passages' exact text."""
-        return MemoryReading(memory, await self._sources.read(memory))
+    async def reading(self, memory: Memory, reader: UserId) -> MemoryReading:
+        """The memory with the exact text of the passages `reader` may read."""
+        (reading,) = await self._readings([memory], reader)
+        return reading
 
     async def search(
         self, project_id: ProjectId, reader: UserId, query: str, *, limit: int
@@ -381,7 +401,8 @@ class Memories:
         self, project_id: ProjectId, host: UserId, memory_ids: Sequence[MemoryId]
     ) -> list[MemoryReading]:
         """What `read_memories` returns: the host's offered memories, with their exact
-        passages. Reading is use: it counts, and a stale memory is active again."""
+        passages, as far as the host may read them. Reading is use: it counts, and a stale
+        memory is active again."""
         if not 1 <= len(memory_ids) <= MAXIMUM_READ:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -398,12 +419,13 @@ class Memories:
         missing = [memory_id for memory_id in memory_ids if memory_id not in found]
         if missing:
             raise not_found(missing[0])
-        readings: list[MemoryReading] = []
-        for memory_id in dict.fromkeys(memory_ids):
-            memory = found[memory_id]
-            if memory.state is MemoryState.STALE:
-                memory = await self._apply(memory, MemoryEvent.USE, None)
-            readings.append(MemoryReading(memory, await self._sources.read(memory)))
+        asked = [found[memory_id] for memory_id in dict.fromkeys(memory_ids)]
+        readings = [
+            replace(reading, memory=await self._apply(reading.memory, MemoryEvent.USE, None))
+            if reading.memory.state is MemoryState.STALE
+            else reading
+            for reading in await self._readings(asked, host)
+        ]
         await self._storage.memories.record_use(list(found), self._now())
         return readings
 

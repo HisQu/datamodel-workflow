@@ -399,7 +399,8 @@ class IncomingHostOfferBody(HostOfferBody):
     host role made to them (`pending`), or a request for their role (`requested`, F55)."""
 
     project_id: str
-    thread_title: str
+    thread_title: str | None
+    """None when you may not read the Run; `taker_refusal` is None then too."""
     from_display_name: str
     to_display_name: str
     taker_refusal: AccessAction | None = None
@@ -413,8 +414,8 @@ class IncomingHostOfferBody(HostOfferBody):
         refused = open_offer.taker_refusal
         return cls(
             **HostOfferBody.of(offer, now).model_dump(),
-            project_id=str(open_offer.thread.project_id),
-            thread_title=open_offer.thread.title,
+            project_id=str(open_offer.project_id),
+            thread_title=open_offer.title,
             from_display_name=names.get(str(offer.from_user), ""),
             to_display_name=names.get(str(offer.to_user), ""),
             taker_refusal=None if refused is None else _served_refusal(refused),

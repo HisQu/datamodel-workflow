@@ -33,10 +33,20 @@ class SourceDraft:
 
 
 @dataclass(frozen=True, slots=True)
+class Passage:
+    """Where a source stands in its entry, its exact text and its Run's title."""
+
+    thread_title: str
+    start: int
+    end: int
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
 class ResolvedSource:
     entry: ThreadEntryRef
-    thread_title: str
-    text: str
+    passage: Passage | None
+    """`None` when the reader may not read the Run, or the Run or its entry is gone."""
 
 
 @final
@@ -62,7 +72,9 @@ class MemorySources:
             thread = await self._reads.record(draft.entry.thread_id)
             if not await self._reads.visibility.sees_in(reader, project_id, thread):
                 raise thread_not_found(draft.entry.thread_id)
-            entry = await self._entry(project_id, draft.entry, thread)
+            entry = await self._entry(draft.entry, thread)
+            if entry is None:
+                raise _no_entry(draft.entry)
             text = source_text(entry)
             if text is None:
                 raise invalid_source(
@@ -78,21 +90,24 @@ class MemorySources:
                 sources.append(source)
         return tuple(sources)
 
-    async def read(self, memory: Memory) -> tuple[ResolvedSource, ...]:
-        """Each source's exact text, read from its entry now."""
-        (resolved,) = await self.read_each([memory])
-        return resolved
-
-    async def read_each(self, memories: Sequence[Memory]) -> list[tuple[ResolvedSource, ...]]:
-        """`read` for each memory of a list: their Threads in one read, then each entry."""
-        threads = await self._reads.records(
-            {source.entry.thread_id for memory in memories for source in memory.sources}
+    async def read_each(
+        self, memories: Sequence[Memory], reader: UserId
+    ) -> list[tuple[ResolvedSource, ...]]:
+        """Each memory's sources in their stored order, read from their entries now, for
+        `reader`: their Threads are read and judged together, then each entry is read."""
+        threads = await self._reads.visibility.readable(
+            {
+                (memory.project_id, source.entry.thread_id)
+                for memory in memories
+                for source in memory.sources
+            },
+            reader,
         )
         return [
             tuple(
                 [
                     await self._resolved(
-                        memory.project_id, source, threads.get(source.entry.thread_id)
+                        source, threads.get((memory.project_id, source.entry.thread_id))
                     )
                     for source in memory.sources
                 ]
@@ -100,27 +115,18 @@ class MemorySources:
             for memory in memories
         ]
 
-    async def _resolved(
-        self, project_id: ProjectId, source: MemorySource, thread: ThreadRecord | None
-    ) -> ResolvedSource:
-        if thread is None:
-            raise _no_entry(source.entry)
-        text = source_text(await self._entry(project_id, source.entry, thread)) or ""
-        return ResolvedSource(
-            entry=source.entry, thread_title=thread.title, text=text[source.start : source.end]
-        )
+    async def _resolved(self, source: MemorySource, thread: ThreadRecord | None) -> ResolvedSource:
+        entry = None if thread is None else await self._entry(source.entry, thread)
+        text = None if entry is None else source_text(entry)
+        if thread is None or text is None:
+            return ResolvedSource(source.entry, passage=None)
+        start, end = source.start, source.end
+        return ResolvedSource(source.entry, Passage(thread.title, start, end, text[start:end]))
 
-    async def _entry(
-        self, project_id: ProjectId, reference: ThreadEntryRef, thread: ThreadRecord
-    ) -> ThreadEntry:
-        entries = (
-            await self._reads.entries_of(thread, after=reference.entry_number - 1, limit=1)
-            if thread.project_id == project_id
-            else []
-        )
-        if not entries or entries[0].number != reference.entry_number:
-            raise _no_entry(reference)
-        return entries[0]
+    async def _entry(self, reference: ThreadEntryRef, thread: ThreadRecord) -> ThreadEntry | None:
+        """The entry on the Thread's path, if it is there."""
+        entries = await self._reads.entries_of(thread, after=reference.entry_number - 1, limit=1)
+        return entries[0] if entries and entries[0].number == reference.entry_number else None
 
 
 def _no_entry(reference: ThreadEntryRef) -> DmwError:

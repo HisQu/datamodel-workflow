@@ -55,37 +55,43 @@ from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.sessions import offered_on
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Awaitable, Callable, Collection, Mapping
 
     from pydantic import JsonValue
 
     from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
-    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)
 class OpenHostOffer:
-    """A pending host offer and the Thread it is about."""
+    """A pending host offer and the Thread it is about, for the person who decides it."""
 
     offer: StoredHostOffer
-    thread: ThreadRecord
+    project_id: ProjectId
+    title: str | None
+    """The Thread's title; `None` when they may not read the Thread."""
     taker_refusal: Mapping[str, JsonValue] | None = None
     """For a request for the actor's role: module A's refusal of the person asking as the
-    Run's host (`RunAdmission.host_refusal`); None when it admits them, and for an offer."""
+    Run's host (`RunAdmission.host_refusal`); None when it admits them, for an offer, and when
+    the actor may not read the Run, whose Workflow it would tell of."""
 
 
 @final
 class Offers:
-    __slots__ = ("_context", "_starts")
+    __slots__ = ("_context", "_starts", "_visibility")
 
-    def __init__(self, context: ServiceContext, starts: ThreadStarts) -> None:
+    def __init__(
+        self, context: ServiceContext, starts: ThreadStarts, visibility: RunVisibility
+    ) -> None:
         self._context = context
         self._starts = starts
+        self._visibility = visibility
 
     async def offer_host(
         self, thread_id: ThreadId, to_user: UserId, actor: UserId
@@ -294,13 +300,19 @@ class Offers:
                 ErrorCode.CONNECTOR_OFFLINE, message, details={"connector_id": str(connector_id)}
             )
 
-    async def open_offers_to(self, actor: UserId) -> list[OpenHostOffer]:
+    async def open_offers_to(
+        self,
+        actor: UserId,
+        *,
+        readable: Callable[[Collection[ProjectId]], Awaitable[Collection[ProjectId]]],
+    ) -> list[OpenHostOffer]:
         """What waits for `actor` to decide, with its Thread: offers made to them, and
         requests for their role (F55), oldest first; none on a closed Run, which takes no
-        hand-off (the orchestrator's walk 4 on 07cdaf562); the API drops those in
-        projects the actor can no longer read (Q-60). A request carries module A's decision on
-        the person asking as the Run's host, which the hand-over would refuse (Sol on 09cfe156d,
-        P2 3)."""
+        hand-off (the orchestrator's walk 4 on 07cdaf562). `readable`: which of these
+        projects the actor may read, as module A decides it; asked before anything of a Thread is
+        used, so a project they lost contributes nothing (Q-60). Only for a Thread they read is
+        its title given, and a request with module A's decision on the person asking as the Run's
+        host, which the hand-over would refuse (Sol on 09cfe156d, P2 3)."""
         context = self._context
         now = context.now()
         offers = sorted(
@@ -310,23 +322,28 @@ class Offers:
             ],
             key=lambda offer: offer.created_at,
         )
+        found = await context.storage.threads.find_many(
+            list({self._thread_of(offer) for offer in offers})
+        )
+        admitted = await readable({record.project_id for record in found})
         threads = {
             record.thread_id: record
-            for record in await context.storage.threads.find_many(
-                list({self._thread_of(offer) for offer in offers})
-            )
+            for record in found
+            if record.project_id in admitted and record.state is not ThreadState.CLOSED
         }
+        read = await self._visibility.among(threads.values(), actor)
         admission = RunAdmission(context.run_permissions)
         opened: list[OpenHostOffer] = []
         for offer in offers:
             record = threads.get(self._thread_of(offer))
-            if record is None or record.state is ThreadState.CLOSED:
+            if record is None:
                 continue
             refusal = None
-            if offer.stored_state is HostOfferState.REQUESTED:
+            title = record.title if record.thread_id in read else None
+            if title is not None and offer.stored_state is HostOfferState.REQUESTED:
                 loaded = await context.runner.load(record.thread_id)
                 refusal = await admission.host_refusal(loaded, UserId(offer.to_user))
-            opened.append(OpenHostOffer(offer=offer, thread=record, taker_refusal=refusal))
+            opened.append(OpenHostOffer(offer, record.project_id, title, refusal))
         return opened
 
     async def open_offers_of_thread(
