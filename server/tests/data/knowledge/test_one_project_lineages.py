@@ -14,6 +14,8 @@ import pytest_asyncio
 from dmw.data import (
     CarriedAnchor,
     CarriedForwardGeneration,
+    CurationDecision,
+    CurationDecisionId,
     CurationDecisionKind,
     CurationState,
     DatasetId,
@@ -69,17 +71,28 @@ def _elsewhere(facts: ExtractionFacts) -> ExtractionFacts:
     )
 
 
-async def _stored(knowledge: KnowledgeData, facts: ExtractionFacts) -> ExtractionFacts:
-    """A proposal in the store as it stands, whatever recording it would say today."""
+async def _stored(
+    knowledge: KnowledgeData, facts: ExtractionFacts, accepted: datetime | None = None
+) -> ExtractionFacts:
+    """A result in the store as it stands, whatever recording or accepting it would say today:
+    proposed, or `accepted` then."""
+    acceptance = CurationDecision(
+        decision_id=str(CurationDecisionId.generate()),
+        extraction=str(facts.key),
+        kind=CurationDecisionKind.ACCEPT,
+        curator=str(CURATOR),
+        comment="",
+        at=accepted or facts.recorded_at,
+    )
     digest = f"sha256:{'0' * 64}"
     record = ExtractionRecord(
         facts=facts,
-        state=CurationState.PROPOSED,
+        state=CurationState.PROPOSED if accepted is None else CurationState.ACCEPTED,
         digests=GraphDigests(
             mapping_version="fictional", assertion=digest, provenance=digest, quads=1
         ),
         recorded_at=facts.recorded_at,
-        decisions=(),
+        decisions=() if accepted is None else (acceptance,),
     )
     assert await knowledge.records.extractions.insert(record)
     return facts
@@ -131,8 +144,8 @@ async def test_a_result_of_another_project_keeps_no_run_and_heads_no_release(
     head = _correction(11, first, "Adelheid", minutes=1)
     await knowledge.extractions.record(head)
     await _accept(knowledge, head.key)
-    other = await _stored(knowledge, _elsewhere(_correction(15, first, "Ada", minutes=2)))
-    await _accept(knowledge, other.key)
+    later = datetime.now(UTC) + timedelta(minutes=1)
+    await _stored(knowledge, _elsewhere(_correction(15, first, "Ada", minutes=2)), later)
 
     run = ThreadId.parse(fictional.THREAD)
     assert (await knowledge.result_erasure.results_of_runs(PROJECT, [run])).built_on == ()

@@ -258,6 +258,30 @@ async def test_no_record_of_another_project_keeps_a_run(world: World) -> None:
     assert await _stored(world, run) == GONE
 
 
+async def test_a_batch_planned_while_the_check_reads_keeps_a_run(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A batch stored after the check first read the project's batches still counts."""
+    run = await _imported(world, await _finished_thread(world))
+    batches = world.connection.document_collection("threads_batches")
+    read_items = RunRecords._ids  # noqa: SLF001 - the reads after the first one
+    planned: Document = {
+        "_id": uuid4(),
+        "project_id": world.project_id.value,
+        "plan_source": {"reference": f"{run}#1"},
+    }
+
+    async def planned_meanwhile(records: RunRecords, name: str, query: Document) -> list[str]:
+        if name == "threads_entries":
+            await batches.insert_one(planned)
+        return await read_items(records, name, query)
+
+    monkeypatch.setattr(RunRecords, "_ids", planned_meanwhile)
+    report = await _retire(world)
+
+    assert (report.kept, report.built_on.references) == (1, 1)
+
+
 async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World) -> None:
     """The retirement closes a Run only if nothing was appended after the entry it checked
     (`Hosting.close`'s `expected_last_entry`); otherwise nothing is written."""

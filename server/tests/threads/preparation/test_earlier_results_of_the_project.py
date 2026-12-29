@@ -56,7 +56,7 @@ def instance_data(world: World, name: str) -> InstanceDataSet:
                 triples=(f'<urn:dmw:entity:person> <{RDFS_LABEL}> "{name}" .',),
                 evidence=(
                     InstanceEvidence(
-                        segment=f"{world.document}#head", start=0, end=8, quote="Invented"
+                        segment=f"{world.document}#head", start=0, end=16, quote="Ortwin Fabelmann"
                     ),
                 ),
                 note="",
@@ -126,9 +126,19 @@ async def test_an_earlier_output_of_the_runs_project_fills_the_prompt(world: Wor
 async def test_another_projects_output_reads_as_a_missing_one(world: World) -> None:
     elsewhere = await store_output(world, ProjectId.generate(), NAME)
     missing = f"{ThreadId.generate()}#3"
+    message = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional Run without an output",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="no-output",
+    )
+    no_output = f"{message.thread.thread_id}#1"
 
     problems = []
-    for run in await _imported_with(world, elsewhere, missing):
+    for run in await _imported_with(world, elsewhere, missing, no_output):
         parts = await world.threads.reads.prompt_parts(run, "extract")
         by_name = {part.use.placeholder: part for part in parts.parts}
         earlier = by_name["earlier"]
@@ -137,7 +147,7 @@ async def test_another_projects_output_reads_as_a_missing_one(world: World) -> N
         assert earlier.problem is not None
         problems.append(earlier.problem)
 
-    assert problems[0] == problems[1], "nothing tells one from the other"
+    assert problems == [problems[0]] * 3, "nothing tells one from the other"
     assert problems[0].details == UNAVAILABLE
 
 

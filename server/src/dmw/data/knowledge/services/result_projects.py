@@ -18,7 +18,8 @@ RESOURCE_KIND: Final = "extraction"
 
 async def require_one_project(records: ExtractionRecords, facts: ExtractionFacts) -> None:
     """Refuse facts whose exact base or lineage root another project recorded, as if there were
-    no such result. One without a record passes: module C verifies it from its own log."""
+    no such result. One without a record passes: module C has verified a review's from its log,
+    and a carry-forward keeps the root its recorded base has."""
     named = {revision_base(facts), lineage_of(facts)} - {None, str(facts.key)}
     for record in await records.find_many([ResultKey.parse(str(key)) for key in named]):
         if record.facts.project_id != facts.project_id:

@@ -52,11 +52,16 @@ live: who hosted it last, its agent sessions."""
 
 
 def named_elsewhere(
-    project_id: ProjectId, thread_ids: Sequence[ThreadId], *, batches: Sequence[object]
+    project_id: ProjectId,
+    thread_ids: Sequence[ThreadId],
+    *,
+    own_batches: Sequence[BatchId],
+    batches: Sequence[object],
 ) -> list[tuple[str, Document]]:
     """Queries for the project's records outside these Runs that name them or their entries:
-    another Thread's entry or start bindings, one of its `batches`, or an item of one. Each is
-    a reason to keep the Runs; a record of another project never is."""
+    another Thread's entry or start bindings, a batch but `own_batches`, or an item of its
+    `batches` (an item stores no project). Each is a reason to keep the Runs; a record of
+    another project never is."""
     values = [thread_id.value for thread_id in thread_ids]
     texts = [str(thread_id) for thread_id in thread_ids]
     entry_of_them = re.compile("^(?:" + "|".join(re.escape(text) for text in texts) + ")#")
@@ -85,7 +90,8 @@ def named_elsewhere(
         (
             BATCHES_COLLECTION_NAME,
             {
-                "_id": {"$in": batches},
+                "project_id": project_id.value,
+                "_id": {"$nin": [batch.value for batch in own_batches]},
                 "$or": [
                     {"plan_source.reference": entry_of_them},
                     {"assemblies.part_outputs": entry_of_them},
@@ -152,7 +158,9 @@ class RunRecords:
             limit=None,
             fields=("_id",),
         )
-        queries = named_elsewhere(project_id, thread_ids, batches=[b["_id"] for b in batches])
+        queries = named_elsewhere(
+            project_id, thread_ids, own_batches=own_batches, batches=[b["_id"] for b in batches]
+        )
         named = [
             f"{name}/{found_id}"
             for name, query in queries
