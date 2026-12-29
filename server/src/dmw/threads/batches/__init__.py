@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.frozen_scopes.service import SourceInputs
+    from dmw.threads.preparation.earlier_results import EarlierResults
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -86,15 +87,20 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
     source_inputs: SourceInputs,
     hosting: Hosting,
     conversation: Conversation,
+    earlier_results: EarlierResults,
 ) -> BatchRuns:
     storage = BatchStorage(connection)
     planning = BatchPlanning(context, starts, storage, policy, source_inputs=source_inputs)
     chunks = ChunkProposals(context, storage)
     background = BackgroundTasks()
+    execution = PlanExecution(context, storage, earlier_results)
     scheduler = BatchScheduler(
         context,
         storage,
-        items=BatchItems(context, starts, hosting, storage, policy, background=background),
+        items=BatchItems(
+            context, starts, hosting, storage, policy, execution=execution, background=background
+        ),
+        execution=execution,
         chunks=chunks,
         policy=policy,
         budget=UnlimitedRouteBudget(),
@@ -114,7 +120,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
         reads=BatchReads(context, storage, scheduler),
         scheduler=scheduler,
         chunks=chunks,
-        execution=PlanExecution(context, storage),
+        execution=execution,
         background=background,
         problems_kept_whole=ProblemsKeptWholeUpgrade(connection),
         large_batches=LargeBatches(),

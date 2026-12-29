@@ -36,6 +36,7 @@ from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from dmw.threads.module.facade import ThreadsModule
 from dmw.threads.module.run_removals import build_run_removals
 from dmw.threads.persistence.storage import ThreadsStorage
+from dmw.threads.preparation.earlier_results import EarlierResults
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring import build_turn_preparation
 from dmw.threads.run_erasure.persistence.records import ErasureRecords
@@ -149,6 +150,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     log = ThreadLog(storage, events=events, now=now, retry_limit=settings.append_retry_limit)
     results = TurnResults(storage, log, screening, events=events, now=now)
     access = TurnAccess(project_readers, storage, results, removed_projects)
+    visibility = RunVisibility(storage, people_permissions)
+    earlier_results = EarlierResults(storage, access, visibility)
     capabilities = CapabilityChecker(
         content,
         content.capability_vocabulary,
@@ -168,7 +171,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     preparation = build_turn_preparation(
         settings,
         content=content,
-        storage=storage,
+        earlier_results=earlier_results,
         source_inputs=source_inputs,
         saving_permissions=saving_permissions,
         reasoning_levels=reasoning_levels,
@@ -255,7 +258,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         removed_projects=removed_projects,
         run_permissions=run_permissions,
     )
-    visibility = RunVisibility(storage, people_permissions)
     starts = ThreadStarts(context, visibility)
     automatic_hosting = AutomaticHosting(
         context,
@@ -337,6 +339,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         source_inputs=source_inputs,
         hosting=hosting,
         conversation=conversation,
+        earlier_results=earlier_results,
     )
     events.subscribe(
         ThreadEntryAppended,

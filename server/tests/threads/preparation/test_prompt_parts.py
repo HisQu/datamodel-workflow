@@ -48,7 +48,7 @@ async def test_before_a_step_runs_its_parts_show_the_text_its_turn_then_sends(
     loaded = await _start(world, proposal, step)
     thread_id = loaded.thread.thread_id
 
-    parts = await world.threads.reads.prompt_parts(thread_id, "annotate")
+    parts = await world.threads.reads.prompt_parts(thread_id, "annotate", reader=world.host)
 
     by_name = {part.use.placeholder: part for part in parts.parts}
     assert set(by_name) == {"document", "labels"}
@@ -90,14 +90,16 @@ async def test_a_part_waiting_for_its_input_says_so_and_the_others_are_filled(
     loaded = await _start(world, proposal, step, start="on_request", asked=comment)
     thread_id = loaded.thread.thread_id
 
-    waiting = await world.threads.reads.prompt_parts(thread_id, "annotate")
+    waiting = await world.threads.reads.prompt_parts(thread_id, "annotate", reader=world.host)
     by_name = {part.use.placeholder: part for part in waiting.parts}
     assert (by_name["note"].text, by_name["note"].problem) == (None, None)
     assert by_name["note"].input == "note"
     assert by_name["document"].text is not None
     assert waiting.prompt is None
 
-    given = await world.threads.reads.prompt_parts(thread_id, "annotate", values={"note": NOTE})
+    given = await world.threads.reads.prompt_parts(
+        thread_id, "annotate", reader=world.host, values={"note": NOTE}
+    )
     by_name = {part.use.placeholder: part for part in given.parts}
     assert by_name["note"].text == NOTE
     assert given.prompt is not None
@@ -117,7 +119,7 @@ async def test_one_input_without_its_value_leaves_only_its_own_part_unfilled(
     loaded = await _start(world, proposal, step, start="on_request", asked=signed)
 
     parts = await world.threads.reads.prompt_parts(
-        loaded.thread.thread_id, "annotate", values={"note": NOTE}
+        loaded.thread.thread_id, "annotate", reader=world.host, values={"note": NOTE}
     )
     by_name = {part.use.placeholder: part for part in parts.parts}
     assert by_name["note"].text == NOTE
@@ -140,7 +142,7 @@ async def test_a_picked_item_the_run_cannot_read_marks_its_part_and_the_rest_fil
 
     elsewhere = f"{ItemId.generate()}@{'c' * 40}"
     parts = await world.threads.reads.prompt_parts(
-        loaded.thread.thread_id, "annotate", values={"note": elsewhere}
+        loaded.thread.thread_id, "annotate", reader=world.host, values={"note": elsewhere}
     )
     by_name = {part.use.placeholder: part for part in parts.parts}
     problem = by_name["note"].problem

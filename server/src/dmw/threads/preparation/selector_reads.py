@@ -30,7 +30,6 @@ from dmw.content.public.process import (
 from dmw.content.public.project import CompetencyQuestionVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
-from dmw.threads.preparation.earlier_results import read_context
 from dmw.threads.preparation.few_shot_examples import (
     FewShotExampleReader,
     example_counts,
@@ -51,10 +50,10 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import CorpusDocument, Segment
     from dmw.content.public.process import ItemSelector, Selector
     from dmw.content.public.project import CompetencyQuestionContent
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
-    from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.preparation.earlier_results import EarlierResults
     from dmw.threads.preparation.few_shot_examples import Ranking
 
 
@@ -90,10 +89,12 @@ class RenderedSelector:
 
 @final
 class SelectorReader:
-    __slots__ = ("_content", "_examples", "_storage")
+    __slots__ = ("_content", "_earlier_results", "_examples")
 
-    def __init__(self, content: ContentModule, storage: ThreadsStorage | None = None) -> None:
-        self._storage = storage
+    def __init__(
+        self, content: ContentModule, earlier_results: EarlierResults | None = None
+    ) -> None:
+        self._earlier_results = earlier_results
         self._content = content
         self._examples = FewShotExampleReader(content)
 
@@ -134,7 +135,7 @@ class SelectorReader:
                 entries.append(entry)
         return tuple(entries)
 
-    async def render(  # noqa: PLR0911 - one return per selector kind
+    async def render(  # noqa: PLR0911, PLR0913 - one return per selector kind; reads by keyword
         self,
         selector: Selector,
         bindings: ThreadBindings,
@@ -142,19 +143,21 @@ class SelectorReader:
         ranking: Ranking | None = None,
         *,
         project_id: ProjectId,
+        reader: UserId,
     ) -> RenderedSelector:
         """`ranking`: the input a `few_shot_examples` selector's ranked source names;
-        `project_id`: the reading Run's project, whose earlier results alone are read."""
+        `project_id`: the reading Run's project, whose earlier results alone are read, for
+        `reader`, the person the fill acts for."""
         content_version = CollectionVersionRef.parse(bindings.content_version)
         subject_text_or_none = subject.text if subject is not None else None
         match selector:
             case EarlierResultsSelector():
-                if self._storage is None:
+                if self._earlier_results is None:
                     raise DmwError(
                         ErrorCode.DEFINITION_INVALID, "Earlier-result reads are unavailable."
                     )
-                text = await read_context(
-                    self._storage, bindings.context_outputs, project_id=project_id
+                text = await self._earlier_results.text(
+                    bindings.context_outputs, project_id=project_id, reader=reader
                 )
                 return RenderedSelector((text,), bindings.context_outputs, None)
             case (
