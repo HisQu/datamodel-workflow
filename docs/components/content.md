@@ -457,7 +457,9 @@ them back.
   `client_key`. It answers with the change set's ID and its new `head`; the review reads
   the change set again. It is a Thread route: it acts only through module C's step.
 - It acts through the Thread step that decides the change set (ADR-0026-D6). Module C
-  refuses it with `illegal_state_transition` unless that `review_change_set` step waits,
+  refuses it with `illegal_state_transition` unless that `review_change_set` step waits
+  (reason `step_not_answerable` where a step decides the change set, as for every decision by
+  the review routes: one answer, whatever its Run's state),
   and with `permission_denied` unless the caller curates every question kept or folded.
   The step keeps waiting and takes answers on the new head. The Run gets no entry: B's
   commit records the fold, with its author and a message naming the questions.

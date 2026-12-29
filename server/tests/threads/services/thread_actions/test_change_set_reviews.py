@@ -281,6 +281,7 @@ async def test_the_thread_learns_the_merge_once_and_a_fork_cannot_answer(world: 
     world.curation.curators.add(curator)
     fork = await world.threads.starts.fork(
         loaded.thread.thread_id,
+        project_id=world.project_id,
         at_entry=request,
         title="A fictional fork",
         bindings=None,
@@ -395,7 +396,7 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
     world: World,
 ) -> None:
     """ADR-0026-D6: a route's decision is the review step's answer; once the step no longer
-    waits, the route is refused with the review Thread named, and writes nothing beside it."""
+    waits, the route is refused with one reason, and writes nothing beside it."""
     loaded, _, change_set = await _review_waiting(world)
     curator = UserId.generate()
     world.curation.curators.add(curator)
@@ -450,7 +451,7 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
             client_key="route-late",
             actor=curator,
         )
-    assert refused.value.details["review_thread_id"] == str(loaded.thread.thread_id)
+    assert dict(refused.value.details) == {"reason": "step_not_answerable"}
     served = await reviews.subject_refusal(change_set_id)
     assert served is StepRefusal.STEP_NOT_ANSWERABLE, "served as the route refuses it"
     assert (

@@ -272,6 +272,7 @@ async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadB
     request = body.request()
     loaded = await caller.threads.starts.fork(
         thread.thread_id,
+        project_id=thread.project_id,
         at_entry=request.at_entry,
         title=body.title,
         bindings=request.bindings,
@@ -294,7 +295,7 @@ async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadB
 async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) -> ForkPreviewBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     preview = await caller.threads.starts.preview_fork(
-        thread.thread_id, body.request(), caller.principal.user_id
+        thread.project_id, thread.thread_id, body.request(), caller.principal.user_id
     )
     outline = preview.plan.outline
     needs = run_actions(() if outline is None else outline.needs)

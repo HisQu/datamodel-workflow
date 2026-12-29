@@ -108,6 +108,7 @@ async def _person_forks(admitted: Admitted) -> None:
     await admitted.withdraw()
     await admitted.world.threads.starts.fork(
         started.thread.thread_id,
+        project_id=admitted.world.project_id,
         at_entry=1,
         title="Fictional fork",
         bindings=None,

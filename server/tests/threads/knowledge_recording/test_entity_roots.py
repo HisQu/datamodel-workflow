@@ -72,6 +72,7 @@ async def _corrected(world: World, base: str) -> ExtractionFacts | RecordedProbl
     corrected = instance_data(world, "Adelheid")
     fork = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=1,
         title="Correct knowledge data",
         bindings=None,

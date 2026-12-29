@@ -150,6 +150,7 @@ async def test_a_retired_run_people_built_on_stays_whole_and_is_counted(world: W
     forked = await _imported(world, await _another(world, first, "forked"))
     fork = await world.threads.starts.fork(
         forked,
+        project_id=world.project_id,
         at_entry=1,
         title="Continued from the example",
         bindings=None,

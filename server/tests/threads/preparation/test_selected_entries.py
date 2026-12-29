@@ -199,6 +199,7 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
         assert request.expected_output.document == bindings.selection[0]
     fork = await world.threads.starts.fork(
         loaded.thread.thread_id,
+        project_id=world.project_id,
         at_entry=1,
         title="Selected fork",
         bindings=None,

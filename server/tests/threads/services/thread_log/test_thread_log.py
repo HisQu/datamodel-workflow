@@ -176,6 +176,7 @@ async def test_fork_continues_numbering_and_refers_to_its_parent(world: World) -
 
     first_fork = await world.threads.starts.fork(
         parent,
+        project_id=world.project_id,
         at_entry=3,
         title="First fork",
         bindings=None,
@@ -186,6 +187,7 @@ async def test_fork_continues_numbering_and_refers_to_its_parent(world: World) -
     )
     second_fork = await world.threads.starts.fork(
         parent,
+        project_id=world.project_id,
         at_entry=3,
         title="Second fork",
         bindings=None,
@@ -222,6 +224,7 @@ async def test_fork_continues_numbering_and_refers_to_its_parent(world: World) -
     with pytest.raises(DmwError) as outside:
         await world.threads.starts.fork(
             parent,
+            project_id=world.project_id,
             at_entry=9,
             title="Nowhere",
             bindings=None,

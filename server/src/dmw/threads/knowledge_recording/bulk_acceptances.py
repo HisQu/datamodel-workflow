@@ -162,11 +162,7 @@ class BulkAcceptances:
         subject = record.acceptance_subject
         if subject is not None and not subject.is_step(str(loaded.thread.thread_id), step_key):
             return BulkStepRefusal.DECIDED_IN_ANOTHER_STEP
-        try:
-            await self._acceptances.require_reviewed(record)
-        except DmwError as error:
-            if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
-                raise
+        if await self._acceptances.waits_for_its_review(record):
             return BulkStepRefusal.WAITS_FOR_ITS_REVIEW
         if not await self._acceptances.curates(actor, record):
             return BulkStepRefusal.NOT_ITS_CURATOR

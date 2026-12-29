@@ -22,7 +22,7 @@ from dmw.content.public.process import WorkflowPurpose, offered_each
 from dmw.content.public.services import PrepareIntent, RunScope
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, ProjectId, ThreadId
+from dmw.kernel.ids import ItemId, ThreadId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
@@ -54,7 +54,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.services import PreparedWorkflow
-    from dmw.kernel.ids import UserId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.domain.entries import CorrectionBase
     from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
@@ -75,7 +75,7 @@ class ThreadStarts:
     def __init__(self, context: ServiceContext, visibility: RunVisibility) -> None:
         self._context = context
         self._visibility = visibility
-        self._planning = ForkPlanning(context, self)
+        self._planning = ForkPlanning(context, self, visibility)
         self.admission = RunAdmission(context.run_permissions)
 
     def default_settings(self) -> ThreadSettings:
@@ -291,6 +291,7 @@ class ThreadStarts:
         self,
         thread_id: ThreadId,
         *,
+        project_id: ProjectId,
         at_entry: int,
         title: str,
         bindings: ThreadBindings | None,
@@ -308,6 +309,7 @@ class ThreadStarts:
         context = self._context
         plan = await self._planning.plan(
             actor,
+            project_id,
             thread_id,
             ForkRequest(
                 at_entry=at_entry,
@@ -317,7 +319,6 @@ class ThreadStarts:
                 corpus_version=corpus_version,
             ),
         )
-        project_id = ProjectId.parse(plan.point.view.project_id)
         await self.admission.require_fork(project_id, plan.outline, actor)
         # A fork of an edit Thread that keeps its Workflow edits the same item (ADR-0031 D2).
         parent = await context.storage.threads.find(plan.owner)
@@ -360,10 +361,10 @@ class ThreadStarts:
         return await self._planning.fork_point(thread_id, at_entry)
 
     async def preview_fork(
-        self, thread_id: ThreadId, request: ForkRequest, actor: UserId
+        self, project_id: ProjectId, thread_id: ThreadId, request: ForkRequest, actor: UserId
     ) -> ForkPreview:
         """The fork a request would make, written nowhere: the same plan as `fork` (D37)."""
-        return await self._planning.preview(thread_id, request, actor)
+        return await self._planning.preview(project_id, thread_id, request, actor)
 
     async def check_references(
         self,

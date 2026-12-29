@@ -146,6 +146,7 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     # A fork at the edit request, keeping the Workflow, edits the same item (Sol R2-2).
     fork = await world.threads.starts.fork(
         thread_id,
+        project_id=world.project_id,
         at_entry=request.number,
         title="A fictional fork of the edit",
         bindings=None,

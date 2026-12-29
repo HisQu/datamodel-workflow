@@ -395,7 +395,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         file_sets=file_sets,
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
-        imports=ThreadImports(context),
+        imports=ThreadImports(context, visibility),
         import_retirements=removals.import_retirements,
         run_erasure=removals.run_erasure,
         knowledge=recording,

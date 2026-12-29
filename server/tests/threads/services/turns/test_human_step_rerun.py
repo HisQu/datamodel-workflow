@@ -235,6 +235,7 @@ async def test_fork_at_waiting_human_step_keeps_an_answerable_request(world: Wor
     assert waiting is not None
     fork = await world.threads.starts.fork(
         source.thread.thread_id,
+        project_id=world.project_id,
         at_entry=waiting.request_entry,
         title="Fictional fork",
         bindings=None,

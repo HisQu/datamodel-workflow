@@ -116,12 +116,15 @@ async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World
         continue_with_step=None,
     )
 
-    preview = await world.threads.starts.preview_fork(thread_id, asked, world.host)
+    preview = await world.threads.starts.preview_fork(
+        world.project_id, thread_id, asked, world.host
+    )
     assert (await world.threads.runner.load(thread_id)).view.last_number == asked.at_entry, (
         "the preview writes nothing"
     )
     fork = await world.threads.starts.fork(
         thread_id,
+        project_id=world.project_id,
         at_entry=asked.at_entry,
         title="On the revised labels",
         bindings=asked.bindings,
@@ -160,9 +163,12 @@ async def test_the_preview_of_a_fork_onto_a_changed_workflow_is_that_fork(world:
         continue_with_step=None,
     )
 
-    preview = await world.threads.starts.preview_fork(parent.thread.thread_id, asked, world.host)
+    preview = await world.threads.starts.preview_fork(
+        world.project_id, parent.thread.thread_id, asked, world.host
+    )
     fork = await world.threads.starts.fork(
         parent.thread.thread_id,
+        project_id=world.project_id,
         at_entry=asked.at_entry,
         title="The reworded confirmation",
         bindings=asked.bindings,

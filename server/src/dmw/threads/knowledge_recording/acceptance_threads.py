@@ -20,6 +20,7 @@ from dmw.data import CurationState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.threads.domain.settings import ThreadBindings
+from dmw.threads.knowledge_recording.bulk_acceptances import BulkStepRefusal
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -96,27 +97,34 @@ class AcceptanceThreads:
     async def startable(self, record: ExtractionRecord, actor: UserId) -> bool:
         """Whether `actor` may start a run that decides the result now, as `ensure` would:
         what a result picker offers (A8). One a step claimed is decided there instead."""
-        return (
-            record.acceptance_subject is None and await self._start_refusal(record, actor) is None
-        )
+        try:
+            unclaimed = record.acceptance_subject is None
+            return unclaimed and await self._start_refusal(record, actor) is None
+        except DmwError as error:
+            if error.details.get("resource_kind") == "thread":  # `thread_not_found`
+                return False  # its Run is gone: the list goes on without it
+            raise
 
     async def _start_refusal(self, record: ExtractionRecord, actor: UserId) -> DmwError | None:
-        """Why no run deciding the unclaimed result may start for `actor`, or `None`."""
+        """Why no run deciding the unclaimed result may start for `actor`, or `None`. Only its
+        curator learns that its own review comes first."""
         if record.state is not CurationState.PROPOSED:
             return DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
                 "This result was decided before acceptance became a Thread step.",
                 details={"state": record.state.value, "extraction": str(record.facts.key)},
             )
-        try:
-            await self._acceptances.require_reviewed(record)
-        except DmwError as waiting:
-            return waiting
         if not await self._acceptances.curates(actor, record):
             return DmwError(
                 ErrorCode.PERMISSION_DENIED,
                 "Only a curator of the result's curation scope opens its review.",
                 details={"extraction": str(record.facts.key)},
+            )
+        if await self._acceptances.waits_for_its_review(record):
+            return DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This result waits for its own review; it is accepted after it.",
+                details={"reason": BulkStepRefusal.WAITS_FOR_ITS_REVIEW.value},
             )
         return None
 
