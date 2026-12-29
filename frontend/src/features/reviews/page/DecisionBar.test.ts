@@ -43,7 +43,7 @@ const unchecked = (mayCheck: boolean): Review =>
 let container: HTMLDivElement;
 let root: Root;
 const onChanged = vi.fn();
-const bar = (review: Review) =>
+const bar = (review: Review, readableRun?: string) =>
   withWorkspace(
     createElement(
       MemoryRouter,
@@ -56,14 +56,15 @@ const bar = (review: Review) =>
         prefill: "",
         requested: null,
         findings: [],
+        readableRun,
         onOpenUnit: () => undefined,
         onChanged,
       }),
     ),
   );
-const show = async (review: Review) => {
+const show = async (review: Review, readableRun?: string) => {
   await act(async () => {
-    root.render(bar(review));
+    root.render(bar(review, readableRun));
     await Promise.resolve();
   });
 };
@@ -334,4 +335,52 @@ it("leaves the open form's submit the only primary action, and marks the bar's b
   expect(sendBack?.getAttribute("aria-expanded")).toBe("true");
   expect(sendBack?.classList.contains("app-button-primary")).toBe(false);
   expect(container.querySelector("textarea")).not.toBeNull();
+});
+
+// Spec: P-B, something unavailable says why: while the step that decides the change set takes no answer (module C's
+// refusal of every decision), the bar says that in one line, not a next step nobody can take; the Run is linked only
+// for someone who can read it.
+const undecidable = (state: "open" | "sent_back" = "open") => {
+  const refusal = "step_not_answerable" as const;
+  return fictionalReview({
+    changeSet: { ...fictionalReview().changeSet, state },
+    actions: servedActions({ approve: refusal, request_changes: refusal, scrap: refusal, merge: refusal }),
+    openDecisions: { nextStep: "approvals", approvalItems: [] },
+  });
+};
+const barText = () => container.querySelector("[data-decision-bar]")?.textContent;
+const runLink = () => container.querySelector("[data-decision-bar] a")?.getAttribute("href");
+
+it("says in one line that a review can't be decided now, in both languages, with no action", async () => {
+  await show(undecidable());
+  expect(barText()).toBe("This review can't be decided right now.");
+  expect(container.querySelector("button, a")).toBeNull();
+  await act(async () => {
+    await i18n.changeLanguage("de");
+  });
+  expect(barText()).toBe("Über dieses Review kann derzeit nicht entschieden werden.");
+});
+
+it("links the deciding Run beside that line for someone who can read it", async () => {
+  await show(undecidable(), "run-1");
+  expect(barText()).toBe("This review can't be decided right now. Open the Run");
+  expect(runLink()).toBe("/threads/run-1");
+});
+
+it("keeps the next step while the step takes a decision, and what a sent-back change set waits for", async () => {
+  await show(fictionalReview({ openDecisions: { nextStep: "blocked", approvalItems: [] } }), "run-1");
+  expect(barText()).not.toContain("can't be decided");
+  expect(runLink()).toBeUndefined();
+  await show(undecidable("sent_back"), "run-1");
+  expect(barText()).toBe("Sent back: it is in review again once its revision arrives.");
+});
+
+it("still offers the check that failed, and why, on a version whose review can't be decided now", async () => {
+  started.mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  await show({ ...undecidable(), openDecisions: { nextStep: "check", approvalItems: [] } });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(barText()).toContain("This review can't be decided right now.");
+  expect(buttonNamed("Check this version")).toBe(true);
 });

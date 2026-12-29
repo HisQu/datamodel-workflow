@@ -201,6 +201,14 @@
         "reading_round_judged": {
           "message": "Someone has judged or commented in this round meanwhile, so it is kept. Close it instead.",
           "title": "Someone has judged in the round"
+        },
+        "step_not_answerable": {
+          "message": "Reload the page to see how it stands.",
+          "title": "This review can't be decided right now"
+        },
+        "waits_for_its_review": {
+          "message": "It is decided in the Run that made it, by a curator who can open that Run.",
+          "title": "This result waits for its review"
         }
       },
       "title": "This step is not possible right now"
@@ -235,6 +243,10 @@
         "error_type_not_applicable": {
           "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",
           "title": "Not an error type for this statement"
+        },
+        "passages_unavailable": {
+          "message": "You can confirm only when all passages are available.",
+          "title": "Some passages are unavailable"
         },
         "round_person_not_allowed": {
           "message": "Leading a round asks the right to curate the project's knowledge data; reading asks the right to comment. Choose someone else, or give them the right in the project's access settings.",
@@ -433,6 +445,10 @@
         "reading_document_in_round": {
           "message": "The round has this document with this result already.",
           "title": "Already in the round"
+        },
+        "recording_imported": {
+          "message": "The project has its Run already, so nothing was imported again. If you can't find it among the Runs, ask a project administrator.",
+          "title": "This recording was imported before"
         }
       },
       "title": "It exists already"
@@ -508,6 +524,12 @@
     },
     "thread_busy": {
       "message": "An agent turn is running or a person step waits for an answer. Wait for the turn or cancel it, or answer the step, and try again.",
+      "reasons": {
+        "rebuild_running": {
+          "message": "It runs on another PC. Wait until it has finished, then try again.",
+          "title": "The rebuild is already running"
+        }
+      },
       "title": "The Run is busy"
     },
     "thread_log_conflict": {

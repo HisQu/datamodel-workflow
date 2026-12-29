@@ -24,7 +24,6 @@ from dmw.threads.batches.domain.scheduling import (
     plan_round,
 )
 from dmw.threads.batches.domain.states import BatchEvent, BatchItemState, BatchState
-from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.capabilities.route_status import blocking_state
 from dmw.threads.protocol.capabilities import ProviderRouteState
 
@@ -38,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.batches.services.chunks import ChunkProposals
     from dmw.threads.batches.services.items import BatchItems
+    from dmw.threads.batches.services.plan_execution import PlanExecution
     from dmw.threads.batches.services.route_budget import RouteBudget
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.services.dependencies import ServiceContext
@@ -63,6 +63,7 @@ class BatchScheduler:
         "_budget",
         "_chunks",
         "_context",
+        "_execution",
         "_items",
         "_parent",
         "_policy",
@@ -76,6 +77,7 @@ class BatchScheduler:
         storage: BatchStorage,
         *,
         items: BatchItems,
+        execution: PlanExecution,
         chunks: ChunkProposals,
         policy: BatchRunSettings,
         budget: RouteBudget,
@@ -84,6 +86,7 @@ class BatchScheduler:
         self._context = context
         self._storage = storage
         self._items = items
+        self._execution = execution
         self._chunks = chunks
         self._policy = policy
         self._running: set[BatchId] = set()
@@ -177,13 +180,12 @@ class BatchScheduler:
                 if batch.state is BatchState.RUNNING:
                     await self._items.ensure_running(batch, item)
         batch = await self._storage.batches.find(batch_id) or batch
-        execution = PlanExecution(self._context, self._storage)
-        ready = await execution.ready(batch)
+        ready = await self._execution.ready(batch)
         # Observe finality before assembling. The returned revision is the one whose
         # manifests were written; a concurrent control or item completion must not be
         # adopted by a later reload before the conditional finish.
         counts = ItemCounts(by_state=await self._storage.items.counts(batch_id))
-        assembled = await execution.assemble(batch)
+        assembled = await self._execution.assemble(batch)
         if assembled is None:
             self._again.add(batch_id)
             return

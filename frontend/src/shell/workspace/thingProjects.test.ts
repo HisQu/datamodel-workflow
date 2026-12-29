@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { projectForPlace, sectionProjects } from "./thingProjects";
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
+import type { Extraction } from "../../api/knowledgeData/knowledgeDataDecoders";
+import { readThread } from "../../api/threads/threadsApi";
+import { toUiError, UiErrorException } from "../../errors/uiError";
+import { askThingProjects, newThingProjectsCache, projectForPlace, sectionProjects } from "./thingProjects";
+
+vi.mock("../../api/knowledgeData/knowledgeDataApi", async (original) => ({
+  ...(await original<object>()),
+  getExtraction: vi.fn(),
+}));
+vi.mock("../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), readThread: vi.fn() }));
 
 const READABLE = ["project-a", "project-b"];
 const held = (...projects: string[]) => ({ kind: "held", projects }) as const;
@@ -50,4 +61,41 @@ it("opens a section in DMW's own project only when it is the one project the per
     projectId: "project-a",
   });
   expect(projectForPlace(null, null, null, sectionProjects([core]))).toEqual({ kind: "open", projectId: "dmw" });
+});
+
+// Spec: curation-ui.md, a result has one address, which everyone who may read the result opens; "See others' Runs"
+// (accounts.md GS-2) is asked for the Run, never for its result.
+describe("a result's project", () => {
+  const ask = (id: string) =>
+    askThingProjects(newThingProjectsCache(), { kind: "result", id }, null, READABLE, new AbortController().signal);
+  const notFound = (resource_kind: string) => {
+    const problem = { code: "resource_not_found", status: 404, title: "", detail: "", type: "", instance: "/" };
+    return new UiErrorException({
+      kind: "problem",
+      problem: { ...problem, requestId: "", details: { resource_kind } },
+    });
+  };
+  beforeEach(() => {
+    vi.mocked(readThread).mockReset().mockRejectedValue(notFound("thread"));
+    vi.mocked(getExtraction).mockReset();
+  });
+
+  it.each(["run-1#4", "run-1#4/r2"])("is what the read of %s names, also where its Run can't be read", async (key) => {
+    vi.mocked(getExtraction).mockResolvedValue({ projectId: "project-b" } as Extraction);
+    expect(await ask(key)).toEqual({ kind: "held", projects: ["project-b"] });
+    expect(vi.mocked(getExtraction).mock.calls.map(([source]) => source)).toEqual([key]);
+    expect(readThread).not.toHaveBeenCalled();
+  });
+
+  it("stays unknown to someone outside its project, as the result's own read says", async () => {
+    vi.mocked(getExtraction).mockRejectedValue(notFound("extraction"));
+    const refused: unknown = await ask("run-1#4").catch((caught: unknown) => caught);
+    expect(toUiError(refused)).toMatchObject({ problem: { details: { resource_kind: "extraction" } } });
+  });
+
+  it("calls an address that names no result invalid, reading nothing", async () => {
+    const refused: unknown = await ask("run-1#four").catch((caught: unknown) => caught);
+    expect(toUiError(refused)).toEqual({ kind: "invalidAddress", address: "run-1#four" });
+    expect(getExtraction).not.toHaveBeenCalled();
+  });
 });

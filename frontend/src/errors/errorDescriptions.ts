@@ -193,7 +193,7 @@ export const REASONS_WITH_OWN_TEXT = {
   // A document of a reading round one gave something on and was taken off (C-B3): not a broken link.
   resource_not_found: ["held_by_library", "reading_document_no_longer_yours"],
   // A document added to a reading round that has it with the same result, also while nobody reads it (C-B3).
-  resource_already_exists: ["reading_document_in_round"],
+  resource_already_exists: ["reading_document_in_round", "recording_imported"],
   // A connector older than the tool needs: the one remedy is an update on that PC (PK2-T1).
   tool_runtime_unavailable: ["connector_outdated"],
   // A tool's setup names its cause (#206, #214): only the network is told to check the internet;
@@ -222,6 +222,7 @@ export const REASONS_WITH_OWN_TEXT = {
     "error_type_not_applicable",
     "round_person_not_allowed",
     "earlier_results_unavailable",
+    "passages_unavailable",
   ],
   // A service that did not answer in time, such as GitHub in a Cloud import's check (live, 30 Nov):
   // it took too long, so waiting a minute helps; the server's sentence names the service.
@@ -230,7 +231,13 @@ export const REASONS_WITH_OWN_TEXT = {
   thread_not_live: ["run_closed"],
   // A verdict saved after its reading round's lead closed it: the round, not a stale page (workshop rehearsal, 14 Dec).
   // A round deleted after someone judged or commented in it meanwhile: it is closed instead (#292).
-  illegal_state_transition: ["reading_round_closed", "reading_round_judged"],
+  illegal_state_transition: [
+    "reading_round_closed",
+    "reading_round_judged",
+    "step_not_answerable",
+    "waits_for_its_review",
+  ],
+  thread_busy: ["rebuild_running"],
   // A merge asked on a version no check ran on starts its checks (R-3): they run now, or the last one could not run and
   // runs again; either way the person merges once they finish, never stuck on a bare refusal.
   merge_blocked_unchecked: ["checks_running", "checks_failed"],

@@ -172,6 +172,9 @@ it("lists an artifact's versions with who made each, its diff and its release nu
     undefined,
   ]);
   expect(listed()[2]?.textContent).toContain(i18n.t("authoring.artifactPage.noMerge"));
+  // Without sources the page says so, and nothing about who made it (P-13).
+  expect(container.textContent).toContain("No sources recorded");
+  expect(container.textContent).not.toContain("by hand");
 });
 
 it("names every release of a long artifact history, past what one request takes", async () => {

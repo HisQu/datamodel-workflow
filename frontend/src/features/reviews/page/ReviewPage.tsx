@@ -27,7 +27,7 @@ export default function ReviewPage() {
     useCallback((signal: AbortSignal) => stepShowingReview(changeSetId, signal), [changeSetId]),
     { once: true },
   );
-  const step = state.status === "loaded" ? state.value : null;
+  const { step, readableRun } = state.status === "loaded" ? state.value : NO_STEP;
   const unit = search.get("unit");
   useEffect(() => {
     if (step !== null) redirect(appPaths.threadStep(step.threadId, step.stepKey, unit));
@@ -35,18 +35,21 @@ export default function ReviewPage() {
   if (state.status === "loading" || step !== null)
     return <LoadingIndicator label={t("common.loading")} className="py-10" />;
   // A change set that can't be read says so here, as the review does, with its own retry.
-  return <ReviewWorkspace changeSetId={changeSetId} place={{ kind: "address" }} />;
+  return <ReviewWorkspace changeSetId={changeSetId} place={{ kind: "address", readableRun }} />;
 }
 
-/** The step whose Run shows this viewer the review; `null` without one, or where they can't read that Run. */
-async function stepShowingReview(changeSetId: string, signal: AbortSignal): Promise<ReviewSubject | null> {
+const NO_STEP: { readonly step: ReviewSubject | null; readonly readableRun?: string } = { step: null };
+
+/** The step whose Run shows this viewer the review, or `null`; and that Run, wherever they can read it. */
+async function stepShowingReview(changeSetId: string, signal: AbortSignal): Promise<typeof NO_STEP> {
   const step = await getDecidingStep(changeSetId, signal);
-  if (step === null) return null;
+  if (step === null) return NO_STEP;
   try {
     const run = await readThread(step.threadId, signal);
-    return runShowsReview(run, { stepKey: step.stepKey, changeSetId }) ? step : null;
+    const shown = runShowsReview(run, { stepKey: step.stepKey, changeSetId });
+    return { step: shown ? step : null, readableRun: step.threadId };
   } catch (error) {
     if (isAbortError(error)) throw error;
-    return null;
+    return NO_STEP;
   }
 }

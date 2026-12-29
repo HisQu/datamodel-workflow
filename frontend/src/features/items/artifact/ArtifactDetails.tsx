@@ -89,7 +89,7 @@ export default function ArtifactDetails({
       </section>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.madeFrom")}</h3>
-        {artifact.derived_from.length === 0 ? <EmptyState>{t("authoring.artifactPage.byHand")}</EmptyState> : null}
+        {artifact.derived_from.length === 0 ? <EmptyState>{t("authoring.artifactPage.noSources")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {artifact.derived_from.map((source) => {
             const latest = latestByItem.get(itemIdOf(source));
