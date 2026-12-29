@@ -1,7 +1,7 @@
 """A server installation's commands behind the justfile's deploy-* recipes (docs/deploy.md):
-configure, check, up, setup-token, backup and restore. The installation itself (its folder,
-its front and its compose command line) is deploy_installation.py's, so every recipe runs the
-same files. Standard library only; it never prints a secret, except `setup-token` on request.
+configure, check, up, setup-token, backup, restore and retain (deploy_retention.py). The
+installation itself (its folder, its front and its compose command line) is
+deploy_installation.py's, so every recipe runs the same files. Standard library only; it never prints a secret, except `setup-token` on request.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
+import deploy_retention_run
 import docker_labels
 import pinned_versions
 from compose_mongo_secrets import (
@@ -29,8 +30,11 @@ from compose_mongo_secrets import (
     mongot_environment,
 )
 from deploy_installation import (
+    BACKUP_NAME_FORMAT,
     DEFAULT_DIRECTORY,
+    MONGO_ARCHIVE,
     REPOSITORY_ROOT,
+    SERVER_DATA_ARCHIVE,
     Front,
     Installation,
     loopback_address_problem,
@@ -123,8 +127,8 @@ def configure(installation: Installation, arguments: argparse.Namespace) -> int:
     for shared in ("server", "connector-releases", "project-files"):
         (directory / shared).mkdir(exist_ok=True)
         _private(directory / shared, readable_by_containers=True)
-    (directory / "backups").mkdir(exist_ok=True)
-    _private(directory / "backups")
+    installation.backups_directory.mkdir(exist_ok=True)
+    _private(installation.backups_directory)
 
     front_lines = (
         f"DEPLOY_TLS={arguments.tls}\nDEPLOY_HTTP_PORT={arguments.http_port}\n"
@@ -365,19 +369,19 @@ def _archive_container(volume: str, image: str, *options: str) -> list[str]:
 
 
 def backup(installation: Installation) -> int:
-    target = installation.directory / "backups" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    target = installation.backups_directory / datetime.now(UTC).strftime(BACKUP_NAME_FORMAT)
     target.mkdir(parents=True)
     _private(target)
     image = pinned_versions.load().images["mongo"].reference
     if compose(installation, ["stop", *SERVICES_WITH_DATA]) != 0:
         return 1
     try:
-        with (target / "mongo.archive.gz").open("wb") as archive:
+        with (target / MONGO_ARCHIVE).open("wb") as archive:
             dump = _MONGO_TOOL.format(tool="mongodump", options=f"--db {DATABASE_NAME}")
             exec_mongo = [*installation.compose(), "exec", "-T", "mongo", "sh", "-c", dump]
             if subprocess.run(exec_mongo, stdout=archive, check=False).returncode != 0:
                 return 1
-        with (target / "server-data.tar.gz").open("wb") as archive:
+        with (target / SERVER_DATA_ARCHIVE).open("wb") as archive:
             volume = f"{_server_data_volume(installation)}:{SERVER_DATA_ARCHIVE_MOUNT}:ro"
             tar = _archive_container(volume, image)
             packed = [*tar, "tar", "-C", SERVER_DATA_ARCHIVE_MOUNT, "-czf", "-", "."]
@@ -391,7 +395,7 @@ def backup(installation: Installation) -> int:
 
 
 def restore(installation: Installation, source: Path) -> int:
-    archives = (source / "mongo.archive.gz", source / "server-data.tar.gz")
+    archives = (source / MONGO_ARCHIVE, source / SERVER_DATA_ARCHIVE)
     if not all(archive.is_file() for archive in archives):
         _say(f"{source} is not a folder `just deploy-backup` wrote.")
         return 1
@@ -444,6 +448,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return backup(installation)
         case "restore":
             return restore(installation, Path(arguments.source))
+        case "retain":
+            return deploy_retention_run.command(installation, REPOSITORY_ROOT, arguments, _say)
     return 2
 
 
@@ -480,6 +486,10 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("backup", help="back up the database and the server's files")
     restore_command = commands.add_parser("restore", help="restore what `backup` wrote")
     restore_command.add_argument("source", help="the backup's folder")
+    retain_command = commands.add_parser(
+        "retain", help="list the backups, code folders and archives retention.toml lets go"
+    )
+    deploy_retention_run.add_arguments(retain_command)
     return parser
 
 
