@@ -59,6 +59,7 @@ from dmw.threads.services.turns.preparation_problems import (
 )
 from dmw.threads.services.turns.rerun_rules import (
     names_human_step,
+    require_named_run,
     takes_late_answer,
     withdrawn_by_rerun,
 )
@@ -216,20 +217,7 @@ class Conversation:
                     await context.content.collection_versions.require_in_project(
                         loaded.thread.project_id, named
                     )
-            if tool is not None and (
-                turn_kind is not TurnKind.STEP or step_key is not None or step is not None
-            ):
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "A tool run names the tool alone: a step turn without a step.",
-                    details={"field": "tool"},
-                )
-            if turn_kind is TurnKind.STEP and step_key is None and step is None and tool is None:
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "A step turn names a step key or a step version.",
-                    details={"field": "step_key"},
-                )
+            require_named_run(turn_kind, step_key, step, tool)
             supersedes = withdrawn_by_rerun(loaded, turn_kind, step_key)
             if names_human_step(loaded, turn_kind, step_key, step):
                 # A human step has no turn: running it again asks the participants again
