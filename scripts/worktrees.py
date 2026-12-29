@@ -87,7 +87,7 @@ LOCK_WAIT_SECONDS: Final = 600
 # background command that runs it ends after 40 minutes.
 SWEEP_SECONDS: Final = 20 * 60
 ON_THE_WAY_SECONDS: Final = 30
-# What keeps a tree: a guard that refuses, or one that can't be checked, a git that hangs included.
+# What keeps a tree: a guard that refuses, or one that can't be checked, such as a git out of time.
 KEPT: Final = (Refused, OSError, subprocess.SubprocessError)
 
 
@@ -463,8 +463,9 @@ def main(arguments: list[str] | None = None) -> int:
         " new`, Lords can refuse the retire, and the next run takes the tree",
     )
     options = parser.parse_args(arguments)
-    if isinstance(sys.stdout, io.TextIOWrapper):  # each line is out before the next tree is begun
-        sys.stdout.reconfigure(line_buffering=True)
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # Each line is out before the next tree is begun, whatever letters a file's name has.
+        sys.stdout.reconfigure(line_buffering=True, errors="backslashreplace")
     if CONTROL.search(getattr(options, "owner", "")):
         parser.error("--owner is one line of text")
     named = [getattr(options, "package", None), getattr(options, "finish", None)]

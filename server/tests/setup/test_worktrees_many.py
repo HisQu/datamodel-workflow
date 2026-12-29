@@ -137,6 +137,26 @@ def test_a_retire_that_is_killed_has_said_what_it_moved(
     assert log.getvalue().startswith(b"Moved ")
 
 
+# Spec: review r2 S1 (29 Dec 2026): a file name the log's encoding lacks is written escaped, so the
+# tree it keeps is named and a `tidy` goes on to the next.
+def test_a_file_name_the_log_cant_spell_does_not_end_a_tidy(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    kept, _ = (made(worktrees, shared, package) for package in ("a", "b"))
+    expire(shared, "a")
+    expire(shared, "b")
+    (kept / ".local").mkdir()
+    (kept / ".local" / "notes \u2192 plan.txt").write_text("fictional\n", encoding="utf-8")
+    log = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(log, encoding="cp1252"))
+
+    assert worktrees.main(["tidy"]) == 0
+
+    assert b".local/notes \\u2192 plan.txt" in log.getvalue()
+    assert b"Moved 1 of 2 trees: " in log.getvalue()
+
+
 # Spec: the review of the design (29 Dec 2026, finding 4): `new` runs beside a retire, so a
 # borrower made while Lords takes its copies back is seen before the move.
 def test_a_borrower_made_just_before_the_move_keeps_the_tree(
