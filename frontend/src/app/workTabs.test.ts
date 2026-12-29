@@ -32,7 +32,7 @@ vi.mock("../api/threads/threadsApi", async (original) => ({ ...(await original<o
 vi.mock("../api/threads/batchesApi", async (original) => ({ ...(await original<object>()), readBatch: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
 vi.mock("../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), getReview: vi.fn(() => Promise.resolve({ changeSet: { projectId: "project-a" } })) }));
 vi.mock("../api/content/importProposalsApi", async (original) => ({ ...(await original<object>()), getImportProposal: vi.fn(() => Promise.resolve({ changeSet: { projectId: "project-a" } })) }));
-vi.mock("../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...(await original<object>()), getDataset: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
+vi.mock("../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...(await original<object>()), getDataset: vi.fn(() => Promise.resolve({ projectId: "project-a" })), getExtraction: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
 // A document of project A's corpus, read either way: by its corpus's own read, or among a project's corpora.
 vi.mock("../api/content/sourcesApi", async (original) => ({
   ...(await original<object>()),
@@ -356,6 +356,7 @@ describe("an address from before Q-37", () => {
     ["/threads/run-a#4", "/p/project-a/threads/run-a#4"],
     ["/threads/run-a/graph", "/p/project-a/threads/run-a/graph"],
     ["/data-model/instances/run-a/4", "/p/project-a/data-model/instances/run-a/4"],
+    ["/data-model/instances/run-a/4?revision=2", "/p/project-a/data-model/instances/run-a/4?revision=2"],
     [preparation, `/p/project-a${preparation}`],
     ["/batches/batch-1", "/p/project-a/batches/batch-1"],
     ["/reviews/change-1", "/p/project-a/reviews/change-1"],
