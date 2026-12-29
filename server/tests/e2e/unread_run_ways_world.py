@@ -5,9 +5,8 @@ Rita Lesefeld ("reader") contributes to two projects, whose Contributors do not 
 
 - "Fictional project", where a Run of Ada's (`run`) recorded a `result`, accepted and then
   carried forward: `revised`, the same address with `?revision=1`;
-- "Letters of Sonstwo", whose corpus "Letters" has no upload source yet, so whoever uploads
-  first hosts its imports: `import` is its Documents → Import. `ada-edit` and `rita-edit` prepare
-  an edit by hand of two DMW library items there.
+- "Letters of Sonstwo", where `ada-edit` and `rita-edit` prepare an edit by hand of two DMW
+  library items.
 
     python -m tests.e2e.unread_run_ways_world --sandbox-stage
 
@@ -36,7 +35,7 @@ from dmw.kernel.refs import SegmentRef
 from dmw.seeding import DmwApiClient
 from tests.api.project_groups import join_project_group
 from tests.api.run_members import switch_off
-from tests.api.threads_setup import EMAIL, PASSWORD, SEGMENTATION, build_api_world
+from tests.api.threads_setup import EMAIL, PASSWORD, build_api_world
 from tests.e2e.hand_authoring_world import LIBRARY_TOOL, _edit_by_hand, _library_item
 from tests.e2e.reading_round_world import MODEL, ORTWIN, ORTWIN_FIRST, _documents, _record
 from tests.e2e.sandbox_cast import RITA
@@ -109,11 +108,6 @@ def _stage(client: TestClient) -> Seed:
     rita = approved_member(api, RITA, Membership(world.project_id, ProjectRole.CONTRIBUTOR))
     api.wait_for_dmw_library()
     letters = text_at(api.json("POST", "/projects", json_body={"name": "Letters of Sonstwo"}), "id")
-    api.json(
-        "POST",
-        f"/projects/{letters}/corpora",
-        json_body={"name": "Letters", "segmentation": SEGMENTATION},
-    )
     group = SystemGroup.CONTRIBUTORS
     join_project_group(client, world.headers, letters, group, rita.user_id)
     for project in (world.project_id, letters):
@@ -121,7 +115,6 @@ def _stage(client: TestClient) -> Seed:
     tool = _library_item(api, letters, "tool", LIBRARY_TOOL)
     step = _library_item(api, letters, "step", None)
     pages |= {
-        "import": f"/p/{letters}/documents/import",
         "ada-edit": _edit_by_hand(letters, tool, "tool", "unread-run-ways-ada"),
         "rita-edit": _edit_by_hand(letters, step, "step", "unread-run-ways-rita"),
     }
