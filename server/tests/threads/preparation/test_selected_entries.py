@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,11 +18,14 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ThreadBindings
 from dmw.threads.domain.turn_entries import OutputKind, TurnRequestedPayload
 from dmw.threads.persistence.storage import ThreadsStorage
+from dmw.threads.preparation.earlier_results import EarlierResults
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from dmw.threads.services.mcp_calls.submissions import ActiveTurn
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
+from dmw.threads.services.run_visibility import RunVisibility
+from dmw.threads.services.turns.turn_access import TurnAccess
 from tests.api.draft_support import parsed_draft
 from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.support import at
@@ -96,7 +100,12 @@ async def test_catalogue_text_eligibility_matches_selector_rendering(world: Worl
             "documents_of": "candidates",
         },
     }
-    reader = SelectorReader(world.content, ThreadsStorage(world.connection, NO_SCREENING))
+    storage = ThreadsStorage(world.connection, NO_SCREENING)
+    access = TurnAccess(world.project_readers, storage, world.threads.results)
+    reader = SelectorReader(
+        world.content, EarlierResults(storage, access, RunVisibility(storage, None))
+    )
+    render = partial(reader.render, project_id=world.project_id, reader=world.host)
     subject = await reader.subject(world.bindings)
     for entry in ThreadsStepCatalogue().listing().selector_versions:
         selector = TypeAdapter(Selector).validate_python(
@@ -107,12 +116,12 @@ async def test_catalogue_text_eligibility_matches_selector_rendering(world: Worl
             }
         )
         if entry.renders_text:
-            await reader.render(selector, world.bindings, subject, project_id=world.project_id)
+            await render(selector, world.bindings, subject)
         else:
             with pytest.raises(
                 DmwError, match=f"Selector '{entry.kind}' is a tool input"
             ) as refused:
-                await reader.render(selector, world.bindings, subject, project_id=world.project_id)
+                await render(selector, world.bindings, subject)
             assert refused.value.code is ErrorCode.DEFINITION_INVALID
 
 
@@ -136,8 +145,9 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
         }
     )
     reader = SelectorReader(world.content)
+    render = partial(reader.render, project_id=world.project_id, reader=world.host)
     subject = await reader.subject(bindings)
-    rendered = await reader.render(selector, bindings, subject, project_id=world.project_id)
+    rendered = await render(selector, bindings, subject)
     # Spec: run-view-polish, fault 7: the heading names the entry; its document's reference, as an
     # anchor names it, stands on its own line, never glued into the heading as one long token.
     first, second = (entry.document_reference for entry in await reader.selection(bindings))
@@ -153,7 +163,7 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
     assert isinstance(units.value, list)
     assert len(units.value) == 2
     bound = await reader.subject(world.bindings)
-    fallback = await reader.render(selector, world.bindings, bound, project_id=world.project_id)
+    fallback = await render(selector, world.bindings, bound)
     assert fallback.levels[0].count("## Entry") == 1
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)

@@ -40,10 +40,10 @@ from dmw.threads.batches.persistence.items import (
     StoredUsage,
     stored_turns,
 )
-from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.capabilities.route_status import ROUTE_BLOCKING_PROBLEMS
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.protocol.turns import AgentSetupKind
+from dmw.threads.services.turns.turn_access import ProjectHeldError
 
 if TYPE_CHECKING:
     from dmw.kernel.background_tasks import BackgroundTasks
@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
+    from dmw.threads.batches.services.plan_execution import PlanExecution
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
@@ -78,6 +79,7 @@ class BatchItems:
         "_again",
         "_background",
         "_context",
+        "_execution",
         "_hosting",
         "_policy",
         "_starts",
@@ -93,10 +95,12 @@ class BatchItems:
         storage: BatchStorage,
         policy: BatchRunSettings,
         *,
+        execution: PlanExecution,
         background: BackgroundTasks,
     ) -> None:
         self._context = context
         self._starts = starts
+        self._execution = execution
         self._hosting = hosting
         self._storage = storage
         self._policy = policy
@@ -128,6 +132,8 @@ class BatchItems:
                 if linked is None:
                     return
             await self._attach(batch, thread_id)
+        except ProjectHeldError:
+            return  # deleted since the round began: the item goes on after a restore (F121)
         except DmwError as error:
             if error.code in _RECOVERABLE_START_ERRORS:
                 return
@@ -332,7 +338,7 @@ class BatchItems:
         resumed = await self._starts.resume(batch.created_by, key)
         if resumed is not None:
             return resumed.thread.thread_id
-        bindings = await PlanExecution(self._context, self._storage).bindings(batch, item)
+        bindings = await self._execution.bindings(batch, item)
         if bindings is None:
             raise DmwError(ErrorCode.INVALID_VALUE, "The plan unit cannot start.")
         loaded = await self._starts.start(

@@ -73,7 +73,7 @@ async def _guideline(
 ) -> str | None:
     """The text the step's guideline part reads now, with `values` given for the Run."""
     parts = await world.threads.reads.prompt_parts(
-        loaded.thread.thread_id, "annotate", values=values
+        loaded.thread.thread_id, "annotate", reader=world.host, values=values
     )
     (guideline,) = [part for part in parts.parts if part.use.placeholder == "guideline"]
     return guideline.text
