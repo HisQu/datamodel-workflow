@@ -8,6 +8,7 @@ export type RouteKey = keyof typeof ROUTE_PATTERNS;
 /** A thing an address names that belongs to one project, and can be asked which. */
 export type ThingKind =
   | "run"
+  | "hostOffer"
   | "preparation"
   | "batch"
   | "review"
@@ -21,7 +22,7 @@ export type ThingKind =
 /**
  * Where a route lives (Q-37): a page outside every project, a section of a project, or a
  * thing of one kind, named by its route parameter `by` (a preparation by its query parameter,
- * a result by its whole key).
+ * a result by its whole key, a host offer by its Run and its own ID).
  * A thing is shown only in its own project's address (`PlaceGate`).
  */
 export type RouteScope = "outside" | "section" | { readonly thing: ThingKind; readonly by: string };
@@ -98,7 +99,8 @@ export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
   threadPreparation: { thing: "preparation", by: PREPARATION_INTENT_PARAMETER },
   thread: run,
   runGraph: run,
-  threadHostOffer: run,
+  // Its own thing: whoever is offered a Run may not be able to open it.
+  threadHostOffer: { thing: "hostOffer", by: "offerId" },
   batch,
   batchVita: batch,
   workflows: "section",
@@ -147,7 +149,10 @@ export function isOutsideProjects(pathname: string): boolean {
   return route !== null && ROUTE_SCOPES[route.key] === "outside";
 }
 
-/** A thing a place names: its kind and what names it (a preparation: the place's whole query; a result: its key). */
+/**
+ * A thing a place names: its kind and what names it (a preparation: the place's whole query; a result: its key; a host
+ * offer: `<Run>/<offer>`).
+ */
 export interface ThingNamed {
   readonly kind: ThingKind;
   readonly id: string;
@@ -167,7 +172,8 @@ export function thingNamedBy(pathname: string, search = ""): ThingNamed | null {
     return new URLSearchParams(search).has(scope.by) ? { kind: "preparation", id: search } : null;
   const id = route.params[scope.by];
   if (id === undefined || id === "") return null;
-  if (scope.thing !== "result") return { kind: scope.thing, id };
   const { threadId = "" } = route.params;
+  if (scope.thing === "hostOffer") return { kind: "hostOffer", id: `${threadId}/${id}` };
+  if (scope.thing !== "result") return { kind: scope.thing, id };
   return { kind: "result", id: resultKeyAt(threadId, id, new URLSearchParams(search).get("revision")) };
 }

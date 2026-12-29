@@ -271,7 +271,8 @@ export interface HostOffer {
  */
 export interface IncomingHostOffer extends HostOffer {
   readonly projectId: string;
-  readonly threadTitle: string;
+  /** `null` for a Run the user can't open. */
+  readonly threadTitle: string | null;
   /** Who gives the role: the host. */
   readonly fromDisplayName: string;
   /** Who takes it: for a request, who asks. */
@@ -437,7 +438,7 @@ export function decodeIncomingHostOffers(body: unknown): readonly IncomingHostOf
     return {
       ...decodeHostOffer(offer),
       projectId: readString(offer, "project_id"),
-      threadTitle: readString(offer, "thread_title"),
+      threadTitle: readNullableString(offer, "thread_title"),
       fromDisplayName: readString(offer, "from_display_name"),
       toDisplayName: readString(offer, "to_display_name"),
       takerRefusal:

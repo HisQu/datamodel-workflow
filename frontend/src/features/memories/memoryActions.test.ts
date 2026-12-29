@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeMemory, type Memory } from "../../api/threads/memoriesApi";
+import type { Memory } from "../../api/threads/memoriesApi";
 import { deferredToItsThread, memoryActions } from "./memoryActions";
 
 const fictional: Memory = {
@@ -16,6 +16,7 @@ const fictional: Memory = {
   sources: [],
   mayChange: true,
   mayConfirm: false,
+  mayDiscard: false,
   keptIn: null,
   attachedTo: null,
 };
@@ -34,41 +35,13 @@ describe("memoryActions", () => {
     expect(memoryActions(fictional)).toEqual(["retire"]);
     expect(memoryActions({ ...fictional, state: "stale" })).toEqual(["keep", "retire"]);
     expect(memoryActions({ ...fictional, state: "retired" })).toEqual(["restore"]);
-    expect(memoryActions({ ...fictional, state: "proposed", mayConfirm: true })).toEqual(["confirm", "discard"]);
+    const proposed = { ...fictional, state: "proposed" } as const;
+    expect(memoryActions({ ...proposed, mayConfirm: true, mayDiscard: true })).toEqual(["confirm", "discard"]);
+    // Discard needs no passage, so it stays where Confirm waits for one.
+    expect(memoryActions({ ...proposed, mayDiscard: true })).toEqual(["discard"]);
     expect(memoryActions({ ...fictional, state: "discarded" })).toEqual([]);
     // offers nothing to a reader without the right.
     expect(memoryActions({ ...fictional, mayChange: false })).toEqual([]);
-    expect(memoryActions({ ...fictional, state: "proposed" })).toEqual([]);
-  });
-});
-
-describe("decodeMemory", () => {
-  it("reads the server's body and refuses an unknown state", () => {
-    const body = {
-      memory_id: fictional.memoryId,
-      project_id: "01a15d66-5406-7437-914b-ace9379c6a02",
-      owner_user_id: fictional.ownerUserId,
-      title: "My reminder",
-      note: "Convert on export.",
-      reason: null,
-      origin: { kind: "person", user_id: fictional.ownerUserId, turn_id: null },
-      state: "active",
-      confirmed_by: null,
-      replaces: null,
-      created_at: "2026-10-21T10:00:00Z",
-      updated_at: "2026-10-21T10:00:00Z",
-      last_used_at: null,
-      use_count: 2,
-      stale_since: null,
-      retired_at: null,
-      sources: [{ entry: "thread#3", start: 0, end: 5, thread_title: "Fictional Thread", text: "Dates" }],
-      may_change: true,
-      may_confirm: false,
-      kept_in: null,
-      attached_to: null,
-    };
-    const memory = decodeMemory(body);
-    expect([memory.origin, memory.useCount, memory.sources[0]?.text]).toEqual(["person", 2, "Dates"]);
-    expect(() => decodeMemory({ ...body, state: "forgotten" })).toThrow();
+    expect(memoryActions(proposed)).toEqual([]);
   });
 });

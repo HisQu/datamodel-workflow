@@ -451,7 +451,9 @@
     "badge_other": "{{count}} Runs offered to you",
     "expires": "Expires {{expires}}",
     "hostOffer": "{{from}} offers to hand “{{title}}” over to you",
+    "hostOfferUnopened": "{{from}} offers you a Run you can't open",
     "hostRequest": "{{from}} asks to take “{{title}}” over",
+    "hostRequestUnopened": "{{from}} asks to take over a Run you can't open",
     "title": "Offers for you",
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },

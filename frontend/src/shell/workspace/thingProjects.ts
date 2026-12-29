@@ -9,6 +9,7 @@ import { withinDeadline } from "../../api/http/deadline";
 import { getDataset, getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import type { ProjectSummary } from "../../api/projectsApi";
 import { readBatch } from "../../api/threads/batchesApi";
+import { listIncomingHostOffers } from "../../api/threads/threadHostingApi";
 import { readThread } from "../../api/threads/threadsApi";
 import { isProblemWithCode, toUiError, UiErrorException } from "../../errors/uiError";
 import { readPreparationAddress } from "../../features/threads";
@@ -47,7 +48,8 @@ export const PROJECT_LOOKUP_DEADLINE_MS = 15_000;
 
 /**
  * Which projects hold `thing`, by its kind's read: a Run, preparation, batch, review, import
- * proposal, result and release name their project, a document its corpus, which names its project; an
+ * proposal, result and release name their project, a host offer waiting for the person its own and any other its
+ * Run's, a document its corpus, which names its project; an
  * item's projects are those that show it to the person. A data model version names none: each project
  * among `readable` is asked whether it holds that commit, `preferred` first and the others only
  * when it doesn't. Throws when a read failed or found nothing, or gave no answer within
@@ -93,6 +95,13 @@ async function namedProjects(thing: ThingNamed, signal: AbortSignal): Promise<re
   switch (thing.kind) {
     case "run":
       return [(await readThread(thing.id, signal)).projectId];
+    case "hostOffer": {
+      const [threadId = "", offerId] = thing.id.split("/");
+      const waiting = (await listIncomingHostOffers(signal)).find(
+        (offer) => offer.threadId === threadId && offer.offerId === offerId,
+      );
+      return [waiting?.projectId ?? (await readThread(threadId, signal)).projectId];
+    }
     case "preparation":
       return [readPreparationAddress(new URLSearchParams(thing.id))?.intent.projectId ?? unreadable()];
     case "batch":

@@ -1,13 +1,16 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, requestWithoutContent, withQuery } from "../http/httpClient";
 import {
+  JsonContractError,
   readArray,
   readBoolean,
   readInteger,
+  readNullableInteger,
   readNullableString,
   readObject,
   readOneOf,
   readString,
+  type JsonObject,
 } from "../http/jsonDecoding";
 
 /**
@@ -32,8 +35,13 @@ const ORIGIN_KINDS = ["person", "agent"] as const;
 
 export interface MemorySource {
   readonly entry: string;
+  /** `null` when the passage is not available to the caller. */
+  readonly passage: MemoryPassage | null;
+}
+
+export interface MemoryPassage {
   readonly threadTitle: string;
-  /** The passage, verbatim, read from its entry. */
+  /** Verbatim, read from its entry. */
   readonly text: string;
 }
 
@@ -51,8 +59,10 @@ export interface Memory {
   readonly sources: readonly MemorySource[];
   /** The caller may keep, retire, restore and delete it. */
   readonly mayChange: boolean;
-  /** It waits for confirmation and the caller may give it. */
+  /** It waits for confirmation and the caller may give it, which needs every passage. */
   readonly mayConfirm: boolean;
+  /** It waits for confirmation and the caller may discard it, whatever passages are missing. */
+  readonly mayDiscard: boolean;
   /** Its own small Thread, a run of "Keep a memory" (ADR-0031 D5); `null` for one kept before. */
   readonly keptIn: string | null;
   /** The Thread, and its step if one, it was kept from. */
@@ -61,15 +71,23 @@ export interface Memory {
 
 function decodeSource(value: unknown): MemorySource {
   const object = readObject(value, "memory source");
-  return {
-    entry: readString(object, "entry"),
-    threadTitle: readString(object, "thread_title"),
-    text: readString(object, "text"),
-  };
+  return { entry: readString(object, "entry"), passage: decodePassage(object) };
+}
+
+/** A passage is given whole or not at all: its title, text and both offsets, or four times `null`. */
+function decodePassage(source: JsonObject): MemoryPassage | null {
+  const threadTitle = readNullableString(source, "thread_title");
+  const text = readNullableString(source, "text");
+  const offsets = [readNullableInteger(source, "start"), readNullableInteger(source, "end")];
+  const missing = [threadTitle, text, ...offsets].filter((value) => value === null).length;
+  if (threadTitle !== null && text !== null && missing === 0) return { threadTitle, text };
+  if (missing === 4) return null;
+  throw new JsonContractError("Expected a memory source's passage to be given whole or not at all.");
 }
 
 export function decodeMemory(value: unknown): Memory {
   const object = readObject(value, "memory");
+  const mayConfirm = readBoolean(object, "may_confirm");
   return {
     memoryId: readString(object, "memory_id"),
     projectId: readString(object, "project_id"),
@@ -83,7 +101,9 @@ export function decodeMemory(value: unknown): Memory {
     useCount: readInteger(object, "use_count"),
     sources: readArray(object["sources"], "memory sources", decodeSource),
     mayChange: readBoolean(object, "may_change"),
-    mayConfirm: readBoolean(object, "may_confirm"),
+    mayConfirm,
+    // A server from before the two rights were told apart sends one for both.
+    mayDiscard: object["may_discard"] === undefined ? mayConfirm : readBoolean(object, "may_discard"),
     keptIn: readNullableString(object, "kept_in"),
     attachedTo: decodeAttachment(object["attached_to"]),
   };

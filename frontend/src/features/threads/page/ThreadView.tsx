@@ -1,5 +1,5 @@
 import { actionDecision, allows } from "./viewerActions";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import RunDefaultRouteProvider from "../llmChoice/RunDefaultRouteProvider";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,7 @@ import { awaitedToolApproval } from "../entries/toolApproval";
 import { useLiveEntries, useLiveRunFacts, useThreadLiveClient, useWatchThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { usePaneSidebar } from "../../../shell/workspace";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { StepDetail } from "../../../api/threads/liveMessages";
 import { lastNumberOf } from "../live/threadLog";
@@ -75,9 +76,19 @@ export default function ThreadView(props: ThreadViewProps) {
 
   // A Run that is gone, removed here or in another tab, has no page: the Runs list (Johannes, 4 Nov 23:01). One whose
   // start is still being written answers "not found" too, marked `starting`: it stays, to try again.
-  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found") && overview.error.kind === "problem" && overview.error.problem.details["starting"] !== true) return <Navigate to={appPaths.threads()} replace />;
+  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found") && overview.error.kind === "problem" && overview.error.problem.details["starting"] !== true) return <ToRunsList withSidebar={props.hostOfferId !== null} />;
   if (overview.status !== "loaded") return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
   return <LoadedThreadView {...props} overview={overview.value} />;
+}
+
+/** The Runs list in place of a Run's page; from an offer's link with the sidebar open, where the offer waits. */
+function ToRunsList({ withSidebar }: { withSidebar: boolean }) {
+  const sidebar = usePaneSidebar();
+  const openSidebar = useEffectEvent(() => sidebar?.open());
+  useEffect(() => {
+    if (withSidebar) openSidebar();
+  }, [withSidebar]);
+  return <Navigate to={appPaths.threads()} replace />;
 }
 
 /** The Run page reads the live entries and run facts, never a turn's progress: progress renders only its own rows (M4 P3). */

@@ -12,8 +12,10 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/st
 import { responseDefinition, reviewedMemoryOf, reviewPartOf } from "../../threads/entries/humanStepResponse";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import PassageList from "../keep/PassageList";
-import { notifyMemoriesChanged, onMemoriesChanged } from "../memoryEvents";
+import { refusedForPassages } from "../memoryActions";
+import { announceDecision, onMemoriesChanged } from "../memoryEvents";
 import MemoryWording from "./MemoryWording";
+import { useKeptFocus } from "./useKeptFocus";
 import TextArea from "../../../ui/forms/TextArea";
 
 interface ReviewMemoryStepProps {
@@ -29,7 +31,9 @@ type MemoryDecision = "confirm" | "discard";
 /**
  * A memory's review step (ADR-0031 D5, MEM-5): the proposed memory and the passages it
  * quotes, its wording editable by whoever may edit it, and Confirm or Discard for someone who may approve, through the
- * memories service. The server decides who may; the buttons follow what the memory says.
+ * memories service. The server decides who may; the buttons follow what the memory says. Confirm needs every passage:
+ * without one the step says so in its place, and all else stays. A refused Confirm reads the memory again, its
+ * passages and its actions in one answer; until then the refusal says why.
  */
 export default function ReviewMemoryStep({ threadId, projectId, entry, payload }: ReviewMemoryStepProps) {
   const { t } = useTranslation();
@@ -41,41 +45,50 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
     (signal: AbortSignal) => (memoryId === null ? Promise.resolve(null) : readMemory(projectId, memoryId, signal)),
     [projectId, memoryId],
   );
-  const { state, reload, refresh } = useLoad(load);
-  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision.
-  useEffect(() => onMemoriesChanged(refresh), [refresh]);
-  const { state: answer, submit } = useSubmission();
+  const { state, reload, refresh, poll } = useLoad(load);
+  const { state: answer, submit, reset } = useSubmission();
+  const deciding = answer.status === "submitting";
+  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision. Once one is
+  // sent, a read that fails leaves the memory, and what the person typed, in view.
+  useEffect(() => onMemoriesChanged(deciding ? poll : refresh), [deciding, poll, refresh]);
+  const keptFocus = useKeptFocus();
   if (memoryId === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.noMemory")}</p>;
   if (state.status !== "loaded")
-    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+    return (
+      <div {...keptFocus}>
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
+      </div>
+    );
   const memory = state.value;
   if (memory === null) return null;
+  // Read again, the memory says itself why Confirm is gone (state adjusted while rendering).
+  if (answer.status === "failed" && refusedForPassages(answer.error) && !memory.mayConfirm) reset();
   const busy = answer.status === "submitting" || answer.status === "succeeded";
   const blocked = busy || (commentRequired && comment.trim() === "");
   const decide = (choice: MemoryDecision) => {
-    submit(async () => {
-      await answerHumanStep(threadId, {
-        answersEntry: entry.number,
-        comment: comment.trim() === "" ? null : comment.trim(),
-        choice,
-        result: null,
-        clientRequestId: newClientKey(),
-      });
-      notifyMemoriesChanged();
-    });
+    submit(() =>
+      announceDecision(
+        answerHumanStep(threadId, {
+          answersEntry: entry.number,
+          comment: comment.trim() === "" ? null : comment.trim(),
+          choice,
+          result: null,
+          clientRequestId: newClientKey(),
+        }),
+      ),
+    );
   };
   return (
-    <div className="space-y-3">
+    <div {...keptFocus} className="space-y-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={refresh} />
       <PassageList
         full={true}
-        passages={memory.sources.map((source) => ({
-          key: `${source.entry}:${source.text}`,
-          quote: source.text,
-          entry: parseThreadEntryRef(source.entry)?.number ?? source.entry,
+        passages={memory.sources.map(({ entry: source, passage }) => ({
+          quote: passage?.text ?? null,
+          entry: parseThreadEntryRef(source)?.number ?? source,
         }))}
       />
-      {memory.mayConfirm ? (
+      {memory.mayDiscard ? (
         <div className="space-y-2">
           {commentRequired ? (
             <TextArea
@@ -89,17 +102,20 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
               }}
             />
           ) : null}
+          {memory.mayConfirm ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.needsPassages")}</p>}
           <div className="flex flex-wrap gap-2">
-            <AppButton
-              variant="primary"
-              size="sm"
-              disabled={blocked}
-              onClick={() => {
-                decide("confirm");
-              }}
-            >
-              {t("memories.action.confirm")}
-            </AppButton>
+            {memory.mayConfirm ? (
+              <AppButton
+                variant="primary"
+                size="sm"
+                disabled={blocked}
+                onClick={() => {
+                  decide("confirm");
+                }}
+              >
+                {t("memories.action.confirm")}
+              </AppButton>
+            ) : null}
             <AppButton
               variant="secondary"
               size="sm"

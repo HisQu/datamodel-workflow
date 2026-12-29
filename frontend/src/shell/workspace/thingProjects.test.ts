@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../api/knowledgeData/knowledgeDataDecoders";
+import type { IncomingHostOffer, ThreadOverview } from "../../api/threads/threadDecoders";
+import { listIncomingHostOffers } from "../../api/threads/threadHostingApi";
 import { readThread } from "../../api/threads/threadsApi";
 import { toUiError, UiErrorException } from "../../errors/uiError";
 import { askThingProjects, newThingProjectsCache, projectForPlace, sectionProjects } from "./thingProjects";
@@ -9,6 +11,10 @@ import { askThingProjects, newThingProjectsCache, projectForPlace, sectionProjec
 vi.mock("../../api/knowledgeData/knowledgeDataApi", async (original) => ({
   ...(await original<object>()),
   getExtraction: vi.fn(),
+}));
+vi.mock("../../api/threads/threadHostingApi", async (original) => ({
+  ...(await original<object>()),
+  listIncomingHostOffers: vi.fn(),
 }));
 vi.mock("../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), readThread: vi.fn() }));
 
@@ -97,5 +103,31 @@ describe("a result's project", () => {
     const refused: unknown = await ask("run-1#four").catch((caught: unknown) => caught);
     expect(toUiError(refused)).toEqual({ kind: "invalidAddress", address: "run-1#four" });
     expect(getExtraction).not.toHaveBeenCalled();
+  });
+});
+
+// Spec: Q-60, the link a host sends opens for the person the offer was made to, also where they can't open its Run.
+describe("a host offer's project", () => {
+  const cache = newThingProjectsCache();
+  const ask = (id: string) =>
+    askThingProjects(cache, { kind: "hostOffer", id }, null, READABLE, new AbortController().signal);
+  const waiting = { threadId: "run-1", offerId: "offer-1", projectId: "project-b" } as IncomingHostOffer;
+  beforeEach(() => {
+    vi.mocked(readThread)
+      .mockReset()
+      .mockResolvedValue({ projectId: "project-a" } as ThreadOverview);
+    vi.mocked(listIncomingHostOffers).mockReset().mockResolvedValue([waiting]);
+  });
+
+  it("asks again after a failed look-up, then is what the waiting offer names, its Run unread", async () => {
+    vi.mocked(listIncomingHostOffers).mockRejectedValueOnce(new Error("offline"));
+    await expect(ask("run-1/offer-1")).rejects.toThrow("offline");
+    expect(await ask("run-1/offer-1")).toEqual({ kind: "held", projects: ["project-b"] });
+    expect(readThread).not.toHaveBeenCalled();
+  });
+
+  it.each(["run-1/offer-2", "run-2/offer-1"])("is its Run's for %s, which is not waiting", async (id) => {
+    expect(await ask(id)).toEqual({ kind: "held", projects: ["project-a"] });
+    expect(vi.mocked(readThread).mock.calls.map(([threadId]) => threadId)).toEqual([id.split("/")[0]]);
   });
 });

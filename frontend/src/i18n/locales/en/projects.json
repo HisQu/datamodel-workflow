@@ -66,6 +66,7 @@
       "batch": "this batch",
       "dataModelVersion": "this content version",
       "document": "this document",
+      "hostOffer": "this offer",
       "importProposal": "this import proposal",
       "item": "this item",
       "place": "this address",

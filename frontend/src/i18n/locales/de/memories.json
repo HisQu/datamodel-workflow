@@ -36,6 +36,7 @@
   "neverUsed": "nie genutzt",
   "openThread": "Ihren Durchlauf öffnen",
   "origin": {"agent": "von einem Agenten gespeichert", "person": "von einer Person behalten"},
+  "passageUnavailable": "Passage nicht verfügbar",
   "reason": "Warum: {{reason}}",
   "saved": {
     "kept": "Der Agent hat eine Erinnerung behalten: {{title}}.",
@@ -52,6 +53,7 @@
   },
   "stateFilter": "Zustand der Erinnerung",
   "step": {
+    "needsPassages": "Zum Bestätigen müssen alle Passagen verfügbar sein.",
     "noMemory": "Dieser Review-Schritt nennt keine Erinnerung.",
     "noPassages": "Dieser Schritt nennt keine Passagen zum Behalten.",
     "waitsForOwner": "Nur die Person, der diese Erinnerung gehört, kann sie bestätigen oder verwerfen."

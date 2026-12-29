@@ -36,6 +36,7 @@
   "neverUsed": "never used",
   "openThread": "Open its Run",
   "origin": {"agent": "saved by an agent", "person": "kept by a person"},
+  "passageUnavailable": "Passage unavailable",
   "reason": "Why: {{reason}}",
   "saved": {
     "kept": "The agent kept a memory: {{title}}.",
@@ -47,6 +48,7 @@
   "state": {"active": "Active", "proposed": "Waiting", "retired": "Retired", "stale": "Unused"},
   "stateFilter": "Memory state",
   "step": {
+    "needsPassages": "You can confirm only when all passages are available.",
     "noMemory": "This review step names no memory.",
     "noPassages": "This keep step names no passages to keep.",
     "waitsForOwner": "Only the person this memory belongs to can confirm or discard it."
