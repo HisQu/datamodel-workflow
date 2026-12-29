@@ -174,16 +174,41 @@ async def test_a_base_the_project_does_not_hold_is_refused_as_missing(
     )
 
 
-async def test_a_root_the_project_does_not_hold_is_refused_as_missing(world: World) -> None:
-    first, _ = _facts_of(world, ProjectId.generate())
-    second = _correction(11, first, "Ada", minutes=1).model_copy(
-        update={"project_id": str(world.project_id), "thread_id": str(ThreadId.generate())}
+def _corrected_before(world: World, root: str) -> str:
+    """The project's recorded correction of a first result `root`; its key."""
+    correction = _correction(11, _first(), "Ada", minutes=1)
+    assert correction.instance_data is not None
+    recorded = correction.model_copy(
+        update={
+            "project_id": str(world.project_id),
+            "thread_id": str(ThreadId.generate()),
+            "instance_data": correction.instance_data.model_copy(update={"entity_root": root}),
+        }
     )
-    world.knowledge.recorded.append(second)
+    world.knowledge.recorded.append(recorded)
+    return str(recorded.key)
 
-    code, _ = _refusal(await _corrected(world, str(second.key)), str(first.key))
+
+@pytest.mark.parametrize("named", ["absent", "result elsewhere"])
+async def test_a_root_the_project_does_not_hold_is_refused_as_missing(
+    world: World, named: str
+) -> None:
+    first, _ = _facts_of(world, ProjectId.generate())
+    root = str(first.key) if named == "result elsewhere" else f"{ThreadId.generate()}#3"
+
+    code, _ = _refusal(await _corrected(world, _corrected_before(world, root)), root)
 
     assert code == ErrorCode.RESOURCE_NOT_FOUND.identifier
+
+
+async def test_a_root_whose_recording_failed_stays_the_root(world: World) -> None:
+    root = await store_output(world, world.project_id, "Ada")
+
+    corrected = await _corrected(world, _corrected_before(world, root))
+
+    assert isinstance(corrected, ExtractionFacts)
+    assert corrected.instance_data is not None
+    assert corrected.instance_data.entity_root == root
 
 
 async def test_a_failing_store_is_no_missing_base(

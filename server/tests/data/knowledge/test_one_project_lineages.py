@@ -135,7 +135,18 @@ async def test_a_decision_closes_and_compares_only_results_of_its_project(
         assert [head.facts.key for head in heads] == [accepted.key]
 
 
-async def test_a_result_of_another_project_keeps_no_run_and_heads_no_release(
+async def test_a_result_of_another_project_keeps_no_run(knowledge: KnowledgeData) -> None:
+    first = _first()
+    await knowledge.extractions.record(first)
+    await _stored(knowledge, _elsewhere(_correction(15, first, "Ada", minutes=2)))
+
+    run = ThreadId.parse(fictional.THREAD)
+    kept = await knowledge.result_erasure.results_of_runs(PROJECT, [run])
+
+    assert (kept.results, kept.built_on) == ((str(first.key),), ())
+
+
+async def test_a_release_names_the_head_of_its_own_projects_lineage(
     knowledge: KnowledgeData,
 ) -> None:
     first = _first()
@@ -147,8 +158,6 @@ async def test_a_result_of_another_project_keeps_no_run_and_heads_no_release(
     later = datetime.now(UTC) + timedelta(minutes=1)
     await _stored(knowledge, _elsewhere(_correction(15, first, "Ada", minutes=2)), later)
 
-    run = ThreadId.parse(fictional.THREAD)
-    assert (await knowledge.result_erasure.results_of_runs(PROJECT, [run])).built_on == ()
     dataset = await new_dataset(
         knowledge,
         PROJECT,
