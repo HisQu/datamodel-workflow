@@ -133,24 +133,28 @@ async def plan_batch(project_id: str, body: PlanBatchBody, caller: Caller) -> Ba
     summary="A project's batches of several documents, unfinished and finished, newest first",
     responses=THREAD_RESPONSES,
 )
-async def list_batches(
+async def list_batches(  # noqa: PLR0913, PLR0917 - the route and its page's coordinates
     project_id: str,
     caller: Caller,
     limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
     before: str | None = None,
     group: BatchGroup | None = None,
+    membership: str | None = None,
 ) -> ProjectBatchesBody:
     """`limit`: the most finished ones; the unfinished ones only have the server's own page
-    limit. `before`, a batch's ID, with its `group`: that group's batches after it; the other
-    group starts at its newest. Where that batch was deleted or left the group, the group starts
-    at its newest again."""
+    limit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that
+    group's batches after it. An answer with another `membership` starts both groups at their
+    newest and replaces the pages read."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    if (before is None) is not (group is None):
+    after = None
+    if before is not None and group is not None and membership is not None:
+        after = (group, BatchId.parse(before), membership)
+    elif (before, group, membership) != (None, None, None):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
-            "A page of batches needs both `before` and the `group` it continues.",
-            details={"field": "group" if group is None else "before"},
+            "A page of batches needs `before`, its `group` and its `membership` together.",
+            details={"field": "before"},
         )
     reader = caller.principal.user_id
     return ProjectBatchesBody.of(
@@ -159,7 +163,7 @@ async def list_batches(
             reader=reader,
             sees_all=await caller.threads.reads.visibility.sees_all(reader, project),
             limit=limit,
-            after=None if before is None or group is None else (group, BatchId.parse(before)),
+            after=after,
         )
     )
 

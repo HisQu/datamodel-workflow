@@ -1012,9 +1012,10 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   - `POST /projects/{p}/batches` (idempotent by `client_request_id`)
   - `GET /projects/{p}/batches`: the batches of several documents the reader reads, never a
     Run's own step on one document. `unfinished` and `finished`, each newest first by creation,
-    then ID; `older` says whether a group has more, and `before` with `group` pages it. A batch
-    deleted or moved to the other group since starts its group at the newest again: the first
-    line is then not older than `before`. `total` and `own` (the reader's unfinished batches
+    then ID; `older` says whether a group has more, and `before` with `group` and the answer's
+    `membership` pages it. Once a batch came, went or changed its group, pages no longer fit
+    together: the answer then starts both groups at their newest and names another
+    `membership`, so its reader replaces the pages it holds. `total` and `own` (the reader's unfinished batches
     that wait for a person, are paused, are running) count beyond the page.
   - `GET /batches/{b}`, `GET /batches/{b}/items`
   - `POST /batches/{b}/start|pause|resume|cancel`

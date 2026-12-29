@@ -305,6 +305,8 @@ class ProjectBatchesBody(_Body):
     finished: list[BatchListingBody]
     older: dict[BatchGroup, bool]
     """Whether a group has more after the last one listed."""
+    membership: str
+    """Goes with a page's cursor; another one once a batch came, went or changed its group."""
 
     @classmethod
     def of(cls, listed: ProjectBatches) -> Self:
@@ -318,6 +320,7 @@ class ProjectBatchesBody(_Body):
             unfinished=[*map(BatchListingBody.of, listed.pages[BatchGroup.UNFINISHED])],
             finished=[*map(BatchListingBody.of, listed.pages[BatchGroup.FINISHED])],
             older=dict(listed.older),
+            membership=listed.membership,
         )
 
 

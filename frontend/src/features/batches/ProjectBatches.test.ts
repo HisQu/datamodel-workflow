@@ -46,14 +46,17 @@ async function shown(unfinished: unknown[], finished: unknown[]): Promise<HTMLEl
     unfinished,
     finished,
     older: { unfinished: false, finished: true },
+    membership: "fictional-membership",
   };
-  vi.stubGlobal("fetch", () => Promise.resolve(Response.json(answer)));
+  const fetch = vi.fn((_input: string) => Promise.resolve(Response.json(answer)));
+  vi.stubGlobal("fetch", fetch);
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
     root.render(createElement(ProjectBatches, { projectId: "fictional-project" }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+  expect(fetch.mock.calls[0]?.[0]).toMatch(/\/projects\/fictional-project\/batches$/);
   return container;
 }
 

@@ -17187,6 +17187,7 @@
             "title": "Finished",
             "type": "array"
           },
+          "membership": {"title": "Membership", "type": "string"},
           "older": {
             "additionalProperties": {"type": "boolean"},
             "propertyNames": {"$ref": "#/components/schemas/BatchGroup"},
@@ -17201,7 +17202,7 @@
             "type": "array"
           }
         },
-        "required": ["total", "own", "unfinished", "finished", "older"],
+        "required": ["total", "own", "unfinished", "finished", "older", "membership"],
         "title": "ProjectBatchesBody",
         "type": "object"
       },
@@ -47477,7 +47478,7 @@
     },
     "/api/projects/{project_id}/batches": {
       "get": {
-        "description": "`limit`: the most finished ones; the unfinished ones only have the server's own page\nlimit. `before`, a batch's ID, with its `group`: that group's batches after it; the other\ngroup starts at its newest. Where that batch was deleted or left the group, the group starts\nat its newest again.",
+        "description": "`limit`: the most finished ones; the unfinished ones only have the server's own page\nlimit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that\ngroup's batches after it. An answer with another `membership` starts both groups at their\nnewest and replaces the pages read.",
         "operationId": "list_batches_api_projects__project_id__batches_get",
         "parameters": [
           {
@@ -47514,6 +47515,18 @@
                 {"type": "null"}
               ],
               "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "membership",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Membership"
             }
           }
         ],

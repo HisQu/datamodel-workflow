@@ -231,6 +231,9 @@ class BatchRepository:
         found = await self._collection.find_one({"_id": batch_id.value})
         return BatchRecord.of(StoredBatch.from_document(found)) if found is not None else None
 
+    async def exists(self, batch_id: BatchId) -> bool:
+        return await self._collection.count({"_id": batch_id.value}) > 0
+
     async def transition(
         self,
         batch: BatchRecord,

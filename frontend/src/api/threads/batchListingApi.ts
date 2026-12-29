@@ -45,6 +45,8 @@ export interface BatchListings extends Readonly<Record<BatchGroup, readonly Batc
   readonly own: { readonly waitingForHuman: number; readonly paused: number; readonly running: number };
   /** Whether a group has more after the last one listed. */
   readonly older: Readonly<Record<BatchGroup, boolean>>;
+  /** Goes with a page's cursor; an answer with another one replaces the pages read. */
+  readonly membership: string;
 }
 
 function decodeListing(value: unknown): BatchListing {
@@ -77,6 +79,7 @@ function decodeListings(body: unknown): BatchListings {
     unfinished: readArray(listed["unfinished"], "unfinished", decodeListing),
     finished: readArray(listed["finished"], "finished", decodeListing),
     older: { unfinished: readBoolean(older, "unfinished"), finished: readBoolean(older, "finished") },
+    membership: readString(listed, "membership"),
   };
 }
 

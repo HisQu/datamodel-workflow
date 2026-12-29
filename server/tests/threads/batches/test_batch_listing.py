@@ -104,7 +104,7 @@ def _plan(*units: tuple[tuple[int, int, int], ...]) -> list[BatchUnit]:
 
 async def _listed(
     world: World,
-    after: tuple[BatchGroup, BatchId] | None = None,
+    after: tuple[BatchGroup, BatchId, str] | None = None,
     *,
     limit: int = 100,
     reader: UserId | None = None,
@@ -128,7 +128,7 @@ async def _walk(world: World, group: BatchGroup, limit: int = 100) -> list[list[
     listed = await _listed(world, limit=limit)
     pages = [_ids(listed, group)]
     while listed.older[group]:
-        listed = await _listed(world, (group, pages[-1][-1]), limit=limit)
+        listed = await _listed(world, (group, pages[-1][-1], listed.membership), limit=limit)
         pages.append(_ids(listed, group))
     return pages
 
@@ -169,45 +169,32 @@ async def test_batches_created_at_the_same_time_are_paged_by_their_ids(world: Wo
     assert await _walk(world, UNFINISHED) == [[third, second], [first]]
 
 
-async def test_a_batch_that_changes_group_between_two_pages_is_in_one_of_them(
-    world: World,
-) -> None:
-    """Every answer holds the other group from its newest, so a batch that left the group being
-    paged stands there, in the place its creation gives it."""
-    u1, u2, u3, u4 = [await _batch(world, minute) for minute in range(4)]
-    f1, f2, f3, f4 = [await _batch(world, m, BatchState.FAILED) for m in range(-10, -6)]
+@pytest.mark.parametrize("change", ["finishes", "is retried", "is deleted"])
+async def test_pages_start_again_once_a_batch_leaves_its_group(world: World, change: str) -> None:
+    """Whichever group was paged first, no batch falls between the pages of the two: the page
+    asked for after the change starts both groups again, and says so by its `membership`."""
+    f1 = await _batch(world, 0, BatchState.FAILED)
+    u2, u3, u4 = [await _batch(world, minute) for minute in range(1, 4)]
+    f5, f6 = [await _batch(world, minute, BatchState.FAILED) for minute in range(4, 6)]
+    first = await _listed(world)
+    last = await _listed(world, (FINISHED, f5, first.membership))
+    assert _ids(last, FINISHED) == [f1]
+    assert last.membership == first.membership
 
-    assert _ids(await _listed(world), UNFINISHED) == [u4, u3]
-    await _set_state(world, u2, BatchState.COMPLETED)
-    after_finish = await _listed(world, (UNFINISHED, u3))
-    assert _ids(after_finish, UNFINISHED) == [u1]
-    assert _ids(after_finish, FINISHED) == [u2, f4]
-    assert after_finish.older == {UNFINISHED: False, FINISHED: True}
-
-    await _set_state(world, f2, BatchState.RUNNING)
-    for open_batch in (u4, u3):
-        await _set_state(world, open_batch, BatchState.CANCELLED)
-    after_retry = await _listed(world, (FINISHED, f4))
-    assert _ids(after_retry, FINISHED) == [f3, f1]
-    assert _ids(after_retry, UNFINISHED) == [u1, f2]
-    assert after_retry.total == 8
-
-
-@pytest.mark.parametrize("change", ["left its group", "deleted"])
-async def test_a_group_starts_again_at_its_newest_once_its_cursor_is_gone(
-    world: World, change: str
-) -> None:
-    batches = [await _batch(world, minute) for minute in range(4)]
-    assert _ids(await _listed(world, (UNFINISHED, batches[2])), UNFINISHED) == batches[1::-1]
-    if change == "deleted":
-        stored = world.connection.document_collection(BATCHES_COLLECTION_NAME)
-        assert await stored.delete_one({"_id": batches[2].value})
+    if change == "finishes":
+        await _set_state(world, u2, BatchState.COMPLETED)
+        now = [[u4, u3]], [[f6, f5], [u2, f1]]
+    elif change == "is retried":
+        await _set_state(world, f5, BatchState.RUNNING)
+        now = [[f5, u4], [u3, u2]], [[f6, f1]]
     else:
-        await _set_state(world, batches[2], BatchState.COMPLETED)
-
-    again = await _listed(world, (UNFINISHED, batches[2]))
-    assert _ids(again, UNFINISHED) == [batches[3], batches[1]]
-    assert again.older[UNFINISHED]
+        stored = world.connection.document_collection(BATCHES_COLLECTION_NAME)
+        assert await stored.delete_one({"_id": u3.value})
+        now = [[u4, u2]], [[f6, f5], [f1]]
+    again = await _listed(world, (UNFINISHED, u3, first.membership))
+    assert again.membership != first.membership
+    assert (_ids(again, UNFINISHED), _ids(again, FINISHED)) == (now[0][0], now[1][0])
+    assert (await _walk(world, UNFINISHED), await _walk(world, FINISHED)) == now
 
 
 async def test_a_cursor_that_is_no_batch_of_the_readers_list_is_not_found(world: World) -> None:
@@ -218,7 +205,7 @@ async def test_a_cursor_that_is_no_batch_of_the_readers_list_is_not_found(world:
     anothers = await _batch(world, 3)
     for cursor in (elsewhere, single, anothers):
         with pytest.raises(DmwError) as refused:
-            await _listed(world, (UNFINISHED, cursor), reader=reader, sees_all=False)
+            await _listed(world, (UNFINISHED, cursor, ""), reader=reader, sees_all=False)
         assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
@@ -228,6 +215,8 @@ async def test_a_batch_takes_more_than_one_unit_or_document(world: World) -> Non
     one, two = ((1, 1, 1),), ((1, 1, 1), (2, 1, 1))
     done = BatchState.COMPLETED
     single_scope = await _batch(world, 0, done, units=1)
+    batches = world.connection.document_collection(BATCHES_COLLECTION_NAME)
+    assert await batches.update_one({"_id": single_scope.value}, {"$unset": {"plan": ""}})
     single_plan = await _batch(world, 1, done, plan=_plan(one))
     one_in_parts = await _batch(world, 2, done, plan=_plan(((1, 1, 2), (1, 2, 2))))
     scope = await _batch(world, 3, done)
@@ -272,7 +261,7 @@ async def test_the_runs_of_all_listed_batches_are_counted_in_one_read(world: Wor
     _SENT.counting = sent = Counter[str]()
     try:
         page = await _listed(world)
-        rest = await _listed(world, (UNFINISHED, second))
+        rest = await _listed(world, (UNFINISHED, second, page.membership))
     finally:
         _SENT.counting = None
     none = dict.fromkeys(BatchItemState, 0)

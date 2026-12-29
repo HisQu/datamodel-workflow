@@ -333,7 +333,11 @@ def test_a_batch_is_listed_to_who_started_it_and_to_who_sees_every_run(world: Ap
     everyone = {older: host, adas: host, beas: bea.user_id}
     listed = _project_batches(world, bea)
     assert (listed["total"], _starters(listed)) == (3, everyone)
-    assert at(_project_batches(world, bea, limit=1), "older", "finished") is True
+    page = _project_batches(world, bea, limit=1)
+    assert at(page, "older", "finished") is True
+    cursor = {"group": "finished", "membership": str(page["membership"])}
+    page = _project_batches(world, bea, limit=1, before=beas, **cursor)
+    assert _starters(page) == {adas: host, older: host}, "the finished one after hers"
 
     switch_off(world, SystemGroup.CONTRIBUTORS, "view", "propose")
     switch_off(world, SystemGroup.READERS, "view")
@@ -345,8 +349,8 @@ def test_a_batch_is_listed_to_who_started_it_and_to_who_sees_every_run(world: Ap
     for path in (
         f"/api/batches/{adas}",
         f"/api/batches/{adas}/items",
-        f"{batches}?before={adas}&group=unfinished",
-        f"{batches}?before={older}&group=finished",
+        f"{batches}?before={adas}&group=unfinished&membership={cursor['membership']}",
+        f"{batches}?before={older}&group=finished&membership={cursor['membership']}",
     ):
         assert client.get(path, headers=bea.headers).status_code == 404, path
     nothing = _project_batches(world, cleo)

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId
+from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.batches.domain.observation import UsageSum
 from dmw.threads.batches.domain.progress import FinishedSpan, batch_progress
 from dmw.threads.batches.domain.scheduling import ItemCounts, RouteCondition
@@ -65,6 +66,8 @@ class ProjectBatches:
     pages: Mapping[BatchGroup, Sequence[BatchListing]]
     older: Mapping[BatchGroup, bool]
     """Whether the group has more after its page."""
+    membership: str
+    """Stands for which batches are in which group."""
 
 
 @final
@@ -144,12 +147,13 @@ class BatchReads:
         reader: UserId,
         sees_all: bool,
         limit: int,
-        after: tuple[BatchGroup, BatchId] | None = None,
+        after: tuple[BatchGroup, BatchId, str] | None = None,
     ) -> ProjectBatches:
         """The project's batches of several documents, or only those the reader started: of each
-        group the newest or, in the group `after` names, those after its batch. If that batch
-        was deleted or is in the other group by now, its group starts at the newest again; one
-        that is no batch of this list is not found."""
+        group the newest or, in the group `after` names, those after its batch, if the
+        `membership` it was listed under still holds. Once a batch came, went or changed its
+        group, pages no longer fit together, and both groups start again. A batch in `after` that
+        exists but is none of this list is not found."""
         await self._storage.ensure_ready()
         listed = await self._storage.batches.list_of_several_documents(
             project_id, started_by=None if sees_all else reader
@@ -157,9 +161,10 @@ class BatchReads:
         if (
             after is not None
             and all(batch.batch_id != after[1].value for batch in listed)
-            and await self._storage.batches.find(after[1]) is not None
+            and await self._storage.batches.exists(after[1])
         ):
             raise _not_found(after[1])
+        now = jcs_digest([[str(batch.batch_id), batch.state.is_final] for batch in listed])
         cap = self._context.policy.maximum_entries_per_page
         sizes = {BatchGroup.UNFINISHED: cap, BatchGroup.FINISHED: min(max(limit, 1), cap)}
         pages: dict[BatchGroup, list[ListedBatch]] = {}
@@ -167,7 +172,7 @@ class BatchReads:
         for group, size in sizes.items():
             final = group is BatchGroup.FINISHED
             batches = [batch for batch in listed if batch.state.is_final is final]
-            places = [(group, BatchId(batch.batch_id)) for batch in batches]
+            places = [(group, BatchId(batch.batch_id), now) for batch in batches]
             start = places.index(after) + 1 if after in places else 0
             pages[group] = batches[start : start + size]
             older[group] = len(batches) > start + size
@@ -189,12 +194,12 @@ class BatchReads:
             pages={
                 group: [
                     BatchListing(batch, documents.get(batch_id), counts[batch_id])
-                    for batch in page
-                    for batch_id in (BatchId(batch.batch_id),)
+                    for batch_id, batch in ((BatchId(batch.batch_id), batch) for batch in page)
                 ]
                 for group, page in pages.items()
             },
             older=older,
+            membership=now,
         )
 
 

@@ -3501,9 +3501,9 @@ export interface paths {
         /**
          * A project's batches of several documents, unfinished and finished, newest first
          * @description `limit`: the most finished ones; the unfinished ones only have the server's own page
-         *     limit. `before`, a batch's ID, with its `group`: that group's batches after it; the other
-         *     group starts at its newest. Where that batch was deleted or left the group, the group starts
-         *     at its newest again.
+         *     limit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that
+         *     group's batches after it. An answer with another `membership` starts both groups at their
+         *     newest and replaces the pages read.
          */
         get: operations["list_batches_api_projects__project_id__batches_get"];
         put?: never;
@@ -16861,6 +16861,8 @@ export interface components {
         ProjectBatchesBody: {
             /** Finished */
             finished: components["schemas"]["BatchListingBody"][];
+            /** Membership */
+            membership: string;
             /** Older */
             older: {
                 [key: string]: boolean;
@@ -41978,6 +41980,7 @@ export interface operations {
                 limit?: number;
                 before?: string | null;
                 group?: components["schemas"]["BatchGroup"] | null;
+                membership?: string | null;
             };
             header?: never;
             path: {
