@@ -1,0 +1,98 @@
+{
+  "seed": "staged:tests.e2e.unread_run_ways_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@run", "wait": 1500},
+        {
+          "shot": "en-1-run-refused",
+          "until": "Could not open this Run",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@result", "wait": 1500},
+        {"shot": "en-2-result", "until": "Ortwin Fabelmann", "wait": 1500, "within": 90000},
+        {"goto": "@revised", "wait": 1500},
+        {"shot": "en-3-revised-result", "until": "Carried forward", "wait": 1500, "within": 90000}
+      ],
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@import", "wait": 1500},
+        {"until": "Ingest text documents", "within": 90000},
+        {
+          "attach": "live-import-failures/Siegel 1520.txt",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {"click": "Upload and run the import", "role": "button"},
+        {
+          "shot": "en-4-own-import-run",
+          "until": "Update Letters to",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@ada-edit", "wait": 1500},
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {
+          "role": "button",
+          "shot": "en-5-own-edit-run",
+          "until": "Merge this version",
+          "wait": 1500,
+          "within": 90000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@import", "wait": 1500},
+        {"until": "Ingest text documents", "within": 90000},
+        {
+          "attach": "import-self-service/letter-2.txt",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {"click": "Upload and run the import", "role": "button"},
+        {
+          "shot": "en-6-receipt-stays",
+          "until": "Import Run unavailable",
+          "wait": 1500,
+          "within": 90000
+        },
+        {"goto": "@rita-edit", "wait": 1500},
+        {"click": "Add to an open change set", "shot": "en-7-into-open-change-set", "wait": 500},
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {"shot": "en-8-review-joined", "until": "Changed items", "wait": 1500, "within": 90000}
+      ],
+      "as": "reader",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@revised", "wait": 1500},
+        {"shot": "de-1-revised-result", "until": "Fortgeführt", "wait": 1500, "within": 90000},
+        {"goto": "@import", "wait": 1500},
+        {"until": "Textdokumente einlesen", "within": 90000},
+        {
+          "attach": "improve-segmentation/gildenordnung.txt",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {"click": "Hochladen und Import ausführen", "role": "button"},
+        {
+          "shot": "de-2-receipt-stays",
+          "until": "Import-Durchlauf nicht verfügbar",
+          "wait": 1500,
+          "within": 90000
+        }
+      ],
+      "as": "reader",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
