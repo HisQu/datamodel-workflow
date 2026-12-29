@@ -23,6 +23,7 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
 from dmw.threads.persistence.threads import ThreadRepository
+from dmw.threads.run_removal.persistence.records import RunRecords
 from tests.threads.knowledge_recording.acceptance_support import (
     CURATOR,
     accept_workflow,
@@ -206,23 +207,22 @@ async def test_curating_is_asked_first(world: World, monkeypatch: pytest.MonkeyP
     assert str(source) not in world.knowledge.subjects
     record = await world.knowledge.view(source)
     assert not await acceptances.startable(record, CURATOR)
-    decided = await recorded_result(world)  # as decided before a step did: found as history
-    await world.knowledge.decide(
-        decided, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
-    )
+    old = await recorded_result(world)  # as decided before a step did: found as history
+    await world.knowledge.decide(old, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR)
     for actor in (world.host, CURATOR):
         with pytest.raises(DmwError) as history:
-            await acceptances.ensure(decided, actor)
-        assert history.value.details == {"state": "accepted", "extraction": str(decided)}
+            await acceptances.ensure(old, actor)
+        assert history.value.details == {"state": "accepted", "extraction": str(old)}
+    await RunRecords(world.connection).remove(ThreadId.parse(record.facts.thread_id))
+    assert not await acceptances.startable(record, CURATOR), "its Run is gone: the list goes on"
 
     async def unavailable(*_args: object) -> None:
         raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The fictional storage is down.")
 
     monkeypatch.setattr(ThreadRepository, "find", unavailable)
     for asked in (acceptances.ensure(source, CURATOR), acceptances.startable(record, CURATOR)):
-        with pytest.raises(DmwError) as failed:
+        with pytest.raises(DmwError, match="dependency_unavailable"):
             await asked
-        assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
 
 
 async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_review(

@@ -671,7 +671,7 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
   for a Run that does not exist. A companion app's correction, which forks, is then kept as a
   failed delivery. Importing a recording again returns its Run only to a person who reads
   it, and only they may complete a stopped import. To anyone else, until the import has written
-  its Run's record, and where that Run was removed meanwhile, it is 409
+  its Run's record, and where that Run is found removed before writing, it is 409
   `resource_already_exists`, reason `recording_imported`, and nothing is written.
 - A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
   people fork at an output or a message.
