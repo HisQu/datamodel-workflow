@@ -57,7 +57,7 @@ it("takes an edit saved into a change set another Thread reviews into that revie
   const answer = vi.fn();
   expect(
     await answeringStep(answer, null).save("fictional-project", { kind: "existing", changeSetId: "cs-a" }, []),
-  ).toEqual({ kind: "answered", changeSetId: "cs-a", threadId: "thread-a" });
+  ).toEqual({ kind: "joined", changeSetId: "cs-a" });
   expect(answer).not.toHaveBeenCalled();
 });
 
@@ -65,7 +65,9 @@ it("answers with its own Thread's change set after a send-back, which that Threa
   vi.mocked(getReview).mockResolvedValueOnce({ reviewSubject: { threadId: "thread-b", stepKey: "review" } } as Review);
   vi.mocked(commitToChangeSet).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-b" });
   const answer = vi.fn().mockResolvedValue("thread-b");
-  await answeringStep(answer, "thread-b").save("fictional-project", { kind: "existing", changeSetId: "cs-b" }, []);
+  expect(
+    await answeringStep(answer, "thread-b").save("fictional-project", { kind: "existing", changeSetId: "cs-b" }, []),
+  ).toEqual({ kind: "answered", changeSetId: "cs-b", threadId: "thread-b" });
   expect(answer).toHaveBeenCalledExactlyOnceWith("cs-b");
 });
 

@@ -306,3 +306,37 @@ it("saves into the change set the edit was opened for, and leads on from a refus
   });
   expect(picker?.title).toBe("change-set-1");
 });
+
+// Spec: ADR-0026 D3: an edit that joined a review is in its change set, whose review is the way on.
+it("leads to the review a save joined, and tells the form its change set", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const saver = createRef<DraftSaveHandle>();
+  const onAdded = vi.fn();
+  const props = {
+    ref: saver,
+    projectId: "fictional-project",
+    defaultTitle: "Fictional edit",
+    blockedBy: null,
+    onAdded,
+  };
+  const form = createElement(AddToChangeSet, { ...props, commits: () => [] });
+  const step: ChangeSetStep = { shownIn: null, save: () => Promise.resolve({ kind: "joined", changeSetId: "cs-a" }) };
+  const element = createElement(ChangeSetStepContext.Provider, { value: step }, form);
+  const router = createMemoryRouter([{ path: "/", element }]);
+  const page = withWorkspace(createElement(RouterProvider, { router }), router);
+  await act(async () => {
+    root.render(inChosenProject(page, "fictional-project", PROPOSING));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    expect(await saver.current?.save()).toBe(true);
+  });
+  expect(onAdded.mock.calls).toEqual([["cs-a"]]);
+  expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/reviews/cs-a"]);
+  act(() => {
+    root.unmount();
+  });
+  vi.unstubAllGlobals();
+});

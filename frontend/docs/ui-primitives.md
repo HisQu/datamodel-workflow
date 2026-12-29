@@ -286,7 +286,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `DefinitionPanel` | `features/processAuthoring/draft/DefinitionPanel.tsx` | Beside every form (AU-3): the stored file the draft becomes, its changes against the version it started from, and the server's checks, so people see that a step is data. | — | 8 |
 | `ItemTextFields` | `features/processAuthoring/draft/ItemTextFields.tsx` | An item's name and description in both languages side by side, the reader's first (WD-1+3 D-9). | — | 3 |
 | `RefusedSave` | `features/processAuthoring/draft/RefusedSave.tsx` | A save the server refused. | — | 2 |
-| `StepSaveNotice` | `features/processAuthoring/draft/StepSaveNotice.tsx` | What a save did, after every editor's save (ADR-0031 D2): an edit is reviewed in its step's Thread, the one shown (`shownIn`) or the one its save started; a change set saved outside an edit step is reviewed on its own. | — | 4 |
+| `StepSaveNotice` | `features/processAuthoring/draft/StepSaveNotice.tsx` | What a save did, after every editor's save (ADR-0031 D2): an edit is reviewed in its step's Thread, the one shown (`shownIn`) or the one its save started; a change set saved outside an edit step, or already in review elsewhere, is opened as its review. | — | 4 |
 | `UnsavedDraftGuard` | `features/processAuthoring/draft/UnsavedDraftGuard.tsx` | One router blocker for every editor, including editors nested in a drawer. | — | 1 |
 | `NewLabelListPage` | `features/processAuthoring/labelLists/NewLabelListPage.tsx` | **No doc comment.** | — | 1 |
 | `NewSkillPage` | `features/processAuthoring/skills/NewSkillPage.tsx` | `/workflows/new/skill`: the form for a new skill. | — | 1 |
@@ -391,7 +391,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `AppShell` | `shell/AppShell.tsx` | The working app (web-app.md WA-10, F90): one top bar over the whole width and the work tabs in groups under it; each tab draws its own section's sidebar in its pane. | — | 1 |
 | `NewTabPage` | `shell/workspace/NewTabPage.tsx` | The new tab's choices (SH-1a); /threads owns starting a new Thread and its permission checks. | — | 1 |
 | `TabOpenActions` | `shell/workspace/TabOpenActions.tsx` | "Open in new tab" and "Open beside" for a result that opens a page (F90 Q2, TR-B4-02): the same as Ctrl+click and Alt+click on its link, for those who don't know the keys. | — | 1 |
-| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 98 |
+| `WorkspaceLink` | `shell/workspace/WorkspaceLink.tsx` | A link to a page of this app that a plain click opens in a chosen place, such as a result beside its document (D-07). | — | 97 |
 | `ThemeProvider` | `theme/ThemeProvider.tsx` | **No doc comment.** | — | 2 |
 | `TermLink` | `vendor/regest-view/TermLink.tsx` | A term by its name in the reader's language, a link where the page gives one; its IRI shows on hover at Technical. | — | 5 |
 | `AppButton` | `vendor/regest-view/parts.tsx` | The app's parts, as the view's files draw them (`host.ts`): each is the app's own, handed over once. | `button-look` | 238 |

@@ -11,6 +11,7 @@ import { useUnsavedDraft } from "../../../processAuthoring/draft/useUnsavedDraft
 import { requireProcessTerms } from "../../../../api/content/processTermWords";
 import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
+import { startThread } from "../../../../api/threads/threadsApi";
 import { UiErrorException } from "../../../../errors/uiError";
 import { listedWorkflow } from "../../../workflows/list/workflowListFixtures";
 import type { AuthorIntent, EditIntent } from "../threadIntent";
@@ -28,6 +29,11 @@ vi.mock("react-i18next", () => ({
 vi.mock("../../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ open: opened }) }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
+// The change set "cs-1" is in review in another Run.
+vi.mock("../../../../api/content/reviewsApi", async (original) => ({
+  ...await original(),
+  getReview: () => Promise.resolve({ reviewSubject: { threadId: "another-run", stepKey: "review" } }),
+}));
 vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
@@ -86,12 +92,19 @@ const button = (container: HTMLElement, label: string) => {
   return found;
 };
 
-it("opens the edit's Thread after a save by hand, past the draft guard of the form it saved (Sol S1, ADR-0031 D2)", async () => {
+// ADR-0026 D3: a change set has one review, so an edit saved into one in review joins it: no Run starts, and the review's
+// own address opens, which knows whether this person reads the Run it is in.
+it.each([
+  ["its new Run", {}, 1, "/threads/thread-2"],
+  ["the review it was saved into", { into: "cs-1" }, 0, "/reviews/cs-1"],
+])("opens %s after a save by hand, past the saved form's draft guard (Sol S1)", async (_to, chosen, starts, path) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", way: "by_hand" } as const;
+  vi.mocked(startThread).mockClear();
+  opened.mockReset().mockImplementation((to: string) => router.navigate(to));
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", way: "by_hand", ...chosen } as const;
   const router = createMemoryRouter([
     { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-1", onStarted: (threadId: string) => { void router.navigate(`/threads/${threadId}`); } })) },
-    { path: "/threads/:threadId", element: createElement("p", null, "the Run") },
+    { path: "*", element: createElement("p", null, "opened") },
   ], { initialEntries: ["/prepare"] });
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -100,8 +113,9 @@ it("opens the edit's Thread after a save by hand, past the draft guard of the fo
     await act(async () => { button(container, "type").click(); await Promise.resolve(); });
     await act(async () => { button(container, "authoring.changeSet.add").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(router.state.location.pathname).toBe("/threads/thread-2");
-    expect(container.textContent).toContain("the Run");
+    expect(router.state.location.pathname).toBe(path);
+    expect(container.textContent).toContain("opened");
+    expect(startThread).toHaveBeenCalledTimes(starts);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
