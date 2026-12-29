@@ -8,6 +8,7 @@ import { entry } from "./logFixtures";
 const NAMES: Record<string, string> = { "ada-1": "Ada Curator", "bo-2": "Bo Reader" };
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
+    threadId: "fork",
     highlightedEntry: null,
     onForkAt: null,
     currentUserId: "ada-1",
@@ -26,6 +27,13 @@ const render = (shown: ThreadEntry, tone: "person" | "agent") =>
   renderToStaticMarkup(
     createElement(EntryFrame, { entry: shown, authorLabel: "Someone", layout: "card", tone, children: "body" }),
   );
+
+// Spec: threads.md T-13: a reader of the open Run may use the reference it copies.
+it("offers an entry a fork inherited for copying by the open Run, not by the Run that stores it", () => {
+  const inherited = render({ ...message(2, "bo-2"), thread_id: "origin" }, "person");
+  expect(inherited).toContain('title="fork#2"');
+  expect(inherited).not.toContain("origin#2");
+});
 
 describe("avatars beside a Thread's messages (F14)", () => {
   it("puts the viewer's own on the right and another person's on the left", () => {

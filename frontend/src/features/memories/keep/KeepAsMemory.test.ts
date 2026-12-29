@@ -112,7 +112,7 @@ describe("keeping a selection as a memory (memory.md MEM-2, BA16-01)", () => {
     });
   });
 
-  it("cites an entry a fork inherited by the Thread that holds it, the fork staying the memory's origin", async () => {
+  it("cites an entry a fork inherited by the fork, which its reader reads, whoever reads its parent", async () => {
     await show({
       threadId: "fork",
       entries: [message("origin", 2, "Witness lists follow the dating clause."), message("fork", 3, "Agreed.")],
@@ -122,6 +122,6 @@ describe("keeping a selection as a memory (memory.md MEM-2, BA16-01)", () => {
       keepButtons()[0]?.click();
       await Promise.resolve();
     });
-    expect(prepare.mock.calls[0]?.[0]).toMatchObject({ threadId: "fork", passages: [{ entry: "origin#2" }] });
+    expect(prepare.mock.calls[0]?.[0]).toMatchObject({ threadId: "fork", passages: [{ entry: "fork#2" }] });
   });
 });

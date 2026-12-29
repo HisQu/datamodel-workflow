@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
-import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
+import { entryReferenceIn } from "../../../shared/references/threadReferences";
 import AgentAvatar from "../../../ui/avatars/AgentAvatar";
 import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
@@ -125,10 +125,10 @@ export function EntryHeading({ entry, children }: { entry: ThreadEntry; children
 /** An entry's copy and fork buttons (shown on hover or focus), its time and number, kept together at the row's end. */
 export function EntryTools({ entry }: { entry: ThreadEntry }) {
   const { t, i18n } = useTranslation();
-  const { onForkAt } = useThreadContext();
+  const { threadId, onForkAt } = useThreadContext();
   const { status: copyStatus, copy } = useCopyToClipboard();
   const copyOutcome = copyStatus === "idle" ? null : t(`common.copyReference.${copyStatus}`);
-  const reference = formatThreadEntryRef({ threadId: entry.thread_id, number: entry.number });
+  const reference = entryReferenceIn(threadId, entry);
 
   const actions = (
     <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
