@@ -33,7 +33,7 @@ interface EntryFrameProps {
  * One entry of the log: its author, time and number, and what anyone can do with it: copy
  * its exact reference `<thread>#<n>` (FR-THREAD-8) and fork the Thread there (FR-THREAD-2).
  * A card's content is marked so selected text can be kept as a memory (memory.md MEM-2).
- * The entry's own Thread is named, so an inherited entry of a fork cites its parent.
+ * The open Thread is named, for an entry a fork inherited too (`entryReferenceIn`).
  * A person's card has their avatar beside it, the viewer's own on the right (F14); an agent's
  * answer has the agent's, so who answered is always shown (F70).
  */

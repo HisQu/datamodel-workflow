@@ -228,9 +228,8 @@ def _by_agent(cast: Cast, member: Member) -> Iterator[Ask]:
     """`save_memory` in a turn of the member's own Run, which the member hosts."""
     run = _start(cast.world, member)
     theirs = replace(_online(cast.world, member), thread_body={"thread_id": run})
-    policy = {"personal_memory_policy": "keep"}
     path = "/api/accounts/users/me/preferences"
-    _ok(theirs.client.patch(path, json=policy, headers=member.headers))
+    _ok(theirs.client.patch(path, json={"personal_memory_policy": "keep"}, headers=member.headers))
     _ok(_say(theirs, member, run), 201)
     with connected_connector(theirs) as connector:
         start = _started_turn(theirs, connector)
@@ -309,7 +308,8 @@ def test_a_write_answers_for_a_run_its_actor_may_not_read_as_for_one_that_never_
         assert [status for status, _ in cast.answers(ask, cast.run)] == read
         switch_off(cast.world, group, *granted)
         assert cast.answers(ask, cast.run) == never
-        assert ask(f"{cast.fork}#1", QUOTE)[0] == read[2]
+        own = ask(f"{cast.fork}#1", QUOTE)
+        assert (own[0], own == never[0]) == (read[2], False)
         switch_off(cast.world, group, *granted, "see_others_runs")
         assert [status for status, _ in cast.answers(ask, cast.run)] == read
     switch_off(cast.world, group, *granted)
