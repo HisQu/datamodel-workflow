@@ -436,7 +436,7 @@ async def test_a_turn_that_ran_no_step_of_the_workflow_names_none(
     async def finished(count: int) -> list[ThreadEntry]:
         await socket.wait_for("turn.start", count=count)
         start = batch_support.started_turns(socket)[-1]
-        await batch_support.annotate_and_finish(world, socket, start)
+        await batch_support.annotate_and_finish(world, socket, start, place="Nirgendwo")
         await settle(world, socket)
         return list((await threads.runner.load(thread_id)).path)
 
