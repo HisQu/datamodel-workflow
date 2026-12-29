@@ -20,7 +20,7 @@ import { GraphActionsContext } from "./graphActions";
 import { NodeControls } from "./NodeControls";
 
 const SCHEMA = `Build the annotation guideline → /workflows/${BUILD_GUIDELINE}`;
-const RUN = "Run → /threads/run-1";
+const RUN = "Open the Run that made Annotation guideline → /threads/run-1";
 
 function guideline(madeBy: ArtifactSummary["madeBy"], declared: boolean) {
   const catalogue = fixtureCatalogue({
@@ -42,8 +42,11 @@ function render(page: ReactElement): HTMLElement {
   shown.innerHTML = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, page)));
   return shown;
 }
+/** Each link as a screen reader names it, and where it goes. */
 const links = (shown: Element) =>
-  [...shown.querySelectorAll("a")].map((link) => `${link.textContent} → ${link.getAttribute("href") ?? ""}`);
+  [...shown.querySelectorAll("a")].map(
+    (link) => `${link.getAttribute("aria-label") ?? link.textContent} → ${link.getAttribute("href") ?? ""}`,
+  );
 
 // Spec: processes.md P-13: the open card links what made the version, the Workflow and the Run, each once, under
 // "Made by"; that a Workflow can build the artifact is a statement of its own and names no maker.
@@ -68,6 +71,6 @@ it.each<[string, ArtifactSummary["madeBy"], string[]]>([
 ])("offers %s beside an artifact in the list", (_links, madeBy, linked) => {
   const { node } = guideline(madeBy, false);
   const actions = { toggle: () => undefined, toggleCard: () => undefined, edit: null, stepLinkInThread: null };
-  const controls = createElement(NodeControls, { node, title: "Guideline" });
+  const controls = createElement(NodeControls, { node, title: GUIDELINE.name });
   expect(links(render(createElement(GraphActionsContext.Provider, { value: actions }, controls)))).toEqual(linked);
 });

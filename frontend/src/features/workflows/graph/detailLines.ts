@@ -36,6 +36,8 @@ export interface DetailValue {
   readonly code?: boolean;
   /** An address in the app it opens. */
   readonly link?: string;
+  /** The link's name for a screen reader, where `text` alone doesn't say what it opens. */
+  readonly linkName?: string;
   /** An item version it names: shown by the item's own name, linking to its page; `text` while the name is read or can't be. */
   readonly item?: string;
 }
@@ -123,7 +125,13 @@ function makersOf({ artifact, producer }: ArtifactGraphNode, t: TFunction): Deta
   const run =
     origin.thread === null
       ? []
-      : [{ text: t("workflows.node.openProducerThread"), link: appPaths.thread(origin.thread) }];
+      : [
+          {
+            text: t("workflows.node.openProducerThread"),
+            link: appPaths.thread(origin.thread),
+            linkName: t("workflows.node.openProducerThreadNamed", { name: artifact.name }),
+          },
+        ];
   return origin.kind === "run" ? run : [workflowLink(origin), ...run];
 }
 

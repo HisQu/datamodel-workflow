@@ -64,7 +64,7 @@ function Value({ value }: { value: DetailValue }) {
     value.link === undefined ? (
       text
     ) : (
-      <WorkspaceLink route={value.link} className="app-link underline">
+      <WorkspaceLink route={value.link} className="app-link underline" aria-label={value.linkName}>
         {text}
       </WorkspaceLink>
     );
