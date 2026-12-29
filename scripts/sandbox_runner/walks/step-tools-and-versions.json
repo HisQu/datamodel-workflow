@@ -27,25 +27,31 @@
           "wait": 3000
         },
         {
-          "role": "heading",
+          "selector": "h2:visible + :text-is('Skill')",
           "shot": "03-skill-opened-en",
-          "until": "dmw-authoring",
+          "until": true,
           "wait": 1500,
           "within": 60000
         },
         {"goto": "@step"},
         {
           "full": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
           "shot": "04-versions-en",
-          "until": "Version 1.0.0",
+          "until": true,
           "wait": 1500,
           "within": 90000
         },
-        {"click": "Version 1.0.0", "role": "link", "wait": 2500},
+        {
+          "click": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
+          "wait": 2500
+        },
         {
           "full": true,
+          "selector": "h2:visible:text-is('Check our draft')",
           "shot": "05-earlier-version-en",
-          "until": "Check our draft",
+          "until": true,
           "wait": 1500,
           "within": 60000
         }
@@ -78,25 +84,31 @@
           "wait": 3000
         },
         {
-          "role": "heading",
+          "selector": "h2:visible + :text-is('Skill')",
           "shot": "07-skill-opened-de",
-          "until": "dmw-authoring",
+          "until": true,
           "wait": 1500,
           "within": 60000
         },
         {"goto": "@step"},
         {
           "full": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
           "shot": "08-versions-de",
-          "until": "Version 1.0.0",
+          "until": true,
           "wait": 1500,
           "within": 90000
         },
-        {"click": "Version 1.0.0", "role": "link", "wait": 2500},
+        {
+          "click": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
+          "wait": 2500
+        },
         {
           "full": true,
+          "selector": "h2:visible:text-is('Unseren Entwurf prüfen')",
           "shot": "09-earlier-version-de",
-          "until": "Unseren Entwurf prüfen",
+          "until": true,
           "wait": 1500,
           "within": 60000
         }
