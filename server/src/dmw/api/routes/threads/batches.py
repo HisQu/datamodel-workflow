@@ -29,13 +29,7 @@ from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_R
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.public.batches import (
-    BatchGroup,
-    BatchItemState,
-    BatchRecord,
-    BatchRequest,
-    ChosenAcceptance,
-)
+from dmw.threads.public.batches import BatchItemState, BatchRecord, BatchRequest, ChosenAcceptance
 
 DEFAULT_PAGE: Final = 100
 batches_router = APIRouter(tags=["batches"])
@@ -133,29 +127,18 @@ async def plan_batch(project_id: str, body: PlanBatchBody, caller: Caller) -> Ba
     summary="A project's batches of several documents, unfinished and finished, newest first",
     responses=THREAD_RESPONSES,
 )
-async def list_batches(  # noqa: PLR0913, PLR0917 - the route and its page's coordinates
+async def list_batches(
     project_id: str,
     caller: Caller,
     limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
     before: str | None = None,
-    group: BatchGroup | None = None,
-    membership: str | None = None,
 ) -> ProjectBatchesBody:
-    """`limit`: the most finished ones; the unfinished ones only have the server's own page
-    limit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that
-    group's batches after it. The `membership` is tied to the newest batch of the first page, so
-    later arrivals change nothing; an answer with another one starts both groups again."""
+    """The unfinished ones come whole up to the server's page limit; those beyond it can't be
+    opened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a
+    finished batch's ID: only the finished ones older than it. A batch that changes its group
+    while someone pages can be missing from the pages already read; a reload shows it."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    after = None
-    if before is not None and group is not None and membership is not None:
-        after = (group, BatchId.parse(before), membership)
-    elif (before, group, membership) != (None, None, None):
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            "A page of batches needs `before`, its `group` and its `membership` together.",
-            details={"field": "before"},
-        )
     reader = caller.principal.user_id
     return ProjectBatchesBody.of(
         await caller.threads.batches.reads.list_of_project(
@@ -163,7 +146,7 @@ async def list_batches(  # noqa: PLR0913, PLR0917 - the route and its page's coo
             reader=reader,
             sees_all=await caller.threads.reads.visibility.sees_all(reader, project),
             limit=limit,
-            after=after,
+            before=None if before is None else BatchId.parse(before),
         )
     )
 

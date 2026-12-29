@@ -46,7 +46,7 @@ async function shown(unfinished: unknown[], finished: unknown[]): Promise<HTMLEl
     unfinished,
     finished,
     older: { unfinished: false, finished: true },
-    membership: "fictional-membership",
+    restarted: false,
   };
   const fetch = vi.fn((_input: string) => Promise.resolve(Response.json(answer)));
   vi.stubGlobal("fetch", fetch);

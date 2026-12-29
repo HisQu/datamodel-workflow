@@ -1,4 +1,3 @@
-import type { ApiSchema } from "../apiSchema";
 import { requestJson } from "../http/httpClient";
 import {
   readArray,
@@ -22,8 +21,6 @@ import {
 
 /** A project's batches of several documents, in two groups (`docs/components/workflows.md`, As built: batch runs). */
 
-export type BatchGroup = ApiSchema<"BatchGroup">;
-
 export interface BatchListing {
   readonly batchId: string;
   readonly title: string;
@@ -38,15 +35,17 @@ export interface BatchListing {
   readonly createdAt: string;
 }
 
-/** Each group newest first; `total` and `own` count beyond the page. */
-export interface BatchListings extends Readonly<Record<BatchGroup, readonly BatchListing[]>> {
+/** Each group newest first; `total` and `own` count beyond what is listed. */
+export interface BatchListings {
   readonly total: number;
   /** The reader's own unfinished batches: with a Run that waits for a person, paused, running. */
   readonly own: { readonly waitingForHuman: number; readonly paused: number; readonly running: number };
+  readonly unfinished: readonly BatchListing[];
+  readonly finished: readonly BatchListing[];
   /** Whether a group has more after the last one listed. */
-  readonly older: Readonly<Record<BatchGroup, boolean>>;
-  /** Goes with a page's cursor; an answer with another one replaces the pages read. */
-  readonly membership: string;
+  readonly older: { readonly unfinished: boolean; readonly finished: boolean };
+  /** The finished ones are the newest again and replace the pages read. */
+  readonly restarted: boolean;
 }
 
 function decodeListing(value: unknown): BatchListing {
@@ -79,7 +78,7 @@ function decodeListings(body: unknown): BatchListings {
     unfinished: readArray(listed["unfinished"], "unfinished", decodeListing),
     finished: readArray(listed["finished"], "finished", decodeListing),
     older: { unfinished: readBoolean(older, "unfinished"), finished: readBoolean(older, "finished") },
-    membership: readString(listed, "membership"),
+    restarted: readBoolean(listed, "restarted"),
   };
 }
 

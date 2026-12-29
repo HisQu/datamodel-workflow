@@ -2276,12 +2276,6 @@
         "title": "BatchBody",
         "type": "object"
       },
-      "BatchGroup": {
-        "description": "The two groups a project's batches are listed in, by `BatchState.is_final`.",
-        "enum": ["unfinished", "finished"],
-        "title": "BatchGroup",
-        "type": "string"
-      },
       "BatchItemBody": {
         "additionalProperties": false,
         "properties": {
@@ -15256,7 +15250,7 @@
       },
       "OwnBatchesBody": {
         "additionalProperties": false,
-        "description": "How many of the reader's own unfinished batches, on whatever page, have a Run that waits\nfor a person, are paused, are running; one may count twice.",
+        "description": "How many of the reader's own unfinished batches, listed or not, have a Run that waits for\na person, are paused, are running; one may count twice.",
         "properties": {
           "paused": {"title": "Paused", "type": "integer"},
           "running": {"title": "Running", "type": "integer"},
@@ -17187,14 +17181,16 @@
             "title": "Finished",
             "type": "array"
           },
-          "membership": {"title": "Membership", "type": "string"},
           "older": {
             "additionalProperties": {"type": "boolean"},
-            "propertyNames": {"$ref": "#/components/schemas/BatchGroup"},
+            "propertyNames": {
+              "enum": ["unfinished", "finished"]
+            },
             "title": "Older",
             "type": "object"
           },
           "own": {"$ref": "#/components/schemas/OwnBatchesBody"},
+          "restarted": {"title": "Restarted", "type": "boolean"},
           "total": {"title": "Total", "type": "integer"},
           "unfinished": {
             "items": {"$ref": "#/components/schemas/BatchListingBody"},
@@ -17202,7 +17198,7 @@
             "type": "array"
           }
         },
-        "required": ["total", "own", "unfinished", "finished", "older", "membership"],
+        "required": ["total", "own", "unfinished", "finished", "older", "restarted"],
         "title": "ProjectBatchesBody",
         "type": "object"
       },
@@ -47478,7 +47474,7 @@
     },
     "/api/projects/{project_id}/batches": {
       "get": {
-        "description": "`limit`: the most finished ones; the unfinished ones only have the server's own page\nlimit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that\ngroup's batches after it. The `membership` is tied to the newest batch of the first page, so\nlater arrivals change nothing; an answer with another one starts both groups again.",
+        "description": "The unfinished ones come whole up to the server's page limit; those beyond it can't be\nopened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a\nfinished batch's ID: only the finished ones older than it. A batch that changes its group\nwhile someone pages can be missing from the pages already read; a reload shows it.",
         "operationId": "list_batches_api_projects__project_id__batches_get",
         "parameters": [
           {
@@ -47503,30 +47499,6 @@
                 {"type": "null"}
               ],
               "title": "Before"
-            }
-          },
-          {
-            "in": "query",
-            "name": "group",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"$ref": "#/components/schemas/BatchGroup"},
-                {"type": "null"}
-              ],
-              "title": "Group"
-            }
-          },
-          {
-            "in": "query",
-            "name": "membership",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "title": "Membership"
             }
           }
         ],

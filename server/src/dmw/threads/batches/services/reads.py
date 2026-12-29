@@ -9,14 +9,13 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId
-from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.batches.domain.observation import UsageSum
 from dmw.threads.batches.domain.progress import FinishedSpan, batch_progress
 from dmw.threads.batches.domain.scheduling import ItemCounts, RouteCondition
-from dmw.threads.batches.domain.states import BatchGroup, BatchItemState, BatchState
+from dmw.threads.batches.domain.states import BatchItemState, BatchState
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
@@ -55,19 +54,21 @@ class BatchListing:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectBatches:
     """The batches of several documents one reader reads in a project, all from one read of
-    them: the two groups never share a batch and together miss none."""
+    them, so each stands in one group."""
 
     total: int
     own_waiting_for_human: int
-    """The reader's own unfinished batches, on whatever page, with an item that waits for a
+    """The reader's own unfinished batches, listed or not, with an item that waits for a
     person; one of them may be paused or running too."""
     own_paused: int
     own_running: int
-    pages: Mapping[BatchGroup, Sequence[BatchListing]]
-    older: Mapping[BatchGroup, bool]
-    """Whether the group has more after its page."""
-    membership: str
-    """Stands for which batches are in which group."""
+    unfinished: Sequence[BatchListing]
+    more_unfinished: bool
+    """Whether there are more than the configured page holds."""
+    finished: Sequence[BatchListing]
+    more_finished: bool
+    restarted: bool
+    """Whether the finished ones start at the newest again: their cursor is none any more."""
 
 
 @final
@@ -147,46 +148,43 @@ class BatchReads:
         reader: UserId,
         sees_all: bool,
         limit: int,
-        after: tuple[BatchGroup, BatchId, str] | None = None,
+        before: BatchId | None = None,
     ) -> ProjectBatches:
-        """The project's batches of several documents, or only those the reader started: of each
-        group the newest or, in the group `after` names, those after its batch, if the
-        `membership` it was listed under still holds. That is tied to the newest batch of the
-        first page, so later arrivals restart no one; once an older one went or changed its
-        group, both groups start again. A batch in `after` that exists but is none of this list
-        is not found."""
+        """The project's batches of several documents, or only those the reader started: the
+        unfinished ones up to the configured page, and the newest finished ones; or, with
+        `before`, only the finished ones older than that batch, by creation, then ID. A batch
+        that changes its group while someone pages can be missing from the pages already read; a
+        reload shows it. A cursor deleted or retried since restarts the finished ones; one that
+        is none of this list is not found."""
         await self._storage.ensure_ready()
         listed = await self._storage.batches.list_of_several_documents(
             project_id, started_by=None if sees_all else reader
         )
         if (
-            after is not None
-            and all(batch.batch_id != after[1].value for batch in listed)
-            and await self._storage.batches.exists(after[1])
+            before is not None
+            and all(batch.batch_id != before.value for batch in listed)
+            and await self._storage.batches.exists(before)
         ):
-            raise _not_found(after[1])
-        now = _membership(listed, after[2].partition(":")[0] if after else "")
-        if after is None or now != after[2]:
-            now = _membership(listed, "")
+            raise _not_found(before)
         cap = self._context.policy.maximum_entries_per_page
-        sizes = {BatchGroup.UNFINISHED: cap, BatchGroup.FINISHED: min(max(limit, 1), cap)}
-        pages: dict[BatchGroup, list[ListedBatch]] = {}
-        older: dict[BatchGroup, bool] = {}
-        for group, size in sizes.items():
-            final = group is BatchGroup.FINISHED
-            batches = [batch for batch in listed if batch.state.is_final is final]
-            places = [(group, BatchId(batch.batch_id), now) for batch in batches]
-            start = places.index(after) + 1 if after in places else 0
-            pages[group] = batches[start : start + size]
-            older[group] = len(batches) > start + size
-        shown = [BatchId(batch.batch_id) for page in pages.values() for batch in page]
+        unfinished = [batch for batch in listed if not batch.state.is_final]
+        finished = [batch for batch in listed if batch.state.is_final]
+        places = [BatchId(batch.batch_id) for batch in finished]
+        start = places.index(before) + 1 if before in places else 0
+        end = start + min(max(limit, 1), cap)
+        first = unfinished[:cap] if before is None else []
+        shown = [BatchId(batch.batch_id) for batch in (*first, *finished[start:end])]
         own = {
             BatchId(batch.batch_id): batch.state
-            for batch in listed
-            if batch.created_by == reader.value and not batch.state.is_final
+            for batch in unfinished
+            if batch.created_by == reader.value
         }
         counts = await self._storage.items.counts_of({*shown, *own})
         documents = await self._storage.batches.plan_document_counts(shown)
+        lines = [
+            BatchListing(batch, documents.get(batch_id), counts[batch_id])
+            for batch_id, batch in zip(shown, (*first, *finished[start:end]), strict=True)
+        ]
         return ProjectBatches(
             total=len(listed),
             own_waiting_for_human=sum(
@@ -194,24 +192,12 @@ class BatchReads:
             ),
             own_paused=list(own.values()).count(BatchState.PAUSED),
             own_running=list(own.values()).count(BatchState.RUNNING),
-            pages={
-                group: [
-                    BatchListing(batch, documents.get(batch_id), counts[batch_id])
-                    for batch_id, batch in ((BatchId(batch.batch_id), batch) for batch in page)
-                ]
-                for group, page in pages.items()
-            },
-            older=older,
-            membership=now,
+            unfinished=lines[: len(first)],
+            more_unfinished=before is None and len(unfinished) > cap,
+            finished=lines[len(first) :],
+            more_finished=len(finished) > end,
+            restarted=before is not None and start == 0,
         )
-
-
-def _membership(listed: Sequence[ListedBatch], newest: str) -> str:
-    """Which of the batches from `newest` on, else from the first, are in which group."""
-    places = [str(batch.batch_id) for batch in listed]
-    held = listed[places.index(newest) if newest in places else 0 :]
-    digest = jcs_digest([[str(batch.batch_id), batch.state.is_final] for batch in held])
-    return f"{held[0].batch_id if held else ''}:{digest}"
 
 
 def _not_found(batch_id: BatchId) -> DmwError:

@@ -17,7 +17,6 @@ from dmw.content.public.process import AboxBatchContent, BatchUnit
 from dmw.data import BulkDecisionRefusal
 from dmw.threads import RecordedProblem, StartRoutes, ThreadSettings, TurnOutcome
 from dmw.threads.public.batches import (
-    BatchGroup,
     BatchItemRecord,
     BatchItemState,
     BatchListing,
@@ -288,8 +287,8 @@ class BatchListingBody(_Body):
 
 
 class OwnBatchesBody(_Body):
-    """How many of the reader's own unfinished batches, on whatever page, have a Run that waits
-    for a person, are paused, are running; one may count twice."""
+    """How many of the reader's own unfinished batches, listed or not, have a Run that waits for
+    a person, are paused, are running; one may count twice."""
 
     waiting_for_human: int
     paused: int
@@ -301,13 +300,13 @@ class ProjectBatchesBody(_Body):
     """All the batches of several documents the reader reads in the project."""
     own: OwnBatchesBody
     unfinished: list[BatchListingBody]
-    """Planned, running or paused."""
+    """Planned, running or paused; none on a later page (`before`)."""
     finished: list[BatchListingBody]
-    older: dict[BatchGroup, bool]
+    older: dict[Literal["unfinished", "finished"], bool]
     """Whether a group has more after the last one listed."""
-    membership: str
-    """Goes with a page's cursor; another one once a batch of the first page or an older one went
-    or changed its group."""
+    restarted: bool
+    """`before` was deleted or retried since: these finished ones are the newest again and
+    replace the pages read."""
 
     @classmethod
     def of(cls, listed: ProjectBatches) -> Self:
@@ -318,10 +317,10 @@ class ProjectBatchesBody(_Body):
                 paused=listed.own_paused,
                 running=listed.own_running,
             ),
-            unfinished=[*map(BatchListingBody.of, listed.pages[BatchGroup.UNFINISHED])],
-            finished=[*map(BatchListingBody.of, listed.pages[BatchGroup.FINISHED])],
-            older=dict(listed.older),
-            membership=listed.membership,
+            unfinished=[*map(BatchListingBody.of, listed.unfinished)],
+            finished=[*map(BatchListingBody.of, listed.finished)],
+            older={"unfinished": listed.more_unfinished, "finished": listed.more_finished},
+            restarted=listed.restarted,
         )
 
 

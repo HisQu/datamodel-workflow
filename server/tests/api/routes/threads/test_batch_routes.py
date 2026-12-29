@@ -142,18 +142,14 @@ def test_a_batch_runs_on_the_starters_connector_and_reports_its_progress(
     _no_waiting_results_and_bulk_refusals(world, batch_id, str(item["thread_id"]))
     # One document run by itself is no batch in the project's list (#209 6.1).
     batches = f"/api/projects/{world.project_id}/batches"
-    listed = world.client.get(batches, headers=world.headers).json()
-    assert listed == {
+    assert world.client.get(batches, headers=world.headers).json() == {
         "total": 0,
         "own": {"waiting_for_human": 0, "paused": 0, "running": 0},
         "unfinished": [],
         "finished": [],
         "older": {"unfinished": False, "finished": False},
-        "membership": listed["membership"],
+        "restarted": False,
     }
-    for half in ({"before": batch_id, "group": "finished"}, {"group": "finished"}):
-        refused = world.client.get(batches, params=half, headers=world.headers)
-        assert refused.status_code == 422, "a page names its cursor whole"
 
 
 def _no_waiting_results_and_bulk_refusals(world: ApiWorld, batch_id: str, run: str) -> None:

@@ -24,7 +24,7 @@ from dmw.threads.batches.domain.settings import (
     PerItemChangeSets,
 )
 from dmw.threads.batches.domain.source import BatchSource
-from dmw.threads.batches.domain.states import BatchGroup, BatchItemState, BatchState, PauseReason
+from dmw.threads.batches.domain.states import BatchItemState, BatchState, PauseReason
 from dmw.threads.batches.persistence.batches import BatchRecord
 from dmw.threads.batches.persistence.chunks import ChunkRecord, ChunkState
 from dmw.threads.batches.persistence.items import BatchItemRecord, StoredAttempt
@@ -133,7 +133,6 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
 
 __all__ = [
     "BatchAttemptKey",
-    "BatchGroup",
     "BatchItemKey",
     "BatchItemRecord",
     "BatchItemState",

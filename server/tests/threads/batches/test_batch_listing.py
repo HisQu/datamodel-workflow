@@ -1,7 +1,8 @@
 """Spec (workflows.md, As built: batch runs, `GET /projects/{p}/batches`): a project's batches of
-several documents in two groups, unfinished and finished, each newest first by creation, then ID,
-and paged. No unfinished batch is lost behind newer ones, a Run's own step on one document is
-never listed, and the reader's own numbers count beyond the page. MongoDB, with two batches to a
+several documents, each group newest first by creation, then ID: the unfinished ones whole up to
+the configured page, with a flag if more exist, the finished ones paged. No unfinished batch is
+lost behind finished ones, a Run's own step on one document is never listed, and the reader's own
+numbers count beyond the page. MongoDB, with two batches to a
 page; the records are inserted as the store holds them. Fictional data only."""
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import pytest
 from dmw.content.public.process import BatchUnit, BatchUnitVita
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ProjectId, UserId
-from dmw.threads.batches import BatchGroup, BatchItemState, BatchState
+from dmw.threads.batches import BatchItemState, BatchState
 from dmw.threads.batches.persistence.batches import BATCHES_COLLECTION_NAME
 from dmw.threads.batches.persistence.items import ITEMS_COLLECTION_NAME
 from tests.api.routes.threads.test_own_memories_routes import _SENT
@@ -24,15 +25,15 @@ from tests.threads.batches.test_batch_record_upgrade import _pre_e4_batch
 from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from dmw.kernel.config import DmwSettings
-    from dmw.threads.batches import ProjectBatches
+    from dmw.threads.batches import BatchListing, ProjectBatches
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-UNFINISHED, FINISHED = BatchGroup.UNFINISHED, BatchGroup.FINISHED
 _START: Final = datetime(2026, 11, 1, tzinfo=UTC)
 
 
@@ -104,7 +105,7 @@ def _plan(*units: tuple[tuple[int, int, int], ...]) -> list[BatchUnit]:
 
 async def _listed(
     world: World,
-    after: tuple[BatchGroup, BatchId, str] | None = None,
+    before: BatchId | None = None,
     *,
     limit: int = 100,
     reader: UserId | None = None,
@@ -115,21 +116,22 @@ async def _listed(
         reader=reader or world.host,
         sees_all=sees_all,
         limit=limit,
-        after=after,
+        before=before,
     )
 
 
-def _ids(listed: ProjectBatches, group: BatchGroup) -> list[BatchId]:
-    return [BatchId(line.batch.batch_id) for line in listed.pages[group]]
+def _ids(lines: Sequence[BatchListing]) -> list[BatchId]:
+    return [BatchId(line.batch.batch_id) for line in lines]
 
 
-async def _walk(world: World, group: BatchGroup, limit: int = 100) -> list[list[BatchId]]:
-    """Every page of one group, each after the last batch of the one before it."""
+async def _walk(world: World, limit: int = 100) -> list[list[BatchId]]:
+    """Every page of the finished ones, each before the last batch of the one read."""
     listed = await _listed(world, limit=limit)
-    pages = [_ids(listed, group)]
-    while listed.older[group]:
-        listed = await _listed(world, (group, pages[-1][-1], listed.membership), limit=limit)
-        pages.append(_ids(listed, group))
+    pages = [_ids(listed.finished)]
+    while listed.more_finished:
+        listed = await _listed(world, pages[-1][-1], limit=limit)
+        assert not listed.restarted
+        pages.append(_ids(listed.finished))
     return pages
 
 
@@ -138,7 +140,7 @@ async def _set_state(world: World, batch_id: BatchId, state: BatchState) -> None
     assert await batches.update_one({"_id": batch_id.value}, {"$set": {"state": state.value}})
 
 
-async def test_each_group_is_whole_across_its_pages_whatever_runs_of_one_document_lie_between(
+async def test_both_groups_are_cut_at_the_page_whatever_runs_of_one_document_lie_between(
     world: World,
 ) -> None:
     unfinished, finished = [], []
@@ -156,68 +158,56 @@ async def test_each_group_is_whole_across_its_pages_whatever_runs_of_one_documen
     u1, u2, u3, u4, u5, u6 = unfinished
     f1, f2, f3, f4, f5, f6 = finished
 
-    assert (await _listed(world)).total == 12
-    assert await _walk(world, UNFINISHED) == [[u6, u5], [u4, u3], [u2, u1]]
-    assert await _walk(world, FINISHED) == [[f6, f5], [f4, f3], [f2, f1]]
+    listed = await _listed(world)
+    assert (listed.total, listed.own_running, listed.own_paused) == (12, 2, 2)
+    assert (_ids(listed.unfinished), listed.more_unfinished) == ([u6, u5], True)
+    assert await _walk(world) == [[f6, f5], [f4, f3], [f2, f1]]
     # `limit` cuts the finished ones only, and never raises the configured page.
-    assert await _walk(world, FINISHED, limit=1) == [[f6], [f5], [f4], [f3], [f2], [f1]]
-    assert await _walk(world, UNFINISHED, limit=1) == [[u6, u5], [u4, u3], [u2, u1]]
+    assert await _walk(world, limit=1) == [[f6], [f5], [f4], [f3], [f2], [f1]]
+    assert _ids((await _listed(world, limit=1)).unfinished) == [u6, u5]
+    for ended in (u1, u2, u3, u4):
+        await _set_state(world, ended, BatchState.CANCELLED)
+    whole = await _listed(world)
+    assert (_ids(whole.unfinished), whole.more_unfinished) == ([u6, u5], False)
 
 
 async def test_batches_created_at_the_same_time_are_paged_by_their_ids(world: World) -> None:
-    first, second, third = [await _batch(world, 0) for _ in range(3)]
-    assert await _walk(world, UNFINISHED) == [[third, second], [first]]
+    first, second, third = [await _batch(world, 0, BatchState.COMPLETED) for _ in range(3)]
+    assert await _walk(world) == [[third, second], [first]]
 
 
-@pytest.mark.parametrize("change", ["finishes", "is retried", "is deleted"])
-async def test_pages_start_again_once_a_batch_leaves_its_group(world: World, change: str) -> None:
-    """Whichever group was paged first, no batch falls between the pages of the two: the page
-    asked for after the change starts both groups again, and says so by its `membership`."""
-    f1 = await _batch(world, 0, BatchState.FAILED)
-    u2, u3, u4 = [await _batch(world, minute) for minute in range(1, 4)]
-    f5, f6 = [await _batch(world, minute, BatchState.FAILED) for minute in range(4, 6)]
-    first = await _listed(world)
-    last = await _listed(world, (FINISHED, f5, first.membership))
-    assert _ids(last, FINISHED) == [f1]
-    assert last.membership == first.membership
+async def test_a_later_page_holds_older_finished_batches_whatever_arrives(world: World) -> None:
+    """Before every next page one more batch is started and one more ends: the pages stay those
+    of the finished ones older than the cursor, without any unfinished line."""
+    f1, f2, f3, f4, f5 = [await _batch(world, m, BatchState.FAILED) for m in range(5)]
+    listed = await _listed(world)
+    pages = [_ids(listed.finished)]
+    for minute in (10, 20):
+        await _batch(world, minute)
+        await _batch(world, minute + 1, BatchState.COMPLETED)
+        listed = await _listed(world, pages[-1][-1])
+        assert (listed.unfinished, listed.more_unfinished, listed.restarted) == ([], False, False)
+        pages.append(_ids(listed.finished))
+    assert pages == [[f5, f4], [f3, f2], [f1]]
+    assert (listed.more_finished, listed.total, listed.own_running) == (False, 9, 2)
 
-    if change == "finishes":
-        await _set_state(world, u2, BatchState.COMPLETED)
-        now = [[u4, u3]], [[f6, f5], [u2, f1]]
-    elif change == "is retried":
-        await _set_state(world, f5, BatchState.RUNNING)
-        now = [[f5, u4], [u3, u2]], [[f6, f1]]
-    else:
+
+@pytest.mark.parametrize("change", ["retried", "deleted"])
+async def test_the_finished_ones_start_again_and_say_so_once_their_cursor_is_none(
+    world: World, change: str
+) -> None:
+    f1, f2, f3, f4 = [await _batch(world, m, BatchState.FAILED) for m in range(4)]
+    assert _ids((await _listed(world, f3)).finished) == [f2, f1]
+    if change == "deleted":
         stored = world.connection.document_collection(BATCHES_COLLECTION_NAME)
-        assert await stored.delete_one({"_id": u3.value})
-        now = [[u4, u2]], [[f6, f5], [f1]]
-    # The retried and the deleted batch are the cursor itself.
-    cursor = (FINISHED, f5) if change == "is retried" else (UNFINISHED, u3)
-    again = await _listed(world, (*cursor, first.membership))
-    assert again.membership != first.membership
-    assert (_ids(again, UNFINISHED), _ids(again, FINISHED)) == (now[0][0], now[1][0])
-    assert (await _walk(world, UNFINISHED), await _walk(world, FINISHED)) == now
+        assert await stored.delete_one({"_id": f3.value})
+    else:
+        await _set_state(world, f3, BatchState.RUNNING)
 
-
-async def test_later_arrivals_never_keep_a_reader_from_an_older_batch(world: World) -> None:
-    """Two to a page and one more batch started before every next page: the oldest is reached
-    all the same, and an arrival that finishes restarts no one either."""
-    u1, u2, u3, u4, u5 = [await _batch(world, minute) for minute in range(5)]
-    first = await _listed(world)
-    arrived = await _batch(world, 10)
-    second = await _listed(world, (UNFINISHED, u4, first.membership))
-    await _batch(world, 11, BatchState.FAILED)
-    await _set_state(world, arrived, BatchState.COMPLETED)
-    third = await _listed(world, (UNFINISHED, u2, second.membership))
-    pages = [_ids(page, UNFINISHED) for page in (first, second, third)]
-    assert pages == [[u5, u4], [u3, u2], [u1]]
-    assert not third.older[UNFINISHED]
-
-    # An older one's change restarts, and the new pages are tied to today's newest.
-    await _set_state(world, u3, BatchState.COMPLETED)
-    again = await _listed(world, (UNFINISHED, u2, third.membership))
-    assert _ids(again, UNFINISHED) == [u5, u4]
-    assert again.membership == (await _listed(world)).membership
+    again = await _listed(world, f3)
+    assert (again.restarted, _ids(again.finished), again.more_finished) == (True, [f4, f2], True)
+    assert again.unfinished == []
+    assert await _walk(world) == [[f4, f2], [f1]]
 
 
 async def test_a_cursor_that_is_no_batch_of_the_readers_list_is_not_found(world: World) -> None:
@@ -228,7 +218,7 @@ async def test_a_cursor_that_is_no_batch_of_the_readers_list_is_not_found(world:
     anothers = await _batch(world, 3)
     for cursor in (elsewhere, single, anothers):
         with pytest.raises(DmwError) as refused:
-            await _listed(world, (UNFINISHED, cursor, ""), reader=reader, sees_all=False)
+            await _listed(world, cursor, reader=reader, sees_all=False)
         assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
@@ -247,7 +237,7 @@ async def test_a_batch_takes_more_than_one_unit_or_document(world: World) -> Non
     split = await _batch(world, 5, plan=_plan(((1, 1, 2),), ((1, 2, 2),)))
 
     listed = await _listed(world)
-    lines = [line for group in BatchGroup for line in listed.pages[group]]
+    lines = [*listed.unfinished, *listed.finished]
     documents = {BatchId(line.batch.batch_id): line.document_count for line in lines}
     assert documents == {split: 1, grouped: 2, scope: None}
     assert listed.total == 3
@@ -268,7 +258,7 @@ async def test_the_readers_own_numbers_count_every_unfinished_batch_of_theirs(
     newest = [await _batch(world, 5 + n, by=other, items=waiting) for n in range(3)]
 
     listed = await _listed(world)
-    assert _ids(listed, UNFINISHED) == newest[:0:-1]
+    assert _ids(listed.unfinished) == newest[:0:-1]
     own = (listed.own_waiting_for_human, listed.own_paused, listed.own_running)
     assert own == (2, 2, 1)
 
@@ -278,22 +268,21 @@ async def test_the_runs_of_all_listed_batches_are_counted_in_one_read(world: Wor
     waiting = {BatchItemState.WAITING_FOR_HUMAN: 2, BatchItemState.DONE: 1}
     first = await _batch(world, 0, items=sparse)
     second = await _batch(world, 1, items=waiting)
-    third = await _batch(world, 2, BatchState.PLANNED)
+    third = await _batch(world, 2, BatchState.COMPLETED)
     done = await _batch(world, 3, BatchState.COMPLETED, items={BatchItemState.DONE: 2})
 
     await world.threads.batches.storage.ensure_ready()  # creates the indexes, once
     _SENT.counting = sent = Counter[str]()
     try:
-        page = await _listed(world)
-        rest = await _listed(world, (UNFINISHED, second, page.membership))
+        page = await _listed(world, limit=1)
+        rest = await _listed(world, done, limit=1)
     finally:
         _SENT.counting = None
     none = dict.fromkeys(BatchItemState, 0)
     counted = {
         BatchId(line.batch.batch_id): dict(line.counts.by_state)
         for listed in (page, rest)
-        for group in BatchGroup
-        for line in listed.pages[group]
+        for line in (*listed.unfinished, *listed.finished)
     }
     assert counted == {
         first: none | sparse,

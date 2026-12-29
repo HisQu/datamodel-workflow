@@ -3500,10 +3500,10 @@ export interface paths {
         };
         /**
          * A project's batches of several documents, unfinished and finished, newest first
-         * @description `limit`: the most finished ones; the unfinished ones only have the server's own page
-         *     limit. `before`, a batch's ID, with its `group` and the `membership` answered with it: that
-         *     group's batches after it. The `membership` is tied to the newest batch of the first page, so
-         *     later arrivals change nothing; an answer with another one starts both groups again.
+         * @description The unfinished ones come whole up to the server's page limit; those beyond it can't be
+         *     opened from this list, though `own` counts them. `limit`: the most finished ones. `before`, a
+         *     finished batch's ID: only the finished ones older than it. A batch that changes its group
+         *     while someone pages can be missing from the pages already read; a reload shows it.
          */
         get: operations["list_batches_api_projects__project_id__batches_get"];
         put?: never;
@@ -7506,12 +7506,6 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
-        /**
-         * BatchGroup
-         * @description The two groups a project's batches are listed in, by `BatchState.is_final`.
-         * @enum {string}
-         */
-        BatchGroup: "unfinished" | "finished";
         /** BatchItemBody */
         BatchItemBody: {
             /** Attempt */
@@ -15711,8 +15705,8 @@ export interface components {
         OverrideRouteKind: "agent" | "api_key";
         /**
          * OwnBatchesBody
-         * @description How many of the reader's own unfinished batches, on whatever page, have a Run that waits
-         *     for a person, are paused, are running; one may count twice.
+         * @description How many of the reader's own unfinished batches, listed or not, have a Run that waits for
+         *     a person, are paused, are running; one may count twice.
          */
         OwnBatchesBody: {
             /** Paused */
@@ -16861,13 +16855,13 @@ export interface components {
         ProjectBatchesBody: {
             /** Finished */
             finished: components["schemas"]["BatchListingBody"][];
-            /** Membership */
-            membership: string;
             /** Older */
             older: {
                 [key: string]: boolean;
             };
             own: components["schemas"]["OwnBatchesBody"];
+            /** Restarted */
+            restarted: boolean;
             /** Total */
             total: number;
             /** Unfinished */
@@ -41979,8 +41973,6 @@ export interface operations {
             query?: {
                 limit?: number;
                 before?: string | null;
-                group?: components["schemas"]["BatchGroup"] | null;
-                membership?: string | null;
             };
             header?: never;
             path: {

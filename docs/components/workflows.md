@@ -1011,13 +1011,14 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   - `POST /projects/{p}/batches/scope-preview`
   - `POST /projects/{p}/batches` (idempotent by `client_request_id`)
   - `GET /projects/{p}/batches`: the batches of several documents the reader reads, never a
-    Run's own step on one document. `unfinished` and `finished`, each newest first by creation,
-    then ID; `older` says whether a group has more, and `before` with `group` and the answer's
-    `membership` pages it. It is tied to the newest batch of the first page, so batches that
-    arrive later restart no one. Once an older one went or changed its group, pages no longer
-    fit together: the answer then starts both groups at their newest and names another
-    `membership`, so its reader replaces the pages it holds. `total` and `own` (the reader's unfinished batches
-    that wait for a person, are paused, are running) count beyond the page.
+    Run's own step on one document, each group newest first by creation, then ID. `unfinished`
+    comes whole up to `maximum_entries_per_page`; `older.unfinished` says if there are more,
+    which this list can't open. `finished` is paged: `before`, a finished batch, answers only
+    the finished ones older than it. A cursor deleted or retried since starts them at the newest
+    again, and the answer says so (`restarted`). A batch that changes its group while someone
+    pages can be missing from the pages already read; a reload shows it. `total` and `own` (the
+    reader's unfinished batches that wait for a person, are paused, are running) count beyond
+    what is listed.
   - `GET /batches/{b}`, `GET /batches/{b}/items`
   - `POST /batches/{b}/start|pause|resume|cancel`
   - `POST /batches/{b}/items/{i}/retry`
