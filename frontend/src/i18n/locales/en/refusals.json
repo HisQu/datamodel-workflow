@@ -46,7 +46,7 @@
   "result_decided": "It is decided already.",
   "saved_not_host": "This Run is not connected: until it is, only the person on whose PC it runs can do this.",
   "step_already_ran": "The Run continues only to a step that hasn't run yet.",
-  "step_not_answerable": "Its Run no longer waits for this answer.",
+  "step_not_answerable": "This review can't be decided right now.",
   "step_not_skippable": "This step can't be skipped now.",
   "step_output_needed": "A later step needs this step's result.",
   "step_refused": "Its step did not take the answer: decide it on its own.",

@@ -14,6 +14,7 @@ import {
   offeredActions,
   primaryAction,
   servedAction,
+  stepTakesNoDecision,
   type DecisionAction,
 } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
@@ -34,6 +35,7 @@ import { NO_CHANGED_BUMPS } from "../../versions";
  * covers by name, its action first, then the caller's other actions. An unchecked head is checked as the review opens,
  * for whoever may check it (`useCheckOnOpen`); "Check this version" is offered only where that start failed, with why.
  * An action opens a short form below the bar for its comment, and for a merge the acknowledgement, before it is sent.
+ * Where the step that decides it takes no decision now, one line says so in place of the next step.
  */
 export default function DecisionBar({
   review,
@@ -43,6 +45,7 @@ export default function DecisionBar({
   prefill,
   requested,
   findings,
+  readableRun,
   onOpenUnit,
   onChanged,
 }: {
@@ -55,6 +58,8 @@ export default function DecisionBar({
   requested: DecisionRequest | null;
   /** The units that show and clear what the confirmation covers (`findingUnits`), by name. */
   findings: readonly { readonly key: string; readonly name: string }[];
+  /** The deciding step's Run, where the page could read it and is not in it. */
+  readableRun?: string | undefined;
   onOpenUnit: (key: string) => void;
   onChanged: () => void;
 }) {
@@ -82,8 +87,10 @@ export default function DecisionBar({
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
   }
-  // Module B's next step; findings only to look at and unmarked units decide nothing (3 Dec).
-  const step = review.openDecisions.nextStep;
+  // Module B's next step; findings only to look at and unmarked units decide nothing (3 Dec). None while the deciding
+  // step takes no answer; sent back, the revision it waits for says more.
+  const undecidable = changeSet.state !== "sent_back" && stepTakesNoDecision(review);
+  const step = undecidable ? null : review.openDecisions.nextStep;
   const primary = primaryAction(actions, review, state);
   const approvals = review.openDecisions.approvalItems.length;
   // Nothing stopping the merge is not said: the enabled Merge says it, and the review's lead says who may merge (14 Dec).
@@ -93,13 +100,15 @@ export default function DecisionBar({
   const sentence =
     changeSet.state === "sent_back"
       ? t("reviews.decisions.sentBack")
-      : step === "merge"
-        ? null
-        : step === "check" && checking.status === "submitting"
-          ? t("reviews.decisions.next.checking")
-          : t(waitsForCurator ? "reviews.decisions.next.curatorApprovals" : `reviews.decisions.next.${step}`, {
-              count: approvals,
-            });
+      : step === null
+        ? t("refusals.step_not_answerable")
+        : step === "merge"
+          ? null
+          : step === "check" && checking.status === "submitting"
+            ? t("reviews.decisions.next.checking")
+            : t(waitsForCurator ? "reviews.decisions.next.curatorApprovals" : `reviews.decisions.next.${step}`, {
+                count: approvals,
+              });
   const busy = submission.state.status === "submitting";
   // A merge takes one click, with DMW's proposed versions and no reason (14 Dec, "is this not redundant?"; no extra
   // confirmation by default). A note or other versions open behind "Merge with a note…"; findings to acknowledge open the form.
@@ -167,7 +176,7 @@ export default function DecisionBar({
           <span
             className={classNames(
               "font-semibold",
-              changeSet.state === "sent_back"
+              changeSet.state === "sent_back" || undecidable
                 ? ""
                 : step === "merge"
                   ? "app-status-text-success"
@@ -176,6 +185,14 @@ export default function DecisionBar({
           >
             {sentence}
           </span>
+          {undecidable && readableRun !== undefined ? (
+            <>
+              {" "}
+              <WorkspaceLink route={appPaths.thread(readableRun)} className="app-link underline">
+                {t("data.readingRounds.openRun")}
+              </WorkspaceLink>
+            </>
+          ) : null}
           {waitsForCurator ? (
             <>
               {" "}
@@ -204,7 +221,7 @@ export default function DecisionBar({
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {/* Only where the review's own start failed; one who may not check sees the sentence alone (R-3). */}
-          {step === "check" && checking.status === "failed" ? (
+          {review.openDecisions.nextStep === "check" && checking.status === "failed" ? (
             <CheckVersionButton review={review} onChanged={onChanged} failedStart={checking.error} />
           ) : null}
           {actions

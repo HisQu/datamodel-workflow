@@ -440,3 +440,17 @@ it.each(["en", "de"])("words a refused sign-in in %s, naming the tab's own accou
   for (const key of [signedIn.titleKey, signedIn.messageKey, running.titleKey, running.messageKey])
     expect(i18n.exists(key, { lng: language })).toBe(true);
 });
+
+// Spec: P-B, a refusal says why in words of its own, never as its code's general advice.
+it.each([
+  ["illegal_state_transition", "step_not_answerable", "This review can't be decided right now"],
+  ["illegal_state_transition", "waits_for_its_review", "This result waits for its review"],
+  ["thread_busy", "rebuild_running", "The rebuild is already running"],
+  ["resource_already_exists", "recording_imported", "This recording was imported before"],
+  ["invalid_value", "passages_unavailable", "Some passages are unavailable"],
+] as const)("words %s for the reason %s", (code, reason, title) => {
+  const refused = describeUiError({ kind: "problem", problem: { ...problem(code, 409), details: { reason } } });
+  expect(refused.titleKey).toBe(`errors.problem.${code}.reasons.${reason}.title`);
+  expect(i18n.getFixedT("en")(refused.titleKey)).toBe(title);
+  expect(refused.unworded).toBeUndefined();
+});

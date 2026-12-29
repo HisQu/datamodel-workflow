@@ -45,9 +45,12 @@ import { appPaths } from "../../../shared/routing/appPaths";
 /**
  * Where the review shows (ADR-0031 D4). `step`: in the current-step area of the Thread whose
  * step decides it. `address`: at `/reviews/<change set>`, on its own, for a change set whose
- * owning Run can't show it, or that no step decides (`ReviewPage` says which).
+ * owning Run can't show it, or that no step decides (`ReviewPage` says which), with that Run
+ * where this viewer could read it.
  */
-export type ReviewPlace = { readonly kind: "step"; readonly threadId: string } | { readonly kind: "address" };
+export type ReviewPlace =
+  | { readonly kind: "step"; readonly threadId: string }
+  | { readonly kind: "address"; readonly readableRun?: string | undefined };
 
 interface ReviewWorkspaceProps {
   readonly changeSetId: string;
@@ -365,6 +368,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
         prefill={prefill}
         requested={requested}
         findings={findingUnits(value, rows).map((entry) => ({ key: entry.key, name: entry.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : entry.name }))}
+        readableRun={place.kind === "address" ? place.readableRun : undefined}
         onChanged={reloadAll}
         onOpenUnit={(key) => { select(key); showFocus(); }}
       />
