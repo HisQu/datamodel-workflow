@@ -59,12 +59,14 @@ class PasswordPolicy:
                 field="password",
                 rule="minimum_length",
                 message=f"A password has at least {self.minimum_length} characters.",
+                limit=self.minimum_length,
             )
         if length > self.maximum_length:
             raise invalid_value(
                 field="password",
                 rule="maximum_length",
                 message=f"A password has at most {self.maximum_length} characters.",
+                limit=self.maximum_length,
             )
 
 

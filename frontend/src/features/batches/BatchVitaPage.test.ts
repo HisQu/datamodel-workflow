@@ -64,14 +64,18 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("shows the document's name, how many parts are missing and numbered part results, never their keys", async () => {
+async function open(document: string) {
   const router = createMemoryRouter([{ path: "/:batchId/:vita", element: createElement(AssembledDocumentPage) }], {
-    initialEntries: [`/fictional-batch/${encodeURIComponent(DOCUMENT)}`],
+    initialEntries: [`/fictional-batch/${encodeURIComponent(document)}`],
   });
   await act(async () => {
     root.render(createElement(RouterProvider, { router }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+}
+
+it("shows the document's name, how many parts are missing and numbered part results, never their keys", async () => {
+  await open(DOCUMENT);
 
   expect(container.querySelector("h2")?.textContent).toBe("Fictional register 7");
   expect(container.textContent).toContain("Partial: 2 parts have no current result.");
@@ -81,4 +85,13 @@ it("shows the document's name, how many parts are missing and numbered part resu
     "Part result 2",
   ]);
   for (const key of ["unit-3", ...PARTS, DOCUMENT]) expect(container.textContent).not.toContain(key);
+});
+
+// Spec: #373 row 3: a document the batch assembled nothing for is an answer, not a crash of the app: the page
+// says so in the reader's language, with no "Something went wrong" and nothing to report.
+it("says that a document the batch does not hold is not available", async () => {
+  await i18n.changeLanguage("de");
+  await open("fictional-document@2222");
+  expect(container.textContent).toContain("Dieses zusammengeführte Dokument ist nicht verfügbar.");
+  expect(container.querySelector('[role="alert"]')).toBeNull();
 });

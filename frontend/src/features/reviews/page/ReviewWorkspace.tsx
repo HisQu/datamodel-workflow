@@ -147,7 +147,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
     () =>
       loaded === null || unitsValue === null
         ? null
-        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language, termNames, unnamedTerm: t("reviews.unnamedTerm") },
+        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language, termNames, unnamedTerm: t("reviews.unnamedTerm"), t },
     [loaded, unitsValue, listing, people.currentUserId, canEdit, language, termNames, t],
   );
   const groups = useMemo(() => (inputs === null ? [] : reviewOutline(inputs, filter, text)), [inputs, filter, text]);

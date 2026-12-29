@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { isProblemWithCode } from "../../errors/uiError";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import {
@@ -132,7 +133,12 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
       </Field>
       <BudgetFields value={budget} onChange={setBudget} />
       <p className={FORM_HELP_TEXT_CLASS}>{t("serverKeys.keyHelp")}</p>
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {state.status === "failed" ? (
+        <ErrorNotice
+          error={state.error}
+          {...(isProblemWithCode(state.error, "resource_already_exists") ? { message: t("serverKeys.nameHeld") } : {})}
+        />
+      ) : null}
       <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting"}>
         {t("serverKeys.addKey")}
       </AppButton>

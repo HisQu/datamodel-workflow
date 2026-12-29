@@ -41,6 +41,7 @@ const REFUSAL: ProblemDetails = {
   detail: "This step belongs to the library …, which this project pins, so this project can't replace it.",
   details: { resource_kind: "item", item_kind: "step", reason: "held_by_library", owning_project_id: LIBRARY_ID },
 };
+const REMEDY = { needs: "propose", holders: [], deciders: [], can_request: false };
 let container: HTMLDivElement;
 let root: Root;
 
@@ -184,4 +185,41 @@ it("says DMW's own project is read-only, in English and German, never to ask an 
 it("asks for a project administrator only when a grant is really missing", async () => {
   expect(await show("en", refusedNotice("missing_permission"))).toContain("Ask a project administrator");
   expect(await show("en", refusedNotice("project_not_active"))).toContain("This project isn't active.");
+});
+
+// Spec: #351 row 6 (IM-RULES P-B: "Something unavailable says why, and where it can be done"): an error a page throws
+// keeps the page's ways out in every form of the notice, a refusal with its remedy and a compact one included.
+it.each([
+  [
+    "a refusal with a remedy",
+    "permission_denied",
+    { action: "propose_change", refusal: "missing_permission", concern: "viewer", remedy: REMEDY },
+    false,
+  ],
+  ["a compact notice", "content_store_failed", {}, true],
+  ["a full notice", "content_store_failed", {}, false],
+] as const)("keeps the page's ways out beside %s", async (_form, code, details, compact) => {
+  const error: UiError = { kind: "problem", problem: { ...REFUSAL, code, details } };
+  const actions = createElement("button", { type: "button" }, "Fictional way out");
+  await show("de", createElement(ErrorNotice, { error, compact, actions }));
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain("Fictional way out");
+});
+
+// Spec: PRV-196: the server's sentence is English on every page, so it stands behind "Technical details",
+// once, whatever the code; an agent's own words stand in the same fold.
+it.each([
+  ["invalid_value", {}],
+  ["correction_base_stale", {}],
+  ["a_code_of_a_newer_server", {}],
+  ["agent_failed", { reason: "error", agent_message: "Fictional agent words." }],
+])("folds the server's English once for %s", async (code, details) => {
+  const error: UiError = { kind: "problem", problem: { ...REFUSAL, code, details } };
+  await show("de", createElement(ErrorNotice, { error }));
+  const folds = container.querySelectorAll("details");
+  expect(folds).toHaveLength(1);
+  expect(folds[0]?.open).toBe(false);
+  expect(folds[0]?.textContent).toContain(REFUSAL.detail);
+  folds[0]?.remove();
+  expect(container.textContent).not.toContain(REFUSAL.detail);
+  expect(container.textContent).not.toContain("Fictional agent words.");
 });

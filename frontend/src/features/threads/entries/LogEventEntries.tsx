@@ -18,7 +18,7 @@ import type {
 import { acceptForkOffer } from "../../../api/threads/threadHostingApi";
 import { newClientKey } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
+import ErrorNotice, { FoldedDetails } from "../../../errors/ErrorNotice";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -208,9 +208,9 @@ export function HostingChangedBody({ payload }: { payload: HostingChangedPayload
 }
 
 /**
- * A problem in one line (F67: shorter): what went wrong and the server's own sentence for
- * this case. A refusal says its reason and who can open it, as everywhere (GS-8); a reason
- * the web words itself, its words. Without an agent chosen, its host chooses one right here.
+ * A problem in one line (F67: shorter): what went wrong and what to do, in the reader's language,
+ * with the server's own sentence behind Details. A refusal says its reason and who can open it, as
+ * everywhere (GS-8). Without an agent chosen, its host chooses one right here.
  */
 export function ProblemBody({ payload, entry }: { payload: ProblemPayload; entry?: number }) {
   const { t } = useTranslation();
@@ -231,20 +231,9 @@ export function ProblemBody({ payload, entry }: { payload: ProblemPayload; entry
       ) : refused !== null ? (
         <BlockedState decision={refused} />
       ) : (
-        <span>
-          {payload.problem.detail === "" || (description.ownReason && description.technicalDetailFolded !== true)
-            ? t(description.messageKey, description.messageValues)
-            : payload.problem.detail}
-        </span>
+        <span>{t(description.messageKey, description.messageValues)}</span>
       )}
-      {/* A reason worded here keeps the server's own sentence where it names what to fix, such as the items a hold names. */}
-      {refused === null &&
-      notReady === null &&
-      description.ownReason &&
-      description.technicalDetail !== null &&
-      description.technicalDetailFolded !== true ? (
-        <span className="app-text-muted">{description.technicalDetail}</span>
-      ) : null}
+      {refused === null && notReady === null ? <FoldedDetails detail={description.technicalDetail} /> : null}
       {needsRoute ? <ChooseAgent /> : null}
       {entry === undefined ? null : <RecordAgain problemEntry={entry} />}
     </div>

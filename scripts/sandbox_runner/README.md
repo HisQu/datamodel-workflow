@@ -334,6 +334,8 @@ package's scratch, not here.
 | `import-widening.json` | Upstream imports that widen a class an accepted result uses | `import_widening_world` |
 | `missing-imports.json` | An imported ontology the project does not hold: the warning's way to add it as a module, a project that follows no repository, and the page after the merge | `missing_imports_world` |
 | `error-ways-out.json` | A page that throws on every render (a part that cannot load, staged): the ways out of a work tab and of a window page, Sign out from both; a mistyped pairing code without a report offer; a refused import option by keyboard and by tap (P18) | `import_self_service_world` |
+| `error-texts.json` | What an error says in the reader's language, the server's English behind Technical details: a blank name saved on one's profile, a release whose publication to ResearchSpace failed (staged), a review that opens on a failed check; German 360, English 1280 | `import_major_release_world` |
+| `error-texts-round.json` | The two refusals of a reading round, staged as the server builds them: a reader the project does not allow, an error type of another kind of statement; German 360, English 1280 | `reading_round_world` |
 | `reference-vocabularies.json` | The Data model page lists the reference vocabularies the project binds, opens one and says which cannot be read; its check chip tells failing process checks from failing data model checks; 1280 English, 360 German | `reference_vocabularies_world` |
 | `version-overview.json`, `upstream-check-now.json` | The version overview of a pinned, released module; checking upstream now | `version_overview_world` |
 | `upstream-files.json` | One import proposes the guide and worked example beside a module | `upstream_files_world` |

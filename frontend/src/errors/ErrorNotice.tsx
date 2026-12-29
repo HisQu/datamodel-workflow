@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from "react";
+import { Children, useContext, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { refusalOfProblem } from "../api/access/decisions";
 import AppButton from "../ui/buttons/AppButton";
@@ -20,6 +20,8 @@ interface ErrorNoticeProps {
   title?: string;
   /** The page's more specific remedy when it knows the rejected operation's context. */
   message?: string;
+  /** The label of the one field the request sent: what a refused value must be follows it. */
+  fieldLabel?: string;
   /** Ways on beside "Try again", such as a page's ways out of an error that stopped it (`RouteErrorPage`). */
   actions?: ReactNode;
   className?: string;
@@ -37,6 +39,7 @@ export default function ErrorNotice({
   className,
   title: failedWhat,
   message: remedy,
+  fieldLabel,
   actions,
 }: ErrorNoticeProps) {
   const { t } = useTranslation();
@@ -47,6 +50,7 @@ export default function ErrorNotice({
     return (
       <div role="alert" className={className ?? (compact ? "px-2 py-3" : undefined)}>
         <BlockedState decision={refused} />
+        <WaysOn>{actions}</WaysOn>
       </div>
     );
   }
@@ -68,11 +72,16 @@ export default function ErrorNotice({
   const pc = description.namedPc;
   // A refusal no grant opens (DMW's own project, a project not active) says its own reason, never "ask an administrator".
   const ownReason = refused === null || refused.refusal === "missing_permission" ? null : decisionReason(t, refused);
+  const said = t(description.messageKey, values);
   const message =
     ownReason ??
     remedy ??
     (pc === undefined ? (
-      t(description.messageKey, values)
+      fieldLabel !== undefined && description.aboutField ? (
+        `${fieldLabel}: ${said}`
+      ) : (
+        said
+      )
     ) : (
       <NamedPcText connectorId={pc} i18nKey={description.messageKey} values={values} />
     ));
@@ -86,26 +95,25 @@ export default function ErrorNotice({
   const retry = reload ?? (description.retryable ? onRetry : undefined);
   const retryLabel = t(reload === undefined ? "errors.retry" : "errors.reload");
 
+  const details = <FoldedDetails detail={description.technicalDetail} agentWords={description.agentMessage} />;
+  const waysOn = (
+    <WaysOn>
+      {retry ? (
+        <AppButton type="button" variant="secondary" size={compact ? "xs" : "sm"} onClick={retry}>
+          {retryLabel}
+        </AppButton>
+      ) : null}
+      {actions}
+    </WaysOn>
+  );
+
   if (compact) {
     return (
       <div className={className ?? "px-2 py-3 text-xs"} role="alert">
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
-        {description.technicalDetail ? (
-          <TechnicalDetail
-            detail={description.technicalDetail}
-            folded={description.technicalDetailFolded === true}
-            className="app-text-muted"
-          />
-        ) : null}
-        {description.agentMessage === undefined ? null : (
-          <AgentWords words={description.agentMessage} className="app-text-muted" />
-        )}
-        {retry ? (
-          <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
-            {retryLabel}
-          </AppButton>
-        ) : null}
+        {details}
+        {waysOn}
       </div>
     );
   }
@@ -114,30 +122,17 @@ export default function ErrorNotice({
     <div role="alert" className={className}>
       <StatusMessage tone={description.tone} title={title}>
         <p>{message}</p>
-        {description.technicalDetail ? (
-          <TechnicalDetail
-            detail={description.technicalDetail}
-            folded={description.technicalDetailFolded === true}
-            className="mt-2 text-xs"
-          />
-        ) : null}
-        {description.agentMessage === undefined ? null : (
-          <AgentWords words={description.agentMessage} className="mt-2 text-xs" />
-        )}
+        {details}
         {description.reportable ? <RequestReference requestId={description.requestId} /> : null}
-        {retry || actions !== undefined ? (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {retry ? (
-              <AppButton type="button" variant="secondary" size="sm" onClick={retry}>
-                {retryLabel}
-              </AppButton>
-            ) : null}
-            {actions}
-          </div>
-        ) : null}
+        {waysOn}
       </StatusMessage>
     </div>
   );
+}
+
+/** What a person can do next: "Try again", then the page's own ways on, in every form of the notice. */
+function WaysOn({ children }: { children: ReactNode }) {
+  return Children.toArray(children).length === 0 ? null : <div className="mt-2 flex flex-wrap gap-2">{children}</div>;
 }
 
 /**
@@ -167,26 +162,19 @@ export function AnotherProject() {
 }
 
 /**
- * An agent's own failure words (D-4: redacted and bounded by the server), behind Details beside DMW's classified cause:
- * there for whoever needs them. Every notice of an agent's failure shows them through this one part.
+ * What is there for whoever needs it, never in the main text (P-C, PRV-196): the server's own sentence, in
+ * English, and an agent's own failure words (D-4: redacted and bounded by the server). One fold for both.
  */
-export function AgentWords({ words, className }: { words: string; className: string }) {
+export function FoldedDetails({ detail, agentWords }: { detail: string | null; agentWords?: string | undefined }) {
   const { t } = useTranslation();
-  return <TechnicalDetail detail={t("errors.agentSaid", { words })} folded className={className} />;
-}
-
-/**
- * The server's own explanation, in English. A technical one, such as a tool's own message,
- * is folded behind Details: it is there for whoever needs it, not in the main text (P-C).
- */
-function TechnicalDetail({ detail, folded, className }: { detail: string; folded: boolean; className: string }) {
-  const { t } = useTranslation();
-  const text = <p className="break-words font-mono">{folded ? detail : t("errors.technicalDetail", { detail })}</p>;
-  if (!folded) return <div className={className}>{text}</div>;
+  if (detail === null && agentWords === undefined) return null;
   return (
-    <details className={className}>
+    <details className="app-text-muted mt-1 text-xs">
       <summary className="cursor-pointer">{t("errors.details")}</summary>
-      <div className="mt-1">{text}</div>
+      {detail === null ? null : <p className="mt-1 break-words font-mono">{detail}</p>}
+      {agentWords === undefined ? null : (
+        <p className="mt-1 break-words font-mono">{t("errors.agentSaid", { words: agentWords })}</p>
+      )}
     </details>
   );
 }

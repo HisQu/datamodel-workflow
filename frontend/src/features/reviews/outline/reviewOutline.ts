@@ -1,7 +1,9 @@
+import type { TFunction } from "i18next";
 import type { CandidateView, MarkVerdict, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { TermKind, TermLabel } from "../../../api/content/ontologyApi";
 import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders";
 import { predicateKey } from "../candidates/candidateModel";
+import { checkSummaryText } from "../checks/checkSummary";
 import { labelIn } from "../conflicts/conflictTermNames";
 import { parseNTriple } from "../../../shared/rdf/nTriples";
 import { itemIdOf } from "../../../api/content/processDefinitions";
@@ -61,10 +63,12 @@ export interface OutlineInputs {
   readonly termNames: Readonly<Record<string, string>>;
   /** The name of a term with neither a label nor a definition, in the reader's language. */
   readonly unnamedTerm: string;
+  /** Words a check that names no item, in the reader's language. */
+  readonly t: TFunction;
 }
 
 /** What names a unit. */
-export type UnitNameSources = Pick<OutlineInputs, "review" | "language" | "termNames" | "unnamedTerm">;
+export type UnitNameSources = Pick<OutlineInputs, "review" | "language" | "termNames" | "unnamedTerm" | "t">;
 
 const SEVERITY: Readonly<Record<ConflictLevel, number>> = { conflict: 3, check: 2, info: 1 };
 
@@ -132,7 +136,7 @@ function definitionStart(text: string): string {
  * removed; else the start of its definition; else `unnamedTerm`, never the end of its IRI (P-F;
  * usability round 4). An item by its name, a check by its item's or its summary.
  */
-export function unitName(unit: ReviewUnit, { review, language, termNames, unnamedTerm }: UnitNameSources): string {
+export function unitName(unit: ReviewUnit, { review, language, termNames, unnamedTerm, t }: UnitNameSources): string {
   if (unit.kind === "conversation") {
     return "";
   }
@@ -154,7 +158,7 @@ export function unitName(unit: ReviewUnit, { review, language, termNames, unname
     const result = [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])].find(
       (entry) => entry.checkId === id,
     );
-    return checked?.name ?? result?.summary ?? id;
+    return checked?.name ?? (result === undefined ? id : checkSummaryText(result, t));
   }
   const item = review.items.find((entry) => entry.itemId === id);
   const finding = review.conflictCheck?.findings.find((entry) => entry.item?.itemId === id);

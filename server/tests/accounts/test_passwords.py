@@ -118,16 +118,16 @@ async def test_a_cancelled_caller_holds_its_permit_until_its_worker_ends(
 
 
 @pytest.mark.parametrize(
-    ("plaintext", "broken_rule"),
+    ("plaintext", "broken_rule", "limit"),
     [
-        pytest.param("x" * 11, "minimum_length", id="too short"),
-        pytest.param("x" * 12, None, id="shortest"),
-        pytest.param("x" * 64, None, id="longest"),
-        pytest.param("x" * 65, "maximum_length", id="too long"),
+        pytest.param("x" * 11, "minimum_length", 12, id="too short"),
+        pytest.param("x" * 12, None, None, id="shortest"),
+        pytest.param("x" * 64, None, None, id="longest"),
+        pytest.param("x" * 65, "maximum_length", 64, id="too long"),
     ],
 )
-def test_policy_names_the_broken_rule_but_never_the_password(
-    plaintext: str, broken_rule: str | None
+def test_policy_names_the_broken_rule_and_its_limit_but_never_the_password(
+    plaintext: str, broken_rule: str | None, limit: int | None
 ) -> None:
     policy = PasswordPolicy(minimum_length=12, maximum_length=64)
     if broken_rule is None:
@@ -138,5 +138,5 @@ def test_policy_names_the_broken_rule_but_never_the_password(
         policy.check(Password(plaintext))
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
-    assert raised.value.details == {"field": "password", "rule": broken_rule}
+    assert raised.value.details == {"field": "password", "rule": broken_rule, "limit": limit}
     assert plaintext not in str(raised.value)

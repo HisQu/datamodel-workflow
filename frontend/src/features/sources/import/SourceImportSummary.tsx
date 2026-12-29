@@ -25,14 +25,13 @@ export type SourceImportOutcome =
 /** How long the form waits for a first fetch it hears nothing of; about 240 MB of Git data took 5 minutes on a server. */
 const FETCH_PATIENCE_MINUTES = 15;
 
-/** A refusal by the repository's connection (a `rule`, not a project permission) in the server's own words; the generic permission text would blame the project. */
-function repositoryRefusal(error: UiError): string | undefined {
-  return error.kind === "problem" &&
+/** Whether the repository's connection refused (it names a `rule`), not a project permission, which the general text would blame. */
+function refusedByConnection(error: UiError): boolean {
+  return (
+    error.kind === "problem" &&
     error.problem.code === "permission_denied" &&
-    typeof error.problem.details["rule"] === "string" &&
-    error.problem.detail !== ""
-    ? error.problem.detail
-    : undefined;
+    typeof error.problem.details["rule"] === "string"
+  );
 }
 
 export default function SourceImportSummary({
@@ -82,7 +81,13 @@ export default function SourceImportSummary({
       <p>{t("sources.import.result.connected", { source: outcome.source.sourceName, corpus: outcome.corpusName })}</p>
       <p>{t(`sources.import.result.firstFetch.${firstFetch.kind}`)}</p>
       {firstFetch.kind === "failed" ? (
-        <ErrorNotice error={firstFetch.error} message={repositoryRefusal(firstFetch.error)} compact />
+        <ErrorNotice
+          error={firstFetch.error}
+          {...(refusedByConnection(firstFetch.error)
+            ? { message: t("sources.connections.fetchFailures.access_withdrawn") }
+            : {})}
+          compact
+        />
       ) : null}
       {firstFetch.kind === "asked" || firstFetch.kind === "pending" ? (
         <ImportRunStatus

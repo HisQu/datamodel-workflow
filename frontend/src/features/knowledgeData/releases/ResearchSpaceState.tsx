@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Publication, PublicationState } from "../../../api/knowledgeData/releaseDecoders";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { storedProblemError } from "../../../errors/storedProblem";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 
@@ -27,13 +29,13 @@ export default function ResearchSpaceState({
   if (publication === null) return null;
   const replaced = publication.state === "published" && !live;
   return (
-    <span className="inline-flex flex-col items-start gap-0.5">
+    <div className="inline-flex flex-col items-start gap-0.5">
       <Chip tone={replaced ? "neutral" : TONE[publication.state]} size="compact">
         {replaced ? t("data.researchSpace.replaced") : t(`data.researchSpace.states.${publication.state}`)}
       </Chip>
       {detailed && publication.problem !== null ? (
-        <span className="app-status-text-error text-xs">{publication.problem.detail}</span>
+        <ErrorNotice error={storedProblemError(publication.problem)} compact className="text-xs" />
       ) : null}
-    </span>
+    </div>
   );
 }

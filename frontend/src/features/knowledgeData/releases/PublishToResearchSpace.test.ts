@@ -7,9 +7,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Decision } from "../../../api/access/decisions";
 import type { DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import type { ReleaseSummary, ResearchSpaceProject } from "../../../api/knowledgeData/releaseDecoders";
+import {
+  readPublication,
+  type ReleaseSummary,
+  type ResearchSpaceProject,
+} from "../../../api/knowledgeData/releaseDecoders";
 import i18n from "../../../i18n";
 import PublishToResearchSpace from "./PublishToResearchSpace";
+import ResearchSpaceState from "./ResearchSpaceState";
 import { publishRefusal, REFUSAL_TEXT, type PublishRefusal } from "./publishRefusal";
 
 vi.mock("../../../api/knowledgeData/releasesApi", () => ({ publishToResearchSpace: () => Promise.resolve() }));
@@ -142,4 +147,33 @@ describe("publishing a release version to ResearchSpace", () => {
     expect(publishButton()).toBeUndefined();
     for (const key of Object.values(REFUSAL_TEXT)) expect(host.textContent).not.toContain(i18n.t(key));
   });
+});
+
+// Spec: #352 row 3: a failed publication says what happened and what to do in the reader's language, from the code and
+// facts its record keeps, and never in the server's English.
+it.each([
+  ["researchspace_not_configured", "Diese Installation hat kein ResearchSpace."],
+  ["researchspace_not_enabled", "seine Regeln können es einschalten"],
+  ["researchspace_projects_conflict", "Seiten beider Projekte"],
+  ["researchspace_configuration_failed", "technischen Details"],
+  ["researchspace_unavailable", "Vielleicht startet es noch."],
+  ["researchspace_interrupted", "Veröffentlichen Sie sie erneut."],
+])("words a publication that failed with %s in German", async (code, words) => {
+  await i18n.changeLanguage("de");
+  const publication = readPublication({
+    publication_id: "fictional-publication",
+    dataset_id: "fictional-series",
+    version: 1,
+    state: "failed",
+    requested_at: "2026-12-20T10:00:00Z",
+    finished_at: "2026-12-20T10:01:00Z",
+    problem: { code, detail: "English detail", details: { step: "compose" } },
+  });
+  act(() => {
+    root.render(createElement(ResearchSpaceState, { publication, live: false, detailed: true }));
+  });
+  expect(host.querySelector("details")?.textContent).toContain("English detail");
+  host.querySelector("details")?.remove();
+  expect(host.textContent).toContain(words);
+  expect(host.textContent).not.toContain("English detail");
 });

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateView, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { TermKind, TermLabel } from "../../../api/content/ontologyApi";
-import type { DependentFinding, Review } from "../../../api/content/reviewDecoders";
+import type { CheckResult, DependentFinding, Review } from "../../../api/content/reviewDecoders";
 import { reviewTermNames } from "../conflicts/conflictTermNames";
+import i18n from "../../../i18n";
 import { EX, fictionalReview } from "../state/reviewFixtures";
 import { nextUnresolved, outlineRows, reviewOutline, unitName } from "./reviewOutline";
 
@@ -77,6 +78,7 @@ function inputs(marks: readonly ReviewMark[] = []) {
     language: "en",
     termNames: {},
     unnamedTerm: UNNAMED,
+    t: i18n.getFixedT("en"),
   };
 }
 
@@ -191,7 +193,7 @@ describe("reviewOutline", () => {
 
 /** What `unitName` reads: the review, the review's term names in `language` (the conflict check's and the data model's), the fallback. */
 function named(review: Review, language: string, termNames = reviewTermNames(review.conflictCheck, null, language)) {
-  return { review, language, termNames, unnamedTerm: UNNAMED };
+  return { review, language, termNames, unnamedTerm: UNNAMED, t: i18n.getFixedT(language) };
 }
 
 // R3-1: a term is named in the reader's language, from the conflict check or the added triples.
@@ -290,4 +292,29 @@ it("groups a term by its kind in the data model, not by the types in its changed
     `term:${EX}estimatedValue`,
   ]);
   expect(groups.some((group) => group.key === "classes")).toBe(false);
+});
+
+// Spec: #353 row 23 and #300 row 4: "Look first at" names a failed check in the reader's language, as the checks list
+// words it; a check no data words says its kind and status. A check of an item keeps the item's own name.
+it.each([
+  ["shapes", "de", "Die geprüften Daten entsprechen den Shapes nicht."],
+  ["consistency", "en", "Contradictions found."],
+  ["shape_terms", "de", /: Fehlgeschlagen$/],
+])("names a failed check of kind %s in %s without the server's sentence", (kind, language, words) => {
+  const review = fictionalReview();
+  const failed = {
+    checkId: "fictional-check",
+    kind,
+    title: null,
+    status: "fail",
+    summary: "English summary.",
+    answer: null,
+    consolidation: null,
+    solutionCount: null,
+    cannotRunReason: null,
+    ruleSet: null,
+  } as unknown as CheckResult;
+  const checks = { results: [failed], processResults: [] } as unknown as Review["checks"];
+  const unit = { key: "check:fictional-check", kind: "check", term: null } as unknown as ReviewUnit;
+  expect(unitName(unit, named({ ...review, checks }, language))).toMatch(words);
 });

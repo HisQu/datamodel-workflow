@@ -116,7 +116,7 @@
       "title": "Zu viel Eingabe"
     },
     "corpus_import_invalid": {
-      "message": "Jede Zeile muss ein JSON-Objekt mit Schlüssel und Text sein, und Schlüssel müssen eindeutig sein. Die Erklärung unten nennt die Zeile.",
+      "message": "Jede Zeile muss ein JSON-Objekt mit Schlüssel und Text sein, und Schlüssel müssen eindeutig sein. Die technischen Details nennen die Zeile.",
       "title": "Die Importdatei wurde nicht angenommen"
     },
     "csrf_token_invalid": {
@@ -143,7 +143,7 @@
       "message": "Prozessschema, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",
       "reasons": {
         "process_ontology_upgrade": {
-          "message": "Das wartet auf die Umstellung des Projekts auf die neue DMW-Prozessontologie: auf die Änderung, die es umstellt, oder auf Elemente, die noch angepasst werden müssen. Die Erklärung des Servers sagt, worauf.",
+          "message": "Das wartet auf die Umstellung des Projekts auf die neue DMW-Prozessontologie: auf die Änderung, die es umstellt, oder auf Elemente, die noch angepasst werden müssen. Die technischen Details sagen, worauf.",
           "title": "Wartet auf die Umstellung der DMW-Prozessontologie"
         },
         "workflow_name_held": {
@@ -226,7 +226,7 @@
       "title": "Diese ID ist ungültig"
     },
     "invalid_value": {
-      "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
+      "message": "Einer der Werte verletzt eine Regel. Die technischen Details nennen sie. Korrigieren Sie ihn und versuchen Sie es erneut.",
       "reasons": {
         "error_type_not_applicable": {
           "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",
@@ -252,7 +252,7 @@
       "title": "Diese Versionsangabe ist ungültig"
     },
     "item_tools_denied": {
-      "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines DMW Connectors. Der Grund des DMW Connectors steht unten.",
+      "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines DMW Connectors. Die technischen Details nennen den Grund des DMW Connectors.",
       "title": "Dieser PC lässt das Werkzeug nicht laufen"
     },
     "item_withdrawn": {
@@ -399,6 +399,30 @@
       "message": "Einige Werte fehlen oder haben die falsche Form. Prüfen Sie die Eingabe und versuchen Sie es erneut.",
       "title": "Die Eingabe wurde nicht angenommen"
     },
+    "researchspace_configuration_failed": {
+      "message": "Die Veröffentlichung selbst ist unverändert. Die Person, die DMW betreibt, findet die Ursache in den technischen Details; veröffentlichen Sie sie danach erneut.",
+      "title": "Die Seiten für ResearchSpace konnten nicht vorbereitet werden"
+    },
+    "researchspace_interrupted": {
+      "message": "Der DMW-Server wurde währenddessen angehalten. Veröffentlichen Sie sie erneut.",
+      "title": "Das Veröffentlichen wurde unterbrochen"
+    },
+    "researchspace_not_configured": {
+      "message": "Diese Installation hat kein ResearchSpace. Laden Sie die Veröffentlichung herunter, um sie anderswo zu laden.",
+      "title": "Nicht in ResearchSpace veröffentlicht"
+    },
+    "researchspace_not_enabled": {
+      "message": "Dieses Projekt veröffentlicht nicht in ResearchSpace; seine Regeln können es einschalten.",
+      "title": "Nicht in ResearchSpace veröffentlicht"
+    },
+    "researchspace_projects_conflict": {
+      "message": "ResearchSpace kann die Seiten beider Projekte noch nicht zeigen. Fragen Sie die Person, die DMW betreibt, welches Projekt es zeigen soll.",
+      "title": "Ein anderes Projekt veröffentlicht einige derselben Ressourcen"
+    },
+    "researchspace_unavailable": {
+      "message": "Vielleicht startet es noch. Warten Sie einen Moment und veröffentlichen Sie sie dann erneut. Schlägt es weiter fehl, sagen Sie es der Person, die DMW betreibt.",
+      "title": "ResearchSpace hat die Veröffentlichung nicht übernommen"
+    },
     "resource_already_exists": {
       "message": "Etwas mit diesem Namen oder dieser Adresse gibt es bereits. Wählen Sie einen anderen oder nutzen Sie das Vorhandene.",
       "reasons": {
@@ -455,7 +479,7 @@
       "title": "Sieht nach einem Geheimnis aus"
     },
     "segmentation_configuration_invalid": {
-      "message": "Die Segmentierungskonfiguration enthält einen Fehler. Die Erklärung unten nennt die Regel oder das Muster.",
+      "message": "Die Segmentierungskonfiguration enthält einen Fehler. Die technischen Details nennen die Regel oder das Muster.",
       "title": "Die Segmentierung wurde nicht angenommen"
     },
     "self_registration_closed": {
@@ -567,7 +591,7 @@
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
     },
     "tool_timed_out": {
-      "message": "Sein eigener Stand steht unten. Ein angehaltenes Werkzeug braucht einen kleineren Teil der Dokumente oder mehr Zeit von der Person, die den Schritt geschrieben hat.",
+      "message": "Die technischen Details nennen seinen letzten Stand. Ein angehaltenes Werkzeug braucht einen kleineren Teil der Dokumente oder mehr Zeit von der Person, die den Schritt geschrieben hat.",
       "title": "Die Zeit des Werkzeugs ist abgelaufen"
     },
     "turn_interrupted": {
@@ -581,7 +605,7 @@
       "title": "Zug dauerte zu lange"
     },
     "unknown": {
-      "message": "Der Server meldet den Code „{{code}}“ (HTTP {{status}}), den diese Version der App noch nicht kennt.",
+      "message": "Für diesen Fall hat DMW noch keinen Text (Code „{{code}}“, HTTP {{status}}). Die technischen Details sagen, was geschehen ist.",
       "title": "Der Server meldet ein Problem"
     },
     "workspace_access_denied": {
@@ -616,7 +640,6 @@
       "title": "Anmeldung läuft"
     }
   },
-  "technicalDetail": "Erklärung des Servers: {{detail}}",
   "unexpected": {
     "message": "Der Fehler wurde in der Browser-Konsole protokolliert. Laden Sie die Seite neu und melden Sie den Fehler, wenn er wieder auftritt.",
     "title": "In der App ist etwas schiefgegangen"

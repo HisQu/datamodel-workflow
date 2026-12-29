@@ -338,6 +338,14 @@ decision = "A Run page that holds entries says that it is not live and that they
 source = "The orchestrator's answer of 28 Dec to the design note on entries without a live connection (T-2); threads.md T-15"
 exit = "He accepts it or overrules it, the 10 seconds and the wording included; undo: `EntriesMayBeOutOfDate` and its text `threads.log.notLive` go"
 
+[[open]]
+id = "PRV-196"
+date = 2026-12-29
+owner = "Johannes"
+decision = "An error notice never shows the server's English sentence in the open: for every code it stands folded behind Technical details, once, and the text above it says in the reader's language what happened and what to do, a value's rule and limit included."
+source = "The orchestrator's rulings of 29 Dec on the design page about refusals; architecture §7 (Errors, Texts), NFR-5, IM-RULES P-C"
+exit = "He accepts it, or names codes whose sentence stands in the open; undo: `describeUiError` marks those codes and `FoldedDetails` shows them open"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

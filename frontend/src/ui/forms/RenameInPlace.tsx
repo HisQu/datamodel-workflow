@@ -89,7 +89,7 @@ export default function RenameInPlace(props: RenameInPlaceProps) {
           />
         )}
       </Field>
-      {state.status === "failed" ? <ErrorNotice error={state.error} compact /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} fieldLabel={label} compact /> : null}
       <div className="flex flex-wrap gap-2">
         <AppButton type="submit" variant="primary" size="xs" disabled={saving}>
           {saveLabel}

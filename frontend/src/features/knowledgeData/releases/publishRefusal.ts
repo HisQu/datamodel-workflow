@@ -14,8 +14,8 @@ export type PublishRefusal = Extract<
 
 /** The line each refusal shows in its place. */
 export const REFUSAL_TEXT: Readonly<Record<PublishRefusal, string>> = {
-  researchspace_not_configured: "data.researchSpace.unavailable",
-  researchspace_not_enabled: "data.researchSpace.notEnabled",
+  researchspace_not_configured: "errors.problem.researchspace_not_configured.message",
+  researchspace_not_enabled: "errors.problem.researchspace_not_enabled.message",
   dataset_version_unchecked: "data.researchSpace.unchecked",
 };
 

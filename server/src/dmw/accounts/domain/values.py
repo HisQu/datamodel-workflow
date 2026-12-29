@@ -25,8 +25,13 @@ proof, not a pattern's: an address that receives the invitation is good enough."
 _ITEM_KIND_NAME_PATTERN: Final = re.compile(r"[a-z][a-z0-9_]{0,62}")
 
 
-def invalid_value(*, field: str, rule: str, message: str) -> DmwError:
-    return DmwError(ErrorCode.INVALID_VALUE, message, details={"field": field, "rule": rule})
+def invalid_value(*, field: str, rule: str, message: str, limit: int | None = None) -> DmwError:
+    """`limit`: the bound a length rule names, as a number beside the rule, so that a client words
+    it in the reader's language."""
+    bound = {} if limit is None else {"limit": limit}
+    return DmwError(
+        ErrorCode.INVALID_VALUE, message, details={"field": field, "rule": rule, **bound}
+    )
 
 
 REASON_MAXIMUM_LENGTH: Final = 500
@@ -62,6 +67,7 @@ class EmailAddress:
                 field="email",
                 rule="maximum_length",
                 message=f"An email address has at most {EMAIL_ADDRESS_MAXIMUM_LENGTH} characters.",
+                limit=EMAIL_ADDRESS_MAXIMUM_LENGTH,
             )
         if _EMAIL_ADDRESS_PATTERN.fullmatch(self.normalised) is None:
             raise invalid_value(
@@ -91,6 +97,7 @@ def _checked_name(text: str, *, field: str, maximum_length: int) -> str:
             field=field,
             rule="maximum_length",
             message=f"The {field} has at most {maximum_length} characters.",
+            limit=maximum_length,
         )
     if any(unicodedata.category(character).startswith("C") for character in text):
         raise invalid_value(

@@ -112,15 +112,18 @@ describe("a tool step's block", () => {
     const result = toolFinished(46, "t1", "completed", [45]);
     const entries = [toolRequested(44, "t1"), output, { ...result, payload: { ...result.payload, summary } }];
     const markup = render(entries);
-    const visible = text(markup.slice(0, markup.indexOf("<details")));
+    // The step's own fold is the last; a check without words of its own folds the server's sentence (PRV-196).
+    const rows = markup.slice(0, markup.lastIndexOf("<details"));
+    const visible = text(rows.replace(/<details.*?<\/details>/gs, ""));
     expect(visible.match(/8 bestanden/g)).toHaveLength(1);
     expect(visible).toContain("13 nicht geprüft");
     expect(visible).not.toContain("13 nicht ausgeführt");
-    expect(visible.match(/Fictional check \d+/g)).toHaveLength(13);
+    expect(visible).not.toMatch(/Fictional check \d+/);
+    expect(text(rows).match(/Fictional check \d+/g)).toHaveLength(13);
     expect(visible).toContain("Fictional retained finding");
     context.highlightedEntry = 46;
     const expanded = render(entries);
-    expect(text(expanded.slice(expanded.indexOf("<details")))).toContain(summary.de);
+    expect(text(expanded)).toContain(summary.de);
     expect(expanded).toContain('id="entry-46"');
   });
 

@@ -414,7 +414,6 @@
       "title": "ResearchSpace"
     },
     "label": "ResearchSpace",
-    "notEnabled": "This project does not publish to ResearchSpace; its rules can switch it on.",
     "notPublished": "Not published",
     "openRules": "Project rules",
     "publish": "Publish to ResearchSpace",
@@ -433,7 +432,6 @@
       "published": "In ResearchSpace",
       "requested": "Requested"
     },
-    "unavailable": "This installation has no ResearchSpace. Download the release to load it elsewhere.",
     "unchecked": "Only a version whose checks pass is published."
   },
   "review": {
