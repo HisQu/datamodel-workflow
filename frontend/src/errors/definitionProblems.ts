@@ -12,14 +12,12 @@ const WORDED_CHECKS: Readonly<Record<string, "plain" | "bounded">> = {
 };
 
 /** The rules of a single value (`details.rule` of `invalid_value`, as the server's `accounts/domain/values.py`
- * names them), each as the field check that words it. A rule that bundles several, such as `length`, keeps the
- * code's own text. */
+ * names them), each as the field check that words it. Any other rule, such as `format`, says more
+ * in the server's sentence than these words would. */
 const RULE_CHECKS: Readonly<Record<string, string>> = {
   required: "string_too_short",
   minimum_length: "string_too_short",
   maximum_length: "string_too_long",
-  format: "string_pattern_mismatch",
-  printable: "string_pattern_mismatch",
 };
 
 interface FieldWords {

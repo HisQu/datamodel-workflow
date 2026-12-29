@@ -408,14 +408,13 @@ describe("a refused value", () => {
   });
 
   // Spec: #345 row 1: the rule and its limit are worded as a definition's field checks are; where they do not say what
-  // the value must be, the text points to the details.
+  // the value must be, the code's own text stands.
   it.each([
     [{ rule: "required" }, "Darf nicht leer sein."],
     [{ rule: "maximum_length", limit: 100 }, "Höchstens 100 Zeichen."],
     [{ rule: "minimum_length", limit: 12 }, "Mindestens 12 Zeichen."],
-    [{ rule: "format" }, "Ungültiges Format."],
-    [{ rule: "maximum_length" }, "Einer der Werte verletzt eine Regel."],
-    [{ rule: "no_cycle" }, "Einer der Werte verletzt eine Regel."],
+    [{ rule: "maximum_length" }, "Einer der Werte erfüllt die Regeln des Servers nicht."],
+    [{ rule: "no_cycle" }, "Einer der Werte erfüllt die Regeln des Servers nicht."],
   ])("words the rule %j in the reader's language", (facts, words) => {
     const { messageKey, messageValues } = refused({ field: "display_name", ...facts });
     expect(i18n.getFixedT("de")(messageKey, messageValues)).toContain(words);

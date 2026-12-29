@@ -193,3 +193,21 @@ describe("recording a failed Run output again from its problem card", () => {
     expect(button()).toBeDefined();
   });
 });
+
+// Spec: PRV-196: a Run's log words a problem as the notice does: the server's sentence folds where the text words the
+// case, and stays visible where only it says what to do, such as a step given a change set that has moved on.
+it.each([
+  ["dependency_unavailable", {}, false],
+  ["content_version_conflict", { change_set_id: "fictional-change" }, false],
+  ["content_version_conflict", { change_set_id: "fictional-change", head: "1111" }, true],
+])("shows the server's sentence of %s (%j) in the open: %s", async (code, details, open) => {
+  await i18n.changeLanguage("de");
+  const payload = { ...PROBLEM, problem: { ...PROBLEM.problem, code, details } };
+  await act(async () => {
+    root.render(createElement(ProblemBody, { payload }));
+    await Promise.resolve();
+  });
+  host.querySelector("details")?.remove();
+  expect(host.textContent.includes(PROBLEM.problem.detail)).toBe(open);
+  expect(host.textContent).toContain(i18n.t(`errors.problem.${code}.message`));
+});

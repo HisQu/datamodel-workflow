@@ -226,7 +226,7 @@
       "title": "Diese ID ist ungültig"
     },
     "invalid_value": {
-      "message": "Einer der Werte verletzt eine Regel. Die technischen Details nennen sie. Korrigieren Sie ihn und versuchen Sie es erneut.",
+      "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
       "reasons": {
         "error_type_not_applicable": {
           "message": "Diese Fehlerart gehört zu einer anderen Art von Aussage. Laden Sie die Seite neu und wählen Sie eine der Fehlerarten, die sie hier anbietet.",

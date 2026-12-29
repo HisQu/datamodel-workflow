@@ -95,7 +95,14 @@ export default function ErrorNotice({
   const retry = reload ?? (description.retryable ? onRetry : undefined);
   const retryLabel = t(reload === undefined ? "errors.retry" : "errors.reload");
 
-  const details = <FoldedDetails detail={description.technicalDetail} agentWords={description.agentMessage} />;
+  const details = (
+    <ServerWords
+      detail={description.technicalDetail}
+      // The page's own remedy words the case where the reader has none.
+      open={description.unworded === true && remedy === undefined && ownReason === null}
+      agentWords={description.agentMessage}
+    />
+  );
   const waysOn = (
     <WaysOn>
       {retry ? (
@@ -163,10 +170,28 @@ export function AnotherProject() {
 
 /**
  * What is there for whoever needs it, never in the main text (P-C, PRV-196): the server's own sentence, in
- * English, and an agent's own failure words (D-4: redacted and bounded by the server). One fold for both.
+ * English, and an agent's own failure words (D-4: redacted and bounded by the server). One fold for both; a
+ * sentence that alone says what to do (`unworded`) stands `open` before it.
  */
-export function FoldedDetails({ detail, agentWords }: { detail: string | null; agentWords?: string | undefined }) {
+export function ServerWords({
+  detail,
+  open = false,
+  agentWords,
+}: {
+  detail: string | null;
+  open?: boolean;
+  agentWords?: string | undefined;
+}) {
   const { t } = useTranslation();
+  if (open && detail !== null)
+    return (
+      <>
+        <p lang="en" className="mt-1 break-words">
+          {detail}
+        </p>
+        <ServerWords detail={null} agentWords={agentWords} />
+      </>
+    );
   if (detail === null && agentWords === undefined) return null;
   return (
     <details className="app-text-muted mt-1 text-xs">

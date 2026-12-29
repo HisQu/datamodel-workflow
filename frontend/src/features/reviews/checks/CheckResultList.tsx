@@ -110,11 +110,10 @@ export default function CheckResultList({
           // The engine's own sentence may say more than its worded line (the warnings left to the data model): it shows
           // on hover, as a finding's raw message does (CheckFindingView). What stopped a check is needed to act on it
           // (P-B), so a stopped check's sentence sits under the technical details, as the rules' codes do for whoever
-          // reads the reasoner (round 6, P1); a stopped check ran no rules, so a row has one fold at most.
+          // reads the reasoner (round 6, P1): one fold for both.
           const engineWords = summary !== result.summary && result.summary !== "" ? result.summary : undefined;
-          const technical =
-            result.ruleSet?.rules.join(", ") ??
-            (result.status === "cannot_run" || summary === null ? engineWords : undefined);
+          const unsaid = result.status === "cannot_run" || summary === null ? engineWords : undefined;
+          const technical = [unsaid, result.ruleSet?.rules.join(", ")].filter((part) => part !== undefined);
           return (
             // A readiness example and its evidence share the example's ID; kind and ID name one row.
             <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
@@ -138,10 +137,12 @@ export default function CheckResultList({
                     {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length })}
                   </span>
                 ) : null}
-                {technical !== undefined ? (
+                {technical.length > 0 ? (
                   <details className="app-text-muted text-xs">
                     <summary className="cursor-pointer">{t("reviews.curation.technical")}</summary>
-                    {technical}
+                    {technical.map((part) => (
+                      <p key={part}>{part}</p>
+                    ))}
                   </details>
                 ) : null}
                 {compared !== undefined ? (

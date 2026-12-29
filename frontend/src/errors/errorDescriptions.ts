@@ -231,6 +231,20 @@ export const REASONS_WITH_OWN_TEXT = {
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
 
+/**
+ * Codes with cases that have no words here yet: the server's sentence, which says what to do, stays in the open
+ * (PRV-196). A name marks only the case whose details hold that fact. `unwordedCases.test.ts` says when a code leaves.
+ */
+export const CODES_WITH_UNWORDED_CASES = {
+  invalid_value: true,
+  resource_already_exists: true,
+  content_limit_exceeded: true,
+  capability_mismatch: true,
+  agent_unavailable: true,
+  // A step was given a change set that has moved on (`change_set_inputs.py`); any other conflict is worded by its code.
+  content_version_conflict: "head",
+} as const satisfies Partial<Record<DescribedProblemCode, true | string>>;
+
 export interface UiErrorDescription {
   readonly titleKey: string;
   readonly messageKey: string;
@@ -244,8 +258,10 @@ export interface UiErrorDescription {
   readonly reportable: boolean;
   /** Quote this when reporting the problem; it is in every server log line. */
   readonly requestId: string | null;
-  /** The server's own sentence, in English: always folded behind "Technical details" (PRV-196). */
+  /** The server's own sentence, in English: folded behind "Technical details" unless `unworded` (PRV-196). */
   readonly technicalDetail: string | null;
+  /** The text words only the code, not this case: the server's sentence stays visible. */
+  readonly unworded?: true;
   /** The agent's own failure words, redacted and bounded by the server (D-4): behind Details, beside DMW's cause. */
   readonly agentMessage?: string;
   /** A project the text names as `{{project}}`, by its ID: shown by its name (J2-09). */
@@ -297,6 +313,7 @@ function describeByKind(error: UiError): Omit<UiErrorDescription, "reportable"> 
         ...(rule === null ? {} : { aboutField: true }),
         requestId: requestId === "" ? null : requestId,
         technicalDetail: detail === "" ? null : withNamedItems(detail, details["items"]),
+        ...(reason === null && rule === null && isUnworded(error.problem) ? { unworded: true } : {}),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
         ...(agentMessage == null ? {} : { agentMessage }),
@@ -385,6 +402,11 @@ function ownReason(problem: ProblemDetails): string | null {
         : refusal;
   const named = [reason, inItsPlace].filter((name) => typeof name === "string").find((name) => listed.includes(name));
   return named === undefined ? null : `errors.problem.${problem.code}.reasons.${named}`;
+}
+
+function isUnworded({ code, details }: ProblemDetails): boolean {
+  const mark = (CODES_WITH_UNWORDED_CASES as Readonly<Record<string, true | string>>)[code];
+  return mark === true || (mark !== undefined && mark in details);
 }
 
 /** The server's sentence with the items it names in `details.items`, such as those a process ontology hold waits on,

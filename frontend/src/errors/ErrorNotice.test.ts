@@ -205,10 +205,10 @@ it.each([
   expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain("Fictional way out");
 });
 
-// Spec: PRV-196: the server's sentence is English on every page, so it stands behind "Technical details",
-// once, whatever the code; an agent's own words stand in the same fold.
+// Spec: PRV-196: the server's sentence is English on every page, so where the text words the case it stands behind
+// "Technical details", once; an agent's own words stand in the same fold.
 it.each([
-  ["invalid_value", {}],
+  ["invalid_value", { rule: "required" }],
   ["correction_base_stale", {}],
   ["a_code_of_a_newer_server", {}],
   ["agent_failed", { reason: "error", agent_message: "Fictional agent words." }],
@@ -219,7 +219,22 @@ it.each([
   expect(folds).toHaveLength(1);
   expect(folds[0]?.open).toBe(false);
   expect(folds[0]?.textContent).toContain(REFUSAL.detail);
+  expect(folds[0]?.querySelector("summary")?.textContent).toBe("Technische Details");
   folds[0]?.remove();
   expect(container.textContent).not.toContain(REFUSAL.detail);
   expect(container.textContent).not.toContain("Fictional agent words.");
+});
+
+// Spec: PRV-196: a case without words of its own keeps the sentence that says what to do in the open, once, in either
+// form; the page's own remedy for the case folds it.
+it.each([true, false])("keeps the way out of a case without words visible (compact: %s)", async (compact) => {
+  const problem = { ...REFUSAL, code: "resource_already_exists", details: { resource_kind: "invitation" } };
+  const error: UiError = { kind: "problem", problem };
+  await show("de", createElement(ErrorNotice, { error, compact }));
+  expect(container.querySelector("details")).toBeNull();
+  expect(container.textContent.split(REFUSAL.detail)).toHaveLength(2);
+  await show("de", createElement(ErrorNotice, { error, compact, message: "Fictional remedy." }));
+  expect(container.querySelector("details")?.textContent).toContain(REFUSAL.detail);
+  container.querySelector("details")?.remove();
+  expect(container.textContent).not.toContain(REFUSAL.detail);
 });

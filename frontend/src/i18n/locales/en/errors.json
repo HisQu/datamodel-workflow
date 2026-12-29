@@ -226,7 +226,7 @@
       "title": "This ID is not valid"
     },
     "invalid_value": {
-      "message": "One of the values breaks a rule. The technical details say which. Correct it and try again.",
+      "message": "One of the values does not meet the server's rules. Correct it and try again.",
       "reasons": {
         "error_type_not_applicable": {
           "message": "This error type belongs to another kind of statement. Reload the page and choose one of the types it offers here.",

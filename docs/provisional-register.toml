@@ -342,9 +342,9 @@ exit = "He accepts it or overrules it, the 10 seconds and the wording included; 
 id = "PRV-196"
 date = 2026-12-29
 owner = "Johannes"
-decision = "An error notice never shows the server's English sentence in the open: for every code it stands folded behind Technical details, once, and the text above it says in the reader's language what happened and what to do, a value's rule and limit included."
-source = "The orchestrator's rulings of 29 Dec on the design page about refusals; architecture §7 (Errors, Texts), NFR-5, IM-RULES P-C"
-exit = "He accepts it, or names codes whose sentence stands in the open; undo: `describeUiError` marks those codes and `FoldedDetails` shows them open"
+decision = "The server's English sentence stands folded behind Technical details wherever DMW words the case itself; a case without words keeps its sentence visible until it has them. So no way out is hidden."
+source = "The orchestrator's rulings of 29 Dec after the design review and the package's first review; architecture §7 (Errors, Texts), NFR-5, IM-RULES P-B and P-C"
+exit = "The cases without words are worded: invalid_value, resource_already_exists, content_limit_exceeded, capability_mismatch, agent_unavailable and content_version_conflict each leave `CODES_WITH_UNWORDED_CASES` once every case `unwordedCases.test.ts` lists for it has words, and the constant goes with the last; or he overrules it"
 
 [[closed]]
 id = "PRV-004"

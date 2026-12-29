@@ -18,7 +18,7 @@ import type {
 import { acceptForkOffer } from "../../../api/threads/threadHostingApi";
 import { newClientKey } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice, { FoldedDetails } from "../../../errors/ErrorNotice";
+import ErrorNotice, { ServerWords } from "../../../errors/ErrorNotice";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -209,7 +209,7 @@ export function HostingChangedBody({ payload }: { payload: HostingChangedPayload
 
 /**
  * A problem in one line (F67: shorter): what went wrong and what to do, in the reader's language,
- * with the server's own sentence behind Details. A refusal says its reason and who can open it, as
+ * with the server's own sentence behind Details, or beside it where only that says what to do. A refusal says its reason and who can open it, as
  * everywhere (GS-8). Without an agent chosen, its host chooses one right here.
  */
 export function ProblemBody({ payload, entry }: { payload: ProblemPayload; entry?: number }) {
@@ -233,7 +233,9 @@ export function ProblemBody({ payload, entry }: { payload: ProblemPayload; entry
       ) : (
         <span>{t(description.messageKey, description.messageValues)}</span>
       )}
-      {refused === null && notReady === null ? <FoldedDetails detail={description.technicalDetail} /> : null}
+      {refused === null && notReady === null ? (
+        <ServerWords detail={description.technicalDetail} open={description.unworded === true} />
+      ) : null}
       {needsRoute ? <ChooseAgent /> : null}
       {entry === undefined ? null : <RecordAgain problemEntry={entry} />}
     </div>
