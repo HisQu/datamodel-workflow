@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 class ProjectHeldError(DmwError):
     """The project is deleted: what goes on by itself waits for a restore, and no problem is
-    recorded for it meanwhile."""
+    recorded meanwhile, for that or for what a person asks."""
 
     def __init__(self) -> None:
         super().__init__(

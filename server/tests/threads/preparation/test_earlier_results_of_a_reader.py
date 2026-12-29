@@ -347,8 +347,8 @@ async def test_a_project_deleted_during_preparation_holds_step_and_unit(
     people: People, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: F121: what a deleted project holds goes on after its restore. Deleted while module A
-    is asked about Ada's Run for a step, or about the project for a plan unit, neither records a
-    problem, and both then run by themselves."""
+    is asked about Ada's Run for a step, by itself or by Ben's Run, or about the project for a
+    plan unit, none records a problem, and step and unit then run by themselves."""
     world, removed = people.world, people.world.removed_projects.removed
     adas = await store_output(world, world.project_id, NAME, by=people.ada.id)
     (run,) = await imported_with(world, adas)
@@ -364,6 +364,9 @@ async def test_a_project_deleted_during_preparation_holds_step_and_unit(
             patched.setattr(AccountsPeoplePermissions, "see_others_runs", deleted_when_asked)
             await world.threads.hosting.attach(run, world.connector_id, people.ben.id)
             assert removed == {world.project_id}
+            removed.clear()
+            with pytest.raises(DmwError, match="project is deleted"):
+                await ask(world, run, people.ben)
             removed.clear()
             patched.setattr(AccountsProjectReaders, "may_read", deleted_when_asked)
             held = await second_unit_after_a_round(world, batch)

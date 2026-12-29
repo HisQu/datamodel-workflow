@@ -45,9 +45,11 @@ async def recorded_if_failed[T](
     step_key: str | None,
 ) -> T:
     """A person's run whose preparation failed: the `problem` entry is recorded, blocking no
-    candidate, and the person still gets the error (Sol r1 R1-04)."""
+    candidate, and the person still gets the error (Sol r1 R1-04). A deleted project's is not."""
     try:
         return await preparing
+    except ProjectHeldError:
+        raise
     except DmwError as error:
         await record(_problem(error, None, step_key))
         raise
