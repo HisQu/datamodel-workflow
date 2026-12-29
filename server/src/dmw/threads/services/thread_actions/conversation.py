@@ -81,6 +81,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.agent_talks import TalkRequest
     from dmw.threads.services.thread_actions.change_set_reviews import (
         ChangeSetReviewAnswers,
@@ -107,11 +108,13 @@ class Conversation:
         "_memory_answers",
         "_releases",
         "_reviews",
+        "_visibility",
     )
 
     def __init__(  # noqa: PLR0913 - the answers it composes, by keyword
         self,
         context: ServiceContext,
+        visibility: RunVisibility,
         *,
         maximum_output_items: int,
         reviews: ChangeSetReviewAnswers,
@@ -120,6 +123,7 @@ class Conversation:
         releases: KnowledgeReleases | None,
     ) -> None:
         self._context = context
+        self._visibility = visibility
         self._maximum_output_items = maximum_output_items
         self._reviews = reviews
         self._memory_answers = memory_answers
@@ -151,7 +155,9 @@ class Conversation:
         async with context.runner.locks.held(thread_id):
             loaded = await context.runner.load(thread_id)
             require_writer(loaded.view, actor)
-            await check_mentions(context, loaded.thread.project_id, mentions)
+            await check_mentions(
+                context, self._visibility, loaded.thread.project_id, mentions, reader=actor
+            )
             appended = await context.log.append(
                 loaded.thread,
                 EntryDraft(

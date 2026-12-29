@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 
@@ -75,9 +76,9 @@ class BatchRequest:
 
 @final
 class BatchPlanning:
-    __slots__ = ("_context", "_policy", "_source_inputs", "_starts", "_storage")
+    __slots__ = ("_context", "_policy", "_source_inputs", "_starts", "_storage", "_visibility")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the services a plan is checked with, by keyword
         self,
         context: ServiceContext,
         starts: ThreadStarts,
@@ -85,12 +86,14 @@ class BatchPlanning:
         policy: BatchRunSettings,
         *,
         source_inputs: SourceInputs,
+        visibility: RunVisibility,
     ) -> None:
         self._context = context
         self._starts = starts
         self._storage = storage
         self._policy = policy
         self._source_inputs = source_inputs
+        self._visibility = visibility
 
     async def preview(
         self, project_id: ProjectId, corpus_version: CollectionVersionRef, scope: SourceScope
@@ -139,7 +142,14 @@ class BatchPlanning:
         source = request.source
         scope = source.scope if isinstance(source, ScopeBatchSource) else request.scope
         plan = (
-            await reviewed_plan(self._context, self._starts, request, source, self._source_inputs)
+            await reviewed_plan(
+                self._context,
+                self._starts,
+                request,
+                source,
+                source_inputs=self._source_inputs,
+                visibility=self._visibility,
+            )
             if isinstance(source, PlanBatchSource)
             else None
         )

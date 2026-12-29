@@ -9,11 +9,12 @@ from typing import TYPE_CHECKING, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.memories.domain.memory import MAXIMUM_SOURCES, MemorySource
 from dmw.threads.memories.domain.sources import anchor_quote, invalid_source, source_text
+from dmw.threads.services.thread_log.guards import thread_not_found
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.memories.domain.memory import Memory
@@ -50,13 +51,17 @@ class MemorySources:
         self._maximum_characters = maximum_characters
 
     async def anchor(
-        self, project_id: ProjectId, drafts: Sequence[SourceDraft]
+        self, project_id: ProjectId, drafts: Sequence[SourceDraft], *, reader: UserId
     ) -> tuple[MemorySource, ...]:
+        """Where each quote stands in its entry. A Run of the project that `reader`, whose
+        memory it becomes, may not read answers as one that never was, whatever it holds."""
         if not 1 <= len(drafts) <= MAXIMUM_SOURCES:
             raise invalid_source(reason=f"A memory rests on 1 to {MAXIMUM_SOURCES} passages.")
         sources: list[MemorySource] = []
         for draft in drafts:
             thread = await self._reads.record(draft.entry.thread_id)
+            if not await self._reads.visibility.sees_in(reader, project_id, thread):
+                raise thread_not_found(draft.entry.thread_id)
             entry = await self._entry(project_id, draft.entry, thread)
             text = source_text(entry)
             if text is None:

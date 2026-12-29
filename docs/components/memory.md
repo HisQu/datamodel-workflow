@@ -190,6 +190,8 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
   and confirm, edit, retire, restore and delete it; anyone else is told no such memory
   exists. The memories service asks module A once per operation through its
   `MemoryPermissions` port and decides there; routes and tools add no second check.
+  Every passage, and a step's `origin`, lies in a Run its keeper reads (for `save_memory`, the
+  person the agent works for; `RunVisibility`). Any other Run answers as one that never was.
   Running the cleanup stays with project administrators (`manage_members`). The three
   project memory actions and rules of ADR-0031 D5 are gone.
 - **Replacing.** `save_memory` may name `replaces`, one of the host's own memories: when

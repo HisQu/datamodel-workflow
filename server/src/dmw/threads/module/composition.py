@@ -288,7 +288,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     preparation.agent_turns.connect_memories(memories.memories)
     builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
     live = LiveHub(reads, LivePolicy.of(settings), people_permissions)
-    memory_answers = MemoryStepAnswers(memories.memories, storage)
+    memory_answers = MemoryStepAnswers(memories.memories, storage, visibility)
     placements = ThreadPlacements(
         context,
         visibility,
@@ -323,6 +323,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)
     conversation = Conversation(
         context,
+        visibility,
         maximum_output_items=mcp.maximum_annotations_per_submission,
         reviews=change_set_reviews,
         memory_answers=memory_answers,
@@ -334,6 +335,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         settings.batches,
         context=context,
         starts=starts,
+        visibility=visibility,
         source_inputs=source_inputs,
         hosting=hosting,
         conversation=conversation,

@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import HumanStepInput, HumanStepRequestedPayload
     from dmw.threads.memories.services.memories import Memories
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.services.run_visibility import RunVisibility
     from dmw.threads.services.thread_actions.memory_answers import KeepMemoryAnswer
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -45,11 +46,14 @@ _DECISIONS: Final = {
 
 @final
 class MemoryStepAnswers:
-    __slots__ = ("_memories", "_storage")
+    __slots__ = ("_memories", "_storage", "_visibility")
 
-    def __init__(self, memories: Memories, storage: ThreadsStorage) -> None:
+    def __init__(
+        self, memories: Memories, storage: ThreadsStorage, visibility: RunVisibility
+    ) -> None:
         self._memories = memories
         self._storage = storage
+        self._visibility = visibility
 
     async def reviewers_among(
         self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Collection[UserId]
@@ -107,7 +111,7 @@ class MemoryStepAnswers:
             ),
             actor,
             kept_in=thread.thread_id,
-            attached_to=await self._origin(loaded, request),
+            attached_to=await self._origin(loaded, request, actor),
         )
         value = str(memory.memory_id)
         return KeptMemory(
@@ -148,9 +152,10 @@ class MemoryStepAnswers:
             await self._memories.change(memory_id, event, actor)
 
     async def _origin(
-        self, loaded: LoadedThread, request: HumanStepRequestedPayload
+        self, loaded: LoadedThread, request: HumanStepRequestedPayload, actor: UserId
     ) -> MemoryAttachment | None:
-        """The origin the step's `origin` input names, if it is a Thread of this project."""
+        """The origin the step's `origin` input names, if it is a Thread of this project the
+        actor reads."""
         slot = request.response.get("origin")
         given = next((item for item in request.inputs if item.slot == slot), None)
         text = given.text.strip() if given is not None else ""
@@ -162,7 +167,7 @@ class MemoryStepAnswers:
         except DmwError as error:
             raise _invalid_origin(text) from error
         origin = await self._storage.threads.find(thread_id)
-        if origin is None or origin.project_id != loaded.thread.project_id:
+        if not await self._visibility.sees_in(actor, loaded.thread.project_id, origin):
             raise _invalid_origin(text)
         return MemoryAttachment(thread_id=thread_id, step_key=step_key or None)
 

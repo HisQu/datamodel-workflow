@@ -714,7 +714,8 @@ unknown usage is never zero; numeric budgets remain separately configurable.
 - Port `ThreadSearch`. MVP adapter: a MongoDB text index over `search_text` (messages,
   agent answers, human comments, output summaries) and Thread titles (architecture §7).
   Results are entry refs with snippets, limited to projects the caller may read.
-- A message can mention a Thread entry; the reference is checked when it is written.
+- A message can mention a Thread entry; the reference is checked when it is written, and an
+  entry of a Run the writer may not read answers as a missing one (`RunVisibility`).
   Agents find and quote Threads with `search_threads` and `read_thread_entries`; the
   latter takes `#N` for an entry on the session's own path (T-5).
 - Each entry is stored once, in the Thread that owns it, so a fork's shared history is
