@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readMemory } from "../../../api/threads/memoriesApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
@@ -47,11 +47,11 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   );
   const { state, reload, refresh, poll } = useLoad(load);
   const { state: answer, submit, reset } = useSubmission();
-  const deciding = answer.status === "submitting";
-  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision. Once one is
-  // sent, a read that fails leaves the memory, and what the person typed, in view.
-  useEffect(() => onMemoriesChanged(deciding ? poll : refresh), [deciding, poll, refresh]);
-  const keptFocus = useKeptFocus();
+  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision. A read that
+  // fails leaves the memory, and what the person typed, in view.
+  useEffect(() => onMemoriesChanged(poll), [poll]);
+  const keptFocus = useKeptFocus<HTMLDivElement>();
+  const reasonId = useId();
   if (memoryId === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.noMemory")}</p>;
   if (state.status !== "loaded")
     return (
@@ -79,7 +79,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
     );
   };
   return (
-    <div {...keptFocus} className="space-y-3">
+    <div {...keptFocus} role="group" aria-label={memory.title} aria-describedby={reasonId} className="space-y-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={refresh} />
       <PassageList
         full={true}
@@ -102,7 +102,11 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
               }}
             />
           ) : null}
-          {memory.mayConfirm ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.needsPassages")}</p>}
+          {memory.mayConfirm ? null : (
+            <p id={reasonId} className={FORM_HELP_TEXT_CLASS}>
+              {t("errors.problem.invalid_value.reasons.passages_unavailable.message")}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {memory.mayConfirm ? (
               <AppButton

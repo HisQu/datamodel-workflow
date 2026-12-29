@@ -60,7 +60,10 @@ const show = (shown: Memory) =>
 const labels = () => [...host.querySelectorAll("button")].map((control) => control.textContent);
 
 it("gives each missing passage its own plain line, beside its wording, its Run and what is left to do", async () => {
+  const complaints = vi.spyOn(console, "error");
   await show(memory);
+  // React names two rows of one key here: both are of one entry.
+  expect(complaints).not.toHaveBeenCalled();
   expect([...host.querySelectorAll("li li")].map((row) => row.textContent)).toEqual([
     "Passage unavailable",
     "Passage unavailable",
@@ -85,10 +88,16 @@ it("has the lists read the memory again when its Confirm is refused for a missin
   const stop = onMemoriesChanged(readAgain);
   await show({ ...memory, mayConfirm: true });
   await act(async () => {
-    [...host.querySelectorAll("button")].find((control) => control.textContent === "Confirm")?.click();
+    const confirm = [...host.querySelectorAll("button")].find((control) => control.textContent === "Confirm");
+    confirm?.focus();
+    confirm?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   stop();
+  // The list's new answer takes Confirm away: focus stays on the card.
+  await show(memory);
+  expect(labels()).toEqual(["Edit", "Discard", "Delete"]);
+  expect(document.activeElement).toBe(host.querySelector("li"));
   expect(readAgain).toHaveBeenCalledTimes(1);
   expect(host.querySelector("[role=alert]")?.textContent).toContain("Some passages are unavailable");
 });

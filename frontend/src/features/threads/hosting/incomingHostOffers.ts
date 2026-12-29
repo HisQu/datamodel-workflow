@@ -98,6 +98,8 @@ export function refreshHostOfferInbox(): void {
 
 export function hostOfferDecided(offerId: string): void {
   apply({ type: "decided", offerId });
+  // A read under way was asked before the decision and would bring the offer back.
+  if (listeners.size > 0) refreshHostOfferInbox();
 }
 
 function check(): void {

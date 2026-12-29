@@ -3,7 +3,7 @@ import { Layout, TabSetNode, type TabNode } from "flexlayout-react";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { freshLayout, showBeside, tabOnPlace, tabsOf, type TabLayoutModel } from "./tabLayout";
+import { freshLayout, runOfTab, showBeside, tabOnPlace, tabsOf, type TabLayoutModel } from "./tabLayout";
 import { createMemoryRouter } from "react-router";
 import { WorkspaceController } from "../workspaceController";
 import TabLayoutView from "./TabLayoutView";
@@ -52,6 +52,17 @@ afterEach(async () => {
   projectList.value = { projects: { status: "loading" }, believed: () => null, mayChoose: () => true };
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+// Spec: a Run's tab carries its status mark (`useRunTabMarks`), also where its address names an offer about it.
+it("knows the Run whose page a tab shows, by either address of it, and none for another page", () => {
+  const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+  const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "runs-of-tabs");
+  const first = controller.getSnapshot().activeTab;
+  for (const route of ["/threads/run-1", "/threads/run-2/host-offers/offer-1", "/data-model/instances/run-3/4"])
+    controller.open(first, route, "newTab");
+  expect(tabsOf(controller.model).map(runOfTab)).toEqual([null, "run-1", "run-2", null]);
+  router.dispose();
 });
 
 describe("the tab layout (F90)", () => {

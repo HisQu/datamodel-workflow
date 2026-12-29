@@ -12,6 +12,7 @@ import ConfirmAction from "../../ui/overlays/ConfirmAction";
 import { memoryActions, passagePreview } from "./memoryActions";
 import { announceDecision, notifyMemoriesChanged } from "./memoryEvents";
 import MemoryWording from "./steps/MemoryWording";
+import { useKeptFocus } from "./steps/useKeptFocus";
 
 /**
  * One memory: its wording (editable where the reader may), who kept it, its passages, its own
@@ -35,6 +36,7 @@ export default function MemoryRow({
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [askingDelete, setAskingDelete] = useState(false);
+  const keptFocus = useKeptFocus<HTMLLIElement>();
   const busy = state.status === "submitting";
   const actions = memoryActions(memory);
   const act = (action: MemoryAction) => {
@@ -54,7 +56,7 @@ export default function MemoryRow({
       : t("memories.lastUsed", { at: formatDateTime(memory.lastUsedAt, i18n.language) });
 
   return (
-    <li className="app-card space-y-2 p-3">
+    <li {...keptFocus} aria-label={memory.title} className="app-card space-y-2 p-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={onChanged} readOnly={underReview} />
       <p className="app-text-muted text-xs">
         {t(`memories.state.${memory.state}`)} · {t(`memories.origin.${memory.origin}`)} · {lastUsed} ·{" "}

@@ -214,7 +214,10 @@ describe("a Confirm refused for a missing passage", () => {
     expect(lines(REASON)).toHaveLength(1);
     expect(container.querySelector("[role=alert]")).toBeNull();
     expect(drafts()).toEqual(DRAFTS);
-    expect(document.activeElement).toBe(container.firstElementChild);
+    const step = document.activeElement;
+    expect(step).toBe(container.firstElementChild);
+    expect(step?.getAttribute("aria-label")).toBe("Julian dates");
+    expect(document.getElementById(step?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(REASON);
   });
 
   it("never fetches back a person who went on elsewhere", async () => {
@@ -231,7 +234,9 @@ describe("a Confirm refused for a missing passage", () => {
     elsewhere.remove();
   });
 
-  it("keeps the memory, the drafts and the refusal's words when the new read fails", async () => {
+  it("keeps the memory, the drafts and the refusal's words when the new read overtakes another and fails", async () => {
+    api.readMemory.mockReturnValueOnce(new Promise<Memory>(() => undefined));
+    await settle(notifyMemoriesChanged);
     api.readMemory.mockRejectedValue(refused("dependency_unavailable", {}, 503));
     await press(confirmButton());
     expect(drafts()).toEqual(DRAFTS);

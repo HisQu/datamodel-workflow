@@ -53,7 +53,6 @@
   },
   "stateFilter": "Zustand der Erinnerung",
   "step": {
-    "needsPassages": "Zum Bestätigen müssen alle Passagen verfügbar sein.",
     "noMemory": "Dieser Review-Schritt nennt keine Erinnerung.",
     "noPassages": "Dieser Schritt nennt keine Passagen zum Behalten.",
     "waitsForOwner": "Nur die Person, der diese Erinnerung gehört, kann sie bestätigen oder verwerfen."
