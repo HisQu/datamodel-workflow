@@ -1411,7 +1411,9 @@ built (web entry selection, above; `frontend/src/features/threads/prepare/run/Do
   final checked `instance_data` output entry. It freezes them into the child Thread's
   bindings as `context_outputs` (`ThreadEntryRef`s). A selector `earlier_results@1` renders
   them as reference material: statements with the individuals' local names and IRIs, marked
-  as context, never as a source to quote. Its size counts against the plan's
+  as context, never as a source to quote. It reads only outputs that the Run's own project
+  stored; any other reference reads as a missing one, and the step does not run
+  (`earlier_results_unavailable`). Its size counts against the plan's
   `earlier_context_tokens` (characters / 4). Over budget, the item fails with
   `context_over_budget`; nothing is cut silently.
 - **E-5 Identity and resume.** These are unchanged: one Thread per

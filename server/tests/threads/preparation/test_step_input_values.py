@@ -24,7 +24,7 @@ from dmw.content.public.process import (
     step_values,
     workflow_defaults_at,
 )
-from dmw.kernel.ids import ItemId, TurnId
+from dmw.kernel.ids import ItemId, ProjectId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.turn_builder import TurnPlan
@@ -79,6 +79,7 @@ def test_a_value_fills_the_slot_a_placeholder_reads() -> None:
 
     plan = TurnPlan(
         turn_id=str(TurnId.generate()),
+        project_id=ProjectId.generate(),
         turn_kind=TurnKind.STEP,
         step_key=None,
         step=None,

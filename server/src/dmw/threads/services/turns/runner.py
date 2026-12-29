@@ -351,6 +351,7 @@ class Runner:
 
         return TurnPlan(
             turn_id=str(TurnId.generate()),
+            project_id=loaded.thread.project_id,
             turn_kind=turn_kind,
             step_key=step_key,
             step=step,
