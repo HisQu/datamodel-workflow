@@ -23,6 +23,7 @@ from dmw.api.threads_ports import AccountsProjectReaders
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId
 from dmw.threads.batches.domain.states import BatchItemState
+from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.preparation.earlier_results import HEADING
 from dmw.threads.protocol.turns import TurnKind
@@ -260,7 +261,8 @@ async def test_a_preview_reads_for_its_viewer_and_every_cause_is_one_refusal(
 ) -> None:
     """Cleo, who sees others' Runs, previews Ada's result in Ben's Run. For Ben, its host, one
     problem, word for word: Ada's result, a damaged one of hers (nothing of her Run is read), a
-    Run that never was, one of another project, an entry of his own that is no result."""
+    Run that never was, one of another project, an entry of his own that is no result, and
+    Ada's named after one he reads."""
     world = people.world
     adas = await store_output(world, world.project_id, NAME, by=people.ada.id)
     damaged = await store_output(world, world.project_id, NAME, by=people.ada.id)
@@ -275,6 +277,7 @@ async def test_a_preview_reads_for_its_viewer_and_every_cause_is_one_refusal(
         f"{ThreadId.generate()}#3",
         await store_output(world, ProjectId.generate(), NAME),
         f"{bens.split('#')[0]}#1",
+        f"{bens} {adas}",
         bens,
     )
     await people.let_ben_see_others_runs(allowed=False)
@@ -282,9 +285,21 @@ async def test_a_preview_reads_for_its_viewer_and_every_cause_is_one_refusal(
     assert NAME in (await people.previewed(refused[0], people.cleo))[0]
     assert NAME in (await people.previewed(allowed, people.ben))[0]
     problems = [(await people.previewed(run, people.ben))[1] for run in refused]
-    assert problems == [problems[0]] * 5
+    assert problems == [problems[0]] * 6
     assert problems[0] is not None
     assert (problems[0].code, problems[0].details) == ("invalid_value", UNAVAILABLE)
+
+
+async def test_a_step_that_names_another_projects_result_sends_nothing(people: People) -> None:
+    """The step records the one refusal, and nothing of the other project is in the Run."""
+    world = people.world
+    (run,) = await imported_with(world, await store_output(world, ProjectId.generate(), NAME))
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(run, world.connector_id, people.ben.id)
+        assert await recorded_problem(world, run) == ("invalid_value", UNAVAILABLE)
+        await settle(world, socket)
+        assert started_turns(socket) == []
+    assert NAME not in str((await world.threads.runner.load(run)).path)
 
 
 async def first_unit_done(world: World, socket: FakeConnectorSocket, batch: BatchRecord) -> None:
@@ -301,9 +316,11 @@ async def second_unit_after_a_round(world: World, batch: BatchRecord) -> BatchIt
     return (await world.threads.batches.storage.items.all_of(batch.batch_id))[1]
 
 
-async def test_a_plan_unit_reads_for_the_batchs_starter(people: People) -> None:
-    """Out of the project, Ben's next unit fails and starts no Run. Back in it, his new attempt
-    reads the earlier part."""
+async def test_a_plan_unit_reads_for_the_batchs_starter(
+    people: People, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Out of the project, Ben's next unit fails before its earlier part is opened, and starts no
+    Run. Back in it, his new attempt reads the earlier part."""
     world = people.world
     batch = await planned(world)  # its plan's own Run uses the connector first
     async with connected(world) as socket:
@@ -312,7 +329,13 @@ async def test_a_plan_unit_reads_for_the_batchs_starter(people: People) -> None:
         failed = await second_unit_after_a_round(world, batch)
         assert (failed.state, failed.thread_id) == (BatchItemState.FAILED, None)
         assert failed.problem is not None
+        assert failed.problem.code == "permission_denied"
         assert failed.problem.details == {"reason": "project_access_ended"}
+        with monkeypatch.context() as patched:
+            patched.setattr(PlanExecution, "final_output", opened := AsyncMock())
+            with pytest.raises(DmwError, match="no longer read"):
+                await world.threads.batches.execution.bindings(batch, failed)
+        opened.assert_not_awaited()
 
         await people.let_ben_read_the_project(allowed=True)
         await world.threads.batches.controls.retry_item(batch.batch_id, 1, world.host)

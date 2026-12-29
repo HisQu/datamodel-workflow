@@ -1414,12 +1414,12 @@ built (web entry selection, above; `frontend/src/features/threads/prepare/run/Do
   as context, never as a source to quote. It reads them for one person: a preview for its
   viewer, an asked step for who asked, an automatic step for the Run's host now, a plan
   unit's binding for its batch's starter (its child's own steps then as any other's). That
-  person may read the project now (`project_access_ended`) and each Run an output is in.
-  Only outputs that the Run's own project stored count; every other reference is refused
-  alike, and the step does not run (`earlier_results_unavailable`). After access is given
-  back, Run or Try again reads them; a failed unit needs a new attempt. Its size counts
-  against the plan's `earlier_context_tokens` (characters / 4). Over budget, the item fails
-  with `context_over_budget`; nothing is cut silently.
+  person must be able to read the project now (else `project_access_ended`) and each Run an
+  output is in. Only outputs that the Run's own project stored count; every other reference
+  is refused alike, and the step does not run (`earlier_results_unavailable`). After access
+  is given back, Run or Try again reads them; a failed unit needs a new attempt. Its size
+  counts against the plan's `earlier_context_tokens` (characters / 4). Over budget, the item
+  fails with `context_over_budget`; nothing is cut silently.
 - **E-5 Identity and resume.** These are unchanged: one Thread per
   `(batch, item, attempt)`, each step requested once, each turn accepted once. With the
   plan digest on the batch, that is W-14's `(run, plan digest, unit, step, attempt)`. A

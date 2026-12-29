@@ -103,8 +103,9 @@ async def store_output(
 
 
 async def imported_with(world: World, *outputs: str, by: UserId | None = None) -> list[ThreadId]:
-    """One saved example per output, whose recording binds it as an earlier result; `by` (the
-    world's host) imports them, and so started and hosts them."""
+    """One saved example per output, whose recording binds it as an earlier result, or several
+    named with a space between; `by` (the world's host) imports them, and so started and hosts
+    them."""
     proposal = Proposal(world)
     pipeline = await unit_pipeline(proposal, review=False, session="thread")
     version = await proposal.merge()
@@ -120,14 +121,14 @@ async def imported_with(world: World, *outputs: str, by: UserId | None = None) -
     recording = (await _recording(world, recorded)).model_dump(mode="json")
     imported = []
     for output in outputs:
-        recording["entries"][0]["payload"]["bindings"]["context_outputs"] = [output]
+        recording["entries"][0]["payload"]["bindings"]["context_outputs"] = output.split()
         loaded = await world.threads.imports.import_recording(
             replace(
                 _request(world, recorded, RecordedThread.model_validate(recording)),
                 actor=by or world.host,
             )
         )
-        assert loaded.view.bindings.context_outputs == (output,)
+        assert loaded.view.bindings.context_outputs == tuple(output.split())
         imported.append(loaded.thread.thread_id)
     return imported
 
