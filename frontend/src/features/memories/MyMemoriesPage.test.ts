@@ -16,12 +16,7 @@ import { notifyMemoriesChanged } from "./memoryEvents";
 import MyMemoriesPage from "./MyMemoriesPage";
 import ThreadMemories from "./ThreadMemories";
 
-const api = vi.hoisted(() => ({
-  listOwnMemories: vi.fn(),
-  listMemories: vi.fn(),
-  deleteMemory: vi.fn(),
-  changeMemory: vi.fn(),
-}));
+const api = vi.hoisted(() => ({ listOwnMemories: vi.fn(), listMemories: vi.fn(), deleteMemory: vi.fn() }));
 vi.mock("../../api/threads/memoriesApi", () => api);
 vi.mock("../../api/projectsApi", () => ({ listProjects: vi.fn(), readProject: vi.fn() }));
 vi.mock("../../session/sessionContext", () => ({ useSession: () => ({ session: null }) }));
@@ -145,13 +140,6 @@ const press = (label: string, within: ParentNode = host) => {
     found.click();
   });
 };
-/** Types a new title, not saved, into the open editor. */
-const reword = () =>
-  settle(() => {
-    const title = host.querySelector("input");
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(title, "Julian dates, reworded");
-    title?.dispatchEvent(new Event("input", { bubbles: true }));
-  });
 const inDialog = (label: string) => press(label, dialog() ?? document.createElement("div"));
 
 describe("My memories, with no project chosen", () => {
@@ -279,7 +267,11 @@ describe("My memories, with no project chosen", () => {
   it("keeps a draft and an open question while the project list is read again, and when that fails", async () => {
     await show(page(CHRONICLE));
     await press("Edit");
-    await reword();
+    await settle(() => {
+      const title = host.querySelector("input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(title, "Julian dates, reworded");
+      title?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await press("Delete");
     let fail: (error: Error) => void = () => undefined;
     vi.mocked(listProjects).mockImplementation(() => new Promise((_resolve, reject) => (fail = reject)));
@@ -328,48 +320,6 @@ describe.each(places)("Delete in %s", (_place, shown) => {
     expect(api.deleteMemory).toHaveBeenCalledExactlyOnceWith("chronicle", "Julian dates");
     expect(host.textContent).not.toContain("Julian dates");
   });
-});
-
-// Spec: the table of `ReviewMemoryStep`: a re-read that fails takes nothing away; Confirm waits for one that answers.
-const draft = () => host.querySelector("input")?.value;
-it.each(places)("keeps a card's draft in %s when a refused Confirm's re-read fails", async (_place, shown) => {
-  const failed = (status: number, code: string, details = {}) => {
-    const problem = { type: "", title: "", detail: "", instance: "", requestId: "" };
-    return new UiErrorException({ kind: "problem", problem: { ...problem, status, code, details } });
-  };
-  const deciding = { ...memory("chronicle", "Julian dates", "proposed"), keptIn: null, mayDiscard: true };
-  const answers = (...own: Memory[]) => {
-    api.listOwnMemories.mockResolvedValue(own);
-    api.listMemories.mockImplementation((_project, _state, _signal, of: { keptIn?: string }) =>
-      Promise.resolve(of.keptIn === undefined ? own : []),
-    );
-  };
-  answers({ ...deciding, mayConfirm: true });
-  await show(shown());
-  await press("Edit");
-  await reword();
-  api.changeMemory.mockRejectedValue(failed(422, "invalid_value", { reason: "passages_unavailable" }));
-  for (const read of [api.listOwnMemories, api.listMemories])
-    read.mockRejectedValue(failed(503, "dependency_unavailable"));
-  const confirm = () => [...host.querySelectorAll("button")].find((control) => control.textContent === "Confirm");
-  confirm()?.focus();
-  await press("Confirm");
-  expect([draft(), confirm()?.disabled]).toEqual(["Julian dates, reworded", true]);
-  answers(deciding);
-  await press(i18n.t("errors.retry"));
-  // The fresh answer takes Confirm away; the draft and focus stay on the card.
-  expect([draft(), confirm()]).toEqual(["Julian dates, reworded", undefined]);
-  expect(document.activeElement).toBe(host.querySelector("li"));
-});
-
-it("keeps a card's draft when the Run's log shows a new memory, and reads the list again", async () => {
-  const at = (revision: number) =>
-    createElement(ThreadMemories, { projectId: "chronicle", threadId: "run-2", revision, reviewedHere: null });
-  await show(at(0));
-  await press("Edit");
-  await reword();
-  await show(at(1));
-  expect([draft(), api.listMemories.mock.calls.length]).toEqual(["Julian dates, reworded", 4]);
 });
 
 it("doesn't offer Retire instead for a memory that is retired already", async () => {

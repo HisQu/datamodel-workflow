@@ -4,10 +4,13 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Memory } from "../../api/threads/memoriesApi";
+import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
+import { onMemoriesChanged } from "./memoryEvents";
 import MemoryRow from "./MemoryRow";
 
-vi.mock("../../api/threads/memoriesApi", () => ({}));
+const api = vi.hoisted(() => ({ changeMemory: vi.fn() }));
+vi.mock("../../api/threads/memoriesApi", () => api);
 vi.mock("../../shell/workspace", () => ({
   WorkspaceLink: ({ route, children }: { route: string; children: ReactNode }) =>
     createElement("a", { href: route }, children),
@@ -55,7 +58,6 @@ const show = (shown: Memory) =>
       createElement(MemoryRow, {
         projectId: "project-a",
         memory: shown,
-        settled: true,
         onChanged: () => undefined,
       }),
     );
@@ -79,4 +81,22 @@ it("gives each missing passage its own plain line, beside its wording, its Run a
   ]);
   expect(host.textContent).toContain("Convert on export.");
   expect(labels()).toEqual(["Edit", "Discard", "Delete"]);
+});
+
+it("says why a Confirm was refused for a missing passage, and has no list read again", async () => {
+  const problem = { type: "", title: "", status: 422, detail: "", instance: "", code: "invalid_value", requestId: "" };
+  api.changeMemory.mockRejectedValue(
+    new UiErrorException({ kind: "problem", problem: { ...problem, details: { reason: "passages_unavailable" } } }),
+  );
+  const readAgain = vi.fn();
+  const stop = onMemoriesChanged(readAgain);
+  await show({ ...memory, mayConfirm: true });
+  await act(async () => {
+    [...host.querySelectorAll("button")].find((control) => control.textContent === "Confirm")?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  stop();
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("Some passages are unavailable");
+  expect(labels()).toEqual(["Edit", "Confirm", "Discard", "Delete"]);
+  expect(readAgain).not.toHaveBeenCalled();
 });

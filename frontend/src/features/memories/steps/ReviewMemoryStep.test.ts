@@ -9,7 +9,7 @@ import type { Memory } from "../../../api/threads/memoriesApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import { UiErrorException } from "../../../errors/uiError";
-import { notifyMemoriesChanged } from "../memoryEvents";
+import { notifyMemoriesChanged, onMemoriesChanged } from "../memoryEvents";
 import ReviewMemoryStep from "./ReviewMemoryStep";
 
 const api = vi.hoisted(() => ({ readMemory: vi.fn(), answerHumanStep: vi.fn() }));
@@ -209,7 +209,12 @@ describe("a Confirm refused for a missing passage", () => {
 
   it("reads passages and actions again once, keeps the drafts, and keeps focus in the step", async () => {
     api.readMemory.mockResolvedValue(partly);
+    const cards = vi.fn();
+    const stop = onMemoriesChanged(cards);
     await press(confirmButton());
+    stop();
+    // The step's own matter: nothing about the memory changed, so no list of cards reads again.
+    expect(cards).not.toHaveBeenCalled();
     expect(api.readMemory).toHaveBeenCalledTimes(2);
     expect(lines("Passage unavailable")).toHaveLength(2);
     expect(labels()).toEqual(["Save the wording", "Cancel", "Discard"]);

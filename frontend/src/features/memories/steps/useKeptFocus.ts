@@ -1,19 +1,19 @@
 import { useEffect, useRef, type FocusEvent, type RefObject } from "react";
 
-/** What the outermost element of a step or card takes, so that focus stays in it when the control that had it goes. */
-interface KeptFocus<E extends HTMLElement> {
-  readonly ref: RefObject<E | null>;
+/** What a step's outermost element takes, so that focus stays in the step when the control that had it goes. */
+interface KeptFocus {
+  readonly ref: RefObject<HTMLDivElement | null>;
   readonly tabIndex: -1;
   readonly onFocus: () => void;
   readonly onBlur: (event: FocusEvent<HTMLElement>) => void;
 }
 
 /**
- * Focus stays in a step or card whose focused control goes or is disabled, such as a button that is no longer offered:
+ * Focus stays in a step whose focused control goes or is disabled, such as a button that is no longer offered:
  * it would fall to the page's body, and goes to the step itself instead. A person who left it is never fetched back.
  */
-export function useKeptFocus<E extends HTMLElement>(): KeptFocus<E> {
-  const step = useRef<E>(null);
+export function useKeptFocus(): KeptFocus {
+  const step = useRef<HTMLDivElement>(null);
   const within = useRef(false);
   // After every render: any of them may have taken the control away.
   useEffect(() => {

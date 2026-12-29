@@ -4,6 +4,7 @@ import { readMemory } from "../../../api/threads/memoriesApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { toUiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -13,7 +14,7 @@ import { responseDefinition, reviewedMemoryOf, reviewPartOf } from "../../thread
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import PassageList from "../keep/PassageList";
 import { refusedForPassages } from "../memoryActions";
-import { announceDecision, onMemoriesChanged } from "../memoryEvents";
+import { notifyMemoriesChanged, onMemoriesChanged } from "../memoryEvents";
 import MemoryWording from "./MemoryWording";
 import { useKeptFocus } from "./useKeptFocus";
 import TextArea from "../../../ui/forms/TextArea";
@@ -35,7 +36,7 @@ type MemoryDecision = "confirm" | "discard";
  * without one the step says so in its place, and all else stays. A refused Confirm reads the memory again, its
  * passages and its actions in one answer.
  *
- * What a memory shows and offers while it is read again, here and on its cards (`useLoad`'s `keep` and `settled`):
+ * What the step shows and offers while the memory is read again (`useLoad`'s `keep` and `settled`):
  *
  * | State          | Shown                                          | Confirm                |
  * | settled        | the memory, and what the person typed          | as the memory allows   |
@@ -57,7 +58,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   const { state: answer, submit, reset } = useSubmission();
   // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision.
   useEffect(() => onMemoriesChanged(refresh), [refresh]);
-  const keptFocus = useKeptFocus<HTMLDivElement>();
+  const keptFocus = useKeptFocus();
   const reasonId = useId();
   if (memoryId === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.noMemory")}</p>;
   if (state.status !== "loaded")
@@ -73,17 +74,21 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   const busy = answer.status === "submitting" || answer.status === "succeeded";
   const blocked = busy || (commentRequired && comment.trim() === "");
   const decide = (choice: MemoryDecision) => {
-    submit(() =>
-      announceDecision(
-        answerHumanStep(threadId, {
+    submit(async () => {
+      try {
+        await answerHumanStep(threadId, {
           answersEntry: entry.number,
           comment: comment.trim() === "" ? null : comment.trim(),
           choice,
           result: null,
           clientRequestId: newClientKey(),
-        }),
-      ),
-    );
+        });
+      } catch (caught) {
+        if (refusedForPassages(toUiError(caught))) refresh();
+        throw caught;
+      }
+      notifyMemoriesChanged();
+    });
   };
   return (
     <div {...keptFocus} role="group" aria-label={memory.title} aria-describedby={reasonId} className="space-y-3">

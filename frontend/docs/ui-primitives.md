@@ -158,7 +158,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | Part | File | What it is for | Job check | Named in |
 |---|---|---|---|---|
 | `App` | `app/App.tsx` | The window shows either one of its own pages, under its router, or the workspace, whose tabs each have a router of their own: React Router allows no router inside another. | — | 1 |
-| `ErrorNotice` | `errors/ErrorNotice.tsx` | The one component that shows an error to the user (NFR-5). | — | 154 |
+| `ErrorNotice` | `errors/ErrorNotice.tsx` | The one component that shows an error to the user (NFR-5). | — | 153 |
 | `AnotherProject` | `errors/ErrorNotice.tsx` | A project the reader can't see named, or any project outside the working app: "of another project". | — | 1 |
 | `ServerWords` | `errors/ErrorNotice.tsx` | What is there for whoever needs it, never in the main text (P-C, PRV-196): the server's own sentence, in English, and an agent's own failure words (D-4: redacted and bounded by the server). | — | 2 |
 | `GroupScreen` | `features/access/group/GroupScreen.tsx` | A group on one screen (redesign R3-3 `group`, `included`, `admin-group`): what its members get, and who they are. | — | 2 |
