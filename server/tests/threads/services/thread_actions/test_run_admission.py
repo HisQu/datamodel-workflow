@@ -28,6 +28,7 @@ from tests.content.mongo_support import mongo_test_connection, mongo_test_settin
 from tests.support import in_a_strict_team
 from tests.threads.batch_support import planned_batch, with_entries
 from tests.threads.hub_support import connected
+from tests.threads.removed_projects import every_project
 from tests.threads.services.thread_actions.test_change_set_reviews import _answer, _review_waiting
 from tests.threads.services.tool_turns.test_release_workflow import release_pipeline, release_steps
 from tests.threads.source_update_support import connect, connection_view, source, update_now
@@ -35,7 +36,6 @@ from tests.threads.support import (
     FakeRunPermissions,
     World,
     build_world,
-    every_project,
     threads_settings_toml,
 )
 

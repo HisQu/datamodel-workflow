@@ -15,12 +15,12 @@ from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.removed_projects import every_project
 from tests.threads.services.thread_actions.test_fork_onto_new_versions import (
     CONFIRM,
     DESCRIBE,
     _answer,
 )
-from tests.threads.support import every_project
 
 if TYPE_CHECKING:
     from tests.threads.support import World

@@ -13,7 +13,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
 from dmw.threads.domain.entries import HostChangedPayload
 from tests.threads.hub_support import connected
-from tests.threads.support import every_project
+from tests.threads.removed_projects import every_project
 
 if TYPE_CHECKING:
     from tests.threads.support import World

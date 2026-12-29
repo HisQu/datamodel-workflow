@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from dmw.kernel.ids import ProjectId, UserId
 
 
@@ -29,3 +31,8 @@ class FakeProjectReaders:
     async def may_read(self, project_id: ProjectId, user: UserId) -> bool:
         del project_id
         return user not in self.ended
+
+
+async def every_project(project_ids: Collection[ProjectId]) -> Collection[ProjectId]:
+    """Which of them someone may read who reads every project (`Offers.open_offers_to`)."""
+    return project_ids

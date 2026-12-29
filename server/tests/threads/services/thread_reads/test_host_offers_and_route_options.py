@@ -26,7 +26,8 @@ from dmw.threads.persistence.last_hosts import LastHost
 from tests.content.mongo_support import mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
-from tests.threads.support import every_project, threads_settings_toml
+from tests.threads.removed_projects import every_project
+from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
     from datetime import datetime
