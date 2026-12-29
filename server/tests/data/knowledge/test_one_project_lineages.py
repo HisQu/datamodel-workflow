@@ -172,7 +172,8 @@ async def test_a_release_names_the_head_of_its_own_projects_lineage(
             expected_latest_version=0,
             actor=CURATOR,
         )
-    assert at(refused.value.details, "problems", 0, "accepted_head") == str(head.key)
+    details = dict(refused.value.details)
+    assert at(details, "problems", 0, "accepted_head") == str(head.key)
 
 
 @pytest.mark.parametrize("named", ["base and root", "base", "root"])
