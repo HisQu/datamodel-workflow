@@ -19,8 +19,8 @@ if TYPE_CHECKING:
 
 
 class ProjectHeldError(DmwError):
-    """The project is deleted: what waits for it goes on after a restore, and no problem is
-    recorded meanwhile."""
+    """The project is deleted: what goes on by itself waits for a restore, and no problem is
+    recorded for it meanwhile."""
 
     def __init__(self) -> None:
         super().__init__(
@@ -55,14 +55,16 @@ class TurnAccess:
         return self._removed is not None and await self._removed.is_removed(project_id)
 
     async def reading_refusal(self, project_id: ProjectId, reader: UserId) -> DmwError | None:
-        """Why nothing of the project may be read for `reader` now; `None` if it may."""
+        """Why nothing of the project may be read for `reader` now; `None` if it may. A deleted
+        project admits nobody, so the hold is asked last and tells a deletion from access lost."""
+        admitted = await self._readers.may_read(project_id, reader)
         if await self.held(project_id):
             return ProjectHeldError()
-        if await self._readers.may_read(project_id, reader):
+        if admitted:
             return None
         return DmwError(
             ErrorCode.PERMISSION_DENIED,
-            "The person this turn acts for may no longer read this project.",
+            "The person this is read for may no longer read this project.",
             details={"reason": "project_access_ended"},
         )
 

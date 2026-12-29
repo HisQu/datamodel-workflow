@@ -25,7 +25,6 @@ from dmw.threads.batches.domain.states import BatchItemState
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.preparation.earlier_results import HEADING
 from dmw.threads.protocol.turns import TurnKind
-from dmw.threads.services.turns.turn_access import TurnAccess
 from tests.accounts import support as module_a
 from tests.accounts.support import principal_of
 from tests.threads.batch_support import finish, settle, started_turns
@@ -77,17 +76,17 @@ class People:
         await change(principal_of(self.ada), self.contributors, self.ben.id)
 
     async def previewed(self, run: ThreadId, viewer: User) -> tuple[str, RecordedProblem | None]:
-        """The earlier results' text and problem in the preview the route gives `viewer`; its
-        other part is filled either way, the prompt only with this one."""
+        """The prompt and the earlier results' problem in the preview the route gives `viewer`:
+        a refused part has no text, reference or prompt, and the other part stays."""
         caller = ThreadCaller(principal_of(viewer), self.accounts, self.world.threads)
         body = PromptPartsRequestBody(step_key="extract")
         shown = await read_prompt_parts(str(run), body, caller)
         parts = {part.use.placeholder: part for part in shown.parts}
         assert parts["document"].text
-        text = parts["earlier"].text
-        assert (shown.prompt is None) is (text is None)
-        assert bool(parts["earlier"].use.references_read) is (text is not None)
-        return text or "", parts["earlier"].problem
+        earlier = parts["earlier"]
+        if earlier.problem is not None:
+            assert (earlier.text, earlier.use.references_read, shown.prompt) == (None, (), None)
+        return shown.prompt or "", earlier.problem
 
 
 @pytest_asyncio.fixture
@@ -127,18 +126,18 @@ class ServesParticipants:
 async def recorded_problem(world: World, run: ThreadId) -> tuple[str, dict[str, object]]:
     """The code and details of the one problem in the Run's log, once it is there."""
 
-    async def found() -> list[RecordedProblem]:
+    async def found() -> list[RecordedProblem] | None:
         path = (await world.threads.runner.load(run)).path
         assert "turn_requested" not in {entry.payload.kind for entry in path}
         return [
             entry.payload.problem for entry in path if isinstance(entry.payload, ProblemPayload)
-        ]
+        ] or None
 
     (problem,) = await wait_until(found, "the step's problem")
     return problem.code, dict(problem.details)
 
 
-async def ask(world: World, run: ThreadId, asker: User) -> None:
+async def ask(world: World, run: ThreadId, asker: User, *, again: str = "") -> None:
     """The person's Run or Try again of the step."""
     await world.threads.conversation.request_turn(
         run,
@@ -146,22 +145,9 @@ async def ask(world: World, run: ThreadId, asker: User) -> None:
         step_key="extract",
         step=None,
         input_entries={},
-        client_key=f"asked-by-{asker.id}",
+        client_key=f"asked-by-{asker.id}{again}",
         actor=asker.id,
     )
-
-
-async def test_the_preview_reads_for_its_viewer(people: People) -> None:
-    """Of one Run, Cleo, who sees others' Runs, previews Ada's result; Ben, its host, doesn't."""
-    world = people.world
-    adas = await store_output(world, world.project_id, NAME, by=people.ada.id)
-    (run,) = await imported_with(world, adas)
-    await people.let_ben_see_others_runs(allowed=False)
-
-    assert NAME in (await people.previewed(run, people.cleo))[0]
-    _, problem = await people.previewed(run, people.ben)
-    assert problem is not None
-    assert problem.details == UNAVAILABLE
 
 
 @pytest.mark.parametrize(
@@ -241,7 +227,22 @@ async def test_an_asked_step_reads_for_who_asked(people: People) -> None:
         assert await recorded_problem(world, bens_run) == ("invalid_value", UNAVAILABLE)
         await ask(world, bens_run, people.cleo)
         await bens.wait_for("turn.start")
-        assert NAME in str(started_turns(bens))
+        (first,) = started_turns(bens)
+        assert NAME in str(first)
+        await finish(bens, str(first["turn_id"]))
+        # Her next one finds its session gone: the retry nobody asks for reads for Ben, the host.
+        await ask(world, bens_run, people.cleo, again="-again")
+        await bens.wait_for("turn.start", count=2)
+        gone = str(started_turns(bens)[1]["turn_id"])
+        await finish(bens, gone, outcome="failed", contact="none", code="agent_session_unavailable")
+        await settle(world, bens)
+        last = (await world.threads.runner.load(bens_run)).path[-1].payload
+        assert isinstance(last, ProblemPayload)
+        assert (last.concerns.candidate, last.problem.details) == (
+            "step:extract:fresh",
+            UNAVAILABLE,
+        )
+        assert len(started_turns(bens)) == 2
 
         await world.threads.hosting.attach(cleos_run, people.cleos_pc, people.cleo.id)
         await cleos.wait_for("turn.start")
@@ -255,17 +256,23 @@ async def test_an_asked_step_reads_for_who_asked(people: People) -> None:
         assert len(started_turns(cleos)) == 1
 
 
-async def test_every_cause_on_the_runs_side_is_one_refusal(people: People) -> None:
-    """Ada's unreadable result, an entry of hers that is no result, a Run that never was, one of
-    another project and an entry of Ben's own that is no result: one problem, word for word.
-    Ben's own result fills the prompt."""
+async def test_a_preview_reads_for_its_viewer_and_every_cause_is_one_refusal(
+    people: People,
+) -> None:
+    """Cleo, who sees others' Runs, previews Ada's result in Ben's Run. For Ben, its host, one
+    problem, word for word: Ada's result, a damaged one of hers (nothing of her Run is read), a
+    Run that never was, one of another project, an entry of his own that is no result."""
     world = people.world
     adas = await store_output(world, world.project_id, NAME, by=people.ada.id)
+    damaged = await store_output(world, world.project_id, NAME, by=people.ada.id)
+    await world.connection.document_collection("threads_entries").update_many(
+        {"thread_id": ThreadId.parse(damaged.split("#")[0]).value}, {"$set": {"payload": {}}}
+    )
     bens = await store_output(world, world.project_id, NAME)
     *refused, allowed = await imported_with(
         world,
         adas,
-        f"{adas.split('#')[0]}#1",
+        damaged,
         f"{ThreadId.generate()}#3",
         await store_output(world, ProjectId.generate(), NAME),
         f"{bens.split('#')[0]}#1",
@@ -273,6 +280,7 @@ async def test_every_cause_on_the_runs_side_is_one_refusal(people: People) -> No
     )
     await people.let_ben_see_others_runs(allowed=False)
 
+    assert NAME in (await people.previewed(refused[0], people.cleo))[0]
     assert NAME in (await people.previewed(allowed, people.ben))[0]
     problems = [(await people.previewed(run, people.ben))[1] for run in refused]
     assert problems == [problems[0]] * 5
@@ -280,14 +288,12 @@ async def test_every_cause_on_the_runs_side_is_one_refusal(people: People) -> No
     assert (problems[0].code, problems[0].details) == ("invalid_value", UNAVAILABLE)
 
 
-async def first_unit_done(world: World, socket: FakeConnectorSocket) -> BatchRecord:
-    """Ben's planned batch, paused with its first unit done, on whose result the second waits."""
-    batch = await planned(world)
+async def first_unit_done(world: World, socket: FakeConnectorSocket, batch: BatchRecord) -> None:
+    """Ben's batch, paused with its first unit done, on whose result the second waits."""
     await world.threads.batches.controls.start(batch.batch_id, world.host)
     await socket.wait_for("turn.start", count=2)
     await world.threads.batches.controls.pause(batch.batch_id, world.host)
     await submit(world, socket, started_turns(socket)[0])
-    return batch
 
 
 async def second_unit_after_a_round(world: World, batch: BatchRecord) -> BatchItemRecord:
@@ -300,8 +306,9 @@ async def test_a_plan_unit_reads_for_the_batchs_starter(people: People) -> None:
     """Out of the project, Ben's next unit fails and starts no Run. Back in it, his new attempt
     reads the earlier part."""
     world = people.world
+    batch = await planned(world)  # its plan's own Run uses the connector first
     async with connected(world) as socket:
-        batch = await first_unit_done(world, socket)
+        await first_unit_done(world, socket, batch)
         await people.let_ben_read_the_project(allowed=False)
         failed = await second_unit_after_a_round(world, batch)
         assert (failed.state, failed.thread_id) == (BatchItemState.FAILED, None)
@@ -321,18 +328,18 @@ async def test_a_project_deleted_during_preparation_holds_step_and_unit(
     and a plan unit are prepared, neither records a problem, and both then run by themselves."""
     world, removed = people.world, people.world.removed_projects.removed
     (run,) = await imported_with(world, await store_output(world, world.project_id, NAME))
-    asked = TurnAccess.reading_refusal
 
-    async def deleted_first(
-        self: TurnAccess, project_id: ProjectId, reader: UserId
-    ) -> DmwError | None:
+    async def deleted_meanwhile(
+        _self: AccountsProjectReaders, project_id: ProjectId, _user: UserId
+    ) -> bool:
         removed.add(project_id)
-        return await asked(self, project_id, reader)
+        return False  # a deleted project admits nobody
 
+    batch = await planned(world)  # its plan's own Run uses the connector first
     async with connected(world) as socket:
-        batch = await first_unit_done(world, socket)
+        await first_unit_done(world, socket, batch)
         with monkeypatch.context() as patched:
-            patched.setattr(TurnAccess, "reading_refusal", deleted_first)
+            patched.setattr(AccountsProjectReaders, "may_read", deleted_meanwhile)
             await world.threads.hosting.attach(run, world.connector_id, people.ben.id)
             assert removed == {world.project_id}
             removed.clear()

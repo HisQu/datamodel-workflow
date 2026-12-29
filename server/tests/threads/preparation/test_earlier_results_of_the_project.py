@@ -109,7 +109,7 @@ async def imported_with(world: World, *outputs: str, by: UserId | None = None) -
     """One saved example per output, whose recording binds it as an earlier result; `by` (the
     world's host) imports them, and so started and hosts them."""
     proposal = Proposal(world)
-    pipeline = await unit_pipeline(proposal, review=False)
+    pipeline = await unit_pipeline(proposal, review=False, session="thread")
     version = await proposal.merge()
     recorded = await world.threads.starts.start(
         project_id=world.project_id,
@@ -118,7 +118,7 @@ async def imported_with(world: World, *outputs: str, by: UserId | None = None) -
         bindings=world.bindings.model_copy(update={"content_version": str(version)}),
         settings=world.settings(),
         actor=world.host,
-        client_key="recorded",
+        client_key=f"recorded:{pipeline}",
     )
     recording = (await _recording(world, recorded)).model_dump(mode="json")
     imported = []
