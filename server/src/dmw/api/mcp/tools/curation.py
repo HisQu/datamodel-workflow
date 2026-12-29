@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.content.public.reviews import (
     CandidateScores,
     CandidateSource,
@@ -71,6 +71,9 @@ class ProposeTermCandidatesOutput(McpToolSchema):
 
 class ProposeTermCandidates(TypedTool[ProposeTermCandidatesInput]):
     name: ClassVar[str] = "propose_term_candidates"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Propose possible duplicate terms", "Mögliche doppelte Begriffe vorschlagen"
+    )
     description: ClassVar[str] = (
         "Propose that terms a change set adds may duplicate existing terms, with scores "
         "(0 to 1) and evidence. Curators then keep, merge or drop each new term in review."

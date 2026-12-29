@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, ClassVar, override
 
 from pydantic import Field, JsonValue
 
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.kernel.reference_texts import VersionRefText
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import RUN_TOOL, tool_value_digest
@@ -47,6 +47,7 @@ class RunToolOutput(McpToolSchema):
 
 class RunTool(TypedTool[RunToolInput]):
     name: ClassVar[str] = RUN_TOOL
+    title: ClassVar[ToolTitle] = ToolTitle("Run a tool", "Werkzeug ausführen")
     description: ClassVar[str] = (
         "Run a reviewed DMW tool version this turn may run, on the host's PC, and get its "
         "outputs; never run a DMW tool in a shell."

@@ -53,6 +53,21 @@ export function getVersionLabels(
   });
 }
 
+/** One of the project's own items' labelled versions, newest first; none for a pinned library's item. */
+export function listItemVersionLabels(
+  projectId: string,
+  itemId: string,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<readonly VersionLabel[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`${projectPath(projectId)}/version-labels/history`, { item: itemId, limit: String(limit) }),
+    signal,
+    decodeResponse: (body) => readArray(body, "version labels", readVersionLabel),
+  });
+}
+
 /** The project content's versions whose change touched something the Workflow reads (D5), newest first. */
 export function listWorkflowContentVersions(
   projectId: string,

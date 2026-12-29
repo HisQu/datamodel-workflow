@@ -82,6 +82,13 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
     tools = {tool["name"]: tool for tool in body["dmw_tools"]}
     assert set(tools) == set(MCP_TOOLS)
     assert tools["submit_annotations"]["submits"] == "annotations"
+    assert tools["submit_annotations"]["title"] == "Submit annotations"
+    german = client.get(
+        f"/api/projects/{project_id}/content/step-catalogue",
+        headers={**headers, "Accept-Language": "de-AT,de;q=0.9"},
+    ).json()
+    in_german = {tool["name"]: tool["title"] for tool in german["dmw_tools"]}
+    assert in_german["submit_annotations"] == "Annotationen einreichen"
     assert tools["search_reference_vocabularies"]["resource"] == "reference_vocabularies"
     assert tools["propose_change_set"]["writes"] is True
     assert tools["read_term_cards"]["writes"] is False

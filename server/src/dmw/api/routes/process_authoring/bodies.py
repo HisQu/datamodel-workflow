@@ -3,6 +3,7 @@ catalogue (authoring-ui AU-3, AU-9)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -180,8 +181,17 @@ class CompactionMethodBody(_Body):
         )
 
 
+@dataclass(frozen=True, slots=True)
+class DmwToolWords:
+    """A DMW tool's name in the person's language, and what it does."""
+
+    title: str
+    description: str
+
+
 class DmwToolBody(_Body):
     name: str
+    title: str = Field(description="Its name as people read it, in the person's language.")
     description: str
     submits: ValueKind | None = Field(
         description="The output part kind the tool submits; null if it only reads."
@@ -227,8 +237,8 @@ class StepCatalogueBody(_Body):
     builtin_tools: list[BuiltinToolBody]
 
     @classmethod
-    def of(cls, listing: StepCatalogueListing, tool_descriptions: Mapping[str, str]) -> Self:
-        """`tool_descriptions`: what each DMW tool does, from the MCP endpoint."""
+    def of(cls, listing: StepCatalogueListing, tool_words: Mapping[str, DmwToolWords]) -> Self:
+        """`tool_words`: each DMW tool's words by its name, from the MCP endpoint."""
         return cls(
             selectors=[
                 _selector_kind_body(kind, listing.selector_versions) for kind in SelectorKind
@@ -237,7 +247,7 @@ class StepCatalogueBody(_Body):
             compaction_methods=[
                 CompactionMethodBody.of(method) for method in listing.compaction_methods
             ],
-            dmw_tools=[_dmw_tool_body(tool, tool_descriptions) for tool in listing.dmw_tools],
+            dmw_tools=[_dmw_tool_body(tool, tool_words[tool.name]) for tool in listing.dmw_tools],
             builtin_tools=[BuiltinToolBody.of(tool) for tool in listing.builtin_tools],
         )
 
@@ -258,10 +268,11 @@ def _selector_kind_body(
     )
 
 
-def _dmw_tool_body(tool: CatalogueTool, tool_descriptions: Mapping[str, str]) -> DmwToolBody:
+def _dmw_tool_body(tool: CatalogueTool, words: DmwToolWords) -> DmwToolBody:
     return DmwToolBody(
         name=tool.name,
-        description=tool_descriptions.get(tool.name, ""),
+        title=words.title,
+        description=words.description,
         submits=tool.submits,
         resource=tool.resource,
         writes=tool.writes,

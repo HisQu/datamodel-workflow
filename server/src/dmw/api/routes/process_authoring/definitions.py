@@ -9,7 +9,6 @@ None writes anything. Each needs `read_project` in the project.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from types import MappingProxyType
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
@@ -23,6 +22,7 @@ from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, 
 from dmw.api.routes.process_authoring.bodies import (
     DefinitionValidationBody,
     DefinitionValidationResultBody,
+    DmwToolWords,
     StarterToolFileBody,
     StepCatalogueBody,
     ToolFileReadingBody,
@@ -41,9 +41,6 @@ VALIDATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
         "response's `problems`, not an error."
     ),
 }
-_DMW_TOOL_DESCRIPTIONS: Final = MappingProxyType(
-    {name: tool.description for name, tool in MCP_TOOLS.items()}
-)
 
 process_authoring_router = APIRouter(tags=["process authoring"])
 
@@ -209,12 +206,16 @@ async def read_tool_file(
     "built-in tools",
     responses=CONTENT_READ_RESPONSES,
 )
-async def read_step_catalogue(project_id: str, caller: Caller) -> StepCatalogueBody:
+async def read_step_catalogue(
+    project_id: str, caller: Caller, language: RequestLanguage
+) -> StepCatalogueBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    return StepCatalogueBody.of(
-        caller.content.process_items.step_catalogue(), _DMW_TOOL_DESCRIPTIONS
-    )
+    words = {
+        name: DmwToolWords(title=tool.title.shown(language), description=tool.description)
+        for name, tool in MCP_TOOLS.items()
+    }
+    return StepCatalogueBody.of(caller.content.process_items.step_catalogue(), words)
 
 
 @process_authoring_router.get(

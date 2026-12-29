@@ -79,6 +79,10 @@ vi.mock("./KindOfLine", () => ({ default: () => null }));
 vi.mock("./home/ItemOrigin", () => ({ ItemOriginLine: () => null }));
 vi.mock("./ProcessItemActions", () => ({ default: () => null }));
 vi.mock("../discussion", () => ({ DiscussionPanel: () => null }));
+vi.mock("./artifact/ArtifactDetails", () => ({ default: () => createElement("article") }));
+vi.mock("./ItemVersions", () => ({
+  default: ({ shown }: { shown: string }) => createElement("section", { "data-versions-of": shown }),
+}));
 // The code view: which language it shows, and what.
 vi.mock("../../ui/content/source/monaco/MonacoSource", () => ({
   default: ({ language, value }: { language: string; value: string }) =>
@@ -131,6 +135,17 @@ describe("an item's page", () => {
     const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
     expect(views.map((view) => view.dataset["language"])).toEqual(["json"]);
     expect(container.textContent).not.toContain(i18n.t("authoring.toolPage.takes"));
+  });
+
+  // Spec: C-B21: an item of any kind lists its versions on its page; an artifact's own viewer lists them once.
+  it.each([
+    ["stored_text", '[data-testid="code-view"]', 1],
+    ["question", "dl", 1],
+    ["artifact_content", "article", 0],
+  ])("lists the versions beside the viewer %s", async (viewer, shown, lists) => {
+    named.viewer = viewer;
+    await openToolPage(shown);
+    expect(container.querySelectorAll(`[data-versions-of="${reference}"]`)).toHaveLength(lists);
   });
 
   // Spec: C-B5 (its reading half) and P-F: a question's page reads as the question, its stored file one click away.

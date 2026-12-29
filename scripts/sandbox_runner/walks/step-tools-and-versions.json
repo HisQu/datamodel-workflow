@@ -1,0 +1,121 @@
+{
+  "seed": "staged-over-api:tests.e2e.take_over_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@improve"},
+        {
+          "role": "button",
+          "until": "Show the settings of Propose the process change",
+          "wait": 1500,
+          "within": 90000
+        },
+        {
+          "click": "Show the settings of Propose the process change",
+          "nth": 0,
+          "role": "button",
+          "wait": 1500
+        },
+        {"hover": true, "selector": "dt:text-is('May call') + dd li >> nth=2", "wait": 500},
+        {"shot": "01-card-tools-en", "until": "Read a document", "within": 30000},
+        {"hover": true, "selector": "dt:text-is('May call') + dd li:last-child", "wait": 500},
+        {"shot": "02-card-last-tool-en", "wait": 300},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "dt:text-is('Skills') + dd a[href*='/items/']",
+          "wait": 3000
+        },
+        {
+          "selector": "h2:visible + :text-is('Skill')",
+          "shot": "03-skill-opened-en",
+          "until": true,
+          "wait": 1500,
+          "within": 60000
+        },
+        {"goto": "@step"},
+        {
+          "full": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
+          "shot": "04-versions-en",
+          "until": true,
+          "wait": 1500,
+          "within": 90000
+        },
+        {
+          "click": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
+          "wait": 2500
+        },
+        {
+          "full": true,
+          "selector": "h2:visible:text-is('Check our draft')",
+          "shot": "05-earlier-version-en",
+          "until": true,
+          "wait": 1500,
+          "within": 60000
+        }
+      ],
+      "as": "contributor",
+      "locale": "en-GB",
+      "width": 1280
+    },
+    {
+      "actions": [
+        {"goto": "@improve"},
+        {
+          "role": "button",
+          "until": "Einstellungen von Die Prozessänderung vorschlagen zeigen",
+          "wait": 1500,
+          "within": 90000
+        },
+        {
+          "click": "Einstellungen von Die Prozessänderung vorschlagen zeigen",
+          "nth": 0,
+          "role": "button",
+          "wait": 1500
+        },
+        {"hover": true, "selector": "dt:text-is('Darf aufrufen') + dd li >> nth=2", "wait": 500},
+        {"shot": "06-card-tools-de", "until": "Dokument lesen", "within": 30000},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "dt:text-is('Skills') + dd a[href*='/items/']",
+          "wait": 3000
+        },
+        {
+          "selector": "h2:visible + :text-is('Skill')",
+          "shot": "07-skill-opened-de",
+          "until": true,
+          "wait": 1500,
+          "within": 60000
+        },
+        {"goto": "@step"},
+        {
+          "full": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
+          "shot": "08-versions-de",
+          "until": true,
+          "wait": 1500,
+          "within": 90000
+        },
+        {
+          "click": true,
+          "selector": "li a[href*='/items/']:visible:text-is('Version 1.0.0')",
+          "wait": 2500
+        },
+        {
+          "full": true,
+          "selector": "h2:visible:text-is('Unseren Entwurf prüfen')",
+          "shot": "09-earlier-version-de",
+          "until": true,
+          "wait": 1500,
+          "within": 60000
+        }
+      ],
+      "as": "contributor",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

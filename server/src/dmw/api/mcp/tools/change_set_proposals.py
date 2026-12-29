@@ -15,6 +15,7 @@ from dmw.api.mcp.tool_framework import (
     CallLine,
     McpToolSchema,
     ToolResult,
+    ToolTitle,
     TypedTool,
     fill_call_line,
 )
@@ -115,6 +116,7 @@ def _references_read(edit: ItemEditBody) -> tuple[str, ...]:
 
 class ProposeChangeSet(TypedTool[ProposeInput]):
     name: ClassVar[str] = "propose_change_set"
+    title: ClassVar[ToolTitle] = ToolTitle("Propose a change set", "Änderungssatz vorschlagen")
     description: ClassVar[str] = (
         "Propose item edits as a change set (or add a commit to one this Thread opened). "
         "Each edit names the version it was based on; a newer version fails the call. "

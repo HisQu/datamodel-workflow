@@ -368,11 +368,6 @@
         "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
       },
       {
-        "file": "features/items/artifact/ArtifactVersions.tsx",
-        "imports": "features/processAuthoring",
-        "reason": "import { CONTROL_ROW_TEXT_CLASS } from \"../../processAuthoring/shared/authoringStyles\"; export these bindings from features/processAuthoring/index.ts."
-      },
-      {
         "file": "features/knowledgeData/abox/ABoxView.test.ts",
         "imports": "features/sources",
         "reason": "import { READ_THROUGH } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."

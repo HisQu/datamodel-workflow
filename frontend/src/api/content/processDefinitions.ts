@@ -323,6 +323,8 @@ export interface ProcessCatalogue {
   readonly steps: ReadonlyMap<string, StepSummary>;
   /** By the tool reference a tool step names. */
   readonly tools: ReadonlyMap<string, ToolSummary>;
+  /** The DMW tools an agent step may name, each by its name as people read it; empty when they could not be read. */
+  readonly dmwToolTitles: ReadonlyMap<string, string>;
   readonly artifacts: ReadonlyMap<string, ArtifactSummary>;
   readonly namedItems: ReadonlyMap<string, NamedItem>;
   /**

@@ -165,7 +165,7 @@ function AgentDetails({ agent }: { agent: AgentContext }) {
         <ul className="flex flex-wrap gap-1">
           {agent.tools.map((tool) => (
             <li key={tool.name} className="app-context-tool" title={t(`workflows.context.resources.${tool.resource}`)}>
-              <code>{tool.name}</code>
+              {tool.title}
               {tool.writes ? <span className="app-text-muted"> · {t("workflows.context.writesMarker")}</span> : null}
               {tool.grant === "skills" ? (
                 <span className="app-text-muted"> · {t("workflows.context.grantedWithSkills")}</span>

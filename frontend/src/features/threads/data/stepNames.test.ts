@@ -46,6 +46,7 @@ const process: LoadedProcess = {
       ["review@2", step("review@2", "Review the annotations")],
     ]),
     tools: new Map(),
+    dmwToolTitles: new Map(),
     artifacts: new Map(),
     namedItems: new Map(),
     itemCounts: null,

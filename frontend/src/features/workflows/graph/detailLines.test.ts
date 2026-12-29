@@ -15,13 +15,23 @@ function stepNode(predicate: (node: StepGraphNode) => boolean): StepGraphNode {
   return found;
 }
 
-function lineOf(node: StepGraphNode, key: DetailLine["key"]): DetailLine | undefined {
+const TITLES = new Map([["read_source_text", "Read a document"]]);
+
+function linesOf(node: StepGraphNode): DetailLine[] {
   return cardDetails(
     node,
-    { catalogue: fixtureCatalogue(), numberOf: () => null, previousStep: null, promptSections: null, axes: null },
+    {
+      catalogue: { ...fixtureCatalogue(), dmwToolTitles: TITLES },
+      numberOf: () => null,
+      previousStep: null,
+      promptSections: null,
+      axes: null,
+    },
     i18n.t,
-  ).find((line) => line.key === key);
+  );
 }
+
+const lineOf = (node: StepGraphNode, key: DetailLine["key"]) => linesOf(node).find((line) => line.key === key);
 
 it.each([
   ["en", "DMW: run the checks"],
@@ -36,14 +46,15 @@ it.each([
   expect(tool?.values[0]?.link).toBeUndefined();
 });
 
-it("lists the project tools and the connector's skill servers an agent step may call", async () => {
+it("lists an agent step's skills, then DMW's tools by name, project tools and skill servers", async () => {
   await i18n.changeLanguage("en");
   const original = stepNode((node) => node.step?.definition.kind === "agent");
   if (original.step?.definition.kind !== "agent") throw new Error("an agent step");
   const definition = {
     ...original.step.definition,
+    skills: [{ skill: "0192f0e2-cccc-7000-8000-000000000002@c0ffee9", use: "offered" as const }],
     tools: {
-      dmw: ["read_item"],
+      dmw: ["read_source_text"],
       item_tools: ["0192f0e2-cccc-7000-8000-000000000001@c0ffee9"],
       skill_servers: ["fictional-search"],
     },
@@ -51,8 +62,11 @@ it("lists the project tools and the connector's skill servers an agent step may 
   const node = { ...original, step: { ...original.step, definition } };
   const values = lineOf(node, "mayCall")?.values ?? [];
   expect(values.map((value) => value.item ?? value.text)).toEqual([
-    "read_item",
+    "Read a document",
     "0192f0e2-cccc-7000-8000-000000000001@c0ffee9",
     "fictional-search",
   ]);
+  // What opens comes first: the largest shipped step calls 21 tools, and the card scrolls (T-16).
+  const keys = linesOf(node).map((line) => line.key);
+  expect(keys.indexOf("skills")).toBe(keys.indexOf("mayCall") - 1);
 });

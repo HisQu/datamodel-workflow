@@ -165,6 +165,10 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
+# List what the installation's retention.toml lets go (old backups, code folders, archives) and why the rest stays; removes nothing without --yes, and nothing at all without retention.toml (docs/deploy.md D-9).
+deploy-retain *options:
+    {{deploy}} retain {{options}}
+
 # Load a project onto a server you deploy (docs/deploy.md D-7): `just deploy-load https://<domain> seed-rg-full <administrator's email>`. The one way a loader writes to a server that isn't on this PC (F144): it names that server to the loaders for this run only, and runs only a seed-* recipe.
 deploy-load $DEPLOY_ORIGIN recipe *arguments:
     just origin={{quote(DEPLOY_ORIGIN)}} {{ if recipe =~ '^seed-[a-z0-9-]+$' { recipe } else { error("deploy-load runs a loader, a seed-* recipe, not " + recipe) } }} {{arguments}}

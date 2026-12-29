@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 from pydantic import Field, model_validator
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, ToolTitle, TypedTool
 from dmw.api.mcp.tools.thread_entry_values import (
     MAXIMUM_ESCAPED_CHARACTER,
     SUMMARY_CHARACTERS,
@@ -68,6 +68,7 @@ class SearchThreadsOutput(McpToolSchema):
 
 class SearchThreads(TypedTool[SearchThreadsInput]):
     name: ClassVar[str] = "search_threads"
+    title: ClassVar[ToolTitle] = ToolTitle("Search Runs", "Durchläufe durchsuchen")
     description: ClassVar[str] = (
         "Search the messages, answers and titles of this project's Threads."
     )
@@ -185,6 +186,9 @@ class ReadEntriesOutput(McpToolSchema):
 
 class ReadThreadEntries(TypedTool[ReadEntriesInput]):
     name: ClassVar[str] = "read_thread_entries"
+    title: ClassVar[ToolTitle] = ToolTitle(
+        "Read a Run's entries", "Einträge eines Durchlaufs lesen"
+    )
     description: ClassVar[str] = (
         "Read a Thread entry of this project and its neighbours on that entry's path, as short "
         "cards. A card lists each value it shortens in `shortened`; read one whole with "

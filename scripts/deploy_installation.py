@@ -12,7 +12,10 @@ everything that is not in the repository:
       github-app.pem, github-client-secret   optional: the GitHub App's files
     connector-releases/     the connector releases the server offers
     project-files/          files a project's settings name
-    backups/                what `deploy_setup.py backup` writes
+    backups/                what `deploy_setup.py backup` writes: one <UTC time>/ each, holding
+                            mongo.archive.gz and server-data.tar.gz (BACKUP_*)
+    retention.toml          optional: how many backups, code folders and archives stay
+    deploy.lock             held while the installation's code or backups change
 
 The front is the installation's choice, recorded in deploy.env: Caddy on 80 and 443
 (compose.caddy.yml), or the host's own proxy, which forwards to `web` on a loopback address
@@ -22,6 +25,7 @@ The front is the installation's choice, recorded in deploy.env: Caddy on 80 and 
 from __future__ import annotations
 
 import ipaddress
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -32,6 +36,13 @@ from local_settings import read_environment_file
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 DEFAULT_DIRECTORY: Final = REPOSITORY_ROOT / ".local" / "deploy"
 COMPOSE_FILES: Final = ("compose.yaml", "compose.production.yml")
+BACKUP_NAME_FORMAT: Final = "%Y%m%dT%H%M%SZ"
+"""A backup's folder name: the UTC time it began."""
+BACKUP_NAME_PATTERN: Final = re.compile(r"[0-9]{8}T[0-9]{6}Z")
+MONGO_ARCHIVE: Final = "mongo.archive.gz"
+SERVER_DATA_ARCHIVE: Final = "server-data.tar.gz"
+BACKUP_FILES: Final = (MONGO_ARCHIVE, SERVER_DATA_ARCHIVE)
+"""What `restore` reads; a backup without both cannot be restored."""
 
 
 class Front(StrEnum):
@@ -61,6 +72,15 @@ class Installation:
     @property
     def server_configuration(self) -> Path:
         return self.server_directory / "dmw.toml"
+
+    @property
+    def backups_directory(self) -> Path:
+        return self.directory / "backups"
+
+    @property
+    def lock_file(self) -> Path:
+        """Held while the installation's code or backups change: by the update, by retention."""
+        return self.directory / "deploy.lock"
 
     @property
     def mongo_environment(self) -> Path:

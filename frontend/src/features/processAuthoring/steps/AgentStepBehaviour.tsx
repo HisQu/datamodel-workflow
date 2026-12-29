@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
+import { dmwToolTitles } from "../../../api/content/authoring/stepCatalogueApi";
 import { ANNOTATION_DESTINATIONS, type AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
@@ -58,7 +59,11 @@ export default function AgentStepBehaviour({
 }: AgentStepBehaviourProps) {
   const { t } = useTranslation();
   const catalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
-  const dmwTools = [...new Set([...(catalogue?.dmwTools.map((tool) => tool.name) ?? []), ...step.tools.dmw])].sort();
+  const titles = dmwToolTitles(catalogue);
+  const titleOf = (tool: string) => titles.get(tool) ?? tool.replaceAll("_", " ");
+  const dmwTools = [...new Set([...titles.keys(), ...step.tools.dmw])].sort((one, other) =>
+    titleOf(one).localeCompare(titleOf(other)),
+  );
   const itemTools = itemsOfKind(options, "tool");
   const skills = itemsOfKind(options, "skill");
   const compactions = catalogue?.compactionMethods ?? [
@@ -81,7 +86,7 @@ export default function AgentStepBehaviour({
                   onChange(withDmwTool(step, tool, event.target.checked));
                 }}
               />
-              {tool}
+              {titleOf(tool)}
             </OptionLabel>
           ))}
         </div>

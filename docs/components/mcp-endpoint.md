@@ -186,8 +186,9 @@ answer (default 20,000, below the agents' limits). The same rule holds on every 
 
 Every tool the endpoint serves, in the order of `server/src/dmw/api/mcp/tools/registry.py`;
 the step catalogue (`DMW_TOOLS`) names the same tools, and a test holds the two together. Names
-are what the agent sees after its MCP prefix (`mcp__dmw__…` in Claude Code). Every input and
-output below is a Pydantic model; `tools/list` serves the schemas. A `?` marks an optional
+are what the agent sees after its MCP prefix (`mcp__dmw__…` in Claude Code). Each tool also has
+a title in every UI language: the step catalogue serves it to people, `tools/list` leaves it
+out. Every input and output below is a Pydantic model; `tools/list` serves the schemas. A `?` marks an optional
 input. Memory authorization and visibility are owned by the memory service through module
 A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no independent policy.
 
