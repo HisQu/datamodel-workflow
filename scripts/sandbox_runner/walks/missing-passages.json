@@ -47,8 +47,6 @@
         },
         {"goto": "@my-memories"},
         {"shot": "en-4-my-memories", "until": "Passage unavailable", "within": 60000},
-        {"goto": "@runs"},
-        {"click": "Close sidebar", "role": "button"},
         {"goto": "@offer-en"},
         {
           "full": true,
