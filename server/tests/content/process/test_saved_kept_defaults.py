@@ -18,7 +18,11 @@ from dmw.kernel.ids import ItemId, ProjectId, TurnId
 from dmw.threads import WorkflowPick
 from dmw.threads.domain.entries import HumanStepInput
 from dmw.threads.domain.tool_turn_entries import ToolInputUse
-from dmw.threads.domain.turn_entries import PlaceholderUse, ToolValueOutput
+from dmw.threads.domain.turn_entries import (
+    PlaceholderUse,
+    ToolValueOutput,
+    TurnRequestedPayload,
+)
 from dmw.threads.preparation.tool_values import tool_value
 from dmw.threads.protocol.tool_turns import tool_value_digest
 from tests.content.fictional_definitions import new_reference
@@ -377,6 +381,7 @@ async def test_an_input_an_entry_filled_is_no_value_of_the_person(
         reduction_level=0,
     )
     asked = log.entries[marked - 1].payload
+    assert isinstance(asked, TurnRequestedPayload)
     used = asked.versions_used.model_copy(update={"placeholders": (use,)})
     log.entries[marked - 1] = log.entries[marked - 1].model_copy(
         update={"payload": asked.model_copy(update={"versions_used": used})}

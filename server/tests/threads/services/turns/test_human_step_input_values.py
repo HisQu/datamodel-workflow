@@ -3,8 +3,8 @@ a value fills the human step's declared input and the
 `human_step_requested` entry freezes it; a value for no declared input is refused as a
 field problem, and a required input the Workflow exposes (ADR-0032 D3) but the run leaves
 empty keeps the step unasked. Saved as a Workflow (reviews.md R-8), the finished Run's input is
-open again: a Run of what was saved asks for it and runs with what it is given then, or, kept as
-a default (PRV-198), runs with that until it is given another.
+open again: a Run of what was saved asks for it and runs with what it is given then. Kept as a
+default (PRV-198), it fills the input beside one still asked for, unless another value is given.
 Fictional data only."""
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-def _edit_step() -> StepContent:
+def _edit_step(*others: str) -> StepContent:
     return StepContent.model_validate(
         {
             "kind": "step",
@@ -54,18 +54,27 @@ def _edit_step() -> StepContent:
                 "name": "Edit a fictional item",
                 "description": "A participant edits the item the run names.",
                 "instructions": "Edit the item.",
-                "inputs": {"item": {"accepts": ["text"], "required": True}},
+                "inputs": {
+                    slot: {"accepts": ["text"], "required": True} for slot in ("item", *others)
+                },
                 "response": {"kind": "text"},
             },
         }
     )
 
 
-async def _started(world: World, default: str | None = None) -> LoadedThread:
+async def _started(world: World, *others: str, default: str | None = None) -> LoadedThread:
     proposal = Proposal(world)
-    step = await proposal.add(_edit_step())
+    step = await proposal.add(_edit_step(*others))
+    asked = (
+        _ITEM_INPUT.model_copy(update={"default": default}),
+        *(
+            _ITEM_INPUT.model_copy(update={"name": slot, "destination": f"edit.{slot}"})
+            for slot in others
+        ),
+    )
     exposing = workflow([use("edit", step, start="on_request")]).model_copy(
-        update={"declared_inputs": (_ITEM_INPUT.model_copy(update={"default": default}),)}
+        update={"declared_inputs": asked}
     )
     pipeline = await proposal.add(exposing)
     return await _run_of(world, pipeline, str(await proposal.merge()), "start")
@@ -183,14 +192,20 @@ async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: W
 
 @pytest.mark.parametrize("by", ["hand", "the Workflow's default"])
 async def test_a_run_of_what_was_saved_starts_with_the_value_kept(world: World, by: str) -> None:
-    """Whether a person typed it or the Workflow the Run followed gave it: the request holds it."""
-    default = None if by == "hand" else ITEM
-    ran, other = await _started(world, default), ITEM.replace("fictional", "another")
-    await _request(world, ran, "run-item", {"item": ITEM} if by == "hand" else {})
+    """Whether a person typed it or the Workflow the Run followed gave it: the request holds it.
+    The input beside it is asked for again."""
+    kept, other = "The harbours of Sonstwo", "The harbours of Valdoria"
+    ran = await _started(world, "note", default=None if by == "hand" else kept)
+    typed = {"item": kept} if by == "hand" else {}
+    await _request(world, ran, "run-item", {**typed, "note": "First"})
     made, version = await _saved(world, ran, "item")
 
-    for key, given, runs_with in (("kept", {}, ITEM), ("changed", {"item": other}, other)):
+    for key, given, runs_with in (("kept", {}, kept), ("changed", {"item": other}, other)):
         again = await _run_of(world, made, version, key)
-        await _request(world, again, f"{key}-item", given)
+        with pytest.raises(DmwError) as missing:
+            await _request(world, again, f"{key}-empty", given)
+        assert missing.value.details["field"] == "input_values.note"
+        await _request(world, again, f"{key}-item", {**given, "note": "Second"})
         _, requested = await _requested(world, again)
-        assert [(item.slot, item.text) for item in requested.inputs] == [("item", runs_with)]
+        texts = {item.slot: item.text for item in requested.inputs}
+        assert texts == {"item": runs_with, "note": "Second"}
