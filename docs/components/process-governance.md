@@ -1190,7 +1190,9 @@ setting `new_project_libraries`.
   as the installation, through the API in process (`dmw.api.in_process`), so every check,
   change set and merge applies. The composition root hands the seed to the application;
   only `dmw.entry_point` imports seeding. The load runs in the background; a failure is
-  logged and tried again at the next start.
+  logged and tried again at the next start. Checks the engine stopped (out of time, a failed
+  engine) run once more in the same load, and again at the next start
+  (`run_stopped_checks_again`).
 - **Every project has it.** A new project starts pinning it, with a copy of each starter
   (`services/process/project_starts.py`, `start`), once this start's load has finished
   (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it.

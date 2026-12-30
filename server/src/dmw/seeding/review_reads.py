@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.public.reviews import OpenFindings
+from dmw.kernel.checks import CannotRunReason
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -35,6 +36,28 @@ def nested_value(value: JsonValue, *path: str) -> JsonValue:
 def review_findings(review: JsonValue) -> OpenFindings:
     """What is open at the head of a review read as JSON (module B's `OpenFindings`)."""
     return _OPEN_FINDINGS.validate_python(nested_value(review, "open_findings"))
+
+
+def process_check_ids(review: JsonValue) -> set[str]:
+    """The IDs of the review head's process checks (the check run's `process` section)."""
+    results = _dicts(nested_value(review, "review", "checks", "process", "results"))
+    return {str(result["check_id"]) for result in results if "check_id" in result}
+
+
+def cannot_run_reasons(review: JsonValue) -> dict[str, CannotRunReason]:
+    """Why each check of the review's head that could not run did not, by its ID."""
+    return {
+        str(result["check_id"]): CannotRunReason(str(result["cannot_run_reason"]))
+        for report in (("results",), ("process", "results"))
+        for result in _dicts(nested_value(review, "review", "checks", *report))
+        if result.get("cannot_run_reason") is not None
+    }
+
+
+def with_reasons(review: JsonValue, check_ids: tuple[str, ...] | list[str]) -> list[str]:
+    """The checks as a refusal names them: one that could not run with its reason."""
+    reasons = cannot_run_reasons(review)
+    return [f"{i} ({reasons[i].value})" if i in reasons else i for i in check_ids]
 
 
 def unchecked_questions_acknowledgement(review: JsonValue) -> dict[str, JsonValue] | None:
