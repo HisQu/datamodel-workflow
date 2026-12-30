@@ -345,8 +345,9 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 
 - **Fatal** problems close the connection: 4400 (unparsable envelope or binary frame),
   4401 (authentication), 4403 (revoked), 4409 (replaced), 4426 (version), 1009 (frame
-  too large), 1011 (server error). Everything else is an `error` message, and the
-  connection stays open.
+  too large), 1011 (server error, a hello that could not be taken among them: the
+  connector says it again on its next connection). Everything else is an `error`
+  message, and the connection stays open.
 - A problem's `detail` and `details` never contain keys, tokens, prompts, outputs or
   local paths.
 

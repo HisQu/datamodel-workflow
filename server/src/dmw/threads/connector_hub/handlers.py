@@ -14,6 +14,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, TurnId
 from dmw.kernel.structured_logging import log_fields
@@ -28,6 +29,7 @@ from dmw.threads.protocol.connector_messages import (
     AgentSessionClosedMessage,
     AuthResponseMessage,
     CapabilitiesChangedMessage,
+    ConnectorHello,
     ConnectorHelloMessage,
     HeartbeatMessage,
     TurnAcceptedMessage,
@@ -176,17 +178,13 @@ class MessageHandlers:
     async def _hello(self, connection: ConnectorConnection, message: ConnectorHelloMessage) -> None:
         parts = self._parts
         hello = message.payload
-        running = {turn.turn_id for turn in hello.running_turns}
+        running = (turn.turn_id for turn in hello.running_turns)
         held = connection.held_turns = frozenset((*running, *hello.pending_result_turn_ids))
-        # One rule with `turn.accepted`: a turn whose result was recorded, such as one refused
-        # after its send (SOT-01b), or one being cancelled, gets `turn.cancel`.
-        for turn_text in running:
-            listed = await parts.storage.turns.find(TurnId.parse(turn_text))
-            if listed is not None:
-                await self._turns.accept(listed, connection.connector_id)
-        await parts.storage.reports.store(
-            connection.connector_id, connection.user_id, hello.report, parts.now()
-        )
+        # Before the ack, so a connector whose hello fails pauses longer each time it returns.
+        taking, connector = self._take(connection, hello), str(connection.connector_id)
+        if not await ended_or_logged(taking, _logger, "Taking a hello", connector_id=connector):
+            await connection.close(CloseCode.SERVER_ERROR)
+            return
         await connection.send(outbound.hello_ack(parts.now(), message.message_id))
         for turn in await parts.storage.turns.list_in_states(
             _OPEN_STATES, connector_id=connection.connector_id
@@ -217,6 +215,17 @@ class MessageHandlers:
             else:
                 await parts.storage.sessions.mark_close_delivered(key)
         await self._threads_on_return(connection)
+
+    async def _take(self, connection: ConnectorConnection, hello: ConnectorHello) -> None:
+        """What a hello's ack stands for: the turns it runs are accepted, its report is stored."""
+        # One rule with `turn.accepted`: a turn whose result was recorded, such as one refused
+        # after its send (SOT-01b), or one being cancelled, gets `turn.cancel`.
+        running = [TurnId.parse(turn.turn_id) for turn in hello.running_turns]
+        for turn in await self._parts.storage.turns.find_many(running):
+            await self._turns.accept(turn, connection.connector_id)
+        await self._parts.storage.reports.store(
+            connection.connector_id, connection.user_id, hello.report, self._parts.now()
+        )
 
     async def _threads_on_return(self, connection: ConnectorConnection) -> None:
         parts = self._parts

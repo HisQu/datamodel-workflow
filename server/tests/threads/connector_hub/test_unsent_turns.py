@@ -19,6 +19,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ThreadsModule, TurnOutcome, TurnState
 from dmw.threads.batches.services.scheduler import BatchScheduler
 from dmw.threads.connector_hub.dispatch import TurnSender
+from dmw.threads.connector_hub.transport import CloseCode
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
@@ -36,7 +37,7 @@ from tests.threads.services.tool_turns.test_builtin_claims import (
     _stalled_merge,
 )
 from tests.threads.tool_run_support import run_finished, run_of
-from tests.threads.waiting import turn_in_state
+from tests.threads.waiting import turn_in_state, wait_until
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -139,11 +140,11 @@ def _hello(*, running: Sequence[str] = (), pending: Sequence[str] = ()) -> dict[
     }
 
 
-async def test_a_turn_a_hello_names_runs_even_if_the_hello_fails(
+async def test_a_hello_that_fails_ends_the_connection_and_the_next_one_is_taken(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Its `turn.accepted` was lost, and storing the hello's report fails: the turn it names as
-    running is known to run, since it isn't offered again."""
+    """Its `turn.accepted` was lost, and storing the hello's report fails: the PC gets no ack and
+    comes back, and the turn it names as running is known to run meanwhile."""
     thread_id = (await _scope_thread(world)).thread.thread_id
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -151,13 +152,22 @@ async def test_a_turn_a_hello_names_runs_even_if_the_hello_fails(
         turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
     unavailable = DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional outage.")
     reports = type(world.threads.storage.reports)
-    monkeypatch.setattr(reports, "store", AsyncMock(side_effect=unavailable))
     async with connected(world, features=[TOOL_RUNS], hello=False) as returned:
-        returned.push("connector.hello", _hello(running=[turn_id]))
-        await returned.wait_for("error")
+        with monkeypatch.context() as patch:
+            patch.setattr(reports, "store", AsyncMock(side_effect=unavailable))
+            returned.push("connector.hello", _hello(running=[turn_id]))
+
+            async def closed() -> CloseCode | None:
+                return returned.closed_with
+
+            assert await wait_until(closed, "the connection to close") is CloseCode.SERVER_ERROR
+        assert returned.of_type("connector.hello.ack") == []
         record = await world.threads.storage.turns.find(TurnId.parse(turn_id))
     assert record is not None
     assert record.state is TurnState.RUNNING
+    async with connected(world, features=[TOOL_RUNS], hello=False) as again:
+        again.push("connector.hello", _hello(running=[turn_id]))
+        await again.wait_for("connector.hello.ack")
 
 
 async def test_a_turn_a_returned_pc_holds_waits_for_its_result(world: World) -> None:
@@ -187,9 +197,13 @@ async def test_a_turn_a_returned_pc_holds_waits_for_its_result(world: World) -> 
     await turn_in_state(world, turn_id, TurnState.COMPLETED)
 
 
+@pytest.mark.parametrize("taken", [True, False], ids=["taken", "unanswered"])
 @pytest.mark.parametrize("cause", ["switched-off", "older-connector"])
-async def test_a_refusal_ends_no_turn_its_pc_has_taken(world: World, cause: str) -> None:
-    """A resend read before the PC's answer, refused after it: the turn runs on."""
+async def test_a_refusal_ends_only_a_turn_its_pc_has_not_taken(
+    world: World, cause: str, *, taken: bool
+) -> None:
+    """A resend refused: a turn the PC took meanwhile runs on; one it never answered ends, is
+    cancelled there in case it runs, and its Run goes on."""
     thread_id = (await _scope_thread(world)).thread.thread_id
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -197,8 +211,9 @@ async def test_a_refusal_ends_no_turn_its_pc_has_taken(world: World, cause: str)
         start = at(socket.of_type("turn.start")[0], "payload")
         turn_id = str(at(start, "turn_id"))
         sent = await turn_in_state(world, turn_id, TurnState.DISPATCHED)
-        socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-        await turn_in_state(world, turn_id, TurnState.RUNNING)
+        if taken:
+            socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+            await turn_in_state(world, turn_id, TurnState.RUNNING)
         connection = world.threads.connector_hub.connection(world.connector_id)
         assert connection is not None
         if cause == "switched-off":
@@ -208,9 +223,12 @@ async def test_a_refusal_ends_no_turn_its_pc_has_taken(world: World, cause: str)
             connection = replace(connection, features=frozenset())
 
         await world.threads.maintenance._parts.sender.offer(connection, sent)  # noqa: SLF001
-        await turn_in_state(world, turn_id, TurnState.RUNNING)
-        assert await _payloads(world, thread_id, ToolTurnFinishedPayload) == []
-        assert socket.of_type("turn.cancel") == []
+        await turn_in_state(world, turn_id, TurnState.RUNNING if taken else TurnState.FAILED)
+        assert len(await _payloads(world, thread_id, ToolTurnFinishedPayload)) == (not taken)
+        assert len(socket.of_type("turn.cancel")) == (not taken)
+    record = await world.threads.storage.threads.find(thread_id)
+    assert record is not None
+    assert (record.open_turn_id is None) is not taken
 
 
 @pytest.mark.parametrize("failing", range(3))
