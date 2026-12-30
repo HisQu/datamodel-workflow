@@ -220,7 +220,7 @@ def _run(shelf: Shelf, values: Mapping[str, JsonValue]) -> tuple[PathView, TurnP
         carried={},
     )
     plan = TurnPlan(
-        turn_id="fictional",
+        turn_id="0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
         project_id=shelf.project,
         turn_kind=TurnKind.STEP,
         step_key="follow",

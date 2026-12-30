@@ -33,6 +33,21 @@ def _guideline_tool_file() -> bytes:
     return text.encode()
 
 
+RECORDS: Final[JsonValue] = {
+    "kind": "derived_records",
+    "version": 1,
+    "record_kind": "corpus-vectors/1",
+    "documents_of": "candidates",
+}
+"""The records selector of a step whose input `candidates` names the examples it ranks."""
+RANK_TOOL: Final = TOOL_FILE.replace(
+    '[inputs.units]\n// accepts = ["text_units"]\n// required = true',
+    '[inputs.candidates]\n// accepts = ["item_refs", "text_units"]\n// required = false\n//\n'
+    '// [inputs.records]\n// accepts = ["text_units"]\n// required = true',
+)
+"""A tool file that ranks `candidates` by their `records`."""
+
+
 def subject_input() -> JsonValue:
     return {
         "units": {

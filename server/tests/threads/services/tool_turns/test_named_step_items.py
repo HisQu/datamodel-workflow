@@ -10,20 +10,21 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.process.tools import parse_tool
-from dmw.content.public.project import CreateItem, OntologyModuleContent, ProjectItemKind
+from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId
 from dmw.threads import TurnKind
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload
 from tests.content.fictional_definitions import new_reference
-from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_project_libraries import merged
 from tests.content.project.library_shelf import example
-from tests.content.project.test_named_items import MODEL
+from tests.content.project.test_named_items import TERMS
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
+    RANK_TOOL,
+    RECORDS,
     TOOL_RUNS,
     Proposal,
     subject_input,
@@ -43,12 +44,6 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-RANK_TOOL = TOOL_FILE.replace(
-    '[inputs.units]\n// accepts = ["text_units"]\n// required = true',
-    '[inputs.candidates]\n// accepts = ["item_refs", "text_units"]\n// required = false\n//\n'
-    '// [inputs.records]\n// accepts = ["text_units"]\n// required = true',
-)
-
 
 def _reading(name: str, **others: JsonValue) -> dict[str, JsonValue]:
     """A step's inputs: the slot `name`, which a person fills, and `others`."""
@@ -61,7 +56,7 @@ def _reading(name: str, **others: JsonValue) -> dict[str, JsonValue]:
 async def _run(world: World) -> tuple[LoadedThread, str]:
     """A Run whose steps slice the ontology and rank examples, on request; an own example."""
     proposal = Proposal(world)
-    await proposal.add(OntologyModuleContent(kind="ontology_module", name="Terms", turtle=MODEL))
+    await proposal.add(TERMS)
     own = await proposal.add(example("Own example", "Petition"))
     tool = await proposal.add(parse_tool(RANK_TOOL.encode()).content)
     text = subject_input()
@@ -73,13 +68,7 @@ async def _run(world: World) -> tuple[LoadedThread, str]:
             **_reading("examples", text=text["units"]),
         )
     )
-    selector: JsonValue = {
-        "kind": "derived_records",
-        "version": 1,
-        "record_kind": "corpus-vectors/1",
-        "documents_of": "candidates",
-    }
-    records: JsonValue = {"source": "selector", "selector": selector}
+    records: JsonValue = {"source": "selector", "selector": RECORDS}
     ranking = await proposal.add(
         tool_step(tool, name="Rank", **_reading("candidates", records=records))
     )

@@ -6,15 +6,17 @@ Real services over real repositories, records in memory; fictional content only.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, Literal
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final
 from unittest.mock import Mock
 
 import pytest
 import pytest_asyncio
 
 from dmw.content.process.bindings import ModuleKind
-from dmw.content.public.corpus import DerivedRecordsSelector, DocumentVersion
-from dmw.content.public.process import FewShotExamplesSelector, ValueKind
+from dmw.content.process.tools import parse_tool
+from dmw.content.public.corpus import DocumentVersion
+from dmw.content.public.process import ToolStepDefinition, ValueKind
 from dmw.content.public.project import (
     CreateItem,
     OntologyModuleContent,
@@ -26,12 +28,13 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.settings import ThreadBindings
-from dmw.threads.domain.tool_turn_entries import ToolInputUse
 from dmw.threads.frozen_scopes.service import SourceInputs
-from dmw.threads.preparation.selector_values import RenderedValue, SelectorValueReader
+from dmw.threads.preparation.selector_reads import SelectorReader
+from dmw.threads.preparation.selector_values import SelectorValueReader
+from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
-from tests.content.corpus.test_derived_records import KIND, _register
+from tests.content.corpus.test_derived_records import _register
 from tests.content.fictional_definitions import LABELS, new_reference
 from tests.content.process.test_project_libraries import bindings_artifact, merged
 from tests.content.project.library_shelf import (
@@ -43,8 +46,9 @@ from tests.content.project.library_shelf import (
     shelf_examples,
     watch_opened,
 )
-from tests.content.project.test_item_reads import _miss, _refusal
+from tests.content.project.test_item_reads import _miss, _refusal, _run
 from tests.content.project.test_project_reads import _holding
+from tests.threads.process_support import RANK_TOOL, RECORDS, tool_step
 from tests.threads.tool_turn_log import built_in_tool_request
 
 if TYPE_CHECKING:
@@ -63,6 +67,7 @@ MODEL: Final = f"""@prefix ex: <{SHELF}> .
 ex:Petition a owl:Class ; rdfs:label "petition"@en .
 ex:Lantern a owl:Class ; rdfs:label "lantern"@en .
 """
+TERMS: Final = OntologyModuleContent(kind="ontology_module", name="Shelf terms", turtle=MODEL)
 
 
 @pytest_asyncio.fixture
@@ -119,11 +124,10 @@ async def test_the_slice_reads_the_label_list_of_its_annotations_as_the_projects
 ) -> None:
     lanterns = LABELS.labels[0].model_copy(update={"ontology_terms": (f"{SHELF}Lantern",)})
     labels = LABELS.model_copy(update={"name": "Lanterns", "labels": (lanterns,)})
-    model = OntologyModuleContent(kind="ontology_module", name="Shelf terms", turtle=MODEL)
     listed = [
         VersionRef.parse(
             new_reference(
-                await merged(shelf.content, project, [CreateItem(labels), CreateItem(model)]),
+                await merged(shelf.content, project, [CreateItem(labels), CreateItem(TERMS)]),
                 ProjectItemKind.LABEL_LIST,
                 labels.name,
             )
@@ -149,8 +153,7 @@ async def test_the_slice_reads_the_examples_the_project_holds_and_counts_every_h
 ) -> None:
     content = shelf.content
     (pinned, own), draft = await shelf_examples(shelf)
-    model = OntologyModuleContent(kind="ontology_module", name="Shelf terms", turtle=MODEL)
-    await merged(content, shelf.project, [CreateItem(model)])
+    await merged(content, shelf.project, [CreateItem(TERMS)])
     version = await content.project_content.latest_version(shelf.project)
     opened = watch_opened(monkeypatch)
 
@@ -181,6 +184,9 @@ async def test_records_ask_for_what_was_named_not_for_what_the_steps_selector_ga
     made = await merged(content, shelf.library, [CreateItem(example("Later", "Petition"))])
     later = VersionRef.parse(new_reference(made, kind, "Later"))
     newest = await content.project_content.latest_version(shelf.library)
+    ranking = parse_tool(RANK_TOOL.encode()).content
+    own = await merged(content, shelf.project, [CreateItem(ranking)])
+    tool = new_reference(own, ProjectItemKind.TOOL, ranking.name)
     pins = bindings_artifact(ModuleKind.PROJECT, libraries={str(shelf.library): str(newest)})
     moved = await drafted_change(content, shelf.project, [ReplaceItem(shelf.bindings, pins)])
     corpus = await _register(content, shelf.project)
@@ -189,35 +195,36 @@ async def test_records_ask_for_what_was_named_not_for_what_the_steps_selector_ga
         corpus_version=str(corpus),
         subject=None,
     )
-    sources = SourceInputs(content, Mock(), access=Mock(), directory=tmp_path)
-    values = SelectorValueReader(content, sources)
-    chosen: JsonValue = {"source": "items", "items": [{"version": str(later)}]}
-    examples = FewShotExamplesSelector.model_validate(
-        {
-            "kind": "few_shot_examples",
-            "version": 1,
-            "examples": chosen,
-            "maximum_examples": 1,
-            "include_notes": False,
-        }
+    values = SelectorValueReader(
+        content, SourceInputs(content, Mock(), access=Mock(), directory=tmp_path)
     )
-    records = DerivedRecordsSelector(
-        kind="derived_records", version=1, record_kind=KIND, documents_of="candidates"
-    )
-    given = await values.render(examples, bindings, None, project_id=shelf.project)
+    policy = ToolPreparationPolicy(10**6, 60, "fictional")
+    builder = ToolTurnBuilder(content, SelectorReader(content), values, policy)
+    chosen: JsonValue = {
+        "kind": "few_shot_examples",
+        "version": 1,
+        "examples": {"source": "items", "items": [{"version": str(later)}]},
+        "maximum_examples": 1,
+        "include_notes": False,
+    }
 
-    async def read(source: Literal["selector", "input"]) -> RenderedValue:
-        use = ToolInputUse(
-            input="candidates",
-            source=source,
-            selector_kind=examples.kind if source == "selector" else None,
-            selector_version=None,
-            references_read=given.references_read,
-            input_entry=None,
+    async def read(source: JsonValue, given: dict[str, JsonValue]) -> tuple[str, ...]:
+        """The versions the records of a step read, as its built turn records them."""
+        records: JsonValue = {"source": "selector", "selector": RECORDS}
+        slots: JsonValue = {name: {"accepts": ["item_refs"], "required": True} for name in given}
+        inputs: JsonValue = {"candidates": source, "records": records}
+        step = tool_step(tool, inputs=inputs, input_slots=slots).definition
+        assert isinstance(step, ToolStepDefinition)
+        view, plan = _run(shelf, given)
+        settings = SimpleNamespace(permission_profile=None)
+        more = {"bindings": bindings, "last_number": 1, "settings": settings}
+        vars(view).update(more, project_id=str(shelf.project))
+        built = await builder.build(
+            view, outline=None, path=(), plan=plan, step_reference=later, step=step
         )
-        return await values.records(
-            records, bindings, None, given.value, use, project_id=shelf.project
-        )
+        return {use.input: use.references_read for use in built.versions_used.inputs}["records"]
 
-    assert (await read("selector")).references_read == (str(corpus), str(later))
-    assert await _refusal(read("input")) == _miss(later), "the same value, typed or from a tool"
+    assert await read({"source": "selector", "selector": chosen}, {}) == (str(corpus), str(later))
+    hits: JsonValue = [{"ref": str(later), "score": 0.5}]
+    typed = read({"source": "input", "input": "candidates"}, {"candidates": hits})
+    assert await _refusal(typed) == _miss(later)

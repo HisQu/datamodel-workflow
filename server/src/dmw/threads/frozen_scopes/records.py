@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from dmw.content.public.corpus import DocumentVersion
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.public.project import FewShotExampleVersion, ProcessItemVersion
-from dmw.content.public.services import open_item_or_document
+from dmw.content.public.services import open_definition_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.frozen_scopes.models import (
@@ -47,7 +47,7 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
     is read as one of the project `asked_for` (`ProjectReads.item_or_document`); with none, where
     the step's own selector gave them, as a run resolves its definition (PG-5)."""
     open_named = (
-        partial(open_item_or_document, content)
+        partial(open_definition_reference, content)
         if asked_for is None
         else content.reads_for(asked_for).item_or_document
     )

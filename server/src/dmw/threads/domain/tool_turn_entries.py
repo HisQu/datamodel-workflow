@@ -66,8 +66,8 @@ class ToolInputUse(ThreadsModel):
 
     @property
     def given_by_the_step(self) -> bool:
-        """The step's own selector gave the value, as its reviewed definition says; else a
-        person, a tool or an earlier step named it."""
+        """The step's own selector gave the value; else a person, a tool or an earlier step
+        named it."""
         return self.source == "selector"
 
 

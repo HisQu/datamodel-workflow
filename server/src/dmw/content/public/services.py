@@ -135,7 +135,7 @@ from dmw.content.services.project.reference_vocabularies import (
 )
 from dmw.content.services.project.term_alignments import ChangeSetAlignments, TermAlignmentService
 from dmw.content.services.project.upstream_previews import BrokenItem, UpstreamPreview
-from dmw.content.services.project_reads import ProjectReads, open_item_or_document
+from dmw.content.services.project_reads import ProjectReads, open_definition_reference
 from dmw.content.services.reviews.candidates import (
     CandidateListing,
     CandidateService,
@@ -286,7 +286,7 @@ __all__ = [
     "WorkflowListing",
     "WorkflowListingEntry",
     "build_project_content_counter",
-    "open_item_or_document",
+    "open_definition_reference",
     "repin_import_connections",
     "review_subjects",
     "search_texts",

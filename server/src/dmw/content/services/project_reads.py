@@ -65,7 +65,7 @@ class ProjectReads:
         project's corpora: for a value whose references may name either."""
         await self._content.collection_versions.require_in_project(self._project_id, reference)
         with _one_miss(reference):
-            return await open_item_or_document(self._content, reference)
+            return await open_definition_reference(self._content, reference)
 
     async def picked_items(
         self, references: Iterable[VersionRef], at: CollectionVersionRef
@@ -124,11 +124,12 @@ class ProjectReads:
         )
 
 
-async def open_item_or_document(
+async def open_definition_reference(
     content: ContentModule, reference: VersionRef
 ) -> ProjectItemVersion | DocumentVersion:
-    """What a reference inside a reviewed definition names, as a run resolves it: no project is
-    asked. A reference anyone else names goes through `ProjectReads.item_or_document`."""
+    """What a reference inside a definition names, as a run resolves it: no project is asked, since
+    the definition's write admitted it (`pin_admission`). What anyone else names goes through
+    `ProjectReads.item_or_document`."""
     try:
         return await content.project_content.open_item(reference)
     except DmwError as error:
