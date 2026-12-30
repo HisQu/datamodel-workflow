@@ -14,11 +14,13 @@ import pytest
 from dmw.threads import thread_facts
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.events import ThreadListingChanged
+from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.turns.runner import Runner
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ThreadId
+    from dmw.kernel.ids import ConnectorId, ThreadId
+    from dmw.threads.domain.entries import HostingReason
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -94,3 +96,34 @@ async def test_the_offline_sweep_waits_on_no_runs_work(
 
     lines = [await world.threads.reads.listing(thread_id) for thread_id in threads]
     assert [line.state if line is not None else None for line in lines] == [ThreadState.SAVED] * 2
+
+
+async def test_the_offline_sweep_saves_the_other_runs_past_one_that_fails(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: T-8 for every Run: one whose save fails for a reason DMW doesn't know waits for the
+    next sweep, which saves it; the others are saved now."""
+    threads = await _left_live(world, "away-first", "away-second")
+    save = Hosting.save_after_offline
+    failed: list[ThreadId] = []
+
+    async def failing_once(
+        hosting: Hosting, thread_id: ThreadId, reason: HostingReason, *, connector_id: ConnectorId
+    ) -> None:
+        if not failed:
+            failed.append(thread_id)
+            raise RuntimeError(thread_id)
+        await save(hosting, thread_id, reason, connector_id=connector_id)
+
+    async def states() -> dict[ThreadId, ThreadState]:
+        lines = [(each, await world.threads.reads.listing(each)) for each in threads]
+        return {thread_id: line.state for thread_id, line in lines if line is not None}
+
+    monkeypatch.setattr(Hosting, "save_after_offline", failing_once)
+    world.clock.advance(PAST_THE_GRACE)
+    await world.threads.maintenance.sweep()
+    (other,) = set(threads) - set(failed)
+    assert await states() == {failed[0]: ThreadState.LIVE, other: ThreadState.SAVED}
+
+    await world.threads.maintenance.sweep()
+    assert set((await states()).values()) == {ThreadState.SAVED}

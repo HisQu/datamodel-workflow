@@ -11,6 +11,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, TurnId, UserId
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ProjectReaders, RemovedProjects
     from dmw.threads.services.turns.runner import Runner
@@ -71,15 +72,20 @@ class TurnAccess:
         )
 
     async def refusal(self, turn_id: TurnId, *, sent_before: bool) -> DmwError | None:
-        """Why the turn may not go out or read now; `None` if it may. One sent before may run
-        already: it is cancelled, and its Run goes on. After a first send nothing is decided
-        again, or its messages, pending again, would be requested in a loop."""
+        """Why the turn may not go out or read now; `None` if it may. Without access it ends."""
         turn = await self._storage.turns.find(turn_id)
         if turn is None:
             return None
         error = await self.reading_refusal(turn.project_id, turn.host)
         if error is None or isinstance(error, ProjectHeldError):
             return error
+        await self.end(turn, error, sent_before=sent_before)
+        return error
+
+    async def end(self, turn: TurnRecord, error: DmwError, *, sent_before: bool) -> None:
+        """End a turn that may not or can't go out. One sent before may run already: it is
+        cancelled, and its Run goes on. After a first send nothing is decided again, or its
+        messages, pending again, would be requested in a loop."""
         if self._hub is None or self._runner is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "Turn access is not connected.")
         # The record decides the end's provider contact: `none` only while it is queued.
@@ -90,4 +96,3 @@ class TurnAccess:
             await self._runner.advance(turn.thread_id)
         else:
             await self._runner.refresh(turn.thread_id)
-        return error

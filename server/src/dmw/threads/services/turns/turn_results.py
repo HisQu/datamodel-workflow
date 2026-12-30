@@ -374,10 +374,10 @@ class TurnResults:
                 continue
             try:
                 delivered = await self.deliver(turn)
-            except DmwError as error:
-                _logger.warning(
+            except Exception:
+                _logger.exception(
                     "Could not complete a turn's result; the next sweep tries again",
-                    extra=log_fields(turn_id=str(turn.turn_id), error_code=error.code.identifier),
+                    extra=log_fields(thread_id=str(turn.thread_id), turn_id=str(turn.turn_id)),
                 )
                 continue
             if delivered is not None:
