@@ -50,6 +50,7 @@ class RecordingRefusal(StrEnum):
 
     ENTRIES_NOT_GAP_FREE = "entries_not_gap_free"
     NOT_FROM_THE_START = "not_from_the_start"
+    MORE_THAN_ONE_START = "more_than_one_start"
     ENTRY_NOT_AN_OBJECT = "entry_not_an_object"
     CONTENT_VERSION_OF_ANOTHER_PROJECT = "content_version_of_another_project"
     CORPUS_VERSION_MISSING = "corpus_version_missing"
@@ -67,6 +68,7 @@ REFUSAL_MESSAGES: Final = {
     RecordingRefusal.NOT_FROM_THE_START: (
         "A recording starts with the Thread's start; forks are not imported."
     ),
+    RecordingRefusal.MORE_THAN_ONE_START: "A Thread starts once, with its first entry.",
     RecordingRefusal.ENTRY_NOT_AN_OBJECT: "A recorded author or payload is not an object.",
     RecordingRefusal.CONTENT_VERSION_OF_ANOTHER_PROJECT: (
         "The content version is not this project's."
@@ -101,13 +103,16 @@ def refusal(rule: RecordingRefusal, subject: str | None = None) -> DmwError:
 
 
 def require_gap_free_start(recording: RecordedThread) -> None:
-    """`INVALID_VALUE` unless the entries are 1 … n and entry 1 starts the Thread: a fork
-    is not imported on its own."""
+    """`INVALID_VALUE` unless the entries are 1 … n and entry 1, and no other, starts the
+    Thread: a fork is not imported on its own."""
     numbers = [entry.number for entry in recording.entries]
     if numbers != list(range(1, len(numbers) + 1)):
         raise refusal(RecordingRefusal.ENTRIES_NOT_GAP_FREE)
     if recording.entries[0].payload.get("kind") != "thread_started":
         raise refusal(RecordingRefusal.NOT_FROM_THE_START)
+    for entry in recording.entries[1:]:
+        if entry.payload.get("kind") == "thread_started":
+            raise refusal(RecordingRefusal.MORE_THAN_ONE_START, str(entry.number))
 
 
 def recorded_turn_ids(recording: RecordedThread) -> frozenset[str]:

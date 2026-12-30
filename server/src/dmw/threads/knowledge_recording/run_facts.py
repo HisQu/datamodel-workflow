@@ -36,6 +36,7 @@ from dmw.threads.domain.entries import (
     UserAuthor,
 )
 from dmw.threads.domain.path_rules import superseded_requests
+from dmw.threads.domain.path_view import with_one_start
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
@@ -88,20 +89,19 @@ def run_facts(
     started_by: str | None = None
     collections: set[str] = set()
     step_runs: list[StepRunFacts] = []
-    for entry in path:
+    for entry in with_one_start(path):
         match entry.payload:
             case ThreadStartedPayload() as started:
-                start, workflow, host = entry, started.workflow, started.host
+                start, workflow, host = start or entry, started.workflow, started.host
                 first_host = host
                 project_id = started.project_id
-                started_by = _user(entry) or started.host
+                started_by = _user(start) or started.host
                 collections.clear()
             case ForkOriginPayload() as fork:
-                # The fork is a run of its own, hosted by whoever forked; the parent's step
-                # runs are the parent's run.
+                # The fork is a run of its own, hosted by whoever forked, in its parent's
+                # project; the parent's step runs are the parent's run.
                 start, workflow, started_by, host = entry, fork.workflow, fork.by, fork.by
                 first_host = host
-                project_id = fork.project_id
                 collections.clear()
                 step_runs.clear()
             case WorkflowEventPayload(event=WorkflowEventKind.STARTED, workflow=str() as chosen):
