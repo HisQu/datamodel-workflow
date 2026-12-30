@@ -75,7 +75,7 @@ CONSOLIDATE_TOOL: Final = """// /// dmw-tool
 // model_use = "none"
 //
 // [inputs.annotations]
-// accepts = ["annotations"]
+// accepts = ["annotations", "change_set"]
 // required = true
 //
 // [outputs.guideline]
@@ -134,7 +134,9 @@ async def _consolidated_review(world: World, socket: FakeConnectorSocket) -> Thr
             consolidate_tool,
             name="Consolidate the marks",
             inputs={"annotations": {"source": "input", "input": "annotations"}},
-            input_slots={"annotations": {"accepts": ["annotations"], "required": True}},
+            input_slots={
+                "annotations": {"accepts": ["annotations", "change_set"], "required": True}
+            },
             propose={
                 "output": "guideline",
                 "as": {"kind": "artifact", "item": "new", "name": "Fictional guideline"},
@@ -444,3 +446,43 @@ async def test_a_talk_reads_a_change_set_of_the_runs_project_only(
         content, _showing(loaded, request, update), review_entry, REQUEST, None
     )
     assert kept.plan.reviewed == update.model_copy(update={"head": import_head})
+
+
+async def test_a_hosts_tool_is_sent_a_change_set_of_the_runs_recorded_project_only(
+    processes_world: World,
+) -> None:
+    """Another project's change set is refused, and the Run's own is sent with its items: the
+    Run's project is its record's."""
+    world, runner = processes_world, processes_world.threads.runner
+    elsewhere, _, others = await _elsewhere(world)
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        thread_id = await _consolidated_review(world, socket)
+    loaded = await runner.load(thread_id)
+    output_entry, own = reviewed_of((await waiting_request(world, thread_id))[1])
+    assert isinstance(own, ChangeSetResult)
+    output = loaded.path[output_entry - 1]
+
+    async def sent(given: ChangeSetResult) -> JsonValue:
+        made = output.model_copy(
+            update={"payload": output.payload.model_copy(update={"output": given})}
+        )
+        path = tuple(made if entry is output else entry for entry in loaded.path)
+        run = _viewed_in(replace(loaded, path=path), elsewhere)
+        plan = runner.plan(
+            run,
+            turn_kind=TurnKind.STEP,
+            step_key="consolidate",
+            covers=(),
+            requested_by=world.host,
+            input_entries={"annotations": output_entry},
+        )
+        payload = (await runner.turn_draft(run, plan)).payload
+        assert isinstance(payload, ToolTurnRequestedPayload)
+        return payload.run.inputs["annotations"].value
+
+    theirs = {"change_set_id": str(others.record.change_set_id), "head": str(others.diff.head)}
+    with pytest.raises(DmwError) as refused:
+        await sent(own.model_copy(update=theirs))
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+    assert at(await sent(own), "items", 0, "content", "name") == "Fictional guideline"
