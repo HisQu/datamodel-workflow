@@ -33,12 +33,12 @@ from dmw.seeding import (
     seed_processes,
 )
 from dmw.seeding.api_client import (
-    ChangeSetSummary,
     ItemMadeBy,
     ItemVersionOrigin,
     ProjectContentSummary,
     ProjectSummary,
 )
+from dmw.seeding.change_set_answers import ChangeSetSummary
 from dmw.seeding.command import main as command_main
 from dmw.seeding.draft_pins import pins_binding
 from dmw.seeding.item_replacement import replacement_for, require_seeded_versions

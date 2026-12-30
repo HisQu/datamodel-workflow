@@ -20,15 +20,17 @@ from dmw.seeding.history_versions import RecordedVersions, Standing, held_versio
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
     nested_value,
-    open_conflicts,
+    process_check_ids,
     review_findings,
     review_path,
+    unrecorded_conflicts,
 )
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
+    from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.change_set_answers import ChangeSetHead, ChangeSetSummary, ReviewState
     from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 
@@ -433,7 +435,7 @@ def _merge(
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
     findings = review_findings(review)  # the same snapshot as the run IDs it acknowledges
-    process_checks = _process_check_ids(review) if historical else set()
+    process_checks = process_check_ids(review) if historical else set()
     stopping = [
         *(check for check in findings.failing_check_ids if check not in process_checks),
         *findings.not_runnable_check_ids,
@@ -446,7 +448,7 @@ def _merge(
             f"stays open as change set {change_set_id}."
         )
         raise SeedingFailedError(message)
-    unrecorded = _unrecorded_conflicts(review, change_set)
+    unrecorded = unrecorded_conflicts(review, change_set)
     if unrecorded:
         message = (
             f"The replay of {change_set.recorded_change_set_id} has conflicts its record does "
@@ -473,28 +475,3 @@ def _merge(
             "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
-
-
-def _unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> list[str]:
-    """The replay's conflicts that the recorded merge did not acknowledge, as text; all of
-    them if the review lists fewer than it counts. A record from before conflicts were
-    recorded (`None`) names none to compare: it is acknowledged with its reason, as before."""
-    if change_set.acknowledged_conflicts is None:
-        return []
-    current = open_conflicts(review)
-    if current is None:
-        return ["more conflicts than its review lists"]
-    recorded = {conflict.key for conflict in change_set.acknowledged_conflicts or ()}
-    return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
-
-
-def _process_check_ids(review: JsonValue) -> set[str]:
-    """The IDs of the review head's process checks (the check run's `process` section)."""
-    results = nested_value(review, "review", "checks", "process", "results")
-    if not isinstance(results, list):
-        return set()
-    return {
-        str(result["check_id"])
-        for result in results
-        if isinstance(result, dict) and "check_id" in result
-    }

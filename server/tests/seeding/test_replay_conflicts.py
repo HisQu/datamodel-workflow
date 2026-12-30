@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.seeding import change_set_replay
-from dmw.seeding.api_client import ReviewState
+from dmw.seeding.change_set_answers import ReviewState
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import REVIEWED_LEVELS, open_conflicts
 from dmw.seeding.saved_runs import RecordedConflict, ReplayedChangeSet

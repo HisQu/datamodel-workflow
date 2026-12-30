@@ -57,7 +57,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
+    from dmw.seeding.api_client import DmwApiClient, SignedInUser
+    from dmw.seeding.change_set_answers import ChangeSetHead
     from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
 _OPEN_STATE: Final = "open"

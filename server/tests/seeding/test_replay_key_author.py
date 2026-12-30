@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
     from dmw.api.resources import ApplicationResources
     from dmw.content.public.project import CheckRun
-    from dmw.seeding.api_client import ChangeSetSummary
+    from dmw.seeding.change_set_answers import ChangeSetSummary
 
 
 @pytest.mark.mongo_integration
