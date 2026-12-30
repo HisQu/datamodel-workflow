@@ -673,6 +673,11 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
   it, and only they may complete a stopped import. To anyone else, until the import has written
   its Run's record, and where that Run is found removed before writing, it is 409
   `resource_already_exists`, reason `recording_imported`, and nothing is written.
+- **Versions on a path.** The content version a path's Workflow is read at is its project's own
+  (`OutlineReader.path_planned`). A step a save pins is one the project may name. A person
+  step's translations are read only from the step its Workflow has there (T-1b). An import
+  checks every version, in either form of a Git object ID. In each of these, a version the
+  project may not name is answered as one that never was.
 - A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
   people fork at an output or a message.
 - With another Workflow version, `fork_origin` records the step key to continue with;

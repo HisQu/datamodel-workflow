@@ -346,6 +346,14 @@ decision = "The server's English sentence stands folded behind Technical details
 source = "The orchestrator's rulings of 29 Dec after the design review and the package's first review; architecture §7 (Errors, Texts), NFR-5, IM-RULES P-B and P-C"
 exit = "The cases without words are worded: invalid_value, resource_already_exists, content_limit_exceeded, capability_mismatch, agent_unavailable and content_version_conflict each leave `CODES_WITH_UNWORDED_CASES` once every case `unwordedCases.test.ts` lists for it has words, and the constant goes with the last; or he overrules it"
 
+[[open]]
+id = "PRV-198"
+date = 2026-12-30
+owner = "Johannes"
+decision = "Saving a Run as a Workflow always leaves open an input that no picked step fills: the Workflow asks for a required one without a default, and no value of the Run becomes a default."
+source = "ADR-0032 Amendment 2, whose other half, keep as default, is not built; reviews.md R-8"
+exit = "Keep as default is built, or he says otherwise; undo: R-8's old sentence and its refusal return (`with_open_inputs` in `threads/workflow_saving/planning.py` goes)"
+
 [[closed]]
 id = "PRV-004"
 closed = 2026-10-21

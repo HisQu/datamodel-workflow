@@ -21,6 +21,7 @@ from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
 
+    from dmw.content.public.process import PlannedInput
     from dmw.threads.domain.entries import ThreadEntry
 
 _PREVIEW_CHARACTERS: Final = 80
@@ -61,6 +62,15 @@ class PickedEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class OpenInput:
+    """An input the saved Workflow asks for at its start while no picked entry fills it."""
+
+    planned: PlannedInput
+    filled_by: int | None
+    """The listed entry whose output fills it while that entry is picked too."""
+
+
+@dataclass(frozen=True, slots=True)
 class SaveCandidate:
     """An entry the save accepts as a step, as the save dialog lists it."""
 
@@ -70,6 +80,9 @@ class SaveCandidate:
     preview: str
     """The start of a reply's first message; empty for a step."""
     default_start: StepStart
+    step: str | None
+    """The step version it ran; `None` for a reply."""
+    open_inputs: tuple[OpenInput, ...]
 
 
 @dataclass(slots=True)
@@ -109,21 +122,25 @@ def read_picks(
     return tuple(_picked(index, pick) for pick in picks)
 
 
-def save_candidates(path: Sequence[ThreadEntry]) -> tuple[SaveCandidate, ...]:
+def accepted_entries(path: Iterable[ThreadEntry]) -> tuple[PickedEntry, ...]:
     """Every entry of the path the save accepts as a step (R-8), in path order."""
     accepted = {read.pick.entry_number: read for read in _accepted(path)}
-    return tuple(
-        SaveCandidate(
-            entry_number=read.pick.entry_number,
-            kind=read.kind,
-            step_key=read.step_key,
-            preview=next(iter(read.covered_texts), "")[:_PREVIEW_CHARACTERS],
-            # A person step costs nothing, so it starts by itself unless changed (W-11).
-            default_start=(
-                StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
-            ),
-        )
-        for _, read in sorted(accepted.items())
+    return tuple(read for _, read in sorted(accepted.items()))
+
+
+def save_candidate(read: PickedEntry, open_inputs: tuple[OpenInput, ...]) -> SaveCandidate:
+    """An accepted entry as the save dialog lists it."""
+    return SaveCandidate(
+        entry_number=read.pick.entry_number,
+        kind=read.kind,
+        step_key=read.step_key,
+        step=read.step,
+        preview=next(iter(read.covered_texts), "")[:_PREVIEW_CHARACTERS],
+        # A person step costs nothing, so it starts by itself unless changed (W-11).
+        default_start=(
+            StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
+        ),
+        open_inputs=open_inputs,
     )
 
 

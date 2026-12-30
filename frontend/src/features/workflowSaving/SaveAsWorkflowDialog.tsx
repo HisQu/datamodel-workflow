@@ -31,10 +31,13 @@ interface Pick {
 export default function SaveAsWorkflowDialog({
   projectId,
   threadId,
+  stepName,
   onClose,
 }: {
   projectId: string;
   threadId: string;
+  /** A step's name as the Run page shows it; its key while it isn't known. */
+  stepName: (stepKey: string | null, step: string | null) => string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -62,6 +65,7 @@ export default function SaveAsWorkflowDialog({
   const pickOf = (candidate: SaveCandidate): Pick =>
     picks[candidate.entry] ?? { picked: true, start: candidate.defaultStart };
   const chosen = candidates.filter((candidate) => pickOf(candidate).picked);
+  const chosenEntries = new Set<number | null>(chosen.map((candidate) => candidate.entry));
   const savedAt = state.status === "loaded" ? state.value.savedAt : 1;
 
   const save = () => {
@@ -133,9 +137,17 @@ export default function SaveAsWorkflowDialog({
           />
         ) : null}
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
+        <p className="app-text-muted text-sm">
+          {t(
+            state.status === "loaded" && candidates.length === 0
+              ? "refusals.nothing_to_save"
+              : "workflowSaving.whatIsKept",
+          )}
+        </p>
         <ol className="space-y-1">
           {candidates.map((candidate) => {
             const pick = pickOf(candidate);
+            const asked = pick.picked ? candidate.openInputs.filter((input) => !chosenEntries.has(input.filledBy)) : [];
             return (
               <li
                 key={candidate.entry}
@@ -154,8 +166,9 @@ export default function SaveAsWorkflowDialog({
                     ? stepKindText("human", t)
                     : t(`workflowSaving.kinds.${candidate.kind}`)}
                 </Chip>
-                <span className="min-w-0 flex-1 truncate">
-                  {t("threads.log.entry", { entry: candidate.entry })} {candidate.stepKey ?? candidate.preview}
+                <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+                  {t("threads.log.entry", { entry: candidate.entry })}{" "}
+                  {candidate.kind === "reply_turn" ? candidate.preview : stepName(candidate.stepKey, candidate.step)}
                 </span>
                 <select
                   className="app-select rounded border px-1 py-0.5 text-xs"
@@ -174,6 +187,11 @@ export default function SaveAsWorkflowDialog({
                   <option value="on_request">{t("workflowSaving.starts.on_request")}</option>
                   <option value="automatic">{t("workflowSaving.starts.automatic")}</option>
                 </select>
+                {asked.length === 0 ? null : (
+                  <p className="app-text-muted basis-full text-xs [overflow-wrap:anywhere]">
+                    {t("workflowSaving.askedAtStart", { inputs: asked.map((input) => input.label).join(", ") })}
+                  </p>
+                )}
               </li>
             );
           })}

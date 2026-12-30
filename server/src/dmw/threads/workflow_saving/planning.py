@@ -3,8 +3,9 @@
 A step turn or a human step pins the step version it ran (`domain/saved_picks.py` reads
 them); a reply turn (free conversation) becomes a new prompt from the messages it covered and
 a new agent step pinning it. Input bindings come from what each step actually read: an input
-entry produced by another picked step binds the slot to that step's part. Nothing here
-reads or writes; the service resolves versions and proposes the edits.
+entry produced by another picked step binds the slot to that step's part. Any other input is
+left open, and a required one without a default becomes an input of the Workflow (W-7).
+Nothing here reads or writes; the service resolves versions and proposes the edits.
 """
 
 from __future__ import annotations
@@ -13,9 +14,11 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import (
+    DESTINATION_SEPARATOR,
     AgentStepDefinition,
     CompactionMethod,
     InputBinding,
+    InputFill,
     InputSource,
     OutputPartName,
     PromptContent,
@@ -33,6 +36,7 @@ from dmw.content.public.process import (
     WorkflowRole,
 )
 from dmw.content.public.project import fitted_name
+from dmw.content.public.workflow_inputs import asking_for, needs_entry
 from dmw.threads.domain.saved_picks import invalid_save
 from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from dmw.threads.preparation.turn_policy import reply_requirements
@@ -41,6 +45,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.content.public.process import StepDefinition
+    from dmw.content.public.services import DraftWorkflow
     from dmw.threads.domain.saved_picks import PickedEntry
 
 KEY_PATTERN: Final = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
@@ -113,26 +118,20 @@ def saved_workflow(  # noqa: PLR0913 - the Workflow's parts, by keyword
     keys: Sequence[str],
     steps: Sequence[str],
     definitions: Sequence[StepDefinition],
-    derived_from: str,
+    derived_from: str | None,
 ) -> WorkflowContent:
     """The Workflow pinning `steps` in path order, wired by what each step read."""
-    producer_of: dict[int, int] = {
-        number: position for position, entry in enumerate(picked) for number in entry.produced
-    }
+    wires = input_wires(picked, definitions)
     workflow_steps = [
         StepUse(
             key=keys[position],
             step=steps[position],
             role=WorkflowRole.MAIN,
             start=entry.pick.start,
-            input_bindings=_bindings(
-                position,
-                entry=entry,
-                picked=picked,
-                keys=keys,
-                definitions=definitions,
-                producer_of=producer_of,
-            ),
+            input_bindings={
+                slot: InputBinding(from_step=keys[producer], part=part)
+                for slot, (producer, part) in wires[position].items()
+            },
         )
         for position, entry in enumerate(picked)
     ]
@@ -147,30 +146,54 @@ def saved_workflow(  # noqa: PLR0913 - the Workflow's parts, by keyword
     )
 
 
-def _bindings(  # noqa: PLR0913 - one step's wiring
-    position: int,
-    *,
-    entry: PickedEntry,
-    picked: Sequence[PickedEntry],
-    keys: Sequence[str],
-    definitions: Sequence[StepDefinition],
-    producer_of: Mapping[int, int],
-) -> dict[str, InputBinding]:
-    definition = definitions[position]
-    bindings: dict[str, InputBinding] = {}
-    for source, input_entry in entry.input_entries.items():
-        slot = _slot_of(definition, source)
-        producer = producer_of.get(input_entry)
-        if slot is None or producer is None or producer >= position:
-            continue
-        part = _part(
-            picked[producer].produced[input_entry],
-            definitions[producer],
-            frozenset(definition.slots()[slot].accepts),
-        )
-        if part is not None:
-            bindings[slot] = InputBinding(from_step=keys[producer], part=part)
-    return bindings
+def with_open_inputs(
+    workflow: WorkflowContent, draft: DraftWorkflow, definitions: Mapping[str, StepDefinition]
+) -> WorkflowContent:
+    """`workflow` as it asks for what no picked step fills. Module B reads such an input as open
+    from its `draft`, but as filled only once it is stored; so the whole list is stored where a
+    required slot is open, and nothing where none is. A slot that needs an entry is no question:
+    left out, it is refused where it is required (PRV-198: no value of the Run is a default)."""
+    unasked = {
+        f"{plan.key}{DESTINATION_SEPARATOR}{planned.declaration.name}"
+        for plan in draft.plans
+        for planned in plan.inputs
+        if needs_entry(definitions[plan.key], planned)
+    }
+    unfilled = {
+        f"{key}{DESTINATION_SEPARATOR}{slot}"
+        for key, fills in draft.input_fills.items()
+        for slot, fill in fills.items()
+        if fill is InputFill.MISSING and definitions[key].slots()[slot].required
+    }
+    asked = [item for item in draft.declared_inputs if item.destination not in unasked]
+    return asking_for(workflow, asked) if unfilled - unasked else workflow
+
+
+def input_wires(
+    picked: Sequence[PickedEntry], definitions: Sequence[StepDefinition]
+) -> tuple[Mapping[str, tuple[int, OutputPartName]], ...]:
+    """Per pick, each slot an earlier pick fills: that pick's position and the part it gives. A
+    wire hangs on its two picks alone, whatever else is picked."""
+    producer_of = {
+        number: position for position, entry in enumerate(picked) for number in entry.produced
+    }
+    wires: list[Mapping[str, tuple[int, OutputPartName]]] = []
+    for position, (entry, definition) in enumerate(zip(picked, definitions, strict=True)):
+        found: dict[str, tuple[int, OutputPartName]] = {}
+        for source, input_entry in entry.input_entries.items():
+            slot = _slot_of(definition, source)
+            producer = producer_of.get(input_entry)
+            if slot is None or producer is None or producer >= position:
+                continue
+            part = _part(
+                picked[producer].produced[input_entry],
+                definitions[producer],
+                frozenset(definition.slots()[slot].accepts),
+            )
+            if part is not None:
+                found[slot] = (producer, part)
+        wires.append(found)
+    return tuple(wires)
 
 
 def _slot_of(definition: StepDefinition, source: str) -> str | None:

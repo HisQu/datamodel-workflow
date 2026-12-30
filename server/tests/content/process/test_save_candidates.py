@@ -19,9 +19,8 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick
 from dmw.threads.domain.saved_picks import (
     PickedKind,
-    SaveCandidate,
+    accepted_entries,
     offers_a_save,
-    save_candidates,
 )
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.protocol.turns import TurnOutcome
@@ -137,9 +136,11 @@ async def _offered_exactly_when_saved(
     offered: _Offered | None,
 ) -> SavedWorkflow | None:
     """The entry is listed as `offered` and saved, or neither."""
-    assert save_candidates(log.entries) == (
-        () if offered is None else (SaveCandidate(entry, *offered),)
-    )
+    listed = (await _saving(log, project, content_module).save_offer(log.thread_id)).candidates
+    assert [
+        (item.entry_number, item.kind, item.step_key, item.preview, item.default_start)
+        for item in listed
+    ] == ([] if offered is None else [(entry, *offered)])
     assert offers_a_save(log.entries) is (offered is not None)
 
     saved = None
@@ -185,6 +186,25 @@ async def test_a_reply_is_offered_with_as_many_tools_as_a_step_can_name(
         assert step.definition.tools.item_tools == tools
 
 
+@pytest.mark.asyncio
+async def test_an_imported_reply_with_tools_no_step_can_name_leaves_the_list_whole(
+    content_module: ContentModule,
+) -> None:
+    """DMW gives `run_tool` with every item tool; a file brought in may name one alone."""
+    project = ProjectId.generate()
+    log = LogBuilder().started(workflow=False)
+    reply = _turn(None, _DONE, says=_ASKED)(log, "")
+    request = log.entries[reply - 1]
+    tools = await _published_tools(content_module, project, 1)
+    payload = request.payload.model_copy(update={"item_tools": tools})
+    log.entries[reply - 1] = request.model_copy(update={"payload": payload})
+    step = _person_step(answered=True)(log, await _pinned_review_step(content_module, project))
+
+    offer = await _saving(log, project, content_module).save_offer(log.thread_id)
+
+    assert [item.entry_number for item in offer.candidates] == [reply, step]
+
+
 async def _published_tools(
     content: ContentModule, project: ProjectId, count: int
 ) -> tuple[str, ...]:
@@ -223,4 +243,4 @@ def test_the_offer_is_read_only_up_to_the_first_entry_a_save_takes() -> None:
     assert offers_a_save(path())
 
     assert read == list(range(1, settled + 1))
-    assert [item.entry_number for item in save_candidates(log.entries)] == [waiting, reply]
+    assert [item.pick.entry_number for item in accepted_entries(log.entries)] == [waiting, reply]
