@@ -60,11 +60,28 @@ def _saved(world: ApiWorld, thread_id: str, saved_at: object, entry: object) -> 
     )
 
 
-def test_a_run_of_one_tool_step_does_not_offer_a_save(api_world: ApiWorld) -> None:
-    thread_id = checked_run(api_world)
+def test_a_run_that_did_nothing_yet_does_not_offer_a_save(api_world: ApiWorld) -> None:
+    thread_id = str(api_world.thread_id)
 
     assert _refusal(api_world, thread_id) == "nothing_to_save"
     assert _candidates(api_world, thread_id)["candidates"] == []
+
+
+def test_a_run_offers_its_tool_step_and_saves_it_pinned(api_world: ApiWorld) -> None:
+    thread_id = checked_run(api_world)
+
+    assert _refusal(api_world, thread_id) is None
+    offer = _candidates(api_world, thread_id)
+    (step,) = each(offer, "candidates")
+    assert (at(step, "kind"), at(step, "tool"), at(step, "step_key")) == (
+        "step_turn",
+        True,
+        "checks",
+    )
+    saved = _saved(api_world, thread_id, offer["saved_at"], at(step, "entry"))
+    assert saved.status_code == 201, saved.text
+    (pinned,) = each(saved.json(), "steps")
+    assert at(pinned, "step") == at(step, "step")
 
 
 def test_a_run_offers_its_agents_step_and_saves_it_pinned(api_world: ApiWorld) -> None:
@@ -96,6 +113,7 @@ def test_a_run_offers_its_agents_step_and_saves_it_pinned(api_world: ApiWorld) -
     assert step == {
         "entry": at(step, "entry"),
         "kind": "step_turn",
+        "tool": False,
         "step_key": "annotate",
         "step": at(step, "step"),
         "preview": "",

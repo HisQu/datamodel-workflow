@@ -19657,6 +19657,11 @@ export interface components {
              * @description The step key it ran under; null for a reply.
              */
             step_key: string | null;
+            /**
+             * Tool
+             * @description Whether the step is a tool's; its `kind` is `step_turn`.
+             */
+            tool: boolean;
         };
         /**
          * SaveIntent

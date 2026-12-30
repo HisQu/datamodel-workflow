@@ -21,6 +21,7 @@ RUN_PLAN_UNITS: Final = BuiltinToolRef(name="run_plan_units", version=1)
 RUN_PLAN_UNITS_WORKFLOW: Final = "workflow"
 """The input naming the exact Workflow version each unit runs as a sub-Run: a pinned item,
 so the definition's references read it (ADR-0032 D8)."""
+RUN_PLAN_UNITS_PLAN: Final = "plan"
 RUN_PLAN_UNITS_INTENT: Final = "intent"
 """The optional input every unit's Run starts with as its Workflow input of that name (R4)."""
 SUB_RUN_TOOLS: Final = frozenset({RUN_PLAN_UNITS})
@@ -117,7 +118,7 @@ BATCH_TOOLS: Final = {
     RUN_PLAN_UNITS: ToolInterface(
         inputs=MappingProxyType(
             {
-                "plan": ToolInput(
+                RUN_PLAN_UNITS_PLAN: ToolInput(
                     accepts=(ValueKind.ITEM,),
                     required=True,
                     description="The plan as a review step of this Run confirmed it.",

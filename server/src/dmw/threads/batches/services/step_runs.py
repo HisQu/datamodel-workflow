@@ -56,6 +56,7 @@ from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.preparation.step_catalogue.batch_catalogue import (
     RUN_PLAN_UNITS_INTENT,
+    RUN_PLAN_UNITS_PLAN,
     RUN_PLAN_UNITS_WORKFLOW,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
@@ -382,7 +383,7 @@ def _reviewed_plan(
     """The last confirmed `review_output` answer before the request whose result is the
     plan the step reads: the frozen plan (E-1). A plan no review of this Run confirmed is
     refused before any batch exists."""
-    bound = request.run.inputs.get("plan")
+    bound = request.run.inputs.get(RUN_PLAN_UNITS_PLAN)
     if bound is None:
         msg = "The step reads no plan."
         raise _invalid(msg)

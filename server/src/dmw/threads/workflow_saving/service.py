@@ -16,6 +16,7 @@ from dmw.content.public.workflow_inputs import needs_entry
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.saved_picks import (
     OpenInput,
     PickedKind,
@@ -23,8 +24,10 @@ from dmw.threads.domain.saved_picks import (
     read_picks,
     save_candidate,
 )
+from dmw.threads.preparation.input_parts import parts_read
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.workflow_saving.planning import (
+    answered_slot,
     input_wires,
     reply_prompt,
     reply_step,
@@ -34,18 +37,28 @@ from dmw.threads.workflow_saving.planning import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Awaitable, Mapping, Sequence
 
     from dmw.content.public.process import PlannedInput, StepDefinition, WorkflowContent
     from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.content.public.services import DraftWorkflow
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.saved_picks import PickedEntry, SaveCandidate, WorkflowPick
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
 
 _UNWRITTEN_PROMPT: Final = f"{ItemId.generate()}@{'1' * 40}"
 """What an offered reply's step pins: no prompt is written before a save, and none is read."""
+_UNOPENED: Final = frozenset(
+    {
+        ErrorCode.RESOURCE_NOT_FOUND,
+        ErrorCode.INVALID_VALUE,
+        ErrorCode.DEFINITION_INVALID,
+        ErrorCode.THREAD_LOG_INVALID,
+    }
+)
+"""What a listed step, or the Workflow and path it ran on, answers when it does not open."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,10 +120,15 @@ class WorkflowSaving:
         path = await self._context.log.read_path(thread)
         accepted = accepted_entries(path)
         steps: dict[str | None, _OfferedStep | None] = {}
+        listed: list[tuple[PickedEntry, _OfferedStep]] = []
         for entry in accepted:
             if entry.step not in steps:
-                steps[entry.step] = await self._offered_step(thread.project_id, entry)
-        listed = [(entry, step) for entry in accepted if (step := steps[entry.step]) is not None]
+                steps[entry.step] = await _opened(self._offered_step(thread.project_id, entry))
+            if (step := steps[entry.step]) is None:
+                continue
+            read = await _opened(self._as_read(thread, path, entry, step.definition))
+            if read is not None:
+                listed.append((read, step))
         wires = input_wires([entry for entry, _ in listed], [step.definition for _, step in listed])
         return SaveOffer(
             saved_at=path[-1].number,
@@ -150,6 +168,14 @@ class WorkflowSaving:
             for position, entry in enumerate(picked)
             if entry.step is not None
         }
+        picked = tuple(
+            [
+                await self._as_read(thread, path, entry, pinned[position])
+                if position in pinned
+                else entry
+                for position, entry in enumerate(picked)
+            ]
+        )
         keys = workflow_keys(
             picked,
             {
@@ -236,20 +262,15 @@ class WorkflowSaving:
             beside=created,
         )
 
-    async def _offered_step(self, project_id: ProjectId, entry: PickedEntry) -> _OfferedStep | None:
+    async def _offered_step(self, project_id: ProjectId, entry: PickedEntry) -> _OfferedStep:
         """The entry's step, with what a Workflow of it alone asks a person for: every input an
-        earlier step could fill is open there. `None` where the save would not find it."""
+        earlier step could fill is open there."""
         if entry.step is None:
             # Its tools change no wire, and an imported reply may name more than a step can.
             bare = replace(entry, dmw_tools=(), item_tools=())
             reply = reply_step("Reply", "reply", bare, _UNWRITTEN_PROMPT)
             return _OfferedStep(reply.definition, ())
-        try:
-            definition = await self._pinned_definition(project_id, entry.step)
-        except DmwError as error:
-            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
-                raise
-            return None
+        definition = await self._pinned_definition(project_id, entry.step)
         alone = saved_workflow(
             name="Alone",
             description="",
@@ -266,9 +287,34 @@ class WorkflowSaving:
                 planned
                 for plan in (() if draft is None else draft.plans)
                 for planned in plan.inputs
-                if planned.asks_person and not needs_entry(definition, planned)
+                if planned.asks_person
+                and not needs_entry(definition, planned)
+                and planned.declaration.name != answered_slot(definition)
             ),
         )
+
+    async def _as_read(
+        self,
+        thread: ThreadRecord,
+        path: Sequence[ThreadEntry],
+        entry: PickedEntry,
+        definition: StepDefinition,
+    ) -> PickedEntry:
+        """A tool step with the part each of its inputs was read from. A step output names its
+        own; any other is what the runner read on the path before the request, by the Workflow
+        followed there and the key the step had in it."""
+        if entry.parts is None or entry.parts.keys() == entry.input_entries.keys():
+            return entry
+        before = path[: entry.pick.entry_number - 1]
+        outline = await self._context.outlines.path_outline(before)
+        named = parts_read(
+            entry.input_entries,
+            definition,
+            step_key=entry.step_key,
+            view=fold_path(before, outline, first_own_number=thread.first_own_number),
+            outline=outline,
+        )
+        return replace(entry, parts={**named, **entry.parts})
 
     async def _pinned_definition(self, project_id: ProjectId, step: str) -> StepDefinition:
         """The step version the entry ran, asked of the project before it is opened."""
@@ -308,3 +354,13 @@ class WorkflowSaving:
             created_prompt=prompt_id,
             created_step=step_id,
         )
+
+
+async def _opened[Found](answer: Awaitable[Found]) -> Found | None:
+    """`None` where a version the log names is not the project's to name, or does not open."""
+    try:
+        return await answer
+    except DmwError as error:
+        if error.code not in _UNOPENED:
+            raise
+        return None

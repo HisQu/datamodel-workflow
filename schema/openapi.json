@@ -21544,11 +21544,17 @@
             ],
             "description": "The step key it ran under; null for a reply.",
             "title": "Step Key"
+          },
+          "tool": {
+            "description": "Whether the step is a tool's; its `kind` is `step_turn`.",
+            "title": "Tool",
+            "type": "boolean"
           }
         },
         "required": [
           "entry",
           "kind",
+          "tool",
           "step_key",
           "step",
           "preview",

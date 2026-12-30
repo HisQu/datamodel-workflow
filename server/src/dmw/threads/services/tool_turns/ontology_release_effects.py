@@ -75,9 +75,7 @@ class OntologyReleaseEffects:
     async def run(
         self, turn: TurnRecord, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
-        found = await authorizing_answer(
-            self._storage, self._log, turn, request, CONFIRMED_DOCUMENTATION_INPUT
-        )
+        found = await authorizing_answer(self._storage, self._log, turn, request)
         confirmed = _confirmed_page(found)
         actor = UserId.parse(found.author.user_id) if found is not None else None
         await require_tool_permission(self._permission, turn, PUBLISH_ONTOLOGY_RELEASE, actor)

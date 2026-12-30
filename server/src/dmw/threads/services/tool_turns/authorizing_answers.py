@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, UserAuthor
+from dmw.threads.preparation.step_catalogue.answered_inputs import ANSWERED_INPUTS
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOL_PERMISSIONS
 
 if TYPE_CHECKING:
@@ -36,11 +37,11 @@ async def authorizing_answer(
     log: ThreadLog,
     turn: TurnRecord,
     request: ToolTurnRequestedPayload,
-    input_name: str,
 ) -> AuthorizingAnswer | None:
-    """The person's answer the turn's input `input_name` was read from, on the Thread's
-    path; `None` if that input came from anything else."""
-    use = next((use for use in request.versions_used.inputs if use.input == input_name), None)
+    """The person's answer the input its tool acts by (`ANSWERED_INPUTS`) was read from, on the
+    Thread's path; `None` if that input came from anything else."""
+    answered = ANSWERED_INPUTS.get(request.run.tool)
+    use = next((use for use in request.versions_used.inputs if use.input == answered), None)
     thread = await storage.threads.find(turn.thread_id)
     if thread is None or use is None or use.input_entry is None:
         return None

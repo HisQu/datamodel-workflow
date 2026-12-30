@@ -21,6 +21,7 @@ from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick, WorkflowSaving
+from dmw.threads.services.turns.outlines import OutlineReader
 from tests.support import admit_any_pins
 from tests.threads.log_builder import LogBuilder
 
@@ -48,6 +49,7 @@ MESSAGE: Final = '@agent List the monks of Sonstwo with their {tags}, as JSON {"
 class _ThreadRecord:
     thread_id: ThreadId
     project_id: ProjectId
+    first_own_number: int = 1
 
 
 class _Threads:
@@ -81,6 +83,7 @@ class _Context:
     storage: _Storage
     log: _Log
     content: ContentModule
+    outlines: OutlineReader
 
 
 def _saving(log: LogBuilder, project: ProjectId, content: ContentModule) -> WorkflowSaving:
@@ -88,6 +91,7 @@ def _saving(log: LogBuilder, project: ProjectId, content: ContentModule) -> Work
         storage=_Storage(_Threads(_ThreadRecord(log.thread_id, project))),
         log=_Log(log.entries),
         content=content,
+        outlines=OutlineReader(content),
     )
     return WorkflowSaving(cast("object", context))  # type: ignore[arg-type]
 

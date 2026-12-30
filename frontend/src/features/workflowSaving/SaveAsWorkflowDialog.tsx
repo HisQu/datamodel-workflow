@@ -162,8 +162,8 @@ export default function SaveAsWorkflowDialog({
                   }}
                 />
                 <Chip>
-                  {candidate.kind === "human_step"
-                    ? stepKindText("human", t)
+                  {candidate.tool || candidate.kind === "human_step"
+                    ? stepKindText(candidate.tool ? "tool" : "human", t)
                     : t(`workflowSaving.kinds.${candidate.kind}`)}
                 </Chip>
                 <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">

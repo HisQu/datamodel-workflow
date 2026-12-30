@@ -105,6 +105,7 @@ class OpenInputBody(_Body):
 class SaveCandidateBody(_Body):
     entry: int
     kind: PickedKind
+    tool: bool = Field(description="Whether the step is a tool's; its `kind` is `step_turn`.")
     step_key: str | None = Field(description="The step key it ran under; null for a reply.")
     step: str | None = Field(description="The step version it ran; null for a reply.")
     preview: str = Field(description="The start of a reply's first message; empty for a step.")
@@ -129,6 +130,7 @@ class SaveOfferBody(_Body):
                 SaveCandidateBody(
                     entry=candidate.entry_number,
                     kind=candidate.kind,
+                    tool=candidate.tool,
                     step_key=candidate.step_key,
                     step=candidate.step,
                     preview=candidate.preview,
