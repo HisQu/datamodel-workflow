@@ -20,21 +20,24 @@ from dmw.content.public.process import (
     core_types,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import CollectionId, ItemId
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import PlaceholderUse
+from dmw.threads.preparation.picked_values import picked_values_read
 from dmw.threads.preparation.prompt_filling import _read_from
 from dmw.threads.preparation.retry_basis import _picked
-from dmw.threads.preparation.turn_inputs import _items_read
 from tests.threads.fictional_threads import annotation_step
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
+    from dmw.threads.preparation.turn_builder import TurnPlan
 
 pytestmark = pytest.mark.asyncio
 
@@ -83,12 +86,18 @@ def _content(
     )
 
 
+async def _read(content: ContentModule, values: dict[str, JsonValue]) -> Mapping[str, JsonValue]:
+    step = annotation_step(str(PICKED), str(ItemId.generate()), required=False).definition
+    plan = cast("TurnPlan", SimpleNamespace(input_values=values, project_id=ProjectId.generate()))
+    return await picked_values_read(
+        content, step, (_evidence(),), plan, view=_view(), types=core_types()
+    )
+
+
 async def test_a_picked_set_is_read_as_its_annotations_for_the_runs_documents() -> None:
     asked: list[tuple[CollectionVersionRef, VersionRef, frozenset[VersionRef]]] = []
 
-    read = await _items_read(
-        _content(asked), _view(), (_evidence(),), {"evidence": str(PICKED)}, core_types()
-    )
+    read = await _read(_content(asked), {"evidence": str(PICKED)})
 
     assert read == {"evidence": ANNOTATIONS}
     assert asked == [(CONTENT, PICKED, frozenset({ENTRY}))]
@@ -98,9 +107,7 @@ async def test_a_set_module_b_refuses_stops_the_run_with_its_fit() -> None:
     other = VersionRef(item_id=ItemId.generate(), version=GitObjectId("a" * 40))
 
     with pytest.raises(DmwError) as refused:
-        await _items_read(
-            _content([]), _view(), (_evidence(),), {"evidence": str(other)}, core_types()
-        )
+        await _read(_content([]), {"evidence": str(other)})
 
     assert refused.value.details["fit"] == "other_documents"
 
@@ -108,9 +115,7 @@ async def test_a_set_module_b_refuses_stops_the_run_with_its_fit() -> None:
 async def test_annotations_given_as_a_list_stay_as_given() -> None:
     asked: list[tuple[CollectionVersionRef, VersionRef, frozenset[VersionRef]]] = []
 
-    read = await _items_read(
-        _content(asked), _view(), (_evidence(),), {"evidence": ANNOTATIONS}, core_types()
-    )
+    read = await _read(_content(asked), {"evidence": ANNOTATIONS})
 
     assert read == {"evidence": ANNOTATIONS}
     assert asked == []

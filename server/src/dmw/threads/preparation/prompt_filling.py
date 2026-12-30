@@ -288,7 +288,7 @@ def _selector_read(
     """The placeholder's selector, reading the item version a run's value or a Workflow
     default gives its input instead of its own target (Q1 option A). A Workflow default comes
     in only where the project assigns nothing to the role (module B's plan, 3 Nov, 09:40). A
-    run's value was read as an item of the Run's content version (`_items_read`); a default
+    run's value names a version its project holds (`picked_values_read` asked); a default
     names only what the project may name, as its write admits each pin (`pin_admission`)."""
     for input_name, read in item_read_inputs(step).items():
         if read.placeholder != name or input_name not in values:
