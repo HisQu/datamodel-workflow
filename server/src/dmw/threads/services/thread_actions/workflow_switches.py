@@ -35,6 +35,7 @@ from dmw.threads.domain.workflow_event_entries import (
 )
 from dmw.threads.domain.workflow_switch import furthest_settled, made_so_far
 from dmw.threads.preparation.wiring_facts import available_types, entry_types
+from dmw.threads.services.thread_actions.start_values import read_builtin_inputs
 from dmw.threads.services.thread_log.guards import (
     require_host,
     require_no_open_turn,
@@ -177,6 +178,7 @@ class WorkflowSwitches:
         start_values = await self._context.content.process_contracts.start_values(
             version, workflow, available_types(view.bindings), values
         )
+        read_builtin_inputs(outline, start_values)
         made = made_so_far(view)
         (prepared,) = (await self._prepare(view, made, workflow, carried, values)).workflows
         unfit = next(

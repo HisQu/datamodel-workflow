@@ -38898,7 +38898,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed` or `invalid_value`."
+            "description": "`request_validation_failed`, `secret_detected` or `invalid_value`."
           },
           "500": {
             "content": {
@@ -39457,7 +39457,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed` or `invalid_value`."
+            "description": "`request_validation_failed`, `secret_detected` or `invalid_value`."
           },
           "500": {
             "content": {
@@ -41265,7 +41265,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+            "description": "`request_validation_failed`, `secret_detected` or `invalid_value`."
           },
           "500": {
             "content": {
@@ -41370,7 +41370,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+            "description": "`request_validation_failed`, `secret_detected` or `invalid_value`."
           },
           "500": {
             "content": {

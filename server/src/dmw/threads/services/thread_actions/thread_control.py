@@ -11,9 +11,7 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.capabilities.permission_modes import require_offered_permission_mode
 from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
@@ -28,7 +26,6 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.host_change_format import CarriedSettings
 from dmw.threads.domain.lifecycles import (
     THREAD_STATE_MACHINE,
-    StepProgressState,
     ThreadEvent,
     ThreadState,
 )
@@ -38,13 +35,13 @@ from dmw.threads.domain.workflow_event_entries import (
     WorkflowEventPayload,
 )
 from dmw.threads.preparation.preamble import check_preamble_method
-from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_actions.hosting_rules import (
     hosting_change,
     live_on,
     require_attachable,
 )
+from dmw.threads.services.thread_actions.start_values import checked_run_values
 from dmw.threads.services.thread_log.guards import (
     require_deferrable,
     require_host,
@@ -356,7 +353,9 @@ class Hosting:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")
             case WorkflowEventKind.RUN_TO:
                 require_run_target(view, step_key)
-                run_values = await self._run_values(view, input_values)
+                run_values = await checked_run_values(
+                    self._context.content, loaded.outline, view, input_values
+                )
         keyed = event in {WorkflowEventKind.SKIPPED, WorkflowEventKind.RUN_TO}
         return await self._workflow_event(
             loaded,
@@ -398,30 +397,6 @@ class Hosting:
         )
         self._context.wakes.wake(loaded.thread.thread_id)
         return appended.entry
-
-    async def _run_values(
-        self, view: PathView, values: Mapping[str, JsonValue] | None
-    ) -> RunValues | None:
-        """The values a run to a step sends for the step due now (PC-3), checked by module B as
-        a start's values for that step are: one that names no input of it, that the Thread's
-        bindings fill, or that doesn't fit is an error, and nothing is written."""
-        if not values:
-            return None
-        due = StepProgressState.DUE
-        step_key = next((k for k, p in view.step_progress.items() if p.state is due), None)
-        if step_key is None or view.workflow is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "No step is due to take the values.",
-                details={"field": "input_values"},
-            )
-        await self._context.content.process_contracts.start_values(
-            CollectionVersionRef.parse(view.bindings.content_version),
-            VersionRef.parse(view.workflow),
-            available_types(view.bindings),
-            as_destinations(step_key, values),
-        )
-        return RunValues(step_key=step_key, values=dict(values))
 
     async def save_after_offline(
         self, thread_id: ThreadId, reason: HostingReason, *, connector_id: ConnectorId

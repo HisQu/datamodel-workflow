@@ -495,7 +495,7 @@
       "title": "The server does not offer this yet"
     },
     "secret_detected": {
-      "message": "The text contains something that looks like a key, a token or a password. Remove it and send again; secrets never enter a Run.",
+      "message": "The text contains something that looks like a key or a token. Remove it and send again. DMW recognizes only known forms of keys.",
       "title": "Looks like a secret"
     },
     "segmentation_configuration_invalid": {

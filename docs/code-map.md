@@ -44,7 +44,7 @@ Owner: DMW server.
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. Its MCP catalogue and content route body coupling is baselined debt to remove.
       - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
-      - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
+      - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15). What a person sends to any HTTP route here is screened first (`screened_body`, T-16).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
     - **`candidates/`** Candidate proposals: a term a change set adds may duplicate an existing one (curation-ui.md CU-6).
     - **`conflicts/`** The conflict check: which connected items a model change affects, and how much (reviews.md R-5, FR-VERSION-5, requirements §6.10).
