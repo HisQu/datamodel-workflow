@@ -9,7 +9,7 @@ reads route annotations at runtime.
 
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from dmw.accounts import Action
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, TransitionBody
@@ -24,7 +24,9 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_WRITE_RESPONSES,
     Caller,
     ContentCaller,
+    content_caller,
 )
+from dmw.api.screened_bodies import SCREENED_BODY_REFUSED, screened_body
 from dmw.content.public.reviews import ImpactAcknowledgement
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
@@ -136,8 +138,9 @@ async def read_corpus_segment_diff(  # noqa: PLR0913 - HTTP path and page coordi
 
 @corpus_change_sets_router.post(
     "/content/corpus-change-sets/{change_set_id}/merge",
+    dependencies=[Depends(content_caller), Depends(screened_body)],
     summary="Merge the reviewed import: a new corpus version (its curators, or its author alone)",
-    responses=CONTENT_WRITE_RESPONSES,
+    responses={**CONTENT_WRITE_RESPONSES, 422: SCREENED_BODY_REFUSED},
 )
 async def merge_corpus_change_set(
     change_set_id: str, body: CorpusMergeBody, caller: Caller
@@ -164,8 +167,9 @@ async def merge_corpus_change_set(
 
 @corpus_change_sets_router.post(
     "/content/corpus-change-sets/{change_set_id}/scrap",
+    dependencies=[Depends(content_caller), Depends(screened_body)],
     summary="Scrap the proposed import (curators of the corpus only)",
-    responses=CONTENT_WRITE_RESPONSES,
+    responses={**CONTENT_WRITE_RESPONSES, 422: SCREENED_BODY_REFUSED},
 )
 async def scrap_corpus_change_set(
     change_set_id: str, body: TransitionBody, caller: Caller

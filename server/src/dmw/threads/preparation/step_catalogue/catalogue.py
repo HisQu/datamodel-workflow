@@ -447,8 +447,8 @@ BUILTIN_START_READERS: Final[Mapping[tuple[BuiltinToolRef, str], Callable[[str],
     MappingProxyType({**UPSTREAM_IMPORT_START_READERS})
 )
 """The built-in tools' inputs, by tool and input name, whose text values a reader of the
-owning module checks when a Run starts (`start_values.read_builtin_inputs`); its refusal
-stops the start before anything is written."""
+owning module checks when a person gives them (`start_values.read_builtin_inputs`); what it
+refuses is never stored."""
 
 
 @final

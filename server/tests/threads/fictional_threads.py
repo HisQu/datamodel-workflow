@@ -6,7 +6,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import LabelListContent, PromptContent, StepContent, WorkflowContent
+from dmw.content.public.process import (
+    LabelListContent,
+    PromptContent,
+    StepContent,
+    TypeRef,
+    ValueKind,
+    WorkflowContent,
+    WorkflowInputDeclaration,
+)
 from dmw.threads.screening import SecretScreening
 
 if TYPE_CHECKING:
@@ -231,6 +239,48 @@ def instance_data_step(prompt: str, label_list_item: str) -> StepContent:
     definition["output"] = {"kind": "instance_data", "required": False}
     definition["name"] = "Extract instance data from the entry"
     return StepContent.model_validate(step)
+
+
+NOTE_PROMPT: Final = PromptContent(kind="prompt", name="Comment", text="Comment on this: {note}")
+
+
+def note_step(prompt: str) -> StepContent:
+    """An agent step that reads one typed text, `note`."""
+    return StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "agent",
+                "name": "Comment on a note",
+                "description": "Comments on a note a participant gives.",
+                "prompt": prompt,
+                "placeholders": {"note": {"source": "input", "input": "note"}},
+                "inputs": {"note": {"accepts": ["text"], "required": False}},
+                "skills": [],
+                "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
+                "output": {"kind": "text"},
+                "session": {"mode": "isolated"},
+                "context_compaction": {"method": "none", "version": 1, "parameters": {}},
+                "requirements": [{"capability": "text", "equals": True}],
+                "limits": None,
+            },
+        }
+    )
+
+
+def text_workflow(step: str, slot: str) -> WorkflowContent:
+    """One step run on request, `step`, whose text input `slot` a start is given by name."""
+    declared = WorkflowInputDeclaration(
+        name=slot,
+        accepts=(TypeRef.of_stored(ValueKind.TEXT),),
+        required=False,
+        label=slot.capitalize(),
+        description="",
+        destination=f"annotate.{slot}",
+    )
+    return one_step_workflow(step, start="on_request").model_copy(
+        update={"name": f"Give a {slot}", "declared_inputs": (declared,)}
+    )
 
 
 def one_step_workflow(step: str, *, start: str) -> WorkflowContent:

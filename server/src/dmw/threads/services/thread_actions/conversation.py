@@ -12,6 +12,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.answering import (
@@ -45,6 +46,7 @@ from dmw.threads.services.thread_actions.release_parts import (
     require_destination,
 )
 from dmw.threads.services.thread_actions.run_admission import RunAdmission
+from dmw.threads.services.thread_actions.start_values import read_builtin_inputs
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -224,6 +226,8 @@ class Conversation:
                         loaded.thread.project_id, named
                     )
             require_named_run(turn_kind, step_key, step, tool)
+            if step_key is not None and step is None and input_values:
+                read_builtin_inputs(loaded.outline, as_destinations(step_key, input_values))
             supersedes = withdrawn_by_rerun(loaded, turn_kind, step_key)
             if names_human_step(loaded, turn_kind, step_key, step):
                 # A human step has no turn: running it again asks the participants again
@@ -418,9 +422,6 @@ class Conversation:
                     request.payload, result, loaded.thread.project_id, self._releases
                 )
             check_response(request.payload, comment=comment, choice=choice, result=result)
-            for text in (comment, choice):
-                if text is not None:
-                    context.screening.reject_secrets(text, field="answer")
             if response_kind == DECIDE_RESULTS_RESPONSE or bulk is not None:
                 await self._acceptances.decide(
                     loaded,

@@ -1,7 +1,7 @@
 """Secrets never enter the log (threads.md T-16, NFR-6).
 
-Participants' text is checked on append against the configured RE2 patterns; a match is
-rejected with `secret_detected`, naming the pattern, never the text. Agent output is
+What a person sends is checked against the configured RE2 patterns before it is stored; a
+match is rejected with `secret_detected`, naming the pattern, never the text. Agent output is
 checked too; a match there is replaced by `[redacted: <pattern>]` and the entry notes it.
 RE2 runs in linear time, so no pattern can make screening hang.
 """
@@ -63,6 +63,21 @@ class SecretScreening:
                     "send it again.",
                     details={"field": field, "pattern": name},
                 )
+
+    def reject_secrets_in(self, body: dict[str, JsonValue]) -> None:
+        """`reject_secrets` for every text a JSON object holds, at any depth, its names included.
+        The error's field is the path of names to the text; for a name, to the object it is in."""
+        waiting: list[tuple[str, JsonValue]] = [("", body)]
+        while waiting:
+            path, value = waiting.pop()
+            if isinstance(value, str):
+                self.reject_secrets(value, field=path)
+            elif isinstance(value, list):
+                waiting.extend((path, item) for item in value)
+            elif isinstance(value, dict):
+                for name, inner in value.items():
+                    self.reject_secrets(name, field=path or "body")
+                    waiting.append((f"{path}.{name}" if path else name, inner))
 
     def redact(self, text: str) -> Redacted:
         """`text` with each match replaced by its pattern's marker. A marker of this screening

@@ -8,13 +8,13 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import PromptContent, StepContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.services.turns.runner import Runner
 from tests.support import at, each
+from tests.threads.fictional_threads import NOTE_PROMPT, note_step
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -36,31 +36,7 @@ def world(processes_world: World) -> World:
 async def _started(world: World) -> ThreadId:
     """A Thread whose one step, on request, reads a typed text value `note`."""
     proposal = Proposal(world)
-    prompt = await proposal.add(
-        PromptContent(kind="prompt", name="Comment", text="Comment on this note: {note}")
-    )
-    step = await proposal.add(
-        StepContent.model_validate(
-            {
-                "kind": "step",
-                "definition": {
-                    "kind": "agent",
-                    "name": "Comment on a note",
-                    "description": "Comments on a note a participant gives.",
-                    "prompt": prompt,
-                    "placeholders": {"note": {"source": "input", "input": "note"}},
-                    "inputs": {"note": {"accepts": ["text"], "required": False}},
-                    "skills": [],
-                    "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
-                    "output": {"kind": "text"},
-                    "session": {"mode": "isolated"},
-                    "context_compaction": {"method": "none", "version": 1, "parameters": {}},
-                    "requirements": [{"capability": "text", "equals": True}],
-                    "limits": None,
-                },
-            }
-        )
-    )
+    step = await proposal.add(note_step(await proposal.add(NOTE_PROMPT)))
     pipeline = await proposal.add(workflow([use("comment", step, start="on_request")]))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
