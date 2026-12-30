@@ -10,6 +10,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.services.output_checks.human import reviewed_result_problems
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -104,6 +105,8 @@ def check_response(
         )
         if choice not in keys:
             problems.append("The choice is none of the step's options.")
+    if kind in {"text", "choice"} and result is not None:
+        problems.append("A text or choice step is answered without a result.")
     if kind == REVIEW_CHANGE_SET_RESPONSE:
         problems.append("A change set review is answered with the curator's decision.")
     if kind in {"keep_memory", "review_memory"} and result is not None:
@@ -111,7 +114,7 @@ def check_response(
     if kind == "decide_results" and result is not None:
         problems.append("An acceptance step is answered with accept or reject, not a result.")
     if kind == "review_output":
-        problems.extend(_review_output_problems(request, result))
+        problems.extend(reviewed_result_problems(request, result))
     if (missing := comment_rule_problem(request, comment)) is not None:
         problems.append(missing)
     if problems:
@@ -128,36 +131,3 @@ def comment_rule_problem(request: HumanStepRequestedPayload, comment: str | None
     if request.response.get("comment") == CommentRule.REQUIRED and not (comment or "").strip():
         return "This review needs a comment."
     return None
-
-
-def _review_output_problems(
-    request: HumanStepRequestedPayload, result: StructuredOutput | None
-) -> list[str]:
-    """What is wrong with a review answer: it confirms or edits the reviewed result, a
-    tool's value only as it is; an edit keeps the kind and versions."""
-    problems: list[str] = []
-    reviewed_input = request.reviewed_input()
-    reviewed = reviewed_input.value if reviewed_input is not None else None
-    if result is None:
-        problems.append("A review answer confirms or edits the reviewed result.")
-    elif reviewed is None:
-        problems.append("The review input has no structured result to confirm or edit.")
-    elif isinstance(reviewed, ToolValueOutput):
-        # A tool's value, such as a release request, is confirmed as it is; the step
-        # that made it is where it changes.
-        if (
-            not isinstance(result, ToolValueOutput)
-            or result.value_kind is not reviewed.value_kind
-            or result.value != reviewed.value
-            or result.digest != reviewed.digest
-        ):
-            problems.append("A reviewed value is confirmed as it is, not edited.")
-    elif (
-        result.output_kind != reviewed.output_kind
-        or getattr(result, "document", None) != getattr(reviewed, "document", None)
-        or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
-        or getattr(result, "model", None) != getattr(reviewed, "model", None)
-        or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
-    ):
-        problems.append("The edited result must keep the reviewed result's kind and versions.")
-    return problems

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
-    from dmw.threads.domain.turn_entries import AnnotationSet, ChangeSetResult
+    from dmw.threads.domain.turn_entries import StructuredOutput
     from tests.threads.process_support import Proposal
     from tests.threads.support import World
 
@@ -90,7 +90,7 @@ async def talk(
     world: World,
     thread_id: ThreadId,
     review_entry: int,
-    reviewed: AnnotationSet | ChangeSetResult | None,
+    reviewed: StructuredOutput | None,
     *,
     key: str = "talk",
 ) -> ThreadEntry:

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from tests.threads.support import World
 
 
-def _request(value: InstanceDataSet | None) -> HumanStepRequestedPayload:
+def _request(value: InstanceDataSet | AnnotationSet | None) -> HumanStepRequestedPayload:
     return HumanStepRequestedPayload(
         kind="human_step_requested",
         step_key="correct",
@@ -38,8 +38,10 @@ def _request(value: InstanceDataSet | None) -> HumanStepRequestedPayload:
     )
 
 
-def test_review_freezes_the_named_inputs_model_and_source_versions() -> None:
-    """Spec: human-checks refuses substituted model/source versions before checking content."""
+@pytest.mark.asyncio
+async def test_review_freezes_the_named_inputs_model_and_source_versions() -> None:
+    """Spec: human-checks refuses substituted model/source versions before reading any."""
+    content = cast("ContentModule", Mock(spec_set=()))  # Any access raises AttributeError.
     reviewed = _instance_data("Ada")
     reviewed = reviewed.model_copy(update={"model": reviewed.model.replace("b" * 40, "c" * 40)})
     request = _request(reviewed)
@@ -51,8 +53,11 @@ def test_review_freezes_the_named_inputs_model_and_source_versions() -> None:
     ):
         with pytest.raises(DmwError) as refused:
             check_response(request, comment=None, choice=None, result=edited)
-        assert refused.value.code is ErrorCode.OUTPUT_INVALID
-        assert "versions" in str(refused.value.details["problems"])
+        with pytest.raises(DmwError) as unread:
+            await check_human_output(content, request, edited, maximum_items=1)
+        for told in (refused.value, unread.value):
+            assert told.code is ErrorCode.OUTPUT_INVALID
+            assert "versions" in str(told.details["problems"])
 
 
 def test_a_review_with_no_structured_input_cannot_admit_an_arbitrary_result() -> None:
@@ -87,7 +92,8 @@ async def test_human_annotations_use_the_shared_label_and_span_checks(world: Wor
         label_list=str(labels),
         annotations=(mark,),
     )
-    assert await check_human_output(world.content, output, maximum_items=1) == output
+    request = _request(output)
+    assert await check_human_output(world.content, request, output, maximum_items=1) == output
     for marks, finding in (
         ((mark.model_copy(update={"label": "invented"}),), "no label"),
         ((mark.model_copy(update={"start": 1}),), "offset"),
@@ -100,7 +106,10 @@ async def test_human_annotations_use_the_shared_label_and_span_checks(world: Wor
     ):
         with pytest.raises(DmwError) as refused:
             await check_human_output(
-                world.content, output.model_copy(update={"annotations": marks}), maximum_items=2
+                world.content,
+                request,
+                output.model_copy(update={"annotations": marks}),
+                maximum_items=2,
             )
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
         problems = refused.value.details["problems"]
@@ -132,6 +141,6 @@ async def test_human_answers_are_bounded_like_agent_submissions() -> None:
         ),
     ):
         with pytest.raises(DmwError) as refused:
-            await check_human_output(content, output, maximum_items=1)
+            await check_human_output(content, _request(output), output, maximum_items=1)
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
         assert finding in str(refused.value.details["problems"])
