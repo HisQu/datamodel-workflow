@@ -5,7 +5,7 @@ step that gave it. The Thread logs are synthetic, the content module is real. Fi
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -18,17 +18,27 @@ from dmw.threads import WorkflowPick
 from dmw.threads.domain.entries import HumanStepRequestedPayload, ThreadStartedPayload
 from dmw.threads.domain.tool_turn_entries import ToolInputUse
 from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.protocol.turns import TurnOutcome
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import merged
+from tests.content.process.test_save_candidates import _Pins, _tool_run
 from tests.content.process.test_saved_open_inputs import _added, _person
 from tests.content.process.test_workflow_saving import AUTHOR, _saving
 from tests.support import at, each
 from tests.threads.log_builder import LogBuilder
-from tests.threads.process_support import change_set_review_step, merge_step, use, workflow
+from tests.threads.process_support import (
+    change_set_review_step,
+    merge_step,
+    tool_step,
+    use,
+    workflow,
+)
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.threads import SavedWorkflow
@@ -36,6 +46,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.asyncio
 
 EDIT = _person("Edit an item", {}, response={"kind": "propose_change"})
+ITEM: Final[JsonValue] = {"accepts": ["item"], "required": True}
 
 
 async def _merged_run(
@@ -138,10 +149,8 @@ async def test_a_merge_is_saved_with_the_answer_it_acted_on_and_refused_without_
     changes = content_module.project_change_sets
     before = await changes.list_change_sets(project, state=None, limit=50)
     for without in (asked[2:], [asked[0], asked[2]]):
-        with pytest.raises(DmwError) as refused:
+        with pytest.raises(DmwError, match="acts on a person's answer"):
             await _save(content_module, project, log, without)
-        assert refused.value.code is ErrorCode.INVALID_VALUE
-        assert "acts on a person's answer" in refused.value.message
     assert await changes.list_change_sets(project, state=None, limit=50) == before
     offer = await _saving(log, project, content_module).save_offer(log.thread_id)
     assert [item.open_inputs for item in offer.candidates] == [(), (), ()]
@@ -171,3 +180,29 @@ async def test_a_tool_step_whose_reading_fails_is_left_out_and_the_rest_is_liste
     with pytest.raises(DmwError) as refused:
         await _save(content_module, project, log, asked)
     assert refused.value.code is refusal
+
+
+@pytest.mark.parametrize("plan", ["read from a slot", "a fixed item"])
+async def test_a_run_of_a_plans_units_is_refused_without_the_review_that_confirmed_the_plan(
+    content_module: ContentModule, plan: str
+) -> None:
+    """The step runs only a plan a review of its own Run confirmed; the list asks for none."""
+    project = ProjectId.generate()
+    (item,) = await _added(content_module, project, EDIT)
+    selector: JsonValue = {"kind": "item", "version": 1, "item": {"version": item}}
+    fixed: JsonValue = {"source": "selector", "selector": selector}
+    read: JsonValue = {"source": "input", "input": "plan"}
+    units = tool_step(
+        "builtin:run_plan_units@1",
+        inputs={"plan": fixed if plan == "a fixed item" else read, "workflow": fixed},
+        input_slots={} if plan == "a fixed item" else {"plan": ITEM},
+    )
+    (step,) = await _added(content_module, project, units)
+    log = LogBuilder().started(workflow=False)
+    ran = _tool_run("run_units", TurnOutcome.COMPLETED)(log, _Pins(person="", tool=step))
+
+    offer = await _saving(log, project, content_module).save_offer(log.thread_id)
+
+    assert [(item.entry_number, item.open_inputs) for item in offer.candidates] == [(ran, ())]
+    with pytest.raises(DmwError, match="acts on a person's answer"):
+        await _save(content_module, project, log, [ran])

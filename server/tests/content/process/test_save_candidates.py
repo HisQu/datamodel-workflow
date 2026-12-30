@@ -45,9 +45,7 @@ type _Entry = Callable[[LogBuilder, _Pins], int]
 
 
 @dataclass(frozen=True)
-class _Pins:
-    """A person's and a tool's step version the project holds."""
-
+class _Pins:  # a person's and a tool's step version the project holds
     person: str
     tool: str
 

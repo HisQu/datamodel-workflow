@@ -171,12 +171,11 @@ async def test_a_tool_step_is_wired_to_the_comment_and_the_choice_a_switch_carri
         ("weigh", weigh, {"remark": ("decide", "comment"), "verdict": ("decide", "choice")}),
         ("read", read, {"note": ("weigh", "note")}),
     ]
-    asked = offer.candidates[0].entry_number
+    asked, ran, _ = (item.entry_number for item in offer.candidates)
     listed = [
         (item.tool, [(i.planned.declaration.name, i.filled_by) for i in item.open_inputs])
         for item in offer.candidates
     ]
-    ran = offer.candidates[1].entry_number
     assert listed == [
         (False, []),
         (True, [("remark", asked), ("verdict", asked)]),

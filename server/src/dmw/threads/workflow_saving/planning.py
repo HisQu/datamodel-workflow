@@ -159,14 +159,17 @@ def answered_slot(definition: StepDefinition) -> str | None:
 
 
 def require_answers(workflow: WorkflowContent, definitions: Mapping[str, StepDefinition]) -> None:
-    """Refuse a step that acts on a person's answer and is not wired to a person's step."""
+    """Refuse a step that acts on a person's answer and is not wired to a person's step, one that
+    reads the answer from no slot included: a fixed item is no answer given in the new Run."""
     for use in workflow.steps:
-        slot = answered_slot(definitions[use.key])
-        if slot is None or not isinstance(use, StepUse):
+        definition = definitions[use.key]
+        if not isinstance(definition, ToolStepDefinition) or not isinstance(use, StepUse):
             continue
-        wire = use.input_bindings.get(slot)
+        if definition.tool not in ANSWERED_INPUTS:
+            continue
+        wire = use.input_bindings.get(answered_slot(definition) or "")
         if wire is None or not isinstance(definitions[wire.from_step], HumanStepDefinition):
-            message = f"'{use.key}' acts on a person's answer; pick the step that gave it too."
+            message = f"'{use.key}' acts on a person's answer: it needs a wire from their step."
             raise invalid_save(message, field="steps")
 
 

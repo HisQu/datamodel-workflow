@@ -255,6 +255,7 @@ def _after(session: ApiSession, out: Path) -> None:
     (out / "asked.json").write_bytes(readable_json_bytes(found))
     expected = SAVED[out.parent.name]  # the walk's own folder; walks of one job share the stack
     assert {title: found.get(title) for title in expected} == expected
+    assert found.keys() <= {title for saved in SAVED.values() for title in saved}
 
 
 def _stage(client: TestClient) -> Seed:

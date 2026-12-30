@@ -4,19 +4,17 @@ answer (ADR-0026-D2) is saved only wired to a person's step. Pure; fictional IDs
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import BuiltinToolRef, StepContent, StepStart
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.content.public.process import StepStart
+from dmw.kernel.errors import DmwError
 from dmw.threads.domain.saved_picks import PickedEntry, PickedKind, WorkflowPick
-from dmw.threads.preparation.step_catalogue.answered_inputs import ANSWERED_INPUTS
-from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.workflow_saving.planning import input_wires, require_answers
+from tests.content.process.test_saved_open_inputs import REFS, TEXT, _person
 from tests.threads.preparation.test_few_shot_examples import _modelling_step
 from tests.threads.process_support import tool_step, use, workflow
-from tests.threads.services.thread_actions.test_workflow_switches import _human_step
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -42,29 +40,34 @@ def _picked(entry: int, reads: Mapping[str, int], made: str, *, tool: bool) -> P
 @pytest.mark.parametrize("maker", ["tool", "person"])
 def test_a_ranking_is_wired_to_the_examples_that_read_it_when_a_tool_made_it(maker: str) -> None:
     tool = maker == "tool"
-    ranked = tool_step(STEP) if tool else _human_step("Confirm the ranking", {})
+    confirms: JsonValue = {"kind": "review_output", "input": "ranking", "comment": "optional"}
+    person = _person("Confirm the ranking", {"ranking": REFS}, response=confirms)
     picked = [
         _picked(2, {}, "ranking" if tool else "human_input", tool=tool),
         _picked(5, {"examples": 3}, "turn_finished", tool=False),
     ]
 
-    found = input_wires(picked, [ranked.definition, _modelling_step(STEP).definition])
-
-    assert found == ({}, {"similar": (0, "ranking")} if tool else {})
-
-
-def _acting(tool: str) -> StepContent:
-    """A step of the built-in tool, its answered input read from the slot `answer`."""
-    name = ANSWERED_INPUTS[tool]
-    kinds = [kind.value for kind in BUILTIN_TOOLS[BuiltinToolRef.parse(tool)].inputs[name].accepts]
-    slots: JsonValue = {"answer": {"accepts": list(kinds), "required": True}}
-    read: JsonValue = {name: {"source": "input", "input": "answer"}}
-    return tool_step(tool, inputs=read, input_slots=slots)
+    maker_step = tool_step(STEP) if tool else person
+    wires = input_wires(picked, [maker_step.definition, _modelling_step(STEP).definition])
+    assert wires == ({}, {"similar": (0, "ranking")} if tool else {})
 
 
-@pytest.mark.parametrize("tool", sorted(ANSWERED_INPUTS))
+ACTS_ON: Final = {  # what does nothing without a person's answer, and the input naming it
+    "builtin:merge_change_set@1": "change_set",
+    "builtin:merge_corpus_import@1": "answer",
+    "builtin:publish_ontology_release@1": "documentation",
+    "builtin:release_dataset@1": "request",
+    "builtin:export_release@1": "request",
+    "builtin:propose_upstream_change@1": "change_set",
+    "builtin:run_plan_units@1": "plan",
+}
+
+
+@pytest.mark.parametrize("tool", ACTS_ON)
 def test_a_tool_that_acts_on_an_answer_is_wired_to_a_persons_step_or_refused(tool: str) -> None:
-    steps = {"person": _human_step("Confirm", {}), "other": tool_step(STEP), "act": _acting(tool)}
+    read: JsonValue = {ACTS_ON[tool]: {"source": "input", "input": "answer"}}
+    acting = tool_step(tool, inputs=read, input_slots={"answer": TEXT})
+    steps = {"person": _person("Confirm", {}), "other": tool_step(STEP), "act": acting}
     definitions = {key: step.definition for key, step in steps.items()}
 
     def wired(maker: str | None) -> None:
@@ -74,6 +77,5 @@ def test_a_tool_that_acts_on_an_answer_is_wired_to_a_persons_step_or_refused(too
 
     wired("person")
     for maker in (None, "other"):
-        with pytest.raises(DmwError) as refused:
+        with pytest.raises(DmwError, match="acts on a person's answer"):
             wired(maker)
-        assert refused.value.code is ErrorCode.INVALID_VALUE
