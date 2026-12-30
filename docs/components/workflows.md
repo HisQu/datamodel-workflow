@@ -1564,7 +1564,7 @@ reviewed item, after any review step.
   change-set review the person's edits are the commits module B saved on the change set,
   which B checks at the new head: the talk names the change set at its current head, refuses
   an older one (`content_version_conflict`), and its prompt lists B's item changes since the
-  head the review showed (`project_change_sets.changes_between`). The turn records `talk` (`TalkUse`): the talk step, the review, the
+  head the review showed (`reads_for(project).changes_between`). The turn records `talk` (`TalkUse`): the talk step, the review, the
   earlier turn, the reviewer's edit, the request and how the session continued. Its tools,
   output contract, skills, limits and agent setup are the earlier turn's; its prompt is the
   talk step's, filled with what the review changed (`threads/preparation/review_changes.py`:

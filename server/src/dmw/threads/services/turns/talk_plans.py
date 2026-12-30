@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import TalkStepDefinition
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -34,6 +35,7 @@ from dmw.threads.services.turns.rerun_rules import withdrawn_by_rerun
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.public.services import ProjectReads
     from dmw.threads.domain.runner import RequestAgentTurn
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -89,7 +91,8 @@ async def planned_talk(
     shown = review.reviewed_input()
     reviewed = sent
     if shown is not None and isinstance(shown.value, ChangeSetResult):
-        reviewed = await _saved_change_set(content, shown.value, sent)
+        reads = content.reads_for(loaded.thread.project_id)
+        reviewed = await _saved_change_set(reads, shown.value, sent)
     elif isinstance(sent, ChangeSetResult):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
@@ -150,13 +153,14 @@ def failed_talk(
 
 
 async def _saved_change_set(
-    content: ContentModule, shown: ChangeSetResult, sent: StructuredOutput | None
+    reads: ProjectReads, shown: ChangeSetResult, sent: StructuredOutput | None
 ) -> ChangeSetResult | None:
     """The reviewed change set as saved now: its edits are commits module B made and checked,
     so the talk names its current head; `None` when nothing was saved since the review
     showed it. A result naming another change set or an older head is refused: the person
     talks about what they see."""
-    head = await content.change_sets.change_set_head(ChangeSetId.parse(shown.change_set_id))
+    kind = CollectionKind(shown.collection)
+    head = await reads.change_set_head(ChangeSetId.parse(shown.change_set_id), kind)
     if head is None:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
