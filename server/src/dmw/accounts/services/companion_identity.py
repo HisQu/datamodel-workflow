@@ -23,7 +23,6 @@ from dmw.accounts.domain.companion_links import (
 )
 from dmw.accounts.domain.identifiers import CompanionLinkId
 from dmw.accounts.domain.permissions import Action, InstallationResource
-from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
@@ -141,7 +140,7 @@ class CompanionIdentityService:
     async def link_for_login(self, app_id: CompanionAppId, user: User) -> CompanionActorLink:
         """The account's live link in the app, made on its first sign-in. The account must
         be active now; a remembered engine login never stands in for that."""
-        if user.state is not AccountState.ACTIVE:
+        if not user.accepts_credential:
             raise _unmapped()
         for _ in range(_ALLOCATION_ATTEMPTS):
             existing = await self._storage.companion_links.find_live(app_id, user.id)
@@ -175,7 +174,7 @@ class CompanionIdentityService:
         if link is None or link.state is not CompanionLinkState.LINKED:
             raise _unmapped()
         user = await self._storage.users.find_by_id(link.user_id)
-        if user is None or user.state is not AccountState.ACTIVE:
+        if user is None or not user.accepts_credential:
             raise _unmapped()
         return ResolvedCompanionActor(link=link, user=user)
 

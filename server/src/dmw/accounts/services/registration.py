@@ -229,7 +229,7 @@ class RegistrationService:
         every attempt."""
         for _ in range(_PROOF_ATTEMPTS):
             user = await existing_user(self._users, user_id)
-            if user.credential_generation != generation:
+            if user.credential_generation != generation or not user.may_hold_credential:
                 raise email_link_invalid()
             event = (
                 None
@@ -260,7 +260,10 @@ class RegistrationService:
         )
 
     async def send_password_reset(self, user: User) -> None:
-        """Mail a reset link; confirming it proves the email before it sets a password."""
+        """Mail a reset link; confirming it proves the email before it sets a password.
+        Nothing for an account that may hold no credential."""
+        if not user.may_hold_credential:
+            return
         link = await self._issuer.issue_link(user, EmailTokenPurpose.RESET_PASSWORD)
         self._outbox.submit(account_email(user, EmailTemplate.PASSWORD_RESET, link))
 
@@ -272,9 +275,12 @@ class RegistrationService:
                 await self.send_password_reset(user)
         elif user.state is AccountState.PENDING_VERIFICATION:
             await self._send_verification(user)
-        elif user.state in {AccountState.ACTIVE, AccountState.PENDING_APPROVAL}:
+        elif (
+            user.state in {AccountState.ACTIVE, AccountState.PENDING_APPROVAL}
+            and user.may_hold_credential
+        ):
             self._mail(user, EmailTemplate.ACCOUNT_EXISTS, SIGN_IN_PAGE)
-        # Disabled and rejected accounts get nothing; the answer is the same anyway.
+        # Any other account gets nothing; the answer is the same anyway.
 
     async def _send_verification(self, user: User) -> None:
         link = await self._issuer.issue_link(user, EmailTokenPurpose.VERIFY_EMAIL)

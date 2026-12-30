@@ -1338,7 +1338,10 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
   enables it, and no one removes it from its project or changes its role there
   (`permission_denied`, `reason: installation`). It signs in only in the server's process
   (`open_session`, method `installation`, bearer), for the DMW library's load, and the
-  session ends when the load does.
+  session ends when the load does. It takes no credential and acts by none
+  (`User.may_hold_credential`, asked wherever one is given out or accepted): no reset or
+  sign-up mail, no email link, password, token, paired PC or app sign-in, and one stored on
+  it is refused. Reset, sign-up and sign-in answer as for an email without an account.
 - **The creator's choice** (`Project.starts_with_dmw_library`): whether the creator asked
   for the project to start pinning the DMW library (ADR-0037 D2; a seed asks for an empty
   one). Older records read as true, as projects were made with the start.
