@@ -334,13 +334,16 @@ converter shipped to every project.
 - **A last process check that cannot run stops the load:** nothing is published and no project is
   moved. Where all that stops the merge is checks the engine stopped (out of time, a failed
   engine), the load first asks for them once more, and again at each start. It stops only where
-  they are stopped again or something else stops the merge.
+  they are stopped again or something else stops the merge. A head checked again is checked no
+  less than before, so the last version keeps its process check there. That is module B's rule in
+  every project ([content.md](../components/content.md), D-13), the one change to its default.
 - **The proof of every version is the gate's:** its one install of the shipped library checks
   each recorded version that a load replays, as its change asks (`check_every_version`, which only
   code can give). It leaves out one of the 96, which holds the library's bindings alone: each load
   declares those first, as they are now, and so is past it.
 - **Undo:** `only_last_version_checks_process` goes from `ShippedDmwLibrary.load`, and every
-  version is checked as its change asks again. Runs stored without the check stay as they are.
+  version is checked as its change asks again. Runs stored without the check stay as they are, and
+  so does module B's rule on a head checked again, which stands on its own.
 
 ## Migration of an existing installation
 

@@ -566,8 +566,9 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
 - Which process checks a proposal's own run holds is `ProcessChecks`: as the change touches them
   (the default), left out and said so, or always. Only the installation's load of its library
   may choose (`installation.loads_own_library`); commits, a resubmit and a request take the
-  default. A head checked again is checked no less: where its earlier run has a process report,
-  the process graph is read, whatever the change touches.
+  default.
+- A head checked again is checked no less, in every project: where its latest run has a process
+  report, the default reads the process graph again, whatever the change touches.
 - A logically inconsistent data model blocks a merge: a failing consistency check at the head
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
   does a shapes violation the change set brings that its base did not have
