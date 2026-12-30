@@ -34,7 +34,7 @@ from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     TurnRequestedPayload,
 )
-from dmw.threads.preparation.talk_turns import earlier_turn, talk_body
+from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.turns.talk_plans import planned_talk
 from tests.support import admit_any_pins, at
 from tests.threads.batch_support import annotate_and_finish, settle, started_turns
@@ -330,6 +330,19 @@ async def test_a_change_set_no_agent_made_offers_no_talk(processes_world: World)
         assert refused.value.code is ErrorCode.INVALID_VALUE
 
 
+async def _elsewhere(world: World) -> tuple[ProjectId, ChangeSetView, ChangeSetView]:
+    """Another project, and its open change set before and after an edit."""
+    project = ProjectId.generate()
+    first = await world.content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Another project's guideline",
+        edits=[CreateItem(ArtifactContent.model_validate(_artifact("# One\n")))],
+        actor=world.host,
+        admit_pins=admit_any_pins,
+    )
+    return project, first, await _edited(world, first, "# Two\n")
+
+
 def _showing(
     loaded: LoadedThread, request: HumanStepRequestedPayload, shown: ChangeSetResult
 ) -> LoadedThread:
@@ -341,6 +354,11 @@ def _showing(
         for entry in loaded.path
     )
     return replace(loaded, path=path)
+
+
+def _viewed_in(loaded: LoadedThread, project: ProjectId) -> LoadedThread:
+    """The Run with a view of its path that names `project`; its record stays as it is."""
+    return replace(loaded, view=replace(loaded.view, project_id=str(project)))
 
 
 async def _corpus_import(world: World) -> tuple[str, str]:
@@ -364,26 +382,20 @@ async def test_a_talk_reads_a_change_set_of_the_runs_project_only(
 ) -> None:
     """Another project's change set, one nothing has and one of the other collection kind get one
     answer, whatever the review's request shows, and nothing of them is read: neither the head a
-    talk names nor the changes its agent is sent. A corpus import under review keeps its talk."""
+    talk names nor the changes its agent is sent. The Run's project is its record's. A corpus
+    import under review keeps its talk."""
     world, content = processes_world, processes_world.content
-    first = await content.project_change_sets.propose_change_set(
-        project_id=ProjectId.generate(),
-        title="Another project's guideline",
-        edits=[CreateItem(ArtifactContent.model_validate(_artifact("# One\n")))],
-        actor=world.host,
-        admit_pins=admit_any_pins,
-    )
-    others = await _edited(world, first, "# Two\n")
+    elsewhere, first, others = await _elsewhere(world)
     others_id, since = str(others.record.change_set_id), str(first.diff.head)
     imported, import_head = await _corpus_import(world)
+    runner = world.threads.runner
     async with connected(world, features=[TOOL_RUNS]) as socket:
         thread_id = await _consolidated_review(world, socket)
     review_entry, request = await waiting_request(world, thread_id)
-    loaded = await world.threads.runner.load(thread_id)
+    loaded = await runner.load(thread_id)
     _, own = reviewed_of(request)
     assert isinstance(own, ChangeSetResult)
     honest = (await planned_talk(content, loaded, review_entry, REQUEST, None)).plan
-    route = earlier_turn(loaded.path, honest.earlier_request).request.route
     await content.search_preparation.until_prepared()
     opened: set[CollectionId] = set()
     real = Pygit2VersionStoreProvider.open
@@ -407,12 +419,19 @@ async def test_a_talk_reads_a_change_set_of_the_runs_project_only(
     told: set[str] = set()
     for change_set_id in (others_id, str(ChangeSetId.generate()), imported):
         shown = own.model_copy(update={"change_set_id": change_set_id, "head": since})
-        run = _showing(loaded, request, shown)
+        run = _viewed_in(_showing(loaded, request, shown), elsewhere)
         head = planned_talk(content, run, review_entry, REQUEST, None)
         told.add(await refused(head, change_set_id))
         moved = shown.model_copy(update={"head": str(others.diff.head)})
-        body = talk_body(content, run.view, run.path, replace(honest, reviewed=moved), route=route)
-        told.add(await refused(body, change_set_id))
+        plan = runner.plan(
+            run,
+            turn_kind=TurnKind.STEP,
+            step_key="annotate",
+            covers=(),
+            requested_by=world.host,
+            talk=replace(honest, reviewed=moved),
+        )
+        told.add(await refused(runner.turn_draft(run, plan), change_set_id))
     of_content = _showing(loaded, request, own.model_copy(update={"collection": "corpus"}))
     head = planned_talk(content, of_content, review_entry, REQUEST, None)
     told.add(await refused(head, own.change_set_id))
