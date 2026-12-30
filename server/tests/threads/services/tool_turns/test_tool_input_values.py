@@ -51,7 +51,7 @@ def _value(world: World, form: str) -> dict[str, JsonValue]:
         "format": form,
         "source": version,
         "commit": version.split("@")[1],
-        "tree": "0" * 40,
+        "tree": "1" * 40,
         "commit_object": "",
         "paths": ["notes.txt"],
         "entry_count": 1,
