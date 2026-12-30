@@ -49,7 +49,7 @@ Schritt startet, und wählen Sie **Prozessschema vorschlagen**. Es geht ins Revi
 Unter einem Schritt sehen Sie die kurzen Werte, die er im Durchlauf bekommen hat. Kreuzen Sie
 einen an, um ihn als Standardwert des neuen Prozessschemas zu übernehmen; dann sehen ihn alle,
 die das Projekt lesen können. Was Sie nicht ankreuzen, wird nicht kopiert: Das neue
-Prozessschema fragt es ab oder nutzt den Standardwert des Schritts.
+Prozessschema fragt es ab, nutzt den Standardwert des Schritts oder lässt eine optionale Eingabe leer.
 
 ## Stapelverarbeitung {#batches}
 

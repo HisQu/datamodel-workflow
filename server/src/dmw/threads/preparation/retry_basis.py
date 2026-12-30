@@ -95,7 +95,7 @@ def request_values(
 ) -> Mapping[str, JsonValue]:
     """The values a step's own request recorded, by step input name. A tool turn records a
     slot's value under the tool input that reads it, and marks it given when no entry filled
-    it, as a person's step does."""
+    it, as a person's step does. A parameter under a slot's name is no input of the step."""
     if isinstance(payload, HumanStepRequestedPayload):
         return {
             shown.slot: shown.value.value
@@ -119,7 +119,8 @@ def request_values(
         for name, slot in slots_read(definition).items()
         if name in given and name in recorded
     }
-    return {**payload.run.parameters, **slots}
+    parameters = payload.run.parameters
+    return {name: parameters[name] for name in parameters if name not in definition.slots()} | slots
 
 
 def _picked(payload: TurnRequestedPayload, definition: StepDefinition) -> Mapping[str, JsonValue]:

@@ -40,7 +40,7 @@ export default function KeepAsDefaults({
               />
               {label}
             </OptionLabel>
-            <span id={`${id}-${name}`} className="app-text-muted min-w-0 [overflow-wrap:anywhere]">
+            <span id={`${id}-${name}`} className="app-text-muted min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
               {kind === "yes_no" ? shown[value === "true" ? "yes" : "no"] : kind === "choice" ? spaced(value) : value}
             </span>
           </div>

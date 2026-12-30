@@ -481,7 +481,7 @@ from them as one change set, for review like any other.
   input no person can give at the start is refused, not asked for: a review's subject, the
   release that a part of it continues, a slot that takes no value, and a ranking that picks
   few-shot examples, whatever else reads it. So is a required slot whose step declares its
-  input optional. Where its maker is not picked, the proposal fails with
+  input optional without a default. Where its maker is not picked, the proposal fails with
   `definition_invalid`, and nothing is written. The Workflow stores its inputs only where a
   required slot is open or a value is kept, at most 60 (`invalid_value`, rule
   `too_many_inputs`). A built-in tool that acts on a person's answer,
@@ -491,10 +491,10 @@ from them as one change set, for review like any other.
 - **Kept values (PRV-198):** a value a person gave a picked step becomes the Workflow's default
   of that input only where the pick's `keep` names it. The server reads it from the entry's own
   request. It can be kept where it is one text, choice, number, yes or no that fits a slot or a
-  tool's parameter and differs from the step's own default. A text has at most 80 characters on
-  one line, and no record's ID and no known form of key in it. Not kept: a value an entry
-  filled, one that needs an entry or a person's answer, and one for a required slot whose step
-  declares its input optional without a default. Any other name is refused with
+  tool's parameter and differs from the step's own default. A text is not blank, has at most 80
+  characters on one line, and holds no record's ID and no known form of key. Not kept: a value
+  an entry filled, one that needs an entry or a person's answer, and one for a required slot
+  whose step declares its input optional without a default. Any other name is refused with
   `invalid_value`, which says the entry and the input, never the value. Every other filled
   input is wired, open, defaulted or refused as above.
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set

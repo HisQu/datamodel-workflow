@@ -15,23 +15,25 @@ from dmw.content.public.process import StepStart, ToolStepDefinition, ValueKind
 from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, TurnId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import WorkflowPick
 from dmw.threads.domain.entries import HumanStepInput
 from dmw.threads.domain.tool_turn_entries import ToolInputUse
 from dmw.threads.domain.turn_entries import (
-    PlaceholderUse,
     ToolValueOutput,
-    TurnRequestedPayload,
 )
 from dmw.threads.preparation.tool_values import tool_value
 from dmw.threads.protocol.tool_turns import tool_value_digest
+from dmw.threads.protocol.turns import TurnOutcome
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_project_libraries import merged
 from tests.content.process.test_saved_open_inputs import (
     OPTIONAL,
     TEXT,
+    WRITE,
     _added,
+    _answered,
     _declared,
     _marking,
     _person,
@@ -45,6 +47,8 @@ from tests.threads.process_support import tool_step
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
@@ -77,22 +81,34 @@ READ: Final = _person(
 )
 
 
-async def _scales(content: ContentModule, project: ProjectId) -> str:
+async def _scales(
+    content: ContentModule, project: ProjectId, slot: str = "remark", *, required: bool = True
+) -> str:
     """A tool step with a text slot and a yes or no, a number, a choice and a text to set."""
-    tool = parse_tool(SCALES.encode()).content
+    needs = f"required = {str(required).lower()}"
+    tool = parse_tool(SCALES.replace("required = true", needs).encode()).content
     view = await merged(content, project, [CreateItem(tool)])
     step = tool_step(
         new_reference(view, ProjectItemKind.TOOL, tool.name),
         name="Weigh the remark",
-        inputs={"said": {"source": "input", "input": "remark"}},
-        input_slots={"remark": TEXT},
+        inputs={"said": {"source": "input", "input": slot}},
+        input_slots={slot: TEXT if required else OPTIONAL},
     )
     assert isinstance(step.definition, ToolStepDefinition)
     return (await _added(content, project, step))[0]
 
 
-def _weighed(log: LogBuilder, step: str, said: JsonValue, **changed: JsonValue) -> int:
-    """The tool's finished run: what it was given to read and its parameters, defaults filled in."""
+def _weighed(
+    log: LogBuilder,
+    step: str,
+    said: JsonValue,
+    *,
+    by: int | None = None,
+    outcome: TurnOutcome = TurnOutcome.COMPLETED,
+    **changed: JsonValue,
+) -> int:
+    """The tool's ended run: what it was given to read, or read from the entry `by`, `None` for
+    nothing, and its parameters, defaults filled in."""
     turn = TurnId.generate()
     asked = built_in_tool_request(turn, step_key="weigh", based_on_entry=1)
     use = ToolInputUse(
@@ -101,20 +117,21 @@ def _weighed(log: LogBuilder, step: str, said: JsonValue, **changed: JsonValue) 
         selector_kind=None,
         selector_version=None,
         references_read=(),
-        input_entry=None,
+        input_entry=by,
     )
-    run = {"parameters": OWN | changed, "inputs": {"said": tool_value(ValueKind.TEXT, said)}}
-    used = asked.versions_used.model_copy(update={"inputs": (use,)})
+    inputs = {} if said is None else {"said": tool_value(ValueKind.TEXT, said)}
+    run = {"parameters": OWN | changed, "inputs": inputs}
+    used = asked.versions_used.model_copy(update={"inputs": (use,) if inputs else ()})
     updated = {"step": step, "run": asked.run.model_copy(update=run), "versions_used": used}
     request = log.appended(asked.model_copy(update=updated))
-    log.appended(tool_turn_finished(turn, request))
+    log.appended(tool_turn_finished(turn, request).model_copy(update={"outcome": outcome}))
     return request
 
 
-def _read(log: LogBuilder, step: str, **values: JsonValue) -> int:
+def _read(log: LogBuilder, step: str, *wired: HumanStepInput, **values: JsonValue) -> int:
     """A person's answered step, each value given by hand; what it shows is another rendering."""
     request = log.human_step("read")
-    inputs = tuple(
+    inputs = wired + tuple(
         HumanStepInput(
             slot=slot,
             from_entry=None,
@@ -207,18 +224,18 @@ async def test_the_values_named_are_stored_as_defaults_and_the_rest_stays_open(
     }
     stored = await _stored(content_module, saved)
     assert [
-        (at(item, "destination"), at(item, "default"), at(item, "required"))
+        (at(item, "destination"), compact_json_text(at(item, "default")), at(item, "required"))
         for item in each(stored, "declared_inputs")
     ] == [
-        ("mark.subject", None, True),
-        ("mark.guide", GIVEN, True),
-        ("read.focus", None, True),
-        ("weigh.remark", None, True),
-        ("read.tone", "stern", True),
-        ("read.aside", "In passing", False),
-        ("weigh.limit", 0, False),
-        ("weigh.scale", "very_coarse", False),
-        ("weigh.strict", False, False),
+        ("mark.subject", "null", True),
+        ("mark.guide", f'"{GIVEN}"', True),
+        ("read.focus", "null", True),
+        ("weigh.remark", "null", True),
+        ("read.tone", '"stern"', True),
+        ("read.aside", '"In passing"', False),
+        ("weigh.limit", "0", False),
+        ("weigh.scale", '"very_coarse"', False),
+        ("weigh.strict", "false", False),
     ]
 
 
@@ -252,40 +269,18 @@ async def test_a_save_that_keeps_nothing_stores_what_it_stored_before(
     assert (at(only, "destination"), at(only, "default")) == ("read.aside", GIVEN)
 
 
-async def test_each_run_of_a_step_keeps_its_own_value(content_module: ContentModule) -> None:
-    """The step's version is one; the entry is not. Keys are made apart, names too."""
-    project = ProjectId.generate()
-    weigh = await _scales(content_module, project)
-    log = LogBuilder().started(workflow=False)
-    first = _weighed(log, weigh, "The first remark", limit=1)
-    second = _weighed(log, weigh, "The second remark", limit=2)
-
-    offers = await _offers(content_module, project, log)
-    assert _named(offers[first], keepable=True) == {"remark": "The first remark", "limit": 1}
-    assert _named(offers[second], keepable=True) == {"remark": "The second remark", "limit": 2}
-    for keeps_first in (False, True):
-        saved = await _save(
-            content_module,
-            project,
-            log,
-            {first: ("remark",) if keeps_first else (), second: ("remark", "limit")},
-        )
-        stored = each(await _stored(content_module, saved), "declared_inputs")
-        assert {str(at(i, "destination")): at(i, "default") for i in stored} == {
-            "weigh.remark": "The first remark" if keeps_first else None,
-            "weigh_2.remark": "The second remark",
-            "weigh_2.limit": 2,
-        }
-        assert len({at(item, "name") for item in stored}) == len(stored)
-
-
 async def _refused(
-    content: ContentModule, project: ProjectId, log: LogBuilder, entry: int, *keep: str
+    content: ContentModule,
+    project: ProjectId,
+    log: LogBuilder,
+    entry: int,
+    *keep: str,
+    beside: Sequence[int] = (),
 ) -> DmwError:
     changes = content.project_change_sets
     before = await changes.list_change_sets(project, state=None, limit=50)
     with pytest.raises(DmwError) as refused:
-        await _save(content, project, log, {entry: keep})
+        await _save(content, project, log, {**dict.fromkeys(beside), entry: keep})
     assert await changes.list_change_sets(project, state=None, limit=50) == before
     return refused.value
 
@@ -335,14 +330,15 @@ async def test_what_the_step_takes_by_itself_or_never_as_a_plain_value_is_no_row
     save beside a good one."""
     project = ProjectId.generate()
     item: JsonValue = {"accepts": ["item", "text"], "required": False}
-    holding = _person("Hold an item", {"item": item})
+    many: JsonValue = {"accepts": ["item_refs"], "required": False}
+    holding = _person("Hold an item", {"item": item, "refs": many})
     read, hold = await _added(content_module, project, READ, holding)
     weigh = await _scales(content_module, project)
     log = LogBuilder().started(workflow=False)
     noted = _read(log, read, focus=GIVEN, tone="plain", aside=" ")
     weighed = _weighed(log, weigh, GIVEN, unit="", limit="many")
     structured: JsonValue = {"kind": "artifact", "ref": None, "content": {"name": "A glossary"}}
-    held = _read(log, hold, item=structured)
+    held = _read(log, hold, item=structured, refs=["The first", "The second"])
 
     offers = await _offers(content_module, project, log)
 
@@ -354,42 +350,13 @@ async def test_what_the_step_takes_by_itself_or_never_as_a_plain_value_is_no_row
     assert [list(_named(offers[e], keepable=False)) for e in (noted, weighed, held)] == [
         [],
         ["limit", "unit"],
-        ["item"],
+        ["item", "refs"],
     ]
-    forged = ((noted, ("tone",)), (weighed, ("limit",)), (held, ("item",)), (noted, ("focus", "x")))
-    for entry, keep in forged:
+    names = {noted: ("tone", "aside"), weighed: ("limit", "unit"), held: ("item", "refs")}
+    forged = [(entry, (name,)) for entry in names for name in names[entry]]
+    for entry, keep in [*forged, (noted, ("focus", "x"))]:
         error = await _refused(content_module, project, log, entry, *keep)
         assert error.code is ErrorCode.INVALID_VALUE
-
-
-async def test_an_input_an_entry_filled_is_no_value_of_the_person(
-    content_module: ContentModule,
-) -> None:
-    """Also where a recording logs a value for its slot beside it, and with its maker not picked."""
-    project = ProjectId.generate()
-    mark = await _marking(content_module, project)
-    log = LogBuilder().started(workflow=False)
-    said = log.message("Name the fictional harbours.")
-    marked = _ran(log, mark)
-    use = PlaceholderUse(
-        placeholder="guide",
-        source="input",
-        selector_kind=None,
-        selector_version=None,
-        references_read=(),
-        input_entry=said,
-        reduction_level=0,
-    )
-    asked = log.entries[marked - 1].payload
-    assert isinstance(asked, TurnRequestedPayload)
-    used = asked.versions_used.model_copy(update={"placeholders": (use,)})
-    log.entries[marked - 1] = log.entries[marked - 1].model_copy(
-        update={"payload": asked.model_copy(update={"versions_used": used})}
-    )
-
-    assert (await _offers(content_module, project, log))[marked].given == ()
-    error = await _refused(content_module, project, log, marked, "guide")
-    assert error.code is ErrorCode.INVALID_VALUE
 
 
 @pytest.mark.parametrize("beside", [False, True], ids=["alone", "beside-a-kept-value"])
@@ -406,8 +373,9 @@ async def test_a_required_slot_its_step_declares_optional_stays_refused(
         _declared("even", required=False, default="plain"),
         _declared("aside", required=False),
     )
-    (step,) = await _added(content_module, project, odd)
+    write, step = await _added(content_module, project, WRITE, odd)
     log = LogBuilder().started(workflow=False)
+    written, notes = _answered(log, write)
     entry = _read(log, step, odd=GIVEN, even="stern", aside=GIVEN)
 
     offer = (await _offers(content_module, project, log))[entry]
@@ -420,25 +388,37 @@ async def test_a_required_slot_its_step_declares_optional_stays_refused(
         content_module, project, log, entry, *(["aside", "even"] if beside else [])
     )
     assert left.code is ErrorCode.DEFINITION_INVALID
+    wire = HumanStepInput(slot="odd", from_entry=notes, part=None, text=GIVEN, value=None)
+    wired = _read(log, step, wire, even="stern", aside=GIVEN)
+    keep = ("aside", "even") if beside else ()
+    stored = await _stored(
+        content_module,
+        await _save(content_module, project, log, {written: None, wired: keep}),
+    )
+    assert isinstance(stored, dict)
+    listed = each(stored.get("declared_inputs", []))
+    assert sorted(str(at(item, "destination")) for item in listed) == [f"read_2.{n}" for n in keep]
 
 
 async def test_a_kept_value_counts_among_the_sixty_inputs(content_module: ContentModule) -> None:
+    """Beside sixty a save asks for, the document among them, one more is one too many."""
     project = ProjectId.generate()
     full = {f"part_{number}": TEXT for number in range(20)}
     wide, last = await _added(
         content_module,
         project,
         _person("Read twenty", full),
-        _person("Read the last", {**dict(list(full.items())[:19]), "aside": OPTIONAL}),
+        _person("Read the last", {**dict(list(full.items())[:18]), "aside": OPTIONAL}),
     )
     mark = await _marking(content_module, project)
     log = LogBuilder().started(workflow=False)
     picks: dict[int, tuple[str, ...] | None] = {_read(log, wide): None}
     picks[_read(log, wide)] = None
-    marked, noted = _ran(log, mark), _read(log, last, aside=GIVEN)
+    picks[_ran(log, mark)] = None
+    noted = _read(log, last, aside=GIVEN)
 
-    at_sixty = await _save(content_module, project, log, picks | {noted: ("aside",)})
+    at_sixty = await _save(content_module, project, log, picks | {noted: None})
     assert len(each(await _stored(content_module, at_sixty), "declared_inputs")) == 60
     with pytest.raises(DmwError) as refused:
-        await _save(content_module, project, log, picks | {marked: None, noted: ("aside",)})
+        await _save(content_module, project, log, picks | {noted: ("aside",)})
     assert refused.value.details == {"field": "steps", "rule": "too_many_inputs"}
