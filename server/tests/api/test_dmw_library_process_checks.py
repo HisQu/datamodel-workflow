@@ -169,9 +169,12 @@ def _run_ids(review: JsonValue) -> list[JsonValue]:
     return [run, nested_value(review, "conflict_check", "conflict_check_id")]
 
 
-def _engine_asked(patch: pytest.MonkeyPatch, answer: CheckStatus | None = None) -> list[str]:
+def _engine_asked(
+    patch: pytest.MonkeyPatch, answer: CheckStatus | CannotRunReason | None = None
+) -> list[str]:
     """The change context of every process request the engine gets, whatever became of its report.
-    `answer` replaces the first result of those whose change touches the domain module."""
+    `answer` replaces the first result of those whose change touches the domain module; a reason
+    that may pass, of the first of them alone."""
     contexts: list[str] = []
     original = CheckResultCache.run
 
@@ -181,10 +184,13 @@ def _engine_asked(patch: pytest.MonkeyPatch, answer: CheckStatus | None = None) 
         report = await original(cache, engine, request, view=view)
         named = {source.name: source.turtle.decode() for source in request.data}
         contexts.append(context := named.get(CHANGE_CONTEXT_SOURCE, ""))
-        if answer is None or f"/items/{_MODULE}/versions/" not in context:
+        asked = sum(f"/items/{_MODULE}/versions/" in earlier for earlier in contexts)
+        reason = answer if isinstance(answer, CannotRunReason) else None
+        passed = reason is not None and reason.is_transient and asked > 1
+        if answer is None or passed or f"/items/{_MODULE}/versions/" not in context:
             return report
-        reason = CannotRunReason.INVALID_INPUT if answer is CheckStatus.CANNOT_RUN else None
-        first = dataclasses.replace(report.results[0], status=answer, cannot_run_reason=reason)
+        status = CheckStatus.FAILED if reason is None else CheckStatus.CANNOT_RUN
+        first = dataclasses.replace(report.results[0], status=status, cannot_run_reason=reason)
         return dataclasses.replace(report, results=(first, *report.results[1:]))
 
     patch.setattr(CheckResultCache, "run", run)
@@ -233,14 +239,19 @@ def test_an_inconsistent_earlier_version_stops_the_load_there(
     assert "fails checks ['consistency']" in str(outcome["reason"])
 
 
-@pytest.mark.parametrize("answer", [CheckStatus.CANNOT_RUN, CheckStatus.FAILED])
+@pytest.mark.parametrize(
+    "answer",
+    [CannotRunReason.INVALID_INPUT, CannotRunReason.TIME_LIMIT_EXCEEDED, CheckStatus.FAILED],
+)
 def test_the_last_versions_process_graph_stops_the_load_only_if_it_cannot_be_checked(
     settings: DmwSettings,
     second_release: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    answer: CheckStatus,
+    answer: CheckStatus | CannotRunReason,
 ) -> None:
+    """The last version changes the domain model alone. Stopped by the engine, its process checks
+    run once more in the same load, and are not lost by it; a failing one is noted."""
     _engine_asked(monkeypatch, answer)
     with _installing(settings, tmp_path, second_release) as client:
         headers = _log_in_headers(client)
@@ -248,9 +259,9 @@ def test_the_last_versions_process_graph_stops_the_load_only_if_it_cannot_be_che
         project = next(p.id for p in api.projects() if not p.installation_owned)
         before = _pins(client, headers, project)
         outcome = _load_outcome(client, headers)
-        if answer is CheckStatus.CANNOT_RUN:
+        if answer is CannotRunReason.INVALID_INPUT:
             assert (outcome["state"], outcome["project_id"]) == ("failed", None)
-            assert "fails checks ['process:consistency']" in str(outcome["reason"])
+            assert "fails checks ['process:consistency (invalid_input)']" in str(outcome["reason"])
             assert list(_reviews(api, library, "open")) == ["Version 4"]
             assert _pins(client, headers, project) == before
             return
@@ -258,8 +269,12 @@ def test_the_last_versions_process_graph_stops_the_load_only_if_it_cannot_be_che
         # A start may bring the library to its process ontology after the load: its latest then.
         latest = partial(_latest, client, headers, library)
         _wait_for(lambda: before != _pins(client, headers, project) == {library: latest()} or None)
-        decisions = nested_value(_reviews(api, library)["Version 4"], "decisions")
-    assert "Its process checks ran on today's process graph" in str(decisions)
+        last = _reviews(api, library)["Version 4"]
+    assert _process_checks(last)[:2] == _REASONING
+    noted = "Its process checks ran on today's process graph" in str(
+        nested_value(last, "decisions")
+    )
+    assert noted is (answer is CheckStatus.FAILED)
 
 
 def test_a_version_checked_in_full_before_and_stopped_at_its_merge_keeps_its_checks(

@@ -69,7 +69,8 @@ class ProcessChecks(StrEnum):
     installation's load of the library it ships (ADR-0037, amendment 4)."""
 
     AS_TOUCHED = "as_touched"
-    """The process graph is checked if the change touches it (`touches_process_checks`)."""
+    """The process graph is checked if the change touches it (`touches_process_checks`), or if
+    an earlier run of the head has a process report: checked again, a head is checked no less."""
     OMITTED = "omitted"
     """It is not, and a run whose change touches it says so (`PROCESS_GRAPH_NOT_CHECKED`)."""
     ALWAYS = "always"
@@ -124,6 +125,10 @@ async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
     compares with, `base_check_run`): no change context, no process checks. `view`: a page's
     own look, which may read a kept report that met the time limit (`CheckResultCache.run`)."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
+    if change is not None and process_checks is ProcessChecks.AS_TOUCHED:
+        earlier = await context.records.check_runs.latest_for(change_set_id, commit)
+        if earlier is not None and earlier.process_report is not None:
+            process_checks = ProcessChecks.ALWAYS
     concerns_process = change is not None and (
         process_checks is ProcessChecks.ALWAYS
         or await in_worker_thread(

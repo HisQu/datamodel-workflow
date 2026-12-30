@@ -332,8 +332,9 @@ converter shipped to every project.
   - The last version's head comes from a later revision of its change set, or its run was
     stored before this amendment.
 - **A last process check that cannot run stops the load:** nothing is published and no project is
-  moved, at every start until a repaired release. The way out is the tracker's row "a check the
-  engine stopped blocks the load for good".
+  moved. Where all that stops the merge is checks the engine stopped (out of time, a failed
+  engine), the load first asks for them once more, and again at each start. It stops only where
+  they are stopped again or something else stops the merge.
 - **The proof of every version is the gate's:** its one install of the shipped library checks
   each recorded version that a load replays, as its change asks (`check_every_version`, which only
   code can give). It leaves out one of the 96, which holds the library's bindings alone: each load
