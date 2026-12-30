@@ -82,7 +82,7 @@ class OpenInput:
 
 @dataclass(frozen=True, slots=True)
 class GivenValue:
-    """A value a person gave a picked step beyond its own defaults, as its request holds it."""
+    """A value beyond its own defaults a picked step was given, as its request holds it."""
 
     planned: PlannedInput
     value: JsonValue

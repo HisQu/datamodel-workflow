@@ -205,9 +205,9 @@ def given_values(  # noqa: PLR0913, PLR0917 - one entry and what reads it
     draft: DraftWorkflow | None,
     screening: SecretScreening,
 ) -> tuple[GivenValue, ...]:
-    """What a person gave in the entry's own request, by the step's plan under `key`: the one
-    answer the list shows and the save keeps by; nothing without a plan. Left out: an input an
-    entry filled, a value the step takes by itself, and one not kept but asked for anyway."""
+    """What the entry's own request gave, by the step's plan under `key`: the one answer the
+    list shows and the save keeps by; nothing without a plan. Left out: an input an entry
+    filled, a value the step takes by itself, and one not kept but asked for anyway."""
     if draft is None:
         return ()
     values = request_values(path[entry.pick.entry_number - 1].payload, definition)

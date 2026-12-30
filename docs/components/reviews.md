@@ -488,15 +488,16 @@ from them as one change set, for review like any other.
   such as a merge, a release or the run of a confirmed plan (`ANSWERED_INPUTS`), is saved only
   wired to the person's step that gave it, else refused with `invalid_value`; so is one whose
   step names a fixed item there.
-- **Kept values (PRV-198):** a value a person gave a picked step becomes the Workflow's default
-  of that input only where the pick's `keep` names it. The server reads it from the entry's own
-  request. It can be kept where it is one text, choice, number, yes or no that fits a slot or a
-  tool's parameter and differs from the step's own default. A text is not blank, has at most 80
-  characters on one line, and holds no record's ID and no known form of key. Not kept: a value
-  an entry filled, one that needs an entry or a person's answer, and one for a required slot
-  whose step declares its input optional without a default. Any other name is refused with
-  `invalid_value`, which says the entry and the input, never the value. Every other filled
-  input is wired, open, defaulted or refused as above.
+- **Kept values (PRV-198):** a value a picked step was given, by a person or by the default of
+  the Workflow its Run followed, becomes the new Workflow's default of that input only where the
+  pick's `keep` names it. The server reads it from the entry's own request. It can be kept where
+  it is one text, choice, number, yes or no that fits a slot or a tool's parameter and differs
+  from the step's own default. A text is not blank, has at most 80 characters on one line, and
+  holds no record's ID and no known form of key. Not kept: a value an entry filled, one that
+  needs an entry or a person's answer, and one for a required slot whose step declares its input
+  optional without a default. Any other name is refused with `invalid_value`, which says the
+  entry and the input, never the value. Every other filled input is wired, open, defaulted or
+  refused as above.
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set
   records its **origin**: the Thread entry refs it was saved from, shown in the review and
   used for its discussion (R-7). Pinned versions keep the Thread's exact versions (NFR-16).

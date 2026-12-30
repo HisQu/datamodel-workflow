@@ -153,7 +153,8 @@ class SaveCandidateBody(_Body):
         "that fills it is picked too."
     )
     given: list[GivenValueBody] = Field(
-        description="What a person gave the step beyond its own defaults, in its inputs' order."
+        description="What a person, or the Workflow's default, gave the step beyond its own "
+        "defaults, in its inputs' order."
     )
 
 

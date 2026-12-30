@@ -21551,7 +21551,7 @@
           },
           "entry": {"title": "Entry", "type": "integer"},
           "given": {
-            "description": "What a person gave the step beyond its own defaults, in its inputs' order.",
+            "description": "What a person, or the Workflow's default, gave the step beyond its own defaults, in its inputs' order.",
             "items": {"$ref": "#/components/schemas/GivenValueBody"},
             "title": "Given",
             "type": "array"

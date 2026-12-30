@@ -1,4 +1,4 @@
-"""Spec: reviews.md R-8 and PRV-198: a short plain value a person gave a picked step is kept as the
+"""Spec: reviews.md R-8 and PRV-198: a short plain value a picked step was given is kept as the
 new Workflow's default where the pick names its input, read from that entry's own request; with no
 name the file is as it was before. The list offers exactly what a save keeps. The Thread logs hold
 values as a live turn writes them, the content module is real. Fictional texts."""
