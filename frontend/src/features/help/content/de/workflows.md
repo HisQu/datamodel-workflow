@@ -46,6 +46,11 @@ Hierfür wählen Sie **Mehr → Prozessschema aus diesem Durchlauf erstellen** i
 Benennen Sie das Prozessschema, nehmen Sie heraus, was nicht dazugehört, wählen Sie, wann jeder
 Schritt startet, und wählen Sie **Prozessschema vorschlagen**. Es geht ins Review.
 
+Unter einem Schritt sehen Sie die kurzen Werte, die er im Durchlauf bekommen hat. Kreuzen Sie
+einen an, um ihn als Standardwert des neuen Prozessschemas zu übernehmen; dann sehen ihn alle,
+die das Projekt lesen können. Was Sie nicht ankreuzen, wird nicht kopiert: Das neue
+Prozessschema fragt es ab oder nutzt den Standardwert des Schritts.
+
 ## Stapelverarbeitung {#batches}
 
 Wenn ein bestimmtes Prozessschema genau zu den Ergebnissen führt, die Sie erwarten, können Sie

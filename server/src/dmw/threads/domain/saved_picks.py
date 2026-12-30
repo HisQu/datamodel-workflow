@@ -22,6 +22,8 @@ from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
 
+    from pydantic import JsonValue
+
     from dmw.content.public.process import PlannedInput
     from dmw.threads.domain.entries import ThreadEntry
 
@@ -41,6 +43,8 @@ class WorkflowPick:
     entry_number: int
     key: str | None
     start: StepStart
+    keep: tuple[str, ...] = ()
+    """The step's inputs whose values, as the entry's request holds them, become defaults."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +81,16 @@ class OpenInput:
 
 
 @dataclass(frozen=True, slots=True)
+class GivenValue:
+    """A value a person gave a picked step beyond its own defaults, as its request holds it."""
+
+    planned: PlannedInput
+    value: JsonValue
+    keepable: bool
+    """Whether a save may keep it as a default; where not, the saved Workflow loses it."""
+
+
+@dataclass(frozen=True, slots=True)
 class SaveCandidate:
     """An entry the save accepts as a step, as the save dialog lists it."""
 
@@ -90,6 +104,7 @@ class SaveCandidate:
     step: str | None
     """The step version it ran; `None` for a reply."""
     open_inputs: tuple[OpenInput, ...]
+    given: tuple[GivenValue, ...]
 
 
 @dataclass(slots=True)
@@ -137,7 +152,9 @@ def accepted_entries(path: Iterable[ThreadEntry]) -> tuple[PickedEntry, ...]:
     return tuple(read for _, read in sorted(accepted.items()))
 
 
-def save_candidate(read: PickedEntry, open_inputs: tuple[OpenInput, ...]) -> SaveCandidate:
+def save_candidate(
+    read: PickedEntry, open_inputs: tuple[OpenInput, ...], given: tuple[GivenValue, ...]
+) -> SaveCandidate:
     """An accepted entry as the save dialog lists it."""
     return SaveCandidate(
         entry_number=read.pick.entry_number,
@@ -151,6 +168,7 @@ def save_candidate(read: PickedEntry, open_inputs: tuple[OpenInput, ...]) -> Sav
             StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
         ),
         open_inputs=open_inputs,
+        given=given,
     )
 
 

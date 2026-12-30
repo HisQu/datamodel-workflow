@@ -458,7 +458,8 @@ from them as one change set, for review like any other.
 
 - **Input:** the Thread, `saved_at` (an entry number on its path), a name and description,
   and the picked entries in path order, each with its `key` (optional) and `start`
-  (`automatic` or `on_request`, required: W-7). An entry is a `turn_requested`, or a
+  (`automatic` or `on_request`, required: W-7) and `keep` (optional: names of the step's
+  inputs, never values; none by default). An entry is a `turn_requested`, or a
   `tool_turn_requested` with a step, that finished `completed`, or a `human_step_requested`
   that was answered, at or before `saved_at`.
 - **Steps:** a step turn, tool step or human step pins the step version it ran (`versions_used.step`,
@@ -482,11 +483,20 @@ from them as one change set, for review like any other.
   few-shot examples, whatever else reads it. So is a required slot whose step declares its
   input optional. Where its maker is not picked, the proposal fails with
   `definition_invalid`, and nothing is written. The Workflow stores its inputs only where a
-  required slot is open, at most 60 (`invalid_value`, rule `too_many_inputs`). No value or
-  choice given in the Run is kept (PRV-198). A built-in tool that acts on a person's answer,
+  required slot is open or a value is kept, at most 60 (`invalid_value`, rule
+  `too_many_inputs`). A built-in tool that acts on a person's answer,
   such as a merge, a release or the run of a confirmed plan (`ANSWERED_INPUTS`), is saved only
   wired to the person's step that gave it, else refused with `invalid_value`; so is one whose
   step names a fixed item there.
+- **Kept values (PRV-198):** a value a person gave a picked step becomes the Workflow's default
+  of that input only where the pick's `keep` names it. The server reads it from the entry's own
+  request. It can be kept where it is one text, choice, number, yes or no that fits a slot or a
+  tool's parameter and differs from the step's own default. A text has at most 80 characters on
+  one line, and no record's ID and no known form of key in it. Not kept: a value an entry
+  filled, one that needs an entry or a person's answer, and one for a required slot whose step
+  declares its input optional without a default. Any other name is refused with
+  `invalid_value`, which says the entry and the input, never the value. Every other filled
+  input is wired, open, defaulted or refused as above.
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set
   records its **origin**: the Thread entry refs it was saved from, shown in the review and
   used for its discussion (R-7). Pinned versions keep the Thread's exact versions (NFR-16).
@@ -515,7 +525,7 @@ Additions to `dmw.content` (same conventions as [content.md](content.md#provided
 | `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
 | `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
 | `discussions.discussion_of` | project, subjects | comments and issues, oldest first | `invalid_value` |
-| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step, each with the inputs the Workflow would ask for (R-8) | not found |
+| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step, each with the inputs the Workflow would ask for and the values it was given, those a save can't keep by name only (R-8) | not found |
 | `threads.workflow_saving.save_as_workflow` (module C) | Thread, picks, name, actor | `SavedWorkflow`: change-set view, steps with keys and pins, created items | `invalid_value`, `definition_invalid`, not found |
 
 HTTP, all behind module A's session:

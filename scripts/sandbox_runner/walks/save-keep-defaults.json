@@ -1,0 +1,61 @@
+{
+  "after": "tests.e2e.save_offer_world",
+  "seed": "staged:tests.e2e.save_offer_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@valued", "wait": 3000},
+        {"click": "Create a process schema from this Run", "role": "button"},
+        {"until": "Cannot be kept: Aside", "within": 30000},
+        {"dump": true, "shot": "en-01-clear", "wait": 500},
+        {"click": "Focus", "exact": true, "role": "checkbox"},
+        {"click": "Limit", "exact": true, "nth": 0, "role": "checkbox"},
+        {"click": "Strict", "exact": true, "nth": 0, "role": "checkbox"},
+        {"click": "Remark", "exact": true, "nth": 1, "role": "checkbox"},
+        {"shot": "en-02-mixed", "until": "Asked at the start: Tone", "within": 5000},
+        {"fill": "Weigh by these values", "label": "Name of the process schema", "wait": 1500},
+        {"click": "Propose the process schema", "role": "button"},
+        {"until": "Saved from", "within": 30000},
+        {"click": "Weigh by these values", "exact": true, "role": "button", "wait": 1500},
+        {"full": true, "shot": "en-03-review", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@valued", "wait": 3000},
+        {"click": "Prozessschema aus diesem Durchlauf erstellen", "role": "button"},
+        {"until": "Nicht übernehmbar: Randnotiz", "within": 30000},
+        {"dump": true, "full": true, "shot": "de-360-01-clear", "wait": 500},
+        {"click": true, "nth": 3, "selector": "ol > li > input[type=checkbox]"},
+        {"shot": "de-360-02-defaults-only", "wait": 300},
+        {"click": true, "nth": 0, "selector": "ol > li > input[type=checkbox]"},
+        {"click": true, "nth": 1, "selector": "ol > li > input[type=checkbox]"},
+        {"click": true, "nth": 2, "selector": "ol > li > input[type=checkbox]"},
+        {"shot": "de-360-03-nothing-picked", "wait": 300},
+        {"click": true, "nth": 3, "selector": "ol > li > input[type=checkbox]"},
+        {"shot": "de-360-04-replies-only", "wait": 300},
+        {"click": true, "nth": 0, "selector": "ol > li > input[type=checkbox]"},
+        {"click": true, "nth": 1, "selector": "ol > li > input[type=checkbox]"},
+        {"click": true, "nth": 2, "selector": "ol > li > input[type=checkbox]"},
+        {"click": "Schwerpunkt", "exact": true, "role": "checkbox"},
+        {"click": "Limit", "exact": true, "nth": 0, "role": "checkbox"},
+        {"click": "Strict", "exact": true, "nth": 0, "role": "checkbox"},
+        {"click": "Bemerkung", "exact": true, "nth": 1, "role": "checkbox"},
+        {
+          "full": true,
+          "shot": "de-360-05-mixed",
+          "until": "Beim Start abgefragt: Ton",
+          "within": 5000
+        },
+        {"fill": "Mit diesen Werten wiegen", "label": "Name des Prozessschemas", "wait": 1500},
+        {"click": "Prozessschema vorschlagen", "role": "button"},
+        {"shot": "de-360-06-review", "until": "Gespeichert aus", "within": 30000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}

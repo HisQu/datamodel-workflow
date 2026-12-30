@@ -2,6 +2,7 @@
 // Spec: reviews.md R-8: module C names the entries a save takes and the inputs the saved process schema would ask for;
 // the dialog lists the entries by the Run page's step names, says under a ticked one what is asked for while no other
 // ticked one fills it, and sends only what is left picked, at the entry module C names. It asks once, when it opens.
+// A short plain value a picked step was given has a box, clear at first; a tick sends its input's name (PRV-198).
 // Doubles: the network (each answer as the server writes it) and navigation. Fictional data.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -23,6 +24,7 @@ const candidate = (entry: number, kind: string, more: object) => ({
   preview: "",
   default_start: "on_request",
   open_inputs: [],
+  given: [],
   ...more,
 });
 const OFFER = {
@@ -34,8 +36,8 @@ const OFFER = {
       step_key: "review",
       step: "unknown",
       open_inputs: [
-        { label: "Note", filled_by: 4 },
-        { label: "Focus", filled_by: null },
+        { name: "note", label: "Note", filled_by: 4 },
+        { name: "focus", label: "Focus", filled_by: null },
       ],
     }),
   ],
@@ -84,6 +86,18 @@ async function opened() {
   });
   return [...document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
 }
+/** Names the schema, proposes it, and gives the body of each save sent. */
+async function proposed() {
+  const name = document.body.querySelector<HTMLInputElement>("input:not([type])");
+  if (name === null) throw new Error("No name field");
+  await settledAfter(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, "Fictional marking");
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const save = [...document.body.querySelectorAll<HTMLButtonElement>(".app-modal-footer button")].at(-1);
+  await settledAfter(() => save?.click());
+  return network.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => init?.body);
+}
 const rows = () => [...document.body.querySelectorAll("ol > li")];
 const askedLines = () => rows().map((row) => row.querySelector("p")?.textContent ?? null);
 
@@ -95,30 +109,19 @@ it("lists the entries module C names and saves those left picked, at the entry i
     "entry 7 review",
   ]);
 
-  const name = document.body.querySelector<HTMLInputElement>("input:not([type])");
-  if (name === null) throw new Error("No name field");
-  await settledAfter(() => {
-    boxes[0]?.click();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, "Fictional marking");
-    name.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  const save = [...document.body.querySelectorAll("button")].find(
-    (button) => button.textContent.trim() === "Propose the process schema",
-  );
-  await settledAfter(() => save?.click());
-
-  const sent = network.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => init?.body);
-  expect(sent).toEqual([
+  await settledAfter(() => boxes[0]?.click());
+  expect(await proposed()).toEqual([
     '{"name":"Fictional marking","description":"Saved from a Run.","saved_at":9,' +
-      '"steps":[{"entry":4,"key":null,"start":"automatic"},{"entry":7,"key":null,"start":"on_request"}]}',
+      '"steps":[{"entry":4,"key":null,"start":"automatic","keep":[]},' +
+      '{"entry":7,"key":null,"start":"on_request","keep":[]}]}',
   ]);
   expect(network.mock.calls.filter(([url]) => asksForTheOffer(url))).toHaveLength(1);
 });
 
 it.each([
-  ["en", "Asked at the start: ", /uses each step's defaults and asks for inputs that are missing.*not copied.*kept/],
-  ["de", "Beim Start abgefragt: ", /Standardwerte der Schritte.*fehlende Eingaben.*nicht kopiert.*erhalten/],
-])("says what the Start will ask for as makers are ticked, in %s", async (language, asked, kept) => {
+  ["en", "Asked at the start: "],
+  ["de", "Beim Start abgefragt: "],
+])("says what the Start will ask for as makers are ticked, in %s", async (language, asked) => {
   await i18n.changeLanguage(language);
   const boxes = await opened();
 
@@ -127,7 +130,6 @@ it.each([
   expect(askedLines()).toEqual([null, null, `${asked}Note, Focus`]);
   await settledAfter(() => boxes[2]?.click());
   expect(askedLines()).toEqual([null, null, null]);
-  expect(document.body.textContent).toMatch(kept);
 });
 
 it.each([
@@ -156,4 +158,116 @@ it("says why nothing can be saved when module C names no entry", async () => {
 
   expect(rows()).toEqual([]);
   expect(document.body.textContent).toContain("This Run has no step or reply that can be saved yet.");
+});
+
+const gave = (name: string, label: string, value: string | null, kind = "text") => ({ name, label, value, kind });
+const REMARK = { name: "remark", label: "Remark", filled_by: null };
+const weighing = (entry: number, ...given: object[]) =>
+  candidate(entry, "step_turn", { tool: true, step_key: "weigh", step: "unknown", open_inputs: [REMARK], given });
+const GAVE = [
+  weighing(
+    3,
+    gave("remark", "Remark", "The first"),
+    gave("strict", "Strict", "false", "yes_no"),
+    gave("limit", "Limit", "0"),
+    gave("scale", "Scale", "very_coarse", "choice"),
+    gave("aside", "Aside", null),
+  ),
+  weighing(5, gave("remark", "Remark", "The second")),
+  candidate(8, "reply_turn", { preview: "Name the abbey." }),
+];
+/** The boxes under the row of the candidate at `place`: each one's name, its description, and whether it is ticked. */
+const offered = (place: number) =>
+  [...(rows()[place]?.querySelectorAll<HTMLInputElement>("fieldset input") ?? [])].map((box) => [
+    box.closest("label")?.textContent,
+    document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent,
+    box.checked,
+  ]);
+
+it.each([
+  ["en", "Keep as defaults (entry 3)", "No", "Cannot be kept: Aside", "Asked at the start: Remark"],
+  [
+    "de",
+    "Als Standardwerte übernehmen (Eintrag 3)",
+    "Nein",
+    "Nicht übernehmbar: Aside",
+    "Beim Start abgefragt: Remark",
+  ],
+])("offers each value whole, clear at first, and names what can't be kept, in %s", async (language, ...words) => {
+  const [legend, no, lost, asked] = words;
+  await i18n.changeLanguage(language);
+  network.mockImplementation(() => Promise.resolve(Response.json({ saved_at: 9, candidates: GAVE })));
+  await opened();
+
+  expect(offered(0)).toEqual([
+    ["Remark", "The first", false],
+    ["Strict", no, false],
+    ["Limit", "0", false],
+    ["Scale", "very coarse", false],
+  ]);
+  expect(rows()[0]?.querySelector("legend")?.textContent).toBe(legend);
+  expect([...(rows()[0]?.querySelectorAll("p") ?? [])].map((line) => line.textContent)).toEqual([lost, asked]);
+});
+
+it("sends the names ticked under each picked step, and brings them back with it", async () => {
+  network.mockImplementation((_, init) =>
+    Promise.resolve(
+      Response.json(
+        init?.method === "POST"
+          ? { change_set: { change_set: { change_set_id: "c" } } }
+          : { saved_at: 9, candidates: GAVE, version: "v", workflows: [] },
+      ),
+    ),
+  );
+  await opened();
+  const [first, second] = rows();
+  const tick = (row: Element | undefined, place: number) =>
+    settledAfter(() => row?.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[place]?.click());
+
+  await tick(second, 1);
+  expect(askedLines()).toEqual(["Cannot be kept: Aside", null, null]);
+  expect([offered(0)[0]?.[2], offered(1)[0]?.[2]]).toEqual([false, true]);
+  await tick(first, 3);
+  await tick(first, 2);
+  await tick(first, 0);
+  expect(offered(0)).toEqual([]);
+  await tick(first, 0);
+  await tick(first, 2);
+  expect(offered(0).map(([, , ticked]) => ticked)).toEqual([false, false, true, false]);
+
+  expect(await proposed()).toEqual([
+    '{"name":"Fictional marking","description":"Saved from a Run.","saved_at":9,' +
+      '"steps":[{"entry":3,"key":null,"start":"on_request","keep":["limit"]},' +
+      '{"entry":5,"key":null,"start":"on_request","keep":["remark"]},' +
+      '{"entry":8,"key":null,"start":"on_request","keep":[]}]}',
+  ]);
+});
+
+it.each([
+  ["en", "the defaults you tick", "the full messages behind selected replies", "even if the proposal is scrapped"],
+  [
+    "de",
+    "die angekreuzten Standardwerte",
+    "die vollständigen Nachrichten zu gewählten Antworten",
+    "auch wenn der Vorschlag verworfen wird",
+  ],
+])("says who will read what is picked, and nothing where nothing is, in %s", async (language, ...words) => {
+  await i18n.changeLanguage(language);
+  network.mockImplementation(() => Promise.resolve(Response.json({ saved_at: 9, candidates: GAVE })));
+  await opened();
+  const said = () => {
+    const text = document.querySelector(".app-modal-subtitle")?.textContent ?? "";
+    return words.map((part) => text.includes(part));
+  };
+  const toggle = (place: number) =>
+    settledAfter(() => rows()[place]?.querySelector<HTMLInputElement>("input[type=checkbox]")?.click());
+
+  expect(said()).toEqual([true, true, true]);
+  await toggle(2);
+  expect(said()).toEqual([true, false, true]);
+  await toggle(0);
+  await toggle(1);
+  expect(document.querySelector(".app-modal-subtitle")).toBeNull();
+  await toggle(2);
+  expect(said()).toEqual([false, true, true]);
 });

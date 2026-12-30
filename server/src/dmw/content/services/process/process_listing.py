@@ -103,7 +103,7 @@ class WorkflowListingEntry:
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
     reads_source_version: bool = False
     """An upload can start it (`WorkflowContent.starts_from_an_upload`): a step reads the
-    bound source version and it declares no required input (content.md D-18)."""
+    bound source version and it stores no required input (content.md D-18)."""
     runs_in_project: bool = True
     """The project runs it: one of its own, or a library Workflow its bindings name
     (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""

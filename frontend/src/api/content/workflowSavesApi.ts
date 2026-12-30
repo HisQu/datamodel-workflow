@@ -22,6 +22,8 @@ export interface WorkflowSavePick {
   readonly entry: number;
   readonly key: string | null;
   readonly start: "automatic" | "on_request";
+  /** The step's inputs whose values become defaults; the server reads each value from the entry. */
+  readonly keep: readonly string[];
 }
 
 export interface WorkflowSave {
@@ -33,10 +35,14 @@ export interface WorkflowSave {
 
 /** An input the saved process schema asks for at its start, unless the entry that fills it is picked too. */
 export interface OpenInput {
+  readonly name: string;
   /** In the reader's language. */
   readonly label: string;
   readonly filledBy: number | null;
 }
+
+/** A value the entry gave beyond the step's own defaults; `value` is `null` where a save can't keep it. */
+export type GivenValue = ApiSchema<"GivenValueBody">;
 
 /** An entry of the Run the save accepts as a step, as module C names it. */
 export interface SaveCandidate {
@@ -51,6 +57,7 @@ export interface SaveCandidate {
   readonly preview: string;
   readonly defaultStart: ApiSchema<"StepStart">;
   readonly openInputs: readonly OpenInput[];
+  readonly given: readonly GivenValue[];
 }
 
 export interface SaveOffer {
@@ -60,6 +67,7 @@ export interface SaveOffer {
 }
 
 const CANDIDATE_KINDS = enumMembers<ApiSchema<"PickedKind">>({ step_turn: true, reply_turn: true, human_step: true });
+const VALUE_KINDS = enumMembers<GivenValue["kind"]>({ text: true, choice: true, yes_no: true });
 const STARTS = enumMembers<ApiSchema<"StepStart">>({ automatic: true, on_request: true });
 
 function readCandidate(value: unknown): SaveCandidate {
@@ -74,7 +82,20 @@ function readCandidate(value: unknown): SaveCandidate {
     defaultStart: readOneOf(candidate, "default_start", STARTS),
     openInputs: readArray(candidate["open_inputs"], "open inputs", (item) => {
       const input = readObject(item, "open input");
-      return { label: readString(input, "label"), filledBy: readNullableInteger(input, "filled_by") };
+      return {
+        name: readString(input, "name"),
+        label: readString(input, "label"),
+        filledBy: readNullableInteger(input, "filled_by"),
+      };
+    }),
+    given: readArray(candidate["given"], "given values", (item) => {
+      const given = readObject(item, "given value");
+      return {
+        name: readString(given, "name"),
+        label: readString(given, "label"),
+        value: readNullableString(given, "value"),
+        kind: readOneOf(given, "kind", VALUE_KINDS),
+      };
     }),
   };
 }
@@ -103,7 +124,7 @@ export function saveAsWorkflow(threadId: string, save: WorkflowSave): Promise<st
       name: save.name,
       description: save.description,
       saved_at: save.savedAt,
-      steps: save.steps.map((step) => ({ entry: step.entry, key: step.key, start: step.start })),
+      steps: save.steps,
     }),
     decodeResponse: (body) => {
       const changeSet = readObject(

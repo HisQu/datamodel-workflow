@@ -12042,6 +12042,30 @@ export interface components {
             /** Types */
             types: string[];
         };
+        /** GivenValueBody */
+        GivenValueBody: {
+            /**
+             * Kind
+             * @description `choice`: a tool parameter's fixed value; `yes_no`: `true` or `false`.
+             * @enum {string}
+             */
+            kind: "text" | "choice" | "yes_no";
+            /**
+             * Label
+             * @description Its label in the reader's language.
+             */
+            label: string;
+            /**
+             * Name
+             * @description The step's input, as a pick's `keep` names it.
+             */
+            name: string;
+            /**
+             * Value
+             * @description The whole value the entry gave, as JSON where it is no text; null where a save can't keep it and the saved Workflow doesn't ask for it either.
+             */
+            value: string | null;
+        };
         /** GrantBody */
         GrantBody: {
             /**
@@ -15582,6 +15606,11 @@ export interface components {
              * @description Its label in the reader's language.
              */
             label: string;
+            /**
+             * Name
+             * @description Its name in the step.
+             */
+            name: string;
         };
         /** OpenRoundBody */
         OpenRoundBody: {
@@ -19636,6 +19665,11 @@ export interface components {
             default_start: components["schemas"]["StepStart"];
             /** Entry */
             entry: number;
+            /**
+             * Given
+             * @description What a person gave the step beyond its own defaults, in its inputs' order.
+             */
+            given: components["schemas"]["GivenValueBody"][];
             kind: components["schemas"]["PickedKind"];
             /**
              * Open Inputs
@@ -24583,7 +24617,7 @@ export interface components {
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
-             * @description An upload can start it: a step reads the Thread's bound source version, and it declares no required input.
+             * @description An upload can start it: a step reads the Thread's bound source version, and it stores no required input, with a default or without.
              */
             reads_source_version: boolean;
             /** Reference */
@@ -24630,6 +24664,11 @@ export interface components {
              * @description A turn request or human step entry on the path.
              */
             entry: number;
+            /**
+             * Keep
+             * @description Names of inputs in `given` whose values, read from the entry, become defaults of the Workflow.
+             */
+            keep?: string[];
             /**
              * Key
              * @description The step's key; derived if null.
@@ -55632,7 +55671,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value` (a pick is not a finished step) or `definition_invalid` (for example a review whose reviewed step is not picked). */
+            /** @description `request_validation_failed`, `invalid_value` (a pick is not a finished step, or keeps an input with no value to keep) or `definition_invalid` (for example a review whose reviewed step is not picked). */
             422: {
                 headers: {
                     [name: string]: unknown;

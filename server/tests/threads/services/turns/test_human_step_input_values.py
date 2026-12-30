@@ -3,7 +3,8 @@ a value fills the human step's declared input and the
 `human_step_requested` entry freezes it; a value for no declared input is refused as a
 field problem, and a required input the Workflow exposes (ADR-0032 D3) but the run leaves
 empty keeps the step unasked. Saved as a Workflow (reviews.md R-8), the finished Run's input is
-open again: a Run of what was saved asks for it and runs with what it is given then.
+open again: a Run of what was saved asks for it and runs with what it is given then, or, kept as
+a default (PRV-198), runs with that until it is given another.
 Fictional data only."""
 
 from __future__ import annotations
@@ -60,11 +61,11 @@ def _edit_step() -> StepContent:
     )
 
 
-async def _started(world: World) -> LoadedThread:
+async def _started(world: World, default: str | None = None) -> LoadedThread:
     proposal = Proposal(world)
     step = await proposal.add(_edit_step())
     exposing = workflow([use("edit", step, start="on_request")]).model_copy(
-        update={"declared_inputs": (_ITEM_INPUT,)}
+        update={"declared_inputs": (_ITEM_INPUT.model_copy(update={"default": default}),)}
     )
     pipeline = await proposal.add(exposing)
     return await _run_of(world, pipeline, str(await proposal.merge()), "start")
@@ -133,9 +134,8 @@ async def test_a_human_step_takes_its_declared_values_and_freezes_them(world: Wo
     assert item.value.model_dump(mode="json")["value"] == ITEM
 
 
-async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: World) -> None:
-    ran, other = await _started(world), ITEM.replace("fictional", "another")
-    await _request(world, ran, "run-item", {"item": ITEM})
+async def _saved(world: World, ran: LoadedThread, *keep: str) -> tuple[str, str]:
+    """The Run's answered step saved and merged as a Workflow: it, and the content holding it."""
     asked, _ = await _requested(world, ran)
     await world.threads.conversation.record_human_input(
         ran.thread.thread_id,
@@ -151,7 +151,8 @@ async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: W
         ran.thread.thread_id,
         saved_at=offer.saved_at,
         picks=[
-            WorkflowPick(item.entry_number, None, StepStart.ON_REQUEST) for item in offer.candidates
+            WorkflowPick(item.entry_number, None, StepStart.ON_REQUEST, keep)
+            for item in offer.candidates
         ],
         name="Edit once more",
         description="",
@@ -162,9 +163,14 @@ async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: W
     await world.content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=world.host, reason="Saved."
     )
-    version = await world.content.project_content.latest_version(world.project_id)
+    return made, str(await world.content.project_content.latest_version(world.project_id))
 
-    again = await _run_of(world, made, str(version), "again")
+
+async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: World) -> None:
+    ran, other = await _started(world), ITEM.replace("fictional", "another")
+    await _request(world, ran, "run-item", {"item": ITEM})
+
+    again = await _run_of(world, *await _saved(world, ran), "again")
 
     with pytest.raises(DmwError) as missing:
         await _request(world, again, "again-empty", {})
@@ -173,3 +179,18 @@ async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: W
     await _request(world, again, "again-item", {"item": other})
     _, requested = await _requested(world, again)
     assert [(item.slot, item.text) for item in requested.inputs] == [("item", other)]
+
+
+@pytest.mark.parametrize("by", ["hand", "the Workflow's default"])
+async def test_a_run_of_what_was_saved_starts_with_the_value_kept(world: World, by: str) -> None:
+    """Whether a person typed it or the Workflow the Run followed gave it: the request holds it."""
+    default = None if by == "hand" else ITEM
+    ran, other = await _started(world, default), ITEM.replace("fictional", "another")
+    await _request(world, ran, "run-item", {"item": ITEM} if by == "hand" else {})
+    made, version = await _saved(world, ran, "item")
+
+    for key, given, runs_with in (("kept", {}, ITEM), ("changed", {"item": other}, other)):
+        again = await _run_of(world, made, version, key)
+        await _request(world, again, f"{key}-item", given)
+        _, requested = await _requested(world, again)
+        assert [(item.slot, item.text) for item in requested.inputs] == [("item", runs_with)]

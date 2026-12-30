@@ -12,7 +12,6 @@ from dmw.content.public.process import StepContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
-from dmw.content.public.workflow_inputs import needs_entry
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -27,8 +26,10 @@ from dmw.threads.domain.saved_picks import (
 from dmw.threads.preparation.input_parts import parts_read
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.workflow_saving.planning import (
-    answered_slot,
+    given_values,
     input_wires,
+    is_asked,
+    kept_defaults,
     reply_prompt,
     reply_step,
     saved_workflow,
@@ -38,6 +39,8 @@ from dmw.threads.workflow_saving.planning import (
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content.public.process import PlannedInput, StepDefinition, WorkflowContent
     from dmw.content.public.project import ChangeSetView, ItemEdit
@@ -50,6 +53,8 @@ if TYPE_CHECKING:
 
 _UNWRITTEN_PROMPT: Final = f"{ItemId.generate()}@{'1' * 40}"
 """What an offered reply's step pins: no prompt is written before a save, and none is read."""
+_ALONE: Final = "alone"
+"""The key of a step planned alone for the list."""
 _UNOPENED: Final = frozenset(
     {
         ErrorCode.RESOURCE_NOT_FOUND,
@@ -104,6 +109,8 @@ class _OfferedStep:
     definition: StepDefinition
     asked: tuple[PlannedInput, ...]
     """What it asks a person for where no other step fills anything."""
+    draft: DraftWorkflow | None
+    """A Workflow of it alone: the plan its Runs' values are read by, never those values."""
 
 
 @final
@@ -129,6 +136,7 @@ class WorkflowSaving:
             read = await _opened(self._as_read(thread, path, entry, step.definition))
             if read is not None:
                 listed.append((read, step))
+        screening = self._context.screening
         wires = input_wires([entry for entry, _ in listed], [step.definition for _, step in listed])
         return SaveOffer(
             saved_at=path[-1].number,
@@ -144,6 +152,7 @@ class WorkflowSaving:
                         )
                         for planned in step.asked
                     ),
+                    given_values(entry, path, step.definition, _ALONE, step.draft, screening),
                 )
                 for (entry, step), wired in zip(listed, wires, strict=True)
             ),
@@ -210,9 +219,15 @@ class WorkflowSaving:
             if isinstance(edit, CreateItem) and isinstance(edit.content, StepContent)
         }
         draft = await self._draft(thread.project_id, workflow, created)
+        definitions = dict(zip(keys, (step.definition for step in resolved), strict=True))
+        kept: dict[str, JsonValue] = {}
+        screening = self._context.screening
+        for entry, key in zip(picked, keys, strict=True):
+            if entry.pick.keep:
+                given = given_values(entry, path, definitions[key], key, draft, screening)
+                kept.update(kept_defaults(entry, key, given))
         if draft is not None:
-            definitions = dict(zip(keys, (step.definition for step in resolved), strict=True))
-            workflow = with_open_inputs(workflow, draft, definitions)
+            workflow = with_open_inputs(workflow, draft, definitions, kept)
         view = await self._context.content.project_change_sets.propose_change_set(
             project_id=thread.project_id,
             title=f"Save as Workflow: {workflow.name}",
@@ -269,13 +284,13 @@ class WorkflowSaving:
             # Its tools change no wire, and an imported reply may name more than a step can.
             bare = replace(entry, dmw_tools=(), item_tools=())
             reply = reply_step("Reply", "reply", bare, _UNWRITTEN_PROMPT)
-            return _OfferedStep(reply.definition, ())
+            return _OfferedStep(reply.definition, (), None)
         definition = await self._pinned_definition(project_id, entry.step)
         alone = saved_workflow(
             name="Alone",
             description="",
             picked=[entry],
-            keys=["alone"],
+            keys=[_ALONE],
             steps=[entry.step],
             definitions=[definition],
             derived_from=None,
@@ -287,10 +302,9 @@ class WorkflowSaving:
                 planned
                 for plan in (() if draft is None else draft.plans)
                 for planned in plan.inputs
-                if planned.asks_person
-                and not needs_entry(definition, planned)
-                and planned.declaration.name != answered_slot(definition)
+                if is_asked(definition, planned)
             ),
+            draft,
         )
 
     async def _as_read(

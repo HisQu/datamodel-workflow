@@ -9,7 +9,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 """
 
 from http import HTTPStatus
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -25,15 +25,22 @@ from dmw.api.routes.content.dependencies import (
     RequestLanguage,
 )
 from dmw.api.run_reading import readable_run
-from dmw.content.public.process import StepStart, translated_label
+from dmw.content.public.process import (
+    EnumParameter,
+    PlannedInput,
+    StepStart,
+    translated_label,
+)
 from dmw.kernel.ids import ThreadId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import SavedWorkflow, WorkflowPick
-from dmw.threads.public.workflow_saves import OpenInput, PickedKind, SaveOffer
+from dmw.threads.public.workflow_saves import GivenValue, OpenInput, PickedKind, SaveOffer
 
 SAVE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **CONTENT_WRITE_RESPONSES,
     422: problem_response_documentation(
-        "`request_validation_failed`, `invalid_value` (a pick is not a finished step) or "
+        "`request_validation_failed`, `invalid_value` (a pick is not a finished step, or keeps "
+        "an input with no value to keep) or "
         "`definition_invalid` (for example a review whose reviewed step is not picked)."
     ),
 }
@@ -47,6 +54,11 @@ class WorkflowPickBody(_Body):
     entry: int = Field(ge=1, description="A turn request or human step entry on the path.")
     key: str | None = Field(default=None, description="The step's key; derived if null.")
     start: Literal["automatic", "on_request"]
+    keep: list[Annotated[str, Field(max_length=63)]] = Field(
+        default_factory=list,
+        description="Names of inputs in `given` whose values, read from the entry, become "
+        "defaults of the Workflow.",
+    )
 
 
 class WorkflowSaveBody(_Body):
@@ -86,6 +98,7 @@ class SavedWorkflowBody(_Body):
 
 
 class OpenInputBody(_Body):
+    name: str = Field(description="Its name in the step.")
     label: str = Field(description="Its label in the reader's language.")
     filled_by: int | None = Field(
         description="The listed entry whose output fills it while that entry is picked too; "
@@ -94,12 +107,37 @@ class OpenInputBody(_Body):
 
     @classmethod
     def of(cls, item: OpenInput, language: str | None) -> Self:
-        planned = item.planned
-        declared = planned.declaration
+        name = item.planned.declaration.name
+        return cls(name=name, label=_label(item.planned, language), filled_by=item.filled_by)
+
+
+class GivenValueBody(_Body):
+    name: str = Field(description="The step's input, as a pick's `keep` names it.")
+    label: str = Field(description="Its label in the reader's language.")
+    value: str | None = Field(
+        description="The whole value the entry gave, as JSON where it is no text; null where a "
+        "save can't keep it and the saved Workflow doesn't ask for it either."
+    )
+    kind: Literal["text", "choice", "yes_no"] = Field(
+        description="`choice`: a tool parameter's fixed value; `yes_no`: `true` or `false`."
+    )
+
+    @classmethod
+    def of(cls, given: GivenValue, language: str | None) -> Self:
+        value, declared = given.value, given.planned.declaration
+        text = value if isinstance(value, str) else compact_json_text(value)
+        fixed = isinstance(declared.parameter, EnumParameter)
         return cls(
-            label=translated_label(declared.name, declared.label, planned.translations, language),
-            filled_by=item.filled_by,
+            name=declared.name,
+            label=_label(given.planned, language),
+            value=text if given.keepable else None,
+            kind="yes_no" if isinstance(value, bool) else "choice" if fixed else "text",
         )
+
+
+def _label(planned: PlannedInput, language: str | None) -> str:
+    declared = planned.declaration
+    return translated_label(declared.name, declared.label, planned.translations, language)
 
 
 class SaveCandidateBody(_Body):
@@ -113,6 +151,9 @@ class SaveCandidateBody(_Body):
     open_inputs: list[OpenInputBody] = Field(
         description="The inputs the saved Workflow asks for at its start, each unless the entry "
         "that fills it is picked too."
+    )
+    given: list[GivenValueBody] = Field(
+        description="What a person gave the step beyond its own defaults, in its inputs' order."
     )
 
 
@@ -138,6 +179,7 @@ class SaveOfferBody(_Body):
                     open_inputs=[
                         OpenInputBody.of(item, language) for item in candidate.open_inputs
                     ],
+                    given=[GivenValueBody.of(item, language) for item in candidate.given],
                 )
                 for candidate in offer.candidates
             ],
@@ -180,7 +222,7 @@ async def save_as_workflow(
         thread.thread_id,
         saved_at=body.saved_at,
         picks=[
-            WorkflowPick(entry_number=pick.entry, key=pick.key, start=StepStart(pick.start))
+            WorkflowPick(pick.entry, pick.key, StepStart(pick.start), tuple(pick.keep))
             for pick in body.steps
         ],
         name=body.name,

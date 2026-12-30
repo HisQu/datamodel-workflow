@@ -42,11 +42,12 @@ from dmw.content.process.declarations.step_declarations import (
 from dmw.content.process.workflows import WorkflowContent
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from pydantic import JsonValue
 
     from dmw.content.process.datatypes.type_refs import TypeRef
+    from dmw.content.process.declarations.input_sources import StepPlan
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatStep, FlatWorkflow
@@ -150,12 +151,12 @@ def derived_workflow_inputs(
                 binding = binding_of(declaration)
                 earlier = bindings.get(binding)
                 bindings[binding] = (
-                    _exposed(binding, declaration, step)
+                    _exposed(binding, declaration, step.key)
                     if earlier is None
                     else _merged(earlier, declaration)
                 )
             elif _unfilled(step, declaration, target):
-                unfilled.append(_exposed(declaration.name, declaration, step))
+                unfilled.append(_exposed(declaration.name, declaration, step.key))
     unfilled.extend(() if read is None else _sub_workflow_inputs(flat, read))
     exposed = list(bindings.values())
     names = set(bindings)
@@ -193,6 +194,30 @@ def draft_declared_inputs(
         if declaration.destination not in filled
     ]
     return (*kept, *added)
+
+
+def with_kept_defaults(
+    inputs: Sequence[WorkflowInputDeclaration],
+    plans: Sequence[StepPlan],
+    kept: Mapping[str, JsonValue],
+) -> tuple[WorkflowInputDeclaration, ...]:
+    """A draft's `inputs` with each value of `kept`, by destination, as the default there. An
+    input the list leaves to its step, optional or with a default, joins it as declared."""
+    listed = {item.destination for item in inputs}
+    names = {item.name for item in inputs}
+    added = [
+        _named_apart(item, names)
+        for plan in plans
+        for planned in plan.inputs
+        if (item := _exposed(planned.declaration.name, planned.declaration, plan.key)).destination
+        in kept.keys() - listed
+    ]
+    return tuple(
+        item.model_copy(update={"default": kept[item.destination]})
+        if item.destination in kept
+        else item
+        for item in (*inputs, *added)
+    )
 
 
 def _named_apart(
@@ -250,10 +275,10 @@ def _unfilled(step: FlatStep, declaration: InputDeclaration, target: InputTarget
     return target is InputTarget.PARAMETER or declaration.name not in step.input_bindings
 
 
-def _exposed(name: str, declaration: InputDeclaration, step: FlatStep) -> WorkflowInputDeclaration:
+def _exposed(name: str, declaration: InputDeclaration, key: str) -> WorkflowInputDeclaration:
     return WorkflowInputDeclaration(
         **{**declaration.model_dump(), "name": name, "default": None},
-        destination=f"{step.key}{DESTINATION_SEPARATOR}{declaration.name}",
+        destination=f"{key}{DESTINATION_SEPARATOR}{declaration.name}",
     )
 
 

@@ -9,15 +9,19 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
+import KeepAsDefaults from "./KeepAsDefaults";
 import { nameOutcome, savesKnown, type NameAnswer } from "./nameOutcome";
 import Chip from "../../ui/feedback/Chip";
 import { stepKindText } from "../workflows/inputCards/typeWords";
 import Field from "../../ui/forms/Field";
+import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface Pick {
   readonly picked: boolean;
   readonly start: "automatic" | "on_request";
+  /** The inputs whose values become defaults: none until the person ticks one (PRV-198). */
+  readonly keep: readonly string[];
 }
 
 /**
@@ -63,9 +67,14 @@ export default function SaveAsWorkflowDialog({
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({});
   const candidates = state.status === "loaded" ? state.value.candidates : [];
   const pickOf = (candidate: SaveCandidate): Pick =>
-    picks[candidate.entry] ?? { picked: true, start: candidate.defaultStart };
+    picks[candidate.entry] ?? { picked: true, start: candidate.defaultStart, keep: [] };
   const chosen = candidates.filter((candidate) => pickOf(candidate).picked);
   const chosenEntries = new Set<number | null>(chosen.map((candidate) => candidate.entry));
+  // Who will read what goes with the proposal, only where something does.
+  const keepsSome = (candidate: SaveCandidate) => candidate.given.some(({ value }) => value !== null);
+  const defaults = chosen.some(keepsSome);
+  const replies = chosen.some((candidate) => candidate.kind === "reply_turn");
+  const published = defaults ? (replies ? "defaultsAndReplies" : "defaults") : replies ? "replies" : null;
   const savedAt = state.status === "loaded" ? state.value.savedAt : 1;
 
   const save = () => {
@@ -74,7 +83,10 @@ export default function SaveAsWorkflowDialog({
         name: name.trim(),
         description: t("workflowSaving.description"),
         savedAt,
-        steps: chosen.map((candidate) => ({ entry: candidate.entry, key: null, start: pickOf(candidate).start })),
+        steps: chosen.map((candidate) => {
+          const { start, keep } = pickOf(candidate);
+          return { entry: candidate.entry, key: null, start, keep };
+        }),
       });
       void navigate(appPaths.review(changeSetId));
     });
@@ -83,7 +95,7 @@ export default function SaveAsWorkflowDialog({
   return (
     <ModalShell
       title={t("workflowSaving.title")}
-      subtitle={t("workflowSaving.subtitle")}
+      subtitle={published === null ? undefined : t(`workflowSaving.published.${published}`)}
       onClose={onClose}
       size="2xl"
       footer={
@@ -137,17 +149,16 @@ export default function SaveAsWorkflowDialog({
           />
         ) : null}
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-        <p className="app-text-muted text-sm">
-          {t(
-            state.status === "loaded" && candidates.length === 0
-              ? "refusals.nothing_to_save"
-              : "workflowSaving.whatIsKept",
-          )}
-        </p>
+        {state.status === "loaded" && candidates.length === 0 ? (
+          <EmptyState>{t("refusals.nothing_to_save")}</EmptyState>
+        ) : null}
         <ol className="space-y-1">
           {candidates.map((candidate) => {
             const pick = pickOf(candidate);
-            const asked = pick.picked ? candidate.openInputs.filter((input) => !chosenEntries.has(input.filledBy)) : [];
+            const lost = candidate.given.filter(({ value }) => pick.picked && value === null);
+            const asked = candidate.openInputs.filter(
+              (input) => pick.picked && !chosenEntries.has(input.filledBy) && !pick.keep.includes(input.name),
+            );
             return (
               <li
                 key={candidate.entry}
@@ -187,6 +198,20 @@ export default function SaveAsWorkflowDialog({
                   <option value="on_request">{t("workflowSaving.starts.on_request")}</option>
                   <option value="automatic">{t("workflowSaving.starts.automatic")}</option>
                 </select>
+                {pick.picked && keepsSome(candidate) ? (
+                  <KeepAsDefaults
+                    candidate={candidate}
+                    kept={pick.keep}
+                    onChange={(keep) => {
+                      setPicks({ ...picks, [candidate.entry]: { ...pick, keep } });
+                    }}
+                  />
+                ) : null}
+                {lost.length === 0 ? null : (
+                  <p className="app-text-muted basis-full text-xs [overflow-wrap:anywhere]">
+                    {t("workflowSaving.notKeepable", { inputs: lost.map(({ label }) => label).join(", ") })}
+                  </p>
+                )}
                 {asked.length === 0 ? null : (
                   <p className="app-text-muted basis-full text-xs [overflow-wrap:anywhere]">
                     {t("workflowSaving.askedAtStart", { inputs: asked.map((input) => input.label).join(", ") })}

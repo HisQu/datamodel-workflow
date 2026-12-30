@@ -4,7 +4,8 @@ A step turn, a tool step or a human step pins the step version it ran (`domain/s
 them); a reply turn (free conversation) becomes a new prompt from the messages it covered and
 a new agent step pinning it. Input bindings come from what each step actually read: an input
 entry produced by another picked step binds the slot to that step's part. Any other input is
-left open, and a required one without a default becomes an input of the Workflow (W-7).
+left open, and a required one without a default becomes an input of the Workflow (W-7), as does
+one whose short plain value the pick keeps as a default (PRV-198).
 Nothing here reads or writes; the service resolves versions and proposes the edits.
 """
 
@@ -36,10 +37,18 @@ from dmw.content.public.process import (
     ValueKind,
     WorkflowContent,
     WorkflowRole,
+    as_given,
 )
 from dmw.content.public.project import fitted_name
-from dmw.content.public.workflow_inputs import asking_for, needs_entry
-from dmw.threads.domain.saved_picks import invalid_save
+from dmw.content.public.workflow_inputs import (
+    asking_for,
+    may_keep,
+    needs_entry,
+    with_kept_defaults,
+)
+from dmw.threads.domain.recording_mapping import LOCAL_ID
+from dmw.threads.domain.saved_picks import GivenValue, invalid_save
+from dmw.threads.preparation.retry_basis import request_values
 from dmw.threads.preparation.step_catalogue.answered_inputs import ANSWERED_INPUTS
 from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
 from dmw.threads.preparation.tool_values import slots_read
@@ -48,13 +57,19 @@ from dmw.threads.preparation.turn_policy import reply_requirements
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.content.public.process import StepDefinition
+    from pydantic import JsonValue
+
+    from dmw.content.public.process import PlannedInput, StepDefinition
     from dmw.content.public.services import DraftWorkflow
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.saved_picks import PickedEntry
+    from dmw.threads.screening import SecretScreening
 
 KEY_PATTERN: Final = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _NOT_KEY_CHARACTER: Final = re.compile(r"[^a-z0-9_]+")
 _MAXIMUM_KEY_LENGTH: Final = 63
+KEPT_CHARACTERS: Final = 80
+"""The longest text a row of the save dialog shows whole."""
 NONE_COMPACTION: Final = CompactionMethod(method="none", version=1, parameters={})
 _PART_PREFERENCE: Final = {
     "step_output": (OutputPartName.RESULT, OutputPartName.ANSWER),
@@ -173,13 +188,85 @@ def require_answers(workflow: WorkflowContent, definitions: Mapping[str, StepDef
             raise invalid_save(message, field="steps")
 
 
+def is_asked(definition: StepDefinition, planned: PlannedInput) -> bool:
+    """Whether the saved Workflow asks a person for this input while no picked step fills it."""
+    return (
+        planned.asks_person
+        and not needs_entry(definition, planned)
+        and planned.declaration.name != answered_slot(definition)
+    )
+
+
+def given_values(  # noqa: PLR0913, PLR0917 - one entry and what reads it
+    entry: PickedEntry,
+    path: Sequence[ThreadEntry],
+    definition: StepDefinition,
+    key: str,
+    draft: DraftWorkflow | None,
+    screening: SecretScreening,
+) -> tuple[GivenValue, ...]:
+    """What a person gave in the entry's own request, by the step's plan under `key`: the one
+    answer the list shows and the save keeps by; nothing without a plan. Left out: an input an
+    entry filled, a value the step takes by itself, and one not kept but asked for anyway."""
+    if draft is None:
+        return ()
+    values = request_values(path[entry.pick.entry_number - 1].payload, definition)
+    read = {_slot_of(definition, source, by_tool=True) for source in entry.input_entries}
+    found: list[GivenValue] = []
+    for planned in next((plan.inputs for plan in draft.plans if plan.key == key), ()):
+        declared, types = planned.declaration, draft.types
+        value = values.get(declared.name)
+        blank = value is None or (isinstance(value, str) and not value.strip())
+        if declared.name in read or (blank and declared.default is None):
+            continue
+        if (
+            as_given(definition, declared, value, earlier={}, workflow_default=None, types=types)
+            is None
+        ):
+            continue
+        keepable = (
+            declared.name != answered_slot(definition)
+            and may_keep(definition, planned, value, types)
+            and (not isinstance(value, str) or (not blank and _is_plain(value, screening)))
+        )
+        if keepable or not is_asked(definition, planned):
+            found.append(GivenValue(planned, value, keepable=keepable))
+    return tuple(found)
+
+
+def _is_plain(text: str, screening: SecretScreening) -> bool:
+    """A text its row shows whole, with no record's ID and no known form of key in it."""
+    return (
+        len(text) <= KEPT_CHARACTERS
+        and text.splitlines() == [text]
+        and LOCAL_ID.search(text) is None
+        and not screening.redact(text).pattern_names
+    )
+
+
+def kept_defaults(
+    entry: PickedEntry, key: str, given: Sequence[GivenValue]
+) -> dict[str, JsonValue]:
+    """The values the pick keeps, by destination in the Workflow; `INVALID_VALUE` naming the
+    first input it may not keep, never the value."""
+    offered = {item.planned.declaration.name: item.value for item in given if item.keepable}
+    for name in entry.pick.keep:
+        if name not in offered:
+            message = f"Entry {entry.pick.entry_number} has no value to keep for '{name}'."
+            raise invalid_save(message, field="steps")
+    return {f"{key}{DESTINATION_SEPARATOR}{name}": offered[name] for name in entry.pick.keep}
+
+
 def with_open_inputs(
-    workflow: WorkflowContent, draft: DraftWorkflow, definitions: Mapping[str, StepDefinition]
+    workflow: WorkflowContent,
+    draft: DraftWorkflow,
+    definitions: Mapping[str, StepDefinition],
+    kept: Mapping[str, JsonValue],
 ) -> WorkflowContent:
     """`workflow` as it asks for what no picked step fills. Module B reads such an input as open
     from its `draft`, but as filled only once it is stored; so the whole list is stored where a
-    required slot is open, and nothing where none is. A slot that needs an entry is no question:
-    left out, it is refused where it is required (PRV-198: no value of the Run is a default)."""
+    required slot is open or a value is `kept` (PRV-198), and nothing where neither is. A slot
+    that needs an entry is no question: left out, it is refused where it is required."""
     require_answers(workflow, definitions)
     unasked = {
         f"{plan.key}{DESTINATION_SEPARATOR}{planned.declaration.name}"
@@ -194,7 +281,9 @@ def with_open_inputs(
         if fill is InputFill.MISSING and definitions[key].slots()[slot].required
     }
     asked = [item for item in draft.declared_inputs if item.destination not in unasked]
-    return asking_for(workflow, asked) if unfilled - unasked else workflow
+    if not kept and not unfilled - unasked:
+        return workflow
+    return asking_for(workflow, with_kept_defaults(asked, draft.plans, kept))
 
 
 def input_wires(
