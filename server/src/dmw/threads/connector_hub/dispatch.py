@@ -10,8 +10,8 @@ only after a retriable rejection.
 A tool run an agent turn called (`called_in`) goes to that turn's connector, not to the
 Thread's current one, while that turn runs; once it has ended, the run fails unstarted.
 
-A turn that can't be sent ends failed with its problem; after a failure that may pass, the
-next sweep sends it again. Neither reaches the caller: one Run's turn holds up no other's.
+A turn that can't be sent ends failed with its problem; after a failure that may pass, a
+later sweep sends it again. Neither reaches the caller: one Run's turn holds up no other's.
 
 A tool turn (processes.md P-6) goes out through `ToolTurnSender` (`tool_dispatch.py`), in
 the turn's lane like any other. Built-in tool turns run on the server and are never sent.
@@ -122,7 +122,7 @@ class TurnSender:
         self._not_before: dict[TurnId, datetime] = {}
 
     def hold_back(self, turn_id: TurnId, until: datetime) -> None:
-        """Do not send this turn again before `until` (the connector was busy)."""
+        """Do not send this queued turn before `until`: the connector was busy, or it failed."""
         self._not_before[turn_id] = until
 
     async def dispatch_thread(self, thread_id: ThreadId) -> None:
@@ -159,8 +159,8 @@ class TurnSender:
 
     async def _sent_or_failed(self, turn: TurnRecord, sending: Awaitable[None]) -> None:
         """One turn's send; its failure stays with its Run. A failure that may pass
-        (`retry_helps`, or one DMW doesn't know, as the database's) is logged and left to the
-        next sweep; any other ends the turn with its problem."""
+        (`retry_helps`, or one DMW doesn't know, as the database's) is logged and left to a
+        later sweep; any other ends the turn with its problem."""
         try:
             try:
                 await sending
@@ -171,8 +171,9 @@ class TurnSender:
                 sent_before = turn.state is TurnState.DISPATCHED
                 await self._access.end(turn, problem, sent_before=sent_before)
         except Exception:
+            self.hold_back(turn.turn_id, self._now() + self._hub.policy.busy_retry_after)
             _logger.exception(
-                "A turn could not be sent; the next sweep tries again",
+                "A turn could not be sent; a later sweep tries again",
                 extra=log_fields(thread_id=str(turn.thread_id), turn_id=str(turn.turn_id)),
             )
 
