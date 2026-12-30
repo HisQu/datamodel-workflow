@@ -1,6 +1,6 @@
 """The installation's own account takes no credential and acts by none (ADR-0037 D1, accounts.md
 "As built: the installation's account and its project"): its one session is opened in process.
-Against MongoDB; what no service makes is written with the repositories. Fictional people only."""
+Against MongoDB; a credential that must not count is stored on it first. Fictional people only."""
 
 from __future__ import annotations
 
