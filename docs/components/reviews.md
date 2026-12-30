@@ -484,8 +484,8 @@ from them as one change set, for review like any other.
   `definition_invalid`, and nothing is written. The Workflow stores its inputs only where a
   required slot is open, at most 60 (`invalid_value`, rule `too_many_inputs`). No value or
   choice given in the Run is kept (PRV-198). A built-in tool that acts on a person's answer,
-  such as a merge or a release (`ANSWERED_INPUTS`), is saved only with the step that gave it,
-  else refused with `invalid_value`.
+  such as a merge, a release or the run of a confirmed plan (`ANSWERED_INPUTS`), is saved only
+  wired to the person's step that gave it, else refused with `invalid_value`.
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set
   records its **origin**: the Thread entry refs it was saved from, shown in the review and
   used for its discussion (R-7). Pinned versions keep the Thread's exact versions (NFR-16).

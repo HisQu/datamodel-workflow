@@ -58,13 +58,14 @@ _WEIGHED: Final[JsonValue] = {
     "asks": ["weigh_again.remark"],
     "wires": {"weigh.remark": "write.comment"},
 }
-SAVED: Final[dict[str, JsonValue]] = {
-    "Compare by a new focus": {"asks": ["compare.focus", "compare.note"], "wires": {}},
-    "Erneut vergleichen": {"asks": ["compare.focus"], "wires": _NOTE},
-    "Compare by a focus": _WEIGHED,
-    "Erneut wiegen": _WEIGHED,
+SAVED: Final[dict[str, dict[str, JsonValue]]] = {
+    "save-open-inputs": {
+        "Compare by a new focus": {"asks": ["compare.focus", "compare.note"], "wires": {}},
+        "Erneut vergleichen": {"asks": ["compare.focus"], "wires": _NOTE},
+    },
+    "save-tool-steps": {"Compare by a focus": _WEIGHED, "Erneut wiegen": _WEIGHED},
 }
-"""What the walks save, by the name they give it: the inputs asked for and the wires."""
+"""What each walk saves, by the name it gives it: the inputs asked for and the wires."""
 
 
 def checked_run(world: ApiWorld) -> str:
@@ -252,8 +253,8 @@ def _after(session: ApiSession, out: Path) -> None:
         for title, file in _saved_files(session, str(at(project, "id"))).items()
     }
     (out / "asked.json").write_bytes(readable_json_bytes(found))
-    assert found
-    assert found == {title: SAVED[title] for title in found}
+    expected = SAVED[out.parent.name]  # the walk's own folder; walks of one job share the stack
+    assert {title: found.get(title) for title in expected} == expected
 
 
 def _stage(client: TestClient) -> Seed:

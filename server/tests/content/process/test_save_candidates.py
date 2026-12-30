@@ -6,13 +6,14 @@ one it accepts. The Thread logs are synthetic, the content module is real. Ficti
 from __future__ import annotations
 
 from contextlib import nullcontext
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.process.tool_file_texts import STARTER_TOOL
 from dmw.content.public.process import AgentStepDefinition, StepStart
-from dmw.content.public.project import CreateItem
+from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, TurnId
 from dmw.kernel.refs import VersionRef
@@ -24,9 +25,12 @@ from dmw.threads.domain.saved_picks import (
 )
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.protocol.turns import TurnOutcome
+from tests.content.fictional_definitions import new_reference
+from tests.content.process.test_project_libraries import merged
 from tests.content.process.test_workflow_saving import AUTHOR, _pinned_review_step, _saving
 from tests.support import admit_any_pins
 from tests.threads.log_builder import LogBuilder
+from tests.threads.process_support import tool_step
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
 if TYPE_CHECKING:
@@ -36,8 +40,25 @@ if TYPE_CHECKING:
     from dmw.threads import SavedWorkflow
     from dmw.threads.domain.entries import ThreadEntry
 
-type _Entry = Callable[[LogBuilder, str], int]
+type _Entry = Callable[[LogBuilder, _Pins], int]
 """Writes one thing a Run may hold, with the step version it pins; gives its entry."""
+
+
+@dataclass(frozen=True)
+class _Pins:
+    """A person's and a tool's step version the project holds."""
+
+    person: str
+    tool: str
+
+
+async def _pins(content: ContentModule, project: ProjectId) -> _Pins:
+    checks = tool_step("builtin:run_checks@1", name="Run the checks", inputs={})
+    view = await merged(content, project, [CreateItem(checks)])
+    tool = new_reference(view, ProjectItemKind.STEP, checks.name)
+    return _Pins(await _pinned_review_step(content, project), tool)
+
+
 type _Offered = tuple[PickedKind, str | None, str, StepStart]
 """What a listed entry says beside its number."""
 
@@ -45,10 +66,10 @@ type _Offered = tuple[PickedKind, str | None, str, StepStart]
 def _turn(step_key: str | None, outcome: TurnOutcome | None, *, says: str | None = None) -> _Entry:
     """An agent's turn that ended with `outcome`, or is still open."""
 
-    def written(log: LogBuilder, step: str) -> int:
+    def written(log: LogBuilder, pins: _Pins) -> int:
         covers = () if says is None else (log.message(says),)
         turn = TurnId.generate()
-        pinned = step if step_key else None
+        pinned = pins.person if step_key else None
         request = log.requested(turn, step_key=step_key, covers=covers, step=pinned)
         if outcome is not None:
             log.finished(turn, request, outcome=outcome)
@@ -58,9 +79,9 @@ def _turn(step_key: str | None, outcome: TurnOutcome | None, *, says: str | None
 
 
 def _person_step(*, answered: bool) -> _Entry:
-    def written(log: LogBuilder, step: str) -> int:
+    def written(log: LogBuilder, pins: _Pins) -> int:
         request = log.human_step("check")
-        payload = log.entries[-1].payload.model_copy(update={"step": step})
+        payload = log.entries[-1].payload.model_copy(update={"step": pins.person})
         log.entries[-1] = log.entries[-1].model_copy(update={"payload": payload})
         if answered:
             log.answered(request)
@@ -72,10 +93,10 @@ def _person_step(*, answered: bool) -> _Entry:
 def _tool_run(step_key: str | None, outcome: TurnOutcome | None) -> _Entry:
     """A tool's run that ended with `outcome`, or is still open; of no step without a key."""
 
-    def written(log: LogBuilder, step: str) -> int:
+    def written(log: LogBuilder, pins: _Pins) -> int:
         turn = TurnId.generate()
         asked = built_in_tool_request(turn, step_key=step_key, based_on_entry=1)
-        pinned = step if step_key else None
+        pinned = pins.tool if step_key else None
         request = log.appended(asked.model_copy(update={"step": pinned}))
         if outcome is not None:
             ended = tool_turn_finished(turn, request)
@@ -138,7 +159,7 @@ async def test_a_run_offers_an_entry_exactly_when_its_save_accepts_it(
 ) -> None:
     project = ProjectId.generate()
     log = LogBuilder().started(workflow=False)
-    entry = written(log, await _pinned_review_step(content_module, project))
+    entry = written(log, await _pins(content_module, project))
 
     await _offered_exactly_when_saved(content_module, project, log, entry, offered)
 
@@ -181,7 +202,7 @@ async def test_a_tool_step_is_marked_as_one_and_counts_only_once_it_finished_by_
 ) -> None:
     """Under the kind a page opened before tool steps were saved knows, so it keeps its rows."""
     project = ProjectId.generate()
-    step = await _pinned_review_step(content_module, project)
+    step = (await _pins(content_module, project)).tool
     log = LogBuilder().started(workflow=False)
     turn = TurnId.generate()
     asked = built_in_tool_request(turn, step_key="convert", based_on_entry=1)
@@ -215,7 +236,7 @@ async def test_a_reply_is_offered_with_as_many_tools_as_a_step_can_name(
     project = ProjectId.generate()
     tools = await _published_tools(content_module, project, count)
     log = LogBuilder().started(workflow=False)
-    entry = _turn(None, _DONE, says=_ASKED)(log, "")
+    entry = _turn(None, _DONE, says=_ASKED)(log, _Pins("", ""))
     request = log.entries[entry - 1]
     assert isinstance(request.payload, TurnRequestedPayload)
     given = request.payload.tools.model_copy(update={"dmw": ["run_tool"]})
@@ -238,12 +259,12 @@ async def test_an_imported_reply_with_tools_no_step_can_name_leaves_the_list_who
     """DMW gives `run_tool` with every item tool; a file brought in may name one alone."""
     project = ProjectId.generate()
     log = LogBuilder().started(workflow=False)
-    reply = _turn(None, _DONE, says=_ASKED)(log, "")
+    reply = _turn(None, _DONE, says=_ASKED)(log, _Pins("", ""))
     request = log.entries[reply - 1]
     tools = await _published_tools(content_module, project, 1)
     payload = request.payload.model_copy(update={"item_tools": tools})
     log.entries[reply - 1] = request.model_copy(update={"payload": payload})
-    step = _person_step(answered=True)(log, await _pinned_review_step(content_module, project))
+    step = _person_step(answered=True)(log, await _pins(content_module, project))
 
     offer = await _saving(log, project, content_module).save_offer(log.thread_id)
 
@@ -274,7 +295,7 @@ def test_the_offer_is_read_only_up_to_the_first_entry_a_save_takes() -> None:
     has every entry once, in path order, whichever was settled first."""
     log = LogBuilder().started(workflow=False)
     waiting = log.human_step("check")
-    reply = _turn(None, _DONE, says="Name the fictional abbey.")(log, "")
+    reply = _turn(None, _DONE, says="Name the fictional abbey.")(log, _Pins("", ""))
     settled = len(log.entries)
     log.answered(waiting)
     log.answered(waiting)

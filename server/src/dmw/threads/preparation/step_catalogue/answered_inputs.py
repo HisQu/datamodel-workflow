@@ -1,12 +1,17 @@
-"""The input a built-in effect acts on a person's answer by (ADR-0026-D2). An effect finds its
-answer by this alone (`authorizing_answer`), so a value given in its place never does, and a
-Workflow must wire it (reviews.md R-8)."""
+"""The input a built-in tool acts on a person's answer by (ADR-0026-D2). An effect finds its
+answer by this alone (`authorizing_answer`); a batch runs only the plan a review of its Run
+confirmed. So a value given in its place never does, and a saved Workflow wires it to a person's
+step (reviews.md R-8)."""
 
 from __future__ import annotations
 
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.threads.preparation.step_catalogue.batch_catalogue import (
+    RUN_PLAN_UNITS,
+    RUN_PLAN_UNITS_PLAN,
+)
 from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGE_CHANGE_SET,
     MERGED_CHANGE_SET_INPUT,
@@ -40,6 +45,7 @@ ANSWERED_INPUTS: Final[Mapping[str, str]] = MappingProxyType(
         str(RELEASE_DATASET): CONFIRMED_REQUEST_INPUT,
         str(EXPORT_RELEASE): CONFIRMED_REQUEST_INPUT,
         str(PROPOSE_UPSTREAM_CHANGE): PROPOSED_CHANGE_SET_INPUT,
+        str(RUN_PLAN_UNITS): RUN_PLAN_UNITS_PLAN,
     }
 )
 """By the tool's text, as a step pins it and a request records it."""

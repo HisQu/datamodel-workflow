@@ -18,6 +18,7 @@ from dmw.content.public.process import (
     DESTINATION_SEPARATOR,
     AgentStepDefinition,
     CompactionMethod,
+    HumanStepDefinition,
     InputBinding,
     InputFill,
     InputSource,
@@ -157,6 +158,18 @@ def answered_slot(definition: StepDefinition) -> str | None:
     return slots_read(definition).get(ANSWERED_INPUTS.get(definition.tool, ""))
 
 
+def require_answers(workflow: WorkflowContent, definitions: Mapping[str, StepDefinition]) -> None:
+    """Refuse a step that acts on a person's answer and is not wired to a person's step."""
+    for use in workflow.steps:
+        slot = answered_slot(definitions[use.key])
+        if slot is None or not isinstance(use, StepUse):
+            continue
+        wire = use.input_bindings.get(slot)
+        if wire is None or not isinstance(definitions[wire.from_step], HumanStepDefinition):
+            message = f"'{use.key}' acts on a person's answer; pick the step that gave it too."
+            raise invalid_save(message, field="steps")
+
+
 def with_open_inputs(
     workflow: WorkflowContent, draft: DraftWorkflow, definitions: Mapping[str, StepDefinition]
 ) -> WorkflowContent:
@@ -164,11 +177,7 @@ def with_open_inputs(
     from its `draft`, but as filled only once it is stored; so the whole list is stored where a
     required slot is open, and nothing where none is. A slot that needs an entry is no question:
     left out, it is refused where it is required (PRV-198: no value of the Run is a default)."""
-    for use in workflow.steps:
-        slot = answered_slot(definitions[use.key])
-        if slot is not None and isinstance(use, StepUse) and slot not in use.input_bindings:
-            message = f"'{use.key}' acts on a person's answer; pick the step that gave it too."
-            raise invalid_save(message, field="steps")
+    require_answers(workflow, definitions)
     unasked = {
         f"{plan.key}{DESTINATION_SEPARATOR}{planned.declaration.name}"
         for plan in draft.plans
@@ -198,8 +207,9 @@ def input_wires(
     for position, (entry, definition) in enumerate(zip(picked, definitions, strict=True)):
         found: dict[str, tuple[int, str]] = {}
         for source, input_entry in entry.input_entries.items():
-            slot = _slot_of(definition, source)
             producer = producer_of.get(input_entry)
+            by_tool = producer is not None and picked[producer].tool
+            slot = _slot_of(definition, source, by_tool=by_tool)
             if slot is None or producer is None or producer >= position:
                 continue
             part = (
@@ -217,16 +227,16 @@ def input_wires(
     return tuple(wires)
 
 
-def _slot_of(definition: StepDefinition, source: str) -> str | None:
+def _slot_of(definition: StepDefinition, source: str, *, by_tool: bool) -> str | None:
     """The input slot a placeholder (agent step), slot name (human step) or tool input reads; a
-    ranked few-shot selector's is its ranking's."""
+    ranked few-shot selector's is its ranking's, where a tool made that."""
     if isinstance(definition, ToolStepDefinition):
         return slots_read(definition).get(source)
     if isinstance(definition, AgentStepDefinition):
         placeholder = definition.placeholders.get(source)
         if isinstance(placeholder, InputSource):
             return placeholder.input
-        source = selector_inputs(definition).get(source, "")
+        source = selector_inputs(definition).get(source, "") if by_tool else ""
     return source if source in definition.slots() else None
 
 
