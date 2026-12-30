@@ -315,8 +315,8 @@ converter shipped to every project.
     result, `process:run` of kind `run`, `not_checked`. In a stored check run, `not_checked`
     named questions only until now. A change that touches nothing in the graph has no process
     report, as before. The merge sends
-    no acknowledgement for it, since nothing is open. The review page and the review list say
-    it beside the status.
+    no acknowledgement for it, since nothing is open. The review page says it beside the
+    status, and the API's review list carries it.
   - Only the installation's own session, in its own project, can ask for this
     (`process_checks` on a proposal). Everyone else is refused before anything is written.
   - The rule for merging does not change: every merged version has a check run, and an
@@ -327,18 +327,21 @@ converter shipped to every project.
   - The last version is not written, because the project holds it already or is past it, while
     earlier ones were. A new history file must therefore sort after every file the release
     before it had; a gate test holds this.
-  - An older release is put back after a newer one merged some of its versions
-    ([deploy.md](../deploy.md), "Roll back").
+  - An older release is put back after a newer one stored or merged some of its versions without
+    that check ([deploy.md](../deploy.md), "Roll back"). A version checked so and not yet merged
+    keeps its run, also where the older release counts it as the last.
   - The last version's head comes from a later revision of its change set, or its run was
     stored before this amendment.
 - **After a last check that cannot run,** the installation's own project stays at the version
-  before it until a repaired release is started. A new start alone does not help. Where the load
-  had merged earlier versions, the process graph of that version was not read. No project is
-  moved to it.
+  before it, whose process graph was not read where this load had merged it. No project is moved
+  to it. The result is stored and used again, so neither a new start nor a release that mends
+  only the check gets further: the next release records that version anew, under another ID. One
+  that only drops it would publish the version before it unread.
 - **The proof of every version is the gate's:** its one install of the shipped library checks
   each recorded version as its change asks (`check_every_version`, which only code can give).
 - **Undo:** `only_last_version_checks_process` goes from `ShippedDmwLibrary.load`, and every
-  version is checked as its change asks again.
+  version is checked as its change asks again. Runs stored without the check stay as they are, and
+  an open one still merges.
 
 ## Migration of an existing installation
 

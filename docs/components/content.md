@@ -492,7 +492,8 @@ A proposal may carry a `client_key` (1 to 200 characters), also accepted by
 The key is unique within the project and caller. Persist it before the first attempt and
 retry with the same payload and actor. The installation's `process_checks` alone may differ: a
 version that was the last in one release is an earlier one in the next (ADR-0037, amendment 4),
-and a head checked in full keeps its run. Omitting it keeps the existing new-proposal behavior.
+and a head that holds its check run and its conflict check keeps both, a run without the process
+checks included. Omitting it keeps the existing new-proposal behavior.
 Keys remain reserved after merge or scrap; a completed retry returns the current view of
 the original change set, without adding edits or rerunning checks; its `written_head` is
 null, as the repeat wrote nothing (D-17).
