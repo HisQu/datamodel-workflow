@@ -16,7 +16,6 @@ from dmw.accounts.domain.identifiers import ScopedTokenId
 from dmw.accounts.domain.permissions import Principal
 from dmw.accounts.domain.project_lifecycle import REMOVED_PROJECT_STATES
 from dmw.accounts.domain.scoped_tokens import ScopedToken, ScopedTokenState
-from dmw.accounts.domain.users import AccountState
 from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -70,7 +69,7 @@ class ScopedTokenService:
                 details={"field": "lifetime", "rule": "positive"},
             )
         user = await existing_user(self._storage.users, user_id)
-        if user.state is not AccountState.ACTIVE:
+        if not user.accepts_credential:
             raise DmwError(ErrorCode.ACCOUNT_DISABLED, "The account is disabled.")
         now = self._clock.now()
         token = SecretToken.issue(TokenPurpose.MCP)
@@ -97,7 +96,7 @@ class ScopedTokenService:
         ):
             raise _authentication_required()
         user = await self._storage.users.find_by_id(record.user_id)
-        if user is None or user.state is not AccountState.ACTIVE:
+        if user is None or not user.accepts_credential:
             raise _authentication_required()
         project = await self._storage.projects.find_by_id(record.project_id)
         if project is not None and project.state in REMOVED_PROJECT_STATES:

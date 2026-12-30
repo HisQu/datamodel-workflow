@@ -23,7 +23,6 @@ from dmw.accounts.domain.connectors import (
     decoded_base64url,
 )
 from dmw.accounts.domain.permissions import Principal
-from dmw.accounts.domain.users import AccountState
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -123,7 +122,7 @@ class ConnectorAuthenticationService:
         if connector.state is ConnectorDeviceState.REVOKED:
             raise DmwError(ErrorCode.CONNECTOR_REVOKED, "This connector was revoked.")
         user = await self._storage.users.find_by_id(connector.user_id)
-        if user is None or user.state is not AccountState.ACTIVE:
+        if user is None or not user.accepts_credential:
             raise _authentication_required()
         return AuthenticatedConnector(
             connector=connector,
@@ -136,7 +135,7 @@ class ConnectorAuthenticationService:
         if connector is None or connector.state is not ConnectorDeviceState.ACTIVE:
             return None
         user = await self._storage.users.find_by_id(connector.user_id)
-        return connector if user is not None and user.state is AccountState.ACTIVE else None
+        return connector if user is not None and user.accepts_credential else None
 
     def _forget_expired(self, now: datetime) -> None:
         expired = [
