@@ -34,6 +34,7 @@ from dmw.content.domain.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEv
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.segmentation import check_segmentation_limits
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of
+from dmw.content.services.change_sets.change_set_reads import held_collection
 from dmw.content.services.change_sets.proposal_retries import (
     FirstCommit,
     commit_initial,
@@ -226,18 +227,13 @@ class CorpusChangeSetService:
         return await self.view(record.change_set_id)
 
     async def corpus_change_set(
-        self, change_set_id: ChangeSetId
+        self, change_set_id: ChangeSetId, *, asked_for: ProjectId | None = None
     ) -> tuple[ChangeSetRecord, CollectionRecord]:
-        """The change set and its corpus; `RESOURCE_NOT_FOUND` for one of project content."""
+        """The change set and its corpus; `RESOURCE_NOT_FOUND` for one of project content, or
+        of another project than `asked_for`."""
         record = await self._change_sets.change_set(change_set_id)
-        corpus = await self._context.records.collections.find(record.collection_id)
-        if corpus is None or corpus.kind is not CollectionKind.CORPUS:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No change set of a corpus has this ID.",
-                details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
-            )
-        return record, corpus
+        found = await self._context.records.collections.find(record.collection_id)
+        return record, held_collection(found, change_set_id, CollectionKind.CORPUS, asked_for)
 
     async def view(
         self,
@@ -246,9 +242,10 @@ class CorpusChangeSetService:
         offset: int = 0,
         limit: int = 50,
         reviewed_head: GitObjectId | None = None,
+        asked_for: ProjectId | None = None,
     ) -> CorpusChangeSetView:
         self._check_page(offset, limit)
-        record, corpus = await self.corpus_change_set(change_set_id)
+        record, corpus = await self.corpus_change_set(change_set_id, asked_for=asked_for)
         return await in_worker_thread(
             lambda: self._view(record, corpus, offset, limit, reviewed_head)
         )

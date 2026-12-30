@@ -7,6 +7,7 @@ each by item ID, kind and change, its version at the head (none once removed) an
 content as `read_process_item` shows it, a removed item's as it was before. An input that
 declares which item classes its change set holds (`holds`) gets items of those kinds only,
 so a Modelling change set's whole ontology modules stay out of a questions tool's input.
+The change set is one of the Run's project (`ContentModule.reads_for`).
 The head must still be the change set's, so a tool never stages edits on a head it did not
 read (they would be refused at commit anyway). Built-in tools read module B directly and
 keep the plain value. Corpus change sets are left as they are.
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.project import ItemDiff, ProjectItemKind
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 
 
@@ -34,6 +36,7 @@ async def change_set_with_items(
     version: CollectionVersionRef,
     value: JsonValue,
     *,
+    project_id: ProjectId,
     kinds: frozenset[ProjectItemKind] | None,
 ) -> JsonValue:
     """`value` with `items`: what the change set changes at the head `value` names, of
@@ -41,7 +44,8 @@ async def change_set_with_items(
     given = ChangeSetResult.model_validate({**_object(value), "output_kind": "change_set"})
     if given.collection != "project_content":
         return value
-    view = await content.project_change_sets.change_set_view(ChangeSetId.parse(given.change_set_id))
+    reads = content.reads_for(project_id)
+    view = await reads.change_set(ChangeSetId.parse(given.change_set_id))
     if str(view.diff.head) != given.head:
         raise DmwError(
             ErrorCode.CONTENT_VERSION_CONFLICT,

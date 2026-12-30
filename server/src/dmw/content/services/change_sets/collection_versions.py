@@ -87,14 +87,7 @@ class CollectionVersionService:
             lambda: self._context.open_store(collection_id).commit_summary(commit)
         )
         if summary is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "The collection has no version with this commit ID.",
-                details={
-                    "resource_kind": "collection_version",
-                    "reference": str(CollectionVersionRef(collection_id, commit)),
-                },
-            )
+            raise no_collection_version(CollectionVersionRef(collection_id, commit))
         return _collection_version(collection_id, summary)
 
     async def diff_versions(
@@ -114,6 +107,15 @@ class CollectionVersionService:
             )
             for change in changes
         ]
+
+
+def no_collection_version(reference: CollectionVersionRef) -> DmwError:
+    """The one refusal of a collection version: the answer says the reference alone."""
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "The collection has no version with this commit ID.",
+        details={"resource_kind": "collection_version", "reference": str(reference)},
+    )
 
 
 def _collection_version(collection_id: CollectionId, summary: CommitSummary) -> CollectionVersion:

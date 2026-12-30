@@ -6,6 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.content.services.project_reads import ProjectReads
+
 if TYPE_CHECKING:
     from dmw.content.git_host.checkpoints.service import ProjectCheckpoints
     from dmw.content.git_host.host import GitRepositoryHost
@@ -68,6 +70,7 @@ if TYPE_CHECKING:
     from dmw.content.services.versions.version_labels import VersionLabelService
     from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
+    from dmw.kernel.ids import ProjectId
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,3 +180,8 @@ class ContentModule:
     """The fetch jobs of the sources that follow an upstream, run by the mirror loop."""
     checkpoints: ProjectCheckpoints
     """The project's own Git as one Git bundle to download (F6; ADR-0042)."""
+
+    def reads_for(self, project_id: ProjectId) -> ProjectReads:
+        """What `project_id` may open of the references that reach DMW from outside this
+        module: each is asked of the project in the call that opens it."""
+        return ProjectReads(self, project_id)
