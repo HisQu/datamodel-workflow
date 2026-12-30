@@ -71,6 +71,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import SegmentStep, VersionRef
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.domain.tool_turn_entries import ToolInputUse
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.preparation.selector_reads import Subject
 
@@ -173,14 +174,15 @@ class SelectorValueReader:
         bindings: ThreadBindings,
         subject: Subject | None,
         items: JsonValue,
+        use: ToolInputUse | None,
     ) -> RenderedValue:
         """The derived records the subject's document and the items of `items` read,
         frozen by reference (`derived_records@1`). `items` is the step's input
-        `documents_of` as the step rendered it: `item_refs`, `text_units`, or a frozen scope
-        of them; `None` when that input has no value."""
+        `documents_of` as the step rendered it by `use`: `item_refs`, `text_units`, or a frozen
+        scope of them; `None` when that input has no value."""
         if self._source_inputs is None:
             raise DmwError(ErrorCode.DEFINITION_INVALID, "Source input delivery is unavailable.")
-        references = await self._source_inputs.unit_references(items)
+        references = await self._source_inputs.unit_references(items, use, bindings)
         frozen, read = await self._source_inputs.freeze_records(
             selector.record_kind,
             references,

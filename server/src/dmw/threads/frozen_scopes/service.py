@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import SourceScopeSelector
     from dmw.kernel.ids import ConnectorId, ProjectId, TurnId
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.domain.tool_turn_entries import ToolInputUse, ToolVersionsUsed
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import AcceptedInstanceDataReads
 
@@ -191,9 +192,11 @@ class SourceInputs:
             manifest.close()
         return frozen, tuple(str(vocabulary.reference) for vocabulary in vocabularies)
 
-    async def unit_references(self, value: JsonValue) -> tuple[str, ...]:
+    async def unit_references(
+        self, value: JsonValue, use: ToolInputUse | None, bindings: ThreadBindings
+    ) -> tuple[str, ...]:
         """The references a rendered input names, in its order: an `item_refs` entry's
-        `ref`, a `text_units` unit's `unit`, or each unit of a frozen scope."""
+        `ref`, a `text_units` unit's `unit`, or each unit of a scope it froze."""
         if isinstance(value, list):
             references: list[str] = []
             for entry in value:
@@ -201,8 +204,8 @@ class SourceInputs:
                 if isinstance(named, str):
                     references.append(named)
             return tuple(references)
-        if isinstance(value, dict) and value.get("format") == SCOPE_FORMAT:
-            scope = FrozenScope.model_validate(value)
+        scope = frozen_value(value, use, bindings)
+        if isinstance(scope, FrozenScope):
             return tuple(
                 unit.unit
                 for unit in await asyncio.to_thread(self._page, scope, 0, scope.unit_count)
@@ -395,11 +398,19 @@ def _add_document_files(
 def frozen_input(
     request: ToolTurnRequestedPayload, input_name: str
 ) -> FrozenScope | FrozenSourceVersion | None:
-    """The source scope or version this turn froze as `input_name`, by the recorded use of that
-    input and at the turn's bindings; `None` for every other value, which stays what it is."""
-    used, value = request.versions_used, request.run.inputs[input_name].value
-    selectors = {use.input: use.selector_kind for use in used.inputs if use.source == "selector"}
-    kind, form = selectors.get(input_name), value.get("format") if isinstance(value, dict) else None
+    """The source scope or version this turn froze as `input_name` (`frozen_value`)."""
+    used = request.versions_used
+    use = next((use for use in used.inputs if use.input == input_name), None)
+    return frozen_value(request.run.inputs[input_name].value, use, used)
+
+
+def frozen_value(
+    value: JsonValue, use: ToolInputUse | None, used: ToolVersionsUsed | ThreadBindings
+) -> FrozenScope | FrozenSourceVersion | None:
+    """The source scope or version `value` is, by the recorded `use` of its input and at the
+    Run's bindings; `None` for every other value, which stays what it is."""
+    kind = use.selector_kind if use is not None and use.source == "selector" else None
+    form = value.get("format") if isinstance(value, dict) else None
     frozen: FrozenScope | FrozenSourceVersion
     if kind == "source_version" and form == SOURCE_VERSION_FORMAT:
         frozen = FrozenSourceVersion.model_validate(value)
