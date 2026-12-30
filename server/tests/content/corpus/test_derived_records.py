@@ -255,9 +255,10 @@ async def test_a_candidate_is_read_as_one_of_the_runs_project(
     opened = watch_opened(monkeypatch)
 
     for reference in outside:
-        reading = _frozen(content_module, tmp_path, version, [str(reference)], first)
-        assert await _refusal(reading) == _miss(reference)
-    assert opened == []
+        for named in ([str(reference)], [str(own), str(reference)]):
+            reading = _frozen(content_module, tmp_path, version, named, first)
+            assert await _refusal(reading) == _miss(reference)
+    assert set(opened) == {own}
 
     scope, _ = await _frozen(
         content_module, tmp_path, version, [str(own), str(elsewhere), f"{theirs}#head"], first

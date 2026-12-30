@@ -13,11 +13,14 @@ import pytest_asyncio
 
 from dmw.content.public.corpus import DocumentVersion
 from dmw.content.public.process import ValueKind
-from dmw.content.public.project import CreateItem, OntologyModuleContent
-from dmw.kernel.ids import TurnId
+from dmw.content.public.project import CreateItem, OntologyModuleContent, ProjectItemKind
+from dmw.content.services.project.project_content import ProjectContentService
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
+from tests.content.fictional_definitions import LABELS, new_reference
 from tests.content.process.test_project_libraries import merged
 from tests.content.project.library_shelf import (
     SHELF,
@@ -34,6 +37,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = pytest.mark.asyncio
 
@@ -70,6 +74,60 @@ async def test_a_name_that_may_be_an_item_or_a_document_opens_what_the_project_h
     assert document.reference == shelf.document
 
 
+async def test_a_library_that_cannot_be_read_stays_unavailable_for_such_a_name(
+    shelf: Shelf, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def unreadable(_service: ProjectContentService, _reference: VersionRef) -> None:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional outage.", details={})
+
+    monkeypatch.setattr(ProjectContentService, "open_item", unreadable)
+    reading = shelf.content.reads_for(shelf.project).item_or_document(shelf.own)
+    assert (await _refusal(reading))[0] is ErrorCode.DEPENDENCY_UNAVAILABLE
+
+
+async def _slice(
+    shelf: Shelf, version: CollectionVersionRef, kind: ValueKind, name: str, value: JsonValue
+) -> str:
+    """The slice the step selects at `version` from its one input `name`."""
+    request = built_in_tool_request(TurnId.generate(), step_key="slice", based_on_entry=4)
+    given = ToolValue(kind=kind, value=value, digest=tool_value_digest(value))
+    run = request.run.model_copy(update={"inputs": {name: given}})
+    used = request.versions_used.model_copy(update={"content_version": str(version)})
+    request = request.model_copy(update={"run": run, "versions_used": used})
+    outputs = await ontology_slice_outputs(shelf.content, request, project_id=shelf.project)
+    return str(outputs["slice"].value)
+
+
+async def test_the_slice_reads_the_label_list_of_its_annotations_as_the_projects(
+    shelf: Shelf, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lanterns = LABELS.labels[0].model_copy(update={"ontology_terms": (f"{SHELF}Lantern",)})
+    labels = LABELS.model_copy(update={"name": "Lanterns", "labels": (lanterns,)})
+    model = OntologyModuleContent(kind="ontology_module", name="Shelf terms", turtle=MODEL)
+    listed = [
+        VersionRef.parse(
+            new_reference(
+                await merged(shelf.content, project, [CreateItem(labels), CreateItem(model)]),
+                ProjectItemKind.LABEL_LIST,
+                labels.name,
+            )
+        )
+        for project in (shelf.project, ProjectId.generate())
+    ]
+    version = await shelf.content.project_content.latest_version(shelf.project)
+    opened = watch_opened(monkeypatch)
+
+    async def sliced(label_list: VersionRef) -> str:
+        marks: JsonValue = [{"quote": "Fabelmann", "label": lanterns.key}]
+        value: JsonValue = {"label_list": str(label_list), "annotations": marks}
+        return await _slice(shelf, version, ValueKind.ANNOTATIONS, "annotations", value)
+
+    own, theirs = listed
+    assert await _refusal(sliced(theirs)) == _miss(theirs)
+    assert opened == []
+    assert f"{SHELF}Lantern" in await sliced(own)
+
+
 async def test_the_slice_reads_the_examples_the_project_holds_and_counts_every_hit(
     shelf: Shelf, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -82,13 +140,7 @@ async def test_the_slice_reads_the_examples_the_project_holds_and_counts_every_h
 
     async def sliced(*hits: VersionRef) -> str:
         value: JsonValue = [{"ref": str(each), "score": 0.5} for each in hits]
-        request = built_in_tool_request(TurnId.generate(), step_key="slice", based_on_entry=4)
-        examples = ToolValue(kind=ValueKind.ITEM_REFS, value=value, digest=tool_value_digest(value))
-        run = request.run.model_copy(update={"inputs": {"examples": examples}})
-        used = request.versions_used.model_copy(update={"content_version": str(version)})
-        request = request.model_copy(update={"run": run, "versions_used": used})
-        outputs = await ontology_slice_outputs(content, request, project_id=shelf.project)
-        return str(outputs["slice"].value)
+        return await _slice(shelf, version, ValueKind.ITEM_REFS, "examples", value)
 
     never = VersionRef(own.item_id, GitObjectId("e" * 40))
     for outside in (draft, shelf.foreign, never):

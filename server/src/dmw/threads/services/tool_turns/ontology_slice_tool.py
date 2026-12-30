@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.content.public.services import ProjectReads
     from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 
@@ -38,6 +39,7 @@ async def ontology_slice_outputs(
     content: ContentModule, request: ToolTurnRequestedPayload, *, project_id: ProjectId
 ) -> dict[str, ToolValue]:
     version = CollectionVersionRef.parse(request.versions_used.content_version)
+    reads = content.reads_for(project_id)
     inputs = {name: value.value for name, value in request.run.inputs.items()}
     units = [
         TextUnit(text=str(unit.get("text", "")), segment=str(unit.get("unit")), expanded=expanded)
@@ -46,10 +48,8 @@ async def ontology_slice_outputs(
     ]
     slice_request = SliceRequest(
         units=tuple(unit for unit in units if unit.text.strip()),
-        annotations=await _annotations(content, inputs.get(ANNOTATIONS_INPUT)),
-        similar_examples=await _examples(
-            content, version, inputs.get(EXAMPLES_INPUT), project_id=project_id
-        ),
+        annotations=await _annotations(content, reads, inputs.get(ANNOTATIONS_INPUT)),
+        similar_examples=await _examples(content, reads, version, inputs.get(EXAMPLES_INPUT)),
     )
     triggers = await content.term_alignments.trigger_properties(version)
     entry = await content.ontology.select_slice(version, slice_request, triggers)
@@ -70,15 +70,20 @@ async def ontology_slice_outputs(
     }
 
 
-async def _annotations(content: ContentModule, value: JsonValue) -> tuple[AnnotationEvidence, ...]:
+async def _annotations(
+    content: ContentModule, reads: ProjectReads, value: JsonValue
+) -> tuple[AnnotationEvidence, ...]:
     """Each annotation once per term its label stands for (`Label.ontology_terms`), or once
-    without a term when the label stands for none."""
+    without a term when the label stands for none; the label list is read as one of the
+    project's (`ProjectReads.item`)."""
     if not isinstance(value, dict):
         return ()
     terms: dict[str, tuple[str, ...]] = {}
     label_list = value.get("label_list")
     if isinstance(label_list, str):
-        listed = await content.process_items.open_label_list(VersionRef.parse(label_list))
+        reference = VersionRef.parse(label_list)
+        await reads.item(reference)
+        listed = await content.process_items.open_label_list(reference)
         terms = {label.key: label.ontology_terms for label in listed.labels}
     evidence: list[AnnotationEvidence] = []
     for annotation in _objects(value.get("annotations")):
@@ -93,15 +98,10 @@ async def _annotations(content: ContentModule, value: JsonValue) -> tuple[Annota
 
 
 async def _examples(
-    content: ContentModule,
-    version: CollectionVersionRef,
-    value: JsonValue,
-    *,
-    project_id: ProjectId,
+    content: ContentModule, reads: ProjectReads, version: CollectionVersionRef, value: JsonValue
 ) -> tuple[ExampleEvidence, ...]:
     """The terms each hit's example uses, one entry per hit, so a repeated one counts each
     time; its version is read once, as one of the project's (`ProjectReads.item`)."""
-    reads = content.reads_for(project_id)
     uses: dict[str, frozenset[str] | None] = {}
     evidence: list[ExampleEvidence] = []
     for hit in _objects(value):
