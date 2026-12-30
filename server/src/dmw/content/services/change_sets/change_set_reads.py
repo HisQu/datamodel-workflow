@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.main_history import FirstParentHistory
@@ -17,14 +18,45 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.domain.collections import CollectionRecord
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.versioning.ports import ReferenceName, VersionStore
-    from dmw.kernel.ids import UserId
+    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _MAXIMUM_AUTHOR_COMMITS: Final = 100_000
 """Commits walked to find a change set's authors; more is refused, never guessed."""
+_OF_KIND: Final = {
+    CollectionKind.PROJECT_CONTENT: " of a project's content",
+    CollectionKind.CORPUS: " of a corpus",
+}
+
+
+def no_change_set(change_set_id: ChangeSetId, of_kind: str = "") -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        f"No change set{of_kind} has this ID.",
+        details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
+    )
+
+
+def held_collection(
+    collection: CollectionRecord | None,
+    change_set_id: ChangeSetId,
+    kind: CollectionKind,
+    asked_for: ProjectId | None,
+) -> CollectionRecord:
+    """The change set's collection, if it is of `kind` and of the project `asked_for`. Asked
+    for a project, every other one is refused as an ID nothing has; without one, the refusal
+    names the kind."""
+    if (
+        collection is None
+        or collection.kind is not kind
+        or (asked_for is not None and collection.project_id != asked_for)
+    ):
+        raise no_change_set(change_set_id, _OF_KIND[kind] if asked_for is None else "")
+    return collection
 
 
 def diff_base(

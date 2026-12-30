@@ -504,6 +504,13 @@ owner = "server/src/dmw/content/services/process"
 also = ["docs/adr/0037-the-dmw-library-is-part-of-dmw.md"]
 
 [[concerns]]
+id = "items.arriving-references"
+group = "Items, versions and pins"
+concern = "Opening a content version or change set that a step is given, for the Run's project"
+owner = "server/src/dmw/content/services/project_reads.py"
+also = ["docs/components/content.md"]
+
+[[concerns]]
 id = "items.upstream"
 group = "Items, versions and pins"
 concern = "Importing, patching and proposing back pinned upstream files"

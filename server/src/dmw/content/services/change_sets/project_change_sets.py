@@ -358,11 +358,15 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         return await self.change_set_view(change_set_id)
 
     async def run_checks(
-        self, change_set_id: ChangeSetId, start: checks.CheckStart = checks.CheckStart.AFTER_WRITE
+        self,
+        change_set_id: ChangeSetId,
+        start: checks.CheckStart = checks.CheckStart.AFTER_WRITE,
+        *,
+        asked_for: ProjectId | None = None,
     ) -> CheckRun | None:
         """Check the data model, then the conflicts, at the change set's head (`head_checks`);
         `None` where a write's or a resume's check stores nothing (`check_head`)."""
-        record, collection = await self.project_change_set(change_set_id)
+        record, collection = await self.project_change_set(change_set_id, asked_for=asked_for)
         head = await self.displayed_head(record, collection)
 
         async def check(head: GitObjectId) -> CheckRun:
@@ -398,10 +402,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
     ) -> ChangeSetId | None:
         """The open change set proposed in the project under `client_key`, whoever proposed
         it, such as the installation's offer of a newer DMW library (ADR-0037 D3)."""
-        collection = await self._project_content.project_content(project_id)
-        found = await self._context.records.change_sets.find_by_client_key_any_author(
-            collection.collection_id, client_key
-        )
+        found = await self.keyed_change_set(project_id, client_key)
         return (
             found.change_set_id
             if found is not None and found.state is ChangeSetState.OPEN
