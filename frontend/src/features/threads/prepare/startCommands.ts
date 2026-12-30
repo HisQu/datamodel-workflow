@@ -3,6 +3,7 @@ import { controlBatch, planBatch, type PlanBatchRequest } from "../../../api/thr
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { jcsDigest } from "../../../shared/formatting/jcsDigest";
 import { forkThread, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { rereadProjectBatches } from "../../batches";
 import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
 import { EDITED_ITEM_INPUT } from "../entries/humanStepResponse";
 import type { EntryPassageRef } from "./threadIntent";
@@ -60,13 +61,18 @@ export interface BatchStart extends Omit<PlanBatchRequest, "clientRequestId" | "
 
 /**
  * Plans and starts the batch; returns its ID. The key is the request key with the plan's digest: Start again after a
- * failure finds the batch planned before and starts it once, and a changed plan plans a new batch.
+ * failure finds the batch planned before and starts it once, and a changed plan plans a new batch. A batch planned but
+ * refused its start exists too, so the lists of batches are read again either way.
  */
 export async function startBatch({ requestKey, routes, ...plan }: BatchStart): Promise<string> {
   const request = { ...plan, routes: startRoutesOf(routes), connectorId: routes.connectorId };
   const digest = (await jcsDigest(request)).slice("sha256-jcs:".length, "sha256-jcs:".length + 20);
   const batch = await planBatch({ ...request, clientRequestId: `${requestKey}:${digest}` });
-  if (batch.state === "planned") await controlBatch(batch.batchId, "start");
+  try {
+    if (batch.state === "planned") await controlBatch(batch.batchId, "start");
+  } finally {
+    rereadProjectBatches(plan.projectId);
+  }
   return batch.batchId;
 }
 

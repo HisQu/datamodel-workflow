@@ -2,6 +2,7 @@ import { Bars3Icon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { memo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RequestsWaitingCard } from "../features/access";
+import { BatchList } from "../features/batches";
 import { SourcesSidebar } from "../features/sources";
 import { ThreadsSidebar } from "../features/threads";
 import { WorkflowsSidebar } from "../features/workflows";
@@ -115,7 +116,9 @@ const SectionSidebar = memo(function SectionSidebar({ section }: { section: Side
     case "sources":
       return <SourcesSidebar />;
     case "threads":
-      return <ThreadsSidebar toDecide={<RequestsWaitingCard />} />;
+      return (
+        <ThreadsSidebar toDecide={<RequestsWaitingCard />} batches={(shown) => <BatchList {...shown} place="runs" />} />
+      );
     case "workflows":
       return <WorkflowsSidebar />;
   }

@@ -4,9 +4,14 @@
     {
       "actions": [
         {
-          "note": "The window reads each project's review inbox again every 120 s (useReviewInbox.ts), and a refused one would tell it of the loss too. So no inbox read reaches the server: only the live connection can tell it.",
+          "note": "The window reads each project's review inbox again every 120 s (useReviewInbox.ts) and its batches every 20 s (projectBatches.ts), and a refused one would tell it of the loss too. So neither read reaches the server: only the live connection can tell it.",
           "respond": "/\\/api\\/projects\\/[^/]+\\/reviews\\/inbox/",
           "with": "lost-feed/empty-inbox.json"
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/batches$/",
+          "with": "lost-feed/empty-batches.json"
         },
         {"goto": "@chronicle-runs"},
         {"until": "Date the charters", "within": 60000},
@@ -23,6 +28,11 @@
         {
           "respond": "/\\/api\\/projects\\/[^/]+\\/reviews\\/inbox/",
           "with": "lost-feed/empty-inbox.json"
+        },
+        {
+          "method": "GET",
+          "respond": "/\\/api\\/projects\\/[^/]+\\/batches$/",
+          "with": "lost-feed/empty-batches.json"
         },
         {"goto": "@chronicle-runs"},
         {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},

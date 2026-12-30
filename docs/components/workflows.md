@@ -1044,8 +1044,15 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   absent), and the Workflow's input values every child Run starts with.
 
   `/batches/<id>` shows the progress, the controls, the change sets, and the items with
-  links to their Threads and a retry for failed ones. The Threads page lists the
-  project's batches.
+  links to their Threads and a retry for failed ones.
+
+  One list shows a project's batches in two places (`features/batches/list/BatchList.tsx`):
+  folded in the Runs sidebar, five rows and then twenty more at a time, and open on the
+  Documents page, with all that is served. Its heading counts them. Under it stands what the
+  person's own batches need, the first of: input, paused, running. Every place in a window
+  shares one read (`projectBatches.ts`): every 20 seconds while the window is visible, on
+  focus, and after a start or a change here, each within 10 seconds. A read that fails or
+  takes longer takes the rows away and says so. A batch's page has the Runs sidebar beside it.
 - **Configuration** `[threads.batches]`: `maximum_items_per_batch` (2000),
   `maximum_concurrency` (16), `maximum_automatic_attempts` (3),
   `rate_limit_backoff_seconds` (60), `pause_after_consecutive_failures` (3).
