@@ -327,21 +327,17 @@ converter shipped to every project.
   - The last version is not written, because the project holds it already or is past it, while
     earlier ones were. A new history file must therefore sort after every file the release
     before it had; a gate test holds this.
-  - An older release is put back after a newer one stored or merged some of its versions without
-    that check ([deploy.md](../deploy.md), "Roll back"). A version checked so and not yet merged
-    keeps its run, also where the older release counts it as the last.
+  - An older release is put back after a newer one loaded some of its versions without that
+    check ([deploy.md](../deploy.md), "Roll back").
   - The last version's head comes from a later revision of its change set, or its run was
     stored before this amendment.
-- **After a last check that cannot run,** the installation's own project stays at the version
-  before it, whose process graph was not read where this load had merged it. No project is moved
-  to it. The result is stored and used again, so neither a new start nor a release that mends
-  only the check gets further: the next release records that version anew, under another ID. One
-  that only drops it would publish the version before it unread.
+- **A last process check that cannot run stops the load:** nothing is published and no project is
+  moved, at every start until a repaired release. The way out is the tracker's row "a check the
+  engine stopped blocks the load for good".
 - **The proof of every version is the gate's:** its one install of the shipped library checks
   each recorded version as its change asks (`check_every_version`, which only code can give).
 - **Undo:** `only_last_version_checks_process` goes from `ShippedDmwLibrary.load`, and every
-  version is checked as its change asks again. Runs stored without the check stay as they are, and
-  an open one still merges.
+  version is checked as its change asks again. Runs stored without the check stay as they are.
 
 ## Migration of an existing installation
 

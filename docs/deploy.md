@@ -334,10 +334,9 @@ after a restore too: a backup taken before its database moved (the live server's
 switch to 7957a4150 on 1 Nov 2026) goes through 7957a4150 again.
 
 **Roll back:** put the previous commit's code back and `just deploy-up`. If the new version
-changed stored data, also `just deploy-restore` the backup taken before the upgrade. The
-start's own load of the DMW library counts too: each version it merged stays in the database when
-a later one stops the load. Without the backup, go on with a release that mends what stopped it
-([ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md), amendment 4).
+changed stored data, also `just deploy-restore` the backup taken before the upgrade. A
+library load that merged anything, even one that then failed, has changed stored data: restore the
+backup.
 A rehearsal with `--from` the deployed commit says beforehand whether that commit still reads
 what the new one writes (D-12, "The way back").
 
