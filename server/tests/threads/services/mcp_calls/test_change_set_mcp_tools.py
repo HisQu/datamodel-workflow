@@ -30,7 +30,7 @@ from dmw.content.public.process import (
 from dmw.content.public.project import CreateItem, OntologyModuleContent, ProjectItemKind
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
+from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ProjectId, TurnId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.public.change_set_origins import producing_entry
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
@@ -48,6 +48,7 @@ from tests.threads.waiting import wait_until
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.public.project import ChangeSetView
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -180,6 +181,50 @@ async def _propose(context: ToolContext) -> str:
         ),
     )
     return str(result.result_summary["change_set_id"])
+
+
+async def test_a_thread_commits_to_change_sets_of_its_own_project_only(world: World) -> None:
+    """Spec: content.md, `reads_for`'s refusal: a change set another project holds is answered
+    as one nothing has, whatever the Thread's path records; its head and checks stay as they were.
+    The Thread's own still takes a commit."""
+    context, changes = await _context(world), world.content.project_change_sets
+    others = await changes.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Another project's places",
+        edits=[
+            CreateItem(OntologyModuleContent(kind="ontology_module", name="Theirs", turtle=PLACES))
+        ],
+        actor=world.host,
+        admit_pins=admit_any_pins,
+    )
+    recorded = ToolCallRecord(
+        tool="propose_change_set",
+        arguments={},
+        outcome="ok",
+        result_summary={"change_set_id": str(others.record.change_set_id)},
+        references_read=(),
+        started_at="2026-10-21T09:00:00.000+00:00",
+        duration_milliseconds=1,
+    )
+    await context.threads.tool_support.record_tool_call(context.active, recorded)
+    own = await changes.change_set_view(ChangeSetId.parse(await _propose(context)))
+    content = {"kind": "ontology_module", "name": "More", "turtle": CORE.replace("Person", "House")}
+
+    async def commit(to: ChangeSetView) -> None:
+        named = {"change_set_id": str(to.record.change_set_id), "expected_head": str(to.diff.head)}
+        edits = [{"operation": "create", "content": content}]
+        arguments = ProposeInput.model_validate({"title": "More", "edits": edits, **named})
+        await ProposeChangeSet().run(context, arguments)
+
+    with pytest.raises(DmwError) as refused:
+        await commit(others)
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert refused.value.details["change_set_id"] == str(others.record.change_set_id)
+    after = await changes.change_set_view(others.record.change_set_id)
+    assert (after.diff.head, after.check_run) == (others.diff.head, others.check_run)
+
+    await commit(own)
+    assert len((await changes.change_set_view(own.record.change_set_id)).diff.items) == 2
 
 
 async def test_follow_on_proposals_keep_the_producing_run_reference(world: World) -> None:

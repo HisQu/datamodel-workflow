@@ -253,6 +253,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         message: str | None = None,
         exact_items: bool = False,
         revision: bool = True,
+        asked_for: ProjectId | None = None,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change nothing make
         no commit and no check run. Without `run_checks` the caller runs them once it has recorded
@@ -261,8 +262,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         `expected_head` (JD-2), `admit_kinds` about the kinds they write. `rebuilt`: the maintained
         items the edits rebuild, given only by `MaintainedItemService.commit_rebuilt` (ADR-0044).
         `message` says what the commit is for; by default, what the edits do. `exact_items`: as
-        `propose` takes it."""
-        record, _ = await self.project_change_set(change_set_id)
+        `propose` takes it; `asked_for`, as `project_change_set` does."""
+        record, _ = await self.project_change_set(change_set_id, asked_for=asked_for)
         await self.require_head(record, expected_head)
         plan = await self._planned(
             record.collection_id,
@@ -403,11 +404,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         """The open change set proposed in the project under `client_key`, whoever proposed
         it, such as the installation's offer of a newer DMW library (ADR-0037 D3)."""
         found = await self.keyed_change_set(project_id, client_key)
-        return (
-            found.change_set_id
-            if found is not None and found.state is ChangeSetState.OPEN
-            else None
-        )
+        if found is None or found.state is not ChangeSetState.OPEN:
+            return None
+        return found.change_set_id
 
     async def keyed_change_set(
         self, project_id: ProjectId, client_key: str
