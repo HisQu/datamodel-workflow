@@ -56,11 +56,9 @@ async def ended_or_logged(
         await work
     except DmwError as error:
         fields = log_fields(**facts, error_code=error.code.identifier)
-        logger.warning("%s failed; the rest goes on", part, extra=fields)
+        logger.warning("%s failed", part, extra=fields)
     except Exception:
-        logger.exception(
-            "%s failed unexpectedly; the rest goes on", part, extra=log_fields(**facts)
-        )
+        logger.exception("%s failed unexpectedly", part, extra=log_fields(**facts))
     else:
         return True
     return False
