@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.process.declarations.model import MAXIMUM_DECLARED_INPUTS
 from dmw.content.process.declarations.part_inputs import ranking_input
-from dmw.content.process.step_responses import ReviewResponse
+from dmw.content.process.step_responses import ReleasePartResponse, ReviewResponse
 from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -22,14 +22,14 @@ if TYPE_CHECKING:
 
 def needs_entry(definition: StepDefinition, planned: PlannedInput) -> bool:
     """Only an earlier step's output fills this slot, so asking a person for it helps nobody: no
-    value can fill it, a review decides it, or a selector ranks its examples by it, whatever
-    else reads it."""
+    value can fill it, a review decides it, a part of a release continues it, or a selector
+    ranks its examples by it, whatever else reads it."""
     if not planned.takes_output:
         return False
     name = planned.declaration.name
     if isinstance(definition, HumanStepDefinition):
         response = definition.response
-        return isinstance(response, ReviewResponse) and response.input == name
+        return isinstance(response, ReviewResponse | ReleasePartResponse) and response.input == name
     return not planned.takes_value or (
         isinstance(definition, AgentStepDefinition)
         and any(ranking_input(source) == name for source in definition.placeholders.values())

@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
 
-_UNWRITTEN_PROMPT: Final = f"{ItemId.generate()}@{'0' * 40}"
+_UNWRITTEN_PROMPT: Final = f"{ItemId.generate()}@{'1' * 40}"
 """What an offered reply's step pins: no prompt is written before a save, and none is read."""
 
 

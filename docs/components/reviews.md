@@ -475,9 +475,10 @@ from them as one change set, for review like any other.
   `answer`, `human_input` → the part the slot accepts).
 - **Open inputs:** An input of a picked step that no picked step fills is left open. A
   required one that its step gives no default for becomes an input of the Workflow (W-7). A
-  required slot that needs an entry is the exception: a review's subject, a slot that takes no
-  value, and a ranking that picks few-shot examples, whatever else reads it. Where its maker is
-  not picked, the proposal fails with `definition_invalid`, and nothing is written. The Workflow
+  required slot that needs an entry is the exception: a review's subject, the release that a
+  part of it continues, a slot that takes no value, and a ranking that picks few-shot
+  examples, whatever else reads it. Where its maker is not picked, the proposal fails with
+  `definition_invalid`, and nothing is written. The Workflow
   stores its inputs only where a required slot is open, at most 60 (`invalid_value`, rule
   `too_many_inputs`). No value or choice given in the Run is kept (PRV-198).
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set

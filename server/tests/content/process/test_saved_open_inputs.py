@@ -45,14 +45,19 @@ def _declared(name: str, *, required: bool = True, default: str | None = None) -
     return {"name": name, "accepts": accepts, "required": required, "default": default, **words}
 
 
-def _person(name: str, slots: dict[str, JsonValue], *declared: JsonValue) -> StepContent:
+def _person(
+    name: str,
+    slots: dict[str, JsonValue],
+    *declared: JsonValue,
+    response: JsonValue = None,
+) -> StepContent:
     definition: dict[str, JsonValue] = {
         "kind": "human",
         "name": name,
         "description": "",
         "instructions": "Read the fictional notes.",
         "inputs": slots,
-        "response": {"kind": "text"},
+        "response": response or {"kind": "text"},
     }
     if declared:
         definition["declared_inputs"] = list(declared)
@@ -79,6 +84,11 @@ def _agent(prompt: str, sources: JsonValue, slots: JsonValue) -> StepContent:
 
 
 WRITE: Final = _person("Write notes", {})
+RELEASE: Final = _person(
+    "Describe the release",
+    {"release": {"accepts": ["release_request"], "required": True}},
+    response={"kind": "release_part", "part": "metadata", "input": "release"},
+)
 COMPARE: Final = _person(
     "Compare notes",
     {"note": TEXT, "tone": TEXT, "aside": OPTIONAL},
@@ -220,7 +230,7 @@ async def test_a_save_that_leaves_no_required_slot_open_stores_no_inputs(
     assert (await _asked(content_module, project, log))[read] == [("Focus", None)]
 
 
-@pytest.mark.parametrize("needs_entry", ["a review's subject", "a ranking"])
+@pytest.mark.parametrize("needs_entry", ["a review's subject", "a release", "a ranking"])
 async def test_a_required_slot_that_needs_an_entry_is_refused_and_nothing_is_written(
     content_module: ContentModule, needs_entry: str
 ) -> None:
@@ -240,8 +250,10 @@ async def test_a_required_slot_that_needs_an_entry_is_refused_and_nothing_is_wri
         (step,) = await _added(content_module, project, _agent(prompt, sources, {"similar": REFS}))
         slot, entry = "similar", _ran(log, step, "similar")
     else:
-        (step,) = await _added(content_module, project, change_set_review_step())
-        slot, (entry, _) = "change_set", _answered(log, step, change_set=said)
+        slot = "release" if needs_entry == "a release" else "change_set"
+        asking = RELEASE if needs_entry == "a release" else change_set_review_step()
+        (step,) = await _added(content_module, project, asking)
+        entry, _ = _answered(log, step, **{slot: said})
     compared, _ = _answered(log, compare, note=None)
     changes = content_module.project_change_sets
     before = await changes.list_change_sets(project, state=None, limit=50)
