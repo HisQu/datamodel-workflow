@@ -41,8 +41,9 @@ SEGMENT_SEPARATOR: Final = "#"
 SEGMENT_STEP_SEPARATOR: Final = "/"
 SEGMENT_ORDINAL_SEPARATOR: Final = "."
 
-_GIT_OBJECT_ID_PATTERN: Final = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
-"""SHA-1 (40 hex characters) or SHA-256 (64) object IDs, lowercase."""
+GIT_OBJECT_ID_FORM: Final = r"(?:[0-9a-f]{64}|[0-9a-f]{40})"
+"""SHA-256 (64 hex characters) or SHA-1 (40) object IDs, lowercase, as a regular expression."""
+_GIT_OBJECT_ID_PATTERN: Final = re.compile(GIT_OBJECT_ID_FORM)
 
 _SEGMENT_REFERENCE_FORM: Final = "<item id>@<blob id>#<segment path>"
 _SEGMENT_STEP_FORM: Final = "<segment type>[.<ordinal>]"
@@ -141,7 +142,7 @@ class VersionRef:
 
 _VERSION_REFERENCE_IN_TEXT: Final = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-    rf"{VERSION_SEPARATOR}(?:[0-9a-f]{{64}}|[0-9a-f]{{40}})(?![0-9a-f])"
+    rf"{VERSION_SEPARATOR}{GIT_OBJECT_ID_FORM}(?![0-9a-f])"
 )
 
 

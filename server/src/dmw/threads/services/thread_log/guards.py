@@ -129,6 +129,14 @@ def thread_not_found(thread_id: object) -> DmwError:
     )
 
 
+def invalid_binding(*, field: str, rule: str) -> DmwError:
+    return DmwError(
+        ErrorCode.INVALID_VALUE,
+        f"The binding {field} {rule}.",
+        details={"field": f"bindings.{field}", "rule": rule},
+    )
+
+
 def require_skippable(view: PathView, step_key: str, needed: NeededSteps) -> None:
     """The step's state machine allows a skip; while in progress, only a human step waiting
     for an answer is skipped, and a running turn is cancelled first (FR-WF-4); and no later
