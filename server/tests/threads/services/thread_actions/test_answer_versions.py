@@ -1,6 +1,6 @@
 """Spec: threads.md, checks on human structured answers: an answer and a talk name only versions
-their step's request showed. Any other version, in the project or not, gets one refusal that says
-nothing of it, before anything it names is read; a step that asks for no result takes none.
+their step's request showed. Any other version gets one refusal, before anything the result names
+is read; a step that asks for no result takes none.
 Through the real services over a disposable MongoDB; fictional entries only."""
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dmw.content.public.project import CreateItem, ProjectItemKind, RemoveItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
-from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.entries import HumanInputPayload, ProblemPayload
 from dmw.threads.domain.turn_entries import AnnotationSet
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.fictional_definitions import new_reference
@@ -188,7 +188,12 @@ async def test_an_answer_and_a_talk_name_only_versions_their_request_showed(
         assert reason in answered
         named = {version.partition("@")[0] for versions in others.values() for version in versions}
         assert not any(name in answered + talked for name in named)
-        assert (await world.threads.runner.load(thread_id)).view.last_number == before
+        # A refused answer records nothing; each refused talk the same problem.
+        path = (await world.threads.runner.load(thread_id)).path
+        recorded = [entry.payload for entry in path if entry.number > before]
+        assert isinstance(recorded[0], ProblemPayload)
+        assert all(payload == recorded[0] for payload in recorded)
+        assert not any(name in recorded[0].model_dump_json() for name in named)
 
 
 async def test_a_review_is_answered_after_the_project_left_the_library_it_used(

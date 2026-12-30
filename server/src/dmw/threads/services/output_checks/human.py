@@ -39,7 +39,7 @@ async def check_human_output(
 ) -> StructuredOutput:
     """The checked result; `maximum_items` bounds statements or annotations as it does
     an agent's submission. It names only versions the step's `request` showed, compared
-    before any is opened, so every other version, there or not, gets the same refusal."""
+    before any is opened, so any other version gets that one refusal."""
     if not isinstance(result, InstanceDataSet | AnnotationSet):
         return result
     if unasked := reviewed_result_problems(request, result):
