@@ -9,7 +9,8 @@ A job pinned already (a confirming run, confirm.py) keeps its own hosts but the 
 Which hosts exist and can take a job is the fleet's answer when it is submitted (`fleet check
 --json`), never a list kept here. A job that only avoided hosts can take fails before anything
 is submitted. The gate's sets (fleet_set.py) and every single job (fleet.submit, so the sandbox
-and the deploy rehearsal too) pass through here."""
+and the deploy rehearsal too) pass through here, so here each job that declares containers also
+gets its rule for a Docker that doesn't answer, by the hosts that can take it (declared.py)."""
 
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from .common import COORDINATOR_UNREACHABLE, GateError
+from .declared import tried_again
 
 if TYPE_CHECKING:
     import subprocess
@@ -52,7 +54,8 @@ def kept_off(
     as it is. Another names its hosts but the avoided ones, also an avoided host that can't take
     it at submit, since it may reopen while the job waits (gate-tool-1219's review), and a
     `pin_reason` that quotes why, after any reason it had. A job the answer is silent on, or that
-    only avoided hosts can take, is refused. A check the fleet refused changes nothing: its submit
+    only avoided hosts can take, is refused. Each gets its rule for a silent Docker (tried_again) by
+    the hosts left that can take it. A check the fleet refused changes nothing: its submit
     is refused the same way, with nothing queued."""
     if answer.get("refused"):
         return [dict(spec) for spec in specs]
@@ -63,23 +66,24 @@ def kept_off(
         if isinstance(job, dict)
     }
     kept: list[dict[str, object]] = []
-    for spec in specs:
-        job_id = str(spec["id"])
+    for each_spec in specs:
+        job_id = str(each_spec["id"])
         if job_id not in verdicts:
             message = f"`fleet check` named no hosts for {job_id}, so nothing keeps it off "
             message += f"{', '.join(sorted(avoided))}; nothing was submitted"
             raise GateError(message)
+        fits = sorted(
+            {str(each["host"]) for each in verdicts[job_id] if each.get("verdict") != NEVER}
+        )
+        spec = tried_again(each_spec, split_avoided(fits, avoided)[0])
         requires = spec.get("requires") or {}
         assert isinstance(requires, dict)  # noqa: S101 - every DMW job builder sets a table
         pinned = requires.get("hosts") or [each["host"] for each in verdicts[job_id]]
         hosts, held = split_avoided((str(host) for host in pinned), avoided)
         if not held:
-            kept.append(dict(spec))
+            kept.append(spec)
             continue
         why = "; ".join(f"DMW avoids {host} ({avoided[host]})" for host in held)
-        fits = sorted(
-            {str(each["host"]) for each in verdicts[job_id] if each.get("verdict") != NEVER}
-        )
         if not hosts or (fits and all(host in avoided for host in fits)):
             only = ", ".join(fits or sorted([*hosts, *held]))
             message = f"only {only} can take {job_id}: {why}; nothing was submitted"
