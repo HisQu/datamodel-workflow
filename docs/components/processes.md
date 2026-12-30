@@ -929,6 +929,8 @@ Tool inputs may use `source_scope@1` (vector-search V-1). Preparation records a 
 `dmw-source-scope/1` descriptor with the original scope, exact content/corpus bindings,
 rendering version, complete unit count and frozen manifest digest. Bodies stay outside
 the Thread and connector frames. Inline tool values continue through the existing path.
+An input is frozen by its recorded selector kind and the Run's bindings, never by how its
+value looks (`frozen_input`).
 
 The additional negotiated feature is `source_inputs/1`; an older connector is refused
 clearly for scoped runs. `turn.start.source_read` carries a turn-scoped read URL and

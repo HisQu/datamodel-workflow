@@ -219,8 +219,8 @@ class ToolTurnSender:
         suffix = ToolRuntime(route.runtime.value).file_suffix
         file_sets = {
             name: found
-            for name, value in plan.inputs.items()
-            if (found := await self._file_sets.reference(value.value)) is not None
+            for name in plan.inputs
+            if (found := await self._file_sets.reference(request, name)) is not None
         }
         sdk = tool_sdk(suffix)
         return ToolRun(
