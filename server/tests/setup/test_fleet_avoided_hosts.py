@@ -1,7 +1,8 @@
 """DMW's fleet jobs keep off the hosts DMW avoids (Johannes, 29 Nov 2026: "Don't use
 gamergrill"). The fleet has no field to avoid a host, so a job an avoided host could take names
 every other host `fleet check` names when it is submitted, with a `pin_reason` that quotes his
-word; a job only avoided hosts can take fails before anything is submitted. Fictional
+word; a job only avoided hosts can take fails before anything is submitted. The same step gives a
+job that declares containers its rule for a Docker that doesn't answer (TR-339). Fictional
 hosts and jobs, and a fake fleet CLI: no fleet call."""
 
 from __future__ import annotations
@@ -14,7 +15,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
-from tests.setup.fleet_support import completed
+from tests.setup.fleet_support import OWNER, completed
+from tests.setup.gate_support import FICTIONAL_COMMIT
 
 if TYPE_CHECKING:
     import subprocess
@@ -161,3 +163,59 @@ def test_an_unreachable_coordinator_during_the_check_submits_nothing(
 
     assert fleet.submit("fleet", job()) is None
     assert fake.submitted() == []
+
+
+def on_silent_docker(action: str) -> list[dict[str, object]]:
+    """The fleet's rule (its owner, 30 Dec 2026) for a job whose Docker check got no answer."""
+    return [{"when": "exit:125", "action": action, "max": 2}]
+
+
+# Spec (TR-339, the fleet's owner, 30 Dec 2026): a job that declares containers is tried on another
+# host once its Docker check got no answer; where only one host can take it, on that one again: the
+# fleet fails a job that has no host left. An avoided host is none that can take it. A job without
+# containers has no such check, so no rule.
+@pytest.mark.parametrize(
+    ("containers", "verdicts", "rule"),
+    [
+        (True, {"host-a": "now", "host-b": "later"}, on_silent_docker("other-host")),
+        (True, {"host-a": "later", "host-c": "never"}, on_silent_docker("retry")),
+        (True, {"host-a": "later", "host-avoided": "now"}, on_silent_docker("retry")),
+        (False, {"host-a": "now", "host-b": "now"}, None),
+    ],
+)
+def test_a_job_with_containers_outlives_a_docker_that_does_not_answer(
+    fleet: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    verdicts: dict[str, str],
+    rule: list[dict[str, object]] | None,
+    *,
+    containers: bool,
+) -> None:
+    monkeypatch.setattr(AVOIDED, "AVOIDED_HOSTS", FICTIONAL_AVOIDED)
+    fake = CheckingFleet(verdicts)
+    monkeypatch.setattr(fleet, "capture", fake)
+    held = {"containers": [{"name": "mongod", "memory_gb": 1.0, "cpus": 1.0}]}
+
+    fleet.submit("fleet", job(**(held if containers else {})))
+
+    (submitted,) = fake.submitted()
+    assert submitted.get("on_failure") == rule
+
+
+# Spec: the same answer: a rehearsal has its host to itself (`class` exclusive), so no other job
+# there slows its Docker down, and is tried there again, the one host that can take it.
+def test_a_rehearsal_has_its_host_to_itself_and_is_tried_there_again(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rehearse = importlib.import_module("deploy_rehearse")
+    fake = CheckingFleet({"host-a": "later", "host-c": "never"})
+    monkeypatch.setenv("FLEET_OWNER", OWNER)
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(fleet, "capture", fake)
+    monkeypatch.setattr(rehearse, "_resolved", lambda _revision: FICTIONAL_COMMIT)
+
+    assert rehearse.main(["submit", "--hours", "0", "--decides", "a fictional deploy"]) == 0
+
+    (submitted,) = fake.submitted()
+    assert submitted["class"] == "exclusive"
+    assert submitted["on_failure"] == on_silent_docker("retry")
