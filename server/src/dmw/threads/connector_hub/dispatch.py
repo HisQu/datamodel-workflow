@@ -149,10 +149,8 @@ class TurnSender:
         connection = attached
         if isinstance(request, ToolTurnRequestedPayload) and request.called_in is not None:
             connection = await self._caller_connection(turn, request.called_in)
-        if connection is None:
-            return
-        self._not_before.pop(turn.turn_id, None)
-        await self._send(connection, turn, request)
+        if connection is not None:
+            await self._send(connection, turn, request)
 
     async def _sent_or_failed(
         self, turn: TurnRecord, sending: Callable[[], Awaitable[None]]
@@ -163,6 +161,7 @@ class TurnSender:
         not_before = self._not_before.get(turn.turn_id)
         if not_before is not None and self._now() < not_before:
             return
+        self._not_before.pop(turn.turn_id, None)
         ids = {"thread_id": str(turn.thread_id), "turn_id": str(turn.turn_id)}
         if not await ended_or_logged(self._ended(turn, sending), _logger, "Sending a turn", **ids):
             self.hold_back(turn.turn_id, self._now() + self._hub.policy.busy_retry_after)

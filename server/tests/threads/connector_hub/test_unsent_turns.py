@@ -71,6 +71,12 @@ async def _queued_run(world: World, monkeypatch: pytest.MonkeyPatch) -> ThreadId
     return thread_id
 
 
+async def _offered_again(world: World) -> None:
+    world.threads.file_sets._known.clear()  # noqa: SLF001 - as after a restart
+    world.clock.advance(world.threads.connector_hub.policy.dispatch_timeout)
+    await world.threads.maintenance.sweep()
+
+
 async def _assert_failed_once(world: World, thread_id: ThreadId) -> None:
     (finished,) = await _payloads(world, thread_id, ToolTurnFinishedPayload)
     assert finished.outcome is TurnOutcome.FAILED
@@ -101,11 +107,15 @@ async def test_a_turn_that_cannot_be_sent_again_ends_failed(world: World) -> Non
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")  # never answered, so it is offered again
-        (await _manifest(world, thread_id)).unlink()
-        world.threads.file_sets._known.clear()  # noqa: SLF001 - as after a restart
-        world.clock.advance(world.threads.connector_hub.policy.dispatch_timeout)
-
-        await world.threads.maintenance.sweep()
+        stored = await _manifest(world, thread_id)
+        whole = stored.read_bytes()
+        stored.write_bytes(b"no manifest")
+        await _offered_again(world)
+        stored.write_bytes(whole)
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await socket.wait_for("turn.start")  # a reconnect waits for no pause
+        stored.unlink()
+        await _offered_again(world)
         await _assert_failed_once(world, thread_id)
         assert len(socket.of_type("turn.start")) == 1
 
@@ -120,7 +130,6 @@ async def test_a_turn_whose_send_failed_goes_out_after_a_pause(
         stored.write_bytes(b"no manifest")
         await world.threads.maintenance.sweep()
         stored.write_bytes(whole)
-
         await world.threads.maintenance.sweep()
         assert socket.of_type("turn.start") == []
         world.clock.advance(world.threads.connector_hub.policy.busy_retry_after)
@@ -167,7 +176,8 @@ async def test_the_background_round_does_its_other_work_past_one_runs_failure(
     await world.threads.batches.controls.start(batch.batch_id, world.host)
     monkeypatch.setattr(application, "MAINTENANCE_INTERVAL_SECONDS", 0.01)
     monkeypatch.setattr(ThreadsModule, "recover", AsyncMock())
-    monkeypatch.setattr(ReviewOutcomes, "sweep", AsyncMock(side_effect=RuntimeError))
+    failing = AsyncMock(side_effect=RuntimeError, __qualname__="sweep")
+    monkeypatch.setattr(ReviewOutcomes, "sweep", failing)
     knowledge = SimpleNamespace(recover=AsyncMock())
 
     async with connected(world, features=[TOOL_RUNS]) as socket:

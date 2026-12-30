@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.background_tasks import finish_despite_cancellation
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.ids import TurnId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
@@ -374,10 +374,11 @@ class TurnResults:
                 continue
             try:
                 delivered = await self.deliver(turn)
-            except Exception:
+            except Exception as error:
+                code = to_dmw_error(error).code.identifier
                 _logger.exception(
                     "Could not complete a turn's result; the next sweep tries again",
-                    extra=log_fields(thread_id=str(turn.thread_id), turn_id=str(turn.turn_id)),
+                    extra=log_fields(turn_id=str(turn.turn_id), error_code=code),
                 )
                 continue
             if delivered is not None:

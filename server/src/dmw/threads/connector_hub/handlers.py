@@ -189,6 +189,7 @@ class MessageHandlers:
             if turn_text in running or turn_text in pending:
                 continue
             if turn.state is TurnState.DISPATCHED:
+                parts.sender.hold_back(turn.turn_id, parts.now())  # a reconnect waits for no pause
                 await parts.sender.offer(connection, turn)
             else:
                 await self._turns.interrupted(turn, sent_only=True)

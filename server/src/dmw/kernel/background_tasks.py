@@ -50,15 +50,17 @@ class BackgroundTasks:
 async def ended_or_logged(
     work: Awaitable[object], logger: Logger, part: str, **facts: JsonValue
 ) -> bool:
-    """Whether `work` ended. Its failure is logged as `part`'s, with `facts`, and left to a later
-    round: one Run's part of a round, or one step of it, holds up no other."""
+    """Whether `work` ended. Its failure is logged as `part`'s, with `facts`, and the rest goes
+    on: one Run's part of a round, or one step of it, holds up no other."""
     try:
         await work
     except DmwError as error:
         fields = log_fields(**facts, error_code=error.code.identifier)
-        logger.warning("%s failed; trying again", part, extra=fields)
+        logger.warning("%s failed; the rest goes on", part, extra=fields)
     except Exception:
-        logger.exception("%s failed unexpectedly; trying again", part, extra=log_fields(**facts))
+        logger.exception(
+            "%s failed unexpectedly; the rest goes on", part, extra=log_fields(**facts)
+        )
     else:
         return True
     return False
