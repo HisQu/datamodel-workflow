@@ -6,6 +6,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { holdProcessTerms } from "../../api/content/processTermWords";
+import { processTerm } from "../../api/content/processTerms";
 import i18n from "../../i18n";
 import SaveAsWorkflowDialog from "./SaveAsWorkflowDialog";
 
@@ -133,6 +135,14 @@ it.each([
   ["de", "Werkzeugschritt"],
 ])("marks a tool's step as one, in %s", async (language, chip) => {
   await i18n.changeLanguage(language);
+  // The word is the process ontology's, as the server serves it.
+  const iri = processTerm("ToolStepDefinition");
+  const labels = [
+    { text: "tool step", language: "en" },
+    { text: "Werkzeugschritt", language: "de" },
+  ];
+  const terms = [{ iri, labels, definitions: [] }];
+  holdProcessTerms({ core: "fictional", terms, itemKinds: {}, stepKinds: { tool: iri }, stepKindAxes: {} });
   const step = candidate(3, "step_turn", { tool: true, step_key: "fuse", step: "unknown" });
   network.mockImplementation(() => Promise.resolve(Response.json({ saved_at: 9, candidates: [step] })));
   await opened();

@@ -30,13 +30,12 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-EITHER: Final[JsonValue] = {"accepts": ["text", "choice"], "required": True}
 WEIGH: Final = (
     TOOL_FILE.replace("expand_abbreviations", "weigh_a_remark")
     .replace(
         '// [inputs.units]\n// accepts = ["text_units"]\n// required = true',
-        '// [inputs.said]\n// accepts = ["text", "choice"]\n// required = true\n//\n'
-        '// [inputs.chosen]\n// accepts = ["text", "choice"]\n// required = true',
+        '// [inputs.said]\n// accepts = ["text"]\n// required = true\n//\n'
+        '// [inputs.chosen]\n// accepts = ["choice"]\n// required = true',
     )
     .replace('// [outputs.expanded]\n// kind = "text_units"', '// [outputs.note]\n// kind = "text"')
 )
@@ -72,7 +71,8 @@ async def _switch(world: World, thread_id: ThreadId, to: str, **carried: OutputC
 async def test_a_tool_step_is_wired_to_the_comment_and_the_choice_a_switch_carried_into_it(
     processes_world: World,
 ) -> None:
-    """Both slots take either part of the one answer, so its entry alone would not tell."""
+    """Both read the one answer. The Workflow followed at the end has a step of the same key that
+    reads neither, so only the path before the request tells the parts."""
     world, proposal = processes_world, Proposal(processes_world)
     deciding = _human_step("Decide", {}).model_dump(mode="json")
     options: JsonValue = [{"key": "keep", "label": "Keep"}, {"key": "drop", "label": "Drop"}]
@@ -87,7 +87,10 @@ async def test_a_tool_step_is_wired_to_the_comment_and_the_choice_a_switch_carri
                 "said": {"source": "input", "input": "remark"},
                 "chosen": {"source": "input", "input": "verdict"},
             },
-            input_slots={"remark": EITHER, "verdict": EITHER},
+            input_slots={
+                "remark": {"accepts": ["text"], "required": True},
+                "verdict": {"accepts": ["choice"], "required": True},
+            },
         )
     )
     read = await proposal.add(
@@ -103,9 +106,9 @@ async def test_a_tool_step_is_wired_to_the_comment_and_the_choice_a_switch_carri
         ).model_copy(
             update={
                 "name": "Weigh a remark",
-                "declared_inputs": tuple(
-                    _exposed(slot, ValueKind.TEXT, f"weigh.{slot}")
-                    for slot in ("remark", "verdict")
+                "declared_inputs": (
+                    _exposed("remark", ValueKind.TEXT, "weigh.remark"),
+                    _exposed("verdict", ValueKind.CHOICE, "weigh.verdict"),
                 ),
             }
         )

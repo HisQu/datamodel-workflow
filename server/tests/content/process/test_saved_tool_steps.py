@@ -15,6 +15,7 @@ from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, TurnId
 from dmw.threads import WorkflowPick
+from dmw.threads.domain.entries import HumanStepRequestedPayload, ThreadStartedPayload
 from dmw.threads.domain.tool_turn_entries import ToolInputUse
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from tests.content.fictional_definitions import new_reference
@@ -56,6 +57,7 @@ async def _merged_run(
     version = bound_to or str(await content.project_content.latest_version(project))
     log = LogBuilder().started(workflow=True)
     started = log.entries[0].payload
+    assert isinstance(started, ThreadStartedPayload)
     follows = {
         "project_id": str(project),
         "workflow": new_reference(view, ProjectItemKind.WORKFLOW, made.name),
@@ -76,7 +78,9 @@ async def _merged_run(
     pin(edit)
     proposed = log.answered(asked, change)
     reviewed = log.change_set_review("review", change)
-    (shown,) = log.entries[-1].payload.inputs
+    requested = log.entries[-1].payload
+    assert isinstance(requested, HumanStepRequestedPayload)
+    (shown,) = requested.inputs
     pin(review, inputs=(shown.model_copy(update={"from_entry": proposed}),))
     decided = log.curator_answered(reviewed, ReviewDecisionKind.MERGE, change)
     turn = TurnId.generate()
