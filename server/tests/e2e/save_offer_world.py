@@ -53,7 +53,7 @@ WEIGH_FILE: Final = (
     .replace('[inputs.units]\n// accepts = ["text_units"]', '[inputs.said]\n// accepts = ["text"]')
     .replace('[outputs.expanded]\n// kind = "text_units"', '[outputs.note]\n// kind = "text"')
 )
-_NOTE: Final = {"compare.note": "write.comment"}
+_NOTE: Final[JsonValue] = {"compare.note": "write.comment"}
 _WEIGHED: Final[JsonValue] = {
     "asks": ["weigh_again.remark"],
     "wires": {"weigh.remark": "write.comment"},
@@ -215,7 +215,7 @@ def _answer(world: ApiWorld, thread_id: str) -> None:
 def saved_questions(world: ApiWorld | ApiSession, project_id: str) -> dict[str, list[object]]:
     """By title, the step inputs each saved Workflow's own file says it asks for."""
     return {
-        title: [at(item, "destination") for item in file.get("declared_inputs", [])]
+        title: [at(item, "destination") for item in each(file.get("declared_inputs", []))]
         for title, file in _saved_files(world, project_id).items()
     }
 
