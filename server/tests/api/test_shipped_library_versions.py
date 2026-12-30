@@ -25,7 +25,8 @@ from dmw.content.public.project import (
 )
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.seeding import DmwApiClient, read_process_seed
+from dmw.seeding import DmwApiClient
+from dmw.seeding.dmw_library import ShippedDmwLibrary
 from dmw.seeding.item_replacement import written_reference
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, review_path
 from tests.api.library_extraction import LIBRARY, current_library
@@ -84,17 +85,23 @@ def test_every_recorded_version_passes_what_the_shipped_load_leaves_out(
     """Spec: ADR-0037, amendment 4: a shipped load checks the process graph at its last recorded
     version only, so the gate's one install checks it at each: with every process shapes item and
     question the library held there, nothing left out, and nothing that cannot run. The data
-    model fails nowhere. A failing process check is waived at a replay, as before."""
+    model fails nowhere. A failing process check is waived at a replay, as before. A version of
+    the library's bindings alone is never replayed: each load declares them first, as they are
+    now, and is past it (history_versions.py)."""
     api = DmwApiClient(TestClientTransport(shipped_library_world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     path = f"/projects/{shipped_library_world.starts.first.library}/content/change-sets"
     listed = api.json("GET", path, query={"state": "merged", "limit": "200"})
     merged = {str(at(entry, "title")): entry for entry in each(listed)}
+    library = ShippedDmwLibrary.read(LIBRARY)
     checks: dict[str, str] = {}
     """The process shapes and questions the library holds after each version: ID -> reference."""
-    for change_set in (c for past in read_process_seed(LIBRARY).history for c in past.change_sets):
+    for change_set in (c for past in library.seed.history for c in past.change_sets):
         of_process = {i.item_id for i in change_set.items if i.file and _is_process(i.file)}
         title = change_set.replay_title
+        if {item.item_id for item in change_set.items} == {str(library.declaring_item)}:
+            assert title not in merged, title
+            continue
         change_set_id = str(at(merged[title], "change_set_id"))
         review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
         run, head = at(review, "review", "checks"), at(merged[title], "merge", "change_set_head")
