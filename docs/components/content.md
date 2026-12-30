@@ -992,7 +992,7 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor, `asked_for?` (the project whose change set it must be, refused as `reads_for` refuses) | `ChangeSetView`, with the `written_head` this commit left | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
 | `project_change_sets.run_checks` | change set, start (`CheckStart`), `process_checks?` | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
-| `reads_for(project)`: `content_version` · `change_set` · `touched_items` · `run_checks` · `changes_between` · `corpus_change_set` · `change_set_head` | a reference that arrives from outside module B: a value a person gives, an answer in a Run's log | a version of the project's own content; for change sets, as the operations above and `corpus_change_sets.view`; the branch's head, none once merged or scrapped | not found, one answer for a reference of another project, of another kind, or that nothing has | as the operation it calls |
+| `reads_for(project)`: `content_version` · `item` · `picked_items` · `change_set` · `touched_items` · `run_checks` · `changes_between` · `corpus_change_set` · `change_set_head` | a reference that arrives from outside module B: a value a person gives, an answer in a Run's log | a version of the project's own content; an item version the project holds (`require_in_project`), and for picks each one's `item` value, read once, where the Run's content version has the item; for change sets, as the operations above and `corpus_change_sets.view`; the branch's head, none once merged or scrapped | not found, one answer for a reference of another project, of another kind, or that nothing has | as the operation it calls |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
 | `process_items.list_workflows` | data model version, optional text filter | `WorkflowListing` | not found | yes |
@@ -1004,8 +1004,9 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 
 `ContentModule.reads_for` binds these reads to the project they are for. The caller names the
 project, a Run's for a step; module B never infers it. The project is asked in the call that
-opens the reference, so nothing of it is read, compared or checked first. A pinned library's
-content version is not the project's own, so `content_version` refuses it.
+opens the reference, so nothing of it is read, compared or checked first, except that module B
+reads a pinned library's item to learn its kind; nothing of one it refuses leaves the module. A
+pinned library's content version is not the project's own, so `content_version` refuses it.
 
 `ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content, based_on)`,
 `PatchRdfItem(kind, item id, based_on, add_turtle, remove_turtle)`, `RemoveItem(kind, item

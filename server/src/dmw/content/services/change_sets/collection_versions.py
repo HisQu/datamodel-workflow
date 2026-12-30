@@ -72,11 +72,7 @@ class CollectionVersionService:
         items are the project's own content or its libraries'; selector resolution reads
         them where their blob is."""
         if not await self._libraries.may_reference(project_id, reference):
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "Nothing in this project has this reference.",
-                details={"resource_kind": "version_reference", "reference": str(reference)},
-            )
+            raise no_version_reference(reference)
 
     async def resolve_version(
         self, collection_id: CollectionId, commit: GitObjectId
@@ -107,6 +103,15 @@ class CollectionVersionService:
             )
             for change in changes
         ]
+
+
+def no_version_reference(reference: ExactReference) -> DmwError:
+    """The one refusal of a reference the project may not name: it says what was sent alone."""
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "Nothing in this project has this reference.",
+        details={"resource_kind": "version_reference", "reference": str(reference)},
+    )
 
 
 def no_collection_version(reference: CollectionVersionRef) -> DmwError:

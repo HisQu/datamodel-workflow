@@ -119,10 +119,16 @@ class ItemResolution:
         """The item a selector names at a model version, of whatever kind, as an `item`
         value: `{ref, kind, content}` with the content as the API shows it (P-6)."""
         reference = await self.item_reference(version, selector)
-        item_version = await self._project_content.open_item(reference)
-        return ItemValue(
-            ref=str(reference), kind=item_version.kind, content=item_content_json(item_version)
-        )
+        return item_value_of(await self._project_content.open_item(reference))
+
+
+def item_value_of(item_version: ProjectItemVersion) -> ItemValue:
+    """An opened item version as an `item` value, its content as the API shows it (P-6)."""
+    return ItemValue(
+        ref=str(item_version.reference),
+        kind=item_version.kind,
+        content=item_content_json(item_version),
+    )
 
 
 def item_content_json(item_version: ProjectItemVersion) -> JsonValue:

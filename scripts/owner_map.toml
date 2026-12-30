@@ -506,7 +506,7 @@ also = ["docs/adr/0037-the-dmw-library-is-part-of-dmw.md"]
 [[concerns]]
 id = "items.arriving-references"
 group = "Items, versions and pins"
-concern = "Opening a content version or change set that a step is given, for the Run's project"
+concern = "Opening a content version, item or change set that a step is given, for the Run's project"
 owner = "server/src/dmw/content/services/project_reads.py"
 also = ["docs/components/content.md"]
 

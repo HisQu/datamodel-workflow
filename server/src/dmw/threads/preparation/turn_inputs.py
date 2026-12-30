@@ -13,14 +13,10 @@ from dmw.content.public.process import (
     DisabledCode,
     InstanceDataOutput,
     LiteralText,
-    PinnedItemSelector,
     ValueKind,
     given_value_problems,
-    listed_references,
-    picked_reference,
     step_values,
 )
-from dmw.content.public.project import picked_annotation_set
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -39,6 +35,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
 )
 from dmw.threads.preparation.given_tools import given_tools_line
+from dmw.threads.preparation.picked_values import picked_values_read
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.wiring_facts import wiring_facts
@@ -56,7 +53,6 @@ if TYPE_CHECKING:
         InputDeclaration,
         PromptTemplate,
         StepDefinition,
-        TypeModel,
     )
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import OutlineStep, PartOutput, PathView, WorkflowOutline
@@ -282,7 +278,7 @@ async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
     fitted = step_values(
         step,
         inputs,
-        await _items_read(content, view, inputs, plan.input_values, types),
+        await picked_values_read(content, step, inputs, plan, view=view, types=types),
         workflow_defaults=await _workflow_defaults(content, view, plan),
         wires=wires,
         types=types,
@@ -322,58 +318,6 @@ async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
             ],
         },
     )
-
-
-async def _items_read(
-    content: ContentModule,
-    view: PathView,
-    inputs: tuple[InputDeclaration, ...],
-    values: Mapping[str, JsonValue],
-    types: TypeModel,
-) -> Mapping[str, JsonValue]:
-    """The values, each version reference picked for an input of an item type (module B's
-    `picked_reference`, by `types`) read as the item itself, `{ref, kind, content}` (F38:
-    the web app's picker sends the reference, and the server, not the client, reads what it
-    names). An annotation set picked for an annotations input is read as its annotations,
-    if module B says it fits the Thread's documents (#230). A
-    value that fits as given, such as text for an input that also takes text, stays. The
-    item must be in the Thread's content version or a library it pins
-    (`RESOURCE_NOT_FOUND` otherwise); any other value stays as given, for `step_values`
-    to check."""
-    declarations = {entry.name: entry for entry in inputs}
-    version = CollectionVersionRef.parse(view.bindings.content_version)
-    read: dict[str, JsonValue] = dict(values)
-    for name, value in values.items():
-        declaration = declarations.get(name)
-        if declaration is None:
-            continue
-        listed = listed_references(declaration, value, types)
-        if listed is not None and isinstance(value, list):
-            read[name] = [
-                element if reference is None else await _item_read(content, version, reference)
-                for element, reference in zip(value, listed, strict=True)
-            ]
-            continue
-        reference = picked_reference(declaration, value, types)
-        if reference is not None:
-            read[name] = await _item_read(content, version, reference)
-        picked_set = picked_annotation_set(declaration, value, types)
-        if picked_set is not None:
-            read[name] = await content.examples.annotation_set_value(
-                version, picked_set, view.bindings.bound_documents
-            )
-    return read
-
-
-async def _item_read(
-    content: ContentModule, version: CollectionVersionRef, reference: VersionRef
-) -> JsonValue:
-    """The item a reference names, if the content version or a library it pins has it."""
-    await content.process_items.find_item(version, reference.item_id)
-    item = await content.process_items.item_value(
-        version, PinnedItemSelector(version=str(reference))
-    )
-    return item.model_dump(mode="json")
 
 
 def _carried_slots(view: PathView, plan: TurnPlan) -> frozenset[str]:
