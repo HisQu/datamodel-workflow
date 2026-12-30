@@ -141,7 +141,7 @@ class ThreadReads:
         self._context = context
         self.visibility: Final = visibility
         """Which Runs a reader reads; every list and search here reads through it."""
-        self._translations = RequestTranslationFill(context.content)
+        self._translations = RequestTranslationFill(context)
 
     async def overview(self, thread_id: ThreadId) -> ThreadOverview:
         loaded = await self._context.runner.load(thread_id)
@@ -286,7 +286,7 @@ class ThreadReads:
         """`entries`, for a caller that holds the Thread's record."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
         return await self._translations.filled(
-            await self._context.log.read_path(thread, after=max(after, 0), limit=page)
+            thread, await self._context.log.read_path(thread, after=max(after, 0), limit=page)
         )
 
     async def list_threads(
