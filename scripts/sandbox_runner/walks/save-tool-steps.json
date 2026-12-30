@@ -16,7 +16,7 @@
         {"shot": "en-03-next-version", "until": "Saves as the next version of", "within": 10000},
         {"click": "Propose the process schema", "role": "button"},
         {"until": "Saved from", "within": 30000},
-        {"click": "Compare by a focus", "nth": 0, "optional": true, "role": "link", "wait": 1500},
+        {"click": "Compare by a focus", "exact": true, "role": "button", "wait": 1500},
         {
           "full": true,
           "shot": "en-04-wire-in-review",
