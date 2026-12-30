@@ -43,6 +43,7 @@ from dmw.threads.preparation.step_catalogue.import_merge_catalogue import (
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.services.tool_turns.authorizing_answers import authorizing_answer
+from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -174,10 +175,11 @@ class CorpusImportMerges:
         rules: ChangeSetResult,
         reason: str,
     ) -> bool:
-        """Merge the proposed rules as `actor`, by module A's standing and module B's review
-        merge with every check it runs; `False` where they are a curator's to merge."""
+        """Merge the proposed rules, a change set of the Run's project, as `actor`, by module
+        A's standing and module B's review merge with every check it runs; `False` where they
+        are a curator's to merge."""
         content = self._content
-        change_set_id = ChangeSetId.parse(rules.change_set_id)
+        change_set_id = await reviewed_change_set(content, turn.project_id, rules)
         try:
             standing = await curation.standing(
                 turn.project_id,
