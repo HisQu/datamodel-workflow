@@ -435,13 +435,14 @@ def _merge(
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
-    stopping = _stopping(review, historical=historical) + _unrecorded_conflicts(review, change_set)
-    review = run_stopped_checks_again(api, change_set_id, review, stopping)
+    others = _failed(review, historical=historical) + _unrecorded_conflicts(review, change_set)
+    review = run_stopped_checks_again(api, change_set_id, review, blocked=bool(others))
     findings = review_findings(review)  # the same snapshot as the run IDs it acknowledges
-    if stopping := _stopping(review, historical=historical):
+    stopped = with_reasons(review, findings.not_runnable_check_ids)
+    if stopping := _failed(review, historical=historical) + stopped:
         message = (
-            f"The replay of {change_set.recorded_change_set_id} fails checks "
-            f"{with_reasons(review, stopping)}; it stays open as change set {change_set_id}."
+            f"The replay of {change_set.recorded_change_set_id} fails checks {stopping}; it "
+            f"stays open as change set {change_set_id}."
         )
         raise SeedingFailedError(message)
     unrecorded = _unrecorded_conflicts(review, change_set)
@@ -486,13 +487,12 @@ def _unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> l
     return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
 
 
-def _stopping(review: JsonValue, *, historical: bool) -> list[str]:
-    """The checks that stop the replay's merge at the review's head."""
+def _failed(review: JsonValue, *, historical: bool) -> list[str]:
+    """The failing and missing checks that stop the replay's merge at the review's head."""
     findings = review_findings(review)
     accepted = process_check_ids(review) if historical else set()
     return [
         *(check for check in findings.failing_check_ids if check not in accepted),
-        *findings.not_runnable_check_ids,
         # No merge acknowledges checks that never ran (`_checked_review` runs them first).
         *(["none ran"] if findings.check_run_missing or findings.conflict_check_missing else []),
     ]

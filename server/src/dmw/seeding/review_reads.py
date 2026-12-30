@@ -56,7 +56,7 @@ def cannot_run_reasons(review: JsonValue) -> dict[str, set[CannotRunReason]]:
     return reasons
 
 
-def with_reasons(review: JsonValue, check_ids: tuple[str, ...] | list[str]) -> list[str]:
+def with_reasons(review: JsonValue, check_ids: tuple[str, ...]) -> list[str]:
     """The checks as a refusal names them: one that could not run with its reasons."""
     reasons = cannot_run_reasons(review)
     return [f"{i} ({', '.join(sorted(reasons[i]))})" if i in reasons else i for i in check_ids]

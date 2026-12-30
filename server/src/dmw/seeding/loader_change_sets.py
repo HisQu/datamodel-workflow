@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.checks import CannotRunReason
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import (
@@ -78,8 +79,7 @@ def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) 
         read = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
         findings = review_findings(read)
         others = replace(findings, not_runnable_check_ids=(), unchecked_question_ids=())
-        stopping = () if others.any else findings.not_runnable_check_ids
-        read = run_stopped_checks_again(api, change_set_id, read, stopping)
+        read = run_stopped_checks_again(api, change_set_id, read, blocked=others.any)
         acknowledgement = unchecked_questions_acknowledgement(read)
         if acknowledgement is None and review_findings(read).any:
             raise SeedingFailedError(_needs_a_curator(change_set_id, read))
@@ -91,15 +91,14 @@ def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) 
 
 
 def run_stopped_checks_again(
-    api: DmwApiClient, change_set_id: str, review: JsonValue, stopping: Sequence[str]
+    api: DmwApiClient, change_set_id: str, review: JsonValue, *, blocked: bool
 ) -> JsonValue:
-    """The review to judge by. Where all that stops its merge (`stopping`) is checks the engine
-    stopped for a passing reason (`is_transient`), which say nothing about the content, they run
-    again first, as "Check this version" runs them: once for each change set a load meets."""
-    reasons = cannot_run_reasons(review)
-    if not stopping or not all(
-        i in reasons and all(reason.is_transient for reason in reasons[i]) for i in stopping
-    ):
+    """The review to judge by. Where all that stops its merge is checks the engine stopped for a
+    passing reason (`is_transient`), which say nothing about the content, they run again first, as
+    "Check this version" runs them: once for each change set a load meets. `blocked`: something
+    other than a check that could not run stops it too."""
+    reasons = set[CannotRunReason]().union(*cannot_run_reasons(review).values())
+    if blocked or not reasons or not all(reason.is_transient for reason in reasons):
         return review
     api.json("POST", f"/content/change-sets/{change_set_id}/checks")
     return api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
