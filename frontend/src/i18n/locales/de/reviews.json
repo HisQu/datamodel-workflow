@@ -582,6 +582,7 @@
     "approvedBy": "freigegeben durch {{names}}",
     "axiom": "ein Axiom",
     "changedFields": "Geänderte Felder: {{fields}}",
+    "defaults": "Standardwerte",
     "discussion": "Diskussion dieses Elements",
     "fieldDiff": "Geänderte Felder",
     "graphDiff": "Prozessschema-Graph",

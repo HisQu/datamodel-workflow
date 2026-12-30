@@ -7,15 +7,16 @@ import type { JsonObject } from "../../../api/http/jsonDecoding";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import FieldChangeList from "../../items/changes/FieldChangeList";
 import { fieldDiff } from "../../../shared/diff/fieldDiff";
+import { defaultFieldChanges } from "../../workflows";
 import WorkflowGraphDiff from "./WorkflowGraphDiff";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * A process definition's changes as `path: old → new`, pinned references by name and short
- * version; a Workflow also as a small graph diff above it.
+ * version; a Workflow also as a small graph diff above it and its changed defaults whole.
  */
 export default function DefinitionDiff({ item }: { item: ItemChange }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state, reload } = useItemVersionPair(comparedVersions(item));
   const versions = state.status === "loaded" ? state.value : null;
   const before = versions?.before?.definition ?? null;
@@ -30,6 +31,8 @@ export default function DefinitionDiff({ item }: { item: ItemChange }) {
     () => (item.kind === "workflow" ? workflowPair(before, after) : null),
     [item.kind, before, after],
   );
+  const defaults =
+    workflows === null ? [] : defaultFieldChanges(workflows.before, workflows.after, i18n.resolvedLanguage);
   if (state.status !== "loaded")
     return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
   return (
@@ -38,6 +41,12 @@ export default function DefinitionDiff({ item }: { item: ItemChange }) {
         <div>
           <h4 className="app-subsection-title text-sm">{t("reviews.item.graphDiff")}</h4>
           <WorkflowGraphDiff before={workflows.before} after={workflows.after} />
+        </div>
+      )}
+      {defaults.length === 0 ? null : (
+        <div>
+          <h4 className="app-subsection-title text-sm">{t("reviews.item.defaults")}</h4>
+          <FieldChangeList changes={defaults} named />
         </div>
       )}
       <div>
@@ -63,5 +72,9 @@ function workflowPair(before: JsonObject | null, after: JsonObject | null) {
     return null;
   }
   const next = decodeWorkflowContent(after);
-  return { before: before === null ? { ...next, steps: [], exports: {} } : decodeWorkflowContent(before), after: next };
+  return {
+    before:
+      before === null ? { ...next, steps: [], exports: {}, declared_inputs: null } : decodeWorkflowContent(before),
+    after: next,
+  };
 }
