@@ -105,7 +105,9 @@ looking again does not run into the same limit again; the page shows that the ch
 not finish in time and offers "Check this version", which runs them again (the review
 page's for a change set, the Data model page's for a version: `again=true` on
 `GET /projects/{project_id}/content/ontology/checks`). Every other caller runs the checks
-again: a write, a person's or an agent's "Check this version", a retried submission or
+again: a write, a person's or an agent's "Check this version", a seed's load (once for each
+change set of its own whose merge only checks stopped for a transient reason stop: any other
+open finding is one the load accepts or acknowledges anyway), a retried submission or
 delivery, a release or step gate, and a base comparison. A request for a run never takes
 what a page's start answered, its stored run or its look (`HeadCheckFlights`). Whether a
 fresh run may help is the server's to say (`VersionChecks.may_run_again`: a check stopped by
