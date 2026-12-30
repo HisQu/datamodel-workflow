@@ -190,11 +190,9 @@ def valued_run(world: ApiWorld, weigh: str) -> str:
         for step, remark in (("weigh", "Two harbours"), ("weigh_again", FOCUS)):
             settings: dict[str, JsonValue] = {"strict": False, "limit": 0, "scale": "very_coarse"}
             _weigh(world, connector, thread_id, step, remark=remark, **settings)
-        thread = f"/api/threads/{thread_id}"
-        said: JsonValue = {"text": "Name the invented harbours.", "client_request_id": "said"}
-        _ok(world.client.post(f"{thread}/messages", json=said, headers=world.headers), 201)
-        reply: JsonValue = {"kind": "reply", "client_request_id": "reply"}
-        _ok(world.client.post(f"{thread}/turns", json=reply, headers=world.headers), 201)
+        path = f"/api/threads/{thread_id}/messages"
+        said: JsonValue = {"text": "Name the invented harbours.", "client_message_id": "said"}
+        _ok(world.client.post(path, json=said, headers=world.headers), 201)
         start = as_object(receive_until(connector, "turn.start")["payload"])
         accept_turn(connector, start)
         finished = finished_payload(str(start["turn_id"]), answer="Sonstwo and Valdoria.")
