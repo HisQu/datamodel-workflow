@@ -335,6 +335,9 @@ async def test_a_prompt_part_reads_only_an_item_the_project_holds_from_a_typed_t
         assert part.text is not None
         assert text in part.text
         assert part.use.references_read == (str(reference),)
+        types, declared = core_types(), step.declared_inputs or ()
+        kept = await picked_values_read(shelf.content, step, declared, plan, view=view, types=types)
+        assert kept == {"guide": str(reference)}, "the value stays as it was typed"
 
 
 async def test_a_value_for_a_part_the_step_declares_no_input_for_is_not_read(

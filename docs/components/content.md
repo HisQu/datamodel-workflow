@@ -1003,8 +1003,9 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 
 `ContentModule.reads_for` binds these reads to the project they are for. The caller names the
 project, a Run's for a step; module B never infers it. The project is asked in the call that
-opens the reference, so nothing of it is read, compared or checked first. A pinned library's
-content version is not the project's own, so `content_version` refuses it.
+opens the reference, so nothing of it is read, compared or checked first, except that module B
+reads a pinned library's item to learn its kind; nothing of one it refuses leaves the module. A
+pinned library's content version is not the project's own, so `content_version` refuses it.
 
 `ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content, based_on)`,
 `PatchRdfItem(kind, item id, based_on, add_turtle, remove_turtle)`, `RemoveItem(kind, item

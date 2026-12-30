@@ -6,7 +6,7 @@ from __future__ import annotations
 from itertools import chain
 from typing import TYPE_CHECKING
 
-from dmw.content.public.item_reads import item_read_inputs, named_version
+from dmw.content.public.item_reads import item_read_inputs, item_read_version
 from dmw.content.public.process import listed_references, picked_reference
 from dmw.content.public.project import picked_annotation_set
 from dmw.kernel.refs import CollectionVersionRef
@@ -53,7 +53,7 @@ async def picked_values_read(  # noqa: PLR0913 - the step, then the run by keywo
         elif (picked := picked_reference(declared[name], value, types)) is not None:
             single[name] = picked
     of_a_part = (
-        named_version(plan.input_values[name], texts_are_references=True)
+        item_read_version(plan.input_values[name])
         for name in item_read_inputs(step)
         if name in plan.input_values
     )
