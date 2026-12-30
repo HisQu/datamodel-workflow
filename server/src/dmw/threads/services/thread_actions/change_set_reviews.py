@@ -112,8 +112,6 @@ class ChangeSetReviewAnswers:
                     "This change set is reviewed in another Thread; here it is read-only.",
                     details={"review_thread_id": str(subject.thread_id)},
                 )
-            for text in (answer.comment, *_merge_notes(answer)):
-                context.screening.reject_secrets(text, field="answer")
             await self._decide(
                 loaded,
                 change_set_id,
@@ -485,13 +483,3 @@ def _check_merge_parts(answer: ReviewAnswer) -> None:
             "Only a merge carries an acknowledgement or a release note.",
             details={"field": "review"},
         )
-
-
-def _merge_notes(answer: ReviewAnswer) -> tuple[str, ...]:
-    """The free texts a merge answer carries besides its comment."""
-    notes = []
-    if answer.acknowledgement is not None:
-        notes.append(answer.acknowledgement.note)
-    if answer.release is not None:
-        notes.append(answer.release.note)
-    return tuple(notes)

@@ -370,6 +370,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     return ThreadsModule(
         settings=settings,
         storage=storage,
+        screening=screening,
         starts=starts,
         conversation=conversation,
         hosting=hosting,

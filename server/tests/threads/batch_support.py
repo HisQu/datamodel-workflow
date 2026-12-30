@@ -45,6 +45,8 @@ from tests.threads.process_support import Proposal, use, workflow
 from tests.threads.waiting import CONDITION_TIMEOUT_SECONDS, turn_in_state
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.kernel.ids import UserId
@@ -177,6 +179,8 @@ async def planned_batch(
     human_steps: HumanStepHandling = HumanStepHandling.QUEUE,
     change_sets: ChangeSetGrouping | None = None,
     client_key: str = "batch",
+    title: str = "Fictional batch",
+    child_inputs: Mapping[str, JsonValue] | None = None,
 ) -> BatchRecord:
     chosen_workflow, content_version = workflow_version or (
         world.workflow,
@@ -185,7 +189,7 @@ async def planned_batch(
     return await world.threads.batches.planning.create(
         BatchRequest(
             project_id=world.project_id,
-            title="Fictional batch",
+            title=title,
             workflow=chosen_workflow,
             content_version=content_version,
             corpus_version=corpus_version,
@@ -199,6 +203,7 @@ async def planned_batch(
             connector_id=world.connector_id,
             actor=world.host,
             client_key=client_key,
+            child_inputs=child_inputs or {},
         )
     )
 

@@ -13,7 +13,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 import uuid
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from dmw.accounts import Action, InstallationResource, ProjectResource
 from dmw.api.content_ports import AccountsHistoricalActors
@@ -25,6 +25,7 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_WRITE_RESPONSES,
     Caller,
     ContentCaller,
+    content_caller,
 )
 from dmw.api.routes.content.reviews.conflict_check_bodies import ConflictCheckBody
 from dmw.api.routes.content.reviews.imported_review_bodies import ImportedReviewBody
@@ -34,6 +35,7 @@ from dmw.api.routes.content.reviews.review_bodies import (
     ReviewListEntryBody,
     ReviewViewBody,
 )
+from dmw.api.screened_bodies import SCREENED_BODY_REFUSED, screened_body
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import (
     ReviewDecisionKind,
@@ -91,8 +93,9 @@ async def read_review(
 
 @reviews_router.post(
     "/content/change-sets/{change_set_id}/decisions",
+    dependencies=[Depends(content_caller), Depends(screened_body)],
     summary="Approve, request changes on, or scrap exactly the reviewed head",
-    responses=REVIEW_WRITE_RESPONSES,
+    responses={**REVIEW_WRITE_RESPONSES, 422: SCREENED_BODY_REFUSED},
 )
 async def decide(
     change_set_id: str, body: DecisionRequestBody, caller: Caller, request: Request
@@ -127,8 +130,9 @@ async def decide(
 
 @reviews_router.post(
     "/content/change-sets/{change_set_id}/merge",
+    dependencies=[Depends(content_caller), Depends(screened_body)],
     summary="Merge exactly the reviewed head once every touched item is approved",
-    responses=REVIEW_WRITE_RESPONSES,
+    responses={**REVIEW_WRITE_RESPONSES, 422: SCREENED_BODY_REFUSED},
 )
 async def merge(
     change_set_id: str, body: MergeRequestBody, caller: Caller, request: Request

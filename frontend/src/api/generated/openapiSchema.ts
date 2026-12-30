@@ -33491,7 +33491,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed` or `invalid_value`. */
+            /** @description `request_validation_failed`, `secret_detected` or `invalid_value`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -34057,7 +34057,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed` or `invalid_value`. */
+            /** @description `request_validation_failed`, `secret_detected` or `invalid_value`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -35825,7 +35825,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            /** @description `request_validation_failed`, `secret_detected` or `invalid_value`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -35931,7 +35931,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            /** @description `request_validation_failed`, `secret_detected` or `invalid_value`. */
             422: {
                 headers: {
                     [name: string]: unknown;

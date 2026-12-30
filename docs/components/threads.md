@@ -783,11 +783,23 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
 
 ### T-16 · Secrets never enter the log (NFR-6)
 
-Message text and human comments are checked on append against RE2 patterns in
-`[threads] secret_patterns` (API key forms, DMW token prefixes `dmws_`, `dmwi_`, `dmwm_`,
-`dmwd_`, private-key blocks). A match is rejected with `secret_detected` (422); the error names the
-pattern, never the text. The same patterns run over agent results; a match there is
-replaced by `[redacted: <pattern>]` and noted in the entry.
+What a person sends to a Run's routes is checked against RE2 patterns in `[threads]
+secret_patterns` (API key forms, DMW token prefixes `dmws_`, `dmwi_`, `dmwm_`, `dmwd_`,
+private-key blocks) before anything is stored: every text in the request's body, at any depth,
+names included (`screened_body`, one dependency of the routers; also a review's decision, a
+merge and a scrap, whose reason a Run records). A match is rejected with `secret_detected`
+(422); the error names the pattern and the field, never the text. Only these known forms are
+found, not a password in plain words. `UNSCREENED_FIELDS` names each field with a rule of its
+own and what decides it: a draft value a screen asks about while a person types stores nothing,
+and the write that follows is checked. Words the server passes on later (a planned batch's
+values, a rerun's title) are not checked again, so work already begun keeps running. The same
+patterns run over agent results; a match there is replaced by `[redacted: <pattern>]` and noted
+in the entry.
+
+A built-in tool's own reader (`BUILTIN_START_READERS`) also reads the values a person gives its
+step at a start, a switch, a run to a step or the step's own run, and refuses an address with a
+credential. It reads the steps of the Workflow's outline; a step version run ad hoc is outside
+it.
 
 ### T-17 · Schemas
 

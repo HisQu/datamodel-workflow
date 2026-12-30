@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.run_erasure.service import RunErasure
+    from dmw.threads.screening import SecretScreening
     from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
     from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
     from dmw.threads.services.thread_actions.auto_settle import AutoSettle
@@ -69,6 +70,8 @@ class ThreadsModule:
 
     settings: ThreadsSettings
     storage: ThreadsStorage
+    screening: SecretScreening
+    """The one check for known key forms, also for the routes a person writes through (T-16)."""
     starts: ThreadStarts
     conversation: Conversation
     hosting: Hosting

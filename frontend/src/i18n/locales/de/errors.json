@@ -495,7 +495,7 @@
       "title": "Der Server bietet das noch nicht an"
     },
     "secret_detected": {
-      "message": "Der Text enthält etwas, das wie ein Schlüssel, ein Token oder ein Passwort aussieht. Entfernen Sie es und senden Sie erneut; Geheimnisse kommen nie in einen Durchlauf.",
+      "message": "Der Text enthält etwas, das wie ein Schlüssel oder ein Token aussieht. Entfernen Sie es und senden Sie erneut. DMW erkennt nur bekannte Formen von Schlüsseln.",
       "title": "Sieht nach einem Geheimnis aus"
     },
     "segmentation_configuration_invalid": {
