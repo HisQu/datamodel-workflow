@@ -154,7 +154,8 @@ project), the project that develops DMW's own ontologies (`dmw-process-ontology/
 or public examples (`processes/`, the default; `text-corpus/`, which shows the target shape:
 pin the library, bind roles, carry only data; `annual-reports/`). `rg/` is a real project's
 content: target, its own home (P2, EDGES-1). Every seed loads through `dmw.seeding` over HTTP,
-with the same checks as any client. `scripts/distribution.toml` says what a release ships.
+with the same checks as any client; only the installation's load of the library leaves out the
+process graph's at earlier recorded versions (ADR-0037, amendment 4). `scripts/distribution.toml` says what a release ships.
 
 ### 4.7 Contracts between containers
 

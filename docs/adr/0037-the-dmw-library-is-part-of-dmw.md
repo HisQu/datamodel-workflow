@@ -14,6 +14,9 @@
 - Amendment 3 (2 Nov), **proposed, built provisionally, awaiting acceptance**: the library
   version a release ships applies with it, a first pin included; what a person changes stays
   reviewed. It narrows D2 and D3.
+- Amendment 4 (30 Dec), **built provisionally, awaiting acceptance** (PRV-197): of the versions
+  its history records, the library's load checks the process graph at the last one only. It
+  narrows D1.
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-7, FR-VERSION-1, NFR-4, NFR-16 ([requirements](../requirements.md)).
@@ -50,7 +53,7 @@ converter shipped to every project.
   (`server/seed/library`, setting `server.dmw_library_seed_directory`). The loader is the existing
   seed loader (`dmw.seeding`). It runs inside the server, signed in as the installation, over
   an in-process transport to the server's own API. Its writes therefore pass the same
-  checks, change sets and merges as any other client's. A run that finds everything in place
+  checks, change sets and merges as any other client's, but for amendment 4. A run that finds everything in place
   adds nothing. A release with a changed seed merges the difference: that merge publishes the
   new version.
 - **Four eyes are for people** (decided by Johannes 2026-10-27). The installation merges
@@ -294,6 +297,46 @@ converter shipped to every project.
   each project to it with module A's admission and standing. The offer that waited
   (`_offer_the_latest`) is gone.
 
+## Amendment 4 (30 Dec): what the library's load checks of the versions it replays
+
+- Status: **built provisionally, awaiting Johannes's acceptance** (PRV-197). The direction and
+  the terms are two things.
+- **Direction, decided by Johannes on 29 Dec:** the load checks the last version, not each one.
+- **Terms, narrower than the direction, which he has not yet seen:**
+  - A recorded version before the last gets its data model check and its conflict check, and no
+    check of its process graph. That check reads the whole graph, which grows with every
+    version, and its failures at replayed versions stopped nothing.
+  - The last recorded version, by the order of the history files, always gets the check of its
+    process graph, whether or not its change touches it. As at every replayed version, a failing
+    check is acknowledged with a note, and one that cannot run stops the load, so nothing is
+    published. It shows that the graph was read as it then stands, not that it passed.
+  - The core, the library's declaration and `items/` are checked as before.
+  - A run that left the check out says so: its process report holds one result, `process:run`
+    of kind `run`, `not_checked`. Until now `not_checked` named questions only. The merge sends
+    no acknowledgement for it, since nothing is open. The review page and the review list say
+    it beside the status.
+  - Only the installation's own session, in its own project, can ask for this
+    (`process_checks` on a proposal). Everyone else is refused before anything is written.
+  - The rule for merging does not change: every merged version has a check run, and an
+    inconsistent data model blocks it. Q-143 is not changed: it still decides what a replay may
+    acknowledge.
+- **It holds for a proposal the load makes.** Three cases leave a graph unread until `items/`
+  touches it or a later last version is written:
+  - The last version is not written, because the project holds it already or is past it, while
+    earlier ones were. A new history file must therefore sort after every file the release
+    before it had; a gate test holds this.
+  - An older release is put back after a newer one merged some of its versions
+    ([deploy.md](../deploy.md), "Roll back").
+  - The last version's head comes from a later revision of its change set, or its run was
+    stored before this amendment.
+- **After a last check that cannot run,** the installation's own project stays at a version whose
+  process graph was not read until a repaired release is started. A new start alone does not
+  help. No project is moved to it.
+- **The proof of every version is the gate's:** its one install of the shipped library checks the
+  process graph of each recorded version (`check_every_version`, which only code can give).
+- **Undo:** `only_last_version_checks_process` goes from `ShippedDmwLibrary.load`, and every
+  version is checked as its change asks again.
+
 ## Migration of an existing installation
 
 The demo's prepared data has the library as a project that a person's account loaded and owns.
@@ -323,7 +366,8 @@ Only when no such project exists does the installation make a new "DMW" project.
   and compare only. The installer runs in the background, so the server serves requests from
   the start. A project created before the first load finishes gets the library when the load
   finishes.
-- Every project's change sets are checked against the DMW library's process shapes from now on.
+- Every project's change sets are checked against the DMW library's process shapes from now on;
+  the library's own load is amendment 4's.
 - Persons review library updates per project, the first pin into a project with items too.
   Nothing writes into a project with items without its review.
 - A project with items that has not merged its first pin runs no shipped Workflow yet; "Edit"

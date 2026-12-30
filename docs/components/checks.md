@@ -67,6 +67,7 @@ claims no more than those rules show; D4, 2026-10-26), and:
 | `fail` | the check ran to the end and found problems | findings |
 | `cannot_run` | the check did not run, or not to the end | a `CannotRunReason` and a message |
 | `not_checked` | a competency question with nothing to compare: no query, or no expected answer (H-01) | for a query that ran: the solution count |
+| `not_checked`, of kind `run` | module B's, never an engine's: a run whose process checks its caller left out holds `process:run` alone, from engine `none` with no triples (ADR-0037, amendment 4) | nothing |
 
 A check never passes partly: anything that stops it early is `cannot_run`. A question
 passes only by giving its expected answer. One without a query runs nothing; one without
@@ -75,7 +76,7 @@ on-demand questions). A `not_checked` model question the change set adds or chan
 the acknowledgement at a merge, as a check that did not run does ([reviews.md
 R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40),
 D-2, 30 Oct): it asks, it checks nothing. One the change leaves alone needs none, and neither
-does a process question, which PG-4 asks on demand by design.
+does a process question, which PG-4 asks on demand by design, or a `process:run` left out.
 
 **Test data** (X-05). A few-shot example with `expected_violations` (content D-10) is test
 data: checked alone with the model, never with the other examples or other test data, in

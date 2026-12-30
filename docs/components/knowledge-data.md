@@ -207,7 +207,8 @@ function of recorded facts, one mapping version for both (`dmw-run-provenance@6`
   `prov:used` the change set, the base, the merged head and the check report of that head.
   It `prov:generated` the merge commit's content version, and the curator is associated in
   the role `dmwt:CuratorRole`. Each check result states its `dmwp:checkOutcome`, a closed list
-  that maps the check engine's statuses. No `prov:wasRevisionOf` is stated, because the
+  that maps the check engine's statuses; `dmwp:CheckNotChecked` is a question without an answer to
+  compare, or a check the run left out (`process:run`). No `prov:wasRevisionOf` is stated, because the
   target head the merge built on is not recorded.
   The merge `prov:wasInformedBy` each curator's approval of the merged head made before it
   (`@2`; built provisionally, awaiting acceptance, 10 Dec 2026):

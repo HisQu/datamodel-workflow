@@ -232,7 +232,8 @@ orchestrator's brief, not his words.
   that produced the change set due again with the curator's comment, which carries the
   violation report. A blocked merge never merges and records nothing.
 - **Replays of recorded merges** (a seed's change set history, the DMW library's load at
-  every start) check recorded versions on today's process graph, which is why seeding
+  every start) check recorded versions on today's process graph (the library's load only the
+  last of them: ADR-0037, amendment 4), which is why seeding
   already acknowledges their failing process checks. Their acknowledgement says
   `replays_recorded_history`; then shapes violations don't block, inconsistency still
   does. Only who may restore a seed's recorded reviews (`manage_accounts`, ADR-0027) may
@@ -487,7 +488,8 @@ from them as one change set, for review like any other.
 `GET /projects/{project}/reviews?view=` with views `open` (open or sent back),
 `to_review` (open, and the caller curates a touched item without a current-head approval of
 their own) and `merged` (recently merged, newest first). Each row: change set, state,
-head, proposer, opened and last decision time, check status, conflict counts per level, and
+head, proposer, opened and last decision time, check status, whether that status leaves the
+process graph out (`process_graph_not_checked`), conflict counts per level, and
 how many touched items still need an approval.
 
 ## Provided interface
