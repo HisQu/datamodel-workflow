@@ -78,6 +78,7 @@ from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
@@ -92,7 +93,7 @@ from dmw.threads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Awaitable, Callable
 
     from dmw.api.dmw_library import DmwLibrarySeed
     from dmw.content import ContentModule
@@ -122,33 +123,36 @@ async def run_threads_in_background(
     threads: ThreadsModule, knowledge: KnowledgeData, stop: asyncio.Event
 ) -> None:
     """Recover once MongoDB answers (knowledge data's open exports, then Threads), then
-    sweep until `stop` is set. Failures are logged and tried again; the server stays up
-    while MongoDB is down. Work in progress ends normally on stop, so no database
-    operation is cut off."""
+    sweep until `stop` is set. A failure is logged and tried again next round, and holds up no
+    other step; the server stays up while MongoDB is down. Work in progress ends normally on
+    stop, so no database operation is cut off."""
+
+    async def recover() -> None:
+        await knowledge.recover()
+        await threads.recover()
+
+    async def completed(step: Callable[[], Awaitable[None]]) -> bool:
+        part = "Threads background work"
+        return await ended_or_logged(step(), _logger, part, step=step.__qualname__)
+
+    sweeps = (
+        threads.maintenance.sweep,
+        threads.runner.take_over_server_turns,
+        threads.review_outcomes.sweep,
+        threads.batches.scheduler.sweep,
+        threads.source_updates.sweep,
+        threads.maintained_rebuilds.sweep,
+        threads.auto_settle.settle_inactive,
+    )
     recovered = False
     # The first round waits one interval, so the server is up before it touches MongoDB.
     with contextlib.suppress(TimeoutError):
         await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
     while not stop.is_set():
-        try:
-            if not recovered:
-                await knowledge.recover()
-                await threads.recover()
-                recovered = True
-            await threads.maintenance.sweep()
-            await threads.runner.take_over_server_turns()
-            await threads.review_outcomes.sweep()
-            await threads.batches.scheduler.sweep()
-            await threads.source_updates.sweep()
-            await threads.maintained_rebuilds.sweep()
-            await threads.auto_settle.settle_inactive()
-        except DmwError as error:
-            _logger.warning(
-                "Threads background work failed; trying again",
-                extra=log_fields(error_code=error.code.identifier),
-            )
-        except Exception:
-            _logger.exception("Threads background work failed unexpectedly; trying again")
+        recovered = recovered or await completed(recover)
+        for sweep in sweeps:
+            if recovered and not stop.is_set():
+                await completed(sweep)
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
 

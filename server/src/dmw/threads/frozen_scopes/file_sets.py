@@ -38,7 +38,7 @@ from dmw.threads.frozen_scopes.manifests import (
     units_from,
 )
 from dmw.threads.frozen_scopes.models import FrozenScope, FrozenUnit
-from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT, FrozenSourceVersion
+from dmw.threads.frozen_scopes.service import frozen_input
 from dmw.threads.protocol.tool_runs import (
     FILE_CONTENTS_PAGE_BYTES,
     FILE_CONTENTS_PAGE_FILES,
@@ -55,15 +55,14 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Sequence
     from pathlib import Path
 
-    from pydantic import JsonValue
-
     from dmw.content import ContentModule
     from dmw.content.public.git_host import SourceVersionTree
     from dmw.kernel.ids import ConnectorId, TurnId
     from dmw.kernel.refs import GitObjectId
+    from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.frozen_scopes.service import SourceInputs
+    from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
 
-SCOPE_FORMAT: Final = "dmw-source-scope/1"
 _UNIT_PATH: Final = re.compile(r"^units/(?P<index>[0-9]{8})$")
 _FILE_PREFIX: Final = "files/"
 _CACHED_SETS: Final = 64
@@ -92,10 +91,12 @@ class FileSets:
         self._directory = directory.resolve()
         self._known: OrderedDict[str, _KnownSet] = OrderedDict()
 
-    async def reference(self, value: JsonValue) -> FileSetReference | None:
-        """The file set of a frozen input value, for its turn's `run`; `None` for a value that
-        is not a frozen scope or source version."""
-        frozen = _frozen(value)
+    async def reference(
+        self, request: ToolTurnRequestedPayload, input_name: str
+    ) -> FileSetReference | None:
+        """The file set of an input the turn froze, for its `run`; `None` for any other, whose
+        value the tool gets as it is (`frozen_input`)."""
+        frozen = frozen_input(request, input_name)
         return None if frozen is None else (await self._known_set(frozen)).reference
 
     async def _known_set(self, frozen: FrozenInput) -> _KnownSet:
@@ -397,16 +398,6 @@ def _blob_read(content: ContentModule, frozen: FrozenSourceVersion, object_id: G
         )
 
     return read
-
-
-def _frozen(value: JsonValue) -> FrozenInput | None:
-    if not isinstance(value, dict):
-        return None
-    if value.get("format") == SCOPE_FORMAT:
-        return FrozenScope.model_validate(value)
-    if value.get("format") == SOURCE_VERSION_FORMAT:
-        return FrozenSourceVersion.model_validate(value)
-    return None
 
 
 def _cache_key(frozen: FrozenInput) -> str:

@@ -47,9 +47,11 @@ if TYPE_CHECKING:
     from dmw.content.public.process import SourceScopeSelector
     from dmw.kernel.ids import ConnectorId, ProjectId, TurnId
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.domain.tool_turn_entries import ToolInputUse, ToolVersionsUsed
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import AcceptedInstanceDataReads
 
+SCOPE_FORMAT: Final = "dmw-source-scope/1"
 FROZEN_SCOPE_SELECTORS: Final = frozenset(
     {
         "source_scope",
@@ -190,9 +192,11 @@ class SourceInputs:
             manifest.close()
         return frozen, tuple(str(vocabulary.reference) for vocabulary in vocabularies)
 
-    async def unit_references(self, value: JsonValue) -> tuple[str, ...]:
+    async def unit_references(
+        self, value: JsonValue, use: ToolInputUse | None, bindings: ThreadBindings
+    ) -> tuple[str, ...]:
         """The references a rendered input names, in its order: an `item_refs` entry's
-        `ref`, a `text_units` unit's `unit`, or each unit of a frozen scope."""
+        `ref`, a `text_units` unit's `unit`, or each unit of a scope it froze."""
         if isinstance(value, list):
             references: list[str] = []
             for entry in value:
@@ -200,8 +204,8 @@ class SourceInputs:
                 if isinstance(named, str):
                     references.append(named)
             return tuple(references)
-        if isinstance(value, dict) and value.get("format") == "dmw-source-scope/1":
-            scope = FrozenScope.model_validate(value)
+        scope = frozen_value(value, use, bindings)
+        if isinstance(scope, FrozenScope):
             return tuple(
                 unit.unit
                 for unit in await asyncio.to_thread(self._page, scope, 0, scope.unit_count)
@@ -250,14 +254,15 @@ class SourceInputs:
     ) -> FrozenScope | FrozenSourceVersion:
         """The frozen source scope or version this connector's running tool turn reads as
         `input_name` (`tool_runs/2`'s file sets); `RESOURCE_NOT_FOUND` for anything else."""
-        request, value = await self._running_input(turn_id, connector_id, input_name)
-        if isinstance(value, dict) and value.get("format") == SOURCE_VERSION_FORMAT:
-            return _checked_version(request, value, input_name)
-        return _checked_scope(request, value, input_name)
+        request = await self._running_request(turn_id, connector_id, input_name)
+        frozen = frozen_input(request, input_name)
+        if frozen is None:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is no frozen source input.")
+        return frozen
 
-    async def _running_input(
+    async def _running_request(
         self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
-    ) -> tuple[ToolTurnRequestedPayload, JsonValue]:
+    ) -> ToolTurnRequestedPayload:
         turn = await self._storage.turns.find(turn_id)
         stored = (
             await self._storage.entries.find(turn.thread_id, turn.request_entry)
@@ -280,7 +285,7 @@ class SourceInputs:
         refusal = await self._access.refusal(turn_id, sent_before=True)
         if refusal is not None:
             raise refusal
-        return request, request.run.inputs[input_name].value
+        return request
 
     async def page(self, scope: FrozenScope, *, offset: int, limit: int) -> UnitPage:
         if offset < 0 or not 1 <= limit <= PAGE_UNITS or offset > scope.unit_count:
@@ -390,47 +395,35 @@ def _add_document_files(
         manifest.add(table, str(reference), "corpus_document", data.decode("utf-8"))
 
 
-def _checked_version(
-    request: ToolTurnRequestedPayload, value: JsonValue, input_name: str
-) -> FrozenSourceVersion:
-    """`value` as the source version this turn froze for `input_name` at its bindings."""
-    if not isinstance(value, dict) or value.get("format") != SOURCE_VERSION_FORMAT:
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a source version.")
-    frozen = FrozenSourceVersion.model_validate(value)
-    provenance = next(
-        (use for use in request.versions_used.inputs if use.input == input_name), None
-    )
-    if (
-        provenance is None
-        or provenance.selector_kind != "source_version"
-        or request.versions_used.source_version != frozen.source
-    ):
+def frozen_input(
+    request: ToolTurnRequestedPayload, input_name: str
+) -> FrozenScope | FrozenSourceVersion | None:
+    """The source scope or version this turn froze as `input_name` (`frozen_value`)."""
+    used = request.versions_used
+    use = next((use for use in used.inputs if use.input == input_name), None)
+    return frozen_value(request.run.inputs[input_name].value, use, used)
+
+
+def frozen_value(
+    value: JsonValue, use: ToolInputUse | None, used: ToolVersionsUsed | ThreadBindings
+) -> FrozenScope | FrozenSourceVersion | None:
+    """The source scope or version `value` is, by the recorded `use` of its input and at the
+    Run's bindings; `None` for every other value, which stays what it is."""
+    kind = use.selector_kind if use is not None and use.source == "selector" else None
+    form = value.get("format") if isinstance(value, dict) else None
+    frozen: FrozenScope | FrozenSourceVersion
+    if kind == "source_version" and form == SOURCE_VERSION_FORMAT:
+        frozen = FrozenSourceVersion.model_validate(value)
+        bound = frozen.source == used.source_version
+    elif kind in FROZEN_SCOPE_SELECTORS and form == SCOPE_FORMAT:
+        frozen = FrozenScope.model_validate(value)
+        versions = (frozen.content_version, frozen.corpus_version)
+        bound = versions == (used.content_version, used.corpus_version)
+    else:
+        return None
+    if not bound:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
-            "This turn did not freeze that source version at its bindings.",
+            "This turn did not freeze that source input at its bindings.",
         )
     return frozen
-
-
-def _checked_scope(
-    request: ToolTurnRequestedPayload, value: JsonValue, input_name: str
-) -> FrozenScope:
-    """`value` as the source scope this turn froze for `input_name` at its bindings."""
-    if not isinstance(value, dict) or value.get("format") != "dmw-source-scope/1":
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a frozen source scope.")
-    scope = FrozenScope.model_validate(value)
-    provenance = next(
-        (use for use in request.versions_used.inputs if use.input == input_name), None
-    )
-    if (
-        provenance is None
-        or provenance.source != "selector"
-        or provenance.selector_kind not in FROZEN_SCOPE_SELECTORS
-        or scope.content_version != request.versions_used.content_version
-        or scope.corpus_version != request.versions_used.corpus_version
-    ):
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "This turn did not freeze that source scope at its bindings.",
-        )
-    return scope

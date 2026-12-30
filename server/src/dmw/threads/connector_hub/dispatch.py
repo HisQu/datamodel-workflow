@@ -10,14 +10,22 @@ only after a retriable rejection.
 A tool run an agent turn called (`called_in`) goes to that turn's connector, not to the
 Thread's current one, while that turn runs; once it has ended, the run fails unstarted.
 
+A turn that can't be sent ends failed with its problem; after a failure that may pass, a
+later sweep sends it again. Neither reaches the caller: one Run's turn holds up no other's.
+
 A tool turn (processes.md P-6) goes out through `ToolTurnSender` (`tool_dispatch.py`), in
 the turn's lane like any other. Built-in tool turns run on the server and are never sent.
 """
 
 from __future__ import annotations
 
+import logging
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
+from pydantic import ValidationError
+
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId, generate_uuid7
 from dmw.threads.connector_hub import outbound
@@ -25,7 +33,7 @@ from dmw.threads.connector_hub.input_features import unagreed_needs
 from dmw.threads.connector_hub.tool_dispatch import ToolTurnSender
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_control import Offer, Verdict
+from dmw.threads.domain.turn_control import Offer, ServerEnd, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
@@ -34,7 +42,7 @@ from dmw.threads.protocol.turns import RUN_PERMISSION_MODES_FEATURE, McpAccess, 
 from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
     from datetime import datetime
 
     from dmw.kernel.events import EventBus
@@ -56,6 +64,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.turn_results import TurnResults
 
 
+_logger: Final = logging.getLogger(__name__)
 _CALLER_RUNNING: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
 """States of an agent turn whose `run_tool` runs still start: on its connector, in its slot."""
 
@@ -68,7 +77,6 @@ class TurnSender:
         "_hub",
         "_not_before",
         "_now",
-        "_results",
         "_storage",
         "_tokens",
         "_tools",
@@ -97,7 +105,6 @@ class TurnSender:
         self._storage = storage
         self._tokens = tokens
         self._events = events
-        self._results = results
         self._now = now
         self._tools = ToolTurnSender(
             storage,
@@ -116,7 +123,7 @@ class TurnSender:
         self._not_before: dict[TurnId, datetime] = {}
 
     def hold_back(self, turn_id: TurnId, until: datetime) -> None:
-        """Do not send this turn again before `until` (the connector was busy)."""
+        """Do not send this turn before `until`: the connector was busy, or it failed."""
         self._not_before[turn_id] = until
 
     async def dispatch_thread(self, thread_id: ThreadId) -> None:
@@ -134,19 +141,41 @@ class TurnSender:
             else None
         )
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
-            if turn.runs_on_server:
-                continue
-            not_before = self._not_before.get(turn.turn_id)
-            if not_before is not None and self._now() < not_before:
-                continue
-            request = await self._request(turn)
-            connection = attached
-            if isinstance(request, ToolTurnRequestedPayload) and request.called_in is not None:
-                connection = await self._caller_connection(turn, request.called_in)
-            if connection is None:
-                continue
-            self._not_before.pop(turn.turn_id, None)
+            if not turn.runs_on_server:
+                await self._sent_or_failed(turn, partial(self._send_queued, attached, turn))
+
+    async def _send_queued(self, attached: ConnectorConnection | None, turn: TurnRecord) -> None:
+        request = await self._request(turn)
+        connection = attached
+        if isinstance(request, ToolTurnRequestedPayload) and request.called_in is not None:
+            connection = await self._caller_connection(turn, request.called_in)
+        if connection is not None:
             await self._send(connection, turn, request)
+
+    async def _sent_or_failed(
+        self, turn: TurnRecord, sending: Callable[[], Awaitable[None]]
+    ) -> None:
+        """One turn's send; its failure stays with its Run. A failure that may pass
+        (`retry_helps`, or one DMW doesn't know, as the database's) is logged and left to a
+        later sweep; any other ends the turn with its problem, unless its connector took it."""
+        not_before = self._not_before.get(turn.turn_id)
+        if not_before is not None and self._now() < not_before:
+            return
+        self._not_before.pop(turn.turn_id, None)
+        ids = {"thread_id": str(turn.thread_id), "turn_id": str(turn.turn_id)}
+        if not await ended_or_logged(self._ended(turn, sending), _logger, "Sending a turn", **ids):
+            self.hold_back(turn.turn_id, self._now() + self._hub.policy.busy_retry_after)
+
+    async def _ended(self, turn: TurnRecord, sending: Callable[[], Awaitable[None]]) -> None:
+        try:
+            await sending()
+        except (DmwError, ValidationError) as error:
+            problem = _lasting_problem(error)
+            if problem is None:
+                raise
+            sent_before = turn.state is TurnState.DISPATCHED
+            end = ServerEnd(unanswered=True)
+            await self._access.end(turn, problem, sent_before=sent_before, end=end)
 
     async def _caller_connection(
         self, turn: TurnRecord, called_in: str
@@ -163,24 +192,23 @@ class TurnSender:
             and caller.connector_id is not None
         ):
             return self._hub.connection(caller.connector_id)
-        await self._results.fail(
-            turn,
-            DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "The agent turn that asked for this tool run is no longer running, so the "
-                "run does not start.",
-                details={"called_in": called_in},
-            ),
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "The agent turn that asked for this tool run is no longer running, so the "
+            "run does not start.",
+            details={"called_in": called_in},
         )
-        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-        return None
 
     async def offer(self, connection: ConnectorConnection, turn: TurnRecord) -> None:
         """Send `turn.start` if the turn's record grants it: the first time from `queued`, or
         again with the same attempt from `dispatched` to the same connector before it answered.
         The record decides, so a resend read before a cancel, an acceptance or a requeue
         sends nothing (T-11)."""
-        await self._send(connection, turn, await self._request(turn))
+
+        async def sending() -> None:
+            await self._send(connection, turn, await self._request(turn))
+
+        await self._sent_or_failed(turn, sending)
 
     async def _send(
         self,
@@ -208,9 +236,7 @@ class TurnSender:
             return
         unagreed = unagreed_needs(request, connection.features)
         if unagreed is not None:
-            await self._results.fail(turn, unagreed)
-            await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-            return
+            raise unagreed
         granted = await self._grant(connection, turn)
         if granted is None:
             return
@@ -313,3 +339,11 @@ class TurnSender:
         ) or payload.turn_id != str(turn.turn_id):
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
         return payload
+
+
+def _lasting_problem(error: DmwError | ValidationError) -> DmwError | None:
+    """Why the turn can't be sent, if sending it again can't help."""
+    if isinstance(error, DmwError):
+        return None if error.code.value.retry_helps else error
+    message = "What this turn recorded does not fit what a connector takes."
+    return DmwError(ErrorCode.THREAD_LOG_INVALID, message, cause=error)

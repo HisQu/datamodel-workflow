@@ -7,8 +7,14 @@ import asyncio
 import contextlib
 from typing import TYPE_CHECKING, final
 
+from dmw.kernel.errors import DmwError
+from dmw.kernel.structured_logging import log_fields
+
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Coroutine
+    from logging import Logger
+
+    from pydantic import JsonValue
 
 
 @final
@@ -39,6 +45,23 @@ class BackgroundTasks:
                 # unfinished ones only.
                 while unfinished := [task for task in self._pending if not task.done()]:
                     await asyncio.gather(*unfinished, return_exceptions=True)
+
+
+async def ended_or_logged(
+    work: Awaitable[object], logger: Logger, part: str, **facts: JsonValue
+) -> bool:
+    """Whether `work` ended. Its failure is logged as `part`'s, with `facts`, and the rest goes
+    on: one Run's part of a round, or one step of it, holds up no other."""
+    try:
+        await work
+    except DmwError as error:
+        fields = log_fields(**facts, error_code=error.code.identifier)
+        logger.warning("%s failed", part, extra=fields)
+    except Exception:
+        logger.exception("%s failed unexpectedly", part, extra=log_fields(**facts))
+    else:
+        return True
+    return False
 
 
 async def finish_despite_cancellation[ResultT](work: Awaitable[ResultT]) -> ResultT:

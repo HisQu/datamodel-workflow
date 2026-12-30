@@ -167,6 +167,9 @@ _TAKE_OVER = Lease(LeaseStep.TAKE_OVER, FencingToken(8), LATER)
         ),
         pytest.param(_turn(), Keep(_run(), ServerEnd(sent_only=True)), id="orphan-never-sent"),
         pytest.param(
+            _turn(TurnState.RUNNING), Keep(_run(), ServerEnd(unanswered=True)), id="unsent-taken"
+        ),
+        pytest.param(
             _turn(TurnState.CANCELLING, accepted_at=NOW),
             Keep(_run(TurnOutcome.CANCELLED), ServerEnd(never_started=True)),
             id="unknown-answer-after-an-acceptance",

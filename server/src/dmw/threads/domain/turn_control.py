@@ -127,10 +127,12 @@ class FinalRejection:
 class ServerEnd:
     """The server ends the turn itself: access ended, its connector lost, revoked or unable
     to run it, or the connector no longer runs it. `sent_only`: only once it was sent.
+    `unanswered`: only while its connector hasn't answered its start.
     `never_started`: the connector answered the `turn.cancel` sent after its start, on the
     same connection, that it does not know the turn. Its contact is decided here."""
 
     sent_only: bool = False
+    unanswered: bool = False
     never_started: bool = False
 
 
@@ -326,10 +328,11 @@ def _may_finish(turn: TurnRecord, source: KeepSource) -> bool:
             return turn.runs_on_server and turn.lease_token == token
         case FinalRejection(reply=reply):
             return _answers_newest_start(turn, reply)
-        case ServerEnd(sent_only=sent_only, never_started=never_started):
+        case ServerEnd(sent_only=sent_only, unanswered=unanswered, never_started=never_started):
             # Its evidence must hold on the record it ends; a decided result is delivered.
             return not turn.is_open or (
                 (not sent_only or turn.state is not TurnState.QUEUED)
+                and (not unanswered or turn.state in {TurnState.QUEUED, TurnState.DISPATCHED})
                 and (
                     not never_started
                     or (turn.state is TurnState.CANCELLING and turn.accepted_at is None)
