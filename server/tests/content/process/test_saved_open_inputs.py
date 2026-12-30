@@ -134,7 +134,8 @@ def _answered(log: LogBuilder, step: str, **read: int | None) -> tuple[int, int]
 def _ran(log: LogBuilder, step: str | None, slot: str = "guide", *covers: int) -> int:
     """An agent's finished turn: the step with `slot` given by hand, or a reply."""
     turn = TurnId.generate()
-    key, values = (None, None) if step is None else ("mark", {slot: GIVEN})
+    key = None if step is None else "mark"
+    values: dict[str, JsonValue] = {} if step is None else {slot: GIVEN}
     request = log.requested(turn, step_key=key, step=step, covers=covers, input_values=values)
     log.finished(turn, request)
     return request

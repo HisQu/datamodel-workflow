@@ -41,6 +41,8 @@ const OFFER = {
 let host: HTMLDivElement;
 let root: Root;
 const network = vi.fn<typeof fetch>();
+const asksForTheOffer = (url: string | URL | Request) =>
+  (url instanceof Request ? url.url : url.toString()).includes("/workflow-saves/");
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -48,8 +50,7 @@ beforeEach(async () => {
   network.mockImplementation((url, init) => {
     if (init?.method === "POST")
       return Promise.resolve(Response.json({ change_set: { change_set: { change_set_id: "c" } } }, { status: 201 }));
-    const asked = url instanceof Request ? url.url : String(url);
-    return Promise.resolve(Response.json(asked.includes("/workflow-saves/") ? OFFER : { version: "v", workflows: [] }));
+    return Promise.resolve(Response.json(asksForTheOffer(url) ? OFFER : { version: "v", workflows: [] }));
   });
   host = document.createElement("div");
   document.body.append(host);
@@ -108,7 +109,7 @@ it("lists the entries module C names and saves those left picked, at the entry i
     '{"name":"Fictional marking","description":"Saved from a Run.","saved_at":9,' +
       '"steps":[{"entry":4,"key":null,"start":"automatic"},{"entry":7,"key":null,"start":"on_request"}]}',
   ]);
-  expect(network.mock.calls.filter(([url]) => String(url).includes("/workflow-saves/"))).toHaveLength(1);
+  expect(network.mock.calls.filter(([url]) => asksForTheOffer(url))).toHaveLength(1);
 });
 
 it.each([
