@@ -20,7 +20,7 @@ from .plan import LANES, Need, Stage, selection_reaches
 from .shards import OWN_CONTAINER_TESTS
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from .common import Container
     from .plan import GateUnit
@@ -32,6 +32,11 @@ EXCHANGE_CONTAINERS: Final[tuple[Container, ...]] = (
     ),
     NRESE_COPY,
 )
+# How the fleet ends a step whose declared containers it couldn't check, its host's Docker giving no
+# answer in time (TR-339, 30 Dec 2026: fourteen jobs in one morning), and how often such a job runs
+# again. `docker run` gives 125 for its own errors too, which are then tried again as well.
+DOCKER_SILENT: Final = "exit:125"
+TRIES_AGAIN: Final = 2
 
 
 def declared_containers(unit: GateUnit) -> list[Container] | None:
@@ -54,6 +59,17 @@ def declared_containers(unit: GateUnit) -> list[Container] | None:
         if selection_reaches(unit, (test,)):
             stack += containers
     return [*stack, *(EXCHANGE_CONTAINERS if Stage.EXCHANGE in unit.stages else ())]
+
+
+def tried_again(spec: Mapping[str, object], takers: Sequence[str]) -> dict[str, object]:
+    """`spec`, and, when it declares containers, what the fleet does once DOCKER_SILENT ends it: the
+    job runs on another host when several `takers` can take it, else on its only one again, since
+    the fleet fails a job that has no host left. It waits as pending meanwhile, never failed, so
+    its set goes on. The one place that says so, for every job DMW submits (avoided_hosts.py)."""
+    if not spec.get("containers"):
+        return dict(spec)
+    action = "other-host" if len(takers) > 1 else "retry"
+    return {**spec, "on_failure": [{"when": DOCKER_SILENT, "action": action, "max": TRIES_AGAIN}]}
 
 
 def holding(ram_gb: int, containers: Sequence[Container]) -> int:
