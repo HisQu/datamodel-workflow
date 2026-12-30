@@ -136,6 +136,9 @@ def submit(arguments: argparse.Namespace) -> int:
         # ("Pool overlaps": dmw-rehearse-d3cd5ce0-00cb beside dmw-rehearse-rg-move-2-c911, 30 Nov),
         # so the fleet admits one rehearsal per host, held ones too.
         **sandbox_job.ranked(arguments.decides, reason, one_per_host=True),
+        # Its machine to itself, so no other job there slows Docker past the fleet's check (TR-339).
+        # It starts once the machine is empty: what runs there ends first, and nothing else starts.
+        "class": "exclusive",
         "priority": PRIORITY,
         "est_min": EXPECTED_MINUTES_FROM if old or arguments.clean_clone else EXPECTED_MINUTES,
         "steps": [["sh", "-c", fleet.LINUX_STEP, "rehearse", *hold]],
