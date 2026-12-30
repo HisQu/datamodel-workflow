@@ -358,9 +358,9 @@ exit = "He accepts the terms or overrules them; undo: `only_last_version_checks_
 id = "PRV-198"
 date = 2026-12-30
 owner = "Johannes"
-decision = "Saving a Run as a Workflow always leaves open an input that no picked step fills: the Workflow asks for a required one without a default, and no value of the Run becomes a default."
-source = "ADR-0032 Amendment 2, whose other half, keep as default, is not built; reviews.md R-8"
-exit = "Keep as default is built, or he says otherwise; undo: R-8's old sentence and its refusal return (`with_open_inputs` in `threads/workflow_saving/planning.py` goes)"
+decision = "Saving a Run keeps an input as a default only where it is one short plain value, in a slot or a tool's parameter, and the person ticks it, under boxes that start clear; every other input stays wired, open, defaulted or refused as R-8 says. The saver may keep whatever they can read in the Run, and a value equal to the step's own default has no box."
+source = "ADR-0032 Amendment 2, which says each filled input; the orchestrator's rulings of 30 Dec after five design reviews; reviews.md R-8"
+exit = "The other kinds of filled inputs are built, or he says otherwise; undo: the kinds widen in `may_keep` (`declarations/open_inputs.py`), the texts in `_is_plain` (`workflow_saving/planning.py`); boxes start ticked with one line in the dialog; only what the saver gave is kept by comparing them with the request's `requested_by`; equal values get a box without the `as_given` test in `given_values`"
 
 [[closed]]
 id = "PRV-004"

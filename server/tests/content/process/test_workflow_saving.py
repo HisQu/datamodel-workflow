@@ -18,9 +18,11 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.content.public.versioning import FileChangeKind
+from dmw.kernel.config import SecretPatternSetting
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick, WorkflowSaving
+from dmw.threads.screening import SecretScreening
 from dmw.threads.services.turns.outlines import OutlineReader
 from tests.support import admit_any_pins
 from tests.threads.log_builder import LogBuilder
@@ -84,6 +86,7 @@ class _Context:
     log: _Log
     content: ContentModule
     outlines: OutlineReader
+    screening: SecretScreening
 
 
 def _saving(log: LogBuilder, project: ProjectId, content: ContentModule) -> WorkflowSaving:
@@ -92,6 +95,7 @@ def _saving(log: LogBuilder, project: ProjectId, content: ContentModule) -> Work
         log=_Log(log.entries),
         content=content,
         outlines=OutlineReader(content),
+        screening=SecretScreening((SecretPatternSetting(name="key", pattern="fk-[0-9a-f]{8}"),)),
     )
     return WorkflowSaving(cast("object", context))  # type: ignore[arg-type]
 

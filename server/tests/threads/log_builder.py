@@ -166,14 +166,16 @@ class LogBuilder:
         workflow: bool,
         input_values: dict[str, JsonValue] | None = None,
         thread_settings: ThreadSettings | None = None,
+        project_id: str | None = None,
+        bindings: ThreadBindings = BINDINGS,
     ) -> LogBuilder:
         self._add(
             ThreadStartedPayload(
                 kind="thread_started",
-                project_id=str(ThreadId.generate()),
+                project_id=project_id or str(ThreadId.generate()),
                 title="A fictional Thread",
                 host=str(HOST),
-                bindings=BINDINGS,
+                bindings=bindings,
                 workflow=str(WORKFLOW) if workflow else None,
                 settings=settings() if thread_settings is None else thread_settings,
                 input_values=input_values or {},

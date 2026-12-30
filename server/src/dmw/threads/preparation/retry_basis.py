@@ -16,9 +16,10 @@ from dmw.content.public.process import (
     as_given,
     at_step,
 )
+from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
 from dmw.threads.preparation.tool_values import slots_read
 
 if TYPE_CHECKING:
@@ -65,7 +66,7 @@ def retried_values(
             payload, TurnRequestedPayload | ToolTurnRequestedPayload
         ) and payload.step not in {None, str(step.step)}:
             continue  # a step version run ad hoc under the key is no attempt of this step
-        ran = _attempt_values(payload, step.definition)
+        ran = request_values(payload, step.definition)
         defaults = at_step(planner.workflow_defaults, key)
         earlier = at_step(view.start_values, key)
         given = {
@@ -89,12 +90,18 @@ def retried_values(
     return MappingProxyType(found)
 
 
-def _attempt_values(
+def request_values(
     payload: EntryPayload | None, definition: StepDefinition
 ) -> Mapping[str, JsonValue]:
-    """The values an attempt's request recorded, by step input name. A tool turn records a
+    """The values a step's own request recorded, by step input name. A tool turn records a
     slot's value under the tool input that reads it, and marks it given when no entry filled
-    it."""
+    it, as a person's step does. A parameter under a slot's name is no input of the step."""
+    if isinstance(payload, HumanStepRequestedPayload):
+        return {
+            shown.slot: shown.value.value
+            for shown in payload.inputs
+            if shown.from_entry is None and isinstance(shown.value, ToolValueOutput)
+        }
     if isinstance(payload, TurnRequestedPayload):
         return {**payload.input_values, **_picked(payload, definition)}
     if not isinstance(payload, ToolTurnRequestedPayload) or not isinstance(
@@ -112,7 +119,8 @@ def _attempt_values(
         for name, slot in slots_read(definition).items()
         if name in given and name in recorded
     }
-    return {**payload.run.parameters, **slots}
+    parameters = payload.run.parameters
+    return {name: parameters[name] for name in parameters if name not in definition.slots()} | slots
 
 
 def _picked(payload: TurnRequestedPayload, definition: StepDefinition) -> Mapping[str, JsonValue]:

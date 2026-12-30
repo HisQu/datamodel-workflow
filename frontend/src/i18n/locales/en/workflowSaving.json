@@ -2,17 +2,22 @@
   "askedAtStart": "Asked at the start: {{inputs}}",
   "checkingName": "Checking the name…",
   "description": "Saved from a Run.",
+  "keep": "Keep as defaults",
   "kinds": {"reply_turn": "Reply", "step_turn": "Step"},
   "name": "Name of the process schema",
   "newWorkflow": "Saves a new process schema under this name.",
   "nextVersion": "Saves as the next version of “{{name}}”.",
+  "notKeepable": "Cannot be kept: {{inputs}}",
   "open": "Create a process schema from this Run",
   "pick": "Use entry {{number}}",
   "projectVersion": "Saves your project's version of “{{name}}”.",
+  "published": {
+    "defaults": "As soon as you propose, all project readers see the defaults you tick, even if the proposal is scrapped.",
+    "defaultsAndReplies": "As soon as you propose, all project readers see the defaults you tick and the full messages behind selected replies, even if the proposal is scrapped.",
+    "replies": "As soon as you propose, all project readers see the full messages behind selected replies, even if the proposal is scrapped."
+  },
   "save": "Propose the process schema",
   "start": "How the step starts",
   "starts": {"automatic": "Right after the step before", "on_request": "When someone starts it"},
-  "subtitle": "The steps and replies you pick become a process schema, proposed for review.",
-  "title": "Create a process schema from this Run",
-  "whatIsKept": "The new process schema uses each step's defaults and asks for inputs that are missing; values and choices given in this Run are not copied, but the full messages behind a reply you pick are kept."
+  "title": "Create a process schema from this Run"
 }

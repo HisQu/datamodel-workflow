@@ -2,20 +2,25 @@
   "askedAtStart": "Beim Start abgefragt: {{inputs}}",
   "checkingName": "Name wird geprüft…",
   "description": "Aus einem Durchlauf gespeichert.",
+  "keep": "Als Standardwerte übernehmen",
   "kinds": {"reply_turn": "Antwort", "step_turn": "Schritt"},
   "name": "Name des Prozessschemas",
   "newWorkflow": "Speichert ein neues Prozessschema unter diesem Namen.",
   "nextVersion": "Wird als nächste Version von „{{name}}“ gespeichert.",
+  "notKeepable": "Nicht übernehmbar: {{inputs}}",
   "open": "Prozessschema aus diesem Durchlauf erstellen",
   "pick": "Eintrag {{number}} verwenden",
   "projectVersion": "Wird als Version Ihres Projekts von „{{name}}“ gespeichert.",
+  "published": {
+    "defaults": "Wer dieses Projekt lesen kann, sieht ab dem Vorschlag die angekreuzten Standardwerte – auch wenn der Vorschlag verworfen wird.",
+    "defaultsAndReplies": "Wer dieses Projekt lesen kann, sieht ab dem Vorschlag die angekreuzten Standardwerte und die vollständigen Nachrichten zu gewählten Antworten – auch wenn der Vorschlag verworfen wird.",
+    "replies": "Wer dieses Projekt lesen kann, sieht ab dem Vorschlag die vollständigen Nachrichten zu gewählten Antworten – auch wenn der Vorschlag verworfen wird."
+  },
   "save": "Prozessschema vorschlagen",
   "start": "Wie der Schritt startet",
   "starts": {
     "automatic": "Direkt nach dem vorigen Schritt",
     "on_request": "Wenn ihn jemand startet"
   },
-  "subtitle": "Die gewählten Schritte und Antworten werden ein Prozessschema, das zum Review vorgeschlagen wird.",
-  "title": "Prozessschema aus diesem Durchlauf erstellen",
-  "whatIsKept": "Das neue Prozessschema nutzt die Standardwerte der Schritte und fragt fehlende Eingaben ab; in diesem Durchlauf angegebene Werte und Auswahlen werden nicht kopiert, die vollständigen Nachrichten hinter einer gewählten Antwort bleiben aber erhalten."
+  "title": "Prozessschema aus diesem Durchlauf erstellen"
 }

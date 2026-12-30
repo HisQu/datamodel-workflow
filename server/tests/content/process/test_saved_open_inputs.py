@@ -105,15 +105,18 @@ async def _added(
     return [new_reference(view, item.item_kind, item.name) for item in items]
 
 
-async def _marking(content: ContentModule, project: ProjectId) -> str:
-    """An agent step that reads the document the Run works on and a required guide."""
-    text = PromptContent(kind="prompt", name="Mark", text="Mark {units} by {guide}.")
+async def _marking(
+    content: ContentModule, project: ProjectId, guided: JsonValue = TEXT, reads: str = "guide"
+) -> str:
+    """An agent step that reads the document the Run works on and a guide, by default required,
+    whose placeholder is `reads`."""
+    text = PromptContent(kind="prompt", name="Mark", text=f"Mark {{units}} by {{{reads}}}.")
     (prompt,) = await _added(content, project, text)
     guide: JsonValue = {"source": "input", "input": "guide"}
     units = subject_input()
     assert isinstance(units, dict)
     (step,) = await _added(
-        content, project, _agent(prompt, {**units, "guide": guide}, {"guide": TEXT})
+        content, project, _agent(prompt, {**units, reads: guide}, {"guide": guided})
     )
     return step
 

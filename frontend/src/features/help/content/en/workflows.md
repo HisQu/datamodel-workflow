@@ -46,6 +46,11 @@ To do so, choose **More → Create a process schema from this Run** in the Run v
 Name the process schema, take out what does not belong, choose when each
 step starts, and choose **Propose the process schema**. It goes to review.
 
+Under a step you see the short values it was given in the Run. Tick one to keep it as the
+default of the new process schema; everyone who can read the project then sees it. What you
+don't tick is not copied: the new process schema asks for it, uses the step's own default, or
+leaves an optional input empty.
+
 ## Batches {#batches}
 
 When a particular process schema leads to exactly the results you expect, you can

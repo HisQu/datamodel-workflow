@@ -109,6 +109,7 @@ class DraftWorkflow:
     declared_inputs: tuple[WorkflowInputDeclaration, ...]
     input_fills: Mapping[str, Mapping[str, InputFill]]
     """What fills each input slot of each step use whose pin reads, by step key (`slot_fills`)."""
+    types: TypeModel
 
 
 @dataclass(frozen=True, slots=True)
@@ -405,6 +406,7 @@ class ProcessContractService:
                     if isinstance(use, StepUse)
                     and isinstance(step := read(VersionRef.parse(use.step)), StepContent)
                 },
+                types=types,
             )
 
         return await in_worker_thread(planned)
