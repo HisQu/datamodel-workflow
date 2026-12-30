@@ -1,7 +1,8 @@
 """Spec: reviews.md R-8, on what the runner wrote: a tool step that read a person's comment and
 choice, carried into it by a switch (F126), is saved wired to exactly those two parts, also once
 the Run follows another Workflow; a person step that read the tool's output is wired to it by its
-own name. Over a disposable MongoDB and a fake connector. Fictional data only."""
+own name. A Run of a Workflow that keeps the values of two runs of a tool step gives each its own
+(PRV-198). Over a disposable MongoDB and a fake connector. Fictional data only."""
 
 from __future__ import annotations
 
@@ -16,11 +17,12 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind, WorkflowPick
 from dmw.threads.services.thread_actions.workflow_switches import OutputChoice
 from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.content.process.test_saved_kept_defaults import SCALES
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.thread_actions.test_workflow_switches import _exposed, _human_step
-from tests.threads.tool_run_support import finish_run, input_value
+from tests.threads.tool_run_support import finish_run, input_value, request_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -181,3 +183,85 @@ async def test_a_tool_step_is_wired_to_the_comment_and_the_choice_a_switch_carri
         (True, [("remark", asked), ("verdict", asked)]),
         (False, [("note", ran)]),
     ]
+
+
+async def test_two_runs_of_a_tool_step_start_again_each_with_the_value_kept_for_it(
+    processes_world: World,
+) -> None:
+    """`false` and 0 reach the tool as they were given. A value given anew replaces the kept one."""
+    world, proposal = processes_world, Proposal(processes_world)
+    tool = await proposal.add(parse_tool(SCALES.encode()).content)
+    step = await proposal.add(
+        tool_step(
+            tool,
+            name="Weigh the remark",
+            inputs={"said": {"source": "input", "input": "remark"}},
+            input_slots={"remark": {"accepts": ["text"], "required": True}},
+        )
+    )
+    keys = ("weigh", "weigh_again")
+    asked = tuple(_exposed(f"{key}_remark", ValueKind.TEXT, f"{key}.remark") for key in keys)
+    weighing = workflow([use(key, step, start="on_request") for key in keys])
+    made = await proposal.add(weighing.model_copy(update={"declared_inputs": asked}))
+    version = str(await proposal.merge())
+
+    async def weighed(*given: dict[str, JsonValue]) -> tuple[ThreadId, list[object]]:
+        """A Run of `made`, each of its steps run with `given`: what the tool was asked."""
+        run = await world.threads.starts.start(
+            project_id=world.project_id,
+            title="A fictional weighing",
+            workflow=VersionRef.parse(made),
+            bindings=world.bindings.model_copy(update={"content_version": version}),
+            settings=world.settings(),
+            actor=world.host,
+            client_key=version,
+        )
+        thread_id, requests = run.thread.thread_id, list[object]()
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        for key, values in zip(keys, given, strict=True):
+            count = len(socket.of_type("turn.start")) + 1
+            await world.threads.conversation.request_turn(
+                thread_id,
+                turn_kind=TurnKind.STEP,
+                step_key=key,
+                step=None,
+                input_entries={},
+                input_values=values,
+                client_key=key,
+                actor=world.host,
+            )
+            await socket.wait_for("turn.start", count)
+            start = at(socket.of_type("turn.start")[-1], "payload")
+            settings = [at(request_of(start), "parameters", name) for name in ("strict", "limit")]
+            requests.append((input_value(start, "said"), *map(repr, settings)))
+            await finish_run(socket, start, {"note": "Weighed."})
+        return thread_id, requests
+
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        thread_id, _ = await weighed(
+            {"remark": "The first", "limit": 0}, {"remark": "The second", "strict": False}
+        )
+        offer = await world.threads.workflow_saving.save_offer(thread_id)
+        saved = await world.threads.workflow_saving.save_as_workflow(
+            thread_id,
+            saved_at=offer.saved_at,
+            picks=[
+                WorkflowPick(item.entry_number, None, StepStart.ON_REQUEST, ("remark", changed))
+                for item, changed in zip(offer.candidates, ("limit", "strict"), strict=True)
+            ],
+            name="Weigh twice",
+            description="",
+            actor=world.host,
+        )
+        change = saved.change_set
+        (made,) = (str(item.new) for item in change.diff.items)
+        await world.content.change_sets.merge_change_set(
+            change.record.change_set_id,
+            reviewed_head=change.diff.head,
+            actor=world.host,
+            reason="Kept.",
+        )
+        version = str(await world.content.project_content.latest_version(world.project_id))
+        _, requests = await weighed({}, {"remark": "The third"})
+
+    assert requests == [("The first", "True", "0"), ("The third", "False", "5")]
