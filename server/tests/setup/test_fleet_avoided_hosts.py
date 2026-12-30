@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
-from tests.setup.fleet_support import OWNER, completed
-from tests.setup.gate_support import FICTIONAL_COMMIT
+from tests.setup.fleet_support import CHECKOUT, OWNER, bounds, completed
+from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 
 if TYPE_CHECKING:
     import subprocess
@@ -219,3 +219,33 @@ def test_a_rehearsal_has_its_host_to_itself_and_is_tried_there_again(
     (submitted,) = fake.submitted()
     assert submitted["class"] == "exclusive"
     assert submitted["on_failure"] == on_silent_docker("retry")
+
+
+# Spec: the same answer, for the other jobs that declare containers: a gate's database lane, a walk
+# and a held stack move to another host and share theirs as before; the static lane declares none.
+# No builder says the rule itself: the one step before a submission does.
+def test_lanes_and_walks_move_to_another_host_and_still_share_theirs(
+    owned: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sandbox_job = importlib.import_module("sandbox_runner.job")
+    walks = importlib.import_module("sandbox_runner.walks")
+    fake = CheckingFleet({"host-a": "now", "host-b": "later"})
+    monkeypatch.setattr(owned, "capture", fake)
+    sources = sandbox_job.Sources(CHECKOUT, FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
+    walk = walks.Walk(name="sample-walk", seed="empty", text="{}")
+    units = [gate_unit("static"), gate_unit("focused", tests=("tests/api",))]
+    gate = SETS.gate_set(units, CHECKOUT, bounds(owned))
+    sandboxes = [
+        sandbox_job.spec([walk], sources, None),
+        sandbox_job.held_spec("empty", sources, 18080, 18081, minutes=30),
+    ]
+    assert not any("on_failure" in built for built in [*gate["job"], *sandboxes])
+
+    static, database = SETS.avoiding("fleet", gate)["job"]
+    for spec in sandboxes:
+        owned.submit("fleet", spec)
+
+    assert "on_failure" not in static
+    for moved in (database, *fake.submitted()):
+        assert moved["on_failure"] == on_silent_docker("other-host")
+        assert "class" not in moved

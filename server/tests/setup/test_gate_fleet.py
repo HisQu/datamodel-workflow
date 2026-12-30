@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.json_forms import compact_json_text
 from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 
 if TYPE_CHECKING:
@@ -202,6 +203,46 @@ def test_waiting_survives_a_coordinator_restart_and_a_slow_queue(
     # lanes brief, 18 Nov 2026: `just gate` exited 1 with no verdict while a lane ran).
     stamped = rf"waiter {os.getpid()} still waits on j at \d{{4}}-\d\d-\d\dT"
     assert len(re.findall(stamped, out)) == 2
+
+
+# Spec (TR-339, 30 Dec 2026): a lane the fleet moves to another host is pending meanwhile, which is
+# no end: the gate waits on, cancels nothing, and says once that it waits to run again and once that
+# it does, with the job, the host it left and why. A job that waits for its first start is not news.
+def test_a_lane_moved_to_another_host_is_said_and_neither_failed_nor_cancelled(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    note = "exit 125 on host-a; retried on another host; Docker didn't answer within its check"
+    left = [{"attempt": 1, "host": "host-a", "how": "failed: exit 125"}]
+    lane = iter(
+        [{"state": "pending", "note": note, "earlier_attempts": []}]
+        + [{"state": "running", "note": "", "earlier_attempts": left}] * 2
+    )
+    calls: list[str] = []
+
+    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(argv[1])
+        if "--json" not in argv:
+            return completed(0, "2 members")
+        if argv[2] == "set:s":
+            members = [{"id": "lane-a", "state": "pending"}, {"id": "lane-b", "state": "pending"}]
+            return completed(0, compact_json_text({"id": "set:s", "members": members}))
+        if argv[2] == "lane-b":
+            waits = {"state": "pending", "note": "waits for host-a", "earlier_attempts": []}
+            return completed(0, compact_json_text(waits))
+        return completed(0, compact_json_text(next(lane)))
+
+    done = '{"id": "set:s", "state": "done", "note": ""}'
+    monkeypatch.setattr(fleet.subprocess, "Popen", lambda *_a, **_k: FakeWaiter(3, 0, done))
+    monkeypatch.setattr(fleet, "capture", capture)
+
+    assert fleet.wait("fleet", "set:s", fleet.time.monotonic() + 60)["state"] == "done"
+
+    said = [line.strip() for line in capsys.readouterr().out.splitlines() if "lane-" in line]
+    assert said == [
+        f"lane-a waits to run again: {note}",
+        "lane-a: attempt 1 ended on host-a (failed: exit 125); the fleet ran it again",
+    ]
+    assert set(calls) == {"status"}
 
 
 def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_deadline(
