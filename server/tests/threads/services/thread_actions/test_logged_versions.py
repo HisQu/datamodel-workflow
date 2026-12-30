@@ -46,11 +46,16 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 UNUSED: Final = ("1" * 40, "1" * 64)
+GERMAN: Final = {
+    "name": "Beschreiben",
+    "description": "Eine Person beschreibt es.",
+    "instructions": "Beschreiben Sie.",
+}
 TRANSLATED: Final = StepContent.model_validate(
     DESCRIBE_STEP.model_dump(mode="json")
     | {
         "definition": DESCRIBE_STEP.definition.model_dump(mode="json")
-        | {"translations": {"de": {"name": "Beschreiben", "instructions": "Beschreiben Sie."}}}
+        | {"translations": {"de": GERMAN}}
     }
 )
 """The same step, in German too."""
