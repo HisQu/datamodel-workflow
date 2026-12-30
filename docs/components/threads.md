@@ -1427,8 +1427,11 @@ ADR-0022 proposes bounded server jobs and leaves the runtime seam to a spec chan
 
 Module C checks a human answer before appending it (T-8). A review keeps the input
 slot's output kind, document versions, label-list version and instance-data model
-version; a review without that structured input is refused. Instance data runs
-through B's existing instance-data checker: data model terms,
+version; a review without that structured input is refused. Those versions are
+compared before anything the result names is opened, for an answer and for the edited
+result of a talk (F105): any other version gets that one refusal. The project's present
+library pins are not asked, so an older Run is still answered. A text or choice step
+takes no result. Instance data runs through B's existing instance-data checker: data model terms,
 triples and the pinned version's SHACL shapes. Evidence must match the quoted text
 and half-open code-point offsets in its frozen document and segment. Annotation
 edits use the existing annotation checker and the same exact-span check.
