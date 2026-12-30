@@ -20,9 +20,8 @@ from dmw.content.public.process import (
     RankedExamples,
     ValueKind,
 )
-from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
-from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import CollectionId, ItemId
+from dmw.content.public.project import ProcessItemVersion
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.few_shot_examples import (
     NO_EXAMPLES,
@@ -36,10 +35,10 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import ItemSelector
 
 TEXT: Final = "Konrad dux. Monten.\nKonrad de ante diem."
 """A fictional regest, abbreviated as the source writes it: a head, then one subentry."""
+PROJECT: Final = ProjectId.generate()
 DOCUMENT: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("b" * 40))
 LABELS: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("c" * 40))
 ANNOTATION_SET: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("d" * 40))
@@ -83,17 +82,11 @@ def _content() -> ContentModule:
     root = Segment("regest", None, 0, len(TEXT), (head, subentry))
     document = CorpusDocument(DOCUMENT.item_id, "10300115", {}, TEXT, root)
 
-    async def resolve_item(
-        version: CollectionVersionRef, selector: ItemSelector, kind: ProjectItemKind
-    ) -> VersionRef:
-        assert version == CONTENT_VERSION
-        if kind is ProjectItemKind.ARTIFACT and getattr(selector, "version", None) == str(
-            ANNOTATION_SET
-        ):
-            return ANNOTATION_SET
-        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, f"No {kind.value} for this selector.")
+    def reads_for(project_id: ProjectId) -> SimpleNamespace:
+        assert project_id == PROJECT
+        return SimpleNamespace(item=item)
 
-    async def open_item(reference: VersionRef) -> ProcessItemVersion:
+    async def item(reference: VersionRef) -> ProcessItemVersion:
         assert reference == ANNOTATION_SET
         return ProcessItemVersion(reference=reference, content=_annotation_set())
 
@@ -104,8 +97,7 @@ def _content() -> ContentModule:
     return cast(
         "ContentModule",
         SimpleNamespace(
-            process_items=SimpleNamespace(resolve_item=resolve_item),
-            project_content=SimpleNamespace(open_item=open_item),
+            reads_for=reads_for,
             document_annotations=SimpleNamespace(documents_of_set=documents_of_set),
         ),
     )
@@ -131,6 +123,7 @@ async def test_a_ranked_annotation_set_reaches_the_prompt_as_its_raw_entry_and_a
         kind=ValueKind.ITEM_REFS,
         value=[{"ref": str(ANNOTATION_SET), "score": 0.9, "refers_to": "item"}],
         entry=3,
+        project_id=PROJECT,
     )
 
     examples = await FewShotExampleReader(_content()).examples(

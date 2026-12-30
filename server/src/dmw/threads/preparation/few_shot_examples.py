@@ -5,8 +5,8 @@ The examples come from one of three sources, read at exact versions:
 
 - `ranking`: the `item_refs` an earlier step recorded (a similarity search), best first,
   each reference once. Each must be a few-shot example version, or a `dmw-annotation-set/1`
-  artifact version, the project's content can read (its own, or a library it pins); the
-  recorded version is read as it is, so a rerun shows the same examples (V-6).
+  artifact version, the Run's project holds (`ProjectReads.item`); the recorded version is
+  read as it is, so a rerun shows the same examples (V-6).
 - `tags`: the examples in the project's own content at the Thread's bound version that
   carry every tag, in creation order (examples of pinned libraries are not listed).
 - `items`: these examples, floating or pinned, in this order.
@@ -34,7 +34,6 @@ from dmw.content.public.process import (
     ArtifactContent,
     FewShotExamplesSelector,
     PinnedExamples,
-    PinnedItemSelector,
     RankedExamples,
     RankedReference,
     ValueKind,
@@ -56,7 +55,8 @@ if TYPE_CHECKING:
         SelectorSource,
         TaggedExamples,
     )
-    from dmw.content.public.project import FewShotExampleContent
+    from dmw.content.public.project import FewShotExampleContent, ProjectItemVersion
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads.domain.turn_entries import Annotation
     from dmw.threads.preparation.turn_inputs import InputContext
@@ -72,6 +72,8 @@ class Ranking:
     kind: ValueKind
     value: JsonValue
     entry: int
+    project_id: ProjectId
+    """The Run's, which must hold each version ranked."""
 
 
 def ranking_for(
@@ -92,7 +94,7 @@ def ranking_for(
             raise missing_input(slot, "A required input of the step has no output yet.")
         return None
     kind, value, entry = bound
-    return Ranking(kind=kind, value=value, entry=entry)
+    return Ranking(kind=kind, value=value, entry=entry, project_id=context.plan.project_id)
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,25 +134,22 @@ class FewShotExampleReader:
     ) -> tuple[Example, ...]:
         source = selector.examples
         if isinstance(source, RankedExamples):
-            references = await self._ranked(version, source, ranking, selector.maximum_examples)
-        elif isinstance(source, PinnedExamples):
+            return await self._ranked(source, ranking, selector.maximum_examples)
+        if isinstance(source, PinnedExamples):
             references = [
                 await self._resolve(version, item)
                 for item in source.items[: selector.maximum_examples]
             ]
         else:
             references = await self._tagged(version, source, selector.maximum_examples)
-        return tuple([await self._open(reference) for reference in references])
+        open_item = self._content.project_content.open_item
+        return tuple([await self._example(await open_item(each)) for each in references])
 
     async def _ranked(
-        self,
-        version: CollectionVersionRef,
-        source: RankedExamples,
-        ranking: Ranking | None,
-        maximum: int,
-    ) -> list[VersionRef]:
+        self, source: RankedExamples, ranking: Ranking | None, maximum: int
+    ) -> tuple[Example, ...]:
         if ranking is None:
-            return []
+            return ()
         if ranking.kind is not ValueKind.ITEM_REFS:
             raise _ranking_invalid(
                 source.input, f"The input holds '{ranking.kind}', not item_refs."
@@ -164,15 +163,13 @@ class FewShotExampleReader:
             if len(references) >= maximum:
                 break
             try:
-                reference = VersionRef.parse(ref)
+                references.append(VersionRef.parse(ref))
             except DmwError as error:
                 raise _ranking_invalid(
                     source.input, f"'{ref}' is not an example version."
                 ) from error
-            references.append(
-                await self._resolve(version, PinnedItemSelector(version=str(reference)))
-            )
-        return references
+        reads = self._content.reads_for(ranking.project_id)
+        return tuple([await self._example(await reads.item(each)) for each in references])
 
     async def _tagged(
         self, version: CollectionVersionRef, source: TaggedExamples, maximum: int
@@ -183,7 +180,7 @@ class FewShotExampleReader:
 
     async def _resolve(self, version: CollectionVersionRef, item: ItemSelector) -> VersionRef:
         """A few-shot example or an artifact of the Thread's project content; refuses
-        anything else. Which artifacts are annotation sets, `_open` decides."""
+        anything else. Which artifacts are annotation sets, `_example` decides."""
         items = self._content.process_items
         try:
             return await items.resolve_item(version, item, ProjectItemKind.FEW_SHOT_EXAMPLE)
@@ -192,8 +189,8 @@ class FewShotExampleReader:
                 raise
         return await items.resolve_item(version, item, ProjectItemKind.ARTIFACT)
 
-    async def _open(self, reference: VersionRef) -> Example:
-        opened = await self._content.project_content.open_item(reference)
+    async def _example(self, opened: ProjectItemVersion) -> Example:
+        reference = opened.reference
         if isinstance(opened, FewShotExampleVersion):
             return FewShotExample(reference=reference, content=opened.content)
         artifact = opened.content if isinstance(opened, ProcessItemVersion) else None
