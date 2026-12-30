@@ -1,0 +1,143 @@
+{
+  "seed": "staged:tests.e2e.batches_shelf_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@runs"},
+        {"until": "Batches (2)", "within": 60000},
+        {"click": true, "selector": "aside button[aria-expanded]:has-text('Batches')"},
+        {
+          "selector": "aside a[href*='/batches/']:has-text('Ada Fictional')",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "selector": "aside :text('of yours')",
+          "shot": "en-1280-1-colleague",
+          "until": true,
+          "within": 2000
+        }
+      ],
+      "as": "colleague",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@runs"},
+        {"until": "Batches (1)", "within": 60000},
+        {"click": true, "selector": "aside button[aria-expanded]:has-text('Batches')"},
+        {
+          "selector": "aside a[href*='/batches/']:has-text('Planned')",
+          "until": true,
+          "within": 5000
+        },
+        {
+          "gone": true,
+          "note": "Runs of others may name Ada; a batch may not.",
+          "selector": "aside a[href*='/batches/']:has-text('Ada Fictional')",
+          "shot": "en-1280-2-helper",
+          "until": true,
+          "within": 2000
+        },
+        {"goto": "@helped-run"},
+        {"until": "A fictional remark on this charter.", "within": 30000}
+      ],
+      "as": "helper",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@runs"},
+        {
+          "selector": "aside button[aria-expanded=false]:has-text('1 of yours needs input')",
+          "shot": "en-1280-3-folded",
+          "until": true,
+          "within": 60000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@both-panes"},
+        {
+          "selector": "aside button[aria-expanded=false]:has-text('1 of yours needs input')",
+          "until": true,
+          "within": 60000
+        },
+        {
+          "drop": "/\\/api\\/projects\\/[^/]+\\/batches$/",
+          "first": "@answer-last",
+          "method": "GET",
+          "note": "The next timed read is lost, after Ada accepted the last result elsewhere."
+        },
+        {
+          "selector": ".app-main [role=alert]:has-text('Try again')",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "selector": "aside [role=alert]:has-text('Try again')",
+          "shot": "en-1400-1-failed",
+          "until": true,
+          "within": 2000
+        },
+        {"click": true, "selector": "aside [role=alert] button:has-text('Try again')"},
+        {
+          "note": "Sooner than the next timed read, 20 s after the lost one.",
+          "shot": "en-1400-2-read-again",
+          "until": "Batches (2)",
+          "within": 8000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1400
+    },
+    {
+      "actions": [
+        {
+          "gone": true,
+          "note": "Nobody touches this window: its own timed read brings the change.",
+          "selector": "aside :text('needs input')",
+          "until": true,
+          "within": 35000
+        },
+        {"shot": "en-1280-4-answered", "until": "Batches (2)", "within": 2000},
+        {"gone": true, "selector": "aside [role=alert]", "until": true, "within": 2000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@documents"},
+        {"selector": ".app-main a[href*='/batches/'] >> nth=1", "until": true, "within": 60000},
+        {
+          "full": true,
+          "shot": "de-360-1-documents",
+          "until": "Stapelverarbeitungen (2)",
+          "within": 2000
+        },
+        {"goto": "@batch"},
+        {"click": true, "selector": "button[aria-label='Seitenleiste öffnen']"},
+        {
+          "selector": "aside a[aria-current=page][href*='/batches/']",
+          "until": true,
+          "within": 30000
+        },
+        {
+          "click": true,
+          "selector": "aside button[aria-expanded]:has-text('Stapelverarbeitungen')",
+          "shot": "de-360-2-unfolded",
+          "wait": 500
+        }
+      ],
+      "as": "administrator",
+      "height": 780,
+      "width": 360
+    }
+  ]
+}

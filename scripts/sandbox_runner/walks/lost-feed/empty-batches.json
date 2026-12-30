@@ -1,0 +1,8 @@
+{
+  "finished": [],
+  "older": {"finished": false, "unfinished": false},
+  "own": {"paused": 0, "running": 0, "waiting_for_human": 0},
+  "restarted": false,
+  "total": 0,
+  "unfinished": []
+}

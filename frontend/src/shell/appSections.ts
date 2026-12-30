@@ -1,3 +1,4 @@
+import { matchPath } from "react-router";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import { ChatBubbleLeftRightIcon, CircleStackIcon, DocumentTextIcon, ShareIcon } from "@heroicons/react/24/outline";
 
@@ -50,8 +51,9 @@ export const APP_SECTIONS: readonly AppSection[] = [
 /** The sections whose pages sit beside a sidebar. */
 export type SidebarSectionId = Extract<AppSectionId, "threads" | "workflows" | "sources">;
 
-/** The section of a path if it has a sidebar, else `null`. */
+/** The section of a path if it has a sidebar, else `null`. A batch, in no section, has the Runs sidebar beside it. */
 export function sidebarSectionOfPath(pathname: string): SidebarSectionId | null {
+  if (matchPath(ROUTE_PATTERNS.batch, pathname) !== null) return "threads";
   const id = sectionOfPath(pathname);
   const section = APP_SECTIONS.find((candidate) => candidate.id === id);
   if (section === undefined || section.sidebar === false) return null;

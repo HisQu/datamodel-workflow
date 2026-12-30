@@ -438,7 +438,7 @@ it.each(["end", "keep_waiting"] as const)(
   "settles a waiting Run as the person's preference says (%s)",
   (settleWaiting) => {
     chosen.settleWaiting = settleWaiting;
-    chosen.threads = ["asks", "quiet"].map((threadId, index) => ({
+    chosen.threads = ["asks", "asks-too", "quiet"].map((threadId, index) => ({
       threadId,
       projectId: "project",
       title: threadId,
@@ -458,8 +458,8 @@ it.each(["end", "keep_waiting"] as const)(
       projection: {
         revision: 1,
         through_entry: 1,
-        display_status: threadId === "asks" ? "input" : "done",
-        waited_on_status: threadId === "asks" ? "input" : "done",
+        display_status: threadId !== "quiet" ? "input" : "done",
+        waited_on_status: threadId !== "quiet" ? "input" : "done",
       },
     }));
     show();
@@ -480,5 +480,15 @@ it.each(["end", "keep_waiting"] as const)(
       ["asks", "settle", undefined, ends],
       ["quiet", "settle", undefined, false],
     ]);
+
+    // Settle all, open for Runs the list no longer holds, goes with them.
+    const settlingAll = () => document.body.textContent.includes("settleAllWaitingTitle");
+    act(() => {
+      [...host.querySelectorAll("button")].find(({ textContent }) => textContent.endsWith("settleAllWaiting"))?.click();
+    });
+    expect(settlingAll()).toBe(true);
+    chosen.threads = [];
+    show();
+    expect(settlingAll()).toBe(false);
   },
 );
