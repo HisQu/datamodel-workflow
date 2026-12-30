@@ -80,21 +80,21 @@
         },
         {
           "selector": "aside [role=alert]:has-text('Try again')",
-          "shot": "en-1000-1-failed",
+          "shot": "en-1400-1-failed",
           "until": true,
           "within": 2000
         },
         {"click": true, "selector": "aside [role=alert] button:has-text('Try again')"},
         {
           "note": "Sooner than the next timed read, 20 s after the lost one.",
-          "shot": "en-1000-2-read-again",
+          "shot": "en-1400-2-read-again",
           "until": "Batches (2)",
           "within": 8000
         }
       ],
       "as": "administrator",
       "locale": "en-GB",
-      "width": 1000
+      "width": 1400
     },
     {
       "actions": [

@@ -296,7 +296,7 @@ package's scratch, not here.
 | `typing-in-source-editor.json` | Every letter that is a review shortcut, typed into "Edit Turtle": it stands in the editor, and no focus, form, section or mark changes, also after reading again (#356) | `blocked_review_step_world` |
 | `bulk-review-model.json`, `bulk-review-results.json` | Uncertain changes decided one by one, the certain rest in bulk | `bulk_review_model_world`, `bulk_review_results_world` |
 | `bulk-decision.json` | A batch's results decided together | `bulk_decision_world` |
-| `batches-shelf.json` | A project's batches in the Runs sidebar and on the Documents page: a colleague sees whose they are, someone without "See others' Runs" only their own; what needs its starter stands under the total, an answer given in one window reaches another nobody touches, and a lost read says so and is tried again; 1280 and 1000 English, 360 German | `batches_shelf_world` |
+| `batches-shelf.json` | A project's batches in the Runs sidebar and on the Documents page: a colleague sees whose they are, someone without "See others' Runs" only their own; what needs its starter stands under the total, an answer given in one window reaches another nobody touches, and a lost read says so and is tried again; 1280 and 1400 English, 360 German | `batches_shelf_world` |
 | `batch-problems.json` | A batch whose item failed at a usage limit, its problem whole and redacted | `batch_problem_world` |
 | `chat-correction.json`, `chat-ask.json` | A correction or a question in a Run's chat while its review waits | `chat_correction_world` |
 | `composer-collapse.json`, `composer-on-selection.json`, `review-console.json` | The review's message box: collapsed, kept over a reload, brought back by a marked passage | `chat_correction_world` |
