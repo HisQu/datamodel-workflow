@@ -24,6 +24,7 @@ from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.tool_turns.change_set_keys import step_change_set_key
 from dmw.threads.services.turns.outlines import OutlineReader
 from tests.api import project_groups as groups
+from tests.api.routes.threads.test_run_visibility_routes import settings, world
 from tests.api.routes.threads.test_writes_name_their_reader import _publish, _start
 from tests.api.run_members import Member, switch_off
 from tests.api.test_pinned_library_reads import _bindings, _merged
@@ -37,8 +38,8 @@ if TYPE_CHECKING:
     from dmw.api.resources import ApplicationResources
     from tests.api.threads_setup import ApiWorld
 
-pytest_plugins = ("tests.api.routes.threads.test_run_visibility_routes",)  # its `world`
 pytestmark = pytest.mark.mongo_integration
+__all__ = ["settings", "world"]
 
 OUTPUT: Final = "tool-turn:0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a:guide-"
 """How the key of a tool step's proposed output starts (`tool_proposals.py`)."""
