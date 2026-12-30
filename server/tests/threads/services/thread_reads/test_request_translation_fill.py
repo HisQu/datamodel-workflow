@@ -1,7 +1,8 @@
 """Spec: W-22 T-1b (the product lead, 30 Oct): a person-step request recorded without its
 translations is served with them, from the exact pinned definition it names, read once per
 pinned version; a request with its own keeps them, and one naming another step than its Run's
-Workflow has is served as recorded. Pure, with a fictional content reader."""
+Workflow has is served as recorded. A step known to have none costs no read of the path. Pure,
+with a fictional content reader."""
 
 from __future__ import annotations
 
@@ -30,10 +31,12 @@ FRENCH = RequestTranslation(instructions="Décidez.")
 
 async def test_older_requests_are_served_with_the_pinned_definitions_translations() -> None:
     opened: list[VersionRef] = []
+    read: list[int] = []
+    step = _STEP
 
     async def open_step(reference: VersionRef) -> object:
         opened.append(reference)
-        return _STEP
+        return step
 
     log = LogBuilder().started(workflow=True)
     *_, other, own = (log.human_step("review") for _ in range(4))
@@ -49,6 +52,7 @@ async def test_older_requests_are_served_with_the_pinned_definitions_translation
         return OUTLINE
 
     async def read_path(_thread: object, *, limit: int) -> object:
+        read.append(limit)
         return entries[:limit]
 
     context = SimpleNamespace(
@@ -68,3 +72,10 @@ async def test_older_requests_are_served_with_the_pinned_definitions_translation
     assert shown == [{"de": GERMAN}, {"de": GERMAN}, None, {"fr": FRENCH}]
     assert len(opened) == 1, "one read per pinned version"
     assert [entry.number for entry in served] == [entry.number for entry in entries]
+
+    plain = _STEP.definition.model_copy(update={"translations": None})
+    step, read[:] = _STEP.model_copy(update={"definition": plain}), []
+    fill, page = RequestTranslationFill(cast("ServiceContext", context)), entries[: other - 1]
+    for _ in range(2):
+        assert await fill.filled(cast("ThreadRecord", None), page) == page
+    assert len(read) == 1

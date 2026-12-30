@@ -1,4 +1,4 @@
-"""Spec: threads.md, "A version a log names": what a Run's log names is asked of the Run's
+"""Spec: threads.md T-10, "Versions on a path": what a Run's log names is asked of the Run's
 project before it is opened, in a save as Workflow (reviews.md R-8), a fork and its preview
 (T-10), a page of entries (T-1b) and an import. A version of another project, one of a library
 the project no longer pins and one that never was get one answer, in both forms a Git object ID
