@@ -15,12 +15,19 @@ import pytest_asyncio
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import (
     AgentStepDefinition,
+    FewShotExamplesSelector,
     InputDeclaration,
     TypeRef,
     ValueKind,
     core_types,
 )
-from dmw.content.public.project import ProcessItemVersion, ReplaceItem
+from dmw.content.public.project import (
+    CreateItem,
+    FewShotExampleContent,
+    ProcessItemVersion,
+    ProjectItemKind,
+    ReplaceItem,
+)
 from dmw.content.services.project.project_content import ProjectContentService
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -28,11 +35,13 @@ from dmw.kernel.ids import UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import TurnKind
 from dmw.threads.domain.settings import ThreadBindings
+from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, Ranking
 from dmw.threads.preparation.picked_values import picked_values_read
 from dmw.threads.preparation.prompt_filling import PromptFiller
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.turn_builder import TurnPlan
-from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact
+from tests.content.fictional_definitions import new_reference
+from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 from tests.content.project.library_shelf import Shelf, drafted_change, guide, library_shelf
 from tests.threads.fictional_threads import annotation_step
 
@@ -42,6 +51,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.public.project import ProjectItemVersion
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import CollectionId
@@ -351,3 +361,61 @@ async def test_a_value_for_a_part_the_step_declares_no_input_for_is_not_read(
     assert shown.prompt is None, "the value names no input of the step"
     assert "Own words" in str(shown.parts[0].text), "the part reads the step's own item"
     assert opened == [shelf.own]
+
+
+def _example(name: str) -> FewShotExampleContent:
+    return FewShotExampleContent(
+        kind="few_shot_example",
+        name=name,
+        input_text=f"{name}: a fictional petition.",
+        source=None,
+        output_turtle="@prefix ex: <http://example.invalid/shelf#> .\nex:one a ex:Petition .\n",
+        notes="",
+        tags=(),
+    )
+
+
+async def test_a_ranking_reads_only_the_examples_the_project_holds(
+    shelf: Shelf, opened: list[VersionRef]
+) -> None:
+    """Spec: vector-search.md V-7: a ranking names exact example versions, best first; each is
+    asked for before anything resolves or opens it."""
+    content = shelf.content
+    kind = ProjectItemKind.FEW_SHOT_EXAMPLE
+    theirs = await merged(content, shelf.library, [CreateItem(_example("Library example"))])
+    newest = await content.project_content.latest_version(shelf.library)
+    pins = bindings_artifact(ModuleKind.PROJECT, libraries={str(shelf.library): str(newest)})
+    own = await merged(
+        content,
+        shelf.project,
+        [ReplaceItem(shelf.bindings, pins), CreateItem(_example("Own example"))],
+    )
+    pinned = VersionRef.parse(new_reference(theirs, kind, "Library example"))
+    held = [pinned, VersionRef.parse(new_reference(own, kind, "Own example"))]
+    revised: list[ItemEdit] = [ReplaceItem(pinned.item_id, _example("Draft example"))]
+    draft = VersionRef.parse(
+        new_reference(await drafted_change(content, shelf.library, revised), kind, "Draft example")
+    )
+    selector = FewShotExamplesSelector.model_validate(
+        {
+            "kind": "few_shot_examples",
+            "version": 1,
+            "examples": {"source": "ranking", "input": "similar"},
+            "maximum_examples": 5,
+            "include_notes": False,
+        }
+    )
+
+    async def ranked(*references: VersionRef) -> list[VersionRef]:
+        hits: JsonValue = [{"ref": str(each), "score": 0.5} for each in references]
+        ranking = Ranking(ValueKind.ITEM_REFS, hits, 3, shelf.project)
+        examples = await FewShotExampleReader(content).examples(shelf.run, selector, ranking)
+        return [example.reference for example in examples]
+
+    opened.clear()
+    for outside in (draft, shelf.foreign):
+        assert await _refusal(ranked(outside)) == _miss(outside)
+    assert opened == []
+    assert await _refusal(ranked(held[0], draft)) == _miss(draft)
+    assert await ranked(*held, held[0]) == held
+    assert draft not in opened
