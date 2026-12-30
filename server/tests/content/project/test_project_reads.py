@@ -381,3 +381,17 @@ async def test_each_change_set_read_of_a_project_answers_for_its_own_only(
     assert touched.item_id == shown.item_id
     update = await reads.corpus_change_set(own.corpus_change_set)
     assert (update.corpus.project_id, len(update.documents)) == (own.project, 1)
+
+
+@pytest.mark.asyncio
+async def test_a_change_set_read_for_no_project_names_the_kind_it_is_not(two: Two) -> None:
+    """Read for no project, as a person's routes read it, the answer says which kind it is not."""
+    content, own = two.content, two.own
+    for reading, kind in (
+        (content.project_change_sets.change_set_view(own.corpus_change_set), "a project's content"),
+        (content.corpus_change_sets.view(own.change_set), "a corpus"),
+    ):
+        with pytest.raises(DmwError) as refused:
+            await reading
+        assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+        assert refused.value.message == f"No change set of {kind} has this ID."
