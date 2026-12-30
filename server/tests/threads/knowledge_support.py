@@ -45,6 +45,8 @@ class FakeKnowledgeIntake:
     """What `accepted_instance_data` answers, for every project."""
     asked_documents: list[VersionRef | None] = field(default_factory=list)
     """The document version each `accepted_instance_data` call named, `None` for a project."""
+    asked_projects: list[ProjectId] = field(default_factory=list)
+    """The project each of those calls named."""
     subjects: dict[str, AcceptanceSubject] = field(default_factory=dict)
     """Each result's acceptance step, by result key, once claimed."""
     decided: dict[str, CurationDecision] = field(default_factory=dict)
@@ -172,7 +174,7 @@ class FakeKnowledgeIntake:
     async def accepted_instance_data(
         self, project_id: ProjectId, document: VersionRef | None = None
     ) -> AcceptedInstanceData:
-        del project_id
+        self.asked_projects.append(project_id)
         self.asked_documents.append(document)
         return self.accepted
 

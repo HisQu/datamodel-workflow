@@ -941,7 +941,13 @@ endpoint's codes are listed in their documents; `definition_invalid` in
 ## Invariants
 
 1. Entry numbers of a Thread are 1, 2, 3, … with no gaps; a fork's own numbers continue
-   from its fork point.
+   from its fork point. A Run has one start, its path's entry 1: the Run's project, host,
+   title, settings and data are that start's (`path_view.with_one_start`). A recording with a
+   later `thread_started` entry is not imported (`more_than_one_start`). A stored log with one
+   stays readable: the entry only begins again, on the Workflow and content version it names,
+   which are asked of the Run's project where they are opened. Until such a Run gets its next
+   entry, its list record keeps the later start's host, who can read the Run
+   (`RunVisibility.sees`) if they read the Run's own project.
 2. An entry, once written, never changes.
 3. A turn ID is accepted by a connector at most once; a turn whose provider may have
    been reached is never repeated without a participant asking.

@@ -108,7 +108,7 @@ class OutlineReader:
         version of the path's own project (`require_own_content`)."""
         workflow = current_workflow(entries)
         version = current_content_version(entries)
-        if workflow is None or version is None:
+        if version is None:
             return None
         await self.require_own_content(_path_project(entries), version)
         return await self.planned(workflow, version)

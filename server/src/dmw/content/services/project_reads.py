@@ -10,16 +10,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.services.change_sets.collection_versions import no_collection_version
 
 if TYPE_CHECKING:
-    from dmw.content.domain.project_items import ChangeSetView, CheckRun
+    from dmw.content.domain.project_items import ChangeSetView, CheckRun, ItemDiff
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.head_checks import CheckStart
     from dmw.content.services.content_module import ContentModule
     from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetView
     from dmw.kernel.ids import ChangeSetId, ProjectId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 
 @final
@@ -56,3 +57,26 @@ class ProjectReads:
         """The first page of a change set of one of the project's corpora."""
         change_sets = self._content.corpus_change_sets
         return await change_sets.view(change_set_id, asked_for=self._project_id)
+
+    async def change_set_head(
+        self, change_set_id: ChangeSetId, kind: CollectionKind
+    ) -> GitObjectId | None:
+        """The head of a change set's branch, of the project's content or of one of its corpora
+        as `kind` says; `None` once it is merged or scrapped."""
+        content, project_id = self._content, self._project_id
+        if kind is CollectionKind.CORPUS:
+            await content.corpus_change_sets.corpus_change_set(change_set_id, asked_for=project_id)
+        else:
+            await content.project_change_sets.project_change_set(
+                change_set_id, asked_for=project_id
+            )
+        return await content.change_sets.change_set_head(change_set_id)
+
+    async def changes_between(
+        self, change_set_id: ChangeSetId, *, since: GitObjectId, until: GitObjectId
+    ) -> tuple[ItemDiff, ...]:
+        """What a change set of the project's content changed from one of its heads to another."""
+        change_sets = self._content.project_change_sets
+        return await change_sets.changes_between(
+            change_set_id, since=since, until=until, asked_for=self._project_id
+        )

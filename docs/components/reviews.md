@@ -624,6 +624,10 @@ classification.
   version label (`major`, `minor`, `patch`: v1's publish dialog), stored with the decision
   (`release`); the merge reason stays the record. M5's browser-only "looked at" is gone;
   marks replace it.
+- **Defaults of a process schema:** the review of a new process schema or a next version lists, in its overview and
+  in the item's part, each input default the change adds, changes or removes: the input's label, then the value, or
+  the value before and after. Values are shown whole, yes and no in words, an item by its name (`FieldChangeList`,
+  `named`). Without such a change there is no list.
 
 ## Carry-over
 

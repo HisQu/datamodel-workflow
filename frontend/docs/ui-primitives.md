@@ -235,7 +235,7 @@ Components outside `src/ui/` that another feature or folder imports: candidates 
 | `ItemReferenceName` | `features/items/ItemReferenceName.tsx` | **No doc comment.** | — | 24 |
 | `ReplacementLine` | `features/items/ReplacementLine.tsx` | "Replaced by" and the replacing item by name, linked at its latest version. | — | 3 |
 | `ArtifactContentView` | `features/items/artifact/ArtifactContentView.tsx` | `currentBoard`: the reference of a board shown at its current version, whose cards are the project's now; another version shows its stored declaration. | — | 2 |
-| `FieldChangeList` | `features/items/changes/FieldChangeList.tsx` | A field-level diff as `path: old → new`, one line per leaf (AU-8). | — | 3 |
+| `FieldChangeList` | `features/items/changes/FieldChangeList.tsx` | A field-level diff as `path: old → new`, one line per leaf (AU-8); `named`: under names people read, whole. | — | 3 |
 | `ItemHomeMark` | `features/items/home/ItemHomeMark.tsx` | An item's home as one mark, the same in a list's card and on the item's own page. | — | 2 |
 | `ItemOrigin` | `features/items/home/ItemOrigin.tsx` | The origin line of an item a page has not read itself, such as a Workflow's, whose page reads its graph. | — | 4 |
 | `QuestionContentView` | `features/items/question/QuestionContentView.tsx` | A competency question as people read it (content.md D-10): what an answer looks like, the query, what must come back for its check to pass, its tags and where it came from. | — | 2 |
