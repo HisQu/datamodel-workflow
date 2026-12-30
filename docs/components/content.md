@@ -1187,7 +1187,8 @@ exactra setting for projects that don#T trust their memebers"); a stricter proje
 such as one where a corpus with another curator is that curator's to merge, keeps the merge
 with the curator. Otherwise the step says the import waits for a curator, who merges it
 on the Reviews page, which asks the same question; the Run's goal (`change_set_merged`)
-reads that merge when it comes.
+reads that merge when it comes. The import and the rules it merges are change sets of the
+Run's project.
 
 - A **corpus change set** is a change set (D-5) on the corpus's repository. The import is
   planned on `main` (D-7, pre-cut segments included), committed on the change-set branch,

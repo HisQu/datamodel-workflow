@@ -72,6 +72,10 @@ class _Content:
             raise DmwError(self.import_refusal, "Refused by the fictional corpus.")
         self.merged.append("import")
 
+    async def project_change_set(self, change_set_id: ChangeSetId) -> tuple[None, object]:
+        assert change_set_id == RULES
+        return None, SimpleNamespace(project_id=PROJECT)
+
     async def touched_items(self, change_set_id: ChangeSetId) -> tuple[()]:
         assert change_set_id == RULES
         return ()
@@ -89,7 +93,9 @@ def _merges(content: _Content, curation: FakeCuration) -> CorpusImportMerges:
             corpus_change_set=content.corpus_change_set, merge=content.merge, scrap=content.scrap
         ),
         run_proposal_erasure=SimpleNamespace(change_sets_of_runs=content.change_sets_of_runs),
-        project_change_sets=SimpleNamespace(touched_items=content.touched_items),
+        project_change_sets=SimpleNamespace(
+            touched_items=content.touched_items, project_change_set=content.project_change_set
+        ),
         reviews=SimpleNamespace(merge=content.merge_rules),
     )
     # The answer is read through `authorizing_answer`, which `_run` stands in for.
