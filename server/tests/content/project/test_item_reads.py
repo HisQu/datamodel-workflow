@@ -22,13 +22,9 @@ from dmw.content.public.process import (
     core_types,
 )
 from dmw.content.public.project import (
-    CreateItem,
-    FewShotExampleContent,
     ProcessItemVersion,
-    ProjectItemKind,
     ReplaceItem,
 )
-from dmw.content.services.project.project_content import ProjectContentService
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -40,9 +36,15 @@ from dmw.threads.preparation.picked_values import picked_values_read
 from dmw.threads.preparation.prompt_filling import PromptFiller
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.turn_builder import TurnPlan
-from tests.content.fictional_definitions import new_reference
-from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
-from tests.content.project.library_shelf import Shelf, drafted_change, guide, library_shelf
+from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact
+from tests.content.project.library_shelf import (
+    Shelf,
+    drafted_change,
+    guide,
+    library_shelf,
+    shelf_examples,
+    watch_opened,
+)
 from tests.threads.fictional_threads import annotation_step
 
 if TYPE_CHECKING:
@@ -51,8 +53,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.project.edit_operations import ItemEdit
-    from dmw.content.public.project import ProjectItemVersion
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import CollectionId
     from dmw.threads.domain.path_types import PathView
@@ -74,15 +74,7 @@ async def shelf(content_module: ContentModule) -> Shelf:
 def opened(shelf: Shelf, monkeypatch: pytest.MonkeyPatch) -> list[VersionRef]:
     """Each item version opened once the projects stand."""
     assert shelf.own != shelf.own_older
-    seen: list[VersionRef] = []
-    real = ProjectContentService.open_item
-
-    async def opening(service: ProjectContentService, reference: VersionRef) -> ProjectItemVersion:
-        seen.append(reference)
-        return await real(service, reference)
-
-    monkeypatch.setattr(ProjectContentService, "open_item", opening)
-    return seen
+    return watch_opened(monkeypatch)
 
 
 async def _refusal(reading: Awaitable[object]) -> tuple[ErrorCode, str, Mapping[str, JsonValue]]:
@@ -228,7 +220,7 @@ def _run(shelf: Shelf, values: Mapping[str, JsonValue]) -> tuple[PathView, TurnP
         carried={},
     )
     plan = TurnPlan(
-        turn_id="fictional",
+        turn_id="0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
         project_id=shelf.project,
         turn_kind=TurnKind.STEP,
         step_key="follow",
@@ -363,39 +355,13 @@ async def test_a_value_for_a_part_the_step_declares_no_input_for_is_not_read(
     assert opened == [shelf.own]
 
 
-def _example(name: str) -> FewShotExampleContent:
-    return FewShotExampleContent(
-        kind="few_shot_example",
-        name=name,
-        input_text=f"{name}: a fictional petition.",
-        source=None,
-        output_turtle="@prefix ex: <http://example.invalid/shelf#> .\nex:one a ex:Petition .\n",
-        notes="",
-        tags=(),
-    )
-
-
 async def test_a_ranking_reads_only_the_examples_the_project_holds(
     shelf: Shelf, opened: list[VersionRef]
 ) -> None:
     """Spec: vector-search.md V-7: a ranking names exact example versions, best first; each is
     asked for before anything resolves or opens it."""
     content = shelf.content
-    kind = ProjectItemKind.FEW_SHOT_EXAMPLE
-    theirs = await merged(content, shelf.library, [CreateItem(_example("Library example"))])
-    newest = await content.project_content.latest_version(shelf.library)
-    pins = bindings_artifact(ModuleKind.PROJECT, libraries={str(shelf.library): str(newest)})
-    own = await merged(
-        content,
-        shelf.project,
-        [ReplaceItem(shelf.bindings, pins), CreateItem(_example("Own example"))],
-    )
-    pinned = VersionRef.parse(new_reference(theirs, kind, "Library example"))
-    held = [pinned, VersionRef.parse(new_reference(own, kind, "Own example"))]
-    revised: list[ItemEdit] = [ReplaceItem(pinned.item_id, _example("Draft example"))]
-    draft = VersionRef.parse(
-        new_reference(await drafted_change(content, shelf.library, revised), kind, "Draft example")
-    )
+    held, draft = await shelf_examples(shelf)
     selector = FewShotExamplesSelector.model_validate(
         {
             "kind": "few_shot_examples",

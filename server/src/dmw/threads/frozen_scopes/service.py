@@ -218,10 +218,12 @@ class SourceInputs:
         items: Sequence[str],
         subject: VersionRef | None,
         bindings: ThreadBindings,
+        *,
+        asked_for: ProjectId | None,
     ) -> tuple[FrozenScope, tuple[str, ...]]:
         """The records of `record_kind` the subject's document and `items` read, from the
         complete set of the bound corpus version, frozen as one `record` unit per document
-        (`derived_records@1`); and the versions read."""
+        (`derived_records@1`); and the versions read. `asked_for` as `freeze_record_units`."""
         if bindings.corpus_version is None:
             raise DmwError(
                 ErrorCode.DEFINITION_INVALID, "Derived records need a bound corpus version."
@@ -234,6 +236,7 @@ class SourceInputs:
                 self._content,
                 manifest,
                 table,
+                asked_for=asked_for,
                 record_kind=record_kind,
                 corpus_version=corpus_version,
                 items=items,
@@ -409,7 +412,7 @@ def frozen_value(
 ) -> FrozenScope | FrozenSourceVersion | None:
     """The source scope or version `value` is, by the recorded `use` of its input and at the
     Run's bindings; `None` for every other value, which stays what it is."""
-    kind = use.selector_kind if use is not None and use.source == "selector" else None
+    kind = use.selector_kind if use is not None and use.given_by_the_step else None
     form = value.get("format") if isinstance(value, dict) else None
     frozen: FrozenScope | FrozenSourceVersion
     if kind == "source_version" and form == SOURCE_VERSION_FORMAT:

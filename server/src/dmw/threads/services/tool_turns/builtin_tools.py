@@ -453,8 +453,8 @@ _CONTENT_TOOLS: Final[Mapping[BuiltinToolRef, _ContentTool]] = MappingProxyType(
         CHECK_ANNOTATIONS: lambda content, _turn, request: annotation_check_outputs(
             content, request
         ),
-        SELECT_ONTOLOGY_SLICE: lambda content, _turn, request: ontology_slice_outputs(
-            content, request
+        SELECT_ONTOLOGY_SLICE: lambda content, turn, request: ontology_slice_outputs(
+            content, request, project_id=turn.project_id
         ),
         PUBLISH_DERIVED_RECORDS: publish_derived_records_outputs,
         SAVE_ANNOTATIONS: _save_annotations,
