@@ -162,11 +162,13 @@ function startInputChanges(before: WorkflowContent, after: WorkflowContent): Wor
   ];
 }
 
+type DefaultChange = Extract<WorkflowChange, { kind: "defaultAdded" | "defaultChanged" | "defaultRemoved" }>;
+
 /** Defaults by destination: storing the inputs a first default needs changes no other input (S4-G1). */
-function defaultChanges(
+export function defaultChanges(
   before: readonly WorkflowInputDeclaration[] | null | undefined,
   after: readonly WorkflowInputDeclaration[] | null | undefined,
-): WorkflowChange[] {
+): DefaultChange[] {
   const defaults = (inputs: readonly WorkflowInputDeclaration[] | null | undefined) =>
     new Map(
       (inputs ?? []).flatMap((input) =>
@@ -175,7 +177,7 @@ function defaultChanges(
     );
   const old = defaults(before);
   const now = defaults(after);
-  const changes: WorkflowChange[] = [];
+  const changes: DefaultChange[] = [];
   for (const [destination, value] of now) {
     const earlier = old.get(destination);
     if (earlier === undefined) {

@@ -569,6 +569,7 @@
     "approvedBy": "approved by {{names}}",
     "axiom": "an axiom",
     "changedFields": "Changed fields: {{fields}}",
+    "defaults": "Default values",
     "discussion": "Discussion of this item",
     "fieldDiff": "Changed fields",
     "graphDiff": "Process schema graph",
