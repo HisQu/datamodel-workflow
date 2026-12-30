@@ -20,6 +20,7 @@ from tests.content.process.test_saved_kept_defaults import (
     _named,
     _offers,
     _refused,
+    _run,
     _save,
     _scales,
     _weighed,
@@ -35,7 +36,6 @@ from tests.content.process.test_saved_open_inputs import (
 )
 from tests.content.process.test_workflow_saving import AUTHOR
 from tests.support import at, each
-from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -47,7 +47,7 @@ async def test_each_run_of_a_step_keeps_its_own_value(content_module: ContentMod
     """The step's version is one; the entry is not. Keys are made apart, names too."""
     project = ProjectId.generate()
     weigh = await _scales(content_module, project)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     first = _weighed(log, weigh, "The first remark", limit=1)
     second = _weighed(log, weigh, "The second remark", limit=2)
 
@@ -73,7 +73,7 @@ async def test_each_run_of_a_step_keeps_its_own_value(content_module: ContentMod
 async def test_a_failed_attempts_value_is_not_taken(content_module: ContentModule) -> None:
     project = ProjectId.generate()
     weigh = await _scales(content_module, project)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     _weighed(log, weigh, "The first remark", limit=1, outcome=TurnOutcome.FAILED)
     weighed = _weighed(log, weigh, "The second remark")
 
@@ -93,7 +93,7 @@ async def test_a_slot_named_as_a_parameter_is_given_what_the_slot_recorded(
     project = ProjectId.generate()
     (write,) = await _added(content_module, project, WRITE)
     weigh = await _scales(content_module, project, "unit", required=False)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     notes = _answered(log, write)[1] if given == "by an entry" else None
     said = None if given == "nothing" else GIVEN
     weighed = _weighed(log, weigh, said, by=notes, unit="pound")
@@ -121,7 +121,7 @@ async def test_an_input_an_entry_filled_is_no_value_of_the_person(
     (write,) = await _added(content_module, project, WRITE)
     weigh = await _scales(content_module, project)
     mark = await _marking(content_module, project, reads="rules")
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     reply = _ran(log, None, "", log.message("Name the fictional harbours."))
     written, notes = _answered(log, write)
     weighed, marked = _weighed(log, weigh, GIVEN, by=notes), _ran(log, mark)
@@ -155,7 +155,7 @@ async def test_a_workflow_that_keeps_an_optional_value_still_asks_for_its_docume
 ) -> None:
     project = ProjectId.generate()
     mark = await _marking(content_module, project, OPTIONAL)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     saved = await _save(content_module, project, log, {_ran(log, mark): ("guide",)})
     change = saved.change_set
     (made,) = (item.new for item in change.diff.items if item.new is not None)

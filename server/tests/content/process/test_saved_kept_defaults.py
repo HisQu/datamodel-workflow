@@ -42,7 +42,7 @@ from tests.content.process.test_saved_open_inputs import (
 )
 from tests.content.process.test_workflow_saving import AUTHOR, _saving
 from tests.support import at, each
-from tests.threads.log_builder import LogBuilder
+from tests.threads.log_builder import BINDINGS, LogBuilder
 from tests.threads.process_support import tool_step
 from tests.threads.tool_turn_log import built_in_tool_request, tool_turn_finished
 
@@ -96,6 +96,13 @@ async def _scales(
     )
     assert isinstance(step.definition, ToolStepDefinition)
     return (await _added(content, project, step))[0]
+
+
+async def _run(content: ContentModule, project: ProjectId) -> LogBuilder:
+    """A Run's log as every start makes it: of its own project, bound to that one's content."""
+    version = str(await content.project_content.latest_version(project))
+    bindings = BINDINGS.model_copy(update={"content_version": version})
+    return LogBuilder().started(workflow=False, project_id=str(project), bindings=bindings)
 
 
 def _weighed(
@@ -193,7 +200,7 @@ async def test_the_values_named_are_stored_as_defaults_and_the_rest_stays_open(
     project = ProjectId.generate()
     (read,) = await _added(content_module, project, READ)
     mark, weigh = await _marking(content_module, project), await _scales(content_module, project)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     marked = _ran(log, mark)
     noted = _read(log, read, focus="The harbours", tone="stern", aside="In passing")
     weighed = _weighed(log, weigh, GIVEN, strict=False, limit=0, scale="very_coarse")
@@ -247,7 +254,7 @@ async def test_a_save_that_keeps_nothing_stores_what_it_stored_before(
     (read,) = await _added(content_module, project, READ)
     maybe = _person("Read a remark", {"aside": OPTIONAL}, _declared("aside", required=False))
     (optional,) = await _added(content_module, project, maybe)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     alone, open_one = _read(log, optional, aside=GIVEN), _read(log, read, focus=GIVEN, tone="stern")
 
     nothing_open = await _stored(
@@ -305,7 +312,7 @@ async def test_a_text_is_offered_and_kept_only_where_its_row_can_show_it_whole_a
     project = ProjectId.generate()
     (read,) = await _added(content_module, project, READ)
     weigh = await _scales(content_module, project)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     noted, weighed = _read(log, read, aside=text), _weighed(log, weigh, GIVEN, unit=text)
 
     offers = await _offers(content_module, project, log)
@@ -334,7 +341,7 @@ async def test_what_the_step_takes_by_itself_or_never_as_a_plain_value_is_no_row
     holding = _person("Hold an item", {"item": item, "refs": many})
     read, hold = await _added(content_module, project, READ, holding)
     weigh = await _scales(content_module, project)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     noted = _read(log, read, focus=GIVEN, tone="plain", aside=" ")
     weighed = _weighed(log, weigh, GIVEN, unit="", limit="many")
     structured: JsonValue = {"kind": "artifact", "ref": None, "content": {"name": "A glossary"}}
@@ -374,7 +381,7 @@ async def test_a_required_slot_its_step_declares_optional_stays_refused(
         _declared("aside", required=False),
     )
     write, step = await _added(content_module, project, WRITE, odd)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     written, notes = _answered(log, write)
     entry = _read(log, step, odd=GIVEN, even="stern", aside=GIVEN)
 
@@ -411,7 +418,7 @@ async def test_a_kept_value_counts_among_the_sixty_inputs(content_module: Conten
         _person("Read the last", {**dict(list(full.items())[:18]), "aside": OPTIONAL}),
     )
     mark = await _marking(content_module, project)
-    log = LogBuilder().started(workflow=False)
+    log = await _run(content_module, project)
     picks: dict[int, tuple[str, ...] | None] = {_read(log, wide): None}
     picks[_read(log, wide)] = None
     picks[_ran(log, mark)] = None
