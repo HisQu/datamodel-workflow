@@ -20,19 +20,20 @@ the turn's lane like any other. Built-in tool turns run on the server and are ne
 from __future__ import annotations
 
 import logging
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from pydantic import ValidationError
 
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, TurnId, generate_uuid7
-from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.input_features import unagreed_needs
 from dmw.threads.connector_hub.tool_dispatch import ToolTurnSender
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_control import Offer, Verdict
+from dmw.threads.domain.turn_control import Offer, ServerEnd, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
@@ -122,7 +123,7 @@ class TurnSender:
         self._not_before: dict[TurnId, datetime] = {}
 
     def hold_back(self, turn_id: TurnId, until: datetime) -> None:
-        """Do not send this queued turn before `until`: the connector was busy, or it failed."""
+        """Do not send this turn before `until`: the connector was busy, or it failed."""
         self._not_before[turn_id] = until
 
     async def dispatch_thread(self, thread_id: ThreadId) -> None:
@@ -140,12 +141,8 @@ class TurnSender:
             else None
         )
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
-            if turn.runs_on_server:
-                continue
-            not_before = self._not_before.get(turn.turn_id)
-            if not_before is not None and self._now() < not_before:
-                continue
-            await self._sent_or_failed(turn, self._send_queued(attached, turn))
+            if not turn.runs_on_server:
+                await self._sent_or_failed(turn, partial(self._send_queued, attached, turn))
 
     async def _send_queued(self, attached: ConnectorConnection | None, turn: TurnRecord) -> None:
         request = await self._request(turn)
@@ -157,25 +154,29 @@ class TurnSender:
         self._not_before.pop(turn.turn_id, None)
         await self._send(connection, turn, request)
 
-    async def _sent_or_failed(self, turn: TurnRecord, sending: Awaitable[None]) -> None:
+    async def _sent_or_failed(
+        self, turn: TurnRecord, sending: Callable[[], Awaitable[None]]
+    ) -> None:
         """One turn's send; its failure stays with its Run. A failure that may pass
         (`retry_helps`, or one DMW doesn't know, as the database's) is logged and left to a
-        later sweep; any other ends the turn with its problem."""
-        try:
-            try:
-                await sending
-            except (DmwError, ValidationError) as error:
-                problem = _lasting_problem(error)
-                if problem is None:
-                    raise
-                sent_before = turn.state is TurnState.DISPATCHED
-                await self._access.end(turn, problem, sent_before=sent_before)
-        except Exception:
+        later sweep; any other ends the turn with its problem, unless its connector took it."""
+        not_before = self._not_before.get(turn.turn_id)
+        if not_before is not None and self._now() < not_before:
+            return
+        ids = {"thread_id": str(turn.thread_id), "turn_id": str(turn.turn_id)}
+        if not await ended_or_logged(self._ended(turn, sending), _logger, "Sending a turn", **ids):
             self.hold_back(turn.turn_id, self._now() + self._hub.policy.busy_retry_after)
-            _logger.exception(
-                "A turn could not be sent; a later sweep tries again",
-                extra=log_fields(thread_id=str(turn.thread_id), turn_id=str(turn.turn_id)),
-            )
+
+    async def _ended(self, turn: TurnRecord, sending: Callable[[], Awaitable[None]]) -> None:
+        try:
+            await sending()
+        except (DmwError, ValidationError) as error:
+            problem = _lasting_problem(error)
+            if problem is None:
+                raise
+            sent_before = turn.state is TurnState.DISPATCHED
+            end = ServerEnd(unanswered=True)
+            await self._access.end(turn, problem, sent_before=sent_before, end=end)
 
     async def _caller_connection(
         self, turn: TurnRecord, called_in: str
@@ -208,7 +209,7 @@ class TurnSender:
         async def sending() -> None:
             await self._send(connection, turn, await self._request(turn))
 
-        await self._sent_or_failed(turn, sending())
+        await self._sent_or_failed(turn, sending)
 
     async def _send(
         self,

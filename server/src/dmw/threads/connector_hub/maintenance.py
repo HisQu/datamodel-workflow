@@ -20,9 +20,9 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnState
 from dmw.threads.domain.turn_control import ServerEnd
@@ -74,13 +74,7 @@ class HubMaintenance:
         await self._dispatch_queued()
 
     async def _guarded(self, thread_id: ThreadId, work: Awaitable[None]) -> None:
-        try:
-            await work
-        except Exception:
-            _logger.exception(
-                "A Run's part of the sweep failed; the next sweep tries again",
-                extra=log_fields(thread_id=str(thread_id)),
-            )
+        await ended_or_logged(work, _logger, "A Run's part of the sweep", thread_id=str(thread_id))
 
     async def _save_threads_after_grace(self) -> None:
         parts = self._parts

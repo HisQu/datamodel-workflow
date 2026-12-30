@@ -78,6 +78,7 @@ from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.data_volume import DataVolume
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
@@ -130,6 +131,10 @@ async def run_threads_in_background(
         await knowledge.recover()
         await threads.recover()
 
+    async def completed(step: Callable[[], Awaitable[None]]) -> bool:
+        part = "Threads background work"
+        return await ended_or_logged(step(), _logger, part, step=step.__qualname__)
+
     sweeps = (
         threads.maintenance.sweep,
         threads.runner.take_over_server_turns,
@@ -144,31 +149,12 @@ async def run_threads_in_background(
     with contextlib.suppress(TimeoutError):
         await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
     while not stop.is_set():
-        recovered = recovered or await _completed(recover)
+        recovered = recovered or await completed(recover)
         for sweep in sweeps:
             if recovered and not stop.is_set():
-                await _completed(sweep)
+                await completed(sweep)
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
-
-
-async def _completed(step: Callable[[], Awaitable[None]]) -> bool:
-    """Whether a step of the Threads background work ended; its failure is logged."""
-    try:
-        await step()
-    except DmwError as error:
-        _logger.warning(
-            "Threads background work failed; trying again",
-            extra=log_fields(step=step.__qualname__, error_code=error.code.identifier),
-        )
-    except Exception:
-        _logger.exception(
-            "Threads background work failed unexpectedly; trying again",
-            extra=log_fields(step=step.__qualname__),
-        )
-    else:
-        return True
-    return False
 
 
 async def prepare_search_in_background(content: ContentModule, stop: asyncio.Event) -> None:

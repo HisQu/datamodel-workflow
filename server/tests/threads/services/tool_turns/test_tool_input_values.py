@@ -71,7 +71,7 @@ async def test_a_persons_value_reaches_the_tool_as_given(
     step = await proposal.add(tool_step(tool))
     pipeline = await proposal.add(workflow([use("expand", step, start="on_request")]))
     loaded = await _start(world, pipeline, await proposal.merge())
-    no_read = AssertionError("a person's value opened a source")
+    no_read = AssertionError("a source was read")
     monkeypatch.setattr(SourceVersionReads, "tree", AsyncMock(side_effect=no_read))
     monkeypatch.setattr(file_sets_module, "open_manifest", Mock(side_effect=no_read))
     value = _value(world, form)

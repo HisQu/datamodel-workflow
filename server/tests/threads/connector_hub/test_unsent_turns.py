@@ -16,10 +16,14 @@ from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads import ThreadsModule, TurnOutcome, TurnState
 from dmw.threads.connector_hub.dispatch import TurnSender
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
+from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
+from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
+from dmw.threads.services.turns.runner import Runner
 from tests.threads.batch_support import planned_batch, started_turns
 from tests.threads.frozen_scopes.test_source_inputs import _scope_thread
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS
+from tests.threads.services.thread_actions.test_offline_save import _left_live
 from tests.threads.services.tool_turns.test_builtin_claims import (
     _lease,
     _merge_turns,
@@ -106,6 +110,44 @@ async def test_a_turn_that_cannot_be_sent_again_ends_failed(world: World) -> Non
         assert len(socket.of_type("turn.start")) == 1
 
 
+async def test_a_turn_whose_send_failed_goes_out_after_a_pause(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        thread_id = await _queued_run(world, monkeypatch)
+        stored = await _manifest(world, thread_id)
+        whole = stored.read_bytes()
+        stored.write_bytes(b"no manifest")
+        await world.threads.maintenance.sweep()
+        stored.write_bytes(whole)
+
+        await world.threads.maintenance.sweep()
+        assert socket.of_type("turn.start") == []
+        world.clock.advance(world.threads.connector_hub.policy.busy_retry_after)
+        await world.threads.maintenance.sweep()
+        assert len(socket.of_type("turn.start")) == 1
+
+
+async def test_the_start_recovers_the_other_runs_past_one_whose_log_cannot_be_read(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: T-11: every open Run is taken up again after a start; one that can't be read is
+    logged, and the start goes on."""
+    broken, *others = await _left_live(world, "first", "second", "third")
+    entries = world.connection.document_collection(ENTRIES_COLLECTION_NAME)
+    await entries.update_one({"thread_id": broken.value}, {"$set": {"payload": {"kind": "none"}}})
+    taken_up: set[ThreadId] = set()
+
+    async def noted(_runner: Runner, thread_id: ThreadId) -> None:
+        taken_up.add(thread_id)
+
+    restarted = world.restarted()
+    monkeypatch.setattr(Runner, "advance", noted)
+    await restarted.recover()
+    await restarted.wakes.settled()
+    assert taken_up >= set(others)
+
+
 @pytest.mark.parametrize(
     ("manifest", "state"),
     [(None, TurnState.FAILED), (b"no manifest", TurnState.QUEUED)],
@@ -114,8 +156,8 @@ async def test_a_turn_that_cannot_be_sent_again_ends_failed(world: World) -> Non
 async def test_the_background_round_does_its_other_work_past_one_runs_failure(
     world: World, monkeypatch: pytest.MonkeyPatch, manifest: bytes | None, state: TurnState
 ) -> None:
-    """One Run's turn can't be sent, for good or for a reason DMW doesn't know: the round still
-    takes over a built-in turn whose lease ran out and starts a waiting batch's next item."""
+    """One Run's turn can't be sent, for good or for a reason DMW doesn't know, and one step fails:
+    a built-in turn whose lease ran out is still taken over, a waiting batch's item started."""
     merging, *_ = await _stalled_merge(world, monkeypatch)
     (merge,) = await _merge_turns(world, merging)
     async with connected(world, features=[TOOL_RUNS]):
@@ -125,6 +167,7 @@ async def test_the_background_round_does_its_other_work_past_one_runs_failure(
     await world.threads.batches.controls.start(batch.batch_id, world.host)
     monkeypatch.setattr(application, "MAINTENANCE_INTERVAL_SECONDS", 0.01)
     monkeypatch.setattr(ThreadsModule, "recover", AsyncMock())
+    monkeypatch.setattr(ReviewOutcomes, "sweep", AsyncMock(side_effect=RuntimeError))
     knowledge = SimpleNamespace(recover=AsyncMock())
 
     async with connected(world, features=[TOOL_RUNS]) as socket:

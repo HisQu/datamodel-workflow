@@ -7,6 +7,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.background_tasks import ended_or_logged
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.persistence.thread_projection import PROJECTION_VERSION
@@ -171,7 +172,9 @@ class ThreadsModule:
         await self.runner.take_over_server_turns()
         await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
-            await self.review_outcomes.reconcile(thread.thread_id)
+            reconciling = self.review_outcomes.reconcile(thread.thread_id)
+            run = str(thread.thread_id)
+            await ended_or_logged(reconciling, _logger, "A Run's recovery", thread_id=run)
             self.wakes.wake(thread.thread_id)
         await self.batches.scheduler.sweep()
 
