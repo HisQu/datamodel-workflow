@@ -84,7 +84,8 @@ def reviewed_result_problems(
     request: HumanStepRequestedPayload, result: StructuredOutput | None
 ) -> list[str]:
     """What keeps `result` from confirming or editing the result `request` shows: a tool's
-    value is confirmed as it is; an edit keeps the kind and versions. Opens nothing."""
+    value is confirmed as it is; an edit keeps the kind and versions, or the change set,
+    whose head a saved edit moves. Opens nothing."""
     problems: list[str] = []
     reviewed_input = request.reviewed_input()
     reviewed = reviewed_input.value if reviewed_input is not None else None
@@ -108,6 +109,8 @@ def reviewed_result_problems(
         or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
         or getattr(result, "model", None) != getattr(reviewed, "model", None)
         or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
+        or getattr(result, "change_set_id", None) != getattr(reviewed, "change_set_id", None)
+        or getattr(result, "collection", None) != getattr(reviewed, "collection", None)
     ):
         problems.append("The edited result must keep the reviewed result's kind and versions.")
     return problems
