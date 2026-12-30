@@ -296,12 +296,13 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
                     if (reason := why(cli, job_id)) != last_reason:
                         print(f"  {reason}", flush=True)
                         last_reason = reason
-                    for line in moved_jobs.news(asked, job_id, told):
-                        print(f"  {line}", flush=True)
+                    moved_jobs.say(asked, job_id, told)
             if stdout is None:
                 waiter.kill()
                 break
         if (answer := ended_answer(stdout)) is not None:
+            if not job_id.startswith(SET_PREFIX):  # a set's jobs are read one by one after it
+                moved_jobs.say(asked, job_id, told)
             return answer
         unread = f"exit {waiter.returncode}, output {stdout.strip()[:200]!r}"
         if waiter.returncode == COORDINATOR_UNREACHABLE:

@@ -246,6 +246,7 @@ def test_lanes_and_walks_move_to_another_host_and_still_share_theirs(
         owned.submit("fleet", spec)
 
     assert "on_failure" not in static
-    for moved in (database, *fake.submitted()):
+    walked, held = fake.submitted()
+    for moved in (database, walked, held):
         assert moved["on_failure"] == on_silent_docker("other-host")
         assert "class" not in moved

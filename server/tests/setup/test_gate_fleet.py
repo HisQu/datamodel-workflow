@@ -215,7 +215,7 @@ def test_a_lane_moved_to_another_host_is_said_and_neither_failed_nor_cancelled(
     left = [{"attempt": 1, "host": "host-a", "how": "failed: exit 125"}]
     lane = iter(
         [{"state": "pending", "note": note, "earlier_attempts": []}]
-        + [{"state": "running", "note": "", "earlier_attempts": left}] * 2
+        + [{"state": "running", "note": "", "earlier_attempts": left}] * 3
     )
     calls: list[str] = []
 
@@ -244,6 +244,40 @@ def test_a_lane_moved_to_another_host_is_said_and_neither_failed_nor_cancelled(
     ]
     assert set(calls) == {"status"}
 
+    # A move between two looks, or before this waiter came, is said when the job's end is read.
+    monkeypatch.setattr(fleet.subprocess, "Popen", lambda *_a, **_k: FakeWaiter(0, 0, done))
+    fleet.wait("fleet", "lane-a", fleet.time.monotonic() + 60)
+    assert capsys.readouterr().out.count("attempt 1 ended on host-a (failed: exit 125)") == 1
+
+
+# Spec: what the waiter asks for its lines decides nothing: whatever the fleet answers, or no answer
+# in time, the wait ends with the job's own end.
+@pytest.mark.parametrize(
+    "said",
+    [
+        None,
+        "",
+        "null",
+        "[1]",
+        '{"members": null, "earlier_attempts": null}',
+        '{"earlier_attempts": [{}]}',
+        '{"state": "pending", "note": null}',
+    ],
+)
+def test_no_answer_about_earlier_attempts_breaks_a_wait(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, said: str | None
+) -> None:
+    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if said is None:
+            raise subprocess.TimeoutExpired(argv, 20)
+        return completed(0, said)
+
+    done = '{"id": "j", "state": "done", "note": ""}'
+    monkeypatch.setattr(fleet.subprocess, "Popen", lambda *_a, **_k: FakeWaiter(0, 0, done))
+    monkeypatch.setattr(fleet, "capture", capture)
+
+    assert fleet.wait("fleet", "j", fleet.time.monotonic() + 60)["state"] == "done"
+
 
 def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_deadline(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
@@ -251,6 +285,7 @@ def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_de
     # After the coordinator restart of 29 Oct 2026, 02:07, `fleet wait` ended with no JSON.
     done = '{"id": "j", "state": "done", "note": "", "results": "R"}'
     answers = iter([(1, ""), (0, "upstream connect error"), (0, "[]"), (0, done)])
+    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: completed(0, "{}"))
     monkeypatch.setattr(
         fleet.subprocess, "Popen", lambda *_args, **_kwargs: FakeWaiter(0, *next(answers))
     )
