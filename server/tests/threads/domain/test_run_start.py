@@ -69,6 +69,11 @@ def test_a_path_with_a_later_start_goes_on_and_stays_the_first_starts() -> None:
         settings=first.settings.model_copy(update={"permission_profile": "another"}),
         input_values={"note": "Another"},
     )
+    assert run_facts(whole, whole[0].thread_id, {}).project_id == first.project_id  # a fork's
+    same = LogBuilder(first=2)
+    same.appended(later.model_copy(update={"workflow": first.workflow}))
+    again = fold_path([whole[0], *same.entries], OUTLINE, first_own_number=1)
+    assert again.start_values == first.input_values
     for length in range(1, len(whole) + 1):
         log = LogBuilder(first=length + 1)
         log.appended(later)
@@ -83,10 +88,12 @@ def test_a_path_with_a_later_start_goes_on_and_stays_the_first_starts() -> None:
         facts = run_facts(path, whole[0].thread_id, {})
 
         assert (begun.workflow, begun.state) == (later.workflow, ThreadState.SAVED)
-        assert (begun.open_turn, begun.open_human_step) == (None, None)
+        assert (begun.open_turn, begun.open_human_step, begun.start_values) == (None, None, {})
         assert (view.workflow, view.state) == (str(WORKFLOW), ThreadState.LIVE)
         for each in (begun, view):
             assert (each.project_id, each.host) == (first.project_id, first.host)
             assert (each.title, each.settings) == (first.title, first.settings)
             assert each.bindings == bindings
         assert (facts.project_id, facts.host) == (first.project_id, first.host)
+        start = whole[-1] if length == len(whole) else whole[0]  # the fork's, once it is made
+        assert facts.started_at == start.at
