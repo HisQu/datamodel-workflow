@@ -66,11 +66,9 @@ async def test_a_persons_value_reaches_the_tool_as_given(
     world: World, monkeypatch: pytest.MonkeyPatch, form: str
 ) -> None:
     proposal = Proposal(world)
-    accepting = TOOL_FILE.replace('accepts = ["text_units"]', 'accepts = ["instance_data"]')
+    accepting = TOOL_FILE.replace('["text_units"]', '["text_units", "instance_data"]')
     tool = await proposal.add(parse_tool(accepting.encode()).content)
-    given_input: JsonValue = {"units": {"source": "input", "input": "data"}}
-    slots: JsonValue = {"data": {"accepts": ["instance_data"], "required": True}}
-    step = await proposal.add(tool_step(tool, inputs=given_input, input_slots=slots))
+    step = await proposal.add(tool_step(tool))
     pipeline = await proposal.add(workflow([use("expand", step, start="on_request")]))
     loaded = await _start(world, pipeline, await proposal.merge())
     no_read = AssertionError("a person's value opened a source")

@@ -140,6 +140,7 @@ async def test_the_background_round_does_its_other_work_past_one_runs_failure(
         )
         try:
             await turn_in_state(world, merge.turn_id, TurnState.COMPLETED)
+            assert socket.closed_with is None, "the round waited until the PC went away"
             await socket.wait_for("turn.start")
         finally:
             stop.set()
