@@ -35,8 +35,9 @@ class RequestTranslationFill:
     async def filled(
         self, thread: ThreadRecord, entries: Sequence[ThreadEntry]
     ) -> list[ThreadEntry]:
-        """`entries`, a page of the Thread's path, with the translations they lack."""
-        lacking = [entry.number for entry in entries if _lacks_translations(entry)]
+        """`entries`, a page of the Thread's path, with the translations they lack. The path is
+        read only for a request that lacks some its step may have."""
+        lacking = [entry.number for entry in entries if self._may_lack(entry)]
         if not lacking:
             return list(entries)
         path = await self._context.log.read_path(thread, limit=lacking[-1])
@@ -75,7 +76,12 @@ class RequestTranslationFill:
             )
         return self._read[request.step]
 
-
-def _lacks_translations(entry: ThreadEntry) -> bool:
-    payload = entry.payload
-    return isinstance(payload, HumanStepRequestedPayload) and payload.translations is None
+    def _may_lack(self, entry: ThreadEntry) -> bool:
+        """Whether the entry requests a person step without translations, unless its step was
+        read and has none."""
+        payload = entry.payload
+        return (
+            isinstance(payload, HumanStepRequestedPayload)
+            and payload.translations is None
+            and self._read.get(payload.step, {}) is not None
+        )

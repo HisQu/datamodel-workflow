@@ -13,7 +13,7 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
-from dmw.content.public.process import StepStart
+from dmw.content.public.process import StepContent, StepStart
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId, ProjectId
@@ -24,6 +24,7 @@ from dmw.threads.services.turns.outlines import OutlineReader
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
+from tests.threads.services.thread_actions import test_thread_import
 from tests.threads.services.thread_actions.test_thread_import import (
     DESCRIBE_STEP,
     _finished_thread,
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread
     from dmw.threads.domain.entries import ThreadEntry
     from tests.threads.support import World
@@ -44,6 +46,14 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 UNUSED: Final = ("1" * 40, "1" * 64)
+TRANSLATED: Final = StepContent.model_validate(
+    DESCRIBE_STEP.model_dump(mode="json")
+    | {
+        "definition": DESCRIBE_STEP.definition.model_dump(mode="json")
+        | {"translations": {"de": {"name": "Beschreiben", "instructions": "Beschreiben Sie."}}}
+    }
+)
+"""The same step, in German too."""
 
 
 @pytest.fixture
@@ -70,11 +80,11 @@ async def _unpin(world: World) -> None:
     await merged(content, world.project_id, [none])
 
 
-async def _not_the_projects(world: World) -> list[str]:
+async def _not_the_projects(world: World) -> tuple[list[str], LoadedThread]:
     """Item versions the project may not name: another project's step and document, a step of a
-    library it no longer pins, and one that never was."""
+    library it no longer pins, and one that never was; and its own Run of that library's."""
     content, other = world.content, ProjectId.generate()
-    view = await merged(content, other, [CreateItem(DESCRIBE_STEP)])
+    view = await merged(content, other, [CreateItem(test_thread_import.DESCRIBE_STEP)])
     corpus = await content.corpora.create_corpus(
         project_id=other, name="Another", segmentation=REGISTER_SEGMENTATION, actor=AUTHOR
     )
@@ -89,11 +99,11 @@ async def _not_the_projects(world: World) -> list[str]:
     document = await content.corpora.open_document_in_version(
         filled.version, filled.added_item_ids[0]
     )
-    _, unpinned = await _library_run(world)
+    library_run, unpinned = await _library_run(world)
     await _unpin(world)
     step = new_reference(view, ProjectItemKind.STEP, DESCRIBE_STEP.definition.name)
     never = f"{ItemId.generate()}@{UNUSED[0]}"
-    return _each_form([step, str(document.reference), unpinned, never])
+    return _each_form([step, str(document.reference), unpinned, never]), library_run
 
 
 async def _logged(
@@ -119,21 +129,41 @@ def _naming(recording: RecordedThread, named: str, instead: str) -> RecordedThre
     return RecordedThread.model_validate_json(text)
 
 
+def _untranslated(recording: RecordedThread) -> RecordedThread:
+    """The recording as one made before requests recorded their translations."""
+    entries = tuple(
+        entry.model_copy(
+            update={"payload": {k: v for k, v in entry.payload.items() if k != "translations"}}
+        )
+        for entry in recording.entries
+    )
+    return recording.model_copy(update={"entries": entries})
+
+
 def _requests(entries: Iterable[ThreadEntry]) -> list[HumanStepRequestedPayload]:
     return [e.payload for e in entries if isinstance(e.payload, HumanStepRequestedPayload)]
 
 
-async def test_a_step_the_log_names_is_asked_of_the_project_before_it_is_opened(
+async def _runs_of_steps(
+    world: World, named: Iterable[str], patch: pytest.MonkeyPatch
+) -> tuple[LoadedThread, dict[str, ThreadId]]:
+    """A Run of the project's own, and the same with each version `named` as its person step's."""
+    own = await _finished_thread(world, client_key="own")
+    recording, ran = _untranslated(await _recording(world, own)), _requests(own.path)[0].step
+    runs = {
+        step: (await _logged(world, own, _naming(recording, step, ran), patch)).thread.thread_id
+        for step in named
+    }
+    return own, runs
+
+
+async def test_a_save_asks_whose_step_it_is_before_it_opens_it(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """In a save, and in a page of entries, which serves the request as recorded."""
-    named = await _not_the_projects(world)
-    own = await _finished_thread(world, client_key="own")
-    recording = await _recording(world, own)
-    ran = _requests(own.path)[0].step
+    named, _ = await _not_the_projects(world)
+    own, runs = await _runs_of_steps(world, named, monkeypatch)
 
-    async def save(run: LoadedThread) -> str:
-        thread_id = run.thread.thread_id
+    async def save(thread_id: ThreadId) -> str:
         offer = await world.threads.workflow_saving.save_offer(thread_id)
         saved = await world.threads.workflow_saving.save_as_workflow(
             thread_id,
@@ -148,19 +178,31 @@ async def test_a_step_the_log_names_is_asked_of_the_project_before_it_is_opened(
         )
         return saved.steps[0].step
 
-    answers: set[tuple[object, ...]] = set()
-    served: list[object] = []
-    for step in named:
-        run = await _logged(world, own, _naming(recording, step, ran), monkeypatch)
-        answers.add(await _refusal(save(run), step))
-        page = await world.threads.reads.entries(run.thread.thread_id, after=0, limit=100)
-        served += [request.translations for request in _requests(page)]
+    answers = {await _refusal(save(run), step) for step, run in runs.items()}
 
     ((code, _, details),) = answers
     assert code is ErrorCode.RESOURCE_NOT_FOUND
     assert details == "[('reference', 'NAMED'), ('resource_kind', 'version_reference')]"
-    assert served == [None] * len(named)
-    assert await save(own) == ran
+    assert await save(own.thread.thread_id) == _requests(own.path)[0].step
+
+
+async def test_a_page_of_entries_serves_such_a_request_as_it_was_recorded(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """While a Run whose library the project no longer pins is served its step's translations."""
+    monkeypatch.setattr(test_thread_import, "DESCRIBE_STEP", TRANSLATED)
+    named, library_run = await _not_the_projects(world)
+    _, runs = await _runs_of_steps(world, named, monkeypatch)
+    recorded = _requests(library_run.path)
+    before = _untranslated(await _recording(world, library_run))
+    honest = await _logged(world, library_run, before, monkeypatch)
+
+    for step, run in runs.items():
+        page = await world.threads.reads.entries(run, after=0, limit=100)
+        assert [(asked.step, asked.translations) for asked in _requests(page)] == [(step, None)]
+    page = await world.threads.reads.entries(honest.thread.thread_id, after=0, limit=100)
+    assert recorded[0].translations is not None
+    assert _requests(page) == recorded
 
 
 async def test_a_content_version_the_log_names_is_the_projects_own_before_a_fork_reads_it(
@@ -200,8 +242,8 @@ async def test_a_content_version_the_log_names_is_the_projects_own_before_a_fork
         rebound = recording.model_copy(update={"entries": (*recording.entries, *changes)})
         logged = (await _logged(world, run, rebound, monkeypatch)).thread.thread_id
         there = replace(asked, at_entry=last + 1)
-        preview = starts.preview_fork(world.project_id, logged, there, world.host)
         answers.add(await _refusal(starts.fork_point(logged, last + 1), version))
+        preview = starts.preview_fork(world.project_id, logged, there, world.host)
         answers.add(await _refusal(preview, version))
 
     outlines = OutlineReader(content)
@@ -223,7 +265,7 @@ async def test_a_content_version_the_log_names_is_the_projects_own_before_a_fork
 async def test_an_import_stores_no_version_the_project_may_not_name(world: World) -> None:
     """In either form; a recorded content version, whose commit is the recording server's own,
     is mapped in either form."""
-    named = await _not_the_projects(world)
+    named, _ = await _not_the_projects(world)
     own = await _finished_thread(world, client_key="own")
     recording = await _recording(world, own)
     ran = _requests(own.path)[0].step

@@ -334,7 +334,7 @@ class Pygit2VersionStore:
 
     def commit_object(self, commit: GitObjectId) -> CommitObject | None:
         with _git_errors("read commit object"):
-            stored_object: object = self._repository.get(_oid(commit))
+            stored_object = self._object(commit)
             if not isinstance(stored_object, pygit2.Commit):
                 return None
             _kind, body = self._repository.odb.read(_oid(commit))

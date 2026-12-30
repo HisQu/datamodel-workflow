@@ -82,6 +82,7 @@ def test_an_id_the_store_holds_nothing_under_is_answered_as_none(
 
     assert store.read_blob(unused) is None
     assert store.commit_summary(unused) is None
+    assert store.commit_object(unused) is None
     with pytest.raises(DmwError) as raised:
         store.list_files(unused, None)
     assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
