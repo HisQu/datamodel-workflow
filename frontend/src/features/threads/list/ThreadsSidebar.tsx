@@ -46,9 +46,10 @@ const MINIMUM_QUERY_LENGTH = 2;
  * F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them
  * (F109). An address that names a Workflow (`appPaths.runOfWorkflow`) lists only its Runs, by
  * section, until the person removes that filter (#192; IM-THREADS: filtering lives here). `toDecide` is what other
- * modules say waits for the person to decide, shown beside the host offers made to them (PRV-180).
+ * modules say waits for the person to decide, shown beside the host offers made to them (PRV-180); `batches` is the
+ * project's batches, shown above the active Runs while the list is neither searched nor filtered.
  */
-export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
+export default function ThreadsSidebar({ toDecide, batches }: { toDecide: ReactNode; batches?: BatchesSlot }) {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
@@ -138,23 +139,34 @@ export default function ThreadsSidebar({ toDecide }: { toDecide: ReactNode }) {
           nameOf={people.nameOf}
           workflow={workflow}
           order={order}
+          batches={
+            workflow === null
+              ? batches?.({ projectId, currentUserId: people.currentUserId, nameOf: people.nameOf })
+              : null
+          }
         />
       )}
     </div>
   );
 }
 
-interface ProjectThreadsProps {
+interface ProjectOfList {
   projectId: string;
   currentUserId: string | null;
   nameOf: (userId: string) => string;
+}
+
+type BatchesSlot = (shown: ProjectOfList) => ReactNode;
+
+interface ProjectThreadsProps extends ProjectOfList {
   /** Only the Runs of this Workflow, by one of its versions; `null` for all. */
   workflow: string | null;
   /** The person's order, which also says which time each row shows. */
   order: RunsOrder;
+  batches: ReactNode;
 }
 
-function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: ProjectThreadsProps) {
+function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order, batches }: ProjectThreadsProps) {
   const { t } = useTranslation();
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
@@ -171,12 +183,11 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
   // While Runs are ticked for a reading round, each row is a tick (RoundFromRuns).
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
 
-  if (state.status !== "loaded")
-    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
-  const read = inbox?.status === "loaded" ? inbox.value : null;
+  const runs = state.status === "loaded" ? state.value : [];
+  const read = state.status === "loaded" && inbox?.status === "loaded" ? inbox.value : null;
   // What waits for the person is read apart from the Runs: a failed read says so, never "No Runs yet" (P-B).
   const inboxFailed =
-    inbox?.status === "failed" ? (
+    state.status === "loaded" && inbox?.status === "failed" ? (
       <ErrorNotice
         error={inbox.error}
         compact={true}
@@ -187,7 +198,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
     ) : null;
   // The Runs module C says wait for the person, served with their inbox.
   const waitingRuns = read?.runsWaitingForYou ?? NONE_WAITING;
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, order, waitingRuns);
+  const sections = threadSections(runs, placements.byThread, placements.now, currentUserId, order, waitingRuns);
   // Where a row's Settle says it ends the Run: the person's own Runs waiting for their input, as they chose (15 Dec).
   // Module C's Settle decides again, and ends only what the person was told it may end (`settleRuns`' `mayEnd`).
   const ending = new Set(
@@ -212,7 +223,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
       </ul>
     );
   const proposals =
-    read === null || workflow !== null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
+    read === null || workflow !== null ? [] : runlessProposals(read, new Set(runs.map((run) => run.threadId)));
   const mine =
     proposals.length === 0 ? null : (
       <SidebarShelf
@@ -230,21 +241,11 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
         }
       </SidebarShelf>
     );
-  if (state.value.length === 0) {
-    return waiting === null && mine === null && inboxFailed === null ? (
-      <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>
-    ) : (
-      <>
-        {inboxFailed}
-        {waiting}
-        {mine}
-      </>
-    );
-  }
+  const nothing = runs.length === 0 && waiting === null && mine === null && inboxFailed === null;
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   // A Settle that settled a Run but couldn't end it names that Run (15 Dec: the end is never silently dropped).
   const settledNotEndedTitle = (threadId: string | null) => {
-    const run = threadId === null ? undefined : state.value.find((summary) => summary.threadId === threadId);
+    const run = threadId === null ? undefined : runs.find((summary) => summary.threadId === threadId);
     return run === undefined ? undefined : t("threads.list.placement.settleNotEnded", { title: run.title });
   };
   const dropOn = (target: DropTarget) => {
@@ -328,9 +329,15 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
         ))}
       </ul>
     );
+  // One tree through every state of the Runs' read, so `batches` keeps its place and is never mounted anew.
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
-      {placements.error === null ? null : (
+      {state.status !== "loaded" ? (
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
+      ) : nothing ? (
+        <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>
+      ) : null}
+      {placements.error === null || runs.length === 0 ? null : (
         <ErrorNotice
           error={placements.error.error}
           compact={true}
@@ -362,8 +369,9 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order }: P
           ends={endsWaiting}
           settleAll={(threadIds) => placements.settleAll(threadIds, endsWaiting)}
         />
-        <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />
+        {runs.length === 0 ? null : <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />}
         {waiting}
+        {batches}
         {rows(sections.active, "active")}
       </div>
       {mine}

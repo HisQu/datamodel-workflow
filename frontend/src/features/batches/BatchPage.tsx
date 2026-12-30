@@ -1,3 +1,4 @@
+import { rereadProjectBatches } from "./list/projectBatches";
 import { PlanResults } from "./PlanResults";
 import { WaitingResults } from "./WaitingResults";
 import { useCallback, useEffect, useState } from "react";
@@ -57,7 +58,15 @@ export default function BatchPage() {
         </Link>
       </nav>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-      {state.status === "loaded" ? <BatchView batch={state.value} onChanged={refresh} /> : null}
+      {state.status === "loaded" ? (
+        <BatchView
+          batch={state.value}
+          onChanged={() => {
+            refresh();
+            rereadProjectBatches(state.value.projectId);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

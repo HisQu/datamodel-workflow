@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isAllowed } from "../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
+import { useMemberNames } from "../../projects/members/useMemberNames";
 import ProjectNeeded from "../../projects/ProjectNeeded";
 import { usePaneSidebar } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -14,7 +15,7 @@ import { useImportPreparation } from "./import/useImportPreparation";
 import AppButton from "../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../connectors/setup/ConnectorSetupButton";
 import ImportProposalList from "../importProposals/ImportProposalList";
-import ProjectBatches from "../batches/ProjectBatches";
+import { BatchList } from "../batches";
 import { ReadingRoundsList } from "../knowledgeData";
 
 /**
@@ -26,6 +27,7 @@ import { ReadingRoundsList } from "../knowledgeData";
 export default function SourcesIndexPage({ importing = false }: { importing?: boolean }) {
   const { t } = useTranslation();
   const projects = useProjects();
+  const { currentUserId, nameOf } = useMemberNames(projects.selectedProjectId);
   const { corpora, selectedCorpus } = useCorpusSelection();
   const mayImport = isAllowed(chosenProjectDecision(projects, "propose_change"));
   const sidebar = usePaneSidebar();
@@ -95,7 +97,12 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       {projects.selectedProjectId === null ? null : (
         <>
           <ImportProposalList projectId={projects.selectedProjectId} state="open" />
-          <ProjectBatches projectId={projects.selectedProjectId} />
+          <BatchList
+            projectId={projects.selectedProjectId}
+            currentUserId={currentUserId}
+            nameOf={nameOf}
+            place="documents"
+          />
           <ReadingRoundsList projectId={projects.selectedProjectId} />
         </>
       )}
