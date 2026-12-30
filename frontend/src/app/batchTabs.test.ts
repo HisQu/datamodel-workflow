@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import { act, createElement, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter } from "react-router";
@@ -10,9 +11,10 @@ import { READ_THROUGH, SourceDocumentContext } from "../features/sources";
 import { ThreadLiveClient, ThreadLiveContext } from "../features/threads";
 import i18n from "../i18n";
 import ProjectProvider from "../projects/ProjectProvider";
-import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
-import { layoutString } from "../shell/workspace/tabs/tabLabels";
+import { HOME_PATH, ROUTE_PATTERNS } from "../shared/routing/appPaths";
+import { layoutString, routeIcon } from "../shell/workspace/tabs/tabLabels";
 import TabHost from "../shell/workspace/tabs/TabHost";
+import { startInAnotherProject } from "../shell/workspace/workspaceAddress";
 import { WorkspaceController } from "../shell/workspace/workspaceController";
 import { TAB_ROUTES } from "./appRoutes";
 
@@ -154,12 +156,12 @@ it("keeps one list from one read, between what waits and the active Runs, howeve
   const answers: { resolve: (runs: never) => void; reject: (error: Error) => void }[] = [];
   vi.mocked(listThreads).mockImplementation(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));
   await open("/batches/seals");
+  answers[0]?.reject(new UiErrorException({ kind: "serverUnreachable" }));
+  await settle();
   await reads[0]?.answer(batchListing([batchLine("charters")]));
   await click(sidebar(), "button", "Batches (1)");
   const row = sidebar()?.querySelector(ROW);
   expect(row?.textContent).toContain("Fictional charters");
-  answers[0]?.reject(new UiErrorException({ kind: "serverUnreachable" }));
-  await settle();
   await click(sidebar(), "button", i18n.t("errors.retry"));
   answers[1]?.resolve([run("pin"), run("active")] as never);
   await settle();
@@ -171,6 +173,8 @@ it("keeps one list from one read, between what waits and the active Runs, howeve
 
 it("shows with no Runs, not while they are searched or filtered, and not without a batch", async () => {
   await open("/batches/seals?workflow=fictional-schema@1");
+  await search("charters");
+  await search("");
   expect(reads).toEqual([]);
   await click(sidebar(), `[aria-label="${i18n.t("threads.list.allRuns")}"]`);
   await reads[0]?.answer(batchListing([batchLine("charters")]));
@@ -214,7 +218,9 @@ it("puts the Runs sidebar beside a batch, its row marked, and none beside its as
   const { go } = await open("/batches/charters");
   await reads[0]?.answer(batchListing([batchLine("charters")]));
   expect(sidebar()?.querySelector("[aria-current=page]")?.textContent).toContain("Fictional charters");
-  expect(layoutString("/p/chronicle/batches/charters", i18n.t)).toBe(i18n.t("shell.tabs.page.batch"));
+  const address = "/p/chronicle/batches/charters";
+  expect(layoutString(address, i18n.t)).toBe(i18n.t("shell.tabs.page.batch"));
+  expect([routeIcon(address), startInAnotherProject("/batches/charters")]).toEqual([ArchiveBoxIcon, HOME_PATH]);
   const assembled = Object.values(ROUTE_PATTERNS).find((route) => route.startsWith("/batches/:batchId/")) ?? "";
   await go(assembled.replace(/:\w+/g, "charters"), "active");
   expect(sidebar()).toBeNull();
@@ -224,6 +230,8 @@ it("reads the lists again once, after a pause on the batch's page has answered",
   const { go } = await open("/batches/charters");
   await go("/documents", "newTab");
   await reads[0]?.answer(batchListing([batchLine("charters")]));
+  // A closed sidebar still follows, so it is current when opened.
+  await click(sidebar(), `[aria-label="${i18n.t("shell.closeSidebar")}"]`);
   await click(document.body, "button", i18n.t("batches.control.pause"));
   expect(reads).toHaveLength(1);
   answerWrite(Response.json(batch("paused")));

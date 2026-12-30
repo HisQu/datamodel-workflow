@@ -25,19 +25,23 @@ const BOTH: readonly Place[] = [["runs"], ["documents"]];
 
 let reads: ReturnType<typeof heldListingReads>;
 let root: Root;
+/** Renders the places shown once more, as when the window learned something. */
+let render: () => void;
 
 /** Shows the list in `places`, with the batch `open` open in this tab. */
 function show(places: readonly Place[], open = "none"): HTMLElement {
   const host = document.createElement("div");
   root = createRoot(host);
-  const lists = places.map(([place, projectId = "chronicle"], key) => {
-    const shown = { projectId, place, currentUserId: "bea", nameOf: (id: string) => `Fictional ${id}` };
-    return createElement("section", { key }, createElement(BatchList, shown));
-  });
-  const page = createElement(MemoryRouter, { initialEntries: [`/batches/${open}`] }, lists);
-  act(() => {
-    root.render(withWorkspace(page));
-  });
+  render = () => {
+    const lists = places.map(([place, projectId = "chronicle"], key) => {
+      const shown = { projectId, place, currentUserId: "bea", nameOf: (id: string) => `Fictional ${id}` };
+      return createElement("section", { key }, createElement(BatchList, shown));
+    });
+    act(() => {
+      root.render(withWorkspace(createElement(MemoryRouter, { initialEntries: [`/batches/${open}`] }, lists)));
+    });
+  };
+  render();
   return host;
 }
 const leave = () => {
@@ -106,7 +110,6 @@ it("shows a read that takes 10 seconds as failed in both places, and lists again
   await pass(29_999);
   expect([entries(list(host)), entries(list(host, 1))]).toEqual([["older*"], ["older*"]]);
   await pass(1);
-  await reads[1]?.answer(batchListing([batchLine("late")]));
   for (const place of [list(host), list(host, 1)]) {
     expect(entries(place)).toEqual([]);
     expect(button(place, "Batches")?.textContent).toBe("Batches");
@@ -117,6 +120,7 @@ it("shows a read that takes 10 seconds as failed in both places, and lists again
   expect(host.querySelectorAll("[role=alert]")).toHaveLength(2);
   press(list(host, 1), i18n.t("errors.retry"));
   await reads[3]?.answer(batchListing([batchLine("newer")]));
+  await reads[1]?.answer(batchListing([batchLine("late")]));
   expect(entries(list(host, 1))).toEqual(["newer"]);
   expect([host.querySelectorAll("[role=alert]").length, reads.length]).toEqual([0, 4]);
 });
@@ -154,13 +158,11 @@ it("keeps nothing of a colleague's batch once an answer no longer holds it, or t
   expect(host.textContent).not.toMatch(/adas|Fictional ada|\(2\)/);
 
   project.refused = true;
-  await pass(20_000);
-  await reads[2]?.answer(batchListing([beas]));
+  render();
   expect(host.textContent).toBe("");
-  leave();
   project.refused = false;
-  expect(show(BOTH).textContent).toBe("");
-  expect(reads).toHaveLength(4);
+  render();
+  expect([host.textContent, reads.length]).toEqual(["", 3]);
 });
 
 it("shows five rows and the open batch, then twenty more, and says at a group's end what is missing", async () => {

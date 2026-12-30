@@ -49,7 +49,12 @@
     {
       "actions": [
         {"goto": "@runs"},
-        {"shot": "en-1280-3-folded", "until": "1 of yours needs input", "within": 60000}
+        {
+          "selector": "aside button[aria-expanded=false]:has-text('1 of yours needs input')",
+          "shot": "en-1280-3-folded",
+          "until": true,
+          "within": 60000
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -57,7 +62,11 @@
     {
       "actions": [
         {"goto": "@both-panes"},
-        {"until": "1 of yours needs input", "within": 60000},
+        {
+          "selector": "aside button[aria-expanded=false]:has-text('1 of yours needs input')",
+          "until": true,
+          "within": 60000
+        },
         {
           "drop": "/\\/api\\/projects\\/[^/]+\\/batches$/",
           "first": "@answer-last",

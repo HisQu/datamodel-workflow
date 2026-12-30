@@ -29,14 +29,11 @@ it.each([
   const reads = heldListingReads();
   const host = document.createElement("div");
   const root = createRoot(host);
-  const list = createElement(BatchList, {
-    projectId: "chronicle",
-    place: "runs",
-    currentUserId: "ada",
-    nameOf: String,
-  });
+  const lists = (["runs", "documents"] as const).map((place) =>
+    createElement(BatchList, { key: place, projectId: "chronicle", place, currentUserId: "ada", nameOf: String }),
+  );
   act(() => {
-    root.render(inNewWindow(withWorkspace(createElement(MemoryRouter, null, list))));
+    root.render(inNewWindow(withWorkspace(createElement(MemoryRouter, null, lists))));
   });
   await reads[0]?.answer(batchListing([]));
   const routes = { connectorId: "fictional-pc", route: {}, stepRoutes: {} };
@@ -49,7 +46,8 @@ it.each([
   expect(await started).toBe(outcome);
   expect(reads).toHaveLength(2);
   await reads[1]?.answer(batchListing([batchLine("charters", { state: "planned" })]));
-  expect(host.querySelector("button")?.textContent).toContain("(1)");
+  const titles = [...host.querySelectorAll("button")].map(({ textContent }) => textContent);
+  expect(titles).toEqual(["Batches (1)", "Batches (1)"]);
   act(() => {
     root.unmount();
   });

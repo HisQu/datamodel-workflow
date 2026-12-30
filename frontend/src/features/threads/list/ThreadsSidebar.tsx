@@ -364,12 +364,16 @@ function ProjectThreads({ projectId, currentUserId, nameOf, workflow, order, bat
         {...dropZone("active")}
         className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}
       >
-        <SettleWaitingRuns
-          runs={waitingForInput(sections.active, waitingRuns)}
-          ends={endsWaiting}
-          settleAll={(threadIds) => placements.settleAll(threadIds, endsWaiting)}
-        />
-        {runs.length === 0 ? null : <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />}
+        {runs.length === 0 ? null : (
+          <>
+            <SettleWaitingRuns
+              runs={waitingForInput(sections.active, waitingRuns)}
+              ends={endsWaiting}
+              settleAll={(threadIds) => placements.settleAll(threadIds, endsWaiting)}
+            />
+            <RoundFromRuns projectId={projectId} ticked={ticked} onTicking={setTicked} />
+          </>
+        )}
         {waiting}
         {batches}
         {rows(sections.active, "active")}

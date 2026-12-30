@@ -39,7 +39,7 @@ export default function BatchListRow({ batch, starter, dated, selected }: BatchL
         className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
       >
-        <span className="line-clamp-2 block break-words font-medium leading-snug" title={batch.title}>
+        <span className="line-clamp-2 break-words font-medium leading-snug" title={batch.title}>
           {batch.title}
         </span>
         {[progress, needs]

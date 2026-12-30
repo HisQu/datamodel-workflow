@@ -24,18 +24,15 @@ interface ListingRead {
   readonly answer: (listing: object | null) => Promise<void>;
 }
 
-/** Every listing read from now on, in order; any other request goes to `elsewhere`. */
+/** Every listing read from now on, in order, deaf to an abort; any other request goes to `elsewhere`. */
 export function heldListingReads(
   elsewhere: (path: string, method: string) => Promise<Response> = () => Promise.reject(new TypeError("offline")),
 ): readonly ListingRead[] {
   const reads: ListingRead[] = [];
-  vi.stubGlobal("fetch", (url: string, { method = "GET", signal }: RequestInit = {}) => {
+  vi.stubGlobal("fetch", (url: string, { method = "GET" }: RequestInit = {}) => {
     const projectId = method === "GET" ? /\/projects\/([^/]+)\/batches$/.exec(url)?.[1] : undefined;
     if (projectId === undefined) return elsewhere(url, method);
     return new Promise<Response>((resolve, reject) => {
-      signal?.addEventListener("abort", () => {
-        reject(new DOMException("aborted", "AbortError"));
-      });
       const answer = (listing: object | null) =>
         act(async () => {
           if (listing === null) reject(new TypeError("offline"));
