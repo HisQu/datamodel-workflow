@@ -176,12 +176,13 @@ class MessageHandlers:
     async def _hello(self, connection: ConnectorConnection, message: ConnectorHelloMessage) -> None:
         parts = self._parts
         hello = message.payload
+        running = {turn.turn_id for turn in hello.running_turns}
+        pending = set(hello.pending_result_turn_ids)
+        connection.held_turns = frozenset(running | pending)
         await parts.storage.reports.store(
             connection.connector_id, connection.user_id, hello.report, parts.now()
         )
         await connection.send(outbound.hello_ack(parts.now(), message.message_id))
-        running = {turn.turn_id for turn in hello.running_turns}
-        pending = set(hello.pending_result_turn_ids)
         for turn in await parts.storage.turns.list_in_states(
             _OPEN_STATES, connector_id=connection.connector_id
         ):

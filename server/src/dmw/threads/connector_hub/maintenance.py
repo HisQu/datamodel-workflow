@@ -8,6 +8,7 @@ One sweep, run every few seconds by the module, and directly by tests with their
    failed with `connector_lost` and `provider_contact: possible`; never repeated.
 3. A result kept on a turn's record whose delivery a failed write cut off is delivered.
 4. A `turn.start` without an answer after `turn_dispatch_timeout_seconds` is offered again,
+   once its connector's hello came and didn't name the turn,
    and an unanswered `turn.cancel` sent again.
 5. Queued turns of live Threads go out once their connector is online.
 
@@ -128,6 +129,10 @@ class HubMaintenance:
                 parts.hub.connection(turn.connector_id) if turn.connector_id is not None else None
             )
             if connection is None or turn.dispatched_at is None:
+                continue
+            # Its hello names the turns the PC holds; without one in time it holds none.
+            awaited = connection.held_turns is None and now - connection.opened_at < timeout
+            if awaited or str(turn.turn_id) in (connection.held_turns or ()):
                 continue
             if now - turn.dispatched_at >= timeout:
                 await parts.sender.offer(connection, turn)

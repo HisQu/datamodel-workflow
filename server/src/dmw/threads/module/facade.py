@@ -169,14 +169,17 @@ class ThreadsModule:
         await self.memories.personal_only.run()
         await self.batches.problems_kept_whole.run()
         await self.results.recover()
-        await self.runner.take_over_server_turns()
-        await self.review_outcomes.sweep()
+        taking_over = self.runner.take_over_server_turns()
+        await ended_or_logged(taking_over, _logger, "Taking over built-in turns at the start")
+        outcomes = self.review_outcomes.sweep()
+        await ended_or_logged(outcomes, _logger, "Delivering review outcomes at the start")
         for thread in await storage.threads.list_not_closed():
             reconciling = self.review_outcomes.reconcile(thread.thread_id)
             run = str(thread.thread_id)
             await ended_or_logged(reconciling, _logger, "A Run's recovery", thread_id=run)
             self.wakes.wake(thread.thread_id)
-        await self.batches.scheduler.sweep()
+        batches = self.batches.scheduler.sweep()
+        await ended_or_logged(batches, _logger, "The batches' round at the start")
 
     async def shut_down(self) -> None:
         """Close the connector connections, then let the built-in turns being taken over and

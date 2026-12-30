@@ -61,7 +61,6 @@ if TYPE_CHECKING:
     )
     from dmw.threads.services.tool_turns.tool_uploads import UploadLimits
     from dmw.threads.services.turns.turn_access import TurnAccess
-    from dmw.threads.services.turns.turn_results import TurnResults
 
 
 _logger: Final = logging.getLogger(__name__)
@@ -96,7 +95,6 @@ class TurnSender:
         upload_tokens: ToolUploadTokens,
         upload_url: str,
         upload_limits: UploadLimits,
-        results: TurnResults,
         access: TurnAccess,
         now: Callable[[], datetime],
     ) -> None:
@@ -116,7 +114,6 @@ class TurnSender:
             upload_tokens=upload_tokens,
             upload_url=upload_url,
             upload_limits=upload_limits,
-            results=results,
             grant=self._grant,
             now=now,
         )
