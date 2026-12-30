@@ -26,7 +26,15 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.step_inputs import PlaceholderSource
     from dmw.content.process.steps import StepDefinition
+
+
+def ranking_input(source: PlaceholderSource) -> str | None:
+    """The slot whose ranking picks a selector's few-shot examples; `None` for any other source."""
+    selector = source.selector if isinstance(source, SelectorSource) else None
+    examples = selector.examples if isinstance(selector, FewShotExamplesSelector) else None
+    return examples.input if isinstance(examples, RankedExamples) else None
 
 
 def selector_inputs(
@@ -52,9 +60,8 @@ def selector_inputs(
     shown: dict[str, str] = {}
     for name, source in definition.placeholders.items():
         selector = source.selector if isinstance(source, SelectorSource) else None
-        examples = selector.examples if isinstance(selector, FewShotExamplesSelector) else None
         if isinstance(selector, SubjectTextSelector) and subject is not None:
             shown[name] = subject
-        elif isinstance(examples, RankedExamples) and examples.input in names:
-            shown[name] = examples.input
+        elif (ranking := ranking_input(source)) is not None and ranking in names:
+            shown[name] = ranking
     return shown

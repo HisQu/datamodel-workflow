@@ -2,7 +2,8 @@
 a value fills the human step's declared input and the
 `human_step_requested` entry freezes it; a value for no declared input is refused as a
 field problem, and a required input the Workflow exposes (ADR-0032 D3) but the run leaves
-empty keeps the step unasked.
+empty keeps the step unasked. Saved as a Workflow (reviews.md R-8), the finished Run's input is
+open again: a Run of what was saved asks for it and runs with what it is given then.
 Fictional data only."""
 
 from __future__ import annotations
@@ -11,10 +12,11 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import StepContent, WorkflowInputDeclaration
+from dmw.content.public.process import StepContent, StepStart, WorkflowInputDeclaration
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
-from dmw.threads import TurnKind
+from dmw.threads import TurnKind, WorkflowPick
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -65,16 +67,29 @@ async def _started(world: World) -> LoadedThread:
         update={"declared_inputs": (_ITEM_INPUT,)}
     )
     pipeline = await proposal.add(exposing)
-    version = await proposal.merge()
+    return await _run_of(world, pipeline, str(await proposal.merge()), "start")
+
+
+async def _run_of(world: World, pipeline: str, version: str, key: str) -> LoadedThread:
     return await world.threads.starts.start(
         project_id=world.project_id,
         title="Edit a fictional item",
         workflow=VersionRef.parse(pipeline),
-        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        bindings=world.bindings.model_copy(update={"content_version": version}),
         settings=world.settings(),
         actor=world.host,
-        client_key="start",
+        client_key=key,
     )
+
+
+async def _requested(world: World, loaded: LoadedThread) -> tuple[int, HumanStepRequestedPayload]:
+    path = (await world.threads.runner.load(loaded.thread.thread_id)).path
+    (found,) = (
+        (entry.number, entry.payload)
+        for entry in path
+        if isinstance(entry.payload, HumanStepRequestedPayload)
+    )
+    return found
 
 
 async def _request(world: World, loaded: LoadedThread, key: str, values: dict[str, str]) -> None:
@@ -116,3 +131,45 @@ async def test_a_human_step_takes_its_declared_values_and_freezes_them(world: Wo
     assert item.from_entry is None
     assert item.value is not None
     assert item.value.model_dump(mode="json")["value"] == ITEM
+
+
+async def test_a_run_of_what_was_saved_asks_for_the_input_given_by_hand(world: World) -> None:
+    ran, other = await _started(world), ITEM.replace("fictional", "another")
+    await _request(world, ran, "run-item", {"item": ITEM})
+    asked, _ = await _requested(world, ran)
+    await world.threads.conversation.record_human_input(
+        ran.thread.thread_id,
+        answers_entry=asked,
+        comment="Edited.",
+        choice=None,
+        result=None,
+        client_key="answer",
+        actor=world.host,
+    )
+    offer = await world.threads.workflow_saving.save_offer(ran.thread.thread_id)
+    saved = await world.threads.workflow_saving.save_as_workflow(
+        ran.thread.thread_id,
+        saved_at=offer.saved_at,
+        picks=[
+            WorkflowPick(item.entry_number, None, StepStart.ON_REQUEST) for item in offer.candidates
+        ],
+        name="Edit once more",
+        description="",
+        actor=world.host,
+    )
+    view = saved.change_set
+    (made,) = (str(i.new) for i in view.diff.items if i.kind is ProjectItemKind.WORKFLOW)
+    await world.content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=world.host, reason="Saved."
+    )
+    version = await world.content.project_content.latest_version(world.project_id)
+
+    again = await _run_of(world, made, str(version), "again")
+
+    with pytest.raises(DmwError) as missing:
+        await _request(world, again, "again-empty", {})
+    assert missing.value.details["field"] == "input_values.item"
+    assert missing.value.details["rule"] == "missing_input"
+    await _request(world, again, "again-item", {"item": other})
+    _, requested = await _requested(world, again)
+    assert [(item.slot, item.text) for item in requested.inputs] == [("item", other)]

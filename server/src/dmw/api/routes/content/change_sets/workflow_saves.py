@@ -22,18 +22,19 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
     Caller,
+    RequestLanguage,
 )
 from dmw.api.run_reading import readable_run
-from dmw.content.public.process import StepStart
+from dmw.content.public.process import StepStart, translated_label
 from dmw.kernel.ids import ThreadId
 from dmw.threads import SavedWorkflow, WorkflowPick
-from dmw.threads.public.workflow_saves import PickedKind, SaveOffer
+from dmw.threads.public.workflow_saves import OpenInput, PickedKind, SaveOffer
 
 SAVE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **CONTENT_WRITE_RESPONSES,
     422: problem_response_documentation(
         "`request_validation_failed`, `invalid_value` (a pick is not a finished step) or "
-        "`definition_invalid` (for example a required input no picked step produced)."
+        "`definition_invalid` (for example a review whose reviewed step is not picked)."
     ),
 }
 
@@ -84,12 +85,34 @@ class SavedWorkflowBody(_Body):
         )
 
 
+class OpenInputBody(_Body):
+    label: str = Field(description="Its label in the reader's language.")
+    filled_by: int | None = Field(
+        description="The listed entry whose output fills it while that entry is picked too; "
+        "null when only a person can give it."
+    )
+
+    @classmethod
+    def of(cls, item: OpenInput, language: str | None) -> Self:
+        planned = item.planned
+        declared = planned.declaration
+        return cls(
+            label=translated_label(declared.name, declared.label, planned.translations, language),
+            filled_by=item.filled_by,
+        )
+
+
 class SaveCandidateBody(_Body):
     entry: int
     kind: PickedKind
     step_key: str | None = Field(description="The step key it ran under; null for a reply.")
+    step: str | None = Field(description="The step version it ran; null for a reply.")
     preview: str = Field(description="The start of a reply's first message; empty for a step.")
     default_start: StepStart = Field(description="How the saved step starts unless changed.")
+    open_inputs: list[OpenInputBody] = Field(
+        description="The inputs the saved Workflow asks for at its start, each unless the entry "
+        "that fills it is picked too."
+    )
 
 
 class SaveOfferBody(_Body):
@@ -99,7 +122,7 @@ class SaveOfferBody(_Body):
     )
 
     @classmethod
-    def of(cls, offer: SaveOffer) -> Self:
+    def of(cls, offer: SaveOffer, language: str | None) -> Self:
         return cls(
             saved_at=offer.saved_at,
             candidates=[
@@ -107,8 +130,12 @@ class SaveOfferBody(_Body):
                     entry=candidate.entry_number,
                     kind=candidate.kind,
                     step_key=candidate.step_key,
+                    step=candidate.step,
                     preview=candidate.preview,
                     default_start=candidate.default_start,
+                    open_inputs=[
+                        OpenInputBody.of(item, language) for item in candidate.open_inputs
+                    ],
                 )
                 for candidate in offer.candidates
             ],
@@ -123,12 +150,14 @@ workflow_saves_router = APIRouter(tags=["change sets"])
     summary="The entries of the Run's path a save as a Workflow accepts as steps",
     responses=CONTENT_READ_RESPONSES,
 )
-async def save_candidates(thread_id: str, request: Request, caller: Caller) -> SaveOfferBody:
+async def save_candidates(
+    thread_id: str, request: Request, caller: Caller, language: RequestLanguage
+) -> SaveOfferBody:
     threads = application_resources(request).threads
     thread = await readable_run(
         caller.accounts, threads, caller.principal, ThreadId.parse(thread_id)
     )
-    return SaveOfferBody.of(await threads.workflow_saving.save_offer(thread.thread_id))
+    return SaveOfferBody.of(await threads.workflow_saving.save_offer(thread.thread_id), language)
 
 
 @workflow_saves_router.post(

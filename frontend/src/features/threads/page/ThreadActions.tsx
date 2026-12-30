@@ -36,7 +36,7 @@ type OpenDialog = "handOff" | "saveAsWorkflow" | "remove" | null;
  */
 export default function ThreadActions({ lastEntryNumber, members, runner }: ThreadActionsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, onForkAt } = useThreadContext();
+  const { threadId, overview, onForkAt, stepName } = useThreadContext();
   // Module C's decisions for this viewer (W-22 slice 4).
   const may = (action: ViewerActionName) => allows(overview.viewer, action);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -136,6 +136,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
         <SaveAsWorkflowDialog
           projectId={overview.projectId}
           threadId={threadId}
+          stepName={stepName}
           onClose={() => {
             setDialog(null);
           }}

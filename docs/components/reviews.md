@@ -472,9 +472,16 @@ from them as one change set, for review like any other.
 - **Input bindings** come from what each turn actually used: a placeholder filled from an
   input entry (`versions_used.placeholders[].input_entry`) binds the step's slot to the
   picked step that produced that entry (`step_output` → `result`, `turn_finished` →
-  `answer`, `human_input` → the part the slot accepts). An input from an entry that is not
-  picked stays unbound; if the slot is required, the proposal fails with
-  `definition_invalid` naming it, and nothing is written.
+  `answer`, `human_input` → the part the slot accepts).
+- **Open inputs:** An input of a picked step that no picked step fills is left open. A
+  required one that its step gives no default for becomes an input of the Workflow (W-7). An
+  input no person can give at the start is refused, not asked for: a review's subject, the
+  release that a part of it continues, a slot that takes no value, and a ranking that picks
+  few-shot examples, whatever else reads it. So is a required slot whose step declares its
+  input optional. Where its maker is not picked, the proposal fails with
+  `definition_invalid`, and nothing is written. The Workflow stores its inputs only where a
+  required slot is open, at most 60 (`invalid_value`, rule `too_many_inputs`). No value or
+  choice given in the Run is kept (PRV-198).
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set
   records its **origin**: the Thread entry refs it was saved from, shown in the review and
   used for its discussion (R-7). Pinned versions keep the Thread's exact versions (NFR-16).
@@ -503,7 +510,7 @@ Additions to `dmw.content` (same conventions as [content.md](content.md#provided
 | `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
 | `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
 | `discussions.discussion_of` | project, subjects | comments and issues, oldest first | `invalid_value` |
-| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step (R-8) | not found |
+| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step, each with the inputs the Workflow would ask for (R-8) | not found |
 | `threads.workflow_saving.save_as_workflow` (module C) | Thread, picks, name, actor | `SavedWorkflow`: change-set view, steps with keys and pins, created items | `invalid_value`, `definition_invalid`, not found |
 
 HTTP, all behind module A's session:

@@ -1,23 +1,57 @@
 // @vitest-environment happy-dom
-// Spec: reviews.md R-8: module C names the entries a save takes; the dialog lists those, each with the start module C
-// proposes, and saves what is left picked at the entry module C names. It asks once, when it opens. Doubles: the API
-// (the offer, with starts no rule here would guess, the name's lookup, the save) and navigation. Fictional data.
+// Spec: reviews.md R-8: module C names the entries a save takes and the inputs the saved process schema would ask for;
+// the dialog lists the entries by the Run page's step names, says under a ticked one what is asked for while no other
+// ticked one fills it, and sends only what is left picked, at the entry module C names. It asks once, when it opens.
+// Doubles: the network (each answer as the server writes it) and navigation. Fictional data.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getSaveOffer, saveAsWorkflow } from "../../api/content/workflowSavesApi";
 import i18n from "../../i18n";
 import SaveAsWorkflowDialog from "./SaveAsWorkflowDialog";
 
-vi.mock("../../api/content/workflowSavesApi", () => ({ getSaveOffer: vi.fn(), saveAsWorkflow: vi.fn() }));
-vi.mock("../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.resolve({ workflows: [] }) }));
 vi.mock("react-router", () => ({ useNavigate: () => () => undefined }));
+
+const STEP = `step@${"a".repeat(40)}`;
+const candidate = (entry: number, kind: string, more: object) => ({
+  entry,
+  kind,
+  step_key: null,
+  step: null,
+  preview: "",
+  default_start: "on_request",
+  open_inputs: [],
+  ...more,
+});
+const OFFER = {
+  saved_at: 9,
+  candidates: [
+    candidate(2, "reply_turn", { preview: "Name the abbey." }),
+    candidate(4, "step_turn", { step_key: "annotate", step: STEP, default_start: "automatic" }),
+    candidate(7, "human_step", {
+      step_key: "review",
+      step: "unknown",
+      open_inputs: [
+        { label: "Note", filled_by: 4 },
+        { label: "Focus", filled_by: null },
+      ],
+    }),
+  ],
+};
 
 let host: HTMLDivElement;
 let root: Root;
+const network = vi.fn<typeof fetch>();
+const asksForTheOffer = (url: string | URL | Request) =>
+  (url instanceof Request ? url.url : url.toString()).includes("/workflow-saves/");
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", network);
+  network.mockImplementation((url, init) => {
+    if (init?.method === "POST")
+      return Promise.resolve(Response.json({ change_set: { change_set: { change_set_id: "c" } } }, { status: 201 }));
+    return Promise.resolve(Response.json(asksForTheOffer(url) ? OFFER : { version: "v", workflows: [] }));
+  });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -34,29 +68,27 @@ afterEach(() => {
 async function settledAfter(action: () => void) {
   await act(async () => {
     action();
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
 
-it("lists the entries module C names and saves those left picked, at the entry it names", async () => {
-  vi.mocked(getSaveOffer).mockResolvedValue({
-    savedAt: 9,
-    candidates: [
-      { entry: 2, kind: "reply_turn", stepKey: null, preview: "Name the abbey.", defaultStart: "on_request" },
-      { entry: 4, kind: "step_turn", stepKey: "annotate", preview: "", defaultStart: "automatic" },
-      { entry: 7, kind: "human_step", stepKey: "review", preview: "", defaultStart: "on_request" },
-    ],
-  });
-  vi.mocked(saveAsWorkflow).mockResolvedValue("change-set-1");
+async function opened() {
+  const stepName = (key: string | null, step: string | null) => (step === STEP ? "Annotate the entry" : (key ?? ""));
   await settledAfter(() => {
-    root.render(createElement(SaveAsWorkflowDialog, { projectId: "p", threadId: "t", onClose: () => undefined }));
+    root.render(
+      createElement(SaveAsWorkflowDialog, { projectId: "p", threadId: "t", stepName, onClose: () => undefined }),
+    );
   });
+  return [...document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+}
+const rows = () => [...document.body.querySelectorAll("ol > li")];
+const askedLines = () => rows().map((row) => row.querySelector("p")?.textContent ?? null);
 
-  const boxes = [...document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
-  expect(boxes.map((box) => box.closest("li")?.querySelector("span.truncate")?.textContent)).toEqual([
+it("lists the entries module C names and saves those left picked, at the entry it names", async () => {
+  const boxes = await opened();
+  expect(rows().map((row) => row.querySelector("span.flex-1")?.textContent)).toEqual([
     "entry 2 Name the abbey.",
-    "entry 4 annotate",
+    "entry 4 Annotate the entry",
     "entry 7 review",
   ]);
 
@@ -72,15 +104,33 @@ it("lists the entries module C names and saves those left picked, at the entry i
   );
   await settledAfter(() => save?.click());
 
-  expect(vi.mocked(getSaveOffer)).toHaveBeenCalledTimes(1);
-  expect(vi.mocked(saveAsWorkflow)).toHaveBeenCalledWith(
-    "t",
-    expect.objectContaining({
-      savedAt: 9,
-      steps: [
-        { entry: 4, key: null, start: "automatic" },
-        { entry: 7, key: null, start: "on_request" },
-      ],
-    }),
-  );
+  const sent = network.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => init?.body);
+  expect(sent).toEqual([
+    '{"name":"Fictional marking","description":"Saved from a Run.","saved_at":9,' +
+      '"steps":[{"entry":4,"key":null,"start":"automatic"},{"entry":7,"key":null,"start":"on_request"}]}',
+  ]);
+  expect(network.mock.calls.filter(([url]) => asksForTheOffer(url))).toHaveLength(1);
+});
+
+it.each([
+  ["en", "Asked at the start: ", /uses each step's defaults and asks for inputs that are missing.*not copied.*kept/],
+  ["de", "Beim Start abgefragt: ", /Standardwerte der Schritte.*fehlende Eingaben.*nicht kopiert.*erhalten/],
+])("says what the Start will ask for as makers are ticked, in %s", async (language, asked, kept) => {
+  await i18n.changeLanguage(language);
+  const boxes = await opened();
+
+  expect(askedLines()).toEqual([null, null, `${asked}Focus`]);
+  await settledAfter(() => boxes[1]?.click());
+  expect(askedLines()).toEqual([null, null, `${asked}Note, Focus`]);
+  await settledAfter(() => boxes[2]?.click());
+  expect(askedLines()).toEqual([null, null, null]);
+  expect(document.body.textContent).toMatch(kept);
+});
+
+it("says why nothing can be saved when module C names no entry", async () => {
+  network.mockImplementation(() => Promise.resolve(Response.json({ saved_at: 9, candidates: [] })));
+  await opened();
+
+  expect(rows()).toEqual([]);
+  expect(document.body.textContent).toContain("This Run has no step or reply that can be saved yet.");
 });
