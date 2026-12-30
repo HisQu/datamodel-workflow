@@ -9,7 +9,7 @@
         {"exact": true, "until": "Asked at the start: Focus", "within": 30000},
         {"dump": true, "shot": "en-01-asked", "wait": 500},
         {"click": true, "nth": 0, "selector": "ol input[type=checkbox]"},
-        {"exact": true, "until": "Asked at the start: Note, Focus", "within": 5000},
+        {"exact": true, "until": "Asked at the start: Focus, Note", "within": 5000},
         {"fill": "Compare by a new focus", "label": "Name of the process schema", "wait": 1500},
         {"shot": "en-02-maker-left-out", "wait": 0},
         {"click": "Propose the process schema", "role": "button"},

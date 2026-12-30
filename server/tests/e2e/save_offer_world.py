@@ -159,7 +159,7 @@ def _after(session: ApiSession, out: Path) -> None:
     }
     (out / "asked.json").write_bytes(readable_json_bytes(found))
     assert found == {
-        "Save as Workflow: Compare by a new focus": ["compare.note", "compare.focus"],
+        "Save as Workflow: Compare by a new focus": ["compare.focus", "compare.note"],
         "Save as Workflow: Erneut vergleichen": ["compare.focus"],
     }
 

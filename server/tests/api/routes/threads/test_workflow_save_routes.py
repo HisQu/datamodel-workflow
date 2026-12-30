@@ -123,13 +123,13 @@ def test_the_list_names_what_a_save_would_ask_for_in_the_readers_language(
 
     assert at(write, "open_inputs") == []
     assert at(compare, "open_inputs") == [
-        {"label": "Notiz", "filled_by": at(write, "entry")},
         {"label": "Schwerpunkt", "filled_by": None},
+        {"label": "Notiz", "filled_by": at(write, "entry")},
     ]
     saved = _saved(api_world, thread_id, at(listed, "saved_at"), at(compare, "entry"))
     assert saved.status_code == 201, saved.text
     asked = saved_questions(api_world, api_world.project_id)
-    assert asked == {"Save as Workflow: Fictional marking": ["compare.note", "compare.focus"]}
+    assert asked == {"Save as Workflow: Fictional marking": ["compare.focus", "compare.note"]}
 
 
 def test_who_may_not_read_the_run_is_answered_as_by_the_run(api_world: ApiWorld) -> None:
