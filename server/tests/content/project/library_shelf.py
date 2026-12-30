@@ -19,12 +19,14 @@ from dmw.content.services.project.project_content import ProjectContentService
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.fictional_definitions import new_reference
+from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
 from tests.content.project.test_project_reads import _holding
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     import pytest
+    from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.content.project.edit_operations import ItemEdit
@@ -32,6 +34,19 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ChangeSetView, ProjectItemVersion
 
 SHELF: Final = "http://example.invalid/shelf#"
+RECORDS: Final[JsonValue] = {
+    "kind": "derived_records",
+    "version": 1,
+    "record_kind": "corpus-vectors/1",
+    "documents_of": "candidates",
+}
+"""The records selector of a step whose input `candidates` names the examples it ranks."""
+RANK_TOOL: Final = TOOL_FILE.replace(
+    '[inputs.units]\n// accepts = ["text_units"]\n// required = true',
+    '[inputs.candidates]\n// accepts = ["item_refs", "text_units"]\n// required = false\n//\n'
+    '// [inputs.records]\n// accepts = ["text_units"]\n// required = true',
+)
+"""A tool file that ranks `candidates` by their `records`."""
 
 
 def guide(text: str) -> PromptContent:

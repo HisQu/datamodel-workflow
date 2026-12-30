@@ -18,13 +18,11 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTu
 from dmw.threads.domain.turn_entries import StepOutputPayload
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import merged
-from tests.content.project.library_shelf import example
+from tests.content.project.library_shelf import RANK_TOOL, RECORDS, example
 from tests.content.project.test_named_items import TERMS
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
-    RANK_TOOL,
-    RECORDS,
     TOOL_RUNS,
     Proposal,
     subject_input,

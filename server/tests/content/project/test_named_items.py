@@ -38,6 +38,8 @@ from tests.content.corpus.test_derived_records import _register
 from tests.content.fictional_definitions import LABELS, new_reference
 from tests.content.process.test_project_libraries import bindings_artifact, merged
 from tests.content.project.library_shelf import (
+    RANK_TOOL,
+    RECORDS,
     SHELF,
     Shelf,
     drafted_change,
@@ -48,7 +50,7 @@ from tests.content.project.library_shelf import (
 )
 from tests.content.project.test_item_reads import _miss, _refusal, _run
 from tests.content.project.test_project_reads import _holding
-from tests.threads.process_support import RANK_TOOL, RECORDS, tool_step
+from tests.threads.process_support import tool_step
 from tests.threads.tool_turn_log import built_in_tool_request
 
 if TYPE_CHECKING:
