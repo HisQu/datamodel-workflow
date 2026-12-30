@@ -202,9 +202,9 @@ def test_a_job_with_containers_outlives_a_docker_that_does_not_answer(
     assert submitted.get("on_failure") == rule
 
 
-# Spec: the same answer: a rehearsal has its host to itself (`class` exclusive), so no other job
-# there slows its Docker down, and is tried there again, the one host that can take it.
-def test_a_rehearsal_has_its_host_to_itself_and_is_tried_there_again(
+# Spec: the same answer: a rehearsal is tried again on the one host that can take it. It names no
+# class, so it shares that host: one that asked for it alone waited hours (30 Dec 2026).
+def test_a_rehearsal_shares_its_host_and_is_tried_there_again(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     rehearse = importlib.import_module("deploy_rehearse")
@@ -217,7 +217,7 @@ def test_a_rehearsal_has_its_host_to_itself_and_is_tried_there_again(
     assert rehearse.main(["submit", "--hours", "0", "--decides", "a fictional deploy"]) == 0
 
     (submitted,) = fake.submitted()
-    assert submitted["class"] == "exclusive"
+    assert "class" not in submitted
     assert submitted["on_failure"] == on_silent_docker("retry")
 
 
