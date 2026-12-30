@@ -177,7 +177,7 @@ class CorpusService:
 
         latest = await in_worker_thread(read_latest)
         if latest is None:
-            raise _item_version_not_found(reference=str(item_id))
+            raise no_document_version(reference=str(item_id))
         return latest
 
     async def import_documents(
@@ -269,7 +269,7 @@ class CorpusService:
         await self._context.records.ensure_ready()
         collection_id = await self._context.records.item_locations.collection_of(item_id)
         if collection_id is None:
-            raise _item_version_not_found(reference=str(item_id))
+            raise no_document_version(reference=str(item_id))
         return await self._context.collection(collection_id, CollectionKind.CORPUS)
 
     def parse_json_lines_import(self, content: bytes) -> tuple[CorpusImportRecord, ...]:
@@ -394,7 +394,7 @@ class CorpusService:
             )
         )
         if document_version is None:
-            raise _item_version_not_found(reference=str(reference))
+            raise no_document_version(reference=str(reference))
         return document_version
 
     async def open_document_in_version(
@@ -409,7 +409,7 @@ class CorpusService:
             )
         )
         if document_version is None:
-            raise _item_version_not_found(reference=f"{item_id} in {corpus_version}")
+            raise no_document_version(reference=f"{item_id} in {corpus_version}")
         return document_version
 
     async def open_segment(self, reference: SegmentRef) -> SegmentVersion:
@@ -491,7 +491,7 @@ def _collection_version_not_found(version: CollectionVersionRef) -> DmwError:
     )
 
 
-def _item_version_not_found(*, reference: str) -> DmwError:
+def no_document_version(*, reference: str) -> DmwError:
     return DmwError(
         ErrorCode.RESOURCE_NOT_FOUND,
         "No document version matches this reference.",

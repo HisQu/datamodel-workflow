@@ -97,16 +97,16 @@ def _content() -> ContentModule:
         assert reference == ANNOTATION_SET
         return ProcessItemVersion(reference=reference, content=_annotation_set())
 
-    async def open_document(reference: VersionRef) -> SimpleNamespace:
-        assert reference == DOCUMENT
-        return SimpleNamespace(reference=reference, document=document)
+    async def documents_of_set(reference: VersionRef) -> tuple[SimpleNamespace, ...]:
+        assert reference == ANNOTATION_SET
+        return (SimpleNamespace(reference=DOCUMENT, document=document),)
 
     return cast(
         "ContentModule",
         SimpleNamespace(
             process_items=SimpleNamespace(resolve_item=resolve_item),
             project_content=SimpleNamespace(open_item=open_item),
-            corpora=SimpleNamespace(open_document=open_document),
+            document_annotations=SimpleNamespace(documents_of_set=documents_of_set),
         ),
     )
 

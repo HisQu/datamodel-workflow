@@ -343,7 +343,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         upstream_credentials=upstream_credentials,
     )
     corpora = CorpusService(context)
-    document_annotations = DocumentAnnotationSets(context, project_content)
+    document_annotations = DocumentAnnotationSets(context, project_content, corpora)
     document_attachments = DocumentAttachmentsService(
         context, document_annotations, process_items, corpora, project_content
     )

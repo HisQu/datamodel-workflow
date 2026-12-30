@@ -11,7 +11,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final, Protocol, final
 
-from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.project.check_requests import version_checks_at
 from dmw.content.project.item_contents import CheckedGraph
@@ -26,6 +25,7 @@ from dmw.content.services.change_sets.readiness_cases import (
 )
 from dmw.content.services.change_sets.shape_term_references import unresolved_shape_terms
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus.own_documents import in_own_corpora
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -196,7 +196,7 @@ class DataModelReadinessService:
         if reason is not None or anchoring is None or content is None or content.source is None:
             return case(CheckStatus.NOT_CHECKED, f"Not tested: {reason}"), True
         passage = SegmentRef.parse(content.source)
-        if not await self._in_own_corpora(version, passage.document):
+        if not await in_own_corpora(self._context, version.collection_id, passage.document.item_id):
             return case(
                 CheckStatus.NOT_CHECKED,
                 "Not tested: its source is not in this project's corpora. Import its document, "
@@ -212,21 +212,6 @@ class DataModelReadinessService:
         if refusal is not None:
             return case(CheckStatus.FAILED, f"Evidence: {refusal}"), True
         return case(CheckStatus.PASSED, "Its quote is found in its passage."), True
-
-    async def _in_own_corpora(self, version: CollectionVersionRef, document: VersionRef) -> bool:
-        """Whether `document` is in a corpus of the project `version` belongs to. A reader of
-        the project may read its corpora, never another project's (S2): so a document of
-        another project and one that does not exist read alike, with the same record
-        reads: neither another project's collection nor where its document lives is returned."""
-        records = self._context.records
-        await records.ensure_ready()
-        own = await records.collections.find(version.collection_id)
-        if own is None:
-            return False
-        corpora = await records.collections.list_for_project(own.project_id, CollectionKind.CORPUS)
-        return await records.item_locations.lives_in(
-            document.item_id, [corpus.collection_id for corpus in corpora]
-        )
 
 
 def _unexercised(
