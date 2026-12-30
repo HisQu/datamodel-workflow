@@ -13,6 +13,8 @@ from unittest.mock import AsyncMock
 import pytest
 
 from dmw.api import application
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ThreadsModule, TurnOutcome, TurnState
 from dmw.threads.batches.services.scheduler import BatchScheduler
@@ -37,8 +39,10 @@ from tests.threads.tool_run_support import run_finished, run_of
 from tests.threads.waiting import turn_in_state
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Sequence
     from pathlib import Path
+
+    from pydantic import JsonValue
 
     from dmw.kernel.ids import ThreadId
     from tests.threads.support import World
@@ -126,6 +130,36 @@ async def test_a_turn_that_cannot_be_sent_again_ends_failed(world: World) -> Non
         assert len(socket.of_type("turn.start")) == 1
 
 
+def _hello(*, running: Sequence[str] = (), pending: Sequence[str] = ()) -> dict[str, JsonValue]:
+    return {
+        "report": capability_report(),
+        "running_turns": [{"turn_id": turn_id, "state": "running"} for turn_id in running],
+        "live_agent_sessions": [],
+        "pending_result_turn_ids": list(pending),
+    }
+
+
+async def test_a_turn_a_hello_names_runs_even_if_the_hello_fails(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its `turn.accepted` was lost, and storing the hello's report fails: the turn it names as
+    running is known to run, since it isn't offered again."""
+    thread_id = (await _scope_thread(world)).thread.thread_id
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+    unavailable = DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional outage.")
+    reports = type(world.threads.storage.reports)
+    monkeypatch.setattr(reports, "store", AsyncMock(side_effect=unavailable))
+    async with connected(world, features=[TOOL_RUNS], hello=False) as returned:
+        returned.push("connector.hello", _hello(running=[turn_id]))
+        await returned.wait_for("error")
+        record = await world.threads.storage.turns.find(TurnId.parse(turn_id))
+    assert record is not None
+    assert record.state is TurnState.RUNNING
+
+
 async def test_a_turn_a_returned_pc_holds_waits_for_its_result(world: World) -> None:
     """Spec: T-11: a sent turn is offered again only once its PC's hello came without naming it.
     A PC that says no hello in time is offered it all the same."""
@@ -145,13 +179,7 @@ async def test_a_turn_a_returned_pc_holds_waits_for_its_result(world: World) -> 
     async with connected(world, features=[TOOL_RUNS], hello=False) as returned:
         await world.threads.maintenance.sweep()
         await turn_in_state(world, turn_id, TurnState.DISPATCHED)
-        hello = {
-            "report": capability_report(),
-            "running_turns": [],
-            "live_agent_sessions": [],
-            "pending_result_turn_ids": [turn_id],
-        }
-        returned.push("connector.hello", hello)
+        returned.push("connector.hello", _hello(pending=[turn_id]))
         await returned.wait_for("connector.hello.ack")
         await _offered_again(world)
         returned.push("turn.finished", run_finished(start, {"expanded": []}))
@@ -206,7 +234,9 @@ async def test_a_start_goes_on_past_a_step_every_round_repeats(
     monkeypatch.setattr(BatchScheduler, "sweep", step(2))
     await world.restarted().recover()
     assert order == [0, 1, 2]
-    assert len([record for record in caplog.records if "at the start" in record.message]) == 1
+    names = ("Taking over built-in turns", "Delivering review outcomes", "The batches' round")
+    logged = [record.message for record in caplog.records if "at the start" in record.message]
+    assert logged == [f"{names[failing]} at the start failed unexpectedly"]
 
 
 async def test_a_turn_whose_send_failed_goes_out_after_a_pause(

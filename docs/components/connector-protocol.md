@@ -128,7 +128,8 @@ sequenceDiagram
 - Within a connection, frames arrive in order; the server handles each connection's
   messages one at a time, in order.
 - **Reliable messages** stay in the sender's outbox until acknowledged and are sent
-  again after a reconnect (and within a connection after `turn_dispatch_timeout_seconds`).
+  again after a reconnect (and within a connection after `turn_dispatch_timeout_seconds`;
+  a `turn.start` never for a turn that connection's hello named).
   The receiver handles repeats idempotently by the natural key.
 
 | Message | Acknowledged by | Idempotency key |

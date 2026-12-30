@@ -177,8 +177,13 @@ class MessageHandlers:
         parts = self._parts
         hello = message.payload
         running = {turn.turn_id for turn in hello.running_turns}
-        pending = set(hello.pending_result_turn_ids)
-        connection.held_turns = frozenset(running | pending)
+        held = connection.held_turns = frozenset((*running, *hello.pending_result_turn_ids))
+        # One rule with `turn.accepted`: a turn whose result was recorded, such as one refused
+        # after its send (SOT-01b), or one being cancelled, gets `turn.cancel`.
+        for turn_text in running:
+            listed = await parts.storage.turns.find(TurnId.parse(turn_text))
+            if listed is not None:
+                await self._turns.accept(listed, connection.connector_id)
         await parts.storage.reports.store(
             connection.connector_id, connection.user_id, hello.report, parts.now()
         )
@@ -186,20 +191,13 @@ class MessageHandlers:
         for turn in await parts.storage.turns.list_in_states(
             _OPEN_STATES, connector_id=connection.connector_id
         ):
-            turn_text = str(turn.turn_id)
-            if turn_text in running or turn_text in pending:
+            if str(turn.turn_id) in held:
                 continue
             if turn.state is TurnState.DISPATCHED:
                 parts.sender.hold_back(turn.turn_id, parts.now())  # a reconnect waits for no pause
                 await parts.sender.offer(connection, turn)
             else:
                 await self._turns.interrupted(turn, sent_only=True)
-        # One rule with `turn.accepted`: a turn whose result was recorded, such as one refused
-        # after its send (SOT-01b), or one being cancelled, gets `turn.cancel`.
-        for turn_text in running:
-            listed = await parts.storage.turns.find(TurnId.parse(turn_text))
-            if listed is not None:
-                await self._turns.accept(listed, connection.connector_id)
         live_sessions = set(hello.live_agent_sessions)
         for session in await parts.storage.sessions.active_of_connector(connection.connector_id):
             key = AgentSessionKey(session.session_key)
