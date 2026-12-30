@@ -12,6 +12,7 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import type { PlainTerm } from "../diff/plainTriples";
 import type { OutlineRow } from "../outline/reviewOutline";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
+import DefinitionDiff from "../page/DefinitionDiff";
 import { allows } from "../state/decisionRules";
 import { reviewLead } from "./leadFacts";
 import { plainTermText, termFieldChanges, type FieldChange } from "./termFieldChanges";
@@ -36,7 +37,7 @@ export default function ReviewLead(props: ReviewLeadProps) {
   return (
     <>
       <ChangedTerms {...props} lead={lead} />
-      <ChangedItems rows={lead.items} onOpenUnit={props.onOpenUnit} />
+      <ChangedItems items={props.review.items} rows={lead.items} onOpenUnit={props.onOpenUnit} />
     </>
   );
 }
@@ -138,8 +139,16 @@ function ChangedTerms({
   );
 }
 
-/** The changed items that are no terms: what each is, whether it is new, and its name, which opens it. */
-function ChangedItems({ rows, onOpenUnit }: { rows: readonly OutlineRow[]; onOpenUnit: (key: string) => void }) {
+/** The changed items that are no terms: what each is, whether it is new, its name, which opens it, and its defaults. */
+function ChangedItems({
+  items,
+  rows,
+  onOpenUnit,
+}: {
+  items: Review["items"];
+  rows: readonly OutlineRow[];
+  onOpenUnit: (key: string) => void;
+}) {
   const { t } = useTranslation();
   if (rows.length === 0) return null;
   return (
@@ -158,6 +167,15 @@ function ChangedItems({ rows, onOpenUnit }: { rows: readonly OutlineRow[]; onOpe
             >
               {row.name}
             </button>
+            {items
+              .filter(
+                (item) => item.kind === "workflow" && row.unit.items.some((shown) => shown.itemId === item.itemId),
+              )
+              .map((item) => (
+                <div key={item.itemId} className="basis-full empty:hidden">
+                  <DefinitionDiff item={item} defaultsOnly />
+                </div>
+              ))}
           </li>
         ))}
       </ul>
