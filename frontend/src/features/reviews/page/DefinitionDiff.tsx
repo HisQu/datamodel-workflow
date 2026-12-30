@@ -24,11 +24,8 @@ export default function DefinitionDiff({ item, defaultsOnly = false }: { item: I
   // A library copy records its source: that is what makes it a copy, not part of the change (D7).
   const copy = item.librarySource !== null;
   const changes = useMemo(
-    () =>
-      fieldDiff(before ?? undefined, after ?? undefined).filter(
-        ({ path }) => !(copy && LINEAGE.test(path)) && !(item.kind === "workflow" && DEFAULT.test(path)),
-      ),
-    [before, after, copy, item.kind],
+    () => fieldDiff(before ?? undefined, after ?? undefined).filter((change) => !copy || !LINEAGE.test(change.path)),
+    [before, after, copy],
   );
   const workflows = useMemo(
     () => (item.kind === "workflow" ? workflowPair(before, after) : null),
@@ -55,26 +52,22 @@ export default function DefinitionDiff({ item, defaultsOnly = false }: { item: I
         </div>
       )}
       {defaultsBlock}
-      {before !== null && after !== null && changes.length === 0 && defaults.length > 0 ? null : (
-        <div>
-          <h4 className="app-subsection-title text-sm">{t("reviews.item.fieldDiff")}</h4>
-          {/* An added or removed item is shown whole, as one change, by the item link instead. */}
-          {before === null || after === null ? (
-            <p className="app-text-muted text-xs">
-              {t(before === null ? "reviews.item.wholeAdded" : "reviews.item.wholeRemoved")}
-            </p>
-          ) : (
-            <FieldChangeList changes={changes} />
-          )}
-        </div>
-      )}
+      <div>
+        <h4 className="app-subsection-title text-sm">{t("reviews.item.fieldDiff")}</h4>
+        {/* An added or removed item is shown whole, as one change, by the item link instead. */}
+        {before === null || after === null ? (
+          <p className="app-text-muted text-xs">
+            {t(before === null ? "reviews.item.wholeAdded" : "reviews.item.wholeRemoved")}
+          </p>
+        ) : (
+          <FieldChangeList changes={changes} />
+        )}
+      </div>
     </div>
   );
 }
 
 const LINEAGE = /(^|\.)derived_from(\[|$)/;
-/** A Workflow input's default, which its own block shows. */
-const DEFAULT = /^declared_inputs\[\d+\]\.default(\.|\[|$)/;
 
 /** Both versions as Workflows; an added Workflow diffs against an empty one. */
 function workflowPair(before: JsonObject | null, after: JsonObject | null) {

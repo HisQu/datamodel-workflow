@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 // Spec: docs/components/reviews.md, "Defaults of a process schema": the review of a new process schema or a next
-// version shows every default the change adds, changes or removes, by its input's label, with whole values, where the
-// review opens (its overview) and in the item's own part.
+// version shows, in its overview and in the item's part, every default it adds, changes or removes, by label and whole.
 import { act, createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -161,11 +160,11 @@ it("shows the same rows in the overview, before the item is opened, and none whe
   expect(await defaultRows([remark], [remark], undefined, overview)).toBeNull();
 });
 
-it("lists a default once: the changed fields keep only what else changed", async () => {
-  const before = [input("remark", "Remark", "Old")];
-  expect(await defaultRows(before, [input("remark", "Remark", LONG)], "Changed fields")).toBeNull();
-  const relabelled = await defaultRows(before, [input("remark", "Note", LONG)], "Changed fields");
-  expect(relabelled).toEqual(["~ Changed: declared_inputs[0].label: “Remark” → “Note”"]);
+it("keeps the changed fields' line of a default that a second input of the same step input overrides", async () => {
+  const last = { ...input("remark", "Remark", "Fixed"), name: "second" };
+  const [before, after] = ["Old", "New"].map((value) => [input("remark", "Remark", value), last]);
+  const rows = await defaultRows(before ?? [], after ?? [], "Changed fields");
+  expect(rows).toEqual(["~ Changed: declared_inputs[0].default: “Old” → “New”"]);
 });
 
 it("reads in German, by the input's German label", async () => {
