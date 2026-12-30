@@ -207,16 +207,11 @@ class FewShotExampleReader:
                 details={"resource_kind": "item", "reference": str(reference)},
             )
         annotation_set = AnnotationSet.stored(artifact.content)
-        sources = [
-            numbered_document_text(
-                (await self._content.corpora.open_document(VersionRef.parse(document))).document
-            )
-            for document in annotation_set.documents or (annotation_set.document,)
-        ]
+        documents = await self._content.document_annotations.documents_of_set(reference)
         return AnnotationSetExample(
             reference=reference,
             name=artifact.name,
-            source_text="\n\n".join(sources),
+            source_text="\n\n".join(numbered_document_text(each.document) for each in documents),
             annotations=annotation_set.annotations,
         )
 

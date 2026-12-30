@@ -16,12 +16,19 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.change_sets import STATES_THAT_TAKE_COMMITS
-from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
+from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.artifacts import (
+    ANNOTATION_SET_SCHEMA,
+    ArtifactContent,
+    annotation_set_basis,
+)
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus.corpora import no_document_version
+from dmw.content.services.corpus.own_documents import in_own_corpora
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
@@ -32,7 +39,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.domain.documents import DocumentVersion
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import StoredFile, VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
@@ -62,11 +71,36 @@ class DocumentAnnotationSet:
 
 @final
 class DocumentAnnotationSets:
-    __slots__ = ("_context", "_project_content")
+    __slots__ = ("_context", "_corpora", "_project_content")
 
-    def __init__(self, context: ContentContext, project_content: ProjectContentService) -> None:
+    def __init__(
+        self,
+        context: ContentContext,
+        project_content: ProjectContentService,
+        corpora: CorpusService,
+    ) -> None:
         self._context = context
         self._project_content = project_content
+        self._corpora = corpora
+
+    async def documents_of_set(self, annotation_set: VersionRef) -> tuple[DocumentVersion, ...]:
+        """The document versions a set names, opened, in its order. Each is one of the project
+        that holds the set, whichever project reads it; any other is refused as a document
+        that does not exist, before one of them is opened."""
+        held = await self._project_content.open_item(annotation_set)
+        artifact = held.content if isinstance(held, ProcessItemVersion) else None
+        basis = annotation_set_basis(artifact) if isinstance(artifact, ArtifactContent) else None
+        if basis is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The reference names no annotation set.",
+                details={"resource_kind": "item_version", "reference": str(annotation_set)},
+            )
+        holder = await self._project_content.collection_of_item(annotation_set.item_id)
+        for document in basis.documents:
+            if not await in_own_corpora(self._context, holder.collection_id, document.item_id):
+                raise no_document_version(reference=str(document))
+        return tuple([await self._corpora.open_document(document) for document in basis.documents])
 
     async def of_document(
         self, project_id: ProjectId, document_id: ItemId

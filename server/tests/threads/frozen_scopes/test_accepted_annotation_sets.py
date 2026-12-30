@@ -65,7 +65,8 @@ def _set(*documents: VersionRef) -> ArtifactContent:
     )
 
 
-ARTIFACTS: Final = {FIRST_SET: _set(DOCUMENT), SECOND_SET: _set(DOCUMENT, SECOND_DOCUMENT)}
+DOCUMENTS: Final = {FIRST_SET: (DOCUMENT,), SECOND_SET: (DOCUMENT, SECOND_DOCUMENT)}
+ARTIFACTS: Final = {reference: _set(*documents) for reference, documents in DOCUMENTS.items()}
 
 
 def _content() -> ContentModule:
@@ -80,7 +81,7 @@ def _content() -> ContentModule:
     async def open_artifact(reference: VersionRef) -> ArtifactContent:
         return ARTIFACTS[reference]
 
-    async def open_document(reference: VersionRef) -> SimpleNamespace:
+    def opened(reference: VersionRef) -> SimpleNamespace:
         text = TEXTS[reference]
         root = Segment("regest", None, 0, len(text), ())
         return SimpleNamespace(
@@ -88,13 +89,16 @@ def _content() -> ContentModule:
             document=CorpusDocument(reference.item_id, "10300115", {}, text, root),
         )
 
+    async def documents_of_set(reference: VersionRef) -> tuple[SimpleNamespace, ...]:
+        return tuple(opened(document) for document in DOCUMENTS[reference])
+
     return cast(
         "ContentModule",
         SimpleNamespace(
             examples=SimpleNamespace(accepted_annotation_sets=accepted_annotation_sets),
             project_content=SimpleNamespace(open_item=open_item),
             process_items=SimpleNamespace(open_artifact=open_artifact),
-            corpora=SimpleNamespace(open_document=open_document),
+            document_annotations=SimpleNamespace(documents_of_set=documents_of_set),
         ),
     )
 

@@ -259,14 +259,9 @@ async def item_text(content: ContentModule, reference: VersionRef) -> str:
     # No implicit serialization of code, RDF or arbitrary JSON as unit text.
     if item.kind is ProjectItemKind.ARTIFACT:
         artifact = await content.process_items.open_artifact(reference)
-        basis = annotation_set_basis(artifact)
-        if basis is not None:  # an annotation set: the raw text of what it annotates
-            return "\n\n".join(
-                [
-                    (await content.corpora.open_document(document)).document.text
-                    for document in basis.documents
-                ]
-            )
+        if annotation_set_basis(artifact) is not None:  # the raw text of what the set annotates
+            documents = await content.document_annotations.documents_of_set(reference)
+            return "\n\n".join(each.document.text for each in documents)
         if isinstance(artifact.content, str):
             return artifact.content
         if isinstance(artifact.content, dict):
