@@ -263,7 +263,7 @@ async def test_a_required_slot_that_needs_an_entry_is_refused_and_nothing_is_wri
         await _save(content_module, project, log, entry, compared)
 
     assert refused.value.code is ErrorCode.DEFINITION_INVALID
-    (problem,) = each(refused.value.details, "problems")
+    (problem,) = each(refused.value.details["problems"])
     assert at(problem, "message") == f"Required input '{slot}' is not bound."
     assert await changes.list_change_sets(project, state=None, limit=50) == before
 

@@ -80,7 +80,7 @@ def hand_filled_run(world: ApiWorld) -> str:
     view = _ok(client.post(changes, json=made, headers=world.headers), 201)
     wired: JsonValue = {"note": {"from_step": "write", "part": "comment"}}
     steps = [
-        use("write", _named(view, "Write a note"), start="on_request"),
+        use("write", _named(view, "Write a note")),
         use("compare", _named(view, COMPARE), wired, start="on_request"),
     ]
     text: JsonValue = [{"type": "http://www.w3.org/2001/XMLSchema#string"}]
@@ -114,17 +114,19 @@ def hand_filled_run(world: ApiWorld) -> str:
         workflow=_named(view, str(process["name"])),
         version=f"{content['collection_id']}@{view['head']}",
     )
-    values: tuple[tuple[str, JsonValue], ...] = (("write", {}), ("compare", {"focus": FOCUS}))
-    for step, given in values:
-        run = {"kind": "step", "step_key": step, "input_values": given, "client_request_id": step}
-        thread = f"/api/threads/{thread_id}"
-        request = _ok(client.post(f"{thread}/turns", json=run, headers=world.headers), 201)
-        answer = {
-            "answers_entry": request["number"],
-            "comment": "Two fictional harbours.",
-            "client_request_id": f"answer-{step}",
-        }
-        _ok(client.post(f"{thread}/human-inputs", json=answer, headers=world.headers), 201)
+    thread = f"/api/threads/{thread_id}"
+
+    def answer(request: object) -> None:
+        text = "Two fictional harbours."
+        body = {"answers_entry": request, "comment": text, "client_request_id": f"a-{request}"}
+        _ok(client.post(f"{thread}/human-inputs", json=body, headers=world.headers), 201)
+
+    entries = _ok(client.get(f"{thread}/entries", headers=world.headers))["entries"]
+    (waiting,) = (e for e in each(entries) if at(e, "payload", "kind") == "human_step_requested")
+    answer(at(waiting, "number"))
+    run = {"kind": "step", "step_key": "compare", "client_request_id": "compare"}
+    given = {**run, "input_values": {"focus": FOCUS}}
+    answer(_ok(client.post(f"{thread}/turns", json=given, headers=world.headers), 201)["number"])
     return thread_id
 
 
@@ -156,7 +158,10 @@ def _after(session: ApiSession, out: Path) -> None:
         for title, asked in saved_questions(session, str(at(project, "id"))).items()
     }
     (out / "asked.json").write_bytes(readable_json_bytes(found))
-    assert sorted(found.values(), key=len) == [["compare.focus"], ["compare.note", "compare.focus"]]
+    assert found == {
+        "Save as Workflow: Compare by a new focus": ["compare.note", "compare.focus"],
+        "Save as Workflow: Erneut vergleichen": ["compare.focus"],
+    }
 
 
 def _stage(client: TestClient) -> Seed:

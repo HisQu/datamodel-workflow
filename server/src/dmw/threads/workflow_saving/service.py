@@ -4,7 +4,7 @@ knows what the Thread ran."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
@@ -240,7 +240,9 @@ class WorkflowSaving:
         """The entry's step, with what a Workflow of it alone asks a person for: every input an
         earlier step could fill is open there. `None` where the save would not find it."""
         if entry.step is None:
-            reply = reply_step("Reply", "reply", entry, _UNWRITTEN_PROMPT)
+            # Its tools change no wire, and an imported reply may name more than a step can.
+            bare = replace(entry, dmw_tools=(), item_tools=())
+            reply = reply_step("Reply", "reply", bare, _UNWRITTEN_PROMPT)
             return _OfferedStep(reply.definition, ())
         try:
             definition = await self._pinned_definition(project_id, entry.step)
