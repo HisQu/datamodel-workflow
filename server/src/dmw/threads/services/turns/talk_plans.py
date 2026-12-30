@@ -55,7 +55,7 @@ async def planned_talk(
 ) -> CheckedTalk:
     """The talk of the waiting review `review_entry`, with `request` and the person's checked
     edit `sent`: a person's, or the one a reply handed their correction to (`path_corrections`)."""
-    review = _waiting_review(loaded, review_entry)
+    review = waiting_review(loaded, review_entry)
     offered = review.response.get("talk")
     earlier = reviewed_agent_turn(loaded.path, review)
     if not isinstance(offered, str) or earlier is None:
@@ -173,7 +173,7 @@ async def _saved_change_set(
     return None if saved == shown else saved
 
 
-def _waiting_review(loaded: LoadedThread, review_entry: int) -> HumanStepRequestedPayload:
+def waiting_review(loaded: LoadedThread, review_entry: int) -> HumanStepRequestedPayload:
     """The review step's request, which must be the one waiting: a talk is offered instead
     of confirming it (F105, PRV-109)."""
     waiting = loaded.view.open_human_step

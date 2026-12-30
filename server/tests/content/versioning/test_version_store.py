@@ -23,13 +23,13 @@ from dmw.content.versioning.ports import (
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import GitObjectId
 from tests.content.support import MAIN_BRANCH_NAME, new_collection_id, version_store_provider
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.refs import GitObjectId
 
 MAIN = branch_reference(MAIN_BRANCH_NAME)
 ALPHA = RepositoryPath("documents/aa/alpha.json")
@@ -69,6 +69,23 @@ def test_old_versions_keep_their_exact_content_after_later_changes(tmp_path: Pat
     assert store.read_file(third, BETA) == store.read_file(first, BETA), "unchanged blob is shared"
     reopened = version_store_provider(tmp_path).open(collection_id)
     assert reopened.read_reference(MAIN) == third
+
+
+@pytest.mark.parametrize("characters", [40, 64])
+def test_an_id_the_store_holds_nothing_under_is_answered_as_none(
+    tmp_path: Path, characters: int
+) -> None:
+    """In both forms a Git object ID has: a SHA-256 ID names nothing here, as an unused SHA-1 ID
+    does, and is no failure of the store."""
+    store = version_store_provider(tmp_path).create(new_collection_id())
+    unused = GitObjectId("1" * characters)
+
+    assert store.read_blob(unused) is None
+    assert store.commit_summary(unused) is None
+    assert store.commit_object(unused) is None
+    with pytest.raises(DmwError) as raised:
+        store.list_files(unused, None)
+    assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
 def test_changed_files_lists_only_what_differs(tmp_path: Path) -> None:

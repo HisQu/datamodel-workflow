@@ -285,7 +285,7 @@ class Pygit2VersionStore:
 
     def read_blob(self, blob: GitObjectId) -> bytes | None:
         with _git_errors("read blob"):
-            stored_object: object = self._repository.get(_oid(blob))
+            stored_object = self._object(blob)
             if not isinstance(stored_object, pygit2.Blob):
                 return None
             return stored_object.data
@@ -329,12 +329,12 @@ class Pygit2VersionStore:
 
     def iter_tree_entries(self, commit: GitObjectId) -> Iterator[TreeEntry]:
         with _git_errors("list tree entries"):
-            entries = list(self._walk_entries(self._commit(commit).tree, ()))
+            entries = list(walk_tree_entries(self._repository, self._commit(commit).tree, ()))
         return iter(sorted(entries, key=lambda entry: entry.path.encode("utf-8")))
 
     def commit_object(self, commit: GitObjectId) -> CommitObject | None:
         with _git_errors("read commit object"):
-            stored_object: object = self._repository.get(_oid(commit))
+            stored_object = self._object(commit)
             if not isinstance(stored_object, pygit2.Commit):
                 return None
             _kind, body = self._repository.odb.read(_oid(commit))
@@ -380,7 +380,7 @@ class Pygit2VersionStore:
 
     def commit_summary(self, commit: GitObjectId) -> CommitSummary | None:
         with _git_errors("read commit"):
-            stored_object: object = self._repository.get(_oid(commit))
+            stored_object = self._object(commit)
             if not isinstance(stored_object, pygit2.Commit):
                 return None
             return _summary_of(stored_object)
@@ -396,8 +396,15 @@ class Pygit2VersionStore:
                 summaries.append(_summary_of(commit))
         return summaries
 
+    def _object(self, object_id: GitObjectId) -> object:
+        """The object with this ID, or `None`. These repositories name objects by SHA-1, so
+        they hold none under a SHA-256 ID, which libgit2 cannot even look up."""
+        if len(object_id.hexadecimal) != pygit2.GIT_OID_HEXSZ:
+            return None
+        return self._repository.get(_oid(object_id))
+
     def _commit(self, commit: GitObjectId) -> pygit2.Commit:
-        stored_object: object = self._repository.get(_oid(commit))
+        stored_object = self._object(commit)
         if not isinstance(stored_object, pygit2.Commit):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
@@ -415,9 +422,6 @@ class Pygit2VersionStore:
                     yield from self._walk_files(subtree, segments)
             elif mode in {b"100644", b"100755", b"120000"}:
                 yield StoredFile(RepositoryPath("/".join(segments)), _object_id(oid))
-
-    def _walk_entries(self, tree: pygit2.Tree, prefix: PathSegments) -> Iterator[TreeEntry]:
-        return walk_tree_entries(self._repository, tree, prefix)
 
 
 def walk_tree_entries(

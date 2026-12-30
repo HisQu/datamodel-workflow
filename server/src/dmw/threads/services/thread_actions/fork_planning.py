@@ -22,7 +22,7 @@ from dmw.threads.domain.fork_continuation import plan_continuation
 from dmw.threads.domain.fork_notes import kept_input_changes, recorded_reads
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
-from dmw.threads.services.thread_log.guards import thread_not_found
+from dmw.threads.services.thread_log.guards import invalid_binding, thread_not_found
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
@@ -288,11 +288,3 @@ class ForkPlanning:
 
 def invalid_fork_point(at_entry: int, message: str) -> DmwError:
     return DmwError(ErrorCode.INVALID_FORK_POINT, message, details={"entry_number": at_entry})
-
-
-def invalid_binding(*, field: str, rule: str) -> DmwError:
-    return DmwError(
-        ErrorCode.INVALID_VALUE,
-        f"The binding {field} {rule}.",
-        details={"field": f"bindings.{field}", "rule": rule},
-    )

@@ -31,7 +31,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef, version_references_in
 from dmw.threads.domain.entries import (
     SettingsChangedPayload,
     ThreadStartedPayload,
@@ -41,7 +41,6 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.recording_mapping import (
-    VERSION_REFERENCE,
     RecordingRefusal,
     entries_as_recorded,
     mapped_entries,
@@ -344,18 +343,18 @@ class ThreadImports:
 
     async def _resolves_as_item(self, project_id: ProjectId, reference: VersionRef) -> bool:
         """An item version of the project's content or of a library version it pins (PG-5,
-        JD-2), or a document version of its corpora."""
+        JD-2), or a document version of its corpora. Asked before anything is opened, so
+        another project's version is answered as one that never was."""
         content = self._context.content
+        if not await content.project_libraries.may_reference(project_id, reference):
+            return False
         try:
-            await content.project_content.collection_of_item(reference.item_id)
+            await content.project_content.open_item(reference)
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
-            corpus = await content.corpora.corpus_of_item(reference.item_id)
             await content.corpora.open_document(reference)
-            return corpus.project_id == project_id
-        await content.project_content.open_item(reference)
-        return await content.project_libraries.may_reference(project_id, reference)
+        return True
 
     async def _insert(
         self,
@@ -460,9 +459,9 @@ def _commits_of(recording: RecordedThread, collection_id: str) -> frozenset[str]
     """The commits of one collection the recorded entries name, as `<collection>@<commit>`."""
     found: set[str] = set()
     for entry in recording.entries:
-        for match in VERSION_REFERENCE.finditer(str(entry.payload)):
-            if match.group("id") == collection_id:
-                found.add(match.group("version"))
+        for reference in version_references_in(str(entry.payload)):
+            if str(reference.item_id) == collection_id:
+                found.add(str(reference.version))
     return frozenset(found)
 
 
