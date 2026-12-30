@@ -16,15 +16,37 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dmw.threads.domain.entries import ThreadStartedPayload
 from dmw.threads.domain.path_corrections import PathCorrections
 from dmw.threads.domain.path_fold import _Fold
 from dmw.threads.domain.turn_entries import OutputKind, TurnRequestedPayload
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
+
+
+def with_one_start(path: Iterable[ThreadEntry]) -> Iterator[ThreadEntry]:
+    """The path as its readers take it. A Run has one start, its path's first entry: whose Run
+    it is, its host, title, settings and data are that start's. A start entry after it only
+    begins again, on the Workflow and content version it names, which are asked of the Run's
+    project where they are opened."""
+    first: object = None
+    for entry in path:
+        later = entry.payload
+        if isinstance(first, ThreadStartedPayload) and isinstance(later, ThreadStartedPayload):
+            at = {"content_version": later.bindings.content_version}
+            begun = {
+                "workflow": later.workflow,
+                "bindings": first.bindings.model_copy(update=at),
+                "input_values": first.input_values if later.workflow == first.workflow else {},
+            }
+            yield entry.model_copy(update={"payload": first.model_copy(update=begun)})
+        else:
+            yield entry
+        first = first or later
 
 
 def fold_path(
@@ -34,7 +56,7 @@ def fold_path(
     path's current Workflow, or `None` for a free Thread."""
     fold = _Fold(outline=outline, first_own_number=first_own_number)
     corrections = PathCorrections()
-    for entry in entries:
+    for entry in with_one_start(entries):
         if isinstance(entry.payload, TurnRequestedPayload):
             # A talk never owes an output (M8 F1): one that ends with an answer only leaves
             # its step done with the result it had, and the review asks again.
