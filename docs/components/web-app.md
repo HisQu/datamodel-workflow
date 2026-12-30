@@ -517,7 +517,8 @@ view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The own
   always opens a new one (Q3). The top bar's menus act on the active tab. The sidebar belongs to
   the tab: each tab's frame draws its section's sidebar at the left of its pane, so two groups
   side by side show two sidebars, and its links act on its own tab. Each tab keeps its sidebar
-  open or closed in its saved place. This replaces Q4's one sidebar for the window (Johannes,
+  open or closed in its saved place. A batch's page has the Runs sidebar, though its tab belongs to
+  no section. This replaces Q4's one sidebar for the window (Johannes,
   29 Oct: "the sidebar alwys belongs to the tab view and we can have two side bars open one for
   each subarea").
 - **Closing.** A tab's ×, Ctrl+Delete on a focused tab, or its menu (right click or Shift+F10:

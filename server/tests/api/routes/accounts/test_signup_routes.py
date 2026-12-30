@@ -165,7 +165,9 @@ def test_a_registration_is_verified_by_link_and_approved_by_an_administrator(app
 def test_request_routes_answer_alike_and_a_reset_ends_every_session(app: _App) -> None:
     client = app.client
     administrator = _administrator(client)
-    for email in (ADMINISTRATOR_EMAIL, "nobody.signup@example.org"):
+    assert client.portal is not None
+    installation = client.portal.call(app.accounts.installation.account).email.normalised
+    for email in (ADMINISTRATOR_EMAIL, "nobody.signup@example.org", installation):
         answer = client.post("/api/accounts/password-resets", json={"email": email})
         assert (answer.status_code, answer.json()) == (202, {"status": "accepted"})
     assert len(app.mails(EmailTemplate.PASSWORD_RESET)) == 1

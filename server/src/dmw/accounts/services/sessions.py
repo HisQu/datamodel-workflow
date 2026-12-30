@@ -81,6 +81,12 @@ class SessionLapse(StrEnum):
     ACCOUNT_INACTIVE = "account_inactive"
 
 
+def _opened_by(user: User, method: AuthenticationMethod) -> bool:
+    """Whether `method` can open a session of the account: a credential's only where the
+    account may hold one."""
+    return user.may_hold_credential or method is AuthenticationMethod.INSTALLATION
+
+
 def standing(session: Session | None, user: User | None, now: datetime) -> User | SessionLapse:
     """The session's user while the session counts: it is active and so is its account. The
     one test behind a request's session and every re-check after a grant made in one."""
@@ -88,6 +94,8 @@ def standing(session: Session | None, user: User | None, now: datetime) -> User 
         return SessionLapse.SESSION_ENDED
     if user is None or user.state is not AccountState.ACTIVE:
         return SessionLapse.ACCOUNT_INACTIVE
+    if not _opened_by(user, session.authentication_method):
+        return SessionLapse.SESSION_ENDED
     return user
 
 
@@ -128,6 +136,8 @@ def _startable(user: User | None, authentication: Authentication) -> User:
     still at the credential generation the provider checked."""
     if user is None or user.state is not AccountState.ACTIVE:
         raise _authentication_required()
+    if not _opened_by(user, authentication.method):
+        raise _invalid_credentials()
     if user.credential_generation != authentication.credential_generation:
         # The checked credential was replaced since: refused as a wrong password is.
         raise _invalid_credentials()
@@ -175,7 +185,7 @@ class PasswordIdentityProvider:
 
     async def authenticate(self, credentials: PasswordCredentials) -> Authentication:
         found = await self._users.find_credentials_by_email(credentials.email)
-        if found is None:
+        if found is None or not found.user.may_hold_credential:
             await self._spend_one_verification(credentials.password)
             raise _invalid_credentials()
         if not await self._hasher.verify(found.password_hash, credentials.password):

@@ -834,11 +834,6 @@
       },
       {
         "file": "features/sources/SourcesIndexPage.tsx",
-        "imports": "features/batches",
-        "reason": "import ProjectBatches from \"../batches/ProjectBatches\"; export these bindings from features/batches/index.ts."
-      },
-      {
-        "file": "features/sources/SourcesIndexPage.tsx",
         "imports": "features/connectors",
         "reason": "import ConnectorSetupButton from \"../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
       },

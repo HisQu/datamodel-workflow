@@ -28,7 +28,6 @@ from dmw.accounts.domain.permission_sets import (
     Permission,
     SystemGroup,
 )
-from dmw.accounts.domain.users import AccountKind, AccountState
 from dmw.accounts.domain.values import invalid_value
 
 if TYPE_CHECKING:
@@ -82,7 +81,7 @@ def kept_member(
 def active_person(user: User) -> bool:
     """An account that keeps an Administrators group going: active, and a person's, since the
     installation's own account signs nobody in."""
-    return user.state is AccountState.ACTIVE and user.kind is not AccountKind.INSTALLATION
+    return user.accepts_credential
 
 
 @dataclass(frozen=True, slots=True)

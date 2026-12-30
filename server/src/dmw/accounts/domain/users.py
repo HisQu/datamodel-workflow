@@ -154,6 +154,21 @@ class User:
     write. Email links carry the count they were issued at and prove nothing after it."""
     kind: AccountKind = AccountKind.PERSON
 
+    @property
+    def may_hold_credential(self) -> bool:
+        """Whether the account can be given anything that lets its holder act as it, and be
+        acted for by it: a password, an email link, a token, a paired PC, an app sign-in. Every
+        service that accepts one asks this, sessions included, and so do the mails of a reset
+        and a sign-up. Whatever else gives one out needs a session of the account, or serves
+        persons or pending accounts only. The installation's own account never does: its one
+        session is opened in process (ADR-0037 D1)."""
+        return self.kind is not AccountKind.INSTALLATION
+
+    @property
+    def accepts_credential(self) -> bool:
+        """Whether a token, PC or app sign-in of the account counts now: it is active too."""
+        return self.state is AccountState.ACTIVE and self.may_hold_credential
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserCredentials:

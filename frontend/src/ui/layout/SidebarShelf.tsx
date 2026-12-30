@@ -7,6 +7,8 @@ interface SidebarShelfProps {
   readonly storageKey: string;
   /** The heading, with its count. */
   readonly title: string;
+  /** A second line under the heading, such as what in the shelf needs the person. */
+  readonly note?: string | undefined;
   /** While a Thread is dragged over it: where it can be dropped. */
   readonly dropZone?: { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void } | undefined;
   /** The rows, given whether the shelf is open. */
@@ -23,6 +25,7 @@ interface SidebarShelfProps {
 export default function SidebarShelf({
   storageKey,
   title,
+  note,
   dropZone,
   children,
   openByDefault = false,
@@ -43,7 +46,10 @@ export default function SidebarShelf({
         ) : (
           <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />
         )}
-        {title}
+        <span className="min-w-0 break-words">
+          {title}
+          {note === undefined ? null : <span className="block font-normal">{note}</span>}
+        </span>
       </button>
       {children(open)}
     </section>
