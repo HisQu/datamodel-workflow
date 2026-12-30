@@ -35,9 +35,15 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content.public.project import CheckStart, NothingToChange, requested_run
+from dmw.content.public.project import (
+    CheckStart,
+    NothingToChange,
+    ProcessChecks,
+    requested_run,
+)
 from dmw.content.public.reviews import FOLLOW_KEY_PREFIX
 from dmw.content.public.versioning import ChangeSetState
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
 
@@ -76,6 +82,7 @@ async def propose_change_set(
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
     await _admit_exact_items(caller, project, exact=body.exact_items)
+    await _admit_process_checks(caller, project, body.process_checks)
     proposed = await caller.content.project_change_sets.propose(
         project_id=project,
         title=body.title,
@@ -85,6 +92,7 @@ async def propose_change_set(
         actor=caller.principal.user_id,
         admit_pins=caller.pin_admission(project),
         exact_items=body.exact_items,
+        process_checks=body.process_checks,
     )
     if isinstance(proposed, NothingToChange):
         response.status_code = HTTPStatus.OK
@@ -277,6 +285,20 @@ async def _admit_exact_items(caller: ContentCaller, project: ProjectId, *, exact
     who administer the project vouch for that (the design lead's change B, 4 Nov)."""
     if exact:
         await caller.require(Action.MANAGE_PROJECT_SETTINGS, project)
+
+
+async def _admit_process_checks(
+    caller: ContentCaller, project: ProjectId, selection: ProcessChecks
+) -> None:
+    """A run without its process checks would hide a violation that blocks the merge (reviews.md
+    R-3), so only the installation's load of its own library chooses (ADR-0037, amendment 4)."""
+    if selection is ProcessChecks.AS_TOUCHED:
+        return
+    if not await caller.accounts.installation.loads_own_library(caller.session, project):
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "Only the installation's own load of the DMW library chooses its process checks.",
+        )
 
 
 async def _permitted_change_set(

@@ -13,24 +13,26 @@ import pytest
 
 from dmw.content.domain.change_sets import KeyedCommit
 from dmw.content.public.process import PromptContent
-from dmw.content.public.project import CreateItem
+from dmw.content.public.project import ChangeSetView, CheckStart, CreateItem, ProcessChecks
 from dmw.content.public.versioning import ChangeSetState
-from dmw.content.services.change_sets import proposal_retries
+from dmw.content.services.change_sets import project_change_sets, proposal_retries
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.content.corpus.test_keyed_corpus_import import keyed_corpus_import
+from tests.content.process.test_library_update_offers import CURATOR_NOTE
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.content import ContentModule
-    from dmw.content.public.project import ChangeSetView
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.refs import GitObjectId
     from tests.content.in_memory_records import InMemoryContentRecords
 
 pytestmark = pytest.mark.asyncio
+
+EDITOR = UserId.generate()
 
 
 async def _stopped_in_its_checks(
@@ -180,3 +182,48 @@ async def test_the_corpus_change_set_list_leaves_out_an_import_until_it_is_ready
     assert await listed(state=ChangeSetState.OPEN) == []
     await propose()
     assert [record.change_set_id for record in await listed(state=None)] == [pending.change_set_id]
+
+
+@pytest.mark.parametrize("stop", ["run_checks", "_run_conflict_check", "complete_proposal"])
+async def test_a_retry_checks_as_it_asks_only_a_head_not_checked_in_full(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+    stop: str,
+) -> None:
+    """D-13 with ADR-0037, amendment 4: a domain change proposed with every process check, then
+    retried without: checked anew as the retry asks, or, holding both checks, kept. Asked for
+    again, in any project, its head is checked no less than its latest run was."""
+    changes = content_module.project_change_sets
+    project = ProjectId.generate()
+    await content_module.project_content.open_project_content(project, EDITOR)
+    propose = partial(
+        changes.propose,
+        project_id=project,
+        actor=EDITOR,
+        title="Keyed",
+        client_key="load",
+        edits=[CreateItem(CURATOR_NOTE)],
+        admit_pins=admit_any_pins,
+    )
+    owner = project_change_sets if stop == "complete_proposal" else type(changes)
+    with monkeypatch.context() as patch:
+        patch.setattr(owner, stop, Mock(side_effect=OSError("stop")))
+        with pytest.raises(OSError, match="stop"):
+            await propose(process_checks=ProcessChecks.ALWAYS)
+    before = [*content_records.check_runs.runs, *content_records.conflict_checks.runs]
+    kept = stop == "complete_proposal"
+
+    answered = await propose(process_checks=ProcessChecks.OMITTED)
+
+    assert isinstance(answered, ChangeSetView)
+    run = answered.check_run
+    assert run is not None
+    assert (run.process_report is not None) is kept
+    conflicts = content_records.conflict_checks
+    conflict_check = await conflicts.latest_for(run.change_set_id, run.version.commit)
+    assert conflict_check is not None
+    assert [run in before, conflict_check in before] == [kept, kept]
+    again = await changes.run_checks(run.change_set_id, CheckStart.REQUESTED)
+    assert again is not None
+    assert (again.process_report is not None) is kept

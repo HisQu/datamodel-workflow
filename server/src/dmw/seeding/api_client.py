@@ -11,9 +11,11 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import ValidationError
 
+from dmw.content.public.project import ProcessChecks
 from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding.change_set_answers import ApiRead, ChangeSetHead, ChangeSetSummary, ReviewState
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.http_wire import (
     API_PATH_PREFIX,
@@ -46,149 +48,88 @@ DMW_LIBRARY_NAME: Final = "DMW library"
 into, marked as the installation's, whatever its name now ("DMW"). Recorded pins keep it."""
 
 
-class _Read(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="ignore")
-
-
-class SignedInUser(_Read):
+class SignedInUser(ApiRead):
     id: str
     email: str
     account_role: Literal["member", "administrator"]
 
 
-class _SessionRead(_Read):
+class _SessionRead(ApiRead):
     user: SignedInUser
 
 
-class _StartedSessionRead(_Read):
+class _StartedSessionRead(ApiRead):
     session: _SessionRead
     session_token: str
 
 
-class ProjectSummary(_Read):
+class ProjectSummary(ApiRead):
     id: str
     name: str
     installation_owned: bool = False
 
 
-class _ProjectStartRead(_Read):
+class _ProjectStartRead(ApiRead):
     started_at: str
 
 
-class _DmwLibraryRead(_Read):
+class _DmwLibraryRead(ApiRead):
     project_id: str | None
     state: str
     reason: str | None
 
 
-class CorpusSummary(_Read):
+class CorpusSummary(ApiRead):
     corpus_id: str
     name: str
     latest_version: str
 
 
-class CorpusImportOutcome(_Read):
+class CorpusImportOutcome(ApiRead):
     version: str
     created_version: bool
 
 
-class _ProposedImport(_Read):
+class _ProposedImport(ApiRead):
     proposed_change_set_id: str | None
 
 
-class KeyedCommit(_Read):
-    """A change set's last write with a retry key, who gave it, and the head that write left."""
-
-    client_key: str
-    head: str
-    author: str | None = None
-    """The account that gave the key; `None` on a write kept before the author was."""
-
-
-class _HistoryEntryRead(_Read):
-    event: str
-
-
-class ChangeSetSummary(_Read):
-    change_set_id: str
-    title: str
-    state: str
-    last_keyed_commit: KeyedCommit | None = None
-    history: tuple[_HistoryEntryRead, ...] = ()
-
-    @property
-    def events(self) -> tuple[str, ...]:
-        """Its state transitions so far, in order."""
-        return tuple(entry.event for entry in self.history)
-
-
-class ItemChange(_Read):
-    kind: str
-    item_id: str
-    new: str | None
-
-
-class ChangeSetHead(_Read):
-    change_set: ChangeSetSummary
-    head: str
-    items: list[ItemChange]
-
-
-class _OpenFindingsRead(_Read):
-    check_run_missing: bool
-    failing_check_ids: list[str]
-    not_runnable_check_ids: list[str]
-    conflict_check_missing: bool
-    conflict_finding_count: int
-    needs_acknowledgement: bool
-
-
-class _ReviewSummaryRead(_Read):
-    caller_can_merge: bool
-
-
-class ReviewState(_Read):
-    review: ChangeSetHead
-    summary: _ReviewSummaryRead
-    open_findings: _OpenFindingsRead
-
-
-class _ItemVersionRead(_Read):
+class _ItemVersionRead(ApiRead):
     reference: str
 
 
-class ProjectContentSummary(_Read):
+class ProjectContentSummary(ApiRead):
     latest_version: str
     """`<collection id>@<commit>` of the model's main line."""
 
 
-class ItemEntry(_Read):
+class ItemEntry(ApiRead):
     kind: str
     item_id: str
     name: str
     reference: str
 
 
-class _ItemListingRead(_Read):
+class _ItemListingRead(ApiRead):
     version: str
     total_item_count: int
     items: list[ItemEntry]
 
 
-class ItemMadeBy(_Read):
+class ItemMadeBy(ApiRead):
     change_set_id: str
     thread: str | None
     workflow: str | None
     origin_entries: list[str]
 
 
-class ItemVersionOrigin(_Read):
+class ItemVersionOrigin(ApiRead):
     reference: str
     introduced_in: str
     made_by: ItemMadeBy | None
 
 
-class _ItemUsageRead(_Read):
+class _ItemUsageRead(ApiRead):
     versions: list[ItemVersionOrigin]
 
 
@@ -269,7 +210,7 @@ class DmwApiClient:
         curators; its ID, or None if they would change nothing."""
         return self._json_lines(corpus_id, lines, _ProposedImport, query).proposed_change_set_id
 
-    def _json_lines[ReadT: _Read](
+    def _json_lines[ReadT: ApiRead](
         self, corpus_id: str, lines: bytes, model: type[ReadT], query: Mapping[str, str]
     ) -> ReadT:
         request = HttpRequest(
@@ -340,7 +281,7 @@ class DmwApiClient:
             raise SeedingFailedError(message)
         return proposed
 
-    def propose_unless_unchanged(
+    def propose_unless_unchanged(  # noqa: PLR0913 - one proposal, by keyword
         self,
         project_id: str,
         title: str,
@@ -348,6 +289,7 @@ class DmwApiClient:
         *,
         client_key: str | None,
         exact_items: bool = False,
+        process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
     ) -> ChangeSetHead | None:
         """The proposed change set; `None` when every edit would store what the project
         holds, so the server opened none (`nothing_to_change`). `exact_items` keeps the items
@@ -355,6 +297,8 @@ class DmwApiClient:
         body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
         if exact_items:
             body["exact_items"] = True
+        if process_checks is not ProcessChecks.AS_TOUCHED:
+            body["process_checks"] = process_checks.value
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"
@@ -416,7 +360,7 @@ class DmwApiClient:
         value: JsonValue = json.loads(_successful(method, path, response).body or b"null")
         return value
 
-    def _call[ReadT: _Read](
+    def _call[ReadT: ApiRead](
         self,
         method: str,
         path: str,
@@ -430,7 +374,7 @@ class DmwApiClient:
         )
         return _read(model, _successful(method, path, response))
 
-    def _call_list[ReadT: _Read](
+    def _call_list[ReadT: ApiRead](
         self, method: str, path: str, model: type[ReadT], *, query: Mapping[str, str] | None = None
     ) -> list[ReadT]:
         response = self.transport.send(self._request(method, path, query=query))
@@ -481,7 +425,7 @@ def _successful(method: str, path: str, response: HttpResponse) -> HttpResponse:
     raise SeedingFailedError(message)
 
 
-def _read[ReadT: _Read](model: type[ReadT], response: HttpResponse) -> ReadT:
+def _read[ReadT: ApiRead](model: type[ReadT], response: HttpResponse) -> ReadT:
     try:
         return model.model_validate_json(response.body)
     except ValidationError as error:
@@ -489,7 +433,7 @@ def _read[ReadT: _Read](model: type[ReadT], response: HttpResponse) -> ReadT:
         raise SeedingFailedError(message) from error
 
 
-def _read_list[ReadT: _Read](model: type[ReadT], response: HttpResponse) -> list[ReadT]:
+def _read_list[ReadT: ApiRead](model: type[ReadT], response: HttpResponse) -> list[ReadT]:
     try:
         entries = json.loads(response.body)
         if not isinstance(entries, list):

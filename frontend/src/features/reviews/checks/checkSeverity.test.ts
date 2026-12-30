@@ -7,6 +7,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CheckReport, CheckResult, ResultFinding } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
+import { reviewLead } from "../focus/leadFacts";
+import ChecksPanel from "../page/ChecksPanel";
+import { fictionalReview } from "../state/reviewFixtures";
 import CheckReportChip from "./CheckReportChip";
 import CheckResultList from "./CheckResultList";
 
@@ -74,6 +77,29 @@ describe("check findings by severity (#236)", () => {
       `${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`,
     );
   });
+
+  it.each([
+    ["en", "pass", "Pass · process graph not checked"],
+    ["de", "pass", "Bestanden · Prozessgraph nicht geprüft"],
+    ["de", "fail", "Fehlgeschlagen · Prozessgraph nicht geprüft"],
+  ] as const)(
+    "says beside the status that the process graph was left out (%s, %s)",
+    async (language, status, words) => {
+      await i18n.changeLanguage(language);
+      const results = [shapes(status, [])];
+      const processResults = [shapes("not_checked", [])];
+      const run = { checkRunId: "fictional", status, results, processResults, summary: null };
+      const chip = (processGraphNotChecked: boolean) => visibleText(rollup({ ...run, processGraphNotChecked })).trim();
+      const review = fictionalReview({ checks: { ...run, processGraphNotChecked: true } });
+      const panel = visibleText(renderToStaticMarkup(createElement(ChecksPanel, { review })));
+
+      expect(chip(true)).toBe(words);
+      // The server's answer alone decides, never a result that is not checked.
+      expect(chip(false)).toBe(i18n.t(`reviews.checks.status.${status}`));
+      expect(panel).toContain(words);
+      expect(reviewLead(review, []).checks).toMatchObject({ total: 1, notChecked: 0 });
+    },
+  );
 
   it("shows a passing check with warnings in the warning look, and one with info only in the info look", () => {
     const warned = list([

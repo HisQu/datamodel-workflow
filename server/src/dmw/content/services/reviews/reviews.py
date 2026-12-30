@@ -415,6 +415,7 @@ class ReviewService:
                 )
             ),
             check_status=check_run.status if check_run is not None else None,
+            process_graph_not_checked=bool(check_run and check_run.process_graph_not_checked),
             conflict_counts=(
                 conflict_check.outcome.counts_besides_regressions() if conflict_check else None
             ),

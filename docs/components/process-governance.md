@@ -417,7 +417,9 @@ touches a process item, a process shapes item or a process question, module B bu
 **second check request**: the process graph at the head and the process ontology as model, the
 change context as data, every shapes and question item with `graph: process` from the
 project and its pinned libraries, and the consistency checks, which run first on the
-closure (F72, decided 28 Oct; the pipeline in [checks.md](checks.md)). Its report joins the
+closure (F72, decided 28 Oct; the pipeline in [checks.md](checks.md)). The installation's load
+of its library leaves this request out at every recorded version but the last and makes it there
+whatever the change touches (ADR-0037, amendment 4). Its report joins the
 same check run as a second section, so ontology shapes never see process triples and the
 other way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check;
 a failed process check, an inconsistent process graph included, is an open finding that
@@ -952,10 +954,12 @@ assignments only.
 **Checks (PG-3, PG-4, GW-3).** Shapes items carry `# graph: process` and questions
 `"graph": "process"`; both are omitted for the model, so existing files keep their bytes.
 A change set touching a process item, a shapes item or a question gets the second request
-when the project holds process checks: model = the process ontology, data = the process graph and
+(the library's load decides otherwise for its recorded versions, PG-3's wiring) when the project
+holds process checks: model = the process ontology, data = the process graph and
 the change context, the consistency checks first (`content/project/check_requests.py`). The check
-run stores it as `process_report` (MongoDB: nested, absent on older runs); the API shows it
-as `checks.process`, a check step's `check_report` value as `process_results`. Open findings
+run stores it as `process_report` (MongoDB: nested, absent on older runs and where the change
+touches nothing in the graph; a check left out is one `process:run` result, `not_checked`); the
+API shows it as `checks.process`, a check step's `check_report` value as `process_results`. Open findings
 count both reports; only the model's inconsistency blocks a merge.
 
 **Split with definition checks.** No rule is in both layers. PS-3 and PS-9 (a tool's
@@ -1187,8 +1191,9 @@ setting `new_project_libraries`.
   (accounts.md, "As built: the installation's account and its project"). At every start,
   the server loads the library seed this release ships (`server.dmw_library_seed_directory`,
   `server/seed/library`) into that project. The existing loader (`dmw.seeding`) does this,
-  as the installation, through the API in process (`dmw.api.in_process`), so every check,
-  change set and merge applies. The composition root hands the seed to the application;
+  as the installation, through the API in process (`dmw.api.in_process`), so every
+  change set and merge applies, and every check but the process graph's at earlier recorded
+  versions (ADR-0037, amendment 4). The composition root hands the seed to the application;
   only `dmw.entry_point` imports seeding. The load runs in the background; a failure is
   logged and tried again at the next start. Where all that stops a change set's merge is
   checks the engine stopped (out of time, a failed engine), they run once more in the same load,

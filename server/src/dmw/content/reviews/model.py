@@ -306,6 +306,8 @@ class ReviewListEntry:
     touched_count: int
     uncovered_count: int
     check_status: CheckStatus | None
+    process_graph_not_checked: bool
+    """The head's run left the process graph's checks out, which `check_status` doesn't say."""
     conflict_counts: Mapping[ConflictLevel, int] | None
     caller_covered: frozenset[ItemLocation]
     caller_approved_head: bool

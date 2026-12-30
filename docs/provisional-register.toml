@@ -347,6 +347,14 @@ source = "The orchestrator's rulings of 29 Dec after the design review and the p
 exit = "The cases without words are worded: invalid_value, resource_already_exists, content_limit_exceeded, capability_mismatch, agent_unavailable and content_version_conflict each leave `CODES_WITH_UNWORDED_CASES` once every case `unwordedCases.test.ts` lists for it has words, and the constant goes with the last; or he overrules it"
 
 [[open]]
+id = "PRV-197"
+date = 2026-12-30
+owner = "Johannes"
+decision = "Of the versions its history records, the installation's load of the DMW library checks the process graph at the last one only. Where an earlier version's change asks for that check, its run says so with one `not_checked` result of kind `run`, `process:run`; so `not_checked`, in a stored check run a word for questions until now, also names a check a run left out."
+source = "ADR-0037, amendment 4: the direction is decided (29 Dec), these terms are narrower and not yet seen"
+exit = "He accepts the terms or overrules them; undo: `only_last_version_checks_process` goes from `ShippedDmwLibrary.load`, and every version is checked as its change asks; module B's rule that a head checked again is checked no less stays, on its own"
+
+[[open]]
 id = "PRV-198"
 date = 2026-12-30
 owner = "Johannes"

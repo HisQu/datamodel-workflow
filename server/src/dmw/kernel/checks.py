@@ -70,7 +70,8 @@ class CheckKind(StrEnum):
     """Data checked on its own with the model: the shapes must report what it expects."""
     RUN = "run"
     """The run as a whole: the one `cannot_run` result of a run refused before any check
-    ran, such as one that asks for more checks than a run may hold."""
+    ran, such as one that asks for more checks than a run may hold; or module B's one
+    `not_checked` result of process checks left out."""
 
 
 class CheckStatus(StrEnum):
@@ -79,7 +80,8 @@ class CheckStatus(StrEnum):
     CANNOT_RUN = "cannot_run"
     NOT_CHECKED = "not_checked"
     """A competency question with nothing to compare: no query, or no expected answer. It
-    never passes, and needs no acknowledgement: it asks, it does not check (PG-4)."""
+    never passes, and needs no acknowledgement: it asks, it does not check (PG-4). Also a run's
+    process checks that its caller left out (module B's `PROCESS_GRAPH_NOT_CHECKED`, PRV-197)."""
 
 
 OPEN_CHECK_STATUSES: Final = frozenset({CheckStatus.FAILED, CheckStatus.CANNOT_RUN})

@@ -490,7 +490,10 @@ question elsewhere.
 A proposal may carry a `client_key` (1 to 200 characters), also accepted by
 `POST /projects/{project_id}/content/change-sets` and the MCP `propose_change_set` tool.
 The key is unique within the project and caller. Persist it before the first attempt and
-retry with the same payload and actor. Omitting it keeps the existing new-proposal behavior.
+retry with the same payload and actor. The installation's `process_checks` alone may differ: a
+version that was the last in one release is an earlier one in the next (ADR-0037, amendment 4),
+and a head that holds its check run and its conflict check keeps both, a run without the process
+checks included. Omitting it keeps the existing new-proposal behavior.
 Keys remain reserved after merge or scrap; a completed retry returns the current view of
 the original change set, without adding edits or rerunning checks; its `written_head` is
 null, as the repeat wrote nothing (D-17).
@@ -560,6 +563,12 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   has no run; the change set shows "not checked" and the run can be requested. A stop
   between the check run and the conflict check leaves the head half checked; a keyed
   proposal's resume, B's own or a tool turn's, checks it in full while the change set is open.
+- Which process checks a proposal's own run holds is `ProcessChecks`: as the change touches them
+  (the default), left out and said so, or always. Only the installation's load of its library
+  may choose (`installation.loads_own_library`); commits, a resubmit and a request take the
+  default.
+- A head checked again is checked no less, in every project: where its latest run has a process
+  report, the default reads the process graph again, whatever the change touches.
 - A logically inconsistent data model blocks a merge: a failing consistency check at the head
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
   does a shapes violation the change set brings that its base did not have
@@ -978,10 +987,10 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `collection_versions.list_versions` · `resolve_version` · `diff_versions` | collection, limit or commits | `CollectionVersion`s, newest first; `ItemChange`s | not found | yes |
 | `change_sets.*` (M1) | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
 | `project_content.find_project_content` · `project_content` · `latest_version` · `list_items` · `open_item` · `collection_of_item` | project, version, reference or item | record, `CollectionVersionRef`, `ProjectItemListing`, `ProjectItemVersion` | not found | yes |
-| `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor, `client_key?` | `ChangeSetView` (record, head, diff, check run, `written_head`) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
+| `project_change_sets.propose_change_set` · `propose` | project, title, `ItemEdit`s, actor, `client_key?`; `propose` also `process_checks?` | `ChangeSetView` (record, head, diff, check run, `written_head`) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
 | `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor, `asked_for?` (the project whose change set it must be, refused as `reads_for` refuses) | `ChangeSetView`, with the `written_head` this commit left | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
-| `project_change_sets.run_checks` | change set, start (`CheckStart`) | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
+| `project_change_sets.run_checks` | change set, start (`CheckStart`), `process_checks?` | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
 | `reads_for(project)`: `content_version` · `change_set` · `touched_items` · `run_checks` · `changes_between` · `corpus_change_set` · `change_set_head` | a reference that arrives from outside module B: a value a person gives, an answer in a Run's log | a version of the project's own content; for change sets, as the operations above and `corpus_change_sets.view`; the branch's head, none once merged or scrapped | not found, one answer for a reference of another project, of another kind, or that nothing has | as the operation it calls |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
@@ -1013,7 +1022,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | `GET /content/documents/{document id}/latest` (reference and corpus version) | `read_project` in the document's project |
 | `GET /projects/{project}/content` · `…/content/versions` · `…/content/items?version=…` · `GET /content/items/{version ref}` | `read_project` |
 | `POST /projects/{project}/content` (open it: the first, empty data model version if there is none yet) | `propose_change` |
-| `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change` · `read_project` |
+| `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change`, and for `process_checks` other than the default the installation's own load · `read_project` |
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
 | review, decisions (approve, request changes, scrap), merge, conflict checks, comments and issues | see [reviews.md](reviews.md#provided-interface); deciding needs `review_change` on a touched item, and a merge needs every touched item's curator (R-2) |

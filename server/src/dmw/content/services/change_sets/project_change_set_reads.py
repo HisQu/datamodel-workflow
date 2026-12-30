@@ -151,6 +151,26 @@ class ProjectChangeSetReads:
             )
         return sorted(found, key=lambda record: record.opened_at, reverse=True)
 
+    async def open_keyed_change_set(
+        self, project_id: ProjectId, client_key: str
+    ) -> ChangeSetId | None:
+        """The open change set proposed in the project under `client_key`, whoever proposed
+        it, such as the installation's offer of a newer DMW library (ADR-0037 D3)."""
+        found = await self.keyed_change_set(project_id, client_key)
+        if found is None or found.state is not ChangeSetState.OPEN:
+            return None
+        return found.change_set_id
+
+    async def keyed_change_set(
+        self, project_id: ProjectId, client_key: str
+    ) -> ChangeSetRecord | None:
+        """The change set proposed in the project under `client_key`, whoever proposed it, in
+        any state, so its caller tells one that still takes commits from a closed one."""
+        collection = await self._project_content.project_content(project_id)
+        return await self._context.records.change_sets.find_by_client_key_any_author(
+            collection.collection_id, client_key
+        )
+
     async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
         """The head the change set shows and the base it is compared with."""
         return await self._read_diff(

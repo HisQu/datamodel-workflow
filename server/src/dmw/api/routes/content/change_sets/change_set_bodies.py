@@ -7,10 +7,15 @@ from typing import TYPE_CHECKING, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.api.routes.content.change_sets.readiness_bodies import DataModelReadinessBody
 from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
-from dmw.content.public.project import ChangeSetEditBody, FieldDiff, ProjectItemKind
+from dmw.content.public.project import (
+    ChangeSetEditBody,
+    FieldDiff,
+    ProcessChecks,
+    ProjectItemKind,
+)
 from dmw.content.public.reviews import TermChangeKind
-from dmw.content.public.services import ReadinessCaseKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState, FileChangeKind
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -22,7 +27,7 @@ from dmw.kernel.checks import (
 if TYPE_CHECKING:
     from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff, NothingToChange
     from dmw.content.public.reviews import TermChange
-    from dmw.content.public.services import DataModelReadiness, ReadinessCase, VersionChecks
+    from dmw.content.public.services import DataModelReadiness, VersionChecks
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.checks import CheckFinding, CheckReport, CheckResult
     from dmw.kernel.ids import ProjectId
@@ -55,6 +60,11 @@ class ChangeSetProposalBody(_Body):
         description="Item edits of the first commit; edits that change nothing open no change set."
     )
     exact_items: bool = Field(default=False, description=EXACT_ITEMS_DESCRIPTION)
+    process_checks: ProcessChecks = Field(
+        default=ProcessChecks.AS_TOUCHED,
+        description="Which process graph checks the proposal's run holds. Only the installation "
+        "may choose another than the default, for its load of the library it ships.",
+    )
 
 
 class ChangeSetCommitBody(_Body):
@@ -354,61 +364,6 @@ class CheckReportBody(_Body):
         )
 
 
-class ReadinessCaseBody(_Body):
-    kind: ReadinessCaseKind = Field(
-        description="positive_example (must conform and be admitted as instance data), "
-        "evidence_rehearsal (a known statement of it through evidence admission), "
-        "negative_example (must report its expected violations), question (asked over an "
-        "example), or shape_terms (a shapes item names only the data model's terms)."
-    )
-    check_id: str = Field(description="The example's, question's or shapes item's VersionRef.")
-    title: str | None
-    status: CheckStatus = Field(description="not_checked: not exercised.")
-    summary: str
-    witness: bool = Field(
-        description="A positive example admitted, its rehearsal, or a question that "
-        "recovered its declared rows over one; readiness needs one of each."
-    )
-    findings: list[str] = Field(
-        description="Its first problems in the checks' own words; IRIs in angle brackets."
-    )
-    finding_count: int = Field(description="All its problems, listed or not.")
-
-    @classmethod
-    def of(cls, case: ReadinessCase) -> Self:
-        return cls(
-            kind=case.kind,
-            check_id=case.check_id,
-            title=case.title,
-            status=case.status,
-            summary=case.summary,
-            witness=case.witness,
-            findings=list(case.findings),
-            finding_count=case.finding_count,
-        )
-
-
-class DataModelReadinessBody(_Body):
-    """Whether the version is ready for the task its reviewed examples state (ADR-0045):
-    computed from its checks, never stored, and no merge rule."""
-
-    status: CheckStatus = Field(
-        description="pass: ready for these cases; fail or cannot_run: a case failed or could "
-        "not run; not_checked: not exercised (no positive example admitted, no question "
-        "recovering its rows over one, no evidence rehearsal, or a case not checked)."
-    )
-    summary: str
-    cases: list[ReadinessCaseBody]
-
-    @classmethod
-    def of(cls, readiness: DataModelReadiness) -> Self:
-        return cls(
-            status=readiness.status,
-            summary=readiness.summary,
-            cases=[ReadinessCaseBody.of(case) for case in readiness.cases],
-        )
-
-
 class VersionChecksBody(CheckReportBody):
     """The checks of one merged version: the model's, then its process graph's, and its
     readiness for its examples."""
@@ -441,8 +396,12 @@ class CheckRunBody(CheckReportBody):
     check_run_id: str
     ran_at: datetime
     process: ProcessCheckReportBody | None = Field(
-        description="The process graph's checks; null if the change set touches no process "
-        "item or the project has no process shapes or questions."
+        description="The process graph's checks; null if the change set touches nothing they "
+        "read. A run that left them out holds one `not_checked` result instead."
+    )
+    process_graph_not_checked: bool = Field(
+        description="Whether the run left the process graph's checks out, which its status "
+        "doesn't say."
     )
 
     @classmethod
@@ -453,6 +412,7 @@ class CheckRunBody(CheckReportBody):
             **report,
             check_run_id=str(run.check_run_id),
             ran_at=run.ran_at,
+            process_graph_not_checked=run.process_graph_not_checked,
             process=(
                 ProcessCheckReportBody.of(run.process_report)
                 if run.process_report is not None

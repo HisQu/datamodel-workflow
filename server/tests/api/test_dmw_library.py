@@ -6,6 +6,7 @@ Fictional projects and people only."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import shutil
@@ -20,10 +21,11 @@ from fastapi.testclient import TestClient
 from dmw.api import application
 from dmw.api.dmw_library import keep_every_project_pinning
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
-from dmw.entry_point import build_application
+from dmw.entry_point import InProcessDmwLibrary, build_application
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
+from dmw.seeding.dmw_library import ShippedDmwLibrary
 from tests.api.test_pinned_library_reads import _merged
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -280,11 +282,22 @@ def _content_versions(client: TestClient, headers: dict[str, str], project_id: s
     return [str(label["version"]) for label in listed.json()]
 
 
-def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None) -> TestClient:
-    """The application as the server's launchers build it, on a fictional library seed."""
-    server = settings.server.model_copy(
-        update={"dmw_library_seed_directory": seed or _library_seed(directory)}
-    )
+def _installing(
+    settings: DmwSettings,
+    directory: Path,
+    seed: Path | None = None,
+    *,
+    check_every_version: bool = False,
+) -> TestClient:
+    """The application as the server's launchers build it, on a fictional library seed; or one
+    whose load checks the process graph of every version the library's history records."""
+    folder = seed or _library_seed(directory)
+    if check_every_version:
+        library = dataclasses.replace(ShippedDmwLibrary.read(folder), check_every_version=True)
+        return TestClient(
+            application.create_app(settings, dmw_library=InProcessDmwLibrary(library))
+        )
+    server = settings.server.model_copy(update={"dmw_library_seed_directory": folder})
     return TestClient(build_application(settings.model_copy(update={"server": server})))
 
 

@@ -54,7 +54,8 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import ChangeSetView, PreparedUpstreamChange
     from dmw.kernel.config import DmwSettings
-    from dmw.seeding.api_client import ChangeSetHead, SignedInUser
+    from dmw.seeding.api_client import SignedInUser
+    from dmw.seeding.change_set_answers import ChangeSetHead
 
 pytestmark = pytest.mark.mongo_integration
 

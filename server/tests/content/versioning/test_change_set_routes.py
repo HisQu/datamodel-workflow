@@ -414,3 +414,21 @@ def test_keeping_declared_items_needs_project_administration(client: TestClient)
         path, headers=administrator, json={**_proposal(), "title": "Again", "exact_items": True}
     )
     assert kept.status_code == 201, kept.text
+
+
+@pytest.mark.parametrize("selection", ["omitted", "always"])
+def test_nobody_but_the_installations_load_chooses_a_proposals_process_checks(
+    client: TestClient, selection: str
+) -> None:
+    """Spec: ADR-0037, amendment 4: an administrator of the installation and of the project is
+    refused before anything is written, the retry key included; without the choice it passes."""
+    project, administrator, _, _ = _project_with_reader(client)
+    path = f"/api/projects/{project}/content/change-sets"
+    body = {**_proposal(), "client_key": "fictional-key"}
+
+    refused = client.post(path, headers=administrator, json={**body, "process_checks": selection})
+
+    _assert_problem(refused, 403, "permission_denied")
+    content = client.get(f"/api/projects/{project}/content", headers=administrator)
+    assert content.status_code == 404, "the first write, before any change set or key, is not made"
+    assert client.post(path, headers=administrator, json=body).status_code == 201

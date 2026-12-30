@@ -464,6 +464,10 @@ class ReviewListEntryBody(_Body):
     touched_count: int
     uncovered_count: int
     check_status: CheckStatus | None
+    process_graph_not_checked: bool = Field(
+        description="Whether the head's check run left the process graph out; its status covers "
+        "only what ran."
+    )
     conflict_counts: dict[ConflictLevel, int] | None
     caller_approved_head: bool
     last_decision_at: datetime | None
@@ -479,6 +483,7 @@ class ReviewListEntryBody(_Body):
             touched_count=entry.touched_count,
             uncovered_count=entry.uncovered_count,
             check_status=entry.check_status,
+            process_graph_not_checked=entry.process_graph_not_checked,
             conflict_counts=(
                 {level: counts.get(level, 0) for level in ConflictLevel}
                 if counts is not None

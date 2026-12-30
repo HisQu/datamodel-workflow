@@ -14,6 +14,8 @@ from dmw.kernel.checks import CannotRunReason
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.seeding.saved_runs import ReplayedChangeSet
+
 WITHOUT_BLOCKS: Final = {"merge_blocks": "false"}
 UNCHECKED_QUESTIONS_NOTE: Final = (
     "The seed holds these questions without an expected answer: they ask and check nothing "
@@ -123,6 +125,19 @@ def stored_findings(
         (str(f.get("kind")), str(f.get("term")), str(nested_value(f, "item", "item_id")))
         for f in findings
     )
+
+
+def unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> list[str]:
+    """The replay's conflicts that the recorded merge did not acknowledge, as text; all of
+    them if the review lists fewer than it counts. A record from before conflicts were
+    recorded (`None`) names none to compare: it is acknowledged with its reason, as before."""
+    if change_set.acknowledged_conflicts is None:
+        return []
+    current = open_conflicts(review)
+    if current is None:
+        return ["more conflicts than its review lists"]
+    recorded = {conflict.key for conflict in change_set.acknowledged_conflicts or ()}
+    return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
 
 
 def _dicts(value: JsonValue) -> list[dict[str, JsonValue]]:

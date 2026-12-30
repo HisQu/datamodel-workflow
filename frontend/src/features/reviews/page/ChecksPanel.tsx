@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
+import CheckReportChip from "../checks/CheckReportChip";
 import CheckResultList from "../checks/CheckResultList";
 import { useReviewChecks } from "../checks/reviewChecks";
 
@@ -31,8 +32,14 @@ export default function ChecksPanel({ review, inFold = false }: { review: Review
       {checks?.processResults ? (
         <div className="space-y-2 border-t pt-2">
           <h4 className="app-title text-sm font-semibold">{t("reviews.checks.process")}</h4>
-          <p className="app-text-muted text-xs">{t("reviews.checks.processNote")}</p>
-          <CheckResultList results={checks.processResults} split={split} terms={terms} />
+          {checks.processGraphNotChecked ? (
+            <CheckReportChip report={{ ...checks, summary: null }} />
+          ) : (
+            <>
+              <p className="app-text-muted text-xs">{t("reviews.checks.processNote")}</p>
+              <CheckResultList results={checks.processResults} split={split} terms={terms} />
+            </>
+          )}
         </div>
       ) : null}
     </section>

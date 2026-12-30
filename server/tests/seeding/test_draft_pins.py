@@ -24,12 +24,8 @@ from dmw.content.term_alignment.upstream_imports import (
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import read_process_seed
-from dmw.seeding.api_client import (
-    ChangeSetSummary,
-    ItemMadeBy,
-    ItemVersionOrigin,
-    ProjectContentSummary,
-)
+from dmw.seeding.api_client import ItemMadeBy, ItemVersionOrigin, ProjectContentSummary
+from dmw.seeding.change_set_answers import ChangeSetSummary
 from dmw.seeding.draft_pins import pin_drafts
 from dmw.seeding.process_seed import git_blob_id
 from tests.seeding.test_replace_seeded import (

@@ -128,7 +128,8 @@ def shipped_library_installed(
 
 def _install(directory: Path) -> ShippedLibraryInstalled:
     with _session_settings(directory) as settings:
-        with _installing(settings, directory, LIBRARY) as client:
+        # Every recorded version's process graph too: test_shipped_library_versions.py reads them.
+        with _installing(settings, directory, LIBRARY, check_every_version=True) as client:
             project, administrator, _, reader = _project_with_reader(client)
             start = _recorded(client, administrator)
         return ShippedLibraryInstalled(

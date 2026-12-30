@@ -41,7 +41,9 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
     kinds.set(change.iri, [...(kinds.get(change.iri) ?? []), ...change.kinds]);
   }
   const terms = rows.filter((row) => row.unit.kind === "term");
-  const results = review.checks === null ? null : [...review.checks.results, ...(review.checks.processResults ?? [])];
+  const { results: own = null, processResults, processGraphNotChecked } = review.checks ?? {};
+  // A run that left the process graph out says so in its place: no check to count.
+  const results = own === null ? null : [...own, ...(processGraphNotChecked ? [] : (processResults ?? []))];
   const counts = statusCounts(results ?? []);
   const refusal = servedAction(review, "merge")?.refusal;
   return {

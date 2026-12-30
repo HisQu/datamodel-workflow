@@ -123,7 +123,9 @@ async def test_an_answer_names_the_head_its_write_left_though_another_commit_cam
         own_heads.append(head)
         await commit(change_set_id, expected_head=head, edits=[prompt("Other")], run_checks=False)
 
-    async def checks(_service: object, change_set_id: ChangeSetId) -> CheckRun | None:
+    async def checks(
+        _service: object, change_set_id: ChangeSetId, **_selection: object
+    ) -> CheckRun | None:
         if not own_heads:
             await someone_commits(change_set_id)
         return await original(service, change_set_id)

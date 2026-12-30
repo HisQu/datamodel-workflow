@@ -57,7 +57,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
+    from dmw.seeding.api_client import DmwApiClient, SignedInUser
+    from dmw.seeding.change_set_answers import ChangeSetHead
     from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
 _OPEN_STATE: Final = "open"
@@ -152,6 +153,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id: str | None = None,
     origin: str | None = None,
     move_corpus_source: bool = False,
+    only_last_version_checks_process: bool = False,
 ) -> SeedReport:
     """Seed the project named `project_name`, creating it if `user` sees none by that name;
     or the project `project_id`, as the server loads the DMW library into its own project.
@@ -159,6 +161,8 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     An existing corpus takes documents of another source commit than it records only with
     `move_corpus_source` (corpus_moves.py), which loads the corpus and nothing else: it
     proposes the move for review and stops, and once merged records the source.
+    `only_last_version_checks_process`: of the versions its histories record, only the last
+    has its process graph checked, which the server grants the installation's own load alone.
     `SeedingFailedError` if a step fails or a move waits for review; what was
     done before stays (and is skipped on the next run)."""
     if move_corpus_source:
@@ -186,8 +190,18 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     retired = frozenset(item.item_id for item in seed.retired)
     # No replay takes an item back, past the seed's `items/` either.
     recorded = RecordedVersions.of(seed.history, (item.file for item in seed.items), retired)
+    versions = [change_set for past in seed.history for change_set in past.change_sets]
+    last_version = versions[-1] if versions and only_last_version_checks_process else None
     history = tuple(
-        replay_history(api, project_id, past, pins, retired=retired, recorded=recorded)
+        replay_history(
+            api,
+            project_id,
+            past,
+            pins,
+            retired=retired,
+            recorded=recorded,
+            last_version=last_version,
+        )
         for past in seed.history
     )
     # The items the seed retired, and the binding of pins a reload adds (`pins_binding`), go in

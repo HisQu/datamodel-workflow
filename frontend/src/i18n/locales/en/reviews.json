@@ -54,6 +54,7 @@
     "notRun": "This version has not been checked.",
     "nothingNew": "This change brings nothing new here.",
     "process": "Process checks",
+    "processNotChecked": "process graph not checked",
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement when you merge. Warnings ask nothing of you.",
     "questionAnswers_one": "{{count}} question: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",
     "questionAnswers_other": "{{count}} questions: {{answered}} answered by this data, {{unanswered}} unanswered, {{notRunnable}} could not run.",

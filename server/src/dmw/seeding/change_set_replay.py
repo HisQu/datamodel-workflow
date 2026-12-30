@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.project import read_item_file
+from dmw.content.public.project import ProcessChecks, read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
@@ -21,17 +21,18 @@ from dmw.seeding.loader_change_sets import run_stopped_checks_again
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
     nested_value,
-    open_conflicts,
     process_check_ids,
     review_findings,
     review_path,
+    unrecorded_conflicts,
     with_reasons,
 )
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
+    from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.change_set_answers import ChangeSetHead, ChangeSetSummary, ReviewState
     from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 
@@ -53,13 +54,14 @@ class ChangeSetReplay:
     recorded versions (history_versions.py), so it was not replayed."""
 
 
-def replay_change_set(
+def replay_change_set(  # noqa: PLR0913 - the change set, where, and what it replays against
     api: DmwApiClient,
     project_id: str,
     change_set: ReplayedChangeSet,
     pins: ProjectPins | None = None,
     *,
     recorded: RecordedVersions | None = None,
+    process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
 ) -> ChangeSetReplay:
     """The change set that replays `change_set` in the project. Each revision is a keyed
     write, so the replay's own record says how far it got: an unfinished replay resumes
@@ -67,7 +69,8 @@ def replay_change_set(
     With `recorded`, the versions its change set history records, it records a past state of
     the project's items (a history), not a run on its current items (a saved run): one the
     project has no replay of is replayed only on the versions it was recorded on, never over
-    later ones (history_versions.py)."""
+    later ones (history_versions.py). `process_checks`: which ones the run of its proposal
+    holds; a later revision, and a replay already open, get the default."""
     historical = recorded is not None
     existing = _existing_replay(api, project_id, change_set, historical=historical)
     if existing is not None:
@@ -85,7 +88,9 @@ def replay_change_set(
     # ones do: the replay opens with the first that writes, which no empty change set does.
     first = next((index for index, items in enumerate(revisions) if items), 0)
     if historical:
-        opened = _first_change(api, project_id, change_set, revisions, first)
+        opened = _first_change(
+            api, project_id, change_set, revisions, first, process_checks=process_checks
+        )
         if opened is None:
             return ChangeSetReplay(change_set_id=None, made=0)
         first, proposed = opened
@@ -134,12 +139,14 @@ def _existing_replay(
     return None
 
 
-def _first_change(
+def _first_change(  # noqa: PLR0913 - the replay's first write and its checks
     api: DmwApiClient,
     project_id: str,
     change_set: ReplayedChangeSet,
     revisions: list[tuple[ReplayedItem, ...]],
     first: int,
+    *,
+    process_checks: ProcessChecks,
 ) -> tuple[int, ChangeSetHead] | None:
     """The first revision of a history's change set, from `first`, that changes the project,
     with the replay it opened; `None` if its head holds every version they record. The head
@@ -152,7 +159,12 @@ def _first_change(
             continue
         edits = [_edit(api, project_id, item) for item in revisions[index]]
         proposed = api.propose_unless_unchanged(
-            project_id, change_set.replay_title, edits, client_key=keys[index], exact_items=True
+            project_id,
+            change_set.replay_title,
+            edits,
+            client_key=keys[index],
+            exact_items=True,
+            process_checks=process_checks,
         )
         if proposed is not None:
             return index, proposed
@@ -435,7 +447,7 @@ def _merge(
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
-    others = _failed(review, historical=historical) + _unrecorded_conflicts(review, change_set)
+    others = _failed(review, historical=historical) + unrecorded_conflicts(review, change_set)
     review = run_stopped_checks_again(api, change_set_id, review, blocked=bool(others))
     findings = review_findings(review)  # the same snapshot as the run IDs it acknowledges
     stopped = with_reasons(review, findings.not_runnable_check_ids)
@@ -445,7 +457,7 @@ def _merge(
             f"stays open as change set {change_set_id}."
         )
         raise SeedingFailedError(message)
-    unrecorded = _unrecorded_conflicts(review, change_set)
+    unrecorded = unrecorded_conflicts(review, change_set)
     if unrecorded:
         message = (
             f"The replay of {change_set.recorded_change_set_id} has conflicts its record does "
@@ -472,19 +484,6 @@ def _merge(
             "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
-
-
-def _unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> list[str]:
-    """The replay's conflicts that the recorded merge did not acknowledge, as text; all of
-    them if the review lists fewer than it counts. A record from before conflicts were
-    recorded (`None`) names none to compare: it is acknowledged with its reason, as before."""
-    if change_set.acknowledged_conflicts is None:
-        return []
-    current = open_conflicts(review)
-    if current is None:
-        return ["more conflicts than its review lists"]
-    recorded = {conflict.key for conflict in change_set.acknowledged_conflicts or ()}
-    return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
 
 
 def _failed(review: JsonValue, *, historical: bool) -> list[str]:

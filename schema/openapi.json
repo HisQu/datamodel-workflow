@@ -3724,6 +3724,11 @@
             "title": "Exact Items",
             "type": "boolean"
           },
+          "process_checks": {
+            "$ref": "#/components/schemas/ProcessChecks",
+            "default": "as_touched",
+            "description": "Which process graph checks the proposal's run holds. Only the installation may choose another than the default, for its load of the library it ships."
+          },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },
         "required": ["title", "edits"],
@@ -4092,7 +4097,12 @@
               {"$ref": "#/components/schemas/ProcessCheckReportBody"},
               {"type": "null"}
             ],
-            "description": "The process graph's checks; null if the change set touches no process item or the project has no process shapes or questions."
+            "description": "The process graph's checks; null if the change set touches nothing they read. A run that left them out holds one `not_checked` result instead."
+          },
+          "process_graph_not_checked": {
+            "description": "Whether the run left the process graph's checks out, which its status doesn't say.",
+            "title": "Process Graph Not Checked",
+            "type": "boolean"
           },
           "ran_at": {"format": "date-time", "title": "Ran At", "type": "string"},
           "results": {
@@ -4120,7 +4130,8 @@
           "results",
           "check_run_id",
           "ran_at",
-          "process"
+          "process",
+          "process_graph_not_checked"
         ],
         "title": "CheckRunBody",
         "type": "object"
@@ -17050,6 +17061,12 @@
         "title": "ProcessCheckReportBody",
         "type": "object"
       },
+      "ProcessChecks": {
+        "description": "Which process checks a proposal's run holds. Any but the default is only for the\ninstallation's load of the library it ships (ADR-0037, amendment 4).",
+        "enum": ["as_touched", "omitted", "always"],
+        "title": "ProcessChecks",
+        "type": "string"
+      },
       "ProcessDefinitionBody": {
         "discriminator": {
           "mapping": {
@@ -20451,6 +20468,11 @@
             ],
             "title": "Last Decision At"
           },
+          "process_graph_not_checked": {
+            "description": "Whether the head's check run left the process graph out; its status covers only what ran.",
+            "title": "Process Graph Not Checked",
+            "type": "boolean"
+          },
           "review_subject": {
             "anyOf": [
               {"$ref": "#/components/schemas/ReviewSubjectBody"},
@@ -20466,6 +20488,7 @@
           "touched_count",
           "uncovered_count",
           "check_status",
+          "process_graph_not_checked",
           "conflict_counts",
           "caller_approved_head",
           "last_decision_at"
