@@ -100,7 +100,7 @@ async def test_an_agent_is_sent_the_memories_of_the_project_its_run_started_in(
     assert str(kept.memory_id) in str(at(blocks[-1], "text"))
 
 
-@pytest.mark.parametrize("named", ["workflow", "content version"])
+@pytest.mark.parametrize("named", ["workflow", "content version", "content version alone"])
 async def test_a_later_start_is_opened_for_the_project_its_run_started_in(
     world: World, monkeypatch: pytest.MonkeyPatch, named: str
 ) -> None:
@@ -108,7 +108,9 @@ async def test_a_later_start_is_opened_for_the_project_its_run_started_in(
     run = await _finished_thread(world)
     _, version, _, flow = await fictional_library(world.content)
     bound = run.view.bindings.model_copy(update={"content_version": str(version)})
-    theirs = {"workflow": flow} if named == "workflow" else {"bindings": bound}
+    theirs: dict[str, object] = {"workflow": flow} if named == "workflow" else {"bindings": bound}
+    if named == "content version alone":
+        theirs["workflow"] = None
     opened, real = set[CollectionId](), Pygit2VersionStoreProvider.open
 
     def opening(provider: Pygit2VersionStoreProvider, collection: CollectionId) -> VersionStore:
