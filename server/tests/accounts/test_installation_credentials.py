@@ -14,9 +14,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from dmw.accounts import (
     AccountState,
+    Action,
     EmailTemplate,
     Password,
     PasswordCredentials,
+    ProjectResource,
     SecretToken,
     SessionTransport,
     TokenScope,
@@ -36,6 +38,7 @@ from tests.accounts.support import (
     PASSWORD,
     email,
     open_test_accounts,
+    principal_of,
     set_up_administrator,
 )
 from tests.accounts.test_companion_identity import _CONFIGURATION, ISSUER, RESEARCHSPACE
@@ -133,7 +136,7 @@ async def test_a_link_for_the_installations_account_works_as_little_as_an_unknow
     assert await world.records.users.find_credentials_by_id(world.installation.id) is None
 
 
-async def test_a_password_stored_on_the_installations_account_opens_no_session(
+async def test_a_password_stored_on_the_installations_account_proves_and_opens_nothing(
     world: _World,
 ) -> None:
     persons = await world.records.users.find_credentials_by_id(world.person.id)
@@ -146,19 +149,24 @@ async def test_a_password_stored_on_the_installations_account_opens_no_session(
     )
     assert account is not None
 
+    stored = PasswordCredentials(email=account.email, password=PASSWORD)
     proven = Authentication(
         account.id, AuthenticationMethod.PASSWORD, account.credential_generation
     )
     unknown = await _refusal(world.log_in(email("nobody.here"), PASSWORD))
     assert unknown is not None
     assert [
-        await _refusal(world.log_in(account.email, PASSWORD)),
+        await _refusal(
+            world.accounts.sessions.confirm_password(stored, client_address=CLIENT_ADDRESS)
+        ),
         await _refusal(world.accounts.sessions.start(proven, SessionTransport.BEARER)),
     ] == [unknown, unknown]
     await world.log_in(world.person.email, PASSWORD)
 
 
-async def test_only_the_session_opened_in_process_counts_and_it_writes_dmw(world: _World) -> None:
+async def test_only_the_session_opened_in_process_counts_and_it_may_write_dmw(
+    world: _World,
+) -> None:
     sessions, installation = world.accounts.sessions, world.accounts.installation
     opened = await installation.open_session()
     other = SecretToken("dmws_fictional-session-a-password-opened")
@@ -175,9 +183,11 @@ async def test_only_the_session_opened_in_process_counts_and_it_writes_dmw(world
     assert refused is not None
     assert refused[0] is ErrorCode.AUTHENTICATION_REQUIRED
     dmw = await installation.own_dmw_project(None)
-    project = (await world.accounts.projects.get(signed_in.principal, dmw)).project
-    assert project.installation_owned
-    assert project.created_by == signed_in.user.id == world.installation.id
+    may_write = [
+        await world.accounts.access.can(who, Action.PROPOSE_CHANGE, ProjectResource(dmw))
+        for who in (signed_in.principal, principal_of(world.person))
+    ]
+    assert may_write == [True, False]
 
 
 async def test_no_token_pc_or_app_sign_in_acts_as_the_installation(

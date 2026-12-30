@@ -158,8 +158,9 @@ class User:
     def may_hold_credential(self) -> bool:
         """Whether the account can be given anything that lets its holder act as it, and be
         acted for by it: a password, an email link, a token, a paired PC, an app sign-in. Every
-        service that gives one out or accepts one asks this. The installation's own account
-        never does: its one session is opened in process (ADR-0037 D1)."""
+        service that accepts one asks this, sessions included, and so does every one that gives
+        one out without a session of the account. The installation's own account never does:
+        its one session is opened in process (ADR-0037 D1)."""
         return self.kind is not AccountKind.INSTALLATION
 
     @property
