@@ -16,7 +16,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.output_checks.human import check_human_output
-from dmw.threads.services.turns.talk_plans import planned_talk
+from dmw.threads.services.turns.talk_plans import planned_talk, waiting_review
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,7 +53,8 @@ async def checked_talk(
     context.screening.reject_secrets(request, field="request")
     sent = talk.reviewed
     if sent is not None and not isinstance(sent, ChangeSetResult):
-        sent = await check_human_output(context.content, sent, maximum_items=maximum_items)
+        review = waiting_review(loaded, talk.review_entry)
+        sent = await check_human_output(context.content, review, sent, maximum_items=maximum_items)
     return await planned_talk(context.content, loaded, talk.review_entry, request, sent)
 
 

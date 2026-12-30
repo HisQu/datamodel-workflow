@@ -462,7 +462,7 @@ from them as one change set, for review like any other.
   finished `completed`, or a `human_step_requested` that was answered, at or before
   `saved_at`.
 - **Steps:** a step turn or human step pins the step version it ran (`versions_used.step`,
-  or the request's step). A `reply` turn (free conversation, FR-WF-4) becomes a new
+  or the request's step), once the project may name it; otherwise `resource_not_found`. A `reply` turn (free conversation, FR-WF-4) becomes a new
   `prompt` whose text is the messages the turn covered, in order, with `{` escaped before
   placeholder names (W-2), and a new agent `step` pinning it: text output, the turn's DMW
   tools, `session: thread`, compaction `none@1`, capabilities `text`, and `tools` if it

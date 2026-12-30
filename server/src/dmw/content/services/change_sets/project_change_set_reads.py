@@ -23,12 +23,12 @@ from dmw.content.services.change_sets.change_set_reads import (
     authors_until,
     change_classes_between,
     diff_base,
+    held_collection,
     own_work_between,
 )
 from dmw.content.services.change_sets.dependent_moves import dependent_moves_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.version_catalog import library_blob_reader_at
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -76,10 +76,15 @@ class ProjectChangeSetReads:
         )
 
     async def change_set_view(
-        self, change_set_id: ChangeSetId, *, written: GitObjectId | None = None
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        written: GitObjectId | None = None,
+        asked_for: ProjectId | None = None,
     ) -> ChangeSetView:
-        """The change set as it stands; `written` is the head the write it answers left."""
-        record, collection = await self.project_change_set(change_set_id)
+        """The change set as it stands; `written` is the head the write it answers left;
+        `asked_for`, as in `project_change_set`."""
+        record, collection = await self.project_change_set(change_set_id, asked_for=asked_for)
 
         def compute_diff() -> ChangeSetDiff:
             store = self._context.open_store(collection.collection_id)
@@ -178,10 +183,15 @@ class ProjectChangeSetReads:
             ),
         )
 
-    async def touched_items(self, change_set_id: ChangeSetId) -> tuple[ItemLocation, ...]:
-        """The items the change set changes, for checking who may review it."""
+    async def touched_items(
+        self, change_set_id: ChangeSetId, *, asked_for: ProjectId | None = None
+    ) -> tuple[ItemLocation, ...]:
+        """The items the change set changes, for checking who may review it; `asked_for`, as
+        in `project_change_set`."""
         return await self._read_diff(
-            change_set_id, lambda store, _, base, head: touched_items(store, base, head)
+            change_set_id,
+            lambda store, _, base, head: touched_items(store, base, head),
+            asked_for=asked_for,
         )
 
     async def change_classes(self, change_set_id: ChangeSetId) -> dict[ItemLocation, ChangeKind]:
@@ -218,10 +228,12 @@ class ProjectChangeSetReads:
         self,
         change_set_id: ChangeSetId,
         read: Callable[[VersionStore, ChangeSetRecord, GitObjectId, GitObjectId], T],
+        *,
+        asked_for: ProjectId | None = None,
     ) -> T:
         """`read(store, record, base, head)` over the diff the change set shows, in a worker
         thread."""
-        record, collection = await self.project_change_set(change_set_id)
+        record, collection = await self.project_change_set(change_set_id, asked_for=asked_for)
 
         def read_in_store() -> T:
             store = self._context.open_store(collection.collection_id)
@@ -282,16 +294,11 @@ class ProjectChangeSetReads:
         return await in_worker_thread(read_in_store)
 
     async def project_change_set(
-        self, change_set_id: ChangeSetId
+        self, change_set_id: ChangeSetId, *, asked_for: ProjectId | None = None
     ) -> tuple[ChangeSetRecord, CollectionRecord]:
         """The change set and its project content; `RESOURCE_NOT_FOUND` for a change set of
-        another kind of collection."""
+        another kind of collection, or of another project than `asked_for`."""
         record = await self._change_sets.change_set(change_set_id)
-        collection = await self._context.records.collections.find(record.collection_id)
-        if collection is None or collection.kind is not CollectionKind.PROJECT_CONTENT:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No change set of a project's content has this ID.",
-                details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
-            )
-        return record, collection
+        found = await self._context.records.collections.find(record.collection_id)
+        kind = CollectionKind.PROJECT_CONTENT
+        return record, held_collection(found, change_set_id, kind, asked_for)

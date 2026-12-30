@@ -95,14 +95,14 @@ async def _target(
 ) -> tuple[ChangeSetId, str, ChangeSetView] | None:
     """The change set to stage on, with the head the edits apply to and its view; `None` for
     a new one."""
-    change_sets = content.project_change_sets
+    reads = content.reads_for(project_id)
     given = request.run.inputs.get(SAVED_CHANGE_SET)
     if given is not None:
         value = ChangeSetResult.model_validate(
             {**_object(given.value), "output_kind": "change_set"}
         )
         change_set_id = ChangeSetId.parse(value.change_set_id)
-        view = await change_sets.change_set_view(change_set_id)
+        view = await reads.change_set(change_set_id)
         head = str(view.diff.head)
         left = (
             None
@@ -119,7 +119,7 @@ async def _target(
         return change_set_id, head, view
     if request.step_key is None:
         return None
-    keyed = await change_sets.keyed_change_set(
+    keyed = await content.project_change_sets.keyed_change_set(
         project_id, step_change_set_key(thread_id, request.step_key, SAVED_CHANGE_SET)
     )
     if keyed is None or not keyed.proposal_ready:
@@ -131,7 +131,7 @@ async def _target(
             "a new Run to save the annotations.",
             details={"change_set_id": str(keyed.change_set_id)},
         )
-    view = await change_sets.change_set_view(keyed.change_set_id)
+    view = await reads.change_set(keyed.change_set_id)
     return keyed.change_set_id, str(view.diff.head), view
 
 

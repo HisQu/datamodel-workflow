@@ -172,7 +172,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
         edits = [edit.to_edit() for edit in arguments.edits]
         change_sets = context.content.project_change_sets
         actor = context.principal.user_id
-        # A Thread commits only to change sets it opened, so in its own project.
+        # A Thread commits only to change sets it opened, each held to its own project.
         project_id = context.loaded.thread.project_id
         admit_pins = pin_admission(context.pins, context.principal, project_id)
         if arguments.change_set_id is not None:
@@ -194,6 +194,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 actor=actor,
                 admit_pins=admit_pins,
                 admit_kinds=admit_kinds,
+                asked_for=project_id,
             )
         else:
             view = await change_sets.propose(

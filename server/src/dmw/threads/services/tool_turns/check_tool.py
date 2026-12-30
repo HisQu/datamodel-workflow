@@ -35,14 +35,16 @@ if TYPE_CHECKING:
     from dmw.content.public.project import CheckRun
     from dmw.content.public.services import VersionChecks
     from dmw.kernel.checks import CheckResult
+    from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 
 
 async def check_outputs(
-    content: ContentModule, request: ToolTurnRequestedPayload
+    content: ContentModule, request: ToolTurnRequestedPayload, *, project_id: ProjectId
 ) -> dict[str, ToolValue]:
     """`run_checks`: a change set's head, instance data as its acceptance checks it (E3),
-    or without either the bound model version."""
+    or without either the bound model version. A change set or data model version its input
+    names is one of the Run's project (`ContentModule.reads_for`)."""
     checked = request.run.inputs.get(CHECKED_CHANGE_SET_INPUT)
     instance_data = request.run.inputs.get(CHECKED_INSTANCE_DATA_INPUT)
     if checked is not None and instance_data is not None:
@@ -52,7 +54,9 @@ async def check_outputs(
             details={"input": CHECKED_INSTANCE_DATA_INPUT},
         )
     if instance_data is not None:
-        report = await instance_data_report_value(content, instance_data.value)
+        report = await instance_data_report_value(
+            content, instance_data.value, project_id=project_id
+        )
     elif checked is None:
         version = CollectionVersionRef.parse(request.versions_used.content_version)
         checks = await content.project_change_sets.model_version_checks(version)
@@ -67,8 +71,8 @@ async def check_outputs(
                 "run_checks reads a change set from its input.",
                 details={"input": CHECKED_CHANGE_SET_INPUT},
             )
-        change_sets, checked_id = content.project_change_sets, ChangeSetId.parse(change_set_id)
-        run = requested_run(await change_sets.run_checks(checked_id, CheckStart.REQUESTED))
+        reads, checked_id = content.reads_for(project_id), ChangeSetId.parse(change_set_id)
+        run = requested_run(await reads.run_checks(checked_id, CheckStart.REQUESTED))
         report = check_report_value(run)
     return {
         CHECK_REPORT_OUTPUT: ToolValue(
@@ -112,7 +116,9 @@ def version_check_report_value(version: CollectionVersionRef, checks: VersionChe
     }
 
 
-async def instance_data_report_value(content: ContentModule, value: JsonValue) -> JsonValue:
+async def instance_data_report_value(
+    content: ContentModule, value: JsonValue, *, project_id: ProjectId
+) -> JsonValue:
     """Instance data's checks as a `check_report` value (E3): module B's check, the one its
     acceptance runs, at its own data model version and in the engine's own reasoning profile,
     which the report's `engine` names, with each statement's claim (R6). `status` is the
@@ -128,7 +134,8 @@ async def instance_data_report_value(content: ContentModule, value: JsonValue) -
             "run_checks reads instance data from its input.",
             details={"input": CHECKED_INSTANCE_DATA_INPUT},
         ) from error
-    version = CollectionVersionRef.parse(data.model)
+    model = CollectionVersionRef.parse(data.model)
+    version = await content.reads_for(project_id).content_version(model)
     checked = await content.instance_data.check(
         version,
         prefixes="",

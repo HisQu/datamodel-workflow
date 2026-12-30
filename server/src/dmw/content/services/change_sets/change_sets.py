@@ -30,6 +30,7 @@ from dmw.content.domain.change_sets import (
 from dmw.content.reviews.model import REVIEW_OUTCOMES, ReviewDecisionKind
 from dmw.content.reviews.rules import merge_decision
 from dmw.content.services.change_sets.change_set_heads import branch_closed_as_scrapped
+from dmw.content.services.change_sets.change_set_reads import no_change_set
 from dmw.content.services.change_sets.pin_admission import require_admitted_merge
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import (
@@ -122,11 +123,7 @@ class ChangeSetService:
         await self._context.records.ensure_ready()
         record = await self._context.records.change_sets.find(change_set_id)
         if record is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No change set has this ID.",
-                details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
-            )
+            raise no_change_set(change_set_id)
         return record
 
     async def change_set_head(self, change_set_id: ChangeSetId) -> GitObjectId | None:

@@ -406,6 +406,7 @@ class ToolTurnBuilder:
                         self._content,
                         CollectionVersionRef.parse(view.bindings.content_version),
                         value,
+                        project_id=ProjectId.parse(view.project_id),
                         kinds=held.get(source.input),
                     )
                 inputs[name] = _Input(

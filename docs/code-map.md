@@ -234,7 +234,7 @@ place doing the same job today: never extend it, fold it into the owner (its fin
 says why). *Open at the owner* is debt the owner itself carries. A gap has no owner yet:
 raise it before you build one. Finding ids are the ownership audits of 19 Dec 2026.
 
-108 concerns: 87 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
+109 concerns: 88 with one owner, 17 with one owner and places to merge into it, 4 with none (gaps).
 
 ### Containers and modules
 
@@ -330,6 +330,7 @@ raise it before you build one. Finding ids are the ownership audits of 19 Dec 20
 | Which kind of item is changed by hand: in which form, with which texts | `frontend/src/features/processAuthoring/itemEditForms.ts`; also `frontend/src/features/processAuthoring/ItemEditForm.tsx` | — | — |
 | Versions people read: semantic labels and proposed bumps | `server/src/dmw/content/versions` | — | open at the owner: SC-9 |
 | Which library version a project pins, and its bindings | `server/src/dmw/content/services/process`; also `docs/adr/0037-the-dmw-library-is-part-of-dmw.md` | — | — |
+| Opening a content version or change set that a step is given, for the Run's project | `server/src/dmw/content/services/project_reads.py`; also `docs/components/content.md` | — | — |
 | Importing, patching and proposing back pinned upstream files | `server/src/dmw/content/term_alignment`; also `server/src/dmw/content/services/project`, `server/src/dmw/content/git_host`, `server/src/dmw/api/upstream_follows.py` | pure planners in term_alignment, their use cases in services/project; one job spread over four folders | open at the owner: SC-8 |
 | A project's provenance mapping: which project terms the recorded provenance uses | `server/src/dmw/data/knowledge/graphs/mapping.py`; also `server/src/dmw/data/knowledge/module.py` | bound by project id in server configuration today; target, a reviewed project item bound by role | open at the owner: SRD-8 |
 | Fetching a mirrored repository into DMW's Git host | `server/src/dmw/content/git_host/mirror_jobs.py` | jobs and their last outcome live in memory only | open at the owner: SC-12 |
@@ -455,7 +456,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `scripts/core_boundary_baseline.toml` | 2905 |
 | `scripts/file_size_baseline.toml` | 3 |
 | `scripts/line_length_baseline.toml` | 2533 |
-| `scripts/one_owner_baseline.toml` | 134 |
+| `scripts/one_owner_baseline.toml` | 133 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |
 | `server/src/dmw/content/process/typed_wiring_baseline.toml` | 2 |
