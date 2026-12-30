@@ -6,21 +6,26 @@ recorded inputs. The curator's saved edits, module B's commits, go with it, and 
 head is refused. The talk reruns that agent step, so the tool step runs again before the
 review asks again, and only the renewed request decides. A change set no agent made offers
 no talk. Through the real path over a disposable MongoDB with a fake connector; fictional
-entries only."""
+entries only.
+What the review's request shows is read as the Run's project's own (content.md, `reads_for`)."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.process import ArtifactContent
-from dmw.content.public.project import ReplaceItem
+from dmw.content.public.project import CreateItem, ReplaceItem
 from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.ids import ChangeSetId, ProjectId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads import ReviewAnswer
 from dmw.threads.domain.entries import AnsweredTalk
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -29,6 +34,8 @@ from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.services.turns.talk_plans import planned_talk
 from tests.support import admit_any_pins, at
 from tests.threads.batch_support import annotate_and_finish, settle, started_turns
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
@@ -46,10 +53,15 @@ from tests.threads.services.thread_actions.review_talk_support import (
 from tests.threads.tool_run_support import finish_run
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable
+
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ThreadId
+    from dmw.content.public.project import ChangeSetView
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import CollectionId, ThreadId
     from dmw.threads import LoadedThread
+    from dmw.threads.domain.entries import HumanStepRequestedPayload
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -63,7 +75,7 @@ CONSOLIDATE_TOOL: Final = """// /// dmw-tool
 // model_use = "none"
 //
 // [inputs.annotations]
-// accepts = ["annotations"]
+// accepts = ["annotations", "change_set"]
 // required = true
 //
 // [outputs.guideline]
@@ -122,7 +134,9 @@ async def _consolidated_review(world: World, socket: FakeConnectorSocket) -> Thr
             consolidate_tool,
             name="Consolidate the marks",
             inputs={"annotations": {"source": "input", "input": "annotations"}},
-            input_slots={"annotations": {"accepts": ["annotations"], "required": True}},
+            input_slots={
+                "annotations": {"accepts": ["annotations", "change_set"], "required": True}
+            },
             propose={
                 "output": "guideline",
                 "as": {"kind": "artifact", "item": "new", "name": "Fictional guideline"},
@@ -162,6 +176,18 @@ async def _consolidated_review(world: World, socket: FakeConnectorSocket) -> Thr
     return thread_id
 
 
+async def _edited(world: World, view: ChangeSetView, text: str) -> ChangeSetView:
+    """The change set of one artifact with a curator's edit of it saved."""
+    (item,) = view.diff.items
+    return await world.content.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[ReplaceItem(item.item_id, ArtifactContent.model_validate(_artifact(text)))],
+        actor=world.host,
+        admit_pins=admit_any_pins,
+    )
+
+
 async def test_a_change_set_review_after_a_tool_step_talks_with_the_agent_behind_it(
     processes_world: World,
 ) -> None:
@@ -177,21 +203,7 @@ async def test_a_change_set_review_after_a_tool_step_talks_with_the_agent_behind
         # new head; the talk sends it to the agent with the request.
         change_set_id = ChangeSetId.parse(shown.change_set_id)
         before = await world.content.project_change_sets.change_set_view(change_set_id)
-        (item,) = before.diff.items
-        edited = await world.content.project_change_sets.commit_item_edits(
-            change_set_id,
-            expected_head=GitObjectId.parse(shown.head),
-            edits=[
-                ReplaceItem(
-                    item.item_id,
-                    ArtifactContent.model_validate(
-                        _artifact("# Guideline\n\nMark every person.\n")
-                    ),
-                )
-            ],
-            actor=world.host,
-            admit_pins=admit_any_pins,
-        )
+        edited = await _edited(world, before, "# Guideline\n\nMark every person.\n")
         saved = ChangeSetResult(
             output_kind="change_set",
             change_set_id=shown.change_set_id,
@@ -203,6 +215,13 @@ async def test_a_change_set_review_after_a_tool_step_talks_with_the_agent_behind
         assert stale.value.code is ErrorCode.CONTENT_VERSION_CONFLICT, (
             "the talk sends the change set as saved, never a head the person no longer sees"
         )
+        assert stale.value.message == (
+            "The change set has a newer head than the one sent; read it again."
+        )
+        assert stale.value.details == {
+            "change_set_id": shown.change_set_id,
+            "current_head": saved.head,
+        }
 
         entry = await talk(world, thread_id, review_entry, None)
         payload = entry.payload
@@ -311,3 +330,159 @@ async def test_a_change_set_no_agent_made_offers_no_talk(processes_world: World)
         with pytest.raises(DmwError) as refused:
             await talk(world, thread_id, review_entry, None)
         assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+async def _elsewhere(world: World) -> tuple[ProjectId, ChangeSetView, ChangeSetView]:
+    """Another project, and its open change set before and after an edit."""
+    project = ProjectId.generate()
+    first = await world.content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Another project's guideline",
+        edits=[CreateItem(ArtifactContent.model_validate(_artifact("# One\n")))],
+        actor=world.host,
+        admit_pins=admit_any_pins,
+    )
+    return project, first, await _edited(world, first, "# Two\n")
+
+
+def _showing(
+    loaded: LoadedThread, request: HumanStepRequestedPayload, shown: ChangeSetResult
+) -> LoadedThread:
+    """The Run whose path records that `request` showed `shown`."""
+    inputs = tuple(each.model_copy(update={"value": shown}) for each in request.inputs)
+    recorded = request.model_copy(update={"inputs": inputs})
+    path = tuple(
+        entry.model_copy(update={"payload": recorded}) if entry.payload == request else entry
+        for entry in loaded.path
+    )
+    return replace(loaded, path=path)
+
+
+def _viewed_in(loaded: LoadedThread, project: ProjectId) -> LoadedThread:
+    """The Run with a view of its path that names `project`; its record stays as it is."""
+    return replace(loaded, view=replace(loaded.view, project_id=str(project)))
+
+
+async def _corpus_import(world: World) -> tuple[str, str]:
+    """An open change set of the project's own corpus, and its head."""
+    corpus = CollectionVersionRef.parse(str(world.bindings.corpus_version)).collection_id
+    record = CorpusImportRecord(key="new", text="A new fictional document.")
+    view = await world.content.corpus_change_sets.propose_import(
+        corpus_id=corpus,
+        request=CorpusImportRequest(records=(record,), mode=ImportMode.UPSERT, segmentation=None),
+        title="A fictional update",
+        actor=world.host,
+        origin=ChangeSetOrigin(()),
+        provenance=None,
+    )
+    assert view is not None
+    return str(view.record.change_set_id), str(view.head)
+
+
+async def test_a_talk_reads_a_change_set_of_the_runs_project_only(
+    processes_world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another project's change set, one nothing has and one of the other collection kind get one
+    answer, whatever the review's request shows, and nothing of them is read: neither the head a
+    talk names nor the changes its agent is sent. The Run's project is its record's. A corpus
+    import under review keeps its talk."""
+    world, content = processes_world, processes_world.content
+    elsewhere, first, others = await _elsewhere(world)
+    others_id, since = str(others.record.change_set_id), str(first.diff.head)
+    imported, import_head = await _corpus_import(world)
+    runner = world.threads.runner
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        thread_id = await _consolidated_review(world, socket)
+    review_entry, request = await waiting_request(world, thread_id)
+    loaded = await runner.load(thread_id)
+    _, own = reviewed_of(request)
+    assert isinstance(own, ChangeSetResult)
+    honest = (await planned_talk(content, loaded, review_entry, REQUEST, None)).plan
+    await content.search_preparation.until_prepared()
+    opened: set[CollectionId] = set()
+    real = Pygit2VersionStoreProvider.open
+
+    def opening(provider: Pygit2VersionStoreProvider, collection_id: CollectionId) -> VersionStore:
+        opened.add(collection_id)
+        return real(provider, collection_id)
+
+    monkeypatch.setattr(Pygit2VersionStoreProvider, "open", opening)
+
+    async def refused(reading: Awaitable[object], change_set_id: str) -> str:
+        with pytest.raises(DmwError) as raised:
+            await reading
+        assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
+        assert raised.value.details == {
+            "resource_kind": "change_set",
+            "change_set_id": change_set_id,
+        }
+        return raised.value.message
+
+    told: set[str] = set()
+    for change_set_id in (others_id, str(ChangeSetId.generate()), imported):
+        shown = own.model_copy(update={"change_set_id": change_set_id, "head": since})
+        run = _viewed_in(_showing(loaded, request, shown), elsewhere)
+        head = planned_talk(content, run, review_entry, REQUEST, None)
+        told.add(await refused(head, change_set_id))
+        moved = shown.model_copy(update={"head": str(others.diff.head)})
+        plan = runner.plan(
+            run,
+            turn_kind=TurnKind.STEP,
+            step_key="annotate",
+            covers=(),
+            requested_by=world.host,
+            talk=replace(honest, reviewed=moved),
+        )
+        told.add(await refused(runner.turn_draft(run, plan), change_set_id))
+    of_content = _showing(loaded, request, own.model_copy(update={"collection": "corpus"}))
+    head = planned_talk(content, of_content, review_entry, REQUEST, None)
+    told.add(await refused(head, own.change_set_id))
+    assert len(told) == 1
+    corpus = CollectionVersionRef.parse(str(world.bindings.corpus_version)).collection_id
+    assert opened.isdisjoint({others.record.collection_id, corpus})
+
+    update = own.model_copy(update={"change_set_id": imported, "collection": "corpus"})
+    kept = await planned_talk(
+        content, _showing(loaded, request, update), review_entry, REQUEST, None
+    )
+    assert kept.plan.reviewed == update.model_copy(update={"head": import_head})
+
+
+async def test_a_hosts_tool_is_sent_a_change_set_of_the_runs_recorded_project_only(
+    processes_world: World,
+) -> None:
+    """Another project's change set is refused, and the Run's own is sent with its items: the
+    Run's project is its record's."""
+    world, runner = processes_world, processes_world.threads.runner
+    elsewhere, _, others = await _elsewhere(world)
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        thread_id = await _consolidated_review(world, socket)
+    loaded = await runner.load(thread_id)
+    output_entry, own = reviewed_of((await waiting_request(world, thread_id))[1])
+    assert isinstance(own, ChangeSetResult)
+    output = loaded.path[output_entry - 1]
+
+    async def sent(given: ChangeSetResult) -> JsonValue:
+        made = output.model_copy(
+            update={"payload": output.payload.model_copy(update={"output": given})}
+        )
+        path = tuple(made if entry is output else entry for entry in loaded.path)
+        run = _viewed_in(replace(loaded, path=path), elsewhere)
+        plan = runner.plan(
+            run,
+            turn_kind=TurnKind.STEP,
+            step_key="consolidate",
+            covers=(),
+            requested_by=world.host,
+            input_entries={"annotations": output_entry},
+        )
+        payload = (await runner.turn_draft(run, plan)).payload
+        assert isinstance(payload, ToolTurnRequestedPayload)
+        return payload.run.inputs["annotations"].value
+
+    theirs = {"change_set_id": str(others.record.change_set_id), "head": str(others.diff.head)}
+    with pytest.raises(DmwError) as refused:
+        await sent(own.model_copy(update=theirs))
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+    assert at(await sent(own), "items", 0, "content", "name") == "Fictional guideline"
