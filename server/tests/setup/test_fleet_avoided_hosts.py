@@ -194,9 +194,9 @@ def test_a_job_with_containers_outlives_a_docker_that_does_not_answer(
     monkeypatch.setattr(AVOIDED, "AVOIDED_HOSTS", FICTIONAL_AVOIDED)
     fake = CheckingFleet(verdicts)
     monkeypatch.setattr(fleet, "capture", fake)
-    held = {"containers": [{"name": "mongod", "memory_gb": 1.0, "cpus": 1.0}]}
+    mongod = {"name": "mongod", "memory_gb": 1.0, "cpus": 1.0}
 
-    fleet.submit("fleet", job(**(held if containers else {})))
+    fleet.submit("fleet", job(containers=[mongod]) if containers else job())
 
     (submitted,) = fake.submitted()
     assert submitted.get("on_failure") == rule
